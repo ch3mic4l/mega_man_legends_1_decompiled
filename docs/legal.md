@@ -13,6 +13,12 @@ game itself. These rules apply to every commit, human- or AI-written.
   for naming only (cite them in `docs/naming.md`); never paste them.
 - Code, configs or scripts from `ChrisNonyminus/mml1`: it has no license. It may be used as a reference for
   facts (addresses, formats) only.
+- `lab313ru/psx_psyq_signatures` (used by `tools/psyq_sigs.py`/`tools/psyq_detect.py`, docs/PLAN.md 1.4
+  item 2): it has no license either (no `LICENSE`/`COPYING` file, no license text in its README, GitHub
+  reports `license: null`). Same rule as `ChrisNonyminus/mml1`: kept only as a pinned download in `bin/`
+  (sha256-verified via `tools/tools.lock`, gitignored, never committed), used for facts only -- the
+  committed outputs (`config/symbols.us.*.psyq.txt`, `docs/psyq.md`) hold only names, addresses, sizes,
+  counts and SDK version labels derived from it, never its signature byte data.
 
 ## How it is enforced
 - `.gitignore` excludes `disks/ extract/ asm/ assets/ build/ expected/ bin/ .venv/` and game file types.
