@@ -21,6 +21,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
 | `make hygiene` | run the hygiene check over every tracked file |
+| `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 
 Planned (see `docs/PLAN.md` §2.2): `make` / `check` / `progress` / `expected` / `shift` / `nonmatching` / `disc`.
 
@@ -85,3 +86,18 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
 - Parallel sessions: one git worktree per claimed unit; record claims in `docs/claims.md`.
 - End: update `HANDOFF.md` (done / state / next 3 actions / questions). It must never contain asm or
   game bytes.
+
+## Agent team (Herdr)
+Inside Herdr, three roles share this repo: **mml-orchestrator** (you, talking to the user and
+delegating), **mml-coder** (Claude Sonnet 5, high effort — implements), and **mml-reviewer** (Codex
+`gpt-6-astra`, medium effort — reviews, never edits or commits). A `SessionStart` hook runs
+`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/reviewer panes
+automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
+logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
+`claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
+setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
+The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
+hand. As orchestrator: send all coding tasks to `mml-coder` and every diff to
+`mml-reviewer` before committing — see `docs/team.md` for the roles and the review loop. If
+`MML_ROLE` is set, you are a worker, not the orchestrator: read `docs/team.md` and don't start the
+team.
