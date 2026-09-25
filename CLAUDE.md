@@ -43,7 +43,8 @@ assets/ build/ expected/ .venv/`
 
 ## Key facts (US)
 These come from exploration. M1 scripts must re-derive them; fix this list when one is disproved.
-- `SLUS_006.03` is `LOGO.EXE`: plays `CAPCOM20.STR`, then `LoadExec("cdrom:\ROCK_NEO.EXE;1")`. No gp use.
+- `SLUS_006.03` is `LOGO.EXE`: plays `CAPCOM20.STR`, then `LoadExec("cdrom:\ROCK_NEO.EXE;1")`. crt0 sets
+  gp = 0x80059B14, but LOGO's game code makes no gp-relative accesses (suggests `-G0`).
 - `ROCK_NEO.EXE` (main game): loads at 0x80010000; crt0 entry 0x80068000; **gp = 0x80097864 = start
   of `.sdata`** (all gp accesses are positive offsets). Psy-Q 4.0 library `.text` 0x80067FF8–0x800806C4.
 - 44 unique overlay code payloads live inside `CDDATA/DAT/*.BIN` archives: 31 stage (0x80100000),
