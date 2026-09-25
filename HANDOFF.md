@@ -15,7 +15,8 @@ _Last updated: 2026-09-24, end of the M0 (bootstrap) session._
   247 disc files are in `extract/us/disc/` (205 DAT archives, 38 XA, 1 STR, 2 EXEs, SYSTEM.CNF).
 
 ## State
-- M0 is complete. Nothing is pushed; `origin` (GitHub) is untouched.
+- M0 is complete. The exit criterion was verified from a fresh clone: `make setup tools extract`
+  passes with only the disc image supplied. Nothing is pushed; `origin` (GitHub) is untouched.
 - Expected, harmless warning: dumpsxiso reports a 15,900-sector gap at the end of the disc
   (`ZNULL.DAT` padding plus pregap).
 
