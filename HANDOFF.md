@@ -16,7 +16,8 @@ _Last updated: 2026-09-24, end of the M0 (bootstrap) session._
 
 ## State
 - M0 is complete. The exit criterion was verified from a fresh clone: `make setup tools extract`
-  passes with only the disc image supplied. Nothing is pushed; `origin` (GitHub) is untouched.
+  passes with only the disc image supplied. `master` has been pushed to `origin` (GitHub) at the
+  user's request; future pushes still require the user to ask.
 - Expected, harmless warning: dumpsxiso reports a 15,900-sector gap at the end of the disc
   (`ZNULL.DAT` padding plus pregap).
 

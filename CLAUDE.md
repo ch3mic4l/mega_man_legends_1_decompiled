@@ -7,7 +7,8 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 1. **Never commit game data.** No disc images, extracted files, generated asm, assets, RAM dumps or save
    states. No Sony SDK files, leaked material, or code/configs from `ChrisNonyminus/mml1` (it has no
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
-2. **Never push.** `origin` points to GitHub, but the project stays local until the user says otherwise.
+2. **Push only when the user asks.** `origin` is GitHub (`master` tracks `origin/master`); never push on
+   your own initiative, and never force-push.
 3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild).
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
    or other system change. The user runs `sudo` commands themselves.
