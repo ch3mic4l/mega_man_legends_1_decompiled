@@ -33,14 +33,22 @@ ZERO_REG = rabbitizer.RegGprO32.zero.value
 
 # Facts already established by exploration (CLAUDE.md "Key facts (US)", docs/PLAN.md 1.3), used
 # only to populate the "derived vs. expected" comparison in the doc -- never assumed by the derivation.
+# library_text for both EXEs is ground truth from Psy-Q signature matching (tools/psyq_detect.py, docs/psyq.md;
+# docs/PLAN.md 1.4 item 2): the first/last byte covered by a >=40-byte confident signature match,
+# which disproves this file's own instruction-density heuristic for SLUS_006.03 (off by ~228KB --
+# the heuristic decoded non-code data as plausible instructions) and refines it slightly for
+# ROCK_NEO.EXE (heuristic end 0x80082c00 vs. signature-confirmed 0x800806c8).
 EXPECTED = {
-    "SLUS_006.03": {"gp_access_count": 0, "note": "LOGO.EXE: no gp-relative *accesses* expected"
-                    " (crt0 may still write a gp value that nothing uses)"},
+    "SLUS_006.03": {
+        "gp_access_count": 0, "note": "LOGO.EXE: no gp-relative *accesses* expected"
+                    " (crt0 may still write a gp value that nothing uses)",
+        "library_text": (0x80012624, 0x8001D2C8),
+    },
     "ROCK_NEO.EXE": {
         "load_addr": 0x80010000,
         "entry": 0x80068000,
         "gp": 0x80097864,
-        "library_text": (0x80067FF8, 0x800806C4),
+        "library_text": (0x80067FF8, 0x800806C8),
         "gp_access_count": 689,
     },
 }

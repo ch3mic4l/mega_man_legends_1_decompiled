@@ -57,6 +57,7 @@ Expected values are the facts already recorded in `CLAUDE.md` and `docs/PLAN.md`
 
 | Fact | Derived | Expected | Match |
 |---|---|---|---|
+| library `.text` | `0x8001262c`..`0x80054a00` | `0x80012624`..`0x8001d2c8` | approximate, see notes |
 | gp-relative access count (game `.text`) | 0 | 0 | yes |
 
 ## ROCK_NEO.EXE
@@ -115,6 +116,6 @@ Expected values are the facts already recorded in `CLAUDE.md` and `docs/PLAN.md`
 | load address | `0x80010000` | `0x80010000` | yes |
 | entry point | `0x80068000` | `0x80068000` | yes |
 | gp | `0x80097864` | `0x80097864` | yes |
-| library `.text` | `0x80068000`..`0x80082c00` | `0x80067ff8`..`0x800806c4` | approximate, see notes |
+| library `.text` | `0x80068000`..`0x80082c00` | `0x80067ff8`..`0x800806c8` | approximate, see notes |
 | gp-relative access count (game `.text`) | 689 | 689 | yes |
 
