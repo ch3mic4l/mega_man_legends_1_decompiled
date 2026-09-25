@@ -33,12 +33,14 @@ short table followed by real code dilutes a whole-window pointer fraction and le
 code supply a prologue marker, so density-over-the-whole-window can call a table-then-code payload
 `code`. So the classification is positional instead: `pointer_table` once a run of in-range pointers
 of at least MIN_POINTER_TABLE_RUN words starts within the first few words (leading_pointer_run);
-`code` once word 0, and everything up to a prologue/return idiom within the first few words, is
-demonstrated to be a valid, non-pointer, non-degenerate instruction (executable_prefix_ok) -- not
-just present somewhere in a wider window; `header_word_then_code` when word 0 alone fails that (it's
-a "degenerate" all-zero-operand word, see DEGENERATE_SPECIAL_WORD_MAX) but word 1 onward clears the
-same bar, i.e. a single leading header word followed by a demonstrated executable prefix. Anything
-that clears none of these is `unknown`, which is the conservative, correct answer whenever the
+`code` once word 0, and everything up to a stack-adjust idiom (`addiu $sp,$sp,N`) within the first
+few words, is demonstrated to be a valid, non-pointer instruction, with word 0 itself additionally
+required to be non-degenerate (executable_prefix_ok) -- not just present somewhere in a wider
+window; `header_word_then_code` when word 0 alone fails that (it's a "degenerate" all-zero-operand
+word, see DEGENERATE_SPECIAL_WORD_MAX -- a heuristic observed to hold across this dataset, not a
+universal way to tell a header word from a real instruction) but word 1 onward clears the same bar,
+i.e. a single leading header word followed by a demonstrated executable prefix. Anything that clears
+none of these is `unknown`, which is the conservative, correct answer whenever the
 leading structure isn't established this way; the real entry mechanism is expected to come later,
 from the EXE's own call sites or a PCSX-Redux trace.
 
@@ -94,12 +96,13 @@ ROCKNEO_BSS_END = 0x800C5688         # end of the crt0 BSS-clear range (.sbss+.b
 MAX_POINTER_TABLE_HEADER_WORDS = 3
 MIN_POINTER_TABLE_RUN = 4
 
-# entry_table = "code" only when word 0, and every word up to a prologue/return idiom found within
-# the first MAX_PROLOGUE_PREFIX_WORDS words, are valid MIPS AND none is an in-range pointer AND none
-# is a branch/jump/trap (see _is_unestablished_control_or_trap) AND word 0 itself isn't a degenerate
-# all-zero-operand word (see DEGENERATE_SPECIAL_WORD_MAX) -- i.e. an executable prefix is
-# demonstrated starting at offset 0, not just present somewhere in a wider window. Measured: all 12
-# SHL units have a degenerate word
+# entry_table = "code" only when word 0, and every word up to a stack-adjust idiom
+# (`addiu $sp,$sp,N`) found within the first MAX_PROLOGUE_PREFIX_WORDS words, are valid MIPS AND none
+# is an in-range pointer AND none is a branch/jump/trap (see _is_unestablished_control_or_trap) AND
+# word 0 itself isn't a degenerate all-zero-operand word (see DEGENERATE_SPECIAL_WORD_MAX -- a
+# heuristic observed to hold across this dataset, not a universal way to tell a header word from a
+# real instruction) -- i.e. an executable prefix is demonstrated starting at offset 0, not just
+# present somewhere in a wider window. Measured: all 12 SHL units have a degenerate word
 # 0 (a small per-unit id/counter, see DEGENERATE_SPECIAL_WORD_MAX -- some of those small values
 # happen to decode as a branch/jump/trap mnemonic like `jr`/`jalr`/`syscall`/`break`, others as a
 # non-branching one like `srlv`/`movz`, but neither kind is real code) and their first
@@ -225,13 +228,16 @@ def _is_unestablished_control_or_trap(instr) -> bool:
 
 def executable_prefix_ok(payload: bytes, vram: int, size: int, start_word: int = 0,
                           max_prefix_words: int = MAX_PROLOGUE_PREFIX_WORDS) -> bool:
-    """True when word `start_word`, and every word up to a prologue/return idiom (`jr $ra` /
-    `addiu $sp,$sp,N`) found within the following `max_prefix_words` words, decode as valid MIPS,
-    are not an in-range pointer, and are not an unestablished control transfer or trap (see
+    """True when word `start_word`, and every word up to a stack-adjust marker (`addiu $sp,$sp,N`)
+    found within the following `max_prefix_words` words, decode as valid MIPS, are not an in-range
+    pointer, and are not an unestablished control transfer or trap (see
     `_is_unestablished_control_or_trap`) -- with the very first scanned word additionally rejected if
     it's a "degenerate" all-zero-operand value (see DEGENERATE_SPECIAL_WORD_MAX) -- i.e. an
     executable prefix is demonstrated starting at `start_word`, not merely present somewhere in a
-    wider window (which a pointer table followed by real code would also show)."""
+    wider window (which a pointer table followed by real code would also show). A `jr $ra`
+    return-idiom marker is not checked for here: `_is_unestablished_control_or_trap` rejects every
+    `jr` outright (it's a jump), so a prefix genuinely ending in `jr $ra` before any stack-adjust
+    word would already have returned False by the time such a check could fire."""
     n = min(start_word + max_prefix_words, len(payload) // 4)
     for i in range(start_word, n):
         (word,) = struct.unpack_from("<I", payload, i * 4)
@@ -245,8 +251,6 @@ def executable_prefix_ok(payload: bytes, vram: int, size: int, start_word: int =
         if i == start_word and word < DEGENERATE_SPECIAL_WORD_MAX:
             return False
         op = instr.getOpcodeName()
-        if op == "jr" and _reg(instr, "rs") == RA_REG:
-            return True
         if op == "addiu" and _reg(instr, "rs") == SP_REG and _reg(instr, "rt") == SP_REG:
             return True
     return False
@@ -526,14 +530,18 @@ def render_markdown(report: Report) -> str:
         f"at least {MIN_POINTER_TABLE_RUN} consecutive in-range-pointer words (own `vram..vram+size`, "
         f"or the resident EXE's loaded image `{ROCKNEO_IMAGE_LO:#010x}`..`{ROCKNEO_IMAGE_HI:#010x}`) "
         f"starts within the first {MAX_POINTER_TABLE_HEADER_WORDS + 1} words. `code` requires "
-        "word 0, and every word up to a prologue/return idiom (`jr $ra` / `addiu $sp,$sp,N`) found "
-        f"within the first {MAX_PROLOGUE_PREFIX_WORDS} words, to be a valid, non-pointer instruction "
-        "that isn't a branch/jump/trap and isn't a \"degenerate\" all-zero-operand word (any word "
-        f"below {DEGENERATE_SPECIAL_WORD_MAX}, indistinguishable from a plain small integer rather "
-        "than a deliberately written instruction) -- an executable prefix demonstrated from offset "
-        "0, not merely present somewhere in a wider window. `header_word_then_code` is used when "
-        "word 0 alone fails that bar (it's degenerate) but word 1 onward clears it -- i.e. a single "
-        "leading header word, then a demonstrated executable prefix. Anything clearing none of these "
+        "word 0, and every word up to a stack-adjust idiom (`addiu $sp,$sp,N`) found within the "
+        f"first {MAX_PROLOGUE_PREFIX_WORDS} words, to be a valid, non-pointer instruction that isn't "
+        "a branch/jump/trap (a `jr $ra` return, in particular, is itself a jump, so a prefix that "
+        "reaches one before any stack-adjust word is rejected as an unestablished jump, not accepted "
+        "as a marker) -- with word 0 specifically also required to not be a \"degenerate\" "
+        f"all-zero-operand word (any word below {DEGENERATE_SPECIAL_WORD_MAX}, indistinguishable "
+        "from a plain small integer rather than a deliberately written instruction; a heuristic "
+        "observed to hold across this dataset, not a universal way to tell a header word from a real "
+        "instruction) -- an executable prefix demonstrated from offset 0, not merely present "
+        "somewhere in a wider window. `header_word_then_code` is used when word 0 alone fails that "
+        "bar (it's degenerate) but word 1 onward clears it -- i.e. a single leading header word, "
+        "then a demonstrated executable prefix. Anything clearing none of these "
         "is `unknown` -- the conservative, correct answer whenever the leading structure isn't "
         "established this way; this field is not a claim about the real entry mechanism, which is "
         "expected to come later from the EXE's own call sites or a PCSX-Redux trace. All 12 `shl` "
