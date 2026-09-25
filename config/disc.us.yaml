@@ -1,0 +1,21 @@
+# Expected disc contents for Mega Man Legends (USA), SLUS-00603. Checked by tools/disc/verify.py.
+#
+# The CHD holds a single MODE2/2352 track. Redump lists the disc as two tracks: track 1 is the data
+# track, and "track 2" is the ZNULL.DAT mastering padding, which is all zero bytes. So the BIN made
+# from the CHD is track 1 followed by 15,750 zero sectors.
+serial: SLUS-00603
+chd: disks/us/MEGAMAN_LEGENDS.chd
+bin: disks/us/MML.bin
+cue: disks/us/MML.cue
+extract_dir: extract/us/disc
+
+sector_size: 2352
+bin_sectors: 222895
+bin_sha1: 83b32539693059743cf0b57bf77a0ee94730f88d
+track1_sectors: 207145
+track1_sha1: 904489e2e8d06e1c44e60d8925329f9472b2d037  # matches Redump's track 1
+
+# SHA-1 of files as extracted by dumpsxiso into extract_dir
+files:
+  SLUS_006.03: 888039c514ae2349db9d1b28892c943e2dc92739
+  ROCK_NEO.EXE: ffc08fd2b6113e84dc0e75ba63a4feaca0eb1d46

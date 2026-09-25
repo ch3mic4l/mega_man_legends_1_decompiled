@@ -1,0 +1,40 @@
+{
+  "tools": [
+    {
+      "name": "gcc-2.7.2-psx",
+      "kind": "tar.gz",
+      "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-psx.tar.gz",
+      "sha256": "500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571"
+    },
+    {
+      "name": "gcc-2.7.2-cdk",
+      "kind": "tar.gz",
+      "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-cdk.tar.gz",
+      "sha256": "42bb0df96db11a9b5d2e23d78bdc962791f40046280d3d360da93fe5eef6f0bb"
+    },
+    {
+      "name": "gcc-2.6.3-psx",
+      "kind": "tar.gz",
+      "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.6.3-psx.tar.gz",
+      "sha256": "01e6e8c4933414ea3f8d8e3bc766a1f5fafd4fc0110e0b75d1f691bd791989b1"
+    },
+    {
+      "name": "gcc-2.8.1-psx",
+      "kind": "tar.gz",
+      "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz",
+      "sha256": "f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0"
+    },
+    {
+      "name": "objdiff-cli",
+      "kind": "file",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.1/objdiff-cli-linux-x86_64",
+      "sha256": "c8290281e82114bcc1a06ff73061110d3902a177822e750337de2537188e358f"
+    },
+    {
+      "name": "objdiff",
+      "kind": "file",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.1/objdiff-linux-x86_64",
+      "sha256": "6e529cf35e93724479247c753936c4937abf1b1f82f1bb06656013c005f1c0f1"
+    }
+  ]
+}

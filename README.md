@@ -13,8 +13,8 @@ Status: **M0 (bootstrap).** The full roadmap is in [docs/PLAN.md](docs/PLAN.md).
 
 ```bash
 sudo apt install -y binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu ninja-build mame-tools \
-                    python3-venv libfuse2t64 gdb-multiarch
-make setup      # Python venv, git hooks, submodules
+                    libfuse2t64 gdb-multiarch
+make setup      # git hooks, submodules, Python 3.14 venv (override with VENV_PYTHON=...)
 make tools      # downloads pinned compilers and tools into bin/
 # put your disc image at disks/us/MEGAMAN_LEGENDS.chd
 make extract    # CHD -> BIN/CUE, verify hashes, extract the disc's files into extract/us/

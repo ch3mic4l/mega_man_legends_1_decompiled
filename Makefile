@@ -1,9 +1,46 @@
 # Mega Man Legends decompilation. See README.md and docs/PLAN.md.
 
-.PHONY: help hygiene
+VERSION  ?= us
+VENV_PYTHON ?= $(HOME)/.pyenv/versions/3.14.3/bin/python3
+PYTHON   := .venv/bin/python
+DISK_DIR := disks/$(VERSION)
+CHD      := $(DISK_DIR)/MEGAMAN_LEGENDS.chd
+BIN      := $(DISK_DIR)/MML.bin
+CUE      := $(DISK_DIR)/MML.cue
+EXTRACT  := extract/$(VERSION)
+
+.PHONY: help setup tools extract verify hygiene
 
 help:
+	@echo "make setup     git hooks, submodules, Python venv with pinned tools"
+	@echo "make tools     download pinned compilers/objdiff into bin/, build dumpsxiso/mkpsxiso"
+	@echo "make extract   CHD -> BIN/CUE, verify hashes, extract the disc's files into $(EXTRACT)/disc"
+	@echo "make verify    re-check the disc image and extracted files"
 	@echo "make hygiene   check every tracked file against docs/legal.md"
+
+setup:
+	git config core.hooksPath .githooks
+	git submodule update --init --recursive
+	$(VENV_PYTHON) -m venv .venv
+	$(PYTHON) -m pip install -q --upgrade pip
+	$(PYTHON) -m pip install -q -r requirements.txt
+
+tools:
+	python3 tools/fetch.py
+	cmake -S tools/mkpsxiso -B bin/.build/mkpsxiso -DCMAKE_BUILD_TYPE=Release > /dev/null
+	cmake --build bin/.build/mkpsxiso -j > /dev/null
+	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
+
+extract: $(BIN)
+	$(PYTHON) tools/disc/verify.py --version $(VERSION)
+	bin/dumpsxiso -q -l -x $(EXTRACT)/disc -s $(EXTRACT)/disc.xml $(CUE)
+	$(PYTHON) tools/disc/verify.py --version $(VERSION) --files
+
+$(BIN): $(CHD)
+	chdman extractcd -i $(CHD) -o $(CUE) -ob $(BIN)
+
+verify:
+	$(PYTHON) tools/disc/verify.py --version $(VERSION) --files
 
 hygiene:
 	python3 tools/check_hygiene.py --all

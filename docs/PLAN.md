@@ -69,8 +69,8 @@
 
 ```bash
 sudo apt install -y binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu ninja-build mame-tools \
-                    python3-venv libfuse2t64 gdb-multiarch
-/usr/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # system 3.12
+                    libfuse2t64 gdb-multiarch
+~/.pyenv/versions/3.14.3/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # your pyenv 3.14.3
 git submodule update --init   # tools/maspsx, asm-differ, decomp-permuter, mkpsxiso
 make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/tools.lock
 ```
