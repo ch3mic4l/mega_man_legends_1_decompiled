@@ -37,6 +37,37 @@ def download(url, dest):
     tmp.rename(dest)
 
 
+def strip_top_dir_members(tar, name):
+    """Rewrite every member's path to drop its single common top-level directory, in place, so
+    `extractall`'s own `filter="data"` validates symlink/hardlink containment against each member's
+    real final location -- not its pre-move one. Moving members *after* extracting them (the
+    previous approach) let a link that resolves safely inside the extraction root become unsafe once
+    relocated, e.g. an archive member `top/link` -> `..`, which points harmlessly at `target/top/..`
+    (== `target`) before the move but at `target/..` (the parent of the install root) after it; the
+    `data` filter has no way to know about that future move, so it can't catch this
+    (psyq-r1-review.md finding 6). Stripping paths first means there is no separate move step for a
+    validated link to be invalidated by."""
+    members = tar.getmembers()
+    tops = {m.name.split("/", 1)[0] for m in members if m.name}
+    if len(tops) != 1:
+        raise ValueError(f"strip_top_dir set for {name} but the archive has {len(tops)} top-level "
+                          f"entries, not a single common directory")
+    top = tops.pop()
+    prefix = top + "/"
+    stripped = []
+    for m in members:
+        if m.name == top:
+            continue  # the top-level directory entry itself: becomes the extraction root, drop it
+        if not m.name.startswith(prefix):
+            raise ValueError(f"strip_top_dir set for {name} but member {m.name!r} is not under "
+                              f"{top!r}")
+        m.name = m.name[len(prefix):]
+        if m.type == tarfile.LNKTYPE and m.linkname.startswith(prefix):
+            m.linkname = m.linkname[len(prefix):]  # hardlink target is an archive-internal path too
+        stripped.append(m)
+    return stripped
+
+
 def install(tool, archive):
     target = BIN / tool["name"]
     if target.is_dir():
@@ -46,7 +77,8 @@ def install(tool, archive):
     if tool["kind"] == "tar.gz":
         target.mkdir(parents=True)
         with tarfile.open(archive) as tar:
-            tar.extractall(target, filter="data")
+            members = strip_top_dir_members(tar, tool["name"]) if tool.get("strip_top_dir") else None
+            tar.extractall(target, members=members, filter="data")
     elif tool["kind"] == "file":
         shutil.copyfile(archive, target)
         target.chmod(0o755)
