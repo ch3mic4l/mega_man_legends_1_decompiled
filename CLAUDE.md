@@ -87,8 +87,8 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
 ## Sessions
 - Start: `/pickup` (reads `HANDOFF.md`), then `make verify` (plus `make check` from M3 on).
 - Parallel sessions: one git worktree per claimed unit; record claims in `docs/claims.md`.
-- End: update `HANDOFF.md` (done / state / next 3 actions / questions). It must never contain asm or
-  game bytes.
+- End: update `HANDOFF.md` (done / state / next 3 actions / questions). It and its `HANDOFF-*.md`
+  archives are local and gitignored; never commit them. They must never contain asm or game bytes.
 
 ## Agent team (Herdr)
 Inside Herdr, three roles share this repo: **mml-orchestrator** (you, talking to the user and

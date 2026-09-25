@@ -47,3 +47,7 @@ build.ninja
 objdiff.json
 *.o
 *.elf
+
+# Session handoffs are local session state, never committed (see CLAUDE.md "Sessions")
+HANDOFF.md
+HANDOFF-*.md
