@@ -1,0 +1,49 @@
+# Game data must NEVER be committed (see docs/legal.md).
+# tools/check_hygiene.py enforces this in the pre-commit and pre-push hooks.
+
+# User-supplied disc images and everything derived from them
+/disks/
+/extract/
+/asm/
+/assets/
+/build/
+/expected/
+*.chd
+*.bin
+*.BIN
+*.cue
+*.iso
+*.img
+*.EXE
+*.XA
+*.xa
+*.STR
+*.str
+*.TIM
+*.tim
+*.VAB
+*.vab
+*.SEP
+*.sep
+
+# Emulator memory cards, save states and RAM dumps
+*.mcd
+*.mcr
+*.srm
+*.sstate
+*.state
+*.dump
+
+# Downloaded tools and Python environment
+/bin/
+/.venv/
+__pycache__/
+*.pyc
+
+# Generated build files
+build.ninja
+.ninja_deps
+.ninja_log
+objdiff.json
+*.o
+*.elf

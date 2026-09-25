@@ -1,0 +1,441 @@
+# Mega Man Legends (PS1, US): Matching Decompilation and Native PC Port Plan
+
+## Context
+
+**Goal.** You own Mega Man Legends as `/home/chris/MML1/MEGAMAN_LEGENDS.chd`, no longer have a PlayStation, and want to play it **natively on PC without an emulator**. No native port of the PS1 version exists. This project:
+
+1. rebuilds the game's code as C that compiles back to a **byte-identical** copy (a "matching decomp");
+2. compiles that same C for Linux (Windows later). The game's graphics, sound and levels are read at runtime from your own disc image.
+
+**Your decisions**
+- **Strategy: matching first, plus an escape hatch.** Byte-identical C is the source of truth. A few stubborn functions may temporarily use "functional" C that only the PC build compiles.
+- **Repo: local git only.** `/home/chris/MML1` is already a git repo with no commits, and `origin` points to `github.com/ch3mic4l/mega_man_legends_1`. **Nothing is pushed** unless you ask. The repo must never hold game bytes, so it can be published later.
+- **Scope.** US disc (SLUS-00603) first. The config layout is version-aware so JP/EU can be added later. Linux x86 first, then Windows.
+
+**Prior art we won't build on**
+- **ChrisNonyminus/mml1** stopped in 2023 and has no license. We use it only for facts (addresses, formats), never copy its code.
+- **Existing native builds.** *Mega Man 64 Recompiled* is a native build of the N64 version of this game. It runs on Linux and needs an N64 ROM. An early AI-built recompilation of the EU PS1 disc also exists. Neither is a readable source decomp of the PS1 version.
+
+### What exploration already established (all findings were made read-only)
+
+| Area | Finding |
+|---|---|
+| Disc | **Intact US dump.**<br>• Data track 1 SHA-1 `904489e2e8d06e1c44e60d8925329f9472b2d037` equals Redump's track 1.<br>• The zeroed 3:30 tail is `ZNULL.DAT` padding, which Redump lists as the "audio" track 2. There's no real CD audio.<br>• Full .bin SHA-1 `83b32539693059743cf0b57bf77a0ee94730f88d`. |
+| Boot EXE | `SLUS_006.03` is the logo program `LOGO.EXE`.<br>• It plays `CAPCOM20.STR`, then calls `LoadExec("cdrom:\ROCK_NEO.EXE;1")`.<br>• About 30 game functions; the rest is Sony library code.<br>• SHA-1 `888039c5…`. |
+| Main EXE | `ROCK_NEO.EXE` is 825,344 bytes and loads at 0x80010000 (entry point 0x80068000).<br>• About 1,100 game functions plus about 510 library functions.<br>• `gp` = 0x80097864, which is where `.sdata` starts. There are 689 gp-relative accesses, all by game code, so the main game was compiled with `-G8`.<br>• SHA-1 `ffc08fd2…`. |
+| SDK/compiler | Every Psy-Q library stamp reads **4.0**, so the leading candidate is **gcc-2.7.2-psx + ASPSX 2.56** (same as the Mega Man X4 decomp).<br>• Every division has ASPSX-style `break` traps, so maspsx needs `--expand-div`. |
+| Overlays | **44 unique code payloads** in `CDDATA/DAT/*.BIN` archives:<br>• 31 stage overlays at 0x80100000 (the B/C file variants share code);<br>• 12 arm-weapon "SHL" overlays at 0x800D8800;<br>• 1 SUPPORT overlay at 0x801D8000.<br>About 7,500 functions in total. None use gp-relative data, so they were compiled with `-G0`. |
+| Archives | Each archive is a chain of chunks, and each chunk has a 0x800-byte header:<br>• +0x0 type<br>• +0x4 size<br>• **+0x8 total sector count (step by this)**<br>• +0xC load address<br>• +0x40 original path<br>Only 28 of the 205 archives parse cleanly so far, so there are more format variants. |
+| Data | Data chunks (HED/IDX/MDT/EBD/STG) are pre-linked at fixed RAM addresses and hold about 475K absolute 32-bit pointers. **This decides the PC memory model** (see §2.7). |
+| Files | ROCK_NEO holds a 248-entry file table `{lba,size,first4}` at 0x80082CD0. The game reads files by **hardcoded disc position (LBA)**, so a rebuilt disc must keep every file position. |
+| Code traits | 770 GTE (the PS1 3D math coprocessor) ops, about 1,850 scratchpad (the PS1's 1 KB fast RAM) accesses, 24-bit ordering-table link math, and no direct hardware I/O. |
+| Names | There are no symbol files anywhere. TCRF has published leftover source that gives real names: `Sce_flag_test`, `Sound_call`, `MojiTaskExec2`, `Cd_read_comb`, `PL_WORK`, `EM_WORK`, `EVE_WORK`, `sint32`… Leaked material is never used. |
+| Machine | Ryzen 9 3900X (24 threads), 31 GiB RAM, 686 GB free, docker, SDL2 dev packages.<br>• **Missing:** the MIPS binutils, ninja, chdman, python3-venv, old-gcc, maspsx, splat, objdiff, and any PS1 emulator (for tests).<br>• `gcc-multilib` conflicts with `gcc-*-mipsel`, so only the mipsel **binutils and cpp** are installed. |
+
+---
+
+## Part 1: Exploration and requirements
+
+### 1.1 Requirements and definition of done
+
+- **REQ-1 Matching.** Every commit rebuilds these byte-identically:
+  - both EXEs;
+  - all 44 overlay payloads;
+  - all 205 DAT archives;
+  - disc track 1.
+
+  `make check` verifies this.
+- **REQ-2 Hygiene.** Git never contains any of these, so the repo stays publishable as-is:
+  - game bytes: code, asm, assets, RAM dumps, save states;
+  - Sony SDK files;
+  - leaked material;
+  - mml1 code.
+- **REQ-3 Reproducible.** A fresh clone plus your disc builds with pinned tools: `make setup tools extract && make && make check`.
+- **REQ-4 Tiers.** Every game function is in exactly one tier: **ASM**, **FUNCTIONAL** or **MATCHING**. Progress is reported per segment and tier, with library code excluded.
+- **REQ-5 Escape hatch.** FUNCTIONAL C sits behind `#ifdef NON_MATCHING`, which only the PC build and test builds define. Each FUNCTIONAL function needs an equivalence test.
+- **REQ-6 Port.**
+  - An i686 Linux binary that reads your disc image at runtime.
+  - Built from the same C sources.
+  - Platform code only in `src/pc/` or at marked `PC_HOOK()` sites.
+- **REQ-7 Agent-operable.**
+  - `CLAUDE.md` holds the rules.
+  - `HANDOFF.md` holds session state.
+  - Every recurring action is a script.
+- **Project done** when:
+  - at least 99% of game functions are MATCHING and the rest are FUNCTIONAL with tests;
+  - the PC build plays the whole game natively with the MIPS interpreter compiled out.
+
+### 1.2 Toolchain setup (M0; you run the `sudo` lines)
+
+```bash
+sudo apt install -y binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu ninja-build mame-tools \
+                    python3-venv libfuse2t64 gdb-multiarch
+/usr/bin/python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # system 3.12
+git submodule update --init   # tools/maspsx, asm-differ, decomp-permuter, mkpsxiso
+make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/tools.lock
+```
+
+- **`requirements.txt`:**
+  - splat: `splat64[mips]>=0.50,<1.0`, `spimdisasm`, `rabbitizer`
+  - decompiling: `m2c` (git, pinned), `pycparser`
+  - build and parsing: `ninja_syntax`, `mapfile_parser`, `pyelftools`, `pyyaml`
+  - asm-differ dependencies
+  - testing: `unicorn`, `pytest`
+- **`fetch.py`** downloads:
+  - old-gcc 0.17: `gcc-2.7.2-psx` (primary), `2.7.2-cdk`, `2.6.3-psx`, `2.8.1-psx`;
+  - objdiff-cli and the objdiff GUI 3.8.x;
+  - the PCSX-Redux AppImage, which includes OpenBIOS, so no Sony BIOS is needed for tests.
+- **Optional:** JDK + Ghidra + ghidra_psx_ldr, for browsing by hand.
+- **Deferred to M6:** i386 multiarch and multilib packages, and SDL3 built from source with `-m32`.
+
+### 1.3 Disc extraction and verification
+
+```bash
+mkdir -p disks/us && mv MEGAMAN_LEGENDS.chd disks/us/ && chmod a-w disks/us/MEGAMAN_LEGENDS.chd
+chdman extractcd -i disks/us/MEGAMAN_LEGENDS.chd -o disks/us/MML.cue -ob disks/us/MML.bin
+.venv/bin/python tools/disc/verify.py --version us     # expectations in config/disc.us.yaml
+dumpsxiso -x extract/us/disc -s extract/us/disc.xml disks/us/MML.bin
+```
+
+`verify.py` checks:
+- the full .bin SHA-1;
+- the track-1 prefix SHA-1 (`904489e2…`);
+- that the tail is all zeros;
+- both EXE SHA-1s.
+
+### 1.4 Recon tasks
+
+Each task produces a committed script plus a doc, and must reproduce the findings above.
+
+1. **`tools/exeinfo.py` → `docs/exe-layout.md`.** Section layout, gp, and where the libraries start. Its output seeds the splat configs.
+2. **`tools/psyq_detect.py` + `tools/psyq_sigs.py`.** Uses the lab313ru/psx_psyq_signatures data, downloaded into `bin/`.
+   - Outputs: `config/symbols.us.{main,logo}.psyq.txt` and `docs/psyq.md`.
+   - `docs/psyq.md` lists the libraries linked in and every library function that game code calls, including whether it uses libgs or libpress. That list sizes the PC shim.
+3. **`tools/mmlarc.py unpack|pack|verify`.** Handles each chunk type until **all 205 archives round-trip byte-identically**. Documented in `docs/formats/archive.md`.
+4. **`tools/inventory.py` → `config/overlays.us.yaml`.** Records each of the 44 units:
+   - id, kind, vram and size;
+   - SHA-1;
+   - which archives use it;
+   - the kind of entry table.
+
+   Also writes `docs/memory-map.md`.
+5. **`tools/dupes.py` → `docs/dupes.md`** (after the first split). Finds functions duplicated across the main EXE and overlays by hashing opcodes with relocations masked.
+6. **Boot and load flow → `docs/boot-flow.md`.** Trace in order:
+   - LOGO → `LoadExec`;
+   - crt0: clear BSS, set gp, `InitHeap`, then `main`;
+   - the file loader (through cross-references to 0x80082CD0, probably `Cd_read_comb`);
+   - the chunk walker;
+   - the overlay entry tables.
+
+   Then a PCSX-Redux Lua trace of the loader while you play about an hour produces `docs/stages.md`, which maps each STxx file to a named area in gameplay order.
+
+### 1.5 Compiler-pinning experiment (M2)
+
+- **Harness.** `tools/compiler_matrix.py` compiles a 24-function corpus under each combination of settings. It compares each function's code with relocations masked, and writes a CSV.
+- **Corpus.**
+  - 12 main-EXE functions, chosen to exercise specific compiler behaviour:
+    - leaf arithmetic, loops, and a jump-table switch;
+    - signed division;
+    - gp-relative char/short access;
+    - more than 4 arguments;
+    - heavy struct use and high register pressure;
+    - GTE use and unsigned-char comparisons.
+  - 6 overlay functions (`-G0`).
+  - LOGO game functions.
+- **Matrix.** `*` marks the leading candidate.
+  - cc1: {**2.7.2-psx***, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx}
+  - `--aspsx-version`: {**2.56***, 2.34, 2.67, 2.77}
+  - `-G`: {**8***, 4, 0} for main; 0 for overlays
+  - char signedness: `-funsigned-char`* or not
+  - Fixed: `-O2`.
+  - Base flags: `-quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff`.
+- **Decision rule.**
+  - Adopt the configuration with the most matches if it matches at least 90% of the corpus.
+  - If a subset only matches under another configuration, add a per-unit override in `config/compilers.yaml` and record the evidence.
+  - Break ties using maspsx's table of known differences between ASPSX versions.
+  - Record the result in `docs/compiler.md`.
+  - Use no assembly post-processing hacks.
+
+### 1.6 Legal hygiene
+
+- **`.gitignore`:**
+  - directories: `disks/ extract/ asm/ assets/ build/ expected/ bin/ .venv/`;
+  - game data: `*.chd *.bin *.BIN *.EXE *.cue *.iso *.XA *.STR *.tim *.vab *.sep *.mcd *.sstate`;
+  - generated files: `build.ninja objdiff.json`.
+- **Hooks** in `.githooks/`, enabled with `git config core.hooksPath .githooks`. Both run `tools/check_hygiene.py`:
+  - **pre-commit** rejects staged files under ignored directories, files over 512 KB, binaries, `.s` files outside `tools/`/`tests/`, the "PS-X EXE" magic bytes, and large numeric data blobs.
+  - **pre-push** runs the same check on everything being pushed, so a later push can't leak game data.
+- **Headers.** `include/psyq/*.h` are written by us from public docs (psx-spx) and observed usage. Library code stays INCLUDE_ASM.
+- **Tools** (maspsx, asm-differ, permuter, mkpsxiso, psyz) are pinned git submodules, never copied into the repo.
+- **Names from TCRF source** may be used for naming and types, cited in `docs/naming.md`, never pasted.
+- **Project license:** decide before any publishing (MIT recommended).
+
+---
+
+## Part 2: Architecture design
+
+### 2.1 Repo layout
+
+```
+CLAUDE.md README.md HANDOFF.md Makefile configure.py requirements.txt CMakeLists.txt .gitignore .githooks/
+config/   disc.us.yaml check.us.sha1 compilers.yaml overlays.us.yaml abi_exceptions.us.txt
+          splat.us.{logo,main}.yaml  splat.us.ovl.<id>.yaml (x44, generated)
+          symbols.us.{logo,main}.txt symbols.us.{logo,main}.psyq.txt symbols.us.ovl.<id>.txt
+include/  common.h include_asm.h gte.h memmap.h version.h psyq/*.h game/*.h pc/*.h
+src/      logo/ main/ ovl/<id>/ ovl/common/ pc/{runtime,gpu,interp,bridge}/
+tools/    (submodules) maspsx asm-differ decomp-permuter mkpsxiso psyz
+          disc/ pc/ equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
+          gen_ovl_yaml.py psxexe.py m2ctx.py decompile.py diff.py permute.sh next.py
+          progress.py dupes.py check_hygiene.py fetch.py tools.lock
+docs/     PLAN.md exe-layout.md memory-map.md boot-flow.md stages.md psyq.md compiler.md naming.md
+          formats/ dupes.md roadmap.md hard.md claims.md pc-port.md legal.md progress.csv
+tests/
+disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
+```
+
+### 2.2 PS1 matching build
+
+- **Build generation.** `configure.py` (using `ninja_syntax`) generates `build.ninja` and `objdiff.json` from `config/` and `src/`.
+- **Make targets.** `make` wraps: `setup tools extract [all] check progress expected shift nonmatching disc run pc run-pc clean`.
+- **C pipeline** (per-unit overrides come from `compilers.yaml`):
+
+  ```
+  mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -Iinclude/psyq -DVERSION_US $in
+   | bin/gcc-2.7.2-psx/cc1 -O2 -G8 -funsigned-char <base flags>        # overlays: -G0
+   | tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div
+   | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o $out
+  ```
+
+- **`-G8` units.**
+  - Use splat's `include_asm_macro_style: maspsx_hack`.
+  - `_gp` must equal the start of `.sdata` (0x80097864), not start+0x7FF0.
+  - open-spyro (gcc 2.7.2, `-G8`, ASPSX 2.56) is a working reference.
+- **Linking.**
+  - `mipsel-linux-gnu-ld -nostdlib --no-check-sections -T <splat .ld>`.
+  - Overlays add `--just-symbols=build/us/main.elf`, so they follow the rebuilt main EXE. This is what makes the build shiftable.
+  - `objcopy -O binary`, then `tools/psxexe.py` writes the PS-X EXE header.
+- **Packaging.** `mmlarc.py pack` rebuilds archives from the built payloads plus the extracted non-code chunks.
+- **Disc image.** `tools/disc/patch_image.py` writes the files into a copy of `MML.bin` at their original LBAs and regenerates the per-sector error-correction data (EDC/ECC). Output: `build/us/MML.{bin,cue}`. mkpsxiso is used only if a file ever grows.
+- **`make check`.** `sha1sum -c config/check.us.sha1` over the EXEs, payloads, archives, and the rebuilt image's track 1.
+- **Progress.**
+  - objdiff targets come from splat's `--make-full-disasm-for-code`, assembled into `expected/`.
+  - Progress categories: `main`, `logo`, `ovl-stage`, `ovl-shl`, `ovl-sup`. The SDK is excluded.
+
+### 2.3 Config and symbol conventions
+
+- **Main/LOGO splat config:**
+  - `platform: psx`, `compiler: GCC`
+  - `section_order: [.rodata,.text,.data,.sdata,.sbss,.bss]`
+  - `gp_value: 0x80097864`
+  - `migrate_rodata_to_functions: True`, `asm_jtbl_label_macro: jlabel`
+  - `find_file_boundaries: True` for the first split
+- **Overlay configs** are generated by `gen_ovl_yaml.py`, with `global_vram_start: 0x80010000` and `symbol_addrs_path: [symbols.us.main.txt, symbols.us.ovl.<id>.txt]`.
+- **Symbols.**
+  - One sorted file per link unit.
+  - Format: `name = 0x8XXXXXXX; // type:func size:0x..`.
+  - Names: TCRF-attested Capcom names when the match is certain; otherwise Capcom style (`Subsys_verb_noun`); defaults are `func_`/`D_`/`jtbl_`.
+- **Structs** go in `include/game/*.h`, with `STATIC_ASSERT(sizeof(PL_WORK)==0x5F4)` and offset checks. These also protect the PC build's struct layouts.
+
+### 2.4 Overlay model
+
+- **Link units.** One link unit per unique payload (44). Archives that share a payload (e.g. `ST03B`) are listed in `used_by` in `overlays.us.yaml`.
+- **Entry conventions:**
+  - stage overlays start with `u32 count; fnptr tbl[count]` at 0x80100000;
+  - SUPPORT starts with a pointer table at 0x801D8000;
+  - SHL starts with a `u32 id`, with code from 0x800D8804.
+- **Duplicates.** A function repeated across overlays is written once in `src/ovl/common/*.inc.c` and `#include`d by each copy.
+- **Non-code chunks** (models, maps, textures, sound) are extracted assets. They are repacked unchanged and their formats documented as needed. They are not decompiled.
+
+### 2.5 Function status tiers
+
+```c
+INCLUDE_ASM("asm/us/main/nonmatchings/cd", func_8002A1B4);           // ASM
+#ifdef NON_MATCHING   // FUNCTIONAL: <reason>; equiv: tests/equiv/func_80104C20.yaml
+void func_80104C20(EM_WORK* em) { ... }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
+#endif
+// MATCHING: plain C
+```
+
+`tools/progress.py` classifies every function by tier and appends a row to `docs/progress.csv`.
+
+### 2.6 How the AI agent works on the project
+
+**`CLAUDE.md`** (under about 300 lines, linking to `docs/`) covers:
+- **Golden rules:**
+  - `make check` must be green before every commit;
+  - never stage game bytes or asm;
+  - never push;
+  - no leaked material;
+  - stop at decision gates.
+- **Reference:** command cheat sheet, directory map, compiler presets and `-G` rules, key addresses.
+- **Portability rules:**
+  - GTE only through `include/gte.h`. The inline asm is guarded by `!VERSION_PC && !PERMUTER && !M2CTX`.
+  - Scratchpad only through `SCRATCHPAD(off)`.
+  - Fixed addresses only through `include/memmap.h`.
+  - Ordering tables and primitives only through the classic libgpu macros.
+  - `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
+- **Troubleshooting for gp and rodata problems.**
+
+**Per-function loop:**
+```
+tools/next.py --segment main -n 5                  # score: roadmap priority, duplicate count,
+                                                   # callees already in C, size, finishing a TU
+tools/decompile.py func_X --write                  # m2ctx + m2c → replaces INCLUDE_ASM
+ninja && tools/diff.py func_X                      # iterate to zero diff
+tools/permute.sh func_X -j20 --time 30m            # near-matches only
+make check && git commit -m "[main] match func_X -> Cd_read_comb"
+```
+- **Time box:** 45 minutes of manual work plus 30 minutes of permuter time.
+- **If it still doesn't match:**
+  - needed now for the PC build: make it FUNCTIONAL and add an equivalence test;
+  - otherwise leave it as ASM and log the best score in `docs/hard.md`.
+- **Commits.**
+  - One function per commit, or up to 5 trivial ones from the same unit.
+  - Prefixes: `[main]`, `[st05]`, `[sym]`, `[tools]`.
+  - Renames and struct work go in their own commits.
+- **Sessions.**
+  - Start with `/pickup` (reads `HANDOFF.md`), then `make check`.
+  - Claim a unit in `docs/claims.md`. Parallel sessions use one git worktree per overlay.
+  - End by updating `HANDOFF.md`: done, state, next 3 actions, questions.
+- **Your role:**
+  - `sudo` installs;
+  - decisions at the gates;
+  - checklist play-tests;
+  - one play session for stage mapping;
+  - an occasional `/code-review`.
+
+### 2.7 PC port architecture
+
+**Why 32-bit with PS1 RAM at its real address.** The disc data is full of 32-bit absolute pointers and loads at fixed addresses. The code also does 24-bit link math, uses the scratchpad everywhere, and dispatches overlays through tables of PS1 function addresses.
+
+On i686, with PS1 RAM mapped at its real address, pointer sizes and struct layouts are identical to the PS1. So the same C runs unchanged, and there's no mass rewrite of structs.
+
+1. **Compile flags:** the same `src/**` built with `-m32 -DVERSION_PC -DNON_MATCHING -DVERSION_US -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fdata-sections -ffunction-sections -malign-double`.
+2. **Memory.**
+   - **RAM window.** At startup the runtime maps 0x80000000–0x801FFFFF (2 MiB) and the scratchpad at 0x1F800000 with `mmap(MAP_FIXED_NOREPLACE)`. The linker script reserves both regions as `NOLOAD`.
+   - **Data placement.** `tools/pc/gen_ld.py` places every main-EXE data symbol, `static`s included, at its exact PS1 address. It reads the addresses from the matching build's ELF.
+   - **Initial contents.** The runtime copies ROCK_NEO.EXE from your disc into the window, as the BIOS does. So data that hasn't been decompiled yet needs no native definition.
+   - **Disc chunks.** The game's own loader puts them at their header addresses, so their embedded pointers just work.
+   - **Invariant:** host memory never enters an ordering-table link.
+3. **Function identity.**
+   - Each game function's canonical address is its PS1 address. The runtime writes a 5-byte x86 jump stub there: at startup for the main EXE, and on each overlay load for that overlay.
+   - The stub jumps to the native C version (`__nat_<name>`, renamed with `objcopy`) if one exists, otherwise to the interpreter.
+   - `&func` therefore equals the addresses stored in disc/EXE data, and callbacks work unchanged.
+   - The interpreter fetches instructions from a pristine shadow copy of the code.
+4. **Hybrid interpreter** (removed at the end with `MML_INTERP=OFF`). This lets the PC build run the whole game long before the decompilation is finished.
+   - **Core:** R3000 integer ISA with branch delay slots and HI/LO; COP2 goes to the GTE implementation.
+   - **Bridge:** cdecl ↔ o32. Up to 8 argument words native→interpreter, 16 words interpreter→native, v0/v1 ↔ eax/edx.
+   - **Exceptions** are listed in `config/abi_exceptions.us.txt`.
+   - **Library calls** from interpreted code go to native implementations, matched by the Psy-Q signature names found in M1.
+5. **SDK layer.**
+   - **psyz** (pinned submodule; SDL3, 32-bit supported) supplies the platform, input, audio/SPU, libcd (CUE/BIN + XA), libetc/libapi/libcard and the GTE.
+   - **Game code never includes psyz's `libgpu.h`,** because psyz changes the primitive tag layout. Instead `src/pc/gpu/gpu_classic.c` implements the libgpu subset the game uses (the M1 list) with the classic PS1 structs. It walks 24-bit links (`(tag & 0xFFFFFF) | 0x80000000`) and feeds `Psyz_GpuWriteGP0` and `Psyz_GpuDisplayCommand`.
+6. **Overlays.**
+   - All 44 are linked into the one binary. Each overlay's objects are merged with `ld -r`, and all their symbols are localized except a generated `ovl_<id>_fns[] = {psx_addr, native_fn}` table.
+   - `PC_HOOK(overlay_loaded)` in the chunk loader installs the stubs and shadow code for the overlay just loaded.
+   - Until the loader is in C, the runtime detects which overlay is present by fingerprinting its entry table.
+7. **Boot and assets.**
+   - LOGO is skipped; the runtime does crt0's job itself.
+   - All assets come from your disc image at runtime: CUE/BIN now, CHD directly later via libchdr.
+8. **Windows (later):** MinGW-w64 i686 with `--large-address-aware`, plus `VirtualAlloc` at the fixed addresses.
+
+**Fallback if the M6 spike fails:** a 64-bit build following psyz's rules, plus a `PSXPTR` handle type for disc pointers. This would mean heavy divergence between the PC and PS1 code; re-plan if we get here.
+
+---
+
+## Part 3: Incremental execution
+
+A "session" is about 2–4 supervised agent hours; the calendar figures assume about 5 sessions a week.
+
+| M | Deliverables | Exit criteria | Sessions | Needs |
+|---|---|---|---|---|
+| **M0 Bootstrap** | • Skeleton, `.gitignore`, hooks, `Makefile`/`configure.py` stubs<br>• `requirements.txt`, `fetch.py` + lock<br>• Disc extracted and verified<br>• `CLAUDE.md` v1, `README`, `docs/PLAN.md` (this plan), `docs/legal.md`, `HANDOFF.md` | • `make setup tools extract` + `verify.py` pass from a fresh clone<br>• The hook rejects a staged dummy `.bin` | 1–2 | — |
+| **M1 Recon** | • `exeinfo`, `psyq_detect`/`psyq_sigs`<br>• `mmlarc` round-trip<br>• `overlays.us.yaml`<br>• `memory-map.md`, draft `boot-flow.md`, `psyq.md` | • **205/205** archives round-trip<br>• 44 units correctly deduplicated<br>• At least 95% of library code named<br>• libgs/libpress usage known | 3–6 | M0 |
+| **M2 Compiler pin** | • `compiler_matrix.py` + corpus<br>• `docs/compiler.md`, `compilers.yaml` | At least 90% of the corpus matches exactly | 2–4 | M0 (parallel with M1) |
+| **M3 Matching skeleton** | • All splat configs, full `configure.py`<br>• `psxexe.py`, `pack`, `patch_image.py`<br>• `check.us.sha1`, objdiff, `progress.py` v0 | • Clean clone → `make && make check` is **green** for 2 EXEs, 44 payloads, 205 archives and track 1<br>• Build takes under 2 minutes | 5–10 | M1, M2 |
+| **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven | 6–12 | M3 |
+| **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux | 2–4 | M3 (can slip past M7) |
+| **M6 PC runtime spike** (gates D2/D3) | • i686 toolchain, psyz + SDL3 (32-bit)<br>• RAM window, `gpu_classic`, GTE glue, CD/pad | A test program:<br>• renders a TIM-textured polygon from a 24-bit ordering table in the window<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA with the correct SHA-1<br>• plays an XA file<br>• reads the pad | 3–6 | M3, M1 |
+| **M7 Hybrid bring-up** (gate D4) | • Interpreter + Unicorn differential tests, bridge, stubs<br>• Overlay hook with fingerprint fallback, crt0<br>• Memory-card saves<br>• `MML_FORCE_INTERP=<func>`, interpreter profile | `make pc run-pc` boots to the title, starts a new game, reaches the first controllable area, saves and loads; your play-test checklist passes. **First natively running build.** | 8–15 | M6, M3, M1 |
+| **M8 Main EXE → 100% C** | Subsystems in the order below | • 100% C, at least 97% MATCHING<br>• All FUNCTIONAL functions tested<br>• No interpreted main-EXE code in the profile | 40–80 | M4 |
+| **M9 Overlays → 100% C** | Order below | Per overlay: SHA-1 green, 100% C, no interpreted calls on the play-test path, play-test passes | 150–300 | M3 (easier after M8) |
+| **M10 Native polish** | • `MML_INTERP=OFF`<br>• Only data (not code) copied from the EXE<br>• CHD input<br>• Options menu<br>• Build-from-your-own-disc documentation | Full playthrough on Linux with the interpreter compiled out | 10–20 | M8, M9 |
+| **M11 Windows** | MinGW i686, large-address-aware, D5 spike | Runs on Windows 10/11 x64 | 5–10 | M10 |
+
+**Rough timeline:**
+- about 1 month to the matching skeleton (M3);
+- about 2–3 months to the first native build (M7, still partly interpreted);
+- about 1–2 years to a fully decompiled native port.
+
+Parallel worktrees on overlays shorten the long tail.
+
+**Main EXE order.** Core first; within each subsystem, callees before callers.
+1. Entry, main loop, task scheduler, VSync/frame control, memory and string utilities.
+2. File table, `Cd_read_comb`, chunk loader and overlay dispatch, XA voices, memory card.
+3. Graphics core: ordering-table/double-buffer setup, primitive allocators, TIM/VRAM upload, 2D and fades, text (`Moji*`) and the message system.
+4. Fixed-point math and trig, matrices, camera, GTE model renderer, animation.
+5. `Game_work`, flags (`Sce_flag_test`), scene and event engine (`EVE_WORK`), sound (`Sound_call`).
+6. Player (`PL_WORK`), arms, collision/map, enemy framework (`EM_WORK`), items and shops, sub-screens, title and game over.
+7. Debug menu and exception handler last.
+
+**Overlay order.**
+1. The 12 SHL overlays (about 83 functions) prove the pipeline.
+2. SUPPORT.
+3. Duplicate-heavy functions from `dupes.md`.
+4. Stages in the gameplay order from `docs/stages.md`, so the native build stays playable from the start of the game.
+5. Tiny or test stages last.
+
+**Decision gates.** You are consulted at each one.
+
+| Gate | Decision | When |
+|---|---|---|
+| D1 | Compiler configuration | M2 |
+| D2 | Memory model | M6 |
+| D3 | GPU shim vs patching psyz | M6 |
+| D4 | Hybrid go/no-go. If it can't reach the title in about 5 sessions, fall back to pure native. Then the port waits for main-EXE subsystems 1–6 plus the first stages in C. | Early M7 |
+| D5 | Windows fixed-address placement | M11 |
+| D6 | Project license | Before publishing |
+| D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow |
+
+---
+
+## Top risks
+
+| Risk | Mitigation |
+|---|---|
+| Compiler flags differ per unit | Per-unit `compilers.yaml`; ASPSX fingerprints; widen the matrix after 2 hours stuck |
+| `-G8` / `.sdata` pitfalls | `maspsx_hack`; `_gp` = `.sdata` start; gp cases in the M2 corpus; follow open-spyro |
+| Archive variants don't round-trip | Hard gate in M1; test fixtures per chunk type |
+| Scale: about 9,000 functions, 80% in overlays | Dedupe; `next.py` scoring; FUNCTIONAL tier; parallel worktrees; the hybrid keeps the port unblocked |
+| 32-bit stack on Ubuntu (SDL3 from source, i386 GL libs) | M6 spike first; documented package list; container fallback |
+| Hybrid edge cases (ABI oddities, callbacks, reads of library globals, code checksums) | Unicorn differential tests; `abi_exceptions` list; access logging; D4 fallback |
+| Subtly wrong AI-written FUNCTIONAL code | Mandatory equivalence tests; A/B `MML_FORCE_INTERP`; your play-tests; `/code-review` |
+| Legal slip (asm, assets or SDK files committed) | `.gitignore` + pre-commit/pre-push hooks; rules in `CLAUDE.md` |
+| Context loss between sessions | `HANDOFF.md`, docs, small commits, claims file |
+
+## Verification (end to end)
+
+1. **Inputs.** `verify.py` checks the disc hashes. `tools.lock` pins tool sha256s, and the submodules are pinned.
+2. **Every commit.** `make check`: SHA-1s of the 2 EXEs, 44 payloads, 205 archives and track 1.
+3. **Per function.** `tools/diff.py` or objdiff shows zero diff; `make progress` trends in `docs/progress.csv`.
+4. **On the PS1 side** (per milestone, weekly from M5). A PCSX-Redux Lua smoke test boots the shifted and non-matching discs to the title and the first area. It checks RAM predicates on `Game_work` and takes screenshots.
+5. **FUNCTIONAL code.**
+   - Take RAM, scratchpad and register snapshots from PCSX-Redux (gitignored).
+   - Run the original code (Unicorn, or our interpreter after M7) against the native C on the same inputs, and compare memory diffs and return values.
+   - Plus an in-game A/B check with `MML_FORCE_INTERP`.
+6. **PC runtime.**
+   - The interpreter is tested against Unicorn.
+   - **Golden traces:** PCSX-Redux records inputs and key-struct hashes per frame; the PC build replays them and compares.
+   - On divergence, bisect by switching functions back to the interpreter.
+   - Plus your checklist play-tests at each milestone.
+7. **Reproducibility.** `tools/ci_local.sh` (clean worktree → setup → extract → build → check) must pass before a milestone is closed.
+
+## First actions after approval (M0)
+
+1. Copy this plan into the repo as `/home/chris/MML1/docs/PLAN.md`.
+2. Create `.gitignore`, the hooks and the skeleton. Commit.
+3. You run the `apt install` line from §1.2. I then set up the venv, submodules and `make tools`.
+4. Move the disc into `disks/us/` (read-only), extract it with chdman, run `verify.py`, and `dumpsxiso`.
+5. Write `CLAUDE.md` v1 and `HANDOFF.md`. Start M1 recon and M2 compiler pinning.
