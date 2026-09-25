@@ -92,14 +92,14 @@ done
 
 # Step 3: create the coder pane (right of us) and the reviewer pane (below the coder).
 log "splitting pane right of orchestrator for coder"
-coder_split_json="$(run_herdr herdr pane split --pane "$HERDR_PANE_ID" --direction right --cwd "$CWD" --env MML_ROLE=coder --no-focus)" \
+coder_split_json="$(run_herdr herdr pane split --pane "$HERDR_PANE_ID" --direction right --cwd "$CWD" --env MML_ROLE=coder --env MML_ORCHESTRATOR="$HERDR_PANE_ID" --no-focus)" \
   || die "herdr pane split (coder)"
 coder_pane="$(printf '%s' "$coder_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$coder_pane" ]] || die "could not parse coder pane_id from: $coder_split_json"
 log "coder pane: $coder_pane"
 
 log "splitting pane down from coder for reviewer"
-reviewer_split_json="$(run_herdr herdr pane split --pane "$coder_pane" --direction down --cwd "$CWD" --env MML_ROLE=reviewer --no-focus)" \
+reviewer_split_json="$(run_herdr herdr pane split --pane "$coder_pane" --direction down --cwd "$CWD" --env MML_ROLE=reviewer --env MML_ORCHESTRATOR="$HERDR_PANE_ID" --no-focus)" \
   || die "herdr pane split (reviewer)"
 reviewer_pane="$(printf '%s' "$reviewer_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$reviewer_pane" ]] || die "could not parse reviewer pane_id from: $reviewer_split_json"
