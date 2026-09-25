@@ -1,0 +1,87 @@
+# CLAUDE.md: Mega Man Legends decompilation
+
+Matching decompilation of Mega Man Legends (PS1, NTSC-U SLUS-00603), later a native PC port.
+Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF.md`.
+
+## Golden rules
+1. **Never commit game data.** No disc images, extracted files, generated asm, assets, RAM dumps or save
+   states. No Sony SDK files, leaked material, or code/configs from `ChrisNonyminus/mml1` (it has no
+   license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
+2. **Never push.** `origin` points to GitHub, but the project stays local until the user says otherwise.
+3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild).
+4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
+   or other system change. The user runs `sudo` commands themselves.
+5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `make setup` | git hooks, submodules, `.venv` (pyenv 3.14.3, pinned `requirements.txt`) |
+| `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |
+| `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
+| `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
+| `make hygiene` | run the hygiene check over every tracked file |
+
+Planned (see `docs/PLAN.md` §2.2): `make` / `check` / `progress` / `expected` / `shift` / `nonmatching` / `disc`.
+
+## Environment
+- Run project Python as `.venv/bin/python`. System Python is not used.
+- MIPS tools: `mipsel-linux-gnu-{cpp,as,ld,objdump}` from apt. Do **not** install `gcc-mipsel-linux-gnu`:
+  it conflicts with `gcc-multilib`, which the 32-bit PC build needs in M6.
+- PS1 compilers: `bin/gcc-<ver>/cc1` (old-gcc 0.17: 2.7.2-psx, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx).
+- Put temporary files in the session scratchpad, never in the repo.
+- `dumpsxiso` warns about a 15,900-sector gap at the end of the disc. That is expected: it is the
+  `ZNULL.DAT` padding (15,750 zero sectors) plus the 150-sector pregap.
+
+## Directory map
+`config/` versioned configs and hashes · `docs/` plan, findings, formats · `include/`, `src/` C code
+(from M3) · `tools/` scripts and pinned submodules · `tests/` · gitignored: `disks/ extract/ bin/ asm/
+assets/ build/ expected/ .venv/`
+
+## Key facts (US)
+These come from exploration. M1 scripts must re-derive them; fix this list when one is disproved.
+- `SLUS_006.03` is `LOGO.EXE`: plays `CAPCOM20.STR`, then `LoadExec("cdrom:\ROCK_NEO.EXE;1")`. No gp use.
+- `ROCK_NEO.EXE` (main game): loads at 0x80010000; crt0 entry 0x80068000; **gp = 0x80097864 = start
+  of `.sdata`** (all gp accesses are positive offsets). Psy-Q 4.0 library `.text` 0x80067FF8–0x800806C4.
+- 44 unique overlay code payloads live inside `CDDATA/DAT/*.BIN` archives: 31 stage (0x80100000),
+  12 arm-weapon "SHL" (0x800D8800), 1 SUPPORT (0x801D8000).
+- Archive chunk header (0x800 bytes): +0x0 type, +0x4 size, **+0x8 sector count including the header
+  (step by this)**, +0xC load address, +0x40 original path.
+- File table: 248 × `{lba, size, first4}` at 0x80082CD0. The game reads files by LBA, so a rebuilt disc
+  must keep every LBA.
+- Globals: `Player_work` 0x800B51B0 (0x5F4), `Game_work` 0x800C1B10 (0x210), `Sce_flag` 0x800BE378,
+  `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48.
+
+## Compiler (provisional until M2 pins it in `docs/compiler.md`)
+```
+mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
+ | bin/gcc-2.7.2-psx/cc1 -O2 -G8 (main) or -G0 (overlays) -funsigned-char -quiet -mcpu=3000 -fpeephole
+     -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
+ | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div
+ | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0
+```
+
+## Conventions
+- **Names:** Capcom names attested by TCRF's published source excerpts when the match is certain
+  (`Sce_flag_test`, `Sound_call`, `MojiTaskExec2`, `Cd_read_comb`; `PL_WORK`, `EM_WORK`, `EVE_WORK`).
+  Otherwise use Capcom style `Subsys_verb_noun`. Defaults: `func_`, `D_`, `jtbl_`. Types `sint8`…`uint32`
+  with `s8`…`u32` aliases. Cite name sources in `docs/naming.md`.
+- **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, compiled by the PC build
+  only, needs an equivalence test) → MATCHING (plain C).
+- **Portability (from M4):** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed
+  addresses only via `include/memmap.h`; ordering tables/primitives only via classic libgpu macros;
+  `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
+- **Per-function loop (from M4):** `tools/next.py` → `tools/decompile.py` → `ninja && tools/diff.py` →
+  `tools/permute.sh` (near-matches only) → `make check` → commit. Time box: 45 min plus 30 min permuter,
+  then make it FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md` and move on.
+
+## Commits
+- Small and focused: one function, or up to 5 trivial ones from one unit. Renames, struct work and
+  tooling each go in separate commits.
+- Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`.
+
+## Sessions
+- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` (plus `make check` from M3 on).
+- Parallel sessions: one git worktree per claimed unit; record claims in `docs/claims.md`.
+- End: update `HANDOFF.md` (done / state / next 3 actions / questions). It must never contain asm or
+  game bytes.
