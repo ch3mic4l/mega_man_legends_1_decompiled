@@ -4,9 +4,45 @@
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
+log() {
+  echo "[$(date -Iseconds)] $*" >&2
+}
+
+# Prints our own pane's Herdr agent name to stdout and returns 0. Empty output + success is
+# reserved for the deliberately-supported "not registered yet" case (agent_not_found -- expected for
+# a brand new pane before Herdr has assigned it a name at first SessionStart). Any other failure
+# (missing HERDR_PANE_ID, unreachable socket, bad JSON) returns nonzero and prints nothing -- a
+# genuinely broken lookup is not the same as a fresh, not-yet-named pane, and callers must be able to
+# tell the two apart by checking the exit status, not just the (possibly still-empty) output: `out=
+# "$(fn)"` only captures stdout, the function's own `return` code is not otherwise visible to a
+# caller that doesn't check `$?` or use it directly in an `if`/`||` (see should_run() below).
+get_own_name() {
+  [[ -n "${HERDR_PANE_ID:-}" ]] || return 1
+  local out ec=0
+  out="$(herdr agent get "$HERDR_PANE_ID" 2>&1)" || ec=$?
+  if [[ "$ec" -ne 0 ]]; then
+    local code
+    code="$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+    [[ "$code" == "agent_not_found" ]] && return 0
+    return 1
+  fi
+  printf '%s' "$out" | jq -r '.result.agent.name // empty' 2>/dev/null || return 1
+}
+
+# A Herdr restart restores pane names (mml-coder, mml-reviewer) but not per-pane env, so a worker
+# pane can come back with MML_ROLE unset; pane name is the authoritative check, MML_ROLE only a
+# fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
+# must abort should_run(), not fall through to orchestrator mode -- acting as orchestrator is
+# destructive (it closes and recreates the whole team), so ambiguity must block, not default through.
 should_run() {
   [[ "${HERDR_ENV:-}" == "1" ]] || return 1
   [[ -v MML_ROLE ]] && return 1
+  local name
+  if ! name="$(get_own_name)"; then
+    log "should_run: could not confirm our own pane's identity (herdr lookup failed); refusing to run"
+    return 1
+  fi
+  [[ "$name" == "mml-coder" || "$name" == "mml-reviewer" ]] && return 1
   [[ "${MML_TEAM:-}" != "0" ]] || return 1
   return 0
 }
@@ -33,10 +69,6 @@ PROMPT_TIMEOUT_MS=120000
 RENAME_ATTEMPTS=5
 RENAME_SLEEP=1
 
-log() {
-  echo "[$(date -Iseconds)] $*" >&2
-}
-
 die() {
   log "FAILED: $*"
   exit 1
@@ -58,7 +90,9 @@ run_herdr() {
 log "team setup starting (pane=${HERDR_PANE_ID:-<unset>} cwd=$CWD)"
 
 # Step 1: rename our own pane to mml-orchestrator. The agent may not be registered yet if we were
-# invoked from the SessionStart hook, so retry briefly; a failure here is non-fatal.
+# invoked from the SessionStart hook, so retry briefly; a failure here is non-fatal, since the rename
+# can also race Herdr's own SessionStart session report and report success while the name doesn't
+# actually stick -- step 7 re-checks and re-applies it once the rest of setup is done.
 log "renaming orchestrator pane to mml-orchestrator"
 orchestrator_renamed=0
 last_err=""
@@ -90,16 +124,18 @@ for name in mml-coder mml-reviewer; do
   fi
 done
 
-# Step 3: create the coder pane (right of us) and the reviewer pane (below the coder).
+# Step 3: create the coder pane (right of us) and the reviewer pane (below the coder). MML_ROLE is
+# only a fast-path hint for a worker that still has it (see should_run() above); pane name is what
+# actually matters, and workers no longer need MML_ORCHESTRATOR since tools/wake.sh is gone.
 log "splitting pane right of orchestrator for coder"
-coder_split_json="$(run_herdr herdr pane split --pane "$HERDR_PANE_ID" --direction right --cwd "$CWD" --env MML_ROLE=coder --env MML_ORCHESTRATOR="$HERDR_PANE_ID" --no-focus)" \
+coder_split_json="$(run_herdr herdr pane split --pane "$HERDR_PANE_ID" --direction right --cwd "$CWD" --env MML_ROLE=coder --no-focus)" \
   || die "herdr pane split (coder)"
 coder_pane="$(printf '%s' "$coder_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$coder_pane" ]] || die "could not parse coder pane_id from: $coder_split_json"
 log "coder pane: $coder_pane"
 
 log "splitting pane down from coder for reviewer"
-reviewer_split_json="$(run_herdr herdr pane split --pane "$coder_pane" --direction down --cwd "$CWD" --env MML_ROLE=reviewer --env MML_ORCHESTRATOR="$HERDR_PANE_ID" --no-focus)" \
+reviewer_split_json="$(run_herdr herdr pane split --pane "$coder_pane" --direction down --cwd "$CWD" --env MML_ROLE=reviewer --no-focus)" \
   || die "herdr pane split (reviewer)"
 reviewer_pane="$(printf '%s' "$reviewer_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$reviewer_pane" ]] || die "could not parse reviewer pane_id from: $reviewer_split_json"
@@ -153,5 +189,25 @@ run_herdr herdr agent prompt mml-reviewer "Read docs/team.md, section 'Reviewer 
   --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null \
   || die "herdr agent prompt mml-reviewer (brief)"
 log "mml-reviewer briefed"
+
+# Step 7: re-apply our own rename in case step 1's rename raced Herdr's own SessionStart session
+# report and reported success without actually sticking. Check the current name and log whether it
+# had actually held.
+if [[ -n "${HERDR_PANE_ID:-}" ]]; then
+  if ! current_name="$(get_own_name)"; then
+    log "WARN: could not confirm orchestrator pane name (herdr lookup failed); re-applying anyway"
+    current_name=""
+  fi
+  if [[ "$current_name" == "mml-orchestrator" ]]; then
+    log "orchestrator name still intact (mml-orchestrator)"
+  else
+    log "orchestrator name was lost (was: '${current_name:-<empty>}'); re-applying"
+    if reapply_err="$(herdr agent rename "$HERDR_PANE_ID" mml-orchestrator 2>&1)"; then
+      log "orchestrator name re-applied"
+    else
+      log "WARN: could not re-apply orchestrator name (non-fatal): $reapply_err"
+    fi
+  fi
+fi
 
 log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane reviewer=$reviewer_pane"

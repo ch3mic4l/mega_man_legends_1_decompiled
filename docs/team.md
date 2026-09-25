@@ -11,38 +11,83 @@ Three Herdr panes share this repo and this CLAUDE.md:
 briefs the coder and reviewer panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
 wired up.
 
-## Waking the orchestrator
+## Report files and `tools/await.sh`
 
-Workers finish every task by running `tools/wake.sh "<short message>"`. It submits
-`[wake from mml-<role> (pane …)] <message>` into the orchestrator's session through
-`herdr agent prompt`, so the orchestrator doesn't spend tokens polling the workers. It finds the
-orchestrator via `$MML_ORCHESTRATOR` (the pane id `tools/team.sh` passes to the worker panes), then
-an agent named `mml-orchestrator`; `--to <target>` overrides both. If the orchestrator is showing a
-permission prompt or question, or Herdr can't tell what state it's in, the message is held until
-it's idle, done or working again, so it can't be typed into a dialog.
+Workers never call `herdr`. Inside Codex, every command runs in one shared `codex app-server`
+daemon that inherits the env of whichever Codex process started it — not necessarily this project's
+pane — and its workspace-write sandbox blocks `connect()` to the Herdr socket regardless. So a
+worker finishes a task by writing a report file under `.team/` (gitignored; see `.gitignore`) instead
+of waking the orchestrator directly:
+
+- The coder writes `.team/<task>-r<N>-report.md`, ending with a line `STATUS: DONE` or
+  `STATUS: BLOCKED`.
+- The reviewer writes `.team/<task>-r<N>-review.md`, ending with a line `VERDICT: APPROVE` or
+  `VERDICT: CHANGES REQUESTED`.
+
+`<task>` names the unit of work and stays constant across a task's whole lifetime; `<N>` is an
+attempt counter the orchestrator picks fresh for *every* dispatch, including a fix round after
+CHANGES REQUESTED and a re-review after that fix — never reuse a path. The orchestrator names the
+exact path in each prompt it gives a worker, so both sides agree on it, and never deletes an old
+attempt's file (a fast worker could race a delete with writing the new one — the unique path per
+attempt is what keeps `await.sh` from ever matching a stale report, not cleanup). Like `HANDOFF.md`,
+these files are local session state and must never contain asm or game bytes.
+
+The orchestrator waits with `tools/await.sh <file> <extended-regex> [agent]`, run in the background
+(e.g. Claude Code's `Bash` tool with `run_in_background`) so it spends no tokens polling. It polls
+every 15s until `<file>` is non-empty and a line matches `<regex>` (e.g.
+`'^STATUS: (DONE|BLOCKED)$'`), then, if `[agent]` is given, calls `herdr agent wait <agent> --until
+idle --until done` — a worker can keep editing after writing its report, so the marker line alone
+isn't proof it's done. Only then does it print the file. A single 2h overall deadline (
+`AWAIT_TIMEOUT_SECONDS` to override) covers both phases; it exits nonzero with a clear message if the
+file never matches in time, if the agent wait fails or times out, or if the deadline otherwise
+expires — a failed or timed-out agent wait is never swallowed into a successful print, since that
+would tell the orchestrator the worker is done when it may still be editing.
 
 ## Loop
 
-1. Orchestrator gives the coder one task.
-2. Coder implements it, runs relevant checks, leaves it uncommitted, and reports back, then runs
-   `tools/wake.sh` to wake the orchestrator.
-3. Orchestrator sends the diff to the reviewer.
-4. Reviewer reports findings (or APPROVE), then runs `tools/wake.sh`.
-5. If CHANGES REQUESTED: coder fixes the findings; go to 3.
+1. Orchestrator gives the coder one task, naming the report path with a fresh attempt number (e.g.
+   `.team/foo-r1-report.md`), and starts `tools/await.sh .team/foo-r1-report.md
+   '^STATUS: (DONE|BLOCKED)$' mml-coder` in the background.
+2. Coder implements it, runs relevant checks, leaves it uncommitted, writes the report file, then
+   replies in its pane with the path and one line.
+3. `await.sh` returns with the report; orchestrator sends the diff to the reviewer, naming the review
+   path with the same attempt number (e.g. `.team/foo-r1-review.md`), and starts
+   `tools/await.sh .team/foo-r1-review.md '^VERDICT: ' mml-reviewer` in the background.
+4. Reviewer reviews the diff, writes the review file (its only write, anywhere), then replies in its
+   pane with the path and one line.
+5. If CHANGES REQUESTED: orchestrator gives the coder a fix task naming a new report path with the
+   next attempt number (`.team/foo-r2-report.md`); go to 1 with that number.
 6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules.
+
+## Herdr restarts
+
+Herdr restarts its server occasionally and restores every pane via `claude --resume` / `codex
+resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-reviewer`) survive a restart; per-pane env
+set with `pane split --env` (`MML_ROLE`) does not. Inside Codex this is worse than a simple loss: the
+env a worker sees belongs to whichever Codex process started the shared `app-server` daemon, which
+may be a pane from a different project entirely. So `MML_ROLE` is only ever a fast-path hint, never
+load-bearing: `tools/team.sh`'s `should_run()` checks our own pane's Herdr agent name
+(`herdr agent get "$HERDR_PANE_ID"` → `.result.agent.name`) and refuses to act as orchestrator from a
+pane named `mml-coder` or `mml-reviewer`, or if that lookup itself fails — ambiguity must block, not
+default through, since acting as orchestrator from a worker pane is destructive (it closes and
+recreates the whole team).
 
 ## Coder brief
 
-Follow `CLAUDE.md` strictly. Tasks arrive from the orchestrator in this pane. For each task: make
+Follow `CLAUDE.md` strictly. Tasks arrive from the orchestrator in this pane, naming a report path
+under `.team/` with a per-attempt number (e.g. `.team/foo-r1-report.md`; a fix round gets its own new
+number, e.g. `.team/foo-r2-report.md` — never reuse the previous attempt's path). For each task: make
 the change, run any relevant checks, and leave it **uncommitted** unless the task explicitly says to
-commit. When done, reply with a short summary: files changed, what you verified, and anything
-uncertain. Never push. Then, as your last action, run `tools/wake.sh "done: <one-line summary>"` (or
-`"blocked: <question>"` if you need an answer) so the orchestrator doesn't have to poll your pane.
+commit. Write the exact report file the task named, ending with a line `STATUS: DONE` (files changed,
+what you verified, anything uncertain) or `STATUS: BLOCKED` (the question). Never push. Then, as your
+last action, reply in this pane with the report path and one line so the orchestrator can see it
+without opening the file.
 
 ## Reviewer brief
 
 Read `CLAUDE.md` and `docs/legal.md` first. Review the diff the orchestrator points you to. Report
 only actionable findings, most severe first, each with a `file:line`, the problem, and a concrete
-fix. End every review with **APPROVE** or **CHANGES REQUESTED**. Do not edit files, commit, or run
-destructive commands. As your last action, run `tools/wake.sh "review: APPROVE"` (or
-`"review: CHANGES REQUESTED, <n> findings"`) so the orchestrator doesn't have to poll your pane.
+fix. Write them to the exact review path the orchestrator named under `.team/` (per-attempt number
+included, e.g. `.team/foo-r1-review.md`) — your only write, anywhere — ending with a line
+`VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`. Do not edit any other file, commit, or run
+destructive commands. As your last action, reply in this pane with the review path and one line.

@@ -23,7 +23,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
 | `make hygiene` | run the hygiene check over every tracked file |
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
-| `tools/wake.sh "msg"` | from a worker pane: wake the orchestrator with a short message (see `docs/team.md`) |
+| `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |
 
 Planned (see `docs/PLAN.md` §2.2): `make` / `check` / `progress` / `expected` / `shift` / `nonmatching` / `disc`.
 
@@ -101,6 +101,7 @@ logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator 
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
 hand. As orchestrator: send all coding tasks to `mml-coder` and every diff to
-`mml-reviewer` before committing — see `docs/team.md` for the roles and the review loop. If
-`MML_ROLE` is set, you are a worker, not the orchestrator: read `docs/team.md` and don't start the
-team.
+`mml-reviewer` before committing — see `docs/team.md` for the roles and the review loop. If your own
+pane is named `mml-coder` or `mml-reviewer` (the authoritative check — a Herdr restart restores pane
+names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are a worker,
+not the orchestrator: read `docs/team.md` and don't start the team.
