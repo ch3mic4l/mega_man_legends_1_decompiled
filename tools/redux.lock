@@ -1,0 +1,20 @@
+# Pins for tools/build_redux.sh (`make redux`). See docs/emulator.md.
+# Shell-sourced: KEY=VALUE, no spaces around '=', no quoting needed for these values.
+
+# PCSX-Redux (https://github.com/grumpycoders/pcsx-redux), recursive submodules.
+PCSX_REDUX_COMMIT=6a5223a169b6fff6001128f505c5906f586a424d
+
+# SDL3 (https://github.com/libsdl-org/SDL). Ubuntu 24.04 has no libsdl3-dev, so this is built from
+# source into bin/.local and found via PKG_CONFIG_PATH when PCSX-Redux is built.
+SDL3_TAG=release-3.4.16
+SDL3_COMMIT=fa2c02bb6e21974a89ea9824bc53c9932abe5f9c
+
+# mipsel-none-elf cross toolchain (binutils + GCC), built exactly as
+# bin/pcsx-redux/tools/linux-mips/spawn-compiler.sh does, for OpenBIOS. Tarballs come from
+# https://ftp.gnu.org/gnu/ over HTTPS; the script also verifies each one's GNU signature with
+# gpgv against https://ftp.gnu.org/gnu/gnu-keyring.gpg before checking the sha256 below (the
+# sha256 is the pin that actually gates the build; gpgv is defense in depth on top of it).
+BINUTILS_VERSION=2.47
+BINUTILS_SHA256=15f5abd0db9cf8ea116f516a9ce12bc1cefef491ef9e50942868093d8f92a6f3
+GCC_VERSION=16.2.0
+GCC_SHA256=071d00a097579e5ef7ce97fc4a9e58e73fd3503c0a013c765c970370a5a53b9b

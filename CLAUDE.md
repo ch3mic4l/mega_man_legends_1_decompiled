@@ -21,6 +21,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
+| `make redux` | build PCSX-Redux + OpenBIOS from source into `bin/` (30–60 min, needs apt packages; `tools/build_redux.sh`, pins in `tools/redux.lock`; see `docs/emulator.md`) |
 | `make hygiene` | run the hygiene check over every tracked file |
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 | `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |

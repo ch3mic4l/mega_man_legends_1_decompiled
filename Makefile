@@ -9,7 +9,7 @@ BIN      := $(DISK_DIR)/MML.bin
 CUE      := $(DISK_DIR)/MML.cue
 EXTRACT  := extract/$(VERSION)
 
-.PHONY: help setup tools extract verify hygiene
+.PHONY: help setup tools extract verify hygiene redux
 
 help:
 	@echo "make setup     git hooks, submodules, Python venv with pinned tools"
@@ -17,6 +17,8 @@ help:
 	@echo "make extract   CHD -> BIN/CUE, verify hashes, extract the disc's files into $(EXTRACT)/disc"
 	@echo "make verify    re-check the disc image and extracted files"
 	@echo "make hygiene   check every tracked file against docs/legal.md"
+	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
+	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
 setup:
 	git config core.hooksPath .githooks
@@ -44,3 +46,6 @@ verify:
 
 hygiene:
 	python3 tools/check_hygiene.py --all
+
+redux:
+	tools/build_redux.sh
