@@ -83,8 +83,9 @@ make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/
   - testing: `unicorn`, `pytest`
 - **`fetch.py`** downloads:
   - old-gcc 0.17: `gcc-2.7.2-psx` (primary), `2.7.2-cdk`, `2.6.3-psx`, `2.8.1-psx`;
-  - objdiff-cli and the objdiff GUI 3.8.x;
-  - the PCSX-Redux AppImage, which includes OpenBIOS, so no Sony BIOS is needed for tests.
+  - objdiff-cli and the objdiff GUI 3.8.x.
+- **`make redux`** builds PCSX-Redux from source (with OpenBIOS, so no Sony BIOS is needed for
+  tests) instead of using the AppImage (the user's decision, 2026-09-25); see `docs/emulator.md`.
 - **Optional:** JDK + Ghidra + ghidra_psx_ldr, for browsing by hand.
 - **Deferred to M6:** i386 multiarch and multilib packages, and SDL3 built from source with `-m32`.
 
