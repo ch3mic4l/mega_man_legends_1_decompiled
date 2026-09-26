@@ -55,11 +55,25 @@ fi
 
 should_run || exit 0
 
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
+mkdir -p "$CACHE_DIR"
+
 if [[ "$BACKGROUND" == "1" ]]; then
-  LOG_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log"
-  mkdir -p "$(dirname "$LOG_FILE")"
+  LOG_FILE="$CACHE_DIR/mml-team.log"
   setsid nohup bash "$0" >>"$LOG_FILE" 2>&1 < /dev/null &
   disown || true
+  exit 0
+fi
+
+# Only one tools/team.sh may build the team at a time. A rapid `/clear` can fire the SessionStart
+# hook more than once, each forking a background run of this same script; without this, two of
+# them could both reach step 2 and race to close/recreate the same panes. Take a non-blocking
+# flock on a lock file next to the state file: the loser logs and exits 0 rather than racing the
+# winner. The fd stays open (and the lock held) for the rest of this process's life.
+LOCK_FILE="$CACHE_DIR/mml-team.lock"
+exec {LOCK_FD}>"$LOCK_FILE"
+if ! flock -n "$LOCK_FD"; then
+  log "another tools/team.sh run already holds the lock; exiting (lost the race, e.g. rapid /clear)"
   exit 0
 fi
 
@@ -68,11 +82,66 @@ AGENT_TIMEOUT_MS=60000
 PROMPT_TIMEOUT_MS=120000
 RENAME_ATTEMPTS=5
 RENAME_SLEEP=1
+REVIEWER_START_ATTEMPTS=3
+
+# Panes we created this run (pane_id) and, across runs, every pane we've ever created (role
+# pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
+# nameless bare shell behind (see docs/team.md, "Orphan pane cleanup").
+STATE_FILE="$CACHE_DIR/mml-team.panes"
+created_pane_ids=()
+setup_ok=0
 
 die() {
   log "FAILED: $*"
   exit 1
 }
+
+# EXIT trap: if we die (or the shell exits some other nonzero way) after step 3 has started
+# creating panes, close whatever this run created rather than leaving it orphaned for the next
+# run to clean up by name (it won't have a name yet if the agent start itself is what failed).
+# A no-op before step 3 (created_pane_ids is still empty) and after a successful run (setup_ok=1).
+# Per review finding P1: a saved pane_id is not enough evidence on its own -- if Herdr restarted
+# during setup, that id could now denote an unrelated (or even our own) pane, so re-check pane_id
+# AND terminal_id against a fresh `herdr pane get` immediately before each close, exactly like
+# step 2b does for panes recorded in STATE_FILE. If that identity lookup itself fails, leave the
+# pane alone rather than risk closing the wrong one.
+cleanup_on_failure() {
+  local ec=$?
+  [[ "$setup_ok" == "1" ]] && return
+  [[ "${#created_pane_ids[@]}" -eq 0 ]] && return
+  log "cleanup: run failed (exit $ec) after creating ${#created_pane_ids[@]} pane(s); revalidating identity before closing"
+  local entry pid tid get_out get_ec code live_tid
+  for entry in "${created_pane_ids[@]}"; do
+    pid="${entry%% *}"
+    tid="${entry#* }"
+    if [[ "$pid" == "${HERDR_PANE_ID:-}" ]]; then
+      log "cleanup: skipping our own pane $pid"
+      continue
+    fi
+    get_ec=0
+    get_out="$(herdr pane get "$pid" 2>&1)" || get_ec=$?
+    if [[ "$get_ec" -ne 0 ]]; then
+      code="$(printf '%s' "$get_out" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+      if [[ "$code" == "pane_not_found" ]]; then
+        log "cleanup: pane $pid no longer exists; nothing to close"
+      else
+        log "cleanup: WARN identity lookup for $pid failed ($get_out); leaving it alone"
+      fi
+      continue
+    fi
+    live_tid="$(printf '%s' "$get_out" | jq -r '.result.pane.terminal_id // empty' 2>/dev/null)" || live_tid=""
+    if [[ -z "$live_tid" || "$live_tid" != "$tid" ]]; then
+      log "cleanup: pane $pid's live terminal ($live_tid) no longer matches what we created ($tid); leaving it alone"
+      continue
+    fi
+    if herdr pane close "$pid" >/dev/null 2>&1; then
+      log "cleanup: closed $pid"
+    else
+      log "cleanup: WARN could not close $pid"
+    fi
+  done
+}
+trap cleanup_on_failure EXIT
 
 # Runs a herdr command, printing its stdout and logging its stderr on failure.
 run_herdr() {
@@ -113,16 +182,46 @@ fi
 
 # Step 2: close any live mml-coder / mml-reviewer panes so the team restarts fresh.
 log "checking for existing mml-coder / mml-reviewer agents"
+declare -A closed_pane_ids=()
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 for name in mml-coder mml-reviewer; do
   pane_id="$(printf '%s' "$list_json" | jq -r --arg n "$name" '[.result.agents[]? | select(.name == $n) | .pane_id] | first // empty')"
   if [[ -n "$pane_id" ]]; then
     log "closing existing $name pane $pane_id"
     run_herdr herdr pane close "$pane_id" >/dev/null || die "herdr pane close $pane_id ($name)"
+    closed_pane_ids["$pane_id"]=1
   else
     log "no existing $name agent"
   fi
 done
+
+# Step 2b: close orphans the name-based pass above can't see. If a worker's agent process exited
+# (e.g. Codex self-updating and quitting), its pane survives as a nameless bare shell forever --
+# `herdr agent list` no longer knows about it. We recorded pane_id+terminal_id for every pane we
+# created in STATE_FILE; a live pane matching BOTH is safe to close (pane_ids can be reused after
+# a Herdr restart, so pane_id alone isn't enough evidence it's the same pane), as long as it isn't
+# our own pane and wasn't already closed above.
+if [[ -s "$STATE_FILE" ]]; then
+  log "checking $STATE_FILE for orphaned panes from previous runs"
+  live_panes_json="$(run_herdr herdr pane list)" || die "herdr pane list"
+  while IFS=' ' read -r old_role old_pane_id old_terminal_id; do
+    [[ -n "$old_pane_id" ]] || continue
+    [[ -n "${closed_pane_ids[$old_pane_id]:-}" ]] && continue
+    [[ "$old_pane_id" == "${HERDR_PANE_ID:-}" ]] && continue
+    live_terminal_id="$(printf '%s' "$live_panes_json" | jq -r --arg p "$old_pane_id" \
+      '[.result.panes[]? | select(.pane_id == $p) | .terminal_id] | first // empty')"
+    if [[ -n "$live_terminal_id" && "$live_terminal_id" == "$old_terminal_id" ]]; then
+      log "closing orphaned $old_role pane $old_pane_id (terminal $old_terminal_id) from a previous run"
+      run_herdr herdr pane close "$old_pane_id" >/dev/null || die "herdr pane close $old_pane_id (orphan $old_role)"
+      closed_pane_ids["$old_pane_id"]=1
+    fi
+  done < "$STATE_FILE"
+else
+  log "no $STATE_FILE yet (first run, or nothing recorded)"
+fi
+
+# Truncate now: step 3 below appends this run's own panes fresh as it creates them.
+: > "$STATE_FILE"
 
 # Step 3: create the coder pane (right of us) and the reviewer pane (below the coder). MML_ROLE is
 # only a fast-path hint for a worker that still has it (see should_run() above); pane name is what
@@ -132,14 +231,22 @@ coder_split_json="$(run_herdr herdr pane split --pane "$HERDR_PANE_ID" --directi
   || die "herdr pane split (coder)"
 coder_pane="$(printf '%s' "$coder_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$coder_pane" ]] || die "could not parse coder pane_id from: $coder_split_json"
-log "coder pane: $coder_pane"
+coder_terminal="$(printf '%s' "$coder_split_json" | jq -r '.result.pane.terminal_id // empty')"
+[[ -n "$coder_terminal" ]] || die "could not parse coder terminal_id from: $coder_split_json"
+created_pane_ids+=("$coder_pane $coder_terminal")
+printf '%s %s %s\n' mml-coder "$coder_pane" "$coder_terminal" >> "$STATE_FILE"
+log "coder pane: $coder_pane (terminal $coder_terminal)"
 
 log "splitting pane down from coder for reviewer"
 reviewer_split_json="$(run_herdr herdr pane split --pane "$coder_pane" --direction down --cwd "$CWD" --env MML_ROLE=reviewer --no-focus)" \
   || die "herdr pane split (reviewer)"
 reviewer_pane="$(printf '%s' "$reviewer_split_json" | jq -r '.result.pane.pane_id // empty')"
 [[ -n "$reviewer_pane" ]] || die "could not parse reviewer pane_id from: $reviewer_split_json"
-log "reviewer pane: $reviewer_pane"
+reviewer_terminal="$(printf '%s' "$reviewer_split_json" | jq -r '.result.pane.terminal_id // empty')"
+[[ -n "$reviewer_terminal" ]] || die "could not parse reviewer terminal_id from: $reviewer_split_json"
+created_pane_ids+=("$reviewer_pane $reviewer_terminal")
+printf '%s %s %s\n' mml-reviewer "$reviewer_pane" "$reviewer_terminal" >> "$STATE_FILE"
+log "reviewer pane: $reviewer_pane (terminal $reviewer_terminal)"
 
 # Step 4: start both agents.
 log "starting mml-coder agent"
@@ -148,10 +255,48 @@ run_herdr herdr agent start mml-coder --kind claude --pane "$coder_pane" --timeo
   || die "herdr agent start mml-coder"
 log "mml-coder ready"
 
+# Codex can self-update at startup ("Update ran successfully! Please restart Codex.") and exit
+# right after, before or during our own agent start / rename calls. start_reviewer_agent() is
+# reused by both step 4 and step 5's retry so a self-update caught at either point is handled the
+# same way: restart the agent in the same pane.
+start_reviewer_agent() {
+  herdr agent start mml-reviewer --kind codex --pane "$reviewer_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
+    -m gpt-6-astra -c model_reasoning_effort=medium -c service_tier=default --disable fast_mode
+}
+
+# Narrow retry: only for "the codex process we just tried to talk to isn't there any more"
+# (agent_not_running), never for arbitrary errors, which still die immediately.
+is_agent_not_running_error() {
+  local code
+  code="$(printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+  [[ "$code" == "agent_not_running" ]]
+}
+
+# Bounded, narrow-retry wrapper around start_reviewer_agent(): retries up to
+# REVIEWER_START_ATTEMPTS total attempts, but only when the failure is agent_not_running (a Codex
+# self-update); any other error, or exhausting the attempts, dies immediately (per review finding
+# P2, this must never be reduced to a warning). Shared by step 4 (initial start) and step 5's
+# /rename recovery, since mml-reviewer can also die between the two.
+ensure_reviewer_started() {
+  local attempt err err_file
+  for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
+    err_file="$(mktemp)"
+    if start_reviewer_agent >/dev/null 2>"$err_file"; then
+      rm -f "$err_file"
+      return 0
+    fi
+    err="$(cat "$err_file")"
+    rm -f "$err_file"
+    if is_agent_not_running_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
+      log "mml-reviewer process exited before it could start (likely a Codex self-update); retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      continue
+    fi
+    die "herdr agent start mml-reviewer: $err"
+  done
+}
+
 log "starting mml-reviewer agent"
-run_herdr herdr agent start mml-reviewer --kind codex --pane "$reviewer_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
-  -m gpt-6-astra -c model_reasoning_effort=medium -c service_tier=default --disable fast_mode >/dev/null \
-  || die "herdr agent start mml-reviewer"
+ensure_reviewer_started
 log "mml-reviewer ready"
 
 # Step 5: codex has no --name flag, so rename it via a slash command. Slash commands don't enter
@@ -164,18 +309,34 @@ is_stalled_error() {
 }
 
 log "renaming mml-reviewer via /rename"
-rename_err_file="$(mktemp)"
-if ! herdr agent prompt mml-reviewer "/rename MML Reviewer" --wait --timeout "$PROMPT_TIMEOUT_MS" \
-    >/dev/null 2>"$rename_err_file"; then
+rename_ok=0
+rename_err=""
+for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
+  rename_err_file="$(mktemp)"
+  if herdr agent prompt mml-reviewer "/rename MML Reviewer" --wait --timeout "$PROMPT_TIMEOUT_MS" \
+      >/dev/null 2>"$rename_err_file"; then
+    rename_ok=1
+    rm -f "$rename_err_file"
+    break
+  fi
   rename_err="$(cat "$rename_err_file")"
+  rm -f "$rename_err_file"
   if is_stalled_error "$rename_err"; then
     log "note: /rename stalled as expected for a slash command"
-  else
-    rm -f "$rename_err_file"
-    die "herdr agent prompt mml-reviewer (/rename): $rename_err"
+    rename_ok=1
+    break
   fi
-fi
-rm -f "$rename_err_file"
+  if is_agent_not_running_error "$rename_err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
+    log "mml-reviewer process exited before /rename could run (likely a Codex self-update); restarting and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+    # Per review finding P2: reuse the same bounded, narrow helper as step 4 -- it retries only on
+    # agent_not_running and dies immediately on any other error, so a restart failure here (e.g.
+    # permission or connection errors) can no longer be swallowed into a warning and retried anyway.
+    ensure_reviewer_started
+    continue
+  fi
+  break
+done
+[[ "$rename_ok" == "1" ]] || die "herdr agent prompt mml-reviewer (/rename): $rename_err"
 
 # Step 6: brief both workers.
 log "sending brief to mml-coder"
@@ -210,4 +371,5 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
   fi
 fi
 
+setup_ok=1
 log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane reviewer=$reviewer_pane"

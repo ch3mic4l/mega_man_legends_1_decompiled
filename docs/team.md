@@ -72,6 +72,32 @@ pane named `mml-coder` or `mml-reviewer`, or if that lookup itself fails — amb
 default through, since acting as orchestrator from a worker pane is destructive (it closes and
 recreates the whole team).
 
+## Orphan pane cleanup
+
+Step 2's name-based close only finds a worker pane if `herdr agent list` still knows its agent
+name. If a worker's agent process exits on its own (e.g. Codex self-updating and quitting) before
+`tools/team.sh` next runs, the pane survives as a nameless bare shell that the name-based pass
+can't see, and every later run adds a new worker pane beside it. To catch that, `tools/team.sh`
+records `role pane_id terminal_id` for every pane it creates in
+`${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.panes`, and on the next run closes any live pane whose
+`pane_id` *and* `terminal_id` both match a recorded entry (pane ids can be reused after a Herdr
+restart, so `pane_id` alone isn't enough evidence it's the same pane) before truncating the file
+for its own fresh entries. If the script itself dies partway through creating panes, an `EXIT` trap
+closes whatever it created this run instead of leaving it for the next run to find by name (which
+won't exist if the agent start itself is what failed) — it re-checks each pane's `pane_id` and
+`terminal_id` against a fresh `herdr pane get` immediately before closing (never our own pane, and
+never on a failed or ambiguous lookup: an identity check that can't be confirmed is left alone, not
+closed). Starting or renaming `mml-reviewer` shares one bounded, narrow-retry helper: it retries up
+to twice only when Codex has exited from a self-update in between (`agent_not_running`), restarting
+the agent in the same pane before retrying; any other error, from either the start itself or a
+restart triggered during `/rename` recovery, still dies immediately.
+
+Only one `tools/team.sh` may build the team at a time: right after the `--background` fork (or
+immediately, for a direct foreground run), it takes a non-blocking `flock` on
+`${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.lock`. A second run that finds the lock already held
+(e.g. a rapid `/clear` firing the `SessionStart` hook more than once) logs and exits 0 rather than
+racing the first to close and recreate the same panes.
+
 ## Coder brief
 
 Follow `CLAUDE.md` strictly. Tasks arrive from the orchestrator in this pane, naming a report path
