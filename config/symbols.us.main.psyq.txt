@@ -143,8 +143,12 @@ SpuGetVoiceEnvelope = 0x80072d2c; // type:func size:0x1c
 SpuInitMalloc = 0x80073068; // type:func size:0x54
 _spu_setInTransfer = 0x800730bc; // type:func size:0x2c
 _spu_getInTransfer = 0x800730e8; // type:func size:0x18
+// positional, not a byte match: LIBSND.LIB/VM_KEY.OBJ 4.0.0 +0x548, alignment pinned by exact _SsVmSeKeyOn, _SsVmSeKeyOff; 95% of the label's words equal up to relocation
+_SsVmKeyOff = 0x80073684; // type:func size:0x14c
 _SsVmSeKeyOn = 0x800737d0; // type:func size:0xec
 _SsVmSeKeyOff = 0x800738bc; // type:func size:0x34
+// positional, not a byte match: LIBSND.LIB/VM_KEY.OBJ 4.0.0 +0x7b4, alignment pinned by exact _SsVmSeKeyOn, _SsVmSeKeyOff; 100% of the label's words equal up to relocation
+KeyOnCheck = 0x800738f0; // type:func size:0x8
 note2pitch = 0x80073b84; // type:func size:0xc4
 note2pitch2 = 0x80073c48; // type:func size:0xfc
 SpuSetNoiseClock = 0x80074220; // type:func size:0x50
@@ -158,6 +162,8 @@ _SsVmGetProgPan = 0x80074c90; // type:func size:0x54
 _SsVmGetSeqVol = 0x80075220; // type:func size:0x64
 _SsVmGetSeqLVol = 0x80075284; // type:func size:0x48
 _SsVmGetSeqRVol = 0x800752cc; // type:func size:0x48
+// positional, not a byte match: LIBSND.LIB/VM_SEQ.OBJ 4.0.0 +0x62c, alignment pinned by exact _SsVmGetSeqVol, _SsVmGetSeqLVol, _SsVmGetSeqRVol; 90% of the label's words equal up to relocation
+_SsVmSeqKeyOff = 0x80075314; // type:func size:0x9c
 _SsVmSelectToneAndVag = 0x800753b0; // type:func size:0xb4
 _SsVmSetVol = 0x80075464; // type:func size:0x57c
 _SsVmVSetUp = 0x800759e0; // type:func size:0xc4
