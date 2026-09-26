@@ -593,7 +593,7 @@ def test_render_symbol_file_format():
                                         library="LIBETC.LIB", module="PAD.OBJ", version="400")]
     text = psyq_detect.render_symbol_file(funcs)
     assert "PadInit = 0x80067ff8; // type:func size:0x18" in text
-    assert text.startswith("#")  # header comments, per the module's own format
+    assert text.startswith("//")  # header comments, in splat's comment syntax so handle_sym_addrs skips them
 
 
 def test_render_symbol_file_disambiguates_reused_names_at_different_addresses():
@@ -614,6 +614,48 @@ def test_render_symbol_file_drops_duplicate_address():
     text = psyq_detect.render_symbol_file(funcs)
     assert "Foo = 0x80010000; // type:func size:0x4" in text
     assert "Bar" not in text  # same address already claimed by the first (sorted) entry
+
+
+def test_render_symbol_file_loads_in_splats_real_parser(tmp_path):
+    # Regression test for the `#` header lines that made splat's own parser (not just our
+    # assumptions about its format) reject the file with "Line must contain a single semi-colon".
+    # handle_sym_addrs needs no options/segment_manager global setup for a plain, segment-less,
+    # rom-less symbol list like ours: check_valid_type short-circuits on type "func" (it's in
+    # splat_sym_types) before touching disassembler_instance, and progress_bar/log need nothing
+    # beyond the arguments given here.
+    from splat.util import symbols as splat_symbols
+
+    funcs = [
+        psyq_detect.NamedFunction(name="PadInit", addr=0x80067FF8, size=0x18,
+                                   library="LIBETC.LIB", module="PAD.OBJ", version="400"),
+        psyq_detect.NamedFunction(name="GapFunc", addr=0x80068010, size=0x8,
+                                   library="LIBETC.LIB", module="PAD.OBJ", version="400",
+                                   evidence="positional", note="between PadInit and PadRead"),
+    ]
+    text = psyq_detect.render_symbol_file(funcs)
+    path = tmp_path / "symbols.txt"
+    path.write_text(text)
+
+    splat_symbols.reset_symbols()
+    splat_symbols.handle_sym_addrs(path, text.splitlines(), [])
+    names = {sym.name for sym in splat_symbols.get_all_symbols()}
+    assert names == {"PadInit", "GapFunc"}
+
+    # Mutation check: put one header line back to `#` and confirm splat's parser now rejects it,
+    # proving the test above would actually catch a regression back to the old format.
+    mutated = text.replace(
+        "// Psy-Q library symbols, matched from lab313ru/psx_psyq_signatures (docs/PLAN.md 1.4 item 2).",
+        "# Psy-Q library symbols, matched from lab313ru/psx_psyq_signatures (docs/PLAN.md 1.4 item 2).",
+        1,
+    )
+    assert mutated != text
+    splat_symbols.reset_symbols()
+    try:
+        splat_symbols.handle_sym_addrs(path, mutated.splitlines(), [])
+    except AssertionError as e:
+        assert "single semi-colon" in str(e)
+    else:
+        raise AssertionError("expected handle_sym_addrs to reject a '#' header line")
 
 
 # --- psyq_detect: call-target extraction ------------------------------------------------------------
