@@ -119,3 +119,5 @@ Expected values are the facts already recorded in `CLAUDE.md` and `docs/PLAN.md`
 | library `.text` | `0x80068000`..`0x80082c00` | `0x80067ff8`..`0x800806c8` | approximate, see notes |
 | gp-relative access count (game `.text`) | 689 | 689 | yes |
 
+Note on the library `.text` range above: not every byte in it is library code. Game code inside it: `0x800680bc`-`0x80069038` (every function in it classified with its own evidence; see docs/psyq.md, "Game code inside the envelope").
+
