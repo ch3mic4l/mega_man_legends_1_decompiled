@@ -1,9 +1,9 @@
-# Loader trace (headless, M1 #6 phase A)
+# Loader trace (headless capture + GUI area-marking, M1 #6 phases A and B)
 
 `tools/trace/loader.lua` is a PCSX-Redux Lua logger for the file loader, the archive chunk walker
-and overlay first-exec (docs/boot-flow.md secs 3-6). It is written to run identically headless
-(this task) or in the GUI while the user plays (a later phase-B task) -- nothing in it assumes
-headless-only state.
+and overlay first-exec (docs/boot-flow.md secs 3-6), plus (phase B) a small in-emulator window for
+marking which real-world area you're in as you play. It runs identically headless (phase A, below)
+or in the GUI while the user plays (phase B, below) -- nothing in it assumes headless-only state.
 
 ## Running headless
 
@@ -46,6 +46,48 @@ bin/pcsx-redux/pcsx-redux -no-ui -lua_stdout -interpreter -debugger -iso disks/u
   session scratchpad -- never a tracked path (CLAUDE.md's golden rule 1: never commit game data, and
   this log can quote in-game path strings).
 
+## Playing with the marker (phase B)
+
+This runs the same script in the interactive GUI, with an extra small window for marking which
+real-world area you're in as you play. From the repo root, with `make redux` already built and
+`make extract` already run:
+
+```
+mkdir -p build/trace
+env MML_TRACE_LOG=build/trace/play-$(date +%Y%m%d-%H%M).log \
+MML_TRACE_MAX_FRAMES=0 \
+bin/pcsx-redux/pcsx-redux -interpreter -debugger -iso disks/us/MML.cue -run \
+  -dofile tools/trace/loader.lua
+```
+
+This is the headless command above with three changes:
+- No `-no-ui` (or `-lua_stdout`, which only matters headless) or `timeout` wrapper -- you're driving
+  the GUI yourself, and you decide when the session ends by closing the emulator window.
+  `-interpreter -debugger -iso ... -run -dofile ...` stay exactly the same, and are applied the same
+  way regardless of `-no-ui` (`main/main.cc:263` only picks which UI object to construct; the
+  `-dofile`/`-debugger`/`-run` handling a few lines later, `main/main.cc:462-479`, is shared code
+  that runs identically either way).
+- `MML_TRACE_MAX_FRAMES=0` means unlimited: the script never calls `PCSX.quit` on its own, so a long
+  play session isn't cut off partway through.
+- A timestamped log path (`build/trace/play-<date>-<time>.log`) instead of the fixed headless one:
+  the script opens its log with `io.open(..., "w")`, which truncates, so reusing the same path across
+  sessions would silently overwrite an earlier hour of play.
+
+Once the emulator window is open, a second small "MML trace marker" window appears (drawn by the
+script's own `DrawImguiFrame`, which Redux calls every GUI frame). It has a text box for the area
+name, current frame count and log path, and the last few marks written. **Whenever you arrive in a
+new area** (after its load has visibly finished), type a name you'll recognize later -- for example
+`Apple Market` or `Cardon Forest` -- and either press Enter or click **Mark**.
+
+Loading a save state is fine, and is logged (`savestate_loaded`) so the report knows RAM changed
+under it -- but re-mark the area you land in afterward, even if it's the same one you were just in:
+the report can't assume where a save state drops you, so every window's "currently resident unit"
+goes back to unknown until the next real load.
+
+When you're done, close the emulator, then read the log the same way as a headless capture (see
+below), with `--marks` (or no flags, which prints everything) to see the area marks and which unit
+was resident in each overlay window at that point.
+
 ## Reading the log
 
 ```
@@ -54,4 +96,6 @@ bin/pcsx-redux/pcsx-redux -no-ui -lua_stdout -interpreter -debugger -iso disks/u
 
 Prints, in order: file requests (index/lba/name resolved via `extract/us/disc.xml`, gitignored,
 read at runtime), overlay loads with their matched unit (`config/overlays.us.yaml`) and first-exec
-evidence, then flush/teardown events. See `tools/trace_report.py --help` for output-section flags.
+evidence, flush/teardown events, then (phase B, empty for a plain headless capture) the area marks
+and a stage-unit -> area-name summary (the raw input for `docs/stages.md`, produced separately). See
+`tools/trace_report.py --help` for the flag that prints just one section at a time.

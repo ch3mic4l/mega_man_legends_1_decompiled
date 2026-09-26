@@ -454,3 +454,399 @@ def test_build_other_events_selects_set_draw_mode_and_exe_switch_kinds(tmp_path)
     events = trace_report.parse_log(path)
     others = trace_report.build_other_events(events)
     assert [ev.name for ev in others] == ["set_draw_mode", "exe_switch"]
+
+
+# --- decode_mark_name (task loader-trace-marker item A.2/B.2 -- inverse of tools/trace/loader.lua's
+# encode_mark_name) --------------------------------------------------------------------------------
+
+
+def test_decode_mark_name_passes_through_plain_ascii():
+    assert trace_report.decode_mark_name("AppleMarket") == "AppleMarket"
+
+
+def test_decode_mark_name_decodes_percent_escapes_for_space_percent_equals():
+    # Mirrors tools/trace/loader.lua's encode_mark_name: space -> %20, % -> %25, = -> %3D.
+    assert trace_report.decode_mark_name("Apple%20Market") == "Apple Market"
+    assert trace_report.decode_mark_name("100%25") == "100%"
+    assert trace_report.decode_mark_name("a%3Db") == "a=b"
+
+
+def test_decode_mark_name_accepts_lowercase_hex_digits():
+    assert trace_report.decode_mark_name("a%3db") == "a=b"
+
+
+def test_decode_mark_name_decodes_multibyte_utf8_from_per_byte_percent_escapes():
+    """The Lua encoder escapes one byte at a time, so a multi-byte UTF-8 character ('e' with an acute
+    accent, UTF-8 bytes 0xC3 0xA9) comes through as two separate %XX escapes that must reassemble into
+    one character, not two mojibake bytes."""
+    assert trace_report.decode_mark_name("Caf%C3%A9") == "Café"
+
+
+def test_decode_mark_name_decodes_tab_and_newline_escapes():
+    assert trace_report.decode_mark_name("a%09b%0Ac") == "a\tb\nc"
+
+
+# --- build_overlay_loads: savestate_loaded/reset invalidate pending state (task item B.3) ------------
+
+
+def test_build_overlay_loads_savestate_event_flags_pending_chunk_and_emits_separator(tmp_path):
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        "0\t120\tsavestate_loaded",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_overlay_loads(events, SUPPORT_UNITS, TEST_WINDOWS)
+    assert len(rows) == 2
+    assert rows[0]["flagged"] == "interrupted_by_state_event"
+    assert rows[0]["chunk_line_no"] == 0
+    assert rows[1] == {"kind": "state_event", "event": "savestate_loaded", "line_no": 1,
+                       "frame": 0, "cycles": 120}
+
+
+def test_build_overlay_loads_reset_event_also_invalidates_pending_state(tmp_path):
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        "0\t120\treset\thard=true",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_overlay_loads(events, SUPPORT_UNITS, TEST_WINDOWS)
+    assert rows[0]["flagged"] == "interrupted_by_state_event"
+    assert rows[1]["kind"] == "state_event"
+    assert rows[1]["event"] == "reset"
+
+
+def test_build_overlay_loads_first_exec_after_state_event_is_not_paired_with_pre_event_load(tmp_path):
+    """The exact cross-event pairing bug task item B.3 warns about: a load still pending when a
+    save-state loads, then an unrelated first-exec citing that SAME (now-orphaned) generation after the
+    event, must never be accepted as that load's real entry."""
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        "0\t120\tsavestate_loaded",
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_overlay_loads(events, SUPPORT_UNITS, TEST_WINDOWS)
+    assert len(rows) == 3
+    assert rows[0]["flagged"] == "interrupted_by_state_event"
+    assert rows[1]["kind"] == "state_event"
+    assert rows[2]["flagged"] == "stale_generation"  # not silently accepted as a real entry
+
+
+# --- build_marks (task item B.2/B.3) ------------------------------------------------------------------
+
+
+def test_build_marks_reports_residency_and_s1_for_a_mark(tmp_path):
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+        "0\t160\tstage_entry_hook\ts1=3 slot_addr=0x80089720 slot_word=0x80100030 v0=0x80100030",
+        "0\t200\tmark\tseq=1 name=Apple%20Market",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["kind"] == "mark"
+    assert row["seq"] == "1"
+    assert row["name"] == "Apple Market"
+    assert row["residency"]["support"]["unit_id"] == "support"
+    assert row["residency"]["stage"] is None
+    assert row["residency"]["shl"] is None
+    assert row["s1"] == "3"
+
+
+def test_build_marks_ignores_a_stale_generation_first_exec(tmp_path):
+    """A first-exec that build_overlay_loads would flag stale_generation must not make build_marks
+    report a resident unit either -- consistency between the two, task item B.2's own "same generation"
+    requirement."""
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 110, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),  # consumes generation 1
+        overlay_first_exec_line(0, 120, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),  # stale: already consumed
+        "0\t130\tmark\tseq=1 name=Cave",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    # The first (real) first-exec still resolves residency; the stale second one changes nothing.
+    assert rows[0]["residency"]["support"]["unit_id"] == "support"
+
+
+def test_build_marks_residency_and_s1_reset_to_unknown_after_savestate(tmp_path):
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+        "0\t155\tstage_entry_hook\ts1=3 slot_addr=0x80089720 slot_word=0x80100030 v0=0x80100030",
+        "0\t160\tsavestate_loaded",
+        "0\t200\tmark\tseq=1 name=Cave",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    assert [r["kind"] for r in rows] == ["state_event", "mark"]
+    mark_row = rows[1]
+    assert mark_row["residency"]["support"] is None  # unknown, even though it was resident before
+    assert mark_row["s1"] is None
+
+
+def test_build_marks_ignores_a_first_exec_orphaned_by_a_state_event(tmp_path):
+    """Same cross-event pairing bug as build_overlay_loads's own test, checked here too since
+    build_marks keeps its own parallel generation bookkeeping (not a call into build_overlay_loads)."""
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        "0\t120\tsavestate_loaded",
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+        "0\t200\tmark\tseq=1 name=Cave",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    mark_row = rows[-1]
+    assert mark_row["kind"] == "mark"
+    assert mark_row["residency"]["support"] is None
+
+
+def test_build_marks_residency_is_unknown_between_a_replacement_load_and_its_first_exec(tmp_path):
+    """Review r2 #1's exact repro: load A -> entry A (resident=A) -> load B (replaces A's window) ->
+    a MARK before B's own entry. The mark must report unknown, not stale A -- the window has already
+    been replaced and B hasn't been observed executing yet. A later mark, after B's own entry, recovers
+    to B."""
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),  # entry A -- resident=A
+        archive_chunk_line(0, 200, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN",
+                           generation=2),  # load B, replaces A's window
+        "0\t210\tmark\tseq=1 name=Between",  # before B's own entry -- must be unknown, not A
+        overlay_first_exec_line(0, 250, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=2),  # entry B -- resident=B
+        "0\t260\tmark\tseq=2 name=After",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    mark_rows = [r for r in rows if r["kind"] == "mark"]
+    assert len(mark_rows) == 2
+    assert mark_rows[0]["residency"]["support"] is None  # between replacement and its own entry
+    assert mark_rows[1]["residency"]["support"]["unit_id"] == "support"  # recovered after B's entry
+
+
+def test_build_marks_attribution_mismatch_stays_unknown_and_excludes_the_stage_summary(tmp_path):
+    """Review r2 #2's exact repro: a first-exec whose armed_by_sectors disagrees with its own chunk
+    (build_overlay_loads would flag this attribution_mismatch) must NOT make build_marks confidently
+    report the mismatched unit -- residency stays unknown, and the stage-area summary must not credit
+    the mark's area name to that unit either."""
+    stage_units = {(0x80100000, 2048): [("st07", "stage")]}
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x80100000", r"..\PROGBIN\R3_ST07.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "stage", "0x80100130", "0x8001f330", "0x0040f809",
+                                 "0x80100000", "999", generation=1),  # disagrees with sectors=2
+        "0\t200\tmark\tseq=1 name=Apple%20Market",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    overlay_rows = trace_report.build_overlay_loads(events, stage_units, TEST_WINDOWS)
+    assert overlay_rows[0]["flagged"] == "attribution_mismatch"  # sanity: this really is a mismatch
+
+    marks_rows = trace_report.build_marks(events, stage_units, TEST_WINDOWS)
+    mark_row = [r for r in marks_rows if r["kind"] == "mark"][0]
+    assert mark_row["residency"]["stage"] is None
+
+    summary = trace_report.build_stage_area_summary(marks_rows)
+    assert summary == []  # "Apple Market" must not be credited to st07
+
+
+def test_build_marks_residency_recovers_after_a_fresh_load_and_first_exec_post_event(tmp_path):
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+        "0\t160\treset\thard=false",
+        archive_chunk_line(0, 200, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=2),
+        overlay_first_exec_line(0, 250, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=2),
+        "0\t300\tmark\tseq=1 name=Cave",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    mark_row = rows[-1]
+    assert mark_row["kind"] == "mark"
+    assert mark_row["residency"]["support"]["unit_id"] == "support"
+
+
+# --- build_stage_area_summary (task item B.4) ---------------------------------------------------------
+
+
+def test_build_stage_area_summary_groups_names_by_stage_unit_in_first_seen_order(tmp_path):
+    stage_units = {(0x80100000, 2048): [("st07", "stage")]}
+    lines = [
+        archive_chunk_line(0, 100, 0, 2048, 2, "0x80100000", r"..\PROGBIN\R3_ST07.BIN", generation=1),
+        overlay_first_exec_line(0, 150, "stage", "0x80100130", "0x8001f330", "0x0040f809",
+                                 "0x80100000", "2", generation=1),
+        "0\t200\tmark\tseq=1 name=Apple%20Market",
+        "0\t210\tmark\tseq=2 name=Apple%20Market",  # duplicate name, same unit -- collapsed
+        "0\t220\tmark\tseq=3 name=Cardon%20Forest",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    marks_rows = trace_report.build_marks(events, stage_units, TEST_WINDOWS)
+    summary = trace_report.build_stage_area_summary(marks_rows)
+    assert summary == [("st07", ["Apple Market", "Cardon Forest"])]
+
+
+def test_build_stage_area_summary_empty_for_no_stage_residency():
+    assert trace_report.build_stage_area_summary([]) == []
+
+
+# --- long-log pairing (task item D: "overlay generation pairing holds up over a long log") -----------
+
+
+def test_build_overlay_loads_and_build_marks_hold_up_over_a_long_interleaved_log(tmp_path):
+    """A synthetic log with 200+ loads across all three windows, the same stage unit reloaded
+    repeatedly, several reset events scattered throughout, and marks interspersed -- review r2 #4
+    tightens this to exact counts/pairing/residency, not just "no crash, plausible-looking values":
+    every load in this fixture gets its own first-exec before the NEXT reset touches its window, so no
+    row may be flagged at all (besides the state-event separators themselves), and residency at every
+    single mark is computed by an independent oracle built alongside the fixture (not by re-deriving the
+    same generation-pairing algorithm under test) and compared exactly."""
+    stage_units = {
+        (0x80100000, 2048): [("st01", "stage")],
+        (0x80100000, 4096): [("st02", "stage")],
+    }
+    # review r2 #4: sectors=3 resolves to payload (3-1)*0x800=4096, not 1024 -- the old fixture's units
+    # key never matched, so SHL never actually resolved (unit_id stayed None) and the test never noticed.
+    shl_units = {(0x800D8800, 4096): [("shl_01", "shl")]}
+    units = {**SUPPORT_UNITS, **stage_units, **shl_units}
+
+    lines = []
+    t = 0
+    mark_seq = 0
+    n_cycles = 150  # stage(150) + shl(50) + support(30) loads comfortably exceeds 200 total
+    # Independent oracle, updated in lockstep with the fixture below using only "did this window get a
+    # fresh, cleanly-paired load+exec this cycle" -- never the generation/attribution machinery under
+    # test -- so it can catch a real regression there instead of agreeing with it by construction.
+    expected_residency = []  # one {"stage": id_or_None, "shl": ..., "support": ...} per mark, in order
+    # review r2 review r3 #1: the ordered (window, chunk_line_no, first_exec_line_no, unit_id) tuple for
+    # every accepted pairing, recorded from the exact line indices used to build the fixture below (not
+    # re-derived from the algorithm under test) -- proves each row pairs with the RIGHT load, not just
+    # that some unflagged row exists.
+    expected_pairs = []
+    oracle = {"stage": None, "shl": None, "support": None}
+    reset_cycles = set()
+
+    for i in range(n_cycles):
+        # stage: alternate between two differently-sized units sharing the same base (review #3's own
+        # shared-key scenario), each fully paired with its own first-exec, every single cycle.
+        gen = i + 1
+        if i % 2 == 0:
+            addr, sectors, path_, unit_id = "0x80100000", 2, r"..\PROGBIN\R3_ST01.BIN", "st01"
+        else:
+            addr, sectors, path_, unit_id = "0x80100000", 3, r"..\PROGBIN\R3_ST02.BIN", "st02"
+        chunk_line = len(lines)
+        lines.append(archive_chunk_line(t, t, 0, (sectors - 1) * 0x800, sectors, addr, path_,
+                                         generation=gen))
+        t += 1
+        first_exec_line = len(lines)
+        lines.append(overlay_first_exec_line(t, t, "stage", "0x80100130", "0x8001f330",
+                                             "0x0040f809", addr, str(sectors), generation=gen))
+        t += 1
+        oracle["stage"] = unit_id
+        expected_pairs.append(("stage", chunk_line, first_exec_line, unit_id))
+
+        # shl: loaded and entered every third cycle.
+        if i % 3 == 0:
+            chunk_line = len(lines)
+            lines.append(archive_chunk_line(t, t, 0, 4096, 3, "0x800d8800",
+                                             r"..\PROGBIN\R3_SHL01.BIN", generation=i + 1000))
+            t += 1
+            first_exec_line = len(lines)
+            lines.append(overlay_first_exec_line(t, t, "shl", "0x800d8900", "0x80016000",
+                                                 "0x0c000000", "0x800d8800", "3",
+                                                 generation=i + 1000))
+            t += 1
+            oracle["shl"] = "shl_01"
+            expected_pairs.append(("shl", chunk_line, first_exec_line, "shl_01"))
+
+        # support: loaded and entered every fifth cycle.
+        if i % 5 == 0:
+            chunk_line = len(lines)
+            lines.append(archive_chunk_line(t, t, 0, 2048, 2, "0x801d8000",
+                                             r"..\PROGBIN\R3_SUP.BIN", generation=i + 2000))
+            t += 1
+            first_exec_line = len(lines)
+            lines.append(overlay_first_exec_line(t, t, "support", "0x801d8130", "0x8001628c",
+                                                 "0x0c0067c4", "0x801d8000", "2",
+                                                 generation=i + 2000))
+            t += 1
+            oracle["support"] = "support"
+            expected_pairs.append(("support", chunk_line, first_exec_line, "support"))
+
+        # a mark every cycle, so residency gets read at every possible state.
+        mark_seq += 1
+        lines.append(f"{t}\t{t}\tmark\tseq={mark_seq} name=Area%20{i}")
+        t += 1
+        expected_residency.append(dict(oracle))
+
+        # a reset every eleventh cycle, AFTER this cycle's own loads/first-execs/mark -- so it always
+        # interrupts nothing (every window it could touch was already paired above) and only invalidates
+        # residency for whichever window doesn't reload next cycle (review's "marks right after state
+        # events and before fresh first execs").
+        if i % 11 == 10:
+            lines.append(f"{t}\t{t}\treset\thard=false")
+            t += 1
+            reset_cycles.add(i)
+            oracle = {"stage": None, "shl": None, "support": None}
+
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+
+    overlay_rows = trace_report.build_overlay_loads(events, units, TEST_WINDOWS)
+    state_event_rows = [r for r in overlay_rows if r.get("kind") == "state_event"]
+    chunk_outcome_rows = [r for r in overlay_rows if r.get("kind") != "state_event"]
+    assert len(state_event_rows) == len(reset_cycles) == 13
+    # Every load in this fixture is followed by its own first-exec before any reset can touch its
+    # window (a fresh generation is opened and consumed within the same cycle) -- so NO row may be
+    # flagged at all, not even interrupted_by_state_event or load_without_observed_entry.
+    expected_chunk_rows = n_cycles + len(range(0, n_cycles, 3)) + len(range(0, n_cycles, 5))
+    assert len(chunk_outcome_rows) == expected_chunk_rows == 230
+    for row in chunk_outcome_rows:
+        assert row["flagged"] is None, row
+    # review r2 review r3 #1: the complete ordered list of WHICH load each row pairs with which
+    # first-exec, and WHICH unit it attributes -- not just "some unflagged row of the right count
+    # exists". Reproduces the reviewer's own in-memory repro (chunk_line_no/first_exec_line_no
+    # replaced by 999999, unit_id replaced by "wrong_unit") as an assertion that would have failed it.
+    actual_pairs = [(r["window"], r["chunk_line_no"], r["first_exec_line_no"], r["unit_id"])
+                    for r in chunk_outcome_rows]
+    assert actual_pairs == expected_pairs
+
+    marks_rows = trace_report.build_marks(events, units, TEST_WINDOWS)
+    mark_rows_only = [r for r in marks_rows if r["kind"] == "mark"]
+    marks_state_events = [r for r in marks_rows if r["kind"] == "state_event"]
+    assert len(mark_rows_only) == mark_seq == n_cycles
+    assert len(marks_state_events) == len(reset_cycles)
+
+    for i, (row, expected) in enumerate(zip(mark_rows_only, expected_residency)):
+        for win in ("stage", "shl", "support"):
+            actual = row["residency"][win]
+            if expected[win] is None:
+                assert actual is None, (i, win, row)
+            else:
+                assert actual is not None and actual["unit_id"] == expected[win], (i, win, row)
+
+    summary = trace_report.build_stage_area_summary(marks_rows)
+    expected_summary = [
+        ("st01", [f"Area {i}" for i in range(0, n_cycles, 2)]),
+        ("st02", [f"Area {i}" for i in range(1, n_cycles, 2)]),
+    ]
+    assert summary == expected_summary

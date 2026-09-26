@@ -14,17 +14,32 @@ from pathlib import Path
 LOADER_LUA_PATH = Path(__file__).resolve().parents[1] / "tools" / "trace" / "loader.lua"
 
 
-def test_every_addbreakpoint_call_is_wrapped_in_keep():
-    text = LOADER_LUA_PATH.read_text()
+def _find_unwrapped(text, call_prefix):
     bad = []
-    for m in re.finditer(r"PCSX\.addBreakpoint\(", text):
+    for m in re.finditer(re.escape(call_prefix), text):
         # Walk backwards over whitespace/identifier chars to see what immediately precedes the call.
         start = m.start()
         prefix = text[max(0, start - 16):start]
         if not re.search(r"keep\(\s*$", prefix):
             line_no = text.count("\n", 0, start) + 1
             bad.append(line_no)
+    return bad
+
+
+def test_every_addbreakpoint_call_is_wrapped_in_keep():
+    text = LOADER_LUA_PATH.read_text()
+    bad = _find_unwrapped(text, "PCSX.addBreakpoint(")
     assert not bad, f"PCSX.addBreakpoint call(s) not wrapped in keep(...) at line(s): {bad}"
+
+
+def test_every_createeventlistener_call_is_wrapped_in_keep():
+    """Task loader-trace-marker item A.3/A.4: `PCSX.Events.createEventListener(...)`'s returned handle
+    is discarded the same way an unwrapped `addBreakpoint` handle is (see this file's own module
+    docstring and `tools/trace/loader.lua`'s save-state/reset listener comment) -- same defense-in-
+    depth, same static check."""
+    text = LOADER_LUA_PATH.read_text()
+    bad = _find_unwrapped(text, "PCSX.Events.createEventListener(")
+    assert not bad, f"createEventListener call(s) not wrapped in keep(...) at line(s): {bad}"
 
 
 def test_handle_root_is_a_real_global_and_keep_appends_to_it():

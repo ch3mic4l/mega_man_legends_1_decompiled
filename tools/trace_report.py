@@ -3,13 +3,19 @@
 see tools/trace/README.md) and prints, in order: (a) file requests with the name resolved from LBA
 via `extract/us/disc.xml`, (b) overlay loads with their matched unit (`config/overlays.us.yaml`) and
 first-exec evidence, (c) flush events (Psy-Q stub + direct BIOS, de-duplicated), (d) stage-entry hook
-checks, (e) SetDrawMode / exe-switch events. Never touches game bytes -- only what the log already
-recorded (addresses, sizes, counts, printable path strings).
+checks, (e) SetDrawMode / exe-switch events, (f) user-placed area marks and the unit resident in each
+overlay window at that point (phase B, GUI play sessions only -- empty for a phase-A headless log),
+(g) a stage-unit -> area-name summary (the raw input for docs/stages.md, out of scope here). Never
+touches game bytes -- only what the log already recorded (addresses, sizes, counts, printable path
+strings).
 
 Usage:
-  trace_report.py path/to/loader.log
+  trace_report.py path/to/loader.log [--requests] [--overlay-loads] [--flush] [--stage-entry]
+                                      [--other] [--marks] [--stage-summary]
+  (no section flag prints every section, same as before phase B added the last two)
 """
 import argparse
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path, PureWindowsPath
@@ -63,6 +69,32 @@ def is_progbin_path(path: str) -> bool:
     if p.suffix.lower() != ".bin":
         return False
     return any(part.lower() == "progbin" for part in p.parts[:-1])
+
+
+_PERCENT_ESCAPE_RE = re.compile(r"%([0-9A-Fa-f]{2})")
+
+
+def decode_mark_name(token: str) -> str:
+    """Inverse of tools/trace/loader.lua's `encode_mark_name` (task loader-trace-marker item A.2):
+    that Lua function percent-encodes space, `%`, `=`, tab, newline and any byte outside printable
+    ASCII (0x21-0x7E) one byte at a time, so a multi-byte UTF-8 character typed into the marker window
+    comes through as several separate `%XX` escapes, not one. This rebuilds the original byte string
+    from those escapes (falling back to plain ASCII bytes for everything else, which is all the Lua
+    side ever leaves unescaped) and decodes the result as UTF-8, so a real multi-byte name round-trips
+    intact; anything that isn't valid UTF-8 (not expected from the Lua encoder, but this must never
+    crash the report over it) is replaced, not raised."""
+    out = bytearray()
+    i = 0
+    while i < len(token):
+        c = token[i]
+        m = _PERCENT_ESCAPE_RE.match(token, i)
+        if m:
+            out.append(int(m.group(1), 16))
+            i = m.end()
+        else:
+            out.extend(c.encode("ascii", errors="replace"))
+            i += 1
+    return out.decode("utf-8", errors="replace")
 
 
 def derive_id(path: str) -> str:
@@ -174,30 +206,57 @@ def build_file_requests(events: list, offs_to_name: dict) -> list:
     return rows
 
 
-def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
-    """Generation-keyed, latest-load-wins pairing (review r2 #3). `loader.lua` keeps exactly ONE
-    pending "armed" slot per window, not a queue: a second qualifying chunk landing while the first is
-    still unconsumed overwrites that slot outright (review #2's own re-arm logic). The old FIFO model
-    here modeled a queue Lua never actually has, so for load A -> load B -> entry B it either silently
-    reported A as entered (same-size case) or wrongly flagged a valid B entry (different-size case).
-    Both `archive_chunk` and `overlay_first_exec` events now carry an explicit `generation` field
-    (`tools/trace/loader.lua`) identifying which load a first-exec is really for; this pairs on that id
-    directly instead of re-deriving order from log position.
+def _process_overlay_and_mark_events(events: list, units: dict, windows: dict):
+    """The single pairing/validation pass behind both `build_overlay_loads` and `build_marks` (review
+    r2 #1/#2): before this fix, `build_marks` kept its own second, parallel state machine that re-derived
+    generation matching but explicitly skipped the armed-address/sector cross-check, so a mismatched
+    attribution `build_overlay_loads` correctly flagged could still make `build_marks` confidently report
+    a resident unit. Now there is exactly one loop computing chunk/first-exec outcomes, and Marks
+    residency is read off the SAME `resident` state this loop updates as a side effect -- not
+    recomputed a second time.
+
+    Generation-keyed, latest-load-wins pairing (review r2 #3). `loader.lua` keeps exactly ONE pending
+    "armed" slot per window, not a queue: a second qualifying chunk landing while the first is still
+    unconsumed overwrites that slot outright (review #2's own re-arm logic). Both `archive_chunk` and
+    `overlay_first_exec` events carry an explicit `generation` field (`tools/trace/loader.lua`)
+    identifying which load a first-exec is really for; this pairs on that id directly instead of
+    re-deriving order from log position.
 
     A pending generation superseded by a newer qualifying chunk before its own first-exec arrives is
-    reported as `replaced_before_entry` (same-size or different-size replacement alike -- it never got
-    a real entry point, and Lua itself already overwrote its `armed_by_*` state). A first-exec whose
-    `generation` doesn't resolve to any known chunk record at all is `first_exec_before_load`. One
-    whose generation *is* known but is no longer the window's current pending chunk -- i.e. it was
-    already superseded by a later load before this first-exec arrived -- is `stale_generation` (review
-    r3 #1): `by_key` is kept as an append-only history (never pruned) precisely so this case can be
-    told apart from "no such generation was ever loaded" instead of being silently accepted the way a
-    plain `.pop()` lookup would; a stale-generation first-exec is reported but does not consume the
-    window's actual current pending generation. Anything still pending at end-of-log is
-    `load_without_observed_entry`."""
+    reported as `replaced_before_entry`. A first-exec whose `generation` doesn't resolve to any known
+    chunk record at all is `first_exec_before_load`. One whose generation *is* known but is no longer
+    the window's current pending chunk is `stale_generation` (review r3 #1): `by_key` is kept as an
+    append-only history (never pruned) precisely so this case can be told apart from "no such generation
+    was ever loaded"; a stale-generation first-exec is reported but does not consume the window's actual
+    current pending generation, and -- being a redundant/late hit for content that is already correctly
+    accounted for, not a sign anything actually changed -- does not touch `resident` either way (task
+    loader-trace-marker's own build_marks test already established this: "the stale one changes
+    nothing"). Anything still pending at end-of-log is `load_without_observed_entry`.
+
+    Window residency (`resident[win]`, used only by `build_marks`) is `None` (unknown) from the moment
+    a qualifying chunk lands -- review r2 #1: a load always means "what's here is now unknown" until
+    that SAME chunk earns a real entry -- until its own first-exec both matches the window's current
+    generation AND passes the identical armed-address/sector attribution check `build_overlay_loads`
+    itself uses (review r2 #2): an `attribution_mismatch` leaves residency at `None`, exactly like an
+    unresolved load, rather than confidently naming the mismatched unit.
+
+    A `savestate_loaded`/`reset` event (task loader-trace-marker item B.3) invalidates every window's
+    currently-pending chunk the same way a later load supersedes it, AND clears residency for every
+    window: `tools/trace/loader.lua`'s own bookkeeping is script-local Lua state, untouched by a RAM
+    swap or reset, so a window still armed (or still reporting stale residency) at that moment could
+    otherwise fire on whatever the resumed/reset execution happens to pass through next -- exactly the
+    "pairs a load from before the event with a first exec after it" bug the task warns about. Any window
+    with a chunk still pending at that point is flagged `interrupted_by_state_event`. The event itself is
+    reported as its own `{"kind": "state_event", ...}` row in both output streams, in log order, so the
+    report can render it as a separator in either section.
+
+    Returns `(overlay_rows, mark_rows)`."""
     current = {name: None for name in windows}  # window -> pending chunk dict, or None
+    resident = {name: None for name in windows}  # window -> chunk dict resolved by an ACCEPTED entry, or None
     by_key = {}  # (window, generation) -> chunk dict, kept even once superseded/consumed (review r3 #1)
-    rows = []
+    last_stage_entry_s1 = None
+    overlay_rows = []
+    mark_rows = []
 
     def resolve(load_addr, sectors, path):
         payload_size = (sectors - 1) * ARCHIVE_CHUNK_HEADER_SIZE
@@ -235,15 +294,17 @@ def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
             by_key[(win, gen)] = chunk
             superseded = current[win]
             if superseded is not None:
-                rows.append(unmatched_row(superseded, "replaced_before_entry"))
+                overlay_rows.append(unmatched_row(superseded, "replaced_before_entry"))
             current[win] = chunk
+            if win in resident:
+                resident[win] = None  # review r2 #1: a qualifying load always clears residency
         elif ev.name == "overlay_first_exec":
             win = ev.get("window")
             gen_field = ev.get("generation")
             gen = int(gen_field) if gen_field not in (None, "nil") else None
             chunk = by_key.get((win, gen)) if gen is not None else None
             if chunk is None:
-                rows.append({
+                overlay_rows.append({
                     "window": win, "flagged": "first_exec_before_load",
                     "first_exec_line_no": ev.line_no, "pc": ev.get("pc"), "ra": ev.get("ra"),
                     "call_word": ev.get("call_word"),
@@ -253,7 +314,7 @@ def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
                 # This generation was real, but a later load already superseded it (its own
                 # replaced_before_entry row already reported that) -- review r3 #1: it must not be
                 # accepted as a valid entry, and must not consume the window's actual current chunk.
-                rows.append({
+                overlay_rows.append({
                     "window": win, "flagged": "stale_generation",
                     "chunk_line_no": chunk["chunk_line_no"], "first_exec_line_no": ev.line_no,
                     "load_addr": chunk["load_addr"], "payload_size": chunk["payload_size"],
@@ -268,7 +329,7 @@ def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
                 armed_load_addr == "0x{:08x}".format(chunk["load_addr"])
                 and armed_sectors == str(chunk["sectors"])
             )
-            rows.append({
+            overlay_rows.append({
                 "window": win, "flagged": None if attribution_ok else "attribution_mismatch",
                 "chunk_line_no": chunk["chunk_line_no"], "first_exec_line_no": ev.line_no,
                 "load_addr": chunk["load_addr"], "payload_size": chunk["payload_size"],
@@ -278,12 +339,41 @@ def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
                 "armed_by_load_addr": armed_load_addr, "armed_by_sectors": armed_sectors,
             })
             current[win] = None
+            if attribution_ok and win in resident:  # review r2 #2: only an accepted pairing sets residency
+                resident[win] = chunk
+        elif ev.name == "stage_entry_hook":
+            last_stage_entry_s1 = ev.get("s1")
+        elif ev.name in ("savestate_loaded", "reset"):
+            for win, chunk in current.items():
+                if chunk is not None:
+                    overlay_rows.append(unmatched_row(chunk, "interrupted_by_state_event"))
+                    current[win] = None
+            sep = {"kind": "state_event", "event": ev.name, "line_no": ev.line_no,
+                   "frame": ev.frame, "cycles": ev.cycles}
+            overlay_rows.append(sep)
+            mark_rows.append(dict(sep))
+            for win in resident:
+                resident[win] = None
+            last_stage_entry_s1 = None
+        elif ev.name == "mark":
+            mark_rows.append({
+                "kind": "mark", "line_no": ev.line_no, "frame": ev.frame, "cycles": ev.cycles,
+                "seq": ev.get("seq"), "name": decode_mark_name(ev.get("name", "")),
+                "residency": {w: (dict(r) if r is not None else None) for w, r in resident.items()},
+                "s1": last_stage_entry_s1,
+            })
 
     for chunk in current.values():
         if chunk is not None:
-            rows.append(unmatched_row(chunk, "load_without_observed_entry"))
+            overlay_rows.append(unmatched_row(chunk, "load_without_observed_entry"))
 
-    return rows
+    return overlay_rows, mark_rows
+
+
+def build_overlay_loads(events: list, units: dict, windows: dict) -> list:
+    """Chunk-load / first-exec outcome rows, in log order (see `_process_overlay_and_mark_events`)."""
+    overlay_rows, _ = _process_overlay_and_mark_events(events, units, windows)
+    return overlay_rows
 
 
 # The Psy-Q stub (tools/trace/loader.lua's FlushCache comment) is exactly 3 static instructions
@@ -358,83 +448,205 @@ def build_other_events(events: list) -> list:
     return [ev for ev in events if ev.name in kinds]
 
 
-def render(events: list) -> str:
+def build_marks(events: list, units: dict, windows: dict) -> list:
+    """One `{"kind": "mark", ...}` row per user-placed `mark` event (task loader-trace-marker item B.2,
+    GUI phase B), plus one `{"kind": "state_event", ...}` separator row per `savestate_loaded`/`reset`
+    (item B.3) -- rows come back in log order, same mixed-shape convention as `build_overlay_loads`.
+
+    Review r2 #1/#2: this used to keep its own second, parallel pairing/validation state machine
+    (skipping the armed-address/sector attribution check `build_overlay_loads` does, and never clearing
+    residency on a fresh load) -- now it's a thin wrapper over `_process_overlay_and_mark_events`, the
+    exact same pass `build_overlay_loads` uses, so residency can only ever come from that one shared,
+    fully-validated `resident` state. See that function's docstring for the residency rules."""
+    _, mark_rows = _process_overlay_and_mark_events(events, units, windows)
+    return mark_rows
+
+
+def build_stage_area_summary(marks_rows: list) -> list:
+    """Task loader-trace-marker item B.4: `[(unit_id, [name, ...]), ...]` -- for each stage unit that
+    was resident (see `build_marks`) at one or more marks, the area names seen while it was resident,
+    in first-seen order with exact repeats collapsed (the user marking the same area twice shouldn't
+    duplicate it here). Units are listed in the order they were first seen. This is the raw input for
+    docs/stages.md (out of scope for this task)."""
+    order = []
+    names_by_unit = {}
+    for row in marks_rows:
+        if row["kind"] != "mark":
+            continue
+        stage = row["residency"].get("stage")
+        if not stage or not stage.get("unit_id"):
+            continue
+        unit_id = stage["unit_id"]
+        if unit_id not in names_by_unit:
+            names_by_unit[unit_id] = []
+            order.append(unit_id)
+        if row["name"] not in names_by_unit[unit_id]:
+            names_by_unit[unit_id].append(row["name"])
+    return [(unit_id, names_by_unit[unit_id]) for unit_id in order]
+
+
+def _unit_label(row: dict) -> str:
+    if row["unit_id"]:
+        return f"unit={row['unit_id']} kind={row['unit_kind']}"
+    if row.get("ambiguous_candidates"):
+        ids = ",".join(c[0] for c in row["ambiguous_candidates"])
+        return f"unit=AMBIGUOUS({ids})"
+    return "unit=(no config/overlays.us.yaml match)"
+
+
+def _state_event_line(row: dict) -> str:
+    return f"--- {row['event']} (line={row['line_no']} frame={row['frame']} cycles={row['cycles']}) ---"
+
+
+# Canonical section order/flags (task loader-trace-marker item B.2: "a --help-listed section flag
+# like the others" -- every section gets one, not just the new Marks one, so that's actually true).
+# `flag` is the argparse dest (after `-` -> `_`); `title` is each section's own header line.
+SECTIONS = [
+    ("requests", "File requests (in log order)"),
+    ("overlay_loads", "Overlay loads (in log order)"),
+    ("flush", "Flush events (stub + direct BIOS A0, paired where the bound/next-event/ra checks agree)"),
+    ("stage_entry", "Stage-entry hook checks (0x8001f328)"),
+    ("other", "SetDrawMode / exe-switch events (in log order)"),
+    ("marks", "Marks (in log order, GUI phase B)"),
+    ("stage_summary", "Stage -> area summary (raw input for docs/stages.md, GUI phase B)"),
+]
+
+
+def render(events: list, sections: list = None) -> str:
+    """`sections` is a subset of the first element of each `SECTIONS` tuple, in any order (rendered in
+    `SECTIONS`'s own canonical order regardless); `None` (the default) renders all of them."""
+    selected = set(sections) if sections is not None else {name for name, _ in SECTIONS}
+
     offs_to_name = parse_disc_xml(DISC_XML_PATH) if DISC_XML_PATH.exists() else {}
     units = load_overlay_units(OVERLAYS_YAML_PATH) if OVERLAYS_YAML_PATH.exists() else {}
     windows = overlay_windows()
 
+    blocks = []
+
+    if "requests" in selected:
+        lines = []
+        for i, row in enumerate(build_file_requests(events, offs_to_name), 1):
+            if row["resolved"]:
+                lines.append(f"{i}. line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                             f"helper={row['helper']} selector={row['selector']} ra={row['ra']} "
+                             f"index={row['index']} lba={row['lba']} size={row['size']} "
+                             f"first4={row['first4']} name={row['name']}")
+            else:
+                lines.append(f"{i}. line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                             f"helper={row['helper']} selector={row['selector']} ra={row['ra']} "
+                             f"a0={row['a0']} index_out_of_range=true")
+        blocks.append(("requests", lines))
+
+    if "overlay_loads" in selected:
+        lines = []
+        for row in build_overlay_loads(events, units, windows):
+            if row.get("kind") == "state_event":
+                lines.append(_state_event_line(row))
+                continue
+            if row["flagged"] == "first_exec_before_load":
+                lines.append(f"FLAGGED window={row['window']} first_exec_before_load "
+                             f"first_exec_line={row['first_exec_line_no']} pc={row['pc']} "
+                             f"ra={row['ra']} call_word={row['call_word']}")
+            elif row["flagged"] in ("load_without_observed_entry", "replaced_before_entry",
+                                    "interrupted_by_state_event"):
+                lines.append(f"FLAGGED window={row['window']} {row['flagged']} "
+                             f"chunk_line={row['chunk_line_no']} load_addr=0x{row['load_addr']:08x} "
+                             f"payload_size={row['payload_size']} {_unit_label(row)} "
+                             f"path={row['path']}")
+            elif row["flagged"] == "stale_generation":
+                lines.append(f"FLAGGED window={row['window']} stale_generation "
+                             f"chunk_line={row['chunk_line_no']} "
+                             f"first_exec_line={row['first_exec_line_no']} "
+                             f"load_addr=0x{row['load_addr']:08x} payload_size={row['payload_size']} "
+                             f"{_unit_label(row)} path={row['path']} "
+                             f"pc={row['pc']} ra={row['ra']} call_word={row['call_word']}")
+            else:
+                prefix = ("FLAGGED attribution_mismatch "
+                          if row["flagged"] == "attribution_mismatch" else "")
+                lines.append(f"{prefix}window={row['window']} chunk_line={row['chunk_line_no']} "
+                             f"first_exec_line={row['first_exec_line_no']} "
+                             f"load_addr=0x{row['load_addr']:08x} payload_size={row['payload_size']} "
+                             f"{_unit_label(row)} path={row['path']} "
+                             f"pc={row['pc']} ra={row['ra']} call_word={row['call_word']} "
+                             f"armed_by_load_addr={row['armed_by_load_addr']} "
+                             f"armed_by_sectors={row['armed_by_sectors']}")
+        blocks.append(("overlay_loads", lines))
+
+    if "flush" in selected:
+        lines = []
+        for row in build_flush_events(events):
+            if row["kind"] == "paired":
+                lines.append(f"frame={row['frame']} cycles={row['cycles']} kind=paired "
+                             f"ra={row['ra']} stub_line={row['stub_line_no']} "
+                             f"bios_line={row['bios_line_no']} cycle_gap={row['cycle_gap']}")
+            else:
+                lines.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                             f"kind={row['kind']} ra={row['ra']}")
+        blocks.append(("flush", lines))
+
+    if "stage_entry" in selected:
+        lines = []
+        for row in build_stage_entry_checks(events):
+            lines.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                         f"s1={row['s1']} slot_addr={row['slot_addr']} slot_word={row['slot_word']} "
+                         f"v0={row['v0']} v0_matches_slot_word={row['v0_matches_slot_word']}")
+        blocks.append(("stage_entry", lines))
+
+    if "other" in selected:
+        lines = []
+        for ev in build_other_events(events):
+            kv = " ".join(f"{k}={v}" for k, v in ev.fields.items())
+            lines.append(f"line={ev.line_no} frame={ev.frame} cycles={ev.cycles} event={ev.name} {kv}")
+        blocks.append(("other", lines))
+
+    marks_rows = None
+    if "marks" in selected or "stage_summary" in selected:
+        marks_rows = build_marks(events, units, windows)
+
+    if "marks" in selected:
+        lines = []
+        mark_rows_only = [r for r in marks_rows if r["kind"] == "mark"]
+        if not mark_rows_only:
+            lines.append("(no marks in this log)")
+        else:
+            for row in marks_rows:
+                if row["kind"] == "state_event":
+                    lines.append(_state_event_line(row))
+                    continue
+                res_parts = []
+                for win in sorted(windows):
+                    r = row["residency"].get(win)
+                    if r is None:
+                        res_parts.append(f"{win}=unknown")
+                    elif r["unit_id"]:
+                        res_parts.append(f"{win}={r['unit_id']}")
+                    elif r.get("ambiguous_candidates"):
+                        ids = ",".join(c[0] for c in r["ambiguous_candidates"])
+                        res_parts.append(f"{win}=AMBIGUOUS({ids})")
+                    else:
+                        res_parts.append(f"{win}=unmatched")
+                lines.append(f"seq={row['seq']} line={row['line_no']} frame={row['frame']} "
+                             f"cycles={row['cycles']} name={row['name']} {' '.join(res_parts)} "
+                             f"s1={row['s1'] if row['s1'] is not None else 'unknown'}")
+        blocks.append(("marks", lines))
+
+    if "stage_summary" in selected:
+        lines = []
+        summary = build_stage_area_summary(marks_rows)
+        if not summary:
+            lines.append("(no stage-resident marks in this log)")
+        else:
+            for unit_id, names in summary:
+                lines.append(f"{unit_id}: {', '.join(names)}")
+        blocks.append(("stage_summary", lines))
+
+    titles = dict(SECTIONS)
     out = []
-    out.append("=== File requests (in log order) ===")
-    for i, row in enumerate(build_file_requests(events, offs_to_name), 1):
-        if row["resolved"]:
-            out.append(f"{i}. line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
-                       f"helper={row['helper']} selector={row['selector']} ra={row['ra']} "
-                       f"index={row['index']} lba={row['lba']} size={row['size']} "
-                       f"first4={row['first4']} name={row['name']}")
-        else:
-            out.append(f"{i}. line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
-                       f"helper={row['helper']} selector={row['selector']} ra={row['ra']} "
-                       f"a0={row['a0']} index_out_of_range=true")
-
-    out.append("")
-    out.append("=== Overlay loads (in log order) ===")
-    for row in build_overlay_loads(events, units, windows):
-        def unit_label(row):
-            if row["unit_id"]:
-                return f"unit={row['unit_id']} kind={row['unit_kind']}"
-            if row.get("ambiguous_candidates"):
-                ids = ",".join(c[0] for c in row["ambiguous_candidates"])
-                return f"unit=AMBIGUOUS({ids})"
-            return "unit=(no config/overlays.us.yaml match)"
-
-        if row["flagged"] == "first_exec_before_load":
-            out.append(f"FLAGGED window={row['window']} first_exec_before_load "
-                       f"first_exec_line={row['first_exec_line_no']} pc={row['pc']} ra={row['ra']} "
-                       f"call_word={row['call_word']}")
-        elif row["flagged"] in ("load_without_observed_entry", "replaced_before_entry"):
-            out.append(f"FLAGGED window={row['window']} {row['flagged']} "
-                       f"chunk_line={row['chunk_line_no']} load_addr=0x{row['load_addr']:08x} "
-                       f"payload_size={row['payload_size']} {unit_label(row)} path={row['path']}")
-        elif row["flagged"] == "stale_generation":
-            out.append(f"FLAGGED window={row['window']} stale_generation "
-                       f"chunk_line={row['chunk_line_no']} first_exec_line={row['first_exec_line_no']} "
-                       f"load_addr=0x{row['load_addr']:08x} payload_size={row['payload_size']} "
-                       f"{unit_label(row)} path={row['path']} "
-                       f"pc={row['pc']} ra={row['ra']} call_word={row['call_word']}")
-        else:
-            prefix = "FLAGGED attribution_mismatch " if row["flagged"] == "attribution_mismatch" else ""
-            out.append(f"{prefix}window={row['window']} chunk_line={row['chunk_line_no']} "
-                       f"first_exec_line={row['first_exec_line_no']} "
-                       f"load_addr=0x{row['load_addr']:08x} payload_size={row['payload_size']} "
-                       f"{unit_label(row)} path={row['path']} "
-                       f"pc={row['pc']} ra={row['ra']} call_word={row['call_word']} "
-                       f"armed_by_load_addr={row['armed_by_load_addr']} "
-                       f"armed_by_sectors={row['armed_by_sectors']}")
-
-    out.append("")
-    out.append("=== Flush events (stub + direct BIOS A0, paired where the bound/next-event/ra "
-               "checks agree) ===")
-    for row in build_flush_events(events):
-        if row["kind"] == "paired":
-            out.append(f"frame={row['frame']} cycles={row['cycles']} kind=paired ra={row['ra']} "
-                       f"stub_line={row['stub_line_no']} bios_line={row['bios_line_no']} "
-                       f"cycle_gap={row['cycle_gap']}")
-        else:
-            out.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
-                       f"kind={row['kind']} ra={row['ra']}")
-
-    out.append("")
-    out.append("=== Stage-entry hook checks (0x8001f328) ===")
-    for row in build_stage_entry_checks(events):
-        out.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
-                   f"s1={row['s1']} slot_addr={row['slot_addr']} slot_word={row['slot_word']} "
-                   f"v0={row['v0']} v0_matches_slot_word={row['v0_matches_slot_word']}")
-
-    out.append("")
-    out.append("=== SetDrawMode / exe-switch events (in log order) ===")
-    for ev in build_other_events(events):
-        kv = " ".join(f"{k}={v}" for k, v in ev.fields.items())
-        out.append(f"line={ev.line_no} frame={ev.frame} cycles={ev.cycles} event={ev.name} {kv}")
+    for i, (name, lines) in enumerate(blocks):
+        if i > 0:
+            out.append("")
+        out.append(f"=== {titles[name]} ===")
+        out.extend(lines)
 
     return "\n".join(out) + "\n"
 
@@ -442,10 +654,21 @@ def render(events: list) -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log_path", type=Path)
+    ap.add_argument("--requests", action="store_true", help="File requests section only")
+    ap.add_argument("--overlay-loads", action="store_true", help="Overlay loads section only")
+    ap.add_argument("--flush", action="store_true", help="Flush events section only")
+    ap.add_argument("--stage-entry", action="store_true", help="Stage-entry hook checks section only")
+    ap.add_argument("--other", action="store_true", help="SetDrawMode / exe-switch events section only")
+    ap.add_argument("--marks", action="store_true", help="Marks section only (GUI phase B)")
+    ap.add_argument("--stage-summary", action="store_true",
+                    help="Stage -> area summary section only (GUI phase B)")
     args = ap.parse_args(argv)
 
+    selected = [name for name, _ in SECTIONS if getattr(args, name)]
+    sections = selected if selected else None
+
     events = parse_log(args.log_path)
-    sys.stdout.write(render(events))
+    sys.stdout.write(render(events, sections))
     return 0
 
 
