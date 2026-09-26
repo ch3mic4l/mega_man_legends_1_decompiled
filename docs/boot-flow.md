@@ -1,11 +1,13 @@
 # Boot and load flow (static analysis)
 
 Traces the chain from disc boot through the retail CD file/archive loader to overlay entry, for the
-US release (`SLUS_006.03` = `LOGO.EXE`, `ROCK_NEO.EXE` = the main game). Static analysis only: no
-emulator trace. Where a fact could not be pinned down from the binary alone, it is marked **open**
-rather than guessed. Builds on `docs/exe-layout.md`, `docs/psyq.md`, `docs/memory-map.md`,
-`docs/formats/archive.md` — none of those docs' claims were disproved by this pass, and none of
-`CLAUDE.md`'s "Key facts" needed correcting.
+US release (`SLUS_006.03` = `LOGO.EXE`, `ROCK_NEO.EXE` = the main game). Primarily static analysis —
+where a fact could not be pinned down from the binary alone, it is marked **open** rather than
+guessed — supplemented, where noted inline, by the dynamic, headless 3,000-frame capture
+(`tools/trace/README.md`) that settled some of those open items; every such item cites the capture
+explicitly and marks which evidence is static vs. dynamic. Builds on `docs/exe-layout.md`,
+`docs/psyq.md`, `docs/memory-map.md`, `docs/formats/archive.md` — none of those docs' claims were
+disproved by this pass, and none of `CLAUDE.md`'s "Key facts" needed correcting.
 
 **Checking:** every fact block below (`<!-- bootflow:begin NAME -->` / `end`) is generated —
 `tools/bootflow.py --check` re-derives it fresh from `extract/us/disc/` and diffs it against the
@@ -57,24 +59,35 @@ state machine):
 | 0x800124c0 | 0x80017a34 | 0x80059b4c | 0x0 | 0x0 | 0x1a |
 <!-- bootflow:end logo_teardown -->
 
-Read as: on the invocation that reaches `LoadExec`, the function calls (in order) an unnamed helper
-`0x80016B28(a0=0)`, another unnamed helper `0x8001B6E8()`, `StopPAD` (`0x8001A4AC`), `_96_init`
+Read as: on the invocation that reaches `LoadExec`, the function calls (in order) `DrawSync`
+(`0x80016B28`, `a0=0`), `SendPAD` (`0x8001B6E8`), `StopPAD` (`0x8001A4AC`), `_96_init`
 (`0x8001A274`), then `LoadExec` (`0x8001A264`) with `$a0` = the fixed exec-path string address
 (`0x80059B24`, already public via `CLAUDE.md`'s "Key facts", `cdrom:\ROCK_NEO.EXE;1`), `$a1` =
 `0x801FFF00` (a stack-top hint passed to the loader — see §2 for why this is *not* ROCK_NEO's actual
-crt0 stack top), `$a2 = 0`.
+crt0 stack top), `$a2 = 0`. All four are attested Psy-Q names (`config/symbols.us.logo.psyq.txt`).
 
 `resolve_arg_value` invalidates every argument register at the point immediately after any
 intervening call's own delay slot (a callee is free to clobber any caller-saved register there) and
 requires a single reaching definition — not "no local instruction happens to overwrite it". Given
 that: `$a3` is unresolved (`-`) for *every* call on the `LoadExec`-reaching path above, since each of
 them has at least one earlier call between it and wherever `$a3` was last set. Both calls to
-`0x80017A34`, in `other_calls_same_function_not_on_that_path` below, resolve `a3 = 0x1A` instead —
-`0x1A` is the last constant `$a3` was set to, with no intervening call between that definition and
-either of these two calls. Both run on an *earlier* invocation of this state machine — the one that
-does the two resets and increments the state variable — not "before `LoadExec`" in the same pass.
-Their purpose is still **open**: if they touch shared hardware state, that could matter to the
-handoff, so it is left for the emulator trace rather than asserted here. Everything else in `other_calls`: `0x800109F8` and two calls to `0x80016DEC` are this
+`SetDrawMode` (`0x80017A34`, attested, `config/symbols.us.logo.psyq.txt`), in
+`other_calls_same_function_not_on_that_path` below, resolve `a3 = 0x1A` instead — `0x1A` is the last
+constant `$a3` was set to, with no intervening call between that definition and either of these two
+calls. Both run on an *earlier* invocation of this state machine — the one that does the two resets
+and increments the state variable — not "before `LoadExec`" in the same pass. `SetDrawMode`'s own
+purpose is settled: it is the libgpu primitive-attribute setter (draw mode / texture window), and it
+statically calls `get_mode`/`get_tw` internally at `0x80017a5c`/`0x80017a68` (direct disassembly).
+Keep the two kinds of evidence separate, per review r3 #2: the dynamic, headless 3,000-frame capture
+(`tools/trace/README.md`) observed exactly two `SetDrawMode` hits during this same LOGO-teardown
+invocation, at frame 0, with `$ra = 0x800124ac`/`0x800124c8` and `a3=0x1a` — those `$ra` values
+identify `SetDrawMode`'s own two *callers* here (matching the two call sites above), a wholly
+separate call-graph edge from its own internal calls to `get_mode`/`get_tw`; no correspondence
+between the two is claimed. Whether either invocation touches shared hardware state that could
+matter to the handoff remains **open** — the capture confirms the calls happen and their arguments,
+not what `SetDrawMode` does with them at the hardware level. Everything else in `other_calls`:
+`0x800109F8` (unnamed; only unresolved symbol among this function's calls, per
+`config/symbols.us.logo.psyq.txt`) and two calls to `LoadImage` (`0x80016DEC`, attested) are this
 function's other early-state setup, also not part of the `LoadExec`-reaching path.
 
 ## 2. ROCK_NEO crt0
@@ -278,7 +291,15 @@ intermediate helper executes *before* the task's own direct enqueue call. Dispat
 then forwards request+4 from `0x8001BB4C` to `0x8001CF98`.
 
 Beyond these two requests, tracing the *next* requests along the initial task's own body would need
-either deeper cross-referencing of its remaining calls or the dynamic trace — left **open**.
+either deeper cross-referencing of its remaining calls or the dynamic trace. The dynamic, headless
+3,000-frame capture (`tools/trace/README.md`) settles this **for this run's path only** (not a
+general claim about every possible boot path): after `INIT_DAT.BIN`, the next four requests observed
+are `DEMO_DAT.BIN` (index 20, frame 188, caller `$ra = 0x80013474`), then `ST01.BIN` (index 44, frame
+422), `HEAD01.BIN` (index 28, frame 506) and `LEG00.BIN` (index 31, frame 506) — the latter three all
+called from the `0x8001f2xx`–`0x8001f66x` cluster (`0x8001f2d4`, `0x8001f624`, `0x8001f66c`
+respectively), a different, later caller region from the two static requests above. Which code lives
+in that cluster, and whether it is this same reachable task or a different one, is not established by
+this pass — left **open**.
 
 `resolved_indirect_calls_in_reachable` (calls this pass could not already attribute to a followed
 table dispatch) is `0` in the reachable set — not "no indirect calls exist": `psyq_detect.find_calls`
@@ -548,7 +569,29 @@ region reaches `FlushCache` — it does **not** establish that I-cache coherency
 handled some other way, is unnecessary, or that these library-internal/dev-link sites are unrelated
 to the loader: an indirect or transitive path (e.g. a flush issued once, elsewhere, right before
 jumping into freshly-loaded overlay code rather than right after copying it) is not ruled out by a
-census of direct call sites. **Open**, for the dynamic trace.
+census of direct call sites.
+
+The dynamic, headless 3,000-frame capture (`tools/trace/README.md`) hooks both the Psy-Q `FlushCache`
+stub (`0x8007FE80`) and the direct BIOS A(0x44) vector (catching calls that bypass the stub entirely,
+including from overlay/stage code this static scan doesn't cover). The dynamic claim is limited to
+this: neither hook fired again after the last frame-7 hit, through frame 3000 (`quit`,
+`reason=max_frames`) — a window spanning this run's one observed overlay code load and entry (§6: the
+`ST01.BIN` stage chunk at frame 424 and its first-exec at frame 504). That is **not proof of an
+absence**, and this pass does not claim to know which cache lines were or weren't stale during that
+load.
+
+**Static inspection of PCSX-Redux** (not the dynamic capture) shows why an in-guest `FlushCache` call
+isn't the whole story here: the interpreter *does* model an instruction cache (`readICache`,
+`r3000a.h:474`). The mapped-memory branches of `Memory::write8`/`16`/`32` (`psxmem.cc`) call
+`Clear`, but `flushICacheLine` (`r3000a.h:453`) only invalidates when the address's top byte is `0x00`
+or `0x80` — a mapped RAM store through, e.g., the `0xa0` uncached alias still reaches `Clear` but
+fails that bank check and leaves the corresponding line un-invalidated. Separately, the CD DMA path
+that actually delivers chunk payloads explicitly calls `m_cpu->Clear(madr, cdsize / 4)` after
+transfer (`cdrom.cc:1481`), which `InterpretedCPU::Clear` (`psxinterpreter.cc:1601`) turns into
+`flushICacheLine` over the whole transferred range — so this DMA path's own writes are covered by the
+same bank-gated invalidation, independent of whether the game ever calls `FlushCache` itself. Whether
+the model's invalidation-on-write (bank-gated as shown) matches real R3000 hardware behavior, and
+hardware I-cache coherency for loaded code in general, both stay **open**.
 
 ## 6. Overlay entry
 
@@ -671,15 +714,28 @@ happens to be resident, not evidence that this specific target's owning unit is 
 **zero** direct call sites anywhere (resident code or any of the 44 overlay payloads), despite
 `docs/memory-map.md` classifying all 12 SHL units' entry mechanism as `header_word_then_code`.
 
-**Open question, all three kinds:** the SUPPORT-shaped table is settled as a buffer choice, not an
-overlay-entry mechanism, and the bounded search above rules out the specific overlay-VRAM reads/
+**Stage entry, settled by the dynamic trace:** the doc's earlier hypothesis here — a function pointer
+read from *each overlay's own* header/table at load time — is corrected. Static: at `0x8001F320`
+(inside the resolved `jalr` site `0x8001F328`), ROCK_NEO computes `$v0 = *(0x80089714 + 4*$s1)` — a
+table that lives in ROCK_NEO's own resident data, not in any overlay payload. Dynamic: the headless
+3,000-frame capture (`tools/trace/README.md`), at frame 504, observed `s1=1`, the resolved slot
+address `0x80089718` (`= 0x80089714 + 4*1`), and `slot_word = v0 = 0x80100030` — matching this run's
+`st01` first-exec `pc` exactly, confirming the static dataflow above against real register state. So
+the pointer comes from a fixed table in ROCK_NEO, indexed by `$s1` — which was `1` when `st01` was
+entered — not from the overlay's own header. **Only that much is shown**: whether `$s1` is a stage id
+in general (rather than just this run's observed value) is not established and stays **open**, along
+with the table's own full length. SHL and SUPPORT entry stay **open** too: this headless run never
+reached either (§3's request trace only shows stage-window files being loaded/entered), so neither
+hook in `tools/trace/loader.lua` fired.
+
+**Open question, the other two kinds:** the SUPPORT-shaped table is settled as a buffer choice, not
+an overlay-entry mechanism, and the bounded search above rules out the specific overlay-VRAM reads/
 table-dispatch-entries/indirect-calls it could check — but it is a scoped negative result, not a
-proof of absence. The real, common stage/SHL/SUPPORT entry mechanism is most likely a runtime-loaded
-function pointer read from each overlay's own header/table at load time and called via a computed
-`jalr` this pass's resolvers cannot trace back to a constant — exactly the gap the dynamic
-(PCSX-Redux) trace is meant to fill. `st18`'s `unknown` classification is unchanged (no evidence
-found that it, or any other existing classification, is *wrong* — only that the mechanism behind it
-is not yet known).
+proof of absence. SHL and SUPPORT's own real entry mechanisms remain unresolved, and are not
+established to be a resident table shaped like stage's rather than per-overlay header data — the gap
+a future dynamic run that actually reaches SHL/SUPPORT entry would need to fill. `st18`'s `unknown`
+classification is unchanged (no evidence found that it, or any other existing classification, is
+*wrong* — only that the mechanism behind it is not yet known).
 
 ## Coverage summary
 
@@ -695,8 +751,10 @@ location only); that the SUPPORT table's illustrative scratch consumer (`0x80014
 (plausible from adjacency only — a different function from `main()`'s own store, with an intervening
 store to the same slot).
 
-**Open, for the dynamic trace**: the two unresolved `0x80017A34` calls in LOGO's earlier-state
-teardown invocation; requests beyond the queue's first two entries' own provenance; whether I-cache
-coherency for loaded code is handled outside the chunk-walker region; the actual runtime-pointer
-entry mechanism for stage/SHL/SUPPORT overlays, including `st18` (the bounded search above rules out
-the specific mechanisms it checked, but not an unresolved indirect call elsewhere).
+**Open, for the dynamic trace** (see each section for the evidence): whether `SetDrawMode`'s two
+calls in LOGO's earlier-state teardown invocation touch shared hardware state (§1); requests beyond
+this run's own observed path (§3); I-cache coherency for loaded code on real hardware (§5); and, from
+§6: other stage units' own entry, unobserved by this run (including `st18`, `config/overlays.us.yaml`
+`kind: stage`/`entry_table: unknown`, unchanged by this pass); the resident table's own general
+indexing (whether `$s1` is a stage id in general) and full length; and SHL/SUPPORT's entry mechanisms,
+neither reached by this run.
