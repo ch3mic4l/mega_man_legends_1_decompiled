@@ -1257,3 +1257,115 @@ def test_library_call_sites_lists_each_call_site_inside_the_envelope_by_unit():
     }
     out = psyq_detect.library_call_sites(result, calls_by_unit, {"main", "stage"})
     assert out == {0x80070114: [("main", 0x8001a000), ("stage", 0x80101000)]}
+
+
+# --- psyq_detect: exact-naming guard and positional names (psyq-cov-r3-task.md) -----------------
+
+
+def _claim(entry, addr, label_offset, size, cmp, object_start):
+    return psyq_detect.SlideClaim(addr=addr, size=size, label_offset=label_offset, entries=[entry],
+                                  function=cmp, object_start=object_start, object_similarity=None,
+                                  chosen=entry)
+
+
+def test_named_refuses_a_claim_with_a_differing_immediate():
+    entry = _mk_code_entry(_distinct_words(12), [psyq_sigs.Label(name="Mode1", offset=0, size=48)])
+    exact = _claim(entry, 0x80010000, 0, 48, psyq_detect.CodeComparison(words=12, eq=12), 0x80010000)
+    one_imm = _claim(entry, 0x80010000, 0, 48, psyq_detect.CodeComparison(words=12, eq=11, imm=1), 0x80010000)
+    assert exact.named
+    assert one_imm.function.similarity == 1.0  # similarity counts the immediate as equal...
+    assert not one_imm.named  # ...but a different constant can be a different sibling function
+
+
+POS_T = 0x80010000
+
+
+def _positional_setup(label_sizes=(48, 32, 16), fn_bounds=None, words=None, anchor_cmp=None, fn_kw=None):
+    """Object Head/_Mid/Tail at POS_T; Head is an exact named anchor claim, the rest are gap functions
+    ((a), with `fn_kw[offset]` as extra fields), split at `fn_bounds` (default: at the labels)."""
+    offs = [0, 48, 80]
+    labels = [psyq_sigs.Label(name=n, offset=o, size=s) for n, o, s in zip(("Head", "_Mid", "Tail"), offs, label_sizes)]
+    obj = _distinct_words(24)
+    entry = _mk_code_entry(obj, labels)
+    exe = psyq_detect.ExeText(name="T.EXE", path=Path("unused"), t_addr=POS_T, text=code_of(words or obj))
+    anchor = _claim(entry, POS_T, 0, 48, anchor_cmp or psyq_detect.CodeComparison(words=12, eq=12), POS_T)
+    bounds = fn_bounds or [48, 80, 96]
+    fns = [_gf(POS_T, 48, cls="b", claim=anchor)]
+    for lo, hi in zip(bounds, bounds[1:]):
+        fns.append(_gf(POS_T + lo, hi - lo, cls="a", **(fn_kw or {}).get(lo, {})))
+    return exe, fns, anchor, entry
+
+
+def test_positional_names_labels_next_to_an_exact_anchor():
+    exe, fns, anchor, _e = _positional_setup()
+    accepted, rejected = psyq_detect.positional_names(exe, fns, [anchor], [anchor])
+    assert [(p.name, p.start - POS_T, p.end_evidence, p.similarity.similarity) for p in accepted] == [
+        ("_Mid", 48, "ends at the label's end", 1.0), ("Tail", 80, "ends at the label's end", 1.0)]
+    assert rejected == []
+    assert accepted[0].anchors == (("Head", POS_T),)
+
+
+def test_positional_names_reports_low_similarity_but_does_not_require_it():
+    words = _distinct_words(12) + _distinct_words(12, salt=17)  # everything after the anchor is patched
+    exe, fns, anchor, _e = _positional_setup(words=words)
+    accepted, _rejected = psyq_detect.positional_names(exe, fns, [anchor], [])
+    assert [p.name for p in accepted] == ["_Mid", "Tail"]
+    assert accepted[0].similarity.similarity < 0.5
+
+
+def test_positional_names_needs_both_ends_pinned():
+    # _Mid ends 4 bytes past its label, so Tail's start is not a function start either
+    exe, fns, anchor, _e = _positional_setup(fn_bounds=[48, 84, 96])
+    accepted, rejected = psyq_detect.positional_names(exe, fns, [anchor], [])
+    assert accepted == []
+    assert [(n, a - POS_T) for n, a, _r in rejected] == [("_Mid", 48), ("Tail", 80)]
+    assert "falls 0x20 bytes into" in rejected[1][2]  # into the too-long _Mid
+
+
+def test_positional_names_accepts_an_end_pinned_by_the_next_label():
+    # the snapshot's _Mid is 24 bytes (8 bytes of it are padding) and the build's body runs to Tail
+    exe, fns, anchor, _e = _positional_setup(label_sizes=(48, 24, 16))
+    accepted, _rejected = psyq_detect.positional_names(exe, fns, [anchor], [])
+    assert accepted[0].name == "_Mid" and accepted[0].end_evidence == "ends where the next label (`Tail`) starts"
+
+
+def test_positional_names_needs_an_exact_anchor():
+    # 11 of 12 words: named by the sliding search, but not exact enough to pin its neighbours
+    exe, fns, anchor, _e = _positional_setup(anchor_cmp=psyq_detect.CodeComparison(words=12, eq=11, diff=1))
+    assert anchor.named
+    assert psyq_detect.positional_names(exe, fns, [anchor], []) == ([], [])
+
+
+def test_positional_names_rejects_a_rival_name():
+    exe, fns, anchor, entry = _positional_setup()
+    other = _mk_code_entry(_distinct_words(8, salt=3), [psyq_sigs.Label(name="Rival", offset=0, size=32)],
+                           module="RIVAL.OBJ")
+    rival = _claim(other, POS_T + 48, 0, 32, psyq_detect.CodeComparison(words=8, eq=7, diff=1), POS_T + 48)
+    accepted, rejected = psyq_detect.positional_names(exe, fns, [anchor], [anchor, rival])
+    assert [p.name for p in accepted] == ["Tail"]
+    assert rejected[0][:2] == ("_Mid", POS_T + 48) and "`Rival`" in rejected[0][2]
+
+
+def test_positional_names_rejects_an_internal_name_only_game_code_reaches():
+    exe, fns, anchor, _e = _positional_setup(fn_kw={48: {"game_callers": [("main", 0x80012000)]},
+                                                    80: {"game_callers": [("main", 0x80012010)]}})
+    accepted, rejected = psyq_detect.positional_names(exe, fns, [anchor], [])
+    assert [p.name for p in accepted] == ["Tail"]  # a public name: game code calls those
+    assert rejected[0][0] == "_Mid" and "only game code" in rejected[0][2]
+
+
+def test_positional_names_rejects_an_object_exact_matches_place_twice():
+    exe, fns, anchor, entry = _positional_setup()
+    elsewhere = _claim(entry, POS_T + 0x400, 0, 48, psyq_detect.CodeComparison(words=12, eq=12), POS_T + 0x400)
+    elsewhere.entries = anchor.entries  # same byte-identical group, second placement
+    accepted, rejected = psyq_detect.positional_names(exe, fns, [anchor, elsewhere], [])
+    assert accepted == []
+    assert all("more than one address" in r for _n, _a, r in rejected)
+
+
+def test_render_symbol_file_marks_a_positional_name():
+    funcs = [psyq_detect.NamedFunction(name="_SsFoo", addr=0x80070000, size=0x20, library="LIBSND.LIB",
+                                        module="FOO.OBJ", version="400", evidence="positional",
+                                        note="pinned by exact _SsBar")]
+    text = psyq_detect.render_symbol_file(funcs)
+    assert "// positional, not a byte match: pinned by exact _SsBar\n_SsFoo = 0x80070000; // type:func size:0x20\n" in text

@@ -35,6 +35,10 @@ game uses (docs/PLAN.md 1.4 item 2; see tools/psyq_sigs.py for the signature for
    evidence: library code missing from the snapshot, a different build, game code the linker put
    inside the library range, padding, or unexplained (`classify_functions`). Game code leaves the
    coverage denominator.
+6. **Positional names, kept apart** (`positional_names`). Where exact function matches pin an
+   object's alignment, a still-unnamed gap function that starts exactly at another of its labels,
+   with both ends pinned, takes that label's name. This is evidence of position, not of bytes, and
+   docs/psyq.md and the symbol files mark every such name as "positional".
 
 Outputs (docs/PLAN.md 1.4 item 2): `config/symbols.us.{main,logo}.psyq.txt` (splat `symbol_addrs`
 style) and `docs/psyq.md`. Per docs/legal.md: only addresses, names, sizes, counts, SDK version
@@ -481,6 +485,8 @@ class NamedFunction:
     library: str
     module: str
     version: str
+    evidence: str = "bytes"  # "bytes": a signature match; "positional": `positional_names`, not a byte match
+    note: str = ""  # for a positional name: its anchors and similarity, emitted as a comment
 
 
 def named_functions(result: ExeMatchResult) -> list:
@@ -530,6 +536,8 @@ def render_symbol_file(funcs: list) -> str:
         if name in seen_names:
             name = f"{f.name}_{f.addr:08x}"  # name reused at a different address: disambiguate
         seen_names.add(name)
+        if f.evidence == "positional":
+            lines.append(f"// positional, not a byte match: {f.note}")
         lines.append(f"{name} = {f.addr:#010x}; // type:func size:{f.size:#x}")
     return "\n".join(lines) + "\n"
 
@@ -937,8 +945,11 @@ class SlideClaim:
         relocation and it is long enough to be evidence alone (MIN_CONFIDENT_LEN), or its whole
         object -- itself long enough -- aligns that well too. A clipped claim never does (its size
         no longer matches the snapshot's), nor one that an equally good rival claim gives a
-        different name (`alt_names`): picking one of those would be a guess."""
-        if self.clipped or self.alt_names or self.function.similarity < NAME_MIN_SIMILARITY:
+        different name (`alt_names`): picking one of those would be a guess. Nor one with any
+        differing `addiu`/`ori` immediate: `similarity` counts those as equal, but a different
+        constant can be a different sibling function (psyq-cov-r2-review.md note 1)."""
+        if (self.clipped or self.alt_names or self.function.imm
+                or self.function.similarity < NAME_MIN_SIMILARITY):
             return False
         if self.size >= MIN_CONFIDENT_LEN:
             return True
@@ -1199,6 +1210,7 @@ class GapFunction:
                                                                 # is an entry of a pointer table that
                                                                 # code in a gap indexes (`pointer_table`)
     cross: tuple = None  # (other EXE's function start, end, CodeComparison), see `pair_across_exes`
+    positional: "PositionalName" = None  # named by position, not by bytes (`positional_names`)
 
     @property
     def size(self) -> int:
@@ -1206,7 +1218,9 @@ class GapFunction:
 
     @property
     def name(self):
-        return self.claim.name if self.claim is not None and self.claim.named else None
+        if self.claim is not None and self.claim.named:
+            return self.claim.name
+        return self.positional.name if self.positional is not None else None
 
 
 def _decisive_reason(f: GapFunction) -> str:
@@ -1324,7 +1338,9 @@ class GapAnalysis:
     claims: list  # accepted SlideClaim, named or not
     slide: SlideResult
     dropped: list  # [(Winner, reason)]: short strict matches that are really mid-function/game code
-    named: list  # NamedFunction: strict (minus dropped) plus sliding-search names, sorted
+    named: list  # NamedFunction: strict (minus dropped), sliding-search and positional names, sorted
+    positional: list = dataclasses.field(default_factory=list)  # PositionalName (`positional_names`)
+    positional_rejected: list = dataclasses.field(default_factory=list)  # [(name, vaddr, reason)]
 
     @property
     def game_code_bytes(self) -> int:
@@ -1345,8 +1361,18 @@ class GapAnalysis:
         return self.result.object_matched_bytes + self.slide_named_bytes
 
     @property
-    def named_bytes(self) -> int:
+    def positional_bytes(self) -> int:
+        return sum(p.end - p.start for p in self.positional)
+
+    @property
+    def byte_named_bytes(self) -> int:
+        """Bytes named by a signature match: strict objects plus the sliding search."""
         return named_matched_bytes(self.result) + self.slide_named_bytes
+
+    @property
+    def named_bytes(self) -> int:
+        """Every byte an emitted symbol covers: `byte_named_bytes` plus positional names."""
+        return self.byte_named_bytes + self.positional_bytes
 
     def game_code_ranges(self) -> list:
         """Contiguous (c) ranges, [(start, end)]; padding between two (c) functions is bridged."""
@@ -1416,6 +1442,136 @@ def _build_functions(exe: ExeText, regions: list, claims: list, entry_points: se
                 continue
             functions.append(GapFunction(start=s, end=e, claim=claim))
     return functions
+
+
+@dataclasses.dataclass
+class PositionalName:
+    """A gap function named by where it sits, not by its bytes (psyq-cov-r3-task.md item 2)."""
+    name: str
+    start: int
+    end: int
+    entry: psyq_sigs.SigEntry  # the anchored alignment's entry
+    label_offset: int
+    object_start: int
+    anchors: tuple  # (name, addr) of the exact, named claims that pin the alignment
+    end_evidence: str
+    similarity: CodeComparison  # its words against the label's, over the label's size (may be low)
+    anchor_calls: tuple = ()  # names of anchors that call it (supporting, not required)
+
+    @property
+    def note(self) -> str:
+        return (f"{self.entry.library}/{self.entry.module} {psyq_sigs.version_label(self.entry.version)} "
+                f"+{self.label_offset:#x}, alignment pinned by exact "
+                + ", ".join(n for n, _a in self.anchors)
+                + f"; {100 * self.similarity.similarity:.0f}% of the label's words equal up to relocation")
+
+
+def positional_names(exe: ExeText, functions: list, claims: list, candidates: list) -> tuple:
+    """Name gap functions by position (psyq-cov-r3-task.md item 2). An object alignment is anchored
+    when an accepted claim of it is named and exact (no differing word, no differing immediate). A
+    still-unnamed (a)/(b) gap function takes another label of that alignment only if all of these
+    hold: no other exact match puts the same object somewhere else; the function starts exactly at
+    the label; it ends at the label's end, or exactly where the alignment's next label (or the
+    object's end) starts, so both ends are pinned even if the body's length changed; no byte-identical
+    entry, no sliding-search candidate (`candidates`) and no other anchored alignment gives it a
+    different name; and the call graph doesn't contradict it (it is reached from somewhere other
+    than game code, or, reached only from game code, its name is a public one without a leading
+    underscore). Its similarity to the label is reported, never required: this is not a byte match.
+
+    Returns (accepted [PositionalName], rejected [(label name, label vaddr, reason)])."""
+    t = exe.t_addr
+    by_start = {f.start: f for f in functions}
+    starts = [f.start for f in functions]
+
+    def owner(addr):
+        i = bisect.bisect_right(starts, addr) - 1
+        return functions[i] if i >= 0 and functions[i].start <= addr < functions[i].end else None
+
+    groups = collections.defaultdict(list)
+    for c in claims:
+        if c.named and c.function.diff == 0 and c.function.imm == 0:
+            groups[(id(c.entries), c.object_start)].append(c)
+    placements = collections.defaultdict(set)
+    for anchors in groups.values():
+        placements[(anchors[0].entry.library, anchors[0].entry.module)].add(anchors[0].object_start)
+
+    proposed, rejected = [], []
+    for anchors in sorted(groups.values(), key=lambda cs: cs[0].object_start):
+        entry, ostart = anchors[0].entry, anchors[0].object_start
+        taken = {c.label_offset for c in anchors}
+        labels = sorted(entry.labels, key=lambda l: l.offset)
+        conflict = len(placements[(entry.library, entry.module)]) > 1
+        pw, pm = code_words(entry.pattern), entry_mask_words(entry)
+        for i, label in enumerate(labels):
+            if label.offset in taken:
+                continue
+            start, label_end = ostart + label.offset, ostart + label.offset + label.size
+            f = by_start.get(start)
+
+            def reject(reason):
+                rejected.append((label.name, start, reason))
+
+            if conflict:
+                reject("exact matches place this object at more than one address")
+                continue
+            if f is None:
+                host = owner(start)
+                reject(f"no gap function starts there: it falls {start - host.start:#x} bytes into the "
+                       f"one at `{host.start:#010x}`" if host is not None else
+                       "no gap function starts there: it falls inside a strict match")
+                continue
+            if f.name is not None:
+                if f.name != label.name:
+                    reject(f"already named `{f.name}` by its bytes")
+                continue
+            if f.cls not in ("a", "b"):
+                reject(f"the function there is class ({f.cls})")
+                continue
+            next_start = ostart + (labels[i + 1].offset if i + 1 < len(labels) else entry.length)
+            next_what = f"`{labels[i + 1].name}`" if i + 1 < len(labels) else "the object's end"
+            if f.end == label_end:
+                end_evidence = "ends at the label's end"
+            elif f.end == next_start:
+                end_evidence = f"ends where the next label ({next_what}) starts"
+            else:
+                reject(f"it ends at `{f.end:#010x}`, but the label ends at `{label_end:#010x}` and the "
+                       f"next label ({next_what}) starts at `{next_start:#010x}`")
+                continue
+            names = {l.name for e in anchors[0].entries for l in e.labels if l.offset == label.offset}
+            rivals = {n for c in candidates if c.addr == start for n in c.names()}
+            if f.claim is not None:
+                rivals |= set(f.claim.names()) | set(f.claim.alt_names)
+            others = sorted((names | rivals) - {label.name})
+            if others:
+                reject("also named " + ", ".join(f"`{n}`" for n in others) + " by another entry or alignment")
+                continue
+            lib_side = f.lib_callers or any(by_start[s].cls in ("a", "b") for _c, s in f.gap_callers)
+            if not lib_side and (f.game_callers or f.gap_callers) and label.name.startswith("_"):
+                reject("an internal (leading-underscore) name, but only game code reaches it")
+                continue
+            lo_w, hi_w = label.offset // 4, (label.offset + label.size) // 4
+            have = exe.text[start - t : label_end - t]
+            sim = compare_code(have, entry.pattern[label.offset : label.offset + label.size], pm[lo_w:hi_w])
+            anchor_at = {c.addr: c.name for c in anchors}
+            calls = tuple(sorted({anchor_at[s] for _c, s in f.gap_callers if s in anchor_at}))
+            proposed.append(PositionalName(
+                name=label.name, start=f.start, end=f.end, entry=entry, label_offset=label.offset,
+                object_start=ostart, anchors=tuple((c.name, c.addr) for c in sorted(anchors, key=lambda c: c.addr)),
+                end_evidence=end_evidence, similarity=sim, anchor_calls=calls))
+
+    by_addr = collections.defaultdict(set)
+    for p in proposed:
+        by_addr[p.start].add(p.name)
+    accepted = []
+    for p in proposed:
+        if len(by_addr[p.start]) > 1:
+            others = sorted(by_addr[p.start] - {p.name})
+            rejected.append((p.name, p.start, "another anchored alignment names it "
+                             + ", ".join(f"`{n}`" for n in others)))
+        else:
+            accepted.append(p)
+    rejected.sort(key=lambda r: (r[1], r[0]))
+    return accepted, rejected
 
 
 def analyze_gaps(result: ExeMatchResult, key: str, calls_by_unit: dict, units: set, entries: list,
@@ -1534,13 +1690,21 @@ def analyze_gaps(result: ExeMatchResult, key: str, calls_by_unit: dict, units: s
             break
         dropped.update(new)
 
+    positional, positional_rejected = positional_names(exe, functions, claims, slide.claims)
+    for p in positional:
+        by_start[p.start].positional = p
+        by_start[p.start].reason += "; named by position (not a byte match)"
     named = named_functions(kept) + [
         NamedFunction(name=c.name, addr=c.addr, size=c.size, library=c.entry.library,
                       module=c.entry.module, version=c.entry.version) for c in named_claims]
+    named += [NamedFunction(name=p.name, addr=p.start, size=p.end - p.start, library=p.entry.library,
+                            module=p.entry.module, version=p.entry.version, evidence="positional",
+                            note=p.note) for p in positional]
     named.sort(key=lambda f: (f.addr, f.name))
     dropped_list = [(w, dropped[w.slot.start]) for w in result.winners if w.slot.start in dropped]
     return GapAnalysis(result=kept, functions=functions, claims=claims, slide=slide,
-                       dropped=dropped_list, named=named)
+                       dropped=dropped_list, named=named, positional=positional,
+                       positional_rejected=positional_rejected)
 
 
 def _neighbour_class(items: list, edge: int, step: int):
@@ -1670,7 +1834,10 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             f"({an.object_matched_bytes:#x} of {denom:#x} bytes) -- **function-named coverage: "
             f"{_pct(an.named_bytes, denom)}** ({an.named_bytes:#x} bytes covered by an emitted "
             "function symbol). Both count the strict whole-object matches plus every function the "
-            "sliding search named (see \"Sliding search\" below); the strict matches alone give "
+            "sliding search named (see \"Sliding search\" below); the function-named figure also "
+            f"counts the `{an.positional_bytes:#x}` bytes of {len(an.positional)} function(s) named by "
+            "position alone (see \"Positional names\" below), which are not byte matches: by byte "
+            f"evidence alone it is {_pct(an.byte_named_bytes, denom)}. The strict matches alone give "
             f"{_pct(result.object_matched_bytes, denom)} object-matched and {_pct(strict_named, denom)} "
             f"function-named. A further `{b_unnamed:#x}` bytes align with a snapshot object well enough "
             f"to be class (b) but not to take its name. {len(prefixes)} matched object(s) have an "
@@ -1678,8 +1845,9 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             f"module with no real label), `{sum(p[1] for p in prefixes):#x}` bytes in all; see "
             "\"Unnamed matched prefixes\" below. `docs/PLAN.md`'s M1 exit criterion (\"at least 95% "
             f"of library code named\") means the function-named figure. {len(funcs)} functions: "
-            f"{len(funcs) - len([c for c in an.claims if c.named])} from {len(result.winners)} strict "
-            f"object matches, {len([c for c in an.claims if c.named])} from the sliding search.\n"
+            f"{len(funcs) - len([c for c in an.claims if c.named]) - len(an.positional)} from "
+            f"{len(result.winners)} strict object matches, {len([c for c in an.claims if c.named])} "
+            f"from the sliding search, {len(an.positional)} positional.\n"
         )
 
         game_ranges = an.game_code_ranges()
@@ -1829,6 +1997,8 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             out.append("|---|---|---|---|---|---|---|---|---|")
             for f in an.functions:
                 name = f"`{f.name}`" if f.name else ""
+                if f.positional is not None:
+                    name += " (positional)"
                 if f.claim is not None:
                     c = f.claim
                     vers = ", ".join(psyq_sigs.version_label(v) for v in sorted(
@@ -1898,6 +2068,44 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             out.append("")
         else:
             out.append("Nothing aligned.\n")
+
+        out.append(f"### Positional names ({len(an.positional)})\n")
+        out.append(
+            "**Not byte matches.** Where an object's alignment is pinned by exact function matches "
+            "(named sliding-search claims with no differing word and no differing immediate), a "
+            "still-unnamed gap function takes another label of that alignment by position alone "
+            "(`positional_names`): it must start exactly at the label, end at the label's end or "
+            "exactly where the next label (or the object's end) starts, get no other name from any "
+            "byte-identical entry, sliding-search candidate or other alignment, and have a call graph "
+            "that doesn't contradict it. \"Similarity\" is its words against the label's, over the "
+            "label's size, and is shown, not required: a patched body can score low. The symbol "
+            "files mark each one with a `// positional` comment line.\n"
+        )
+        if an.positional:
+            out.append("| Address | Size | Name | Object [version] | Anchors (exact) | End | Similarity | Callers |")
+            out.append("|---|---|---|---|---|---|---|---|")
+            for p in an.positional:
+                f = an.function_at(p.start)
+                sim = p.similarity
+                anchors = ", ".join(f"`{n}` `{a:#010x}`" for n, a in p.anchors)
+                callers = _callers_cell(f) or "none"
+                if p.anchor_calls:
+                    callers += "; called by anchor " + ", ".join(f"`{n}`" for n in p.anchor_calls)
+                out.append(
+                    f"| `{p.start:#010x}` | `{p.end - p.start:#x}` | `{p.name}` | {p.entry.library}/"
+                    f"{p.entry.module} +`{p.label_offset:#x}` [{psyq_sigs.version_label(p.entry.version)}] | "
+                    f"{anchors} | {p.end_evidence} | {100 * sim.similarity:.0f}% ({sim.words} words: "
+                    f"{sim.eq} equal, {sim.imm} imm, {sim.diff} differ) | {callers} |")
+            out.append("")
+        elif not an.positional_rejected:
+            out.append("No alignment here is pinned by an exact, named function match.\n")
+        if an.positional_rejected:
+            out.append("Labels of anchored alignments not named by position:\n")
+            out.append("| Label | Would start at | Why not |")
+            out.append("|---|---|---|")
+            for name, addr, reason in an.positional_rejected:
+                out.append(f"| `{name}` | `{addr:#010x}` | {reason} |")
+            out.append("")
 
         if prefixes:
             out.append(f"### Unnamed matched prefixes ({len(prefixes)})\n")
@@ -2070,12 +2278,14 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
     rows = []
     for exe_name, an in (("ROCK_NEO.EXE", main_an), ("SLUS_006.03", logo_an)):
         strict_addrs = {f.addr for f in named_functions(an.result)}
-        named_now = {f.addr: f.name for f in an.named}
+        named_now = {f.addr: f for f in an.named}
         for t, cs in sorted(call_sites[exe_name].items()):
             if t in strict_addrs:
                 continue
             f = an.function_at(t)
-            now = (f"`{named_now[t]}` (sliding search)" if t in named_now
+            now = (f"`{named_now[t].name}` ("
+                   + ("positional" if named_now[t].evidence == "positional" else "sliding search") + ")"
+                   if t in named_now
                    else f"class ({f.cls}) function `{f.start:#010x}`" if f is not None else "outside every gap")
             by_unit = collections.defaultdict(list)
             for unit, caller in cs:
