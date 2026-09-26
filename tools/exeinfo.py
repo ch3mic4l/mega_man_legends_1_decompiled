@@ -37,7 +37,10 @@ ZERO_REG = rabbitizer.RegGprO32.zero.value
 # docs/PLAN.md 1.4 item 2): the first/last byte covered by a >=40-byte confident signature match,
 # which disproves this file's own instruction-density heuristic for SLUS_006.03 (off by ~228KB --
 # the heuristic decoded non-code data as plausible instructions) and refines it slightly for
-# ROCK_NEO.EXE (heuristic end 0x80082c00 vs. signature-confirmed 0x800806c8).
+# ROCK_NEO.EXE (heuristic end 0x80082c00 vs. signature-confirmed 0x800806c8). This envelope is not a
+# claim that every byte inside it is library code: `embedded_game_code` lists ROCK_NEO's game-code
+# ranges inside it, as tools/psyq_detect.py's per-function gap analysis finds them (docs/psyq.md,
+# "Game code inside the envelope"); psyq_detect.py fails if the two ever disagree.
 EXPECTED = {
     "SLUS_006.03": {
         "gp_access_count": 0, "note": "LOGO.EXE: no gp-relative *accesses* expected"
@@ -49,6 +52,7 @@ EXPECTED = {
         "entry": 0x80068000,
         "gp": 0x80097864,
         "library_text": (0x80067FF8, 0x800806C8),
+        "embedded_game_code": [(0x800680BC, 0x80069038)],
         "gp_access_count": 689,
     },
 }
@@ -568,6 +572,12 @@ def render_markdown(analyses: list[ExeAnalysis]) -> str:
             out.append(f"| gp-relative access count (game `.text`) | {got} |"
                        f" {expected['gp_access_count']} |"
                        f" {'yes' if got == expected['gp_access_count'] else 'NO'} |")
+        if expected.get("embedded_game_code"):
+            ranges = ", ".join(f"`{lo:#010x}`-`{hi:#010x}`" for lo, hi in expected["embedded_game_code"])
+            out.append("")
+            out.append("Note on the library `.text` range above: not every byte in it is library code."
+                       f" Game code inside it: {ranges} (every function in it classified with its own"
+                       " evidence; see docs/psyq.md, \"Game code inside the envelope\").")
         out.append("")
 
     return "\n".join(out) + "\n"

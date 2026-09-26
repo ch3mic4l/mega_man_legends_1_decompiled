@@ -822,3 +822,438 @@ def test_find_calls_branch_join_clears_but_tracking_resumes_after_it():
     ])
     calls = psyq_detect.find_calls(code, base)
     assert calls == [psyq_detect.Call(caller=base + 24, target=0x80074321, kind="jalr_indirect")]
+
+
+# --- psyq_detect: find_resolved_loads (memory-operand base-register resolution) -----------------
+
+
+def test_find_resolved_loads_via_lui_addiu():
+    base = 0x80010000
+    code = code_of([
+        encode_i(LUI_OP, 0, T0, 0x800B),       # lui $t0, 0x800b
+        encode_i(ADDIU_OP, T0, T0, 0x51B0),    # addiu $t0, $t0, 0x51b0 -> $t0 = 0x800b51b0
+        encode_i(LW_OP, T0, T1, 4),             # lw $t1, 4($t0)
+    ])
+    hits = psyq_detect.find_resolved_loads(code, base)
+    assert hits == [(base + 8, 0x800B51B4)]
+
+
+def test_find_resolved_loads_via_lui_ori():
+    base = 0x80010000
+    code = code_of([
+        encode_i(LUI_OP, 0, T0, 0x800C),
+        encode_i(ORI_OP, T0, T0, 0x1B10),      # ori $t0, $t0, 0x1b10 -> $t0 = 0x800c1b10
+        encode_i(LW_OP, T0, T1, 0),
+    ])
+    hits = psyq_detect.find_resolved_loads(code, base)
+    assert hits == [(base + 8, 0x800C1B10)]
+
+
+def test_find_resolved_loads_gp_relative_excluded():
+    # a gp-relative load's base is $gp, not a resolved absolute constant this function tracked
+    # itself -- excluding it isn't optional: $gp is never assigned by lui/addiu in this stream, so
+    # the exclusion only matters if some other test data ever primed $gp, which none of these do;
+    # kept explicit so a future change to the gp handling doesn't silently start reporting these.
+    base = 0x80010000
+    code = code_of([encode_i(LW_OP, GP, T1, 0x10)])
+    assert psyq_detect.find_resolved_loads(code, base) == []
+
+
+def test_find_resolved_loads_stale_constant_dropped_on_clobber():
+    base = 0x80010000
+    code = code_of([
+        encode_i(LUI_OP, 0, T0, 0x800B),
+        encode_i(ADDIU_OP, T0, T0, 0x51B0),
+        encode_i(LW_OP, ZERO, T0, 0),           # clobbers $t0 with an untracked load result
+        encode_i(LW_OP, T0, T1, 0),             # $t0 is no longer a known constant
+    ])
+    assert psyq_detect.find_resolved_loads(code, base) == []
+
+
+def test_find_resolved_loads_address_math_reports_completed_constants():
+    base = 0x80010000
+    code = code_of([
+        encode_i(LUI_OP, 0, T0, 0x8009),
+        encode_i(ADDIU_OP, T0, T0, 0x039C),    # $t0 = 0x8009039c: a table base, no load yet
+    ])
+    assert psyq_detect.find_resolved_loads(code, base) == []
+    assert psyq_detect.find_resolved_loads(code, base, address_math=True) == [(base + 4, 0x8009039C)]
+
+
+# --- psyq_detect: relocation-tolerant word comparison (psyq-cov-r1-review.md finding 7) ----------
+
+
+ANDI_OP, SW_OP = 0x0C, 0x2B
+T2, T3, V0 = 10, 11, 2
+
+
+def encode_r(rs: int, rt: int, rd: int, funct: int = 0x21) -> int:
+    return (rs << 21) | (rt << 16) | (rd << 11) | funct  # SPECIAL; default funct = addu
+
+
+def test_compare_word_relocatable_fields_are_reloc():
+    cw = psyq_detect.compare_word
+    assert cw(encode_j(JAL_OP, 0x80012340), encode_j(JAL_OP, 0x80099998)) == psyq_detect.RELOC
+    assert cw(encode_i(LUI_OP, 0, T0, 0x800B), encode_i(LUI_OP, 0, T0, 0x800C)) == psyq_detect.RELOC
+    assert cw(encode_i(LW_OP, T0, T1, 4), encode_i(LW_OP, T0, T1, 0x5B0)) == psyq_detect.RELOC
+
+
+def test_compare_word_addiu_immediate_is_imm_not_reloc():
+    # it may be a %lo relocation, but just as often a constant: counted separately, as weaker evidence
+    assert psyq_detect.compare_word(encode_i(ADDIU_OP, T0, T0, 1),
+                                    encode_i(ADDIU_OP, T0, T0, 2)) == psyq_detect.IMM
+
+
+def test_compare_word_register_mismatch_is_diff():
+    cw = psyq_detect.compare_word
+    assert cw(encode_i(ADDIU_OP, T0, T0, 1), encode_i(ADDIU_OP, T0, T1, 2)) == psyq_detect.DIFF
+    assert cw(encode_i(LW_OP, T0, T1, 4), encode_i(LW_OP, T1, T1, 4)) == psyq_detect.DIFF
+    assert cw(encode_i(LUI_OP, 0, T0, 0x800B), encode_i(LUI_OP, 0, T1, 0x800B)) == psyq_detect.DIFF
+
+
+def test_compare_word_andi_and_branch_differences_are_diff():
+    cw = psyq_detect.compare_word
+    assert cw(encode_i(ANDI_OP, T0, T0, 0xFF), encode_i(ANDI_OP, T0, T0, 0x7F)) == psyq_detect.DIFF
+    assert cw(encode_i(BEQ_OP, A0, ZERO, 3), encode_i(BEQ_OP, A0, ZERO, 5)) == psyq_detect.DIFF
+
+
+def test_compare_word_wildcarded_bytes_compare_equal():
+    # a signature's `??` bytes (mask 0) match anything, as in psyq_sigs.scan
+    want = encode_j(JAL_OP, 0x80012340) & 0xFC000000
+    assert psyq_detect.compare_word(encode_j(JAL_OP, 0x80099998), want, 0xFF000000) == psyq_detect.EQ
+
+
+def test_relocation_compatible_tolerates_relocations_only():
+    a = code_of([encode_j(JAL_OP, 0x80012340), encode_i(ADDIU_OP, SP, SP, -8 & 0xFFFF)])
+    b = code_of([encode_j(JAL_OP, 0x80099998), encode_i(ADDIU_OP, SP, SP, -8 & 0xFFFF)])
+    assert psyq_detect.relocation_compatible(a, b) is True
+    assert psyq_detect.relocation_compatible(a, a) is True
+
+
+def test_relocation_compatible_false_on_register_mismatch():
+    a = code_of([encode_i(ADDIU_OP, T0, T0, 8)])
+    b = code_of([encode_i(ADDIU_OP, T0, T1, 8)])
+    assert psyq_detect.relocation_compatible(a, b) is False
+
+
+def test_relocation_compatible_false_on_andi_difference():
+    a = code_of([encode_i(ANDI_OP, T0, T0, 0xFF)])
+    b = code_of([encode_i(ANDI_OP, T0, T0, 0x7F)])
+    assert psyq_detect.relocation_compatible(a, b) is False
+
+
+def test_relocation_compatible_false_for_length_mismatch():
+    a = code_of([encode_i(ADDIU_OP, SP, SP, -8 & 0xFFFF)])
+    assert psyq_detect.relocation_compatible(a, a + a) is False
+
+
+def test_compare_code_counts_reloc_and_imm_separately():
+    a = code_of([encode_j(JAL_OP, 0x80012340), encode_i(ADDIU_OP, T0, T0, 1), encode_r(T0, T1, T2),
+                 encode_i(ANDI_OP, T0, T0, 1)])
+    b = code_of([encode_j(JAL_OP, 0x80099998), encode_i(ADDIU_OP, T0, T0, 2), encode_r(T0, T1, T2),
+                 encode_i(ANDI_OP, T0, T0, 2)])
+    c = psyq_detect.compare_code(a, b)
+    assert (c.words, c.eq, c.reloc, c.imm, c.diff) == (4, 1, 1, 1, 1)
+    assert c.similarity == 0.75
+
+
+# --- psyq_detect: sliding search and claim selection (psyq-cov-r1-review.md finding 1) ----------
+
+
+def _distinct_words(n: int, salt: int = 0) -> list:
+    """n R-type words, no two alike (no field a relocation could touch)."""
+    return [encode_r((k + salt) % 32, (3 * k + 1) % 32, (5 * k + 2 + salt) % 32) for k in range(n)]
+
+
+def _mk_code_entry(words: list, labels: list, *, version="400", library="LIBFOO.LIB", module="FOO.OBJ"):
+    pattern = code_of(words)
+    return psyq_sigs.SigEntry(version=version, library=library, module=module, pattern=pattern,
+                               runs=[(0, pattern)], length=len(pattern), labels=labels,
+                               anchor_offset=0, anchor=pattern[: psyq_sigs.ANCHOR_MAX])
+
+
+def test_slide_search_finds_a_different_build_of_a_whole_object():
+    obj = _distinct_words(20)
+    labels = [psyq_sigs.Label(name="First", offset=0, size=48), psyq_sigs.Label(name="Second", offset=48, size=32)]
+    entry = _mk_code_entry(obj, labels)
+    built = list(obj)
+    built[5] = encode_r(1, 2, 3, funct=0x23)  # one word of "First" differs: a different build
+    t_addr = 0x80010000
+    text = code_of(_distinct_words(8, salt=7) + built + _distinct_words(8, salt=9))
+    gap = (t_addr + 32, t_addr + 32 + 80)
+    res = psyq_detect.slide_search(text, t_addr, [gap], [entry])
+    claims = psyq_detect.select_claims(res.claims, [gap], {})
+    by_name = {c.name: c for c in claims}
+    assert set(by_name) == {"First", "Second"}
+    assert by_name["First"].addr == gap[0] and by_name["First"].function.diff == 1
+    assert by_name["Second"].function.diff == 0
+    assert by_name["Second"].object_similarity == 19 / 20
+    assert by_name["First"].named  # 11/12 of a 48-byte function
+    assert by_name["Second"].named  # only 32 bytes, but its whole object aligns at 95%
+
+
+def test_slide_search_names_one_exact_function_when_its_object_differs():
+    first = _distinct_words(12)
+    second = _distinct_words(12, salt=3)
+    labels = [psyq_sigs.Label(name="Same", offset=0, size=48), psyq_sigs.Label(name="Other", offset=48, size=48)]
+    entry = _mk_code_entry(first + second, labels)
+    t_addr = 0x80010000
+    text = code_of(first + _distinct_words(12, salt=11))  # the object's second half is different code
+    gap = (t_addr, t_addr + len(text))
+    res = psyq_detect.slide_search(text, t_addr, [gap], [entry])
+    claims = psyq_detect.select_claims(res.claims, [gap], {})
+    assert [(c.name, c.addr, c.named) for c in claims] == [("Same", t_addr, True)]
+    assert claims[0].object_similarity is None  # the object is far below the class (b) threshold
+
+
+def test_slide_search_places_an_object_that_runs_over_the_gap_edge():
+    # the object starts 16 bytes before the gap, inside a strict match: the part in the gap is a
+    # class (b) claim, clipped to the gap and therefore never named
+    obj = _distinct_words(16)
+    entry = _mk_code_entry(obj, [psyq_sigs.Label(name="Edge", offset=0, size=64)])
+    t_addr = 0x80010000
+    text = code_of(obj)
+    gap = (t_addr + 16, t_addr + 64)
+    res = psyq_detect.slide_search(text, t_addr, [gap], [entry])
+    claims = psyq_detect.select_claims(res.claims, [gap], {})
+    assert len(claims) == 1
+    assert (claims[0].addr, claims[0].size, claims[0].clipped, claims[0].named) == (gap[0], 48, True, False)
+
+
+def test_select_claims_prefers_the_alignment_its_neighbours_agree_with():
+    # two byte-identical functions (a left/right pair) in one object: each label matches both places
+    # on its own; only the alignment where both line up is right
+    pair = _distinct_words(12)
+    head = _distinct_words(12, salt=5)
+    labels = [psyq_sigs.Label(name="Head", offset=0, size=48), psyq_sigs.Label(name="Left", offset=48, size=48),
+              psyq_sigs.Label(name="Right", offset=96, size=48)]
+    entry = _mk_code_entry(head + pair + pair, labels)
+    t_addr = 0x80010000
+    text = code_of(head + pair + pair)
+    gap = (t_addr, t_addr + len(text))
+    res = psyq_detect.slide_search(text, t_addr, [gap], [entry])
+    claims = psyq_detect.select_claims(res.claims, [gap], {})
+    assert [(c.name, c.addr - t_addr) for c in claims if c.named] == [("Head", 0), ("Left", 48), ("Right", 96)]
+
+
+def test_select_claims_leaves_an_ambiguous_name_unnamed():
+    # the same bytes are a whole single-function object under two different names: a guess, not a name
+    code = _distinct_words(12)
+    e1 = _mk_code_entry(code, [psyq_sigs.Label(name="Pause", offset=0, size=48)], module="PAUSE.OBJ")
+    e2 = _mk_code_entry(code, [psyq_sigs.Label(name="Stop", offset=0, size=48)], module="STOP.OBJ")
+    t_addr = 0x80010000
+    text = code_of(code)
+    gap = (t_addr, t_addr + len(text))
+    res = psyq_detect.slide_search(text, t_addr, [gap], [e1, e2])
+    claims = psyq_detect.select_claims(res.claims, [gap], {})
+    assert len(claims) == 1
+    assert not claims[0].named
+    assert {claims[0].name, *claims[0].alt_names} == {"Pause", "Stop"}
+
+
+def test_slide_search_reports_the_best_tracked_library_alignment_even_below_threshold():
+    obj = _distinct_words(10)
+    entry = _mk_code_entry(obj, [psyq_sigs.Label(name="GsFoo", offset=0, size=40)], library="LIBGS.LIB")
+    built = obj[:5] + _distinct_words(5, salt=13)
+    t_addr = 0x80010000
+    text = code_of(built)
+    res = psyq_detect.slide_search(text, t_addr, [(t_addr, t_addr + len(text))], [entry])
+    assert res.claims == []
+    sim, at, e = res.best_by_library["LIBGS.LIB"]
+    assert (sim, at, e) == (0.5, t_addr, entry)
+
+
+# --- psyq_detect: splitting gaps into functions (psyq-cov-r1-review.md findings 1 and 2) -----------
+
+
+NOP = 0
+JR_RA = encode_jr(RA)
+
+
+def test_split_functions_cuts_after_returns_entry_points_and_padding():
+    base = 0x80020000
+    words = [
+        encode_i(BEQ_OP, A0, ZERO, 3),   # 0x00: early-return branch over the first jr $ra, to 0x10
+        NOP,
+        JR_RA, NOP,                      # 0x08: not a function end: the branch above jumps past it
+        encode_r(T0, T1, T2),            # 0x10
+        JR_RA, NOP,                      # 0x14: end of the first function
+        NOP, NOP,                        # 0x1c: padding
+        encode_r(T0, T1, T3),            # 0x24: second function
+        encode_r(T0, T1, T2),            # 0x28: an entry point (a call target) inside it
+        JR_RA, NOP,                      # 0x2c
+    ]
+    pieces = psyq_detect.split_functions(code_of(words), base, {base + 0x28})
+    assert pieces == [(base, base + 0x1c), (base + 0x1c, base + 0x24), (base + 0x24, base + 0x28),
+                      (base + 0x28, base + 0x34)]
+
+
+def test_falls_through():
+    base = 0x80020000
+    assert psyq_detect.falls_through(code_of([encode_r(T0, T1, T2), JR_RA, NOP]), base) is False
+    assert psyq_detect.falls_through(code_of([encode_r(T0, T1, T2), encode_r(T0, T1, T3)]), base) is True
+    assert psyq_detect.falls_through(code_of([encode_r(T0, T1, T2), NOP, NOP]), base) is False
+
+
+def test_pointer_table_finds_a_stride_8_table_from_a_base_one_word_early():
+    t_addr = 0x80010000
+    targets = {0x80010100, 0x80010140, 0x80010180}
+    data = [0xAAAA, 0x80010100, 0xBBBB, 0x80010140, 0xCCCC, 0x80010180, 0xDDDD, 0x12345678]
+    exe = psyq_detect.ExeText(name="T.EXE", path=Path("unused"), t_addr=t_addr, text=code_of(data))
+    assert psyq_detect.pointer_table(exe, t_addr, targets) == (t_addr + 4, 8, [0x80010100, 0x80010140, 0x80010180])
+    assert psyq_detect.pointer_table(exe, t_addr + 0x1c, targets) is None
+
+
+# --- psyq_detect: per-function classification --------------------------------------------------------
+
+
+def _gf(start, size, **kw):
+    return psyq_detect.GapFunction(start=start, end=start + size, **kw)
+
+
+def test_classify_functions_decisive_then_call_graph_then_link_order():
+    lib = [(0x1000, 0x1100), (0x1400, 0x1500)]
+    f_game = _gf(0x1100, 0x40, calls_overlay=[(0x1104, 0x80101000)])
+    f_helper = _gf(0x1140, 0x40, gap_callers=[(0x1108, 0x1100)])   # only the game code next to it calls it
+    f_pad = _gf(0x1180, 0x10, cls="d")
+    f_lib = _gf(0x1190, 0x70, lib_callers=[0x1010])
+    f_loose = _gf(0x1200, 0x200)                                   # no caller: link order decides
+    fs = [f_game, f_helper, f_pad, f_lib, f_loose]
+    psyq_detect.classify_functions(fs, lib)
+    assert [f.cls for f in fs] == ["c", "c", "d", "a", "a"]
+
+
+def test_classify_functions_unknown_next_to_game_code():
+    lib = [(0x1000, 0x1100)]
+    f_loose = _gf(0x1100, 0x40)
+    f_game = _gf(0x1140, 0x40, calls_game=[(0x1144, 0x80010000)])
+    fs = [f_loose, f_game]
+    psyq_detect.classify_functions(fs, lib)
+    assert [f.cls for f in fs] == ["?", "c"]
+
+
+def test_classify_functions_game_calls_alone_do_not_make_game_code():
+    # game code calls library functions all the time: a game-unit caller is not evidence either way
+    lib = [(0x1000, 0x1100), (0x1140, 0x1200)]
+    f = _gf(0x1100, 0x40, game_callers=[("main", 0x80012000)])
+    psyq_detect.classify_functions([f], lib)
+    assert f.cls == "a"
+
+
+# --- psyq_detect: analyze_gaps end to end (per-EXE facts, short-match drops) ----------------------
+
+
+def _winner_at(start: int, words: list, name: str):
+    entry = _mk_code_entry(words, [psyq_sigs.Label(name=name, offset=0, size=4 * len(words))], module=name + ".OBJ")
+    slot = psyq_detect.Slot(start=start, length=entry.length, candidates=[entry])
+    return psyq_detect.Winner(slot=slot, entry=entry, name_ambiguous=False, version_set=frozenset({"400"}),
+                              attribution_ambiguous=False, attribution_resolved=True, attribution_alternatives=[])
+
+
+def _synthetic_result(gap_words: list):
+    """strict match (40 bytes) | gap | short strict match (16 bytes) | strict match (40 bytes)."""
+    t_addr = 0x80067ff8
+    w1_words = _distinct_words(9) + [JR_RA]
+    short_words = [encode_r(T0, T1, T2), encode_r(T1, T2, T3), JR_RA, NOP]
+    w3_words = _distinct_words(9, salt=4) + [JR_RA]
+    words = w1_words + gap_words + short_words + w3_words
+    exe = psyq_detect.ExeText(name="T.EXE", path=Path("unused"), t_addr=t_addr, text=code_of(words))
+    g0 = 4 * len(w1_words)
+    s0 = g0 + 4 * len(gap_words)
+    winners = [_winner_at(0, w1_words, "LibA"), _winner_at(s0, short_words, "Tiny"),
+               _winner_at(s0 + 16, w3_words, "LibB")]
+    return psyq_detect.ExeMatchResult(
+        exe=exe, library_start=t_addr, library_end=t_addr + len(exe.text), winners=winners,
+        rejected_overlaps=[], gaps=[(t_addr + g0, t_addr + s0)],
+        object_matched_bytes=sum(w.slot.length for w in winners),
+        library_stats=psyq_detect.resolve_library_versions(winners))
+
+
+def test_analyze_gaps_overlay_evidence_is_a_rock_neo_fact_only():
+    gap_words = [encode_r(T0, T1, T2), encode_j(JAL_OP, 0x80101D94), NOP, JR_RA, NOP]
+    result = _synthetic_result(gap_words)
+    main = psyq_detect.analyze_gaps(result, "main", {}, set(), [])
+    logo = psyq_detect.analyze_gaps(result, "logo", {}, set(), [])
+    assert [f.cls for f in main.functions] == ["c"]
+    assert [f.cls for f in logo.functions] == ["a"]  # LOGO has no overlays: no game-code evidence
+    assert main.game_code_bytes == 20 and logo.game_code_bytes == 0
+    assert main.library_code_bytes == len(result.exe.text) - 20
+
+
+def test_analyze_gaps_game_global_touch_is_a_rock_neo_fact_only():
+    gap_words = [encode_i(LUI_OP, 0, T0, 0x800B), encode_i(ADDIU_OP, T0, T0, 0x51B0),
+                 encode_i(SW_OP, T0, T1, 4), JR_RA, NOP]
+    result = _synthetic_result(gap_words)
+    assert [f.cls for f in psyq_detect.analyze_gaps(result, "main", {}, set(), []).functions] == ["c"]
+    assert [f.cls for f in psyq_detect.analyze_gaps(result, "logo", {}, set(), []).functions] == ["a"]
+    assert psyq_detect.EXE_FACTS["logo"] == psyq_detect.ExeFacts(game_globals={}, overlay_floor=None)
+
+
+def test_analyze_gaps_drops_a_short_match_the_gap_code_runs_into():
+    gap_words = [encode_r(T0, T1, T2), encode_r(T0, T1, T3)]  # no return: it runs into "Tiny"
+    result = _synthetic_result(gap_words)
+    an = psyq_detect.analyze_gaps(result, "main", {}, set(), [])
+    assert [w.entry.labels[0].name for w, _why in an.dropped] == ["Tiny"]
+    assert [f.name for f in an.named] == ["LibA", "LibB"]
+    assert an.result.gaps == [(result.gaps[0][0], result.gaps[0][1] + 16)]
+
+
+def test_analyze_gaps_keeps_a_short_match_after_a_return():
+    gap_words = [encode_r(T0, T1, T2), JR_RA, NOP]
+    an = psyq_detect.analyze_gaps(_synthetic_result(gap_words), "main", {}, set(), [])
+    assert an.dropped == []
+    assert [f.name for f in an.named] == ["LibA", "Tiny", "LibB"]
+
+
+def test_game_code_ranges_bridge_padding_between_game_functions():
+    an = psyq_detect.GapAnalysis(result=None, functions=[
+        _gf(0x100, 0x10, cls="c"), _gf(0x110, 0x8, cls="d"), _gf(0x118, 0x10, cls="c"),
+        _gf(0x128, 0x10, cls="a"), _gf(0x138, 0x10, cls="c")], claims=[], slide=None, dropped=[], named=[])
+    assert an.game_code_ranges() == [(0x100, 0x128), (0x138, 0x148)]
+
+
+def test_check_exeinfo_game_code_reports_drift(monkeypatch):
+    an = psyq_detect.GapAnalysis(result=None, functions=[_gf(0x100, 0x10, cls="c")], claims=[],
+                                 slide=None, dropped=[], named=[])
+    monkeypatch.setitem(psyq_detect.exeinfo.EXPECTED["ROCK_NEO.EXE"], "embedded_game_code", [(0x100, 0x110)])
+    assert psyq_detect.check_exeinfo_game_code(an) == []
+    monkeypatch.setitem(psyq_detect.exeinfo.EXPECTED["ROCK_NEO.EXE"], "embedded_game_code", [(0x100, 0x120)])
+    assert len(psyq_detect.check_exeinfo_game_code(an)) == 1
+
+
+def test_pair_across_exes_matches_same_size_relocation_compatible_functions():
+    main_code = code_of([encode_j(JAL_OP, 0x80012340), encode_i(ADDIU_OP, SP, SP, -8 & 0xFFFF)])
+    logo_code = code_of([encode_j(JAL_OP, 0x8001D000), encode_i(ADDIU_OP, SP, SP, -8 & 0xFFFF)])
+
+    def analysis(name, t_addr, code):
+        exe = psyq_detect.ExeText(name=name, path=Path("unused"), t_addr=t_addr, text=code)
+        result = psyq_detect.ExeMatchResult(exe=exe, library_start=t_addr, library_end=t_addr + len(code),
+                                            winners=[], rejected_overlaps=[], gaps=[], object_matched_bytes=0,
+                                            library_stats={})
+        return psyq_detect.GapAnalysis(result=result, functions=[_gf(t_addr, len(code), cls="a")], claims=[],
+                                       slide=None, dropped=[], named=[])
+
+    a = analysis("MAIN.EXE", 0x80067FF8, main_code)
+    b = analysis("LOGO.EXE", 0x80012624, logo_code)
+    psyq_detect.pair_across_exes(a, b)
+    assert a.functions[0].cross[:2] == (0x80012624, 0x80012624 + 8)
+    assert a.functions[0].cross[2].reloc == 1
+    assert b.functions[0].cross[:2] == (0x80067FF8, 0x80067FF8 + 8)
+
+
+# --- psyq_detect: library_call_sites -------------------------------------------------------------
+
+
+def test_library_call_sites_lists_each_call_site_inside_the_envelope_by_unit():
+    exe = psyq_detect.ExeText(name="TEST.EXE", path=Path("unused"), t_addr=0x80010000, text=b"")
+    result = psyq_detect.ExeMatchResult(exe=exe, library_start=0x80067ff8, library_end=0x800806c8,
+                                        winners=[], rejected_overlaps=[], gaps=[],
+                                        object_matched_bytes=0, library_stats={})
+    calls_by_unit = {
+        "main": [psyq_detect.Call(caller=0x8001a000, target=0x80070114, kind="jal"),
+                 psyq_detect.Call(caller=0x8001a010, target=0x80011000, kind="jal")],  # game .text
+        "stage": [psyq_detect.Call(caller=0x80101000, target=0x80070114, kind="jal")],
+        "logo": [psyq_detect.Call(caller=0x80012000, target=0x80070114, kind="jal")],  # not resident
+    }
+    out = psyq_detect.library_call_sites(result, calls_by_unit, {"main", "stage"})
+    assert out == {0x80070114: [("main", 0x8001a000), ("stage", 0x80101000)]}

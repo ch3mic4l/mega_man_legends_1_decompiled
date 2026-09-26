@@ -28,6 +28,13 @@ game uses (docs/PLAN.md 1.4 item 2; see tools/psyq_sigs.py for the signature for
    generic modules coincidentally match as a *prefix* of a longer, unrelated one (see
    `resolve_overlaps`) -- both are real ambiguities in the source data, not bugs, and are reported
    in docs/psyq.md rather than silently picked.
+5. **Then the gaps, one function at a time** (`analyze_gaps`). A relocation-tolerant sliding search
+   places every snapshot entry, every version, at every word offset in the gaps (`slide_search`), to
+   find objects that are a different build of a snapshot object, or single functions that match
+   although their object doesn't. The gaps are split into functions, each classified with its own
+   evidence: library code missing from the snapshot, a different build, game code the linker put
+   inside the library range, padding, or unexplained (`classify_functions`). Game code leaves the
+   coverage denominator.
 
 Outputs (docs/PLAN.md 1.4 item 2): `config/symbols.us.{main,logo}.psyq.txt` (splat `symbol_addrs`
 style) and `docs/psyq.md`. Per docs/legal.md: only addresses, names, sizes, counts, SDK version
@@ -35,9 +42,11 @@ labels and prose -- no asm, hex dumps, game bytes or Sony SDK files (the signatu
 in `bin/`, gitignored).
 """
 import argparse
+import bisect
 import collections
 import dataclasses
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -411,6 +420,9 @@ class ExeMatchResult:
 
 
 def match_exe(exe: ExeText, index: psyq_sigs.AnchorIndex) -> ExeMatchResult:
+    """The strict (masked, whole-object) signature matches and the gaps between them. Everything
+    about what the gaps hold -- sliding near-matches, game code, padding -- is `analyze_gaps`'s job,
+    which needs every unit's call graph and so runs after this, not inside it."""
     hits = psyq_sigs.scan(exe.text, index)
     rng = find_confident_range(hits)
     if rng is None:
@@ -426,10 +438,9 @@ def match_exe(exe: ExeText, index: psyq_sigs.AnchorIndex) -> ExeMatchResult:
     gaps = [(exe.t_addr + s, exe.t_addr + e) for s, e in accepted_gaps(winners, lo, hi)]
     object_matched_bytes = sum(w.slot.length for w in winners)
     library_stats = resolve_library_versions(winners)
-
-    return ExeMatchResult(exe=exe, library_start=exe.t_addr + lo, library_end=exe.t_addr + hi, winners=winners,
-                           rejected_overlaps=rejected, gaps=gaps, object_matched_bytes=object_matched_bytes,
-                           library_stats=library_stats)
+    return ExeMatchResult(exe=exe, library_start=exe.t_addr + lo, library_end=exe.t_addr + hi,
+                           winners=winners, rejected_overlaps=rejected, gaps=gaps,
+                           object_matched_bytes=object_matched_bytes, library_stats=library_stats)
 
 
 def unnamed_prefixes(result: ExeMatchResult) -> list:
@@ -648,6 +659,56 @@ def find_calls(code: bytes, base_vaddr: int) -> list:
     return calls
 
 
+MEMORY_OPS = frozenset({"lw", "sw", "lh", "sh", "lb", "sb", "lbu", "lhu"})
+
+
+def find_resolved_loads(code: bytes, base_vaddr: int, *, address_math: bool = False) -> list:
+    """[(vaddr, addr), ...]: every load/store in this stream whose base register was just resolved
+    to an absolute constant by a `lui`/`addiu`-or-`ori` sequence -- `find_calls`'s own join/delay-
+    slot-safe constant tracking (see its docstring for why both are needed for soundness), applied
+    to a memory operand's base register instead of a jump/call target. `addr` is that resolved base
+    plus the instruction's own immediate offset: the effective address of a non-gp, non-stack
+    absolute memory access. With `address_math`, every `addiu`/`ori` that completes a constant is
+    reported too, as (vaddr, value): the address of a table the code is about to index. Evidence-
+    gathering only (`ExeFacts.game_globals`, `pointer_table`, `analyze_gaps`), not part of the call
+    graph proper."""
+    hits = []
+    known = {}
+    words = list(exeinfo.decode_words(code, base_vaddr))
+    joins = _direct_transfer_targets(words)
+    pending_clear = False
+    for vaddr, instr in words:
+        if not instr.isValid():
+            continue
+        if vaddr in joins:
+            known.clear()
+
+        op = instr.getOpcodeName()
+        rs, rt = _reg(instr, "rs"), _reg(instr, "rt")
+        if op in MEMORY_OPS and rs is not None and rs in known and rs != GP_REG:
+            hits.append((vaddr, (known[rs] + instr.getProcessedImmediate()) & 0xFFFFFFFF))
+
+        if op == "lui" and rt is not None:
+            known[rt] = instr.getImmediate() << 16
+        elif op in ("addiu", "ori") and rt is not None and rs is not None and rs in known:
+            delta = instr.getProcessedImmediate() if op == "addiu" else instr.getImmediate()
+            known[rt] = ((known[rs] + delta) if op == "addiu" else (known[rs] | delta)) & 0xFFFFFFFF
+            if address_math:
+                hits.append((vaddr, known[rt]))
+        elif rt is not None and op not in ("lui",):
+            known.pop(rt, None)
+        rd = _reg(instr, "rd")
+        if rd is not None:
+            known.pop(rd, None)
+
+        if pending_clear:
+            known.clear()
+            pending_clear = False
+        if instr.hasDelaySlot():
+            pending_clear = True
+    return hits
+
+
 def overlay_payload_bytes(unit: dict) -> bytes:
     occ = unit["archives"][0]
     data = (ROOT / "extract" / "us" / "disc" / "CDDATA" / "DAT" / occ["archive"]).read_bytes()
@@ -702,28 +763,873 @@ def library_callers(functions: list, calls_by_unit: dict, units: set) -> list:
     return out
 
 
-def unresolved_library_calls(result: ExeMatchResult, named_addrs: set, calls_by_unit: dict, units: set) -> int:
-    """How many distinct call targets, from the given `units`, land inside this EXE's identified
-    library range but match no named function at all -- exactly what `library_callers` silently
-    drops. A nonzero count means a "not detected" library-usage claim isn't proof of absence: the
-    call could be hiding among these unresolved targets, in the part of the library range this
-    signature snapshot didn't identify (psyq-r1-review.md finding 7)."""
-    targets = set()
-    for unit, calls in calls_by_unit.items():
-        if unit not in units:
+# --- gap analysis: sliding search, per-function split, classification (psyq-cov r1/r2) --------
+
+
+@dataclasses.dataclass(frozen=True)
+class ExeFacts:
+    """Facts about one EXE's own memory map that count as *game-code* evidence inside its library
+    envelope (psyq-cov-r1-review.md finding 6). They are ROCK_NEO facts (CLAUDE.md "Key facts"): LOGO
+    is a separate program with its own memory map, where the same addresses may be ordinary data or
+    heap, so it gets none."""
+    game_globals: dict  # name -> (addr, size): code that loads or stores inside one is game code
+    overlay_floor: int | None  # a statically encoded call target at or above this is overlay dispatch
+
+
+EXE_FACTS = {
+    # Player_work/Game_work are the two globals CLAUDE.md gives a size for; a size-less guess for the
+    # others would risk matching unrelated data. 0x800D8800 is the lowest of the three fixed overlay
+    # load addresses (SHL 0x800D8800, stage 0x80100000, SUPPORT 0x801D8000). None of ROCK_NEO's own
+    # code lives that high, so a call there can only be the game jumping into a loaded overlay.
+    "main": ExeFacts(game_globals={"Player_work": (0x800B51B0, 0x5F4), "Game_work": (0x800C1B10, 0x210)},
+                     overlay_floor=0x800D8800),
+    "logo": ExeFacts(game_globals={}, overlay_floor=None),
+}
+
+
+# Relocation-tolerant word comparison (psyq-cov-r1-review.md finding 7). Between two links of the
+# same object only these fields can legitimately differ: a `j`/`jal` target, a `lui` upper half and
+# a load/store offset (%hi/%lo/gp relocations) -- RELOC -- and an `addiu`/`ori` immediate, which can
+# carry a %lo relocation but is just as often a stack-frame size or a loop constant -- IMM, counted
+# separately because it is weaker evidence. Register fields must always be identical, and `andi`
+# never carries a relocation.
+OP_J, OP_JAL, OP_ADDIU, OP_ORI, OP_LUI = 0x02, 0x03, 0x09, 0x0D, 0x0F
+MEMORY_OPCODES = frozenset({0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26,  # lb lh lwl lw lbu lhu lwr
+                            0x28, 0x29, 0x2A, 0x2B, 0x2E,              # sb sh swl sw swr
+                            0x32, 0x3A})                               # lwc2 swc2
+IMM_OPCODES = frozenset({OP_ADDIU, OP_ORI})
+UPPER_HALF_OPCODES = MEMORY_OPCODES | IMM_OPCODES | {OP_LUI}
+
+EQ, RELOC, IMM, DIFF = "eq", "reloc", "imm", "diff"
+
+
+def word_shape(word: int) -> int:
+    """`word` with every field a relocation may change zeroed: all of a `j`/`jal` target, the 16-bit
+    immediate of a `lui`, load/store, `addiu` or `ori`. Opcode and register fields are kept."""
+    op = word >> 26
+    if op in (OP_J, OP_JAL):
+        return op << 26
+    if op in UPPER_HALF_OPCODES:
+        return word & 0xFFFF0000
+    return word
+
+
+def pattern_word_shape(word: int, mask: int):
+    """`word_shape` of a signature word (`mask` has 0xFF per concrete byte, `??` bytes are 0 in both),
+    or None when a wildcard hides part of what the shape keeps."""
+    if mask == 0xFFFFFFFF:
+        return word_shape(word)
+    if mask & 0xFF000000 != 0xFF000000:
+        return None
+    op = word >> 26
+    if op in (OP_J, OP_JAL):
+        return op << 26
+    if op in UPPER_HALF_OPCODES and mask & 0xFFFF0000 == 0xFFFF0000:
+        return word & 0xFFFF0000
+    return None
+
+
+def compare_word(have: int, want: int, mask: int = 0xFFFFFFFF) -> str:
+    """EQ (equal on every concrete byte of `want`), RELOC or IMM (differs only in a relocatable
+    field, see above), else DIFF."""
+    if have & mask == want & mask:
+        return EQ
+    shape = pattern_word_shape(want, mask)
+    if shape is None or word_shape(have) != shape:
+        return DIFF
+    return IMM if have >> 26 in IMM_OPCODES else RELOC
+
+
+@dataclasses.dataclass
+class CodeComparison:
+    words: int
+    eq: int = 0
+    reloc: int = 0
+    imm: int = 0
+    diff: int = 0
+
+    @property
+    def similarity(self) -> float:
+        """Share of words that are equal up to relocation (EQ, RELOC or IMM)."""
+        return (self.words - self.diff) / self.words if self.words else 0.0
+
+
+def code_words(code: bytes) -> list:
+    n = len(code) // 4
+    return list(struct.unpack(f"<{n}I", code[: n * 4]))
+
+
+def entry_mask_words(entry: psyq_sigs.SigEntry) -> list:
+    """Per pattern word, 0xFF for each concrete byte and 0x00 for each `??`."""
+    mask = bytearray(entry.length)
+    for off, run in entry.runs:
+        mask[off : off + len(run)] = b"\xff" * len(run)
+    return code_words(bytes(mask))
+
+
+def compare_code(have: bytes, want: bytes, want_mask: list = None):
+    """Word-by-word `compare_word` of `have` against `want` (`want_mask`: per-word byte masks, e.g.
+    `entry_mask_words`; default all concrete). None unless both are the same whole number of words."""
+    if len(have) != len(want) or len(have) % 4:
+        return None
+    hw, ww = code_words(have), code_words(want)
+    mw = want_mask if want_mask is not None else [0xFFFFFFFF] * len(ww)
+    c = CodeComparison(words=len(hw))
+    for h, w, m in zip(hw, ww, mw):
+        kind = compare_word(h, w, m)
+        setattr(c, kind, getattr(c, kind) + 1)
+    return c
+
+
+def relocation_compatible(a: bytes, b: bytes) -> bool:
+    """True if `a` and `b` could be the same object linked at two places: same length, and every
+    differing word differs only in a relocatable field with identical registers (`compare_word`).
+    Use `compare_code` to see how many differences are strong (RELOC) versus weak (IMM)."""
+    c = compare_code(a, b)
+    return c is not None and c.diff == 0
+
+
+# The sliding search (psyq-cov-r1-review.md finding 1). `psyq_sigs.scan` already slides every
+# pattern over every offset, but only accepts whole objects whose concrete bytes all match. These
+# find what it can't: a whole object whose build differs from the snapshot's by a few words (class
+# (b)), and one function whose bytes are identical even though a sibling function in its object
+# differs (so the whole object never matched).
+SLIDE_SEED_WORDS = 4  # consecutive words of identical shape that propose an alignment
+B_MIN_SIMILARITY = 0.80  # an object aligned at least this well is "a different build" of it, class (b)
+NAME_MIN_SIMILARITY = 0.90  # a function this similar to a snapshot function takes its name
+
+
+@dataclasses.dataclass
+class SlideClaim:
+    """One snapshot function placed onto gap bytes by the sliding search."""
+    addr: int
+    size: int
+    label_offset: int
+    entries: list  # SigEntry: every version/module whose pattern is byte-identical to the one aligned
+    function: CodeComparison  # this function's own words
+    object_start: int  # vaddr where the whole object would start
+    object_similarity: float | None  # None if the whole object doesn't fit in .text
+    clipped: bool = False  # trimmed to the gap it lies in (never named)
+    chosen: psyq_sigs.SigEntry = None  # set by `select_claims`
+    context: int = 0  # claims from the same alignment of the same object, this one included
+    alt_names: tuple = ()  # other names an equally good claim gave this address (`select_claims`)
+
+    def names(self) -> list:
+        """Every name the aligned entries give this function, sorted."""
+        out = set()
+        for e in self.entries:
+            for label in e.labels:
+                if label.offset == self.label_offset:
+                    out.add(label.name)
+        return sorted(out)
+
+    @property
+    def entry(self) -> psyq_sigs.SigEntry:
+        return self.chosen or self.entries[0]
+
+    @property
+    def name(self) -> str:
+        return next(l.name for l in self.entry.labels if l.offset == self.label_offset)
+
+    @property
+    def named(self) -> bool:
+        """A function takes its name when its own words are at least NAME_MIN_SIMILARITY equal up to
+        relocation and it is long enough to be evidence alone (MIN_CONFIDENT_LEN), or its whole
+        object -- itself long enough -- aligns that well too. A clipped claim never does (its size
+        no longer matches the snapshot's), nor one that an equally good rival claim gives a
+        different name (`alt_names`): picking one of those would be a guess."""
+        if self.clipped or self.alt_names or self.function.similarity < NAME_MIN_SIMILARITY:
+            return False
+        if self.size >= MIN_CONFIDENT_LEN:
+            return True
+        obj_len = self.entry.length
+        return (self.object_similarity is not None and obj_len >= MIN_CONFIDENT_LEN
+                and self.object_similarity >= NAME_MIN_SIMILARITY)
+
+
+@dataclasses.dataclass
+class SlideResult:
+    claims: list  # SlideClaim, every candidate, overlapping (see `select_claims`)
+    best_by_library: dict  # tracked library -> (object similarity, object start, SigEntry)
+    alignments: int  # seed-proposed (object, position) pairs examined
+
+
+def _compare_at(hay: list, hay_shape: list, start: int, pw: list, pm: list, ps: list, lo: int, hi: int,
+                budget):
+    """`compare_word` over pattern words [lo, hi) placed at haystack word `start` -- inlined for
+    speed. None once more than `budget` words differ (no limit if `budget` is None)."""
+    c = CodeComparison(words=hi - lo)
+    for k in range(lo, hi):
+        h = hay[start + k]
+        m = pm[k]
+        if h & m == pw[k] & m:
+            c.eq += 1
             continue
-        for call in calls:
-            if result.library_start <= call.target < result.library_end and call.target not in named_addrs:
-                targets.add(call.target)
-    return len(targets)
+        shape = ps[k]
+        if shape is None or hay_shape[start + k] != shape:
+            c.diff += 1
+            if budget is not None and c.diff > budget:
+                return None
+        elif h >> 26 in IMM_OPCODES:
+            c.imm += 1
+        else:
+            c.reloc += 1
+    return c
+
+
+def slide_search(text: bytes, t_addr: int, regions: list, entries: list,
+                 track: frozenset = frozenset({"LIBGS.LIB"})) -> SlideResult:
+    """Place every snapshot entry (every version, every library) at every word offset where it
+    overlaps one of `regions` ([(start, end)] vaddrs) -- including offsets where it runs past a
+    region's edge into a neighbouring matched object -- and compare it word by word, tolerating
+    relocations (`compare_word`), without its mask's all-or-nothing verdict. Alignments are proposed
+    by SLIDE_SEED_WORDS consecutive words of identical `word_shape` (a seed must start inside a
+    region), so any alignment sharing at least one such run with the gap bytes is examined.
+
+    Returns one SlideClaim per (alignment, real label) where either the whole object is at least
+    B_MIN_SIMILARITY equal up to relocation (every label in it becomes a claim, however similar each
+    one is), or that one label is at least MIN_CONFIDENT_LEN long and identical up to relocation. For
+    every library in `track`, it also reports the best whole-object similarity of any alignment at
+    all, so a "not found" can say how close the nearest candidate came."""
+    n = len(text) // 4
+    hay = code_words(text)
+    hay_shape = [word_shape(w) for w in hay]
+    in_region = bytearray(n)
+    for lo, hi in regions:
+        for i in range((lo - t_addr) // 4, (hi - t_addr) // 4):
+            in_region[i] = 1
+
+    seeds = collections.defaultdict(list)
+    for i in range(n - SLIDE_SEED_WORDS + 1):
+        if in_region[i]:
+            seeds[tuple(hay_shape[i : i + SLIDE_SEED_WORDS])].append(i)
+
+    groups = {}
+    for e in entries:
+        key = (e.pattern, tuple((off, len(run)) for off, run in e.runs))
+        groups.setdefault(key, []).append(e)
+
+    claims, best, examined = [], {}, 0
+    for group in groups.values():
+        e = group[0]
+        pw = code_words(e.pattern)
+        pm = entry_mask_words(e)
+        ps = [pattern_word_shape(w, m) for w, m in zip(pw, pm)]
+        m = len(pw)
+        starts = set()
+        for j in range(m - SLIDE_SEED_WORDS + 1):
+            window = ps[j : j + SLIDE_SEED_WORDS]
+            if None in window:
+                continue
+            for i in seeds.get(tuple(window), ()):
+                starts.add(i - j)
+        tracked = [lib for lib in {x.library for x in group} if lib in track]
+        for s in sorted(starts):
+            examined += 1
+            obj = None
+            if s >= 0 and s + m <= n:
+                budget = None if tracked else int(m * (1 - B_MIN_SIMILARITY))
+                obj = _compare_at(hay, hay_shape, s, pw, pm, ps, 0, m, budget)
+                if obj is not None:
+                    for lib in tracked:
+                        if lib not in best or obj.similarity > best[lib][0]:
+                            best[lib] = (obj.similarity, t_addr + 4 * s, e)
+            whole = (obj is not None and obj.similarity >= B_MIN_SIMILARITY
+                     and e.length >= MIN_CONFIDENT_LEN)
+            for label in e.labels:
+                lo_w, hi_w = label.offset // 4, (label.offset + label.size) // 4
+                if s + lo_w < 0 or s + hi_w > n or not any(in_region[s + lo_w : s + hi_w]):
+                    continue
+                if whole:
+                    fn = _compare_at(hay, hay_shape, s, pw, pm, ps, lo_w, hi_w, None)
+                elif label.size >= MIN_CONFIDENT_LEN:
+                    fn = _compare_at(hay, hay_shape, s, pw, pm, ps, lo_w, hi_w, 0)
+                    if fn is None:
+                        continue
+                else:
+                    continue
+                claims.append(SlideClaim(
+                    addr=t_addr + 4 * (s + lo_w), size=label.size, label_offset=label.offset,
+                    entries=group, function=fn, object_start=t_addr + 4 * s,
+                    object_similarity=obj.similarity if obj is not None else None))
+    return SlideResult(claims=claims, best_by_library=best, alignments=examined)
+
+
+def _preferred_entry(entries: list, library_stats: dict) -> psyq_sigs.SigEntry:
+    """Among byte-identical entries, one from a version its library already resolved to in this EXE
+    (strict matches), else the numerically lowest version -- deterministic, as `resolve_versions`."""
+    def key(e):
+        st = library_stats.get(e.library)
+        return (not (st and e.version in st.resolved), _version_sort_key(e.version), e.library, e.module)
+    return min(entries, key=key)
+
+
+def select_claims(claims: list, regions: list, library_stats: dict) -> list:
+    """Non-overlapping claims, each inside one region. Ranked: named first; then fewest differing
+    words (as a share); then fewest differing `addiu`/`ori` immediates (a constant such as a mode
+    number is one, and it is what tells apart sibling functions that differ only in it); then an
+    entry from the SDK version its library resolved to in this EXE; then most claims from the same
+    alignment of the same object (`context`: two byte-identical functions in one object, such as a
+    left/right pair, each match both places, and only the alignment their neighbours agree with is
+    right); then longest; then lowest address. A claim that runs over its region's edge is clipped
+    to it, and then can never be named. Byte-identical entries are resolved with `_preferred_entry`.
+    An accepted claim records, in `alt_names`, every other name an equally ranked rival claim gave
+    the same bytes; it then stays unnamed (`SlideClaim.named`)."""
+    def region_of(addr):
+        return next(((lo, hi) for lo, hi in regions if lo <= addr < hi), None)
+
+    context = collections.Counter((id(c.entries), c.object_start) for c in claims)
+    prepared = []
+    for c in claims:
+        c = dataclasses.replace(c, chosen=_preferred_entry(c.entries, library_stats),
+                                context=context[(id(c.entries), c.object_start)])
+        region = region_of(c.addr) or region_of(c.addr + c.size - 4)
+        if region is None:
+            continue
+        lo, hi = region
+        if not (lo <= c.addr and c.addr + c.size <= hi):
+            new_lo, new_hi = max(lo, c.addr), min(hi, c.addr + c.size)
+            c = dataclasses.replace(c, addr=new_lo, size=new_hi - new_lo, clipped=True)
+        if c.function.similarity < B_MIN_SIMILARITY and not c.named:
+            if c.object_similarity is None or c.object_similarity < B_MIN_SIMILARITY:
+                continue
+        prepared.append(c)
+
+    def rank(c):
+        f = c.function
+        st = library_stats.get(c.entry.library)
+        off_version = not (st and c.entry.version in st.resolved)
+        return (not c.named, f.diff / f.words, f.imm / f.words, off_version, -c.context, -c.size, c.addr)
+
+    prepared.sort(key=lambda c: rank(c) + (_version_sort_key(c.entry.version),))
+    taken, accepted = [], []
+    for c in prepared:
+        if any(c.addr < e and s < c.addr + c.size for s, e in taken):
+            continue
+        rivals = {n for r in prepared if r.named and r.addr == c.addr and r.size == c.size
+                  and rank(r)[:5] == rank(c)[:5] for n in r.names()}
+        c.alt_names = tuple(sorted(rivals - {c.name}))
+        taken.append((c.addr, c.addr + c.size))
+        accepted.append(c)
+    accepted.sort(key=lambda c: c.addr)
+    return accepted
+
+
+def _is_unconditional_end(instr) -> bool:
+    op = instr.getOpcodeName()
+    if op in ("jr", "j"):
+        return True
+    return op == "beq" and _reg(instr, "rs") == 0 and _reg(instr, "rt") == 0
+
+
+def falls_through(code: bytes, base_vaddr: int) -> bool:
+    """True if control can run off the end of `code`: its last non-zero words are not an
+    unconditional `jr`/`j`/`b` followed by its delay slot. Trailing zero words (alignment padding)
+    are skipped. A short signature match right after code that falls through into it sits in the
+    middle of a function -- a coincidental collision, not a real object start."""
+    words = list(exeinfo.decode_words(code, base_vaddr))
+    raw = code_words(code)
+    k = len(raw)
+    while k > 0 and raw[k - 1] == 0:
+        k -= 1
+    if k < 2:
+        return False
+    if k < len(raw):
+        return False  # ends in padding after something; that something ended the function
+    instr = words[k - 2][1]
+    return not (instr.isValid() and _is_unconditional_end(instr))
+
+
+def split_functions(code: bytes, base_vaddr: int, entry_points: set) -> list:
+    """[(start, end), ...] covering `code`: a new function starts at the region start, at every
+    known entry point (a call target) inside it, and after every `jr $ra` + delay slot that no
+    forward branch or `j` of the same function jumps past. A run of zero words at the region start
+    or right after such a return is alignment padding and becomes a piece of its own."""
+    hi = base_vaddr + len(code)
+    raw = code_words(code)
+    cuts = {base_vaddr, hi} | {a for a in entry_points if base_vaddr < a < hi}
+
+    def cut_after_padding(at):
+        k = (at - base_vaddr) // 4
+        while k < len(raw) and raw[k] == 0:
+            k += 1
+        if base_vaddr + 4 * k not in (at, hi):
+            cuts.add(base_vaddr + 4 * k)
+
+    cut_after_padding(base_vaddr)
+    reach = base_vaddr
+    for vaddr, instr in exeinfo.decode_words(code, base_vaddr):
+        if vaddr in cuts:
+            reach = vaddr
+        if not instr.isValid():
+            continue
+        target = None
+        if instr.isBranch():
+            target = instr.getBranchVramGeneric()
+        elif instr.getOpcodeName() == "j":
+            target = instr.getInstrIndexAsVram()
+        if target is not None and vaddr < target < hi:
+            reach = max(reach, target)
+        if instr.getOpcodeName() == "jr" and _reg(instr, "rs") == RA_REG and reach <= vaddr:
+            end = vaddr + 8
+            if end < hi:
+                cuts.add(end)
+                cut_after_padding(end)
+    ordered = sorted(cuts)
+    return list(zip(ordered, ordered[1:]))
+
+
+@dataclasses.dataclass
+class GapFunction:
+    start: int
+    end: int
+    cls: str = ""  # "a" library code missing from the snapshot, "b" a different build of a snapshot
+                   # object (sliding match), "c" game code, "d" padding, "?" no evidence either way
+    reason: str = ""
+    claim: SlideClaim = None
+    calls_named: int = 0  # own calls into a named library function
+    calls_game: list = dataclasses.field(default_factory=list)  # [(caller, target)] into game .text
+    calls_overlay: list = dataclasses.field(default_factory=list)  # [(caller, target)] into overlays
+    global_touches: list = dataclasses.field(default_factory=list)  # [(vaddr, addr, global name)]
+    game_callers: list = dataclasses.field(default_factory=list)  # [(unit, caller)] from game units
+    lib_callers: list = dataclasses.field(default_factory=list)  # [caller] in matched library objects
+    gap_callers: list = dataclasses.field(default_factory=list)  # [(caller, calling GapFunction.start)]
+                                                                  # -- a direct call or a table reference
+    table_refs: list = dataclasses.field(default_factory=list)  # [(referencing vaddr, table addr)]: it
+                                                                # is an entry of a pointer table that
+                                                                # code in a gap indexes (`pointer_table`)
+    cross: tuple = None  # (other EXE's function start, end, CodeComparison), see `pair_across_exes`
+
+    @property
+    def size(self) -> int:
+        return self.end - self.start
+
+    @property
+    def name(self):
+        return self.claim.name if self.claim is not None and self.claim.named else None
+
+
+def _decisive_reason(f: GapFunction) -> str:
+    parts = [f"calls overlay space (`{t:#010x}` from `{c:#010x}`)" for c, t in f.calls_overlay[:2]]
+    parts += [f"touches `{name}` (`{a:#010x}` at `{v:#010x}`)" for v, a, name in f.global_touches[:2]]
+    return "decisive: " + "; ".join(parts)
+
+
+def classify_functions(functions: list, lib_ranges: list) -> None:
+    """Fill in every function's `cls`/`reason`, one function at a time (psyq-cov-r1-review.md
+    finding 2). `lib_ranges`: [(start, end)] of the matched library objects around the gaps.
+
+    1. All zero words: (d) padding. A sliding claim: (b).
+    2. Game code needs evidence of its own: a call into overlay space or a touch of a known game
+       global (decisive), or a call into game `.text` below the library envelope (library code
+       never calls the game by address).
+    3. Call graph, to a fixpoint: called from matched library code or from an (a)/(b) function:
+       (a). Called only by (c) functions, never from anywhere else, and next to (c) code: (c).
+    4. Link order, for what is left: between library code on both sides (matched objects, (a), (b);
+       padding is skipped): (a). Otherwise "?": nothing says which it is."""
+    by_start = {f.start: f for f in functions}
+    for f in functions:
+        if f.cls:
+            continue
+        if f.claim is not None:
+            f.cls = "b"
+            c = f.claim
+            what = "object" if c.function.similarity < B_MIN_SIMILARITY else "function"
+            sim = c.function.similarity if what == "function" else c.object_similarity
+            f.reason = (f"sliding match: {100 * sim:.0f}% of the {what}'s words equal up to relocation"
+                        + ("" if c.named else
+                           ", name ambiguous: " + ", ".join(f"`{n}`" for n in (c.name,) + c.alt_names)
+                           if c.alt_names else ", below the naming threshold")
+                        + (", clipped at the gap edge" if c.clipped else ""))
+        elif f.calls_overlay or f.global_touches:
+            f.cls, f.reason = "c", _decisive_reason(f)
+        elif f.calls_game:
+            f.cls, f.reason = "c", f"calls game `.text` ({len(f.calls_game)} call(s))"
+
+    items = sorted([(s, e, None) for s, e in lib_ranges] + [(f.start, f.end, f) for f in functions],
+                   key=lambda t: t[0])
+    pos = {id(f): i for i, (_s, _e, f) in enumerate(items) if f is not None}
+
+    def side(f, step):
+        """Class of the nearest non-padding neighbour that touches `f` ("lib" for a matched
+        object), or None if there is none."""
+        i, edge = pos[id(f)], (f.start if step < 0 else f.end)
+        while 0 <= i + step < len(items):
+            i += step
+            s, e, g = items[i]
+            if (e if step < 0 else s) != edge:
+                return None
+            if g is None:
+                return "lib"
+            if g.cls != "d":
+                return g.cls or None
+            edge = s if step < 0 else e
+        return None
+
+    changed = True
+    while changed:
+        changed = False
+        for f in functions:
+            if f.cls:
+                continue
+            gap_classes = [by_start[s].cls for _c, s in f.gap_callers if s != f.start]
+            if f.lib_callers or any(c in ("a", "b") for c in gap_classes):
+                f.cls, f.reason = "a", "called from library code"
+                changed = True
+            elif (gap_classes and all(c == "c" for c in gap_classes) and not f.game_callers
+                  and "c" in (side(f, -1), side(f, 1))):
+                f.cls, f.reason = "c", ("only reached from the game code next to it"
+                                        + (" (through the pointer table at " + ", ".join(
+                                            sorted({f"`{a:#010x}`" for _v, a in f.table_refs})) + ")"
+                                           if f.table_refs else ""))
+                changed = True
+
+    # Link order: a maximal run of still-unclassified functions (padding inside it is skipped over)
+    # is library code if what bounds the run on both sides is.
+    runs, current = [], []
+    for f in functions:
+        contiguous = current and current[-1].end == f.start
+        if not f.cls or (f.cls == "d" and contiguous):
+            if current and not contiguous:
+                runs.append(current)
+                current = []
+            current.append(f)
+        else:
+            if current:
+                runs.append(current)
+            current = []
+    if current:
+        runs.append(current)
+    for run in runs:
+        todo = [f for f in run if not f.cls]
+        if not todo:
+            continue
+        sides = (side(run[0], -1), side(run[-1], 1))
+        if all(x in ("lib", "a", "b") for x in sides):
+            cls, reason = "a", ("no library caller and no game-code evidence of its own; the run of "
+                                "unexplained code it is in sits between library code")
+        else:
+            cls, reason = "?", ("no evidence either way: no library caller, no game-code evidence of its own, "
+                                "and the code next to it is " + " / ".join(
+                                    {"c": "game code", None: "unexplained"}.get(x, "library") for x in sides))
+        for f in todo:
+            f.cls, f.reason = cls, reason
+
+
+@dataclasses.dataclass
+class GapAnalysis:
+    result: ExeMatchResult  # the strict result with `dropped` winners removed and their bytes
+                            # merged into `gaps`
+    functions: list  # GapFunction, sorted by address: every byte of every gap
+    claims: list  # accepted SlideClaim, named or not
+    slide: SlideResult
+    dropped: list  # [(Winner, reason)]: short strict matches that are really mid-function/game code
+    named: list  # NamedFunction: strict (minus dropped) plus sliding-search names, sorted
+
+    @property
+    def game_code_bytes(self) -> int:
+        return sum(f.size for f in self.functions if f.cls == "c")
+
+    @property
+    def library_code_bytes(self) -> int:
+        """The coverage denominator: the envelope minus every (c) function."""
+        return self.result.library_end - self.result.library_start - self.game_code_bytes
+
+    @property
+    def slide_named_bytes(self) -> int:
+        return sum(c.size for c in self.claims if c.named)
+
+    @property
+    def object_matched_bytes(self) -> int:
+        """Strict whole-object bytes plus every function the sliding search named."""
+        return self.result.object_matched_bytes + self.slide_named_bytes
+
+    @property
+    def named_bytes(self) -> int:
+        return named_matched_bytes(self.result) + self.slide_named_bytes
+
+    def game_code_ranges(self) -> list:
+        """Contiguous (c) ranges, [(start, end)]; padding between two (c) functions is bridged."""
+        out, bridging, prev_end = [], False, None
+        for f in self.functions:
+            contiguous = prev_end == f.start
+            if f.cls == "c":
+                if out and contiguous and bridging:
+                    out[-1] = (out[-1][0], f.end)
+                else:
+                    out.append((f.start, f.end))
+                bridging = True
+            elif not (f.cls == "d" and contiguous and bridging):
+                bridging = False
+            prev_end = f.end
+        return out
+
+    def function_at(self, addr: int):
+        return next((f for f in self.functions if f.start <= addr < f.end), None)
+
+
+def pointer_table(exe: ExeText, addr: int, targets: set):
+    """The run of pointers to `targets` at `addr` (or one word after it: code often forms the base
+    as "table minus one entry" and indexes from 1), with a stride of 4 or 8 bytes -- whichever run is
+    longest. Returns (table start, stride, [pointers]) for a run of at least two, else None. A gap
+    function that forms such an address is dispatching through the table, which is how the game
+    calls a family of handlers no `jal` ever names."""
+    best = None
+    for first in (addr, addr + 4):
+        for stride in (4, 8):
+            found, a = [], first
+            while exe.t_addr <= a and a + 4 <= exe.t_addr + len(exe.text):
+                w = struct.unpack_from("<I", exe.text, a - exe.t_addr)[0]
+                if w not in targets:
+                    break
+                found.append(w)
+                a += stride
+            if len(found) >= 2 and (best is None or len(found) > len(best[2])):
+                best = (first, stride, found)
+    return best
+
+
+def _merge_ranges(ranges: list) -> list:
+    out = []
+    for s, e in sorted(ranges):
+        if out and s <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
+
+
+def _build_functions(exe: ExeText, regions: list, claims: list, entry_points: set) -> list:
+    """Split every region into functions (`split_functions`), cut again at every claim's edges, and
+    merge the pieces a claim covers back into one function carrying that claim."""
+    functions = []
+    for lo, hi in regions:
+        code = exe.text[lo - exe.t_addr : hi - exe.t_addr]
+        mine = [c for c in claims if lo <= c.addr < hi]
+        bounds = {p for piece in split_functions(code, lo, entry_points) for p in piece}
+        bounds |= {c.addr for c in mine} | {c.addr + c.size for c in mine}
+        ordered = sorted(bounds)
+        for s, e in zip(ordered, ordered[1:]):
+            claim = next((c for c in mine if c.addr <= s < c.addr + c.size), None)
+            if claim is not None and functions and functions[-1].claim is claim:
+                functions[-1].end = e
+                continue
+            functions.append(GapFunction(start=s, end=e, claim=claim))
+    return functions
+
+
+def analyze_gaps(result: ExeMatchResult, key: str, calls_by_unit: dict, units: set, entries: list,
+                 slide: SlideResult = None) -> GapAnalysis:
+    """Everything about the bytes the strict matches leave unexplained (psyq-cov-r1-review.md
+    findings 1, 2, 6): run the sliding search over the gaps, split them into functions, gather each
+    function's own evidence and classify it (`classify_functions`).
+
+    A short (< MIN_CONFIDENT_LEN) strict match that touches a gap is re-examined, because inside the
+    envelope it is trusted only for its neighbours' sake (module docstring, point 3): it is dropped
+    as a coincidental collision if the gap code before it falls through into it (it would sit in the
+    middle of a function), or if the nearest code on both sides of it is game code. Its bytes then
+    join the gap and everything is recomputed."""
+    exe, t = result.exe, result.exe.t_addr
+    facts = EXE_FACTS[key]
+    if slide is None:
+        slide = slide_search(exe.text, t, result.gaps, entries)
+    envelope = exe.text[result.library_start - t : result.library_end - t]
+    envelope_calls = find_calls(envelope, result.library_start)
+    unit_calls = [(u, c) for u, cs in sorted(calls_by_unit.items()) if u in units for c in cs]
+
+    dropped = {}  # Winner.slot.start -> reason
+    while True:
+        kept_winners = [w for w in result.winners if w.slot.start not in dropped]
+        spans = [(t + w.slot.start, t + w.slot.start + w.slot.length) for w in result.winners
+                 if w.slot.start in dropped]
+        regions = _merge_ranges(list(result.gaps) + spans)
+        claims = select_claims(slide.claims, regions, result.library_stats)
+        named_claims = [c for c in claims if c.named]
+        kept = dataclasses.replace(
+            result, winners=kept_winners, gaps=regions,
+            object_matched_bytes=sum(w.slot.length for w in kept_winners),
+            library_stats=resolve_library_versions(kept_winners))
+
+        def region_of(addr):
+            return next((r for r in regions if r[0] <= addr < r[1]), None)
+
+        entry_points = {c.target for _u, c in unit_calls}
+        entry_points |= {c.target for c in envelope_calls
+                         if c.kind in ("jal", "jalr_indirect") or region_of(c.caller) != region_of(c.target)}
+        functions = _build_functions(exe, regions, claims, entry_points)
+        by_start = {f.start: f for f in functions}
+        starts = [f.start for f in functions]
+        named_addrs = {f.addr for f in named_functions(kept)} | {c.addr for c in named_claims}
+        lib_ranges = [(t + w.slot.start, t + w.slot.start + w.slot.length) for w in kept_winners]
+
+        def owner(addr):
+            i = bisect.bisect_right(starts, addr) - 1
+            return functions[i] if i >= 0 and functions[i].start <= addr < functions[i].end else None
+
+        for f in functions:
+            code = exe.text[f.start - t : f.end - t]
+            if not any(code):
+                f.cls, f.reason = "d", "all zero words: alignment padding"
+                continue
+            for c in find_calls(code, f.start):
+                if c.target in named_addrs:
+                    f.calls_named += 1
+                elif c.target < result.library_start:
+                    f.calls_game.append((c.caller, c.target))
+                if facts.overlay_floor is not None and c.target >= facts.overlay_floor:
+                    f.calls_overlay.append((c.caller, c.target))
+            for vaddr, addr in find_resolved_loads(code, f.start):
+                for name, (gaddr, gsize) in facts.game_globals.items():
+                    if gaddr <= addr < gaddr + gsize:
+                        f.global_touches.append((vaddr, addr, name))
+        for f in functions:
+            if f.cls == "d":
+                continue
+            code = exe.text[f.start - t : f.end - t]
+            seen = set()
+            for vaddr, value in find_resolved_loads(code, f.start, address_math=True):
+                table = pointer_table(exe, value, by_start.keys())
+                if table is None or table[0] in seen:
+                    continue
+                seen.add(table[0])
+                for target in table[2]:
+                    g = by_start[target]
+                    g.table_refs.append((vaddr, table[0]))
+                    if g is not f:
+                        g.gap_callers.append((vaddr, f.start))
+        for unit, c in unit_calls:
+            if c.target in by_start:
+                by_start[c.target].game_callers.append((unit, c.caller))
+        for c in envelope_calls:
+            f = by_start.get(c.target)
+            if f is None:
+                continue
+            src = owner(c.caller)
+            if src is None:
+                f.lib_callers.append(c.caller)
+            elif src is not f:
+                f.gap_callers.append((c.caller, src.start))
+
+        classify_functions(functions, lib_ranges)
+
+        new = {}
+        items = sorted([(s, e, None) for s, e in lib_ranges] + [(f.start, f.end, f) for f in functions],
+                       key=lambda it: it[0])
+        for i, w in enumerate(kept_winners):
+            if w.slot.length >= MIN_CONFIDENT_LEN:
+                continue
+            ws, we = t + w.slot.start, t + w.slot.start + w.slot.length
+            before = owner(ws - 4)
+            after = owner(we)
+            if before is not None and before.cls != "d" and falls_through(
+                    exe.text[before.start - t : before.end - t], before.start):
+                new[w.slot.start] = (f"the gap code at `{before.start:#010x}` runs straight into it: "
+                                     "it sits in the middle of a function")
+                continue
+            prev_cls = _neighbour_class(items, ws, -1)
+            next_cls = _neighbour_class(items, we, 1)
+            if prev_cls == "c" and next_cls == "c":
+                new[w.slot.start] = "game code on both sides of it"
+        if not new:
+            break
+        dropped.update(new)
+
+    named = named_functions(kept) + [
+        NamedFunction(name=c.name, addr=c.addr, size=c.size, library=c.entry.library,
+                      module=c.entry.module, version=c.entry.version) for c in named_claims]
+    named.sort(key=lambda f: (f.addr, f.name))
+    dropped_list = [(w, dropped[w.slot.start]) for w in result.winners if w.slot.start in dropped]
+    return GapAnalysis(result=kept, functions=functions, claims=claims, slide=slide,
+                       dropped=dropped_list, named=named)
+
+
+def _neighbour_class(items: list, edge: int, step: int):
+    """Class of the nearest non-padding item touching `edge` on one side ("lib" for a matched
+    object); None if nothing touches it. `items`: sorted (start, end, GapFunction or None)."""
+    while True:
+        if step < 0:
+            item = next((it for it in items if it[1] == edge), None)
+        else:
+            item = next((it for it in items if it[0] == edge), None)
+        if item is None:
+            return None
+        s, e, f = item
+        if f is None:
+            return "lib"
+        if f.cls != "d":
+            return f.cls
+        edge = s if step < 0 else e
+
+
+def pair_across_exes(a: GapAnalysis, b: GapAnalysis) -> None:
+    """Fill `cross` on every non-padding gap function that has a same-size gap function in the
+    other EXE it is `relocation_compatible` with: the same object, linked into both EXEs and missed
+    in both (psyq-cov-r1-task.md). The comparison's RELOC/IMM counts are kept for the docs, since an
+    IMM difference is weaker evidence than a RELOC one (psyq-cov-r1-review.md finding 7)."""
+    by_size = collections.defaultdict(list)
+    for g in b.functions:
+        if g.cls != "d":
+            by_size[g.size].append(g)
+    ta, tb = a.result.exe.t_addr, b.result.exe.t_addr
+    for f in a.functions:
+        if f.cls == "d":
+            continue
+        code = a.result.exe.text[f.start - ta : f.end - ta]
+        for g in by_size.get(f.size, ()):
+            cmp = compare_code(code, b.result.exe.text[g.start - tb : g.end - tb])
+            if cmp is not None and cmp.diff == 0:
+                f.cross = (g.start, g.end, cmp)
+                g.cross = (f.start, f.end, cmp)
+                break
 
 
 # --- docs/psyq.md --------------------------------------------------------------------------------
 
 
-def render_docs(main_result: ExeMatchResult, logo_result: ExeMatchResult, main_functions: list,
-                 logo_functions: list, calls_by_unit: dict, main_calls: list, logo_calls: list,
-                 sig_meta: dict) -> str:
+def library_call_sites(result: ExeMatchResult, calls_by_unit: dict, units: set) -> dict:
+    """{target: [(unit, caller), ...]} for every call from `units` that lands inside this EXE's
+    library envelope. The targets no strict match names are what `library_callers` cannot attribute
+    (psyq-r1-review.md finding 7); docs/psyq.md lists each with its call sites and what the gap
+    analysis made of it."""
+    out = collections.defaultdict(list)
+    for unit, calls in sorted(calls_by_unit.items()):
+        if unit not in units:
+            continue
+        for c in calls:
+            if result.library_start <= c.target < result.library_end:
+                out[c.target].append((unit, c.caller))
+    return dict(out)
+
+
+def _addrs(values, limit=4) -> str:
+    values = sorted(set(values))
+    shown = ", ".join(f"`{v:#010x}`" for v in values[:limit])
+    return shown + (f" (+{len(values) - limit} more)" if len(values) > limit else "")
+
+
+def _callers_cell(f: GapFunction) -> str:
+    parts = []
+    by_unit = collections.defaultdict(list)
+    for unit, caller in f.game_callers:
+        by_unit[unit].append(caller)
+    parts += [f"{unit} {len(cs)}" for unit, cs in sorted(by_unit.items())]
+    if f.lib_callers:
+        parts.append(f"library {len(f.lib_callers)}")
+    table_sites = {v for v, _t in f.table_refs}
+    direct = [c for c, _s in f.gap_callers if c not in table_sites]
+    if direct:
+        parts.append(f"gap {len(direct)}")
+    if f.table_refs:
+        parts.append("table " + _addrs([t for _v, t in f.table_refs], 1))
+    return ", ".join(parts)
+
+
+def _pct(part: int, whole: int) -> str:
+    return f"{100 * part / whole:.1f}%" if whole else "n/a"
+
+
+def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict, main_calls: list,
+                logo_calls: list, sig_meta: dict, call_sites: dict) -> str:
     out = []
     out.append("# Psy-Q library identification (US)\n")
     out.append(
@@ -734,40 +1640,69 @@ def render_docs(main_result: ExeMatchResult, logo_result: ExeMatchResult, main_f
         "and prose -- no asm, hex dumps, game bytes or Sony SDK files. See `tools/psyq_sigs.py` and "
         "`tools/psyq_detect.py`'s module docstrings for the signature format and the matching "
         "method (confident-match boundary, then trust everything inside it; deterministic overlap "
-        "and SDK-version resolution).\n"
+        "and SDK-version resolution; then a relocation-tolerant sliding search and a per-function "
+        "classification of everything left over).\n"
     )
 
-    for key, result, funcs in (("main", main_result, main_functions), ("logo", logo_result, logo_functions)):
+    for key, an in (("main", main_an), ("logo", logo_an)):
+        result, funcs = an.result, an.named
+        other = logo_an if key == "main" else main_an
         exe = result.exe
         out.append(f"## {exe.name}\n")
         span = result.library_end - result.library_start
-        object_bytes = result.object_matched_bytes
-        object_pct = 100 * object_bytes / span if span else 0.0
+        denom = an.library_code_bytes
         prefixes = unnamed_prefixes(result)
-        named_bytes = named_matched_bytes(result)
-        named_pct = 100 * named_bytes / span if span else 0.0
+        strict_named = named_matched_bytes(result)
+        b_unnamed = sum(c.size for c in an.claims if not c.named)
         out.append(
-            f"Library `.text`: `{result.library_start:#010x}`..`{result.library_end:#010x}` "
+            f"Library `.text` envelope: `{result.library_start:#010x}`..`{result.library_end:#010x}` "
             f"(`{span:#x}` bytes) -- the first and last byte covered by a confident "
             f"(>= {MIN_CONFIDENT_LEN}-byte) signature match; see the module docstring in "
             "`tools/psyq_detect.py` for why that length cleanly separates real matches from "
             "coincidental short-idiom noise (measured: zero confident matches anywhere outside this "
-            "range).\n"
+            "range). Not every byte inside it is library code: every function in the gaps is "
+            "classified below, and the "
+            f"`{an.game_code_bytes:#x}` bytes of class (c) game code are left out of the coverage "
+            f"denominator, which is therefore `{denom:#x}` bytes.\n"
         )
         out.append(
-            f"**Object-matched coverage: {object_pct:.1f}%** ({object_bytes:#x} of {span:#x} bytes "
-            "matched to some signature object) -- **function-named coverage: "
-            f"{named_pct:.1f}%** ({named_bytes:#x} of {span:#x} bytes covered by the union of "
-            "emitted function intervals). These are two separate metrics, not two ways of saying "
-            f"the same thing (psyq-r2-review.md finding 4): {len(prefixes)} matched object(s) have "
-            "an unnamed leading prefix -- an offset-0 generated label filtered as non-evidence (r1 "
-            "finding 4), or (rarer) a module with no real label at all -- totaling "
-            f"{sum(p[1] for p in prefixes):#x} bytes; see \"Unnamed matched prefixes\" below. "
-            "`docs/PLAN.md`'s M1 exit criterion reads \"at least 95% of library code named\", so it "
-            "is the function-named figure that criterion means; reaching either target is out of "
-            f"scope for this round. {len(funcs)} functions across {len(result.winners)} matched "
-            "objects.\n"
+            f"**Object-matched coverage: {_pct(an.object_matched_bytes, denom)}** "
+            f"({an.object_matched_bytes:#x} of {denom:#x} bytes) -- **function-named coverage: "
+            f"{_pct(an.named_bytes, denom)}** ({an.named_bytes:#x} bytes covered by an emitted "
+            "function symbol). Both count the strict whole-object matches plus every function the "
+            "sliding search named (see \"Sliding search\" below); the strict matches alone give "
+            f"{_pct(result.object_matched_bytes, denom)} object-matched and {_pct(strict_named, denom)} "
+            f"function-named. A further `{b_unnamed:#x}` bytes align with a snapshot object well enough "
+            f"to be class (b) but not to take its name. {len(prefixes)} matched object(s) have an "
+            "unnamed leading prefix (an offset-0 generated label filtered as non-evidence, or a "
+            f"module with no real label), `{sum(p[1] for p in prefixes):#x}` bytes in all; see "
+            "\"Unnamed matched prefixes\" below. `docs/PLAN.md`'s M1 exit criterion (\"at least 95% "
+            f"of library code named\") means the function-named figure. {len(funcs)} functions: "
+            f"{len(funcs) - len([c for c in an.claims if c.named])} from {len(result.winners)} strict "
+            f"object matches, {len([c for c in an.claims if c.named])} from the sliding search.\n"
         )
+
+        game_ranges = an.game_code_ranges()
+        if game_ranges:
+            out.append(f"### Game code inside the envelope ({len(game_ranges)} range(s))\n")
+            out.append(
+                "Contiguous runs of class (c) functions from the table below. Each function carries its "
+                "own evidence there; this is the summary. Any short strict match that turned out to sit "
+                "in one is listed under \"Dropped short matches\". \"overlay calls\" are statically "
+                "encoded call targets at or above this EXE's overlay floor; \"game-global touches\" are "
+                "loads/stores that resolve inside a known game global (both are ROCK_NEO facts from "
+                "CLAUDE.md and are not applied to LOGO).\n"
+            )
+            out.append("| Range | Size | Functions | game-.text calls | overlay calls (site -> target) | game-global touches (site -> address) |")
+            out.append("|---|---|---|---|---|---|")
+            for lo, hi in game_ranges:
+                inside = [f for f in an.functions if lo <= f.start < hi and f.cls == "c"]
+                ovl = "; ".join(f"`{c:#010x}` -> `{t:#010x}`" for f in inside for c, t in f.calls_overlay)
+                glob = "; ".join(f"`{v:#010x}` -> `{a:#010x}` ({n})" for f in inside for v, a, n in f.global_touches)
+                game_calls = sum(len(f.calls_game) for f in inside)
+                out.append(f"| `{lo:#010x}`..`{hi:#010x}` | `{hi - lo:#x}` | {len(inside)} | {game_calls} | "
+                           f"{ovl or 'none'} | {glob or 'none'} |")
+            out.append("")
 
         out.append("### Libraries linked\n")
         out.append(
@@ -853,21 +1788,116 @@ def render_docs(main_result: ExeMatchResult, logo_result: ExeMatchResult, main_f
                 out.append(f"| ... | {len(attribution_ambiguous) - 50} more | |")
             out.append("")
 
-        if result.gaps:
-            out.append(f"### Unmatched gaps inside the library range ({len(result.gaps)})\n")
-            out.append("| Range | Size |")
-            out.append("|---|---|")
-            for s, e in result.gaps:
-                out.append(f"| `{s:#010x}`..`{e:#010x}` | `{e-s:#x}` |")
+        if an.functions:
+            counts = collections.Counter(f.cls for f in an.functions)
+            sizes = collections.Counter()
+            for f in an.functions:
+                sizes[f.cls] += f.size
+            summary = ", ".join(f"({c}) {counts[c]} function(s) / `{sizes[c]:#x}` bytes"
+                                for c in ("a", "b", "c", "d", "?") if counts[c])
+            out.append(f"### Gap functions ({len(an.functions)})\n")
             out.append(
-                "The complete complement of every accepted match in the library range (covered bytes "
-                f"+ these {sum(e - s for s, e in result.gaps):#x} unmatched bytes = the full "
-                f"{span:#x}-byte span) -- not just gaps between *confident* (>= {MIN_CONFIDENT_LEN}-byte) "
-                "matches, so a real but short accepted object is never mislabeled as unmatched. Not "
-                "matched by any signature in the pinned snapshot -- could be a library object this "
-                "snapshot doesn't cover, a different/patched build of one it does, or (for a short "
-                "gap) padding/alignment between objects.\n"
+                "Every byte the strict matches leave unexplained, split into functions (region start, "
+                "every call target, and the end of every `jr $ra` + delay slot that no branch of the "
+                "same function jumps past; zero-word runs are their own piece) and classified one "
+                "function at a time (`classify_functions`): **(a)** library code missing from the "
+                "pinned snapshot -- called from library code, or failing any caller, part of a run "
+                "of unexplained code with library code on both sides; **(b)** a different build of "
+                "a snapshot object, found by the sliding search (named when at least "
+                f"{NAME_MIN_SIMILARITY:.0%} of its words equal the snapshot's up to relocation); "
+                "**(c)** game code -- decisive evidence of its own (a call into overlay space, a "
+                "touch of a known game global), a call into game `.text`, or reached only from the "
+                "game code next to it (by `jal`, or as an entry of a pointer table that code "
+                "indexes); **(d)** alignment padding; **?** nothing decides it. "
+                f"Totals: {summary}.\n"
             )
+            out.append(
+                "\"library calls out\": the function's own calls into a named library function. "
+                "\"game-.text calls out\": its own calls below the library envelope -- nonzero on "
+                "anything but (c) would be a red flag (library code never calls the game by "
+                "address). \"callers\": game-unit call sites by unit, calls from matched library "
+                "objects, calls from other gap functions, and pointer tables it is an entry of. "
+                "\"cross-EXE\": a same-size gap function in the other EXE that is identical up to "
+                "relocation (`relocation_compatible`), with its count of differing `lui`/`j`/`jal`/"
+                "load-store-offset words (reloc) and `addiu`/`ori` immediates (imm) -- the latter is "
+                "weaker evidence, so it is counted separately. For a sliding match, \"equal\" is "
+                "on the snapshot's concrete bytes (its relocated fields are already wildcards, so a "
+                "reloc count would always be 0); \"imm\" counts differing `addiu`/`ori` immediates, "
+                "which the match tolerates but which may be real constants rather than relocations.\n"
+            )
+            out.append("| Address | Size | Class | Name | library calls out | game-.text calls out | callers | cross-EXE | evidence |")
+            out.append("|---|---|---|---|---|---|---|---|---|")
+            for f in an.functions:
+                name = f"`{f.name}`" if f.name else ""
+                if f.claim is not None:
+                    c = f.claim
+                    vers = ", ".join(psyq_sigs.version_label(v) for v in sorted(
+                        {e.version for e in c.entries if e.library == c.entry.library
+                         and e.module == c.entry.module}, key=_version_sort_key))
+                    obj = (f"; whole object {100 * c.object_similarity:.0f}%" if c.object_similarity is not None
+                           else "; whole object does not align")
+                    evidence = (f"{f.reason} ({c.function.words} words: {c.function.eq} equal, "
+                                f"{c.function.imm} imm, {c.function.diff} differ{obj}); "
+                                f"closest: {c.entry.library}/{c.entry.module} `{c.name}` [{vers}]")
+                else:
+                    evidence = f.reason
+                cross = ""
+                if f.cross is not None:
+                    o_lo, _o_hi, cmp = f.cross
+                    cross = f"`{o_lo:#010x}` ({cmp.reloc} reloc, {cmp.imm} imm)"
+                game_out = str(len(f.calls_game)) if f.cls == "c" or not f.calls_game else f"**{len(f.calls_game)}**"
+                out.append(f"| `{f.start:#010x}` | `{f.size:#x}` | {f.cls} | {name} | {f.calls_named} | "
+                           f"{game_out} | {_callers_cell(f)} | {cross} | {evidence} |")
+            out.append("")
+
+        if an.dropped:
+            out.append(f"### Dropped short matches ({len(an.dropped)})\n")
+            out.append(
+                f"Strict matches shorter than {MIN_CONFIDENT_LEN} bytes are trusted only because "
+                "confident matches surround them (module docstring, point 3). These touch a gap and "
+                "failed a structural check, so they are treated as coincidental collisions: their "
+                "bytes rejoin the gap, their names are not emitted, and they count nowhere above.\n"
+            )
+            out.append("| Address | Size | Matched as | Why dropped |")
+            out.append("|---|---|---|---|")
+            for w, reason in an.dropped:
+                names = ", ".join(f"`{l.name}`" for l in w.entry.labels) or "(no real label)"
+                out.append(f"| `{exe.t_addr + w.slot.start:#010x}` | `{w.slot.length:#x}` | "
+                           f"{w.entry.library}/{w.entry.module} {names} | {reason} |")
+            out.append("")
+
+        out.append("### Sliding search\n")
+        slide = an.slide
+        by_lib = collections.defaultdict(lambda: [0, 0])
+        for c in an.claims:
+            vers = sorted({e.version for e in c.entries if e.library == c.entry.library
+                           and e.module == c.entry.module}, key=_version_sort_key)
+            label = ", ".join(psyq_sigs.version_label(v) for v in vers)
+            by_lib[(c.entry.library, label)][0 if c.named else 1] += 1
+        out.append(
+            "Every snapshot entry (every SDK version, every library) placed at every word offset "
+            f"where {SLIDE_SEED_WORDS} consecutive words have the same shape as gap bytes (a "
+            "relocatable field masked), including placements that run over a gap's edge into a "
+            "matched neighbour, then compared word by word tolerating relocations (`slide_search`). "
+            f"{slide.alignments} placements examined, {len(slide.claims)} candidate claims, "
+            f"{len(an.claims)} accepted after overlap resolution (`select_claims`), "
+            f"{len([c for c in an.claims if c.named])} of them named. A whole object at least "
+            f"{B_MIN_SIMILARITY:.0%} equal up to relocation makes each of its functions a claim; a "
+            f"single function of at least {MIN_CONFIDENT_LEN} bytes identical up to relocation is a "
+            "claim on its own even when the rest of its object differs. Versions are every SDK "
+            "snapshot whose entry has the aligned bytes. Every accepted claim is an object the "
+            "strict matcher missed, so this build's object differs from every snapshot's somewhere; "
+            "where only SDKs later than the library's resolved version have these bytes, the "
+            "function itself differs from that version too.\n"
+        )
+        if by_lib:
+            out.append("| Library | Versions with these bytes | Named | Class (b), not named |")
+            out.append("|---|---|---|---|")
+            for (lib, label), (named, unnamed) in sorted(by_lib.items()):
+                out.append(f"| {lib} | {label} | {named} | {unnamed} |")
+            out.append("")
+        else:
+            out.append("Nothing aligned.\n")
 
         if prefixes:
             out.append(f"### Unnamed matched prefixes ({len(prefixes)})\n")
@@ -973,41 +2003,106 @@ def render_docs(main_result: ExeMatchResult, logo_result: ExeMatchResult, main_f
 
     # --- libgs / libpress usage -------------------------------------------------------------
     out.append("## libgs / libpress usage\n")
-
-    main_named_addrs = {f.addr for f in main_functions}
-    logo_named_addrs = {f.addr for f in logo_functions}
-    main_unresolved = unresolved_library_calls(main_result, main_named_addrs, calls_by_unit,
-                                                units={"main", "stage", "shl", "support"})
-    logo_unresolved = unresolved_library_calls(logo_result, logo_named_addrs, calls_by_unit, units={"logo"})
-    main_span = main_result.library_end - main_result.library_start
-    logo_span = logo_result.library_end - logo_result.library_start
-    main_pct = 100 * main_result.object_matched_bytes / main_span if main_span else 0.0
-    logo_pct = 100 * logo_result.object_matched_bytes / logo_span if logo_span else 0.0
     out.append(
-        "Identification coverage (object-matched share of each EXE's library `.text` -- not a "
-        f"guarantee that every remaining byte is inert): ROCK_NEO.EXE {main_pct:.1f}%, "
-        f"SLUS_006.03 {logo_pct:.1f}%. Unresolved call targets (distinct addresses landing inside the "
-        "library range that no matched signature claims, so `library_callers` can't attribute them to "
-        f"any name): {main_unresolved} from ROCK_NEO.EXE's own units, {logo_unresolved} from LOGO's. A "
-        '"not detected" result below means no *named* call was found for that library -- with coverage '
-        "below 100% and unresolved targets present, that is not proof the library is unused, only that "
-        "no confirmed call was found (psyq-r1-review.md finding 7).\n"
+        f"Identification coverage (function-named share of library code, game code excluded): "
+        f"ROCK_NEO.EXE {_pct(main_an.named_bytes, main_an.library_code_bytes)}, SLUS_006.03 "
+        f"{_pct(logo_an.named_bytes, logo_an.library_code_bytes)}. A \"not detected\" result below "
+        "means no *named* call was found for that library; with coverage below 100% that alone is "
+        "not proof the library is unused (psyq-r1-review.md finding 7), so the unnamed bytes are "
+        "checked directly:\n"
     )
+    libgs_claims = [(k, c) for k, an in (("ROCK_NEO.EXE", main_an), ("SLUS_006.03", logo_an))
+                    for c in an.claims if c.entry.library == "LIBGS.LIB"]
+    best_parts = []
+    for name, an in (("ROCK_NEO.EXE", main_an), ("SLUS_006.03", logo_an)):
+        best = an.slide.best_by_library.get("LIBGS.LIB")
+        if best is None:
+            best_parts.append(f"in {name} no LIBGS placement shares a {SLIDE_SEED_WORDS}-word run with any gap at all")
+        else:
+            sim, at, e = best
+            f = an.function_at(at)
+            where = f" (class ({f.cls}) function `{f.start:#010x}`)" if f is not None else ""
+            best_parts.append(
+                f"in {name} the closest is {e.module} ({psyq_sigs.version_label(e.version)}, "
+                f"`{e.length:#x}` bytes) at `{at:#010x}`{where}, {100 * sim:.0f}% equal up to relocation")
+    unexplained = [(k, f) for k, an in (("ROCK_NEO.EXE", main_an), ("SLUS_006.03", logo_an))
+                   for f in an.functions if f.cls == "?"]
+    if libgs_claims:
+        out.append(
+            "- **The sliding search placed LIBGS.LIB code in a gap**: " + "; ".join(
+                f"{k} `{c.addr:#010x}` {c.entry.module}" for k, c in libgs_claims)
+            + ". The libgs verdict below is therefore not firm.")
+    else:
+        out.append(
+            f"- The sliding search placed no LIBGS.LIB entry (any version) in any gap of either EXE at "
+            f"the {B_MIN_SIMILARITY:.0%} class-(b) threshold: " + "; ".join(best_parts) + ".")
+    out.append(
+        f"- Unexplained (class ?) functions left: {len(unexplained)}"
+        + (" -- " + ", ".join(f"{k} `{f.start:#010x}`" for k, f in unexplained) if unexplained else "")
+        + ".")
+    for exe_name, an, units in (("ROCK_NEO.EXE", main_an, "main/stage/shl/support"), ("SLUS_006.03", logo_an, "logo")):
+        strict_addrs = {f.addr for f in named_functions(an.result)}
+        named_now = {f.addr: f.name for f in an.named}
+        targets = {t: cs for t, cs in call_sites[exe_name].items() if t not in strict_addrs}
+        if not targets:
+            out.append(f"- {exe_name}: every call from {units} into the library envelope lands on a "
+                       "strictly matched function.")
+            continue
+        now = []
+        for t in sorted(targets):
+            f = an.function_at(t)
+            now.append(named_now.get(t) or (f"class ({f.cls})" if f is not None else "?"))
+        out.append(f"- {exe_name}: {len(targets)} call target(s) from {units} land in the library "
+                   "envelope on no strictly matched function (table below); now: "
+                   + ", ".join(f"`{t:#010x}` {n}" for t, n in zip(sorted(targets), now)) + ".")
+    if not libgs_claims and not unexplained:
+        verdict = ("firmer than name-matching alone: no LIBGS object is in the unnamed bytes either, "
+                   "and every gap function has a class. The limit: the sliding search only examines "
+                   f"placements that share a {SLIDE_SEED_WORDS}-word run of identical shape with a gap, "
+                   "so a LIBGS object built very differently from every snapshot would not show up.")
+    elif not libgs_claims:
+        verdict = ("firmer than name-matching alone for the classified bytes, but the unexplained "
+                   "functions listed above could still hide it.")
+    else:
+        verdict = "not firm: see the LIBGS placement above."
+    out.append(f"\nlibgs verdict: {verdict}\n")
+
+    rows = []
+    for exe_name, an in (("ROCK_NEO.EXE", main_an), ("SLUS_006.03", logo_an)):
+        strict_addrs = {f.addr for f in named_functions(an.result)}
+        named_now = {f.addr: f.name for f in an.named}
+        for t, cs in sorted(call_sites[exe_name].items()):
+            if t in strict_addrs:
+                continue
+            f = an.function_at(t)
+            now = (f"`{named_now[t]}` (sliding search)" if t in named_now
+                   else f"class ({f.cls}) function `{f.start:#010x}`" if f is not None else "outside every gap")
+            by_unit = collections.defaultdict(list)
+            for unit, caller in cs:
+                by_unit[unit].append(caller)
+            callers = "; ".join(f"{unit}: {_addrs(v)}" for unit, v in sorted(by_unit.items()))
+            rows.append(f"| {exe_name} | `{t:#010x}` | {callers} | {now} |")
+    if rows:
+        out.append("### Call targets the strict matches don't name\n")
+        out.append("| EXE | Target | Callers (unit: call sites) | Now |")
+        out.append("|---|---|---|---|")
+        out.extend(rows)
+        out.append("")
 
     for libname, key in (("LIBGS.LIB", "libgs"), ("LIBPRESS.LIB", "libpress")):
         main_hits = [(f, per_unit) for f, per_unit in main_calls if f.library == libname]
         logo_hits = [(f, per_unit) for f, per_unit in logo_calls if f.library == libname]
         out.append(f"### {key}\n")
         if not main_hits and not logo_hits:
-            in_main = libname in main_result.library_stats
-            in_logo = libname in logo_result.library_stats
-            where = (f"linked into ROCK_NEO.EXE ({main_result.library_stats[libname].functions} functions matched) but no named call found" if in_main else "")
-            where_logo = (f"linked into SLUS_006.03 ({logo_result.library_stats[libname].functions} functions matched) but no named call found" if in_logo else "")
+            in_main = libname in main_an.result.library_stats
+            in_logo = libname in logo_an.result.library_stats
+            where = (f"linked into ROCK_NEO.EXE ({main_an.result.library_stats[libname].functions} functions matched) but no named call found" if in_main else "")
+            where_logo = (f"linked into SLUS_006.03 ({logo_an.result.library_stats[libname].functions} functions matched) but no named call found" if in_logo else "")
             parts = [p for p in (where, where_logo) if p]
             detail = "; ".join(parts) if parts else f"no {libname} functions were matched in either EXE at all"
             out.append(f"**Not detected** by name in resident game code: {detail}. See the "
-                       "identification-coverage and unresolved-call-target note above before treating "
-                       "this as proof of non-use.\n")
+                       "coverage and sliding-search notes above before treating this as proof of "
+                       "non-use.\n")
             continue
         out.append(f"**Used** (confirmed by a named call). {len(main_hits)} function(s) called from "
                    f"ROCK_NEO.EXE (main/stage/shl/support), {len(logo_hits)} from SLUS_006.03 (logo, "
@@ -1063,6 +2158,23 @@ def render_docs(main_result: ExeMatchResult, logo_result: ExeMatchResult, main_f
 # --- main -----------------------------------------------------------------------------------
 
 
+MAIN_UNITS = frozenset({"main", "stage", "shl", "support"})
+LOGO_UNITS = frozenset({"logo"})
+
+
+def check_exeinfo_game_code(main_an: GapAnalysis) -> list:
+    """Drift check (psyq-cov-r1-review.md finding 8): tools/exeinfo.py states ROCK_NEO's game-code
+    ranges inside the library envelope by hand; they must equal what this analysis finds. Returns
+    the problems, empty when they agree."""
+    expected = exeinfo.EXPECTED["ROCK_NEO.EXE"].get("embedded_game_code", [])
+    found = main_an.game_code_ranges()
+    if list(expected) == found:
+        return []
+    return [f"tools/exeinfo.py EXPECTED['ROCK_NEO.EXE']['embedded_game_code'] is "
+            f"{[(hex(a), hex(b)) for a, b in expected]}, but the gap analysis finds "
+            f"{[(hex(a), hex(b)) for a, b in found]}"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", default="us")
@@ -1076,16 +2188,19 @@ def main():
     entries = psyq_sigs.load_entries(sigs_dir=args.sigs_dir)
     index = psyq_sigs.build_index(entries)
 
-    main_exe = load_exe_text(args.version, "main")
-    logo_exe = load_exe_text(args.version, "logo")
-    main_result = match_exe(main_exe, index)
-    logo_result = match_exe(logo_exe, index)
-    main_functions = named_functions(main_result)
-    logo_functions = named_functions(logo_result)
-
+    main_result = match_exe(load_exe_text(args.version, "main"), index)
+    logo_result = match_exe(load_exe_text(args.version, "logo"), index)
     calls_by_unit = gather_calls(main_result, logo_result)
-    main_calls = library_callers(main_functions, calls_by_unit, units={"main", "stage", "shl", "support"})
-    logo_calls = library_callers(logo_functions, calls_by_unit, units={"logo"})
+    main_an = analyze_gaps(main_result, "main", calls_by_unit, MAIN_UNITS, entries)
+    logo_an = analyze_gaps(logo_result, "logo", calls_by_unit, LOGO_UNITS, entries)
+    pair_across_exes(main_an, logo_an)
+
+    main_calls = library_callers(main_an.named, calls_by_unit, units=MAIN_UNITS)
+    logo_calls = library_callers(logo_an.named, calls_by_unit, units=LOGO_UNITS)
+    call_sites = {
+        "ROCK_NEO.EXE": library_call_sites(main_an.result, calls_by_unit, MAIN_UNITS),
+        "SLUS_006.03": library_call_sites(logo_an.result, calls_by_unit, LOGO_UNITS),
+    }
 
     lock = json.loads((ROOT / "tools" / "tools.lock").read_text())
     sig_url = next(t["url"] for t in lock["tools"] if t["name"] == "psyq-sigs")
@@ -1094,32 +2209,39 @@ def main():
         "commit": sig_url.rsplit("/", 1)[1].removesuffix(".tar.gz"),
     }
 
-    (ROOT / "config" / "symbols.us.main.psyq.txt").write_text(render_symbol_file(main_functions))
-    (ROOT / "config" / "symbols.us.logo.psyq.txt").write_text(render_symbol_file(logo_functions))
-    print(f"wrote config/symbols.{args.version}.main.psyq.txt ({len(main_functions)} functions)")
-    print(f"wrote config/symbols.{args.version}.logo.psyq.txt ({len(logo_functions)} functions)")
+    (ROOT / "config" / "symbols.us.main.psyq.txt").write_text(render_symbol_file(main_an.named))
+    (ROOT / "config" / "symbols.us.logo.psyq.txt").write_text(render_symbol_file(logo_an.named))
+    print(f"wrote config/symbols.{args.version}.main.psyq.txt ({len(main_an.named)} functions)")
+    print(f"wrote config/symbols.{args.version}.logo.psyq.txt ({len(logo_an.named)} functions)")
 
-    docs = render_docs(main_result, logo_result, main_functions, logo_functions, calls_by_unit,
-                       main_calls, logo_calls, sig_meta)
+    docs = render_docs(main_an, logo_an, calls_by_unit, main_calls, logo_calls, sig_meta, call_sites)
     (ROOT / "docs" / "psyq.md").write_text(docs)
     print("wrote docs/psyq.md")
 
-    for key, result in (("main", main_result), ("logo", logo_result)):
-        span = result.library_end - result.library_start
-        object_pct = 100 * result.object_matched_bytes / span if span else 0.0
-        named_pct = 100 * named_matched_bytes(result) / span if span else 0.0
+    status = 0
+    for key, an in (("main", main_an), ("logo", logo_an)):
+        result, denom = an.result, an.library_code_bytes
+        classes = collections.Counter(f.cls for f in an.functions)
         print(f"{key}: library {result.library_start:#010x}..{result.library_end:#010x} "
-              f"object-matched {object_pct:.1f}% named {named_pct:.1f}%")
-
-    for key, result in (("main", main_result), ("logo", logo_result)):
+              f"object-matched {_pct(an.object_matched_bytes, denom)} named {_pct(an.named_bytes, denom)} "
+              f"(strict only {_pct(result.object_matched_bytes, denom)} / "
+              f"{_pct(named_matched_bytes(result), denom)}); game code {an.game_code_bytes:#x} bytes; "
+              f"gap functions {dict(sorted(classes.items()))}; {len(an.dropped)} short match(es) dropped")
         violations = audit_symbol_versions(result)
         print(f"{key}: symbol-version audit -- {violations} violation(s)")
         if violations:
             print(f"psyq_detect: {key} has emitted symbols whose entry.version is outside its "
                   "library's resolved set (see audit_symbol_versions)", file=sys.stderr)
-            return 1
-
-    return 0
+            status = 1
+        red = [f for f in an.functions if f.cls != "c" and f.calls_game]
+        if red:
+            print(f"psyq_detect: {key}: non-game gap functions call game .text: "
+                  f"{[hex(f.start) for f in red]}", file=sys.stderr)
+            status = 1
+    for problem in check_exeinfo_game_code(main_an):
+        print(f"psyq_detect: {problem}", file=sys.stderr)
+        status = 1
+    return status
 
 
 if __name__ == "__main__":
