@@ -166,6 +166,89 @@ as a real headless regression check for the warp mechanism itself, not just its 
 `tools/trace_report.py`'s `--warp` section in the log to check what actually happened in any run of
 your own.
 
+## Hover (manual position control, for the 14 warp-fall units)
+
+A per-destination spawn table for the stage warp above was investigated and found infeasible (spawn
+positions come from dozens of bespoke per-transition handlers, not one shared table) -- so 14 of the
+25 warp targets (st07, st0b, st0f, st13-st18, st1a-st1e) currently land you falling with nothing
+nameable nearby. The same "MML trace marker" window's **Hover** section is the fallback: manual
+control of the player's own position, so you can freeze the fall and nudge yourself to somewhere
+recognisable instead.
+
+This writes exactly the twelve fields the game's own door-spawn function (0x80015EE8) writes: three
+axes, each with a "current" 16-bit position and its own 16.16 fixed-point counterpart, **and** a
+second, identical "previous-frame" pair per axis -- the game's own idle-detection code (found while
+tracing that function) compares "current" against "previous-frame" to decide whether the player has
+moved, so hover has to keep both in lock-step every tick or the game would perceive constant motion
+even while frozen.
+
+1. Tick **Freeze fall** to turn hover on. It captures the player's current position the instant you
+   tick it, then re-writes that exact position back into Player_work on every single ROCK_NEO vsync
+   tick from then on -- so anything else that would have moved you (gravity, a collision push, walking
+   input) gets overwritten again at the very next tick.
+2. Set **Nudge step** (defaults to 64) and use the direction buttons to move the held position while
+   frozen; each press writes immediately, with no need to wait for the next tick. Buttons do nothing
+   while **Freeze fall** is off.
+3. **Up**/**Down** are labeled `(-Y, unconfirmed)`/`(+Y, unconfirmed)`: PS1 games conventionally use
+   -Y as up, but this hasn't been confirmed against a real observed fall. Two different headless warp
+   landings were tried across two rounds of this task (`MML_TRACE_WARP=13:00`, then `07:00` this
+   round) and BOTH show y never moving at all across thousands of sampled frames, hover on or off, so
+   there was nothing to check the sign against either time -- a completely uncontrolled headless run
+   (no simulated player input at all) may simply never give this game's own physics/control code a
+   reason to run. Watch the live "Player_work live" readout below the buttons while hover is off, in a
+   real play session, to confirm which way is actually down, and treat the labels as a guess until then.
+4. No separate vertical-velocity/gravity field is zeroed. One was looked for near the position fields
+   and none could be justified from the disassembly (only direct position-delta writes from movement
+   code were found, not a distinct accumulator), and the same headless probes above showed no motion at
+   all to fight against regardless of hover state -- so there's no evidence either that such a field
+   exists here or that it doesn't; it's simply unconfirmed, not ruled out.
+5. Tick **Freeze fall** off to release control; the position stays wherever you last left it and the
+   game resumes moving it normally. Hover also turns itself off automatically (logged, like the warp's
+   own invalidation) on a reset, a save-state load, an exe switch, or the very next stage entry -- the
+   same moments that already cancel an armed-but-unfired warp, since a frozen position surviving one of
+   those would otherwise keep pinning you somewhere that no longer makes sense.
+
+Headless, `MML_TRACE_HOVER=1` turns hover on without the GUI. With no `MML_TRACE_WARP` set, it arms on
+the first ROCK_NEO vsync tick (not at script load like `MML_TRACE_WARP`, since hover needs a real
+current position to capture, which only exists once ROCK_NEO's own code is running). Paired with
+`MML_TRACE_WARP`, it instead waits for the tick right *after* that warp's own landing is recorded:
+arming any earlier was tried first and found to be a real bug -- point 5 above means the landing's own
+stage entry cancels hover again a few hundred frames later regardless of when it was armed, so arming
+before the landing just means it gets silently switched off again right as you arrive, never actually
+covering the fall it was meant to freeze.
+
+**Verified against real emulator RAM, headless (`MML_TRACE_WARP=13:00 MML_TRACE_HOVER=1`):** activation
+timing only -- hover correctly waits for the landing (confirmed both is not on before it and is on
+immediately after), then keeps writing its captured value into Player_work's y every sampled tick from
+landing through the run's end (over 700 real ticks, well past the ~120 the task asked for). **Not
+verified: holding against real motion, resumed motion after release, and the up-direction sign.** y was
+already sitting at a constant, unmoving value for hundreds of ticks *before* hover ever armed too, so
+there was nothing moving for the freeze to hold against -- writing the same already-static value back
+every tick is not evidence the freeze holds against a real fall -- and releasing afterwards showed no
+change either. This round tried a second, different warp target (`07:00`, also headless, no hover
+this time, sampling y continuously from boot through well past its own landing) specifically to see if
+a different destination would show real motion where the first one didn't -- it also stayed constant
+at every sampled tick, boot through landing through the rest of the run. Both attempts used a
+completely uncontrolled headless run with no simulated player input, so this may simply be a property
+of running the game with no input at all (the game's own physics/control code may not act on the
+player entity until it has real controller state to read), not something specific to either target.
+No headless state tried so far hands the player real movement/physics, so both the freeze-against-a-
+real-fall and the up-direction sign remain genuinely unverified. A real play session -- watching the
+live "Player_work live" readout while actually falling, with hover on and then off -- is needed to
+observe either.
+
+**Verified against real mock RAM (`tests/test_loader_lua_runtime.py`), the toggle/nudge/write-gating/
+auto-off state machine itself:** turning hover on captures and immediately writes all twelve fields; a
+vsync tick re-pins them over an outside write while on; nothing is written while off, even across a
+vsync tick or a nudge-button press; nudges (including wraparound and a non-numeric step falling back to
+the default) write immediately; hover turns itself off, logged with the right reason, on each of the
+four invalidation triggers; (the bug above) hover armed via `MML_TRACE_HOVER` alongside
+`MML_TRACE_WARP` waits for the landing rather than arming too early; and activation itself refuses with
+a visible status and a logged error, then retries successfully once fixed, if the extracted EXE its
+own auto-off depends on is missing, unreadable or too short. **Not verified:** the up/down sign,
+and whether any vertical-velocity field needs zeroing (points 3 and 4 above) -- both need a real play
+session where the player actually falls.
+
 ## Reading the log
 
 ```

@@ -110,7 +110,15 @@ def build_mutated_local_root_copy(loader_lua_path: Path) -> str:
         'local WARP = { armed = false, stage = nil, area = nil, status = "idle", fired_frame = nil,\n'
         '               error = nil, stage_text = "05", area_text = "00" }', s, 1)
     s = s.replace("MML_TRACE.warp", "WARP")
-    if (re.search(r"MML_TRACE\.(handles|state|marker|marker_error|warp)", s)
+    # Same local-izing treatment for the hover state (task warp-hover r1) -- also rooted off the same
+    # global, also just needed to keep the mutated copy loadable, not part of the r1/r2 bug itself.
+    s = _sub_exact(
+        'MML_TRACE.hover = { on = false, x = 0, y = 0, z = 0, step_text = tostring(HOVER_DEFAULT_STEP),\n'
+        '                     status = "idle" }',
+        'local HOVER = { on = false, x = 0, y = 0, z = 0, step_text = tostring(HOVER_DEFAULT_STEP),\n'
+        '                 status = "idle" }', s, 1)
+    s = s.replace("MML_TRACE.hover", "HOVER")
+    if (re.search(r"MML_TRACE\.(handles|state|marker|marker_error|warp|hover)", s)
             or re.search(r"^MML_TRACE\s*=", s, re.MULTILINE)):
         raise AssertionError("leftover MML_TRACE reference after mutation -- loader.lua has drifted")
     if "run_gc_regression_check_once()" not in s:
@@ -227,13 +235,22 @@ def _build_driver_lua(script_path: Path, gpr_sets: list, fires: list, event_fire
         lines.append(f"      out:write('HARNESS fire:{name}:found=false\\n')")
         lines.append("    else")
         lines.append(f"      out:write('HARNESS fire:{name}:found=true\\n')")
+        # task warp-hover r2 review #1: a disabled breakpoint never fires on real hardware, but a
+        # direct `_invokercb` call bypasses whatever scheduling would normally check that -- so this
+        # has to check `breakpointEnabled` itself and skip the call when it's false, or a test can
+        # "fire" a breakpoint that would never actually fire for real (exactly how a real bug, hover's
+        # stage-entry auto-off silently never enabling on an attach-mid-game, went undetected).
+        lines.append(f"      local enabled = Cmock.breakpointEnabled(slot)")
+        lines.append(f"      out:write('HARNESS fire:{name}:enabled=' .. tostring(enabled) .. '\\n')")
+        lines.append("      if enabled then")
         lines.append(
-            f"      local ok, err = pcall(function() target._invokercb({addr}, {width}, '') end)")
-        lines.append(f"      out:write('HARNESS fire:{name}:ok=' .. tostring(ok) .. '\\n')")
-        lines.append("      if not ok then")
+            f"        local ok, err = pcall(function() target._invokercb({addr}, {width}, '') end)")
+        lines.append(f"        out:write('HARNESS fire:{name}:ok=' .. tostring(ok) .. '\\n')")
+        lines.append("        if not ok then")
         lines.append(
-            f"        out:write('HARNESS fire:{name}:error=' .. tostring(err):gsub('\\n', ' ') "
+            f"          out:write('HARNESS fire:{name}:error=' .. tostring(err):gsub('\\n', ' ') "
             "..  '\\n')")
+        lines.append("        end")
         lines.append("      end")
         lines.append("    end")
         lines.append("  end")

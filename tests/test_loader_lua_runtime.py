@@ -46,14 +46,33 @@ GAME_WORK_CURRENT_AREA = 0x800C1B61
 ROCKNEO_EXE_HEADER_SIZE = 0x800
 ROCKNEO_EXE_LOAD_ADDR = 0x80010000
 
+# Task warp-hover r1: Player_work's own position fields, exactly as 0x80015EE8 writes them (addresses/
+# offsets only, per docs/legal.md -- see tools/trace/loader.lua's own comment for the disassembly
+# evidence). `s16`/`s16b` are the "current" and "previous-frame" s16 triples; `fix`/`fixb` are each
+# triple's own 16.16 fixed-point counterpart.
+PLAYER_WORK = 0x800B51B0
+PW_POS = {
+    "x": {"s16": 0x14, "s16b": 0x2C, "fix": 0x1C, "fixb": 0x34},
+    "y": {"s16": 0x16, "s16b": 0x2E, "fix": 0x20, "fixb": 0x38},
+    "z": {"s16": 0x18, "s16b": 0x30, "fix": 0x24, "fixb": 0x3C},
+}
+HOVER_DEFAULT_STEP = 64
 
-def _write_rockneo_exe_fixture(tmp_path: Path, vaddr: int, word: int) -> Path:
+
+def _write_rockneo_exe_fixture(tmp_path: Path, vaddr: int, word: int, extra: dict = None) -> Path:
     """A minimal, synthetic stand-in for extract/us/disc/ROCK_NEO.EXE: zero-filled, with `word`
     (little-endian) placed at exactly the file offset loader.lua's own read_rockneo_exe_word would read
-    for `vaddr`. `word` is a made-up marker, never anything read from the real disc (docs/legal.md)."""
-    offset = ROCKNEO_EXE_HEADER_SIZE + (vaddr - ROCKNEO_EXE_LOAD_ADDR)
-    data = bytearray(offset + 4)
-    data[offset:offset + 4] = word.to_bytes(4, "little")
+    for `vaddr`. `word` is a made-up marker, never anything read from the real disc (docs/legal.md).
+    `extra` (task warp-hover r2 review #1: the stage-entry hook now needs the same kind of fixture word
+    as the warp hook, sometimes in the same test) places further {vaddr: word} pairs in the same file."""
+    words = {vaddr: word}
+    if extra:
+        words.update(extra)
+    size = max(ROCKNEO_EXE_HEADER_SIZE + (v - ROCKNEO_EXE_LOAD_ADDR) + 4 for v in words)
+    data = bytearray(size)
+    for v, w in words.items():
+        offset = ROCKNEO_EXE_HEADER_SIZE + (v - ROCKNEO_EXE_LOAD_ADDR)
+        data[offset:offset + 4] = w.to_bytes(4, "little")
     path = tmp_path / "ROCK_NEO_fixture.EXE"
     path.write_bytes(bytes(data))
     return path
@@ -128,9 +147,14 @@ def test_enqueue_helpers_log_ra_and_all_four_arg_registers(mock_so_dir, tmp_path
     """Review r2 #6: the report claimed existing tests covered the register-output fix, but the
     synthetic builder in tests/test_trace_report.py only ever emitted/asserted `a0`. This drives all
     three real ENQUEUE_HELPERS callbacks (0x8001D414/40/68) with distinct register values and checks
-    the real emitted log line for each one, so a regression dropping a1/a2/a3 would be caught here."""
+    the real emitted log line for each one, so a regression dropping a1/a2/a3 would be caught here.
+
+    Task warp-hover r2 review #1: these breakpoints live in `rockneo_bp` and start disabled, so they
+    must be preceded by a real `exe_switch` fire -- without it, the harness's `breakpointEnabled` gate
+    now correctly refuses to invoke them, which is exactly the mid-game-attach bug class this round
+    fixed (this test previously passed only because it invoked disabled callbacks directly)."""
     log_path = tmp_path / "loader.log"
-    fires = []
+    fires = [{"name": "exe_switch", "address": ROCKNEO_ENTRY}]
     expected = {}
     for i, h in enumerate(ENQUEUE_HELPERS):
         ra = 0x80050000 + i
@@ -149,6 +173,7 @@ def test_enqueue_helpers_log_ra_and_all_four_arg_registers(mock_so_dir, tmp_path
 
     result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, fires=fires)
     assert result["setup_ok"], result.get("setup_error")
+    assert result["fires"]["exe_switch"]["ok"] == "true"
     log_lines = [ln for ln in log_path.read_text().splitlines() if "\tenqueue\t" in ln]
     assert len(log_lines) == len(ENQUEUE_HELPERS)
 
@@ -182,6 +207,8 @@ imgui = {
     safe = { Begin = function(name, open, fn) fn(name, open) end },
     extra = { InputText = function(label, str, flags) return __MOCK_INPUT_CHANGED, __MOCK_INPUT_TEXT end },
     Button = function(label) return __MOCK_BUTTON_PRESSED end,
+    Checkbox = function(label, v) return false, v end,
+    SameLine = function() end,
     TextUnformatted = function(s) end,
     Separator = function() end,
     constant = { InputTextFlags = { EnterReturnsTrue = 32 } },
@@ -204,6 +231,25 @@ def _draw_frame_lua(changed: bool, input_text: str, button_pressed: bool) -> str
 
 def _lua_str(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _lua_write_rockneo_exe_fixture_lua(path: Path, vaddr: int, word: int) -> str:
+    """Task warp-hover r3 review #1: unlike `_write_rockneo_exe_fixture` above, which writes the file
+    from Python BEFORE the harness process starts (so `MML_TRACE_ROCKNEO_EXE`'s target already exists
+    at script load), this writes it from INSIDE a running Lua session via plain `io.open` -- so a test
+    can simulate the extract genuinely appearing partway through a session (the user fixes a missing
+    extract while the script keeps running), for a real "retry succeeds once it's fixed" check, not
+    just two independent script loads."""
+    offset = ROCKNEO_EXE_HEADER_SIZE + (vaddr - ROCKNEO_EXE_LOAD_ADDR)
+    b0, b1, b2, b3 = word & 0xff, (word >> 8) & 0xff, (word >> 16) & 0xff, (word >> 24) & 0xff
+    return f"""
+    do
+        local f = assert(io.open({_lua_str(str(path))}, "wb"))
+        f:write(string.rep(string.char(0), {offset}))
+        f:write(string.char({b0}, {b1}, {b2}, {b3}))
+        f:close()
+    end
+    """
 
 
 def test_marker_window_button_submits_and_encodes_the_name(mock_so_dir, tmp_path):
@@ -974,6 +1020,776 @@ def test_savestate_loaded_event_cancels_an_armed_warp(mock_so_dir, tmp_path):
     assert result["setup_ok"], result.get("setup_error")
     assert result["events"]["savestate"]["ok"] == "true"
     assert result["warp_bp_enabled_after_savestate"] == "false"
+    log_text = log_path.read_text()
+    assert "\twarp_armed\t" in log_text
+    assert "\twarp_cancelled\t" in log_text
+
+
+# --- hover (task warp-hover r1): the toggle/nudge/write-gating/invalidation state machine ------------
+#
+# Every test below drives the REAL breakpoint objects, the REAL (mocked) `DrawImguiFrame`, and the
+# REAL mock RAM buffer -- never a synthetic log-only check -- mirroring how the stage-warp tests above
+# cover its own lifecycle.
+
+STAGE_ENTRY_HOOK = 0x8001F328
+
+
+def _mem_write_lua(addr: int, value: int, width: int) -> str:
+    """Lua snippet (needs a local `mem` in scope) writing `value` (little-endian, masked to `width`
+    bytes) into the mock RAM buffer at `addr` -- a generalization of `_mem_poke_word_lua` to any width,
+    needed here for the mixed 16-/32-bit PW_POS fields."""
+    value &= (1 << (8 * width)) - 1
+    return "\n".join(
+        f"mem[bit.band({addr}, 0x1FFFFF) + {i}] = {(value >> (8 * i)) & 0xff}" for i in range(width)
+    )
+
+
+def _pw_field_addr(axis: str, field: str) -> int:
+    return PLAYER_WORK + PW_POS[axis][field]
+
+
+def _hover_seed_current_position_lua(x: int, y: int, z: int) -> str:
+    """Seeds ONLY the three "current" s16 fields `hover_on` captures from (needs a local `mem` in
+    scope), leaving the other nine PW_POS fields at zero -- distinct from
+    `_hover_seed_all_fields_lua` below, which is for the write-gating tests instead."""
+    return "\n".join(_mem_write_lua(_pw_field_addr(axis, "s16"), v, 2)
+                      for axis, v in (("x", x), ("y", y), ("z", z)))
+
+
+def _hover_seed_all_fields_lua(sentinel: int = 0x55) -> str:
+    """Seeds every one of the twelve PW_POS fields with a distinct, nonzero value (needs a local `mem`
+    in scope), so a write-gating test can tell "nothing touched this field" apart from "touched but
+    happened to write the same value" -- unlike an all-zero seed, which a stray write of
+    `MML_TRACE.hover`'s own x=y=z=0 default could reproduce by accident."""
+    lines = []
+    n = 0
+    for axis in ("x", "y", "z"):
+        for field, off in PW_POS[axis].items():
+            width = 2 if field in ("s16", "s16b") else 4
+            lines.append(_mem_write_lua(PLAYER_WORK + off, sentinel + n, width))
+            n += 1
+    return "\n".join(lines)
+
+
+def _hover_dump_all_fields_lua(prefix: str) -> str:
+    """Lua snippet (needs a local `mem` in scope) emitting one HARNESS line per PW_POS field
+    (`{prefix}_<axis>_<field>=0x....`)."""
+    lines = []
+    for axis in ("x", "y", "z"):
+        for field, off in PW_POS[axis].items():
+            width = 2 if field in ("s16", "s16b") else 4
+            ctype = "uint16_t*" if width == 2 else "uint32_t*"
+            fmt = "0x%04x" if width == 2 else "0x%08x"
+            addr = PLAYER_WORK + off
+            lines.append(
+                f"out:write('HARNESS {prefix}_{axis}_{field}=' .. string.format('{fmt}', "
+                f"ffi.cast('{ctype}', mem + bit.band({addr}, 0x1FFFFF))[0]) .. '\\n')")
+    return "\n".join(lines)
+
+
+def _expected_seed_fields(sentinel: int = 0x55) -> dict:
+    expected = {}
+    n = 0
+    for axis in ("x", "y", "z"):
+        for field in PW_POS[axis]:
+            width = 2 if field in ("s16", "s16b") else 4
+            fmt = "0x%04x" if width == 2 else "0x%08x"
+            expected[f"{axis}_{field}"] = fmt % (sentinel + n)
+            n += 1
+    return expected
+
+
+def _expected_hover_fields(x: int, y: int, z: int) -> dict:
+    expected = {}
+    for axis, v in (("x", x), ("y", y), ("z", z)):
+        v &= 0xFFFF
+        expected[f"{axis}_s16"] = "0x%04x" % v
+        expected[f"{axis}_s16b"] = "0x%04x" % v
+        expected[f"{axis}_fix"] = "0x%08x" % (v << 16)
+        expected[f"{axis}_fixb"] = "0x%08x" % (v << 16)
+    return expected
+
+
+def _fire_bp_lua(addr: int, label: str = None) -> str:
+    """Lua snippet directly invoking the real breakpoint callback registered at `addr` -- the same
+    technique `_build_driver_lua`'s own `fires` uses internally, inlined here so it can be sequenced
+    AFTER a GUI action in the same `extra_lua` chunk (the top-level `fires`/`event_fires` parameters
+    always run BEFORE `extra_lua`, which is the wrong order for these invalidation tests: hover has to
+    be turned on first, then the invalidating event fired).
+
+    Checks `Cmock.breakpointEnabled` first and skips the invocation entirely when it's false (task
+    warp-hover r2 review #1): a direct `_invokercb` call bypasses whatever scheduling would normally
+    check that flag, so calling it unconditionally let earlier tests "fire" a breakpoint that would
+    never actually fire on real hardware -- exactly how a real stage-entry auto-off bug (P1) went
+    undetected. With `label`, also emits the same `fire:{label}:found/enabled/ok/error` HARNESS lines
+    `_build_driver_lua`'s own top-level `fires` parameter does, parsed into `result["fires"][label]` the
+    same way, for tests that need to assert on enabled state or a callback error explicitly."""
+    out_lines = ""
+    if label is not None:
+        out_lines = f"""
+        out:write('HARNESS fire:{label}:enabled=' .. tostring(enabled) .. '\\n')
+        if enabled then
+            out:write('HARNESS fire:{label}:ok=' .. tostring(ok) .. '\\n')
+            if not ok then
+                out:write('HARNESS fire:{label}:error=' .. tostring(err):gsub('\\n', ' ') .. '\\n')
+            end
+        end
+        """
+    return f"""
+    do
+        local slot = Cmock.mock_bp_by_address({addr})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+        local enabled = target ~= nil and Cmock.breakpointEnabled(slot)
+        local ok, err = true, nil
+        if enabled then
+            ok, err = pcall(function() target._invokercb({addr}, 4, '') end)
+        end
+        {out_lines}
+    end
+    """
+
+
+def _fire_event_lua(event_name: str) -> str:
+    """Same reasoning as `_fire_bp_lua`, for a mocked `PCSX.Events` listener instead of a breakpoint."""
+    return f"""
+    do
+        local list = (_G.__mock_event_listeners or {{}})[{_lua_str(event_name)}]
+        for _, fn in ipairs(list or {{}}) do pcall(fn, {{hard = false}}) end
+    end
+    """
+
+
+def _hover_gui_lua(hover_desired: bool, step_text: str = str(HOVER_DEFAULT_STEP),
+                    pressed_button_label: str = None) -> str:
+    """Drives `DrawImguiFrame` with the "Freeze fall" checkbox reporting `hover_desired` as the value
+    ImGui reports the box now holds (loader.lua only reads that second return value, never the
+    "changed" flag itself, so the mock always reports `changed=true`), the "Nudge step" box set to
+    `step_text`, and -- if given -- exactly `pressed_button_label` reporting pressed. Every other
+    widget (Mark, stage/area boxes, Arm/Cancel warp) reports its default/no-op value, mirroring
+    `_warp_gui_lua`'s own dispatch-by-label pattern."""
+    return (
+        MOCK_IMGUI_PREAMBLE
+        + "imgui.extra.InputText = function(label, str, flags)\n"
+        + f"    if label == \"Nudge step\" then return false, {_lua_str(step_text)} end\n"
+        + "    return false, str\n"
+        + "end\n"
+        + "imgui.Checkbox = function(label, v)\n"
+        + f"    if label == \"Freeze fall\" then return true, {str(hover_desired).lower()} end\n"
+        + "    return false, v\n"
+        + "end\n"
+        + f"imgui.Button = function(label) return label == {_lua_str(pressed_button_label or '')} end\n"
+        + "local ok, err = pcall(DrawImguiFrame)\n"
+        + "out:write('HARNESS drawframe:ok=' .. tostring(ok) .. '\\n')\n"
+        + "if not ok then out:write('HARNESS drawframe:error=' .. "
+          "tostring(err):gsub('\\n', ' ') .. '\\n') end\n"
+    )
+
+
+def test_hover_on_refuses_activation_with_missing_rockneo_exe(mock_so_dir, tmp_path):
+    """Task warp-hover r3 review #1: `hover_on` must resolve the stage-entry expected word (the same
+    dependency `stage_entry_is_rockneo` needs for hover's own auto-off) BEFORE accepting activation --
+    not accept it and silently rely on an invalidation path that may never be able to run. A missing
+    `MML_TRACE_ROCKNEO_EXE` must refuse activation with a visible status and a logged `hover_error`,
+    the same discipline `arm_warp` already has for the warp hook's own word."""
+    missing_path = tmp_path / "does-not-exist.EXE"
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + "out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + "out:write('HARNESS hover_status=' .. MML_TRACE.hover.status .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(missing_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on"] == "false"
+    assert result["hover_status"] == "error: rockneo_exe_open_failed"
+    log_text = log_path.read_text()
+    lines = [ln for ln in log_text.splitlines() if "\thover_error\t" in ln]
+    assert len(lines) == 1
+    assert "error=rockneo_exe_open_failed" in lines[0]
+    assert "value=" + str(missing_path) in lines[0]
+    assert "\thover_on\t" not in log_text
+
+
+def test_hover_on_refuses_activation_with_short_rockneo_exe(mock_so_dir, tmp_path):
+    """Same requirement as the missing-file test above, for a `MML_TRACE_ROCKNEO_EXE` that opens fine
+    but is too short to contain the word at STAGE_ENTRY_HOOK's file offset -- a distinct error code
+    (`rockneo_exe_short_read`) so the two failure modes stay distinguishable in the log, matching
+    `arm_warp`'s own two-error-code split."""
+    short_path = tmp_path / "short.EXE"
+    short_path.write_bytes(b"\x00" * 4)  # far shorter than the header alone, let alone the hook's offset
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + "out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + "out:write('HARNESS hover_status=' .. MML_TRACE.hover.status .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(short_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on"] == "false"
+    assert result["hover_status"] == "error: rockneo_exe_short_read"
+    log_text = log_path.read_text()
+    lines = [ln for ln in log_text.splitlines() if "\thover_error\t" in ln]
+    assert len(lines) == 1
+    assert "error=rockneo_exe_short_read" in lines[0]
+    assert "\thover_on\t" not in log_text
+
+
+def test_hover_on_retries_and_succeeds_once_the_rockneo_exe_is_fixed(mock_so_dir, tmp_path):
+    """Task warp-hover r3 review #1's retry requirement: a failed resolve must not be cached as a
+    permanent failure the way `stage_entry_is_rockneo`'s OWN one-shot-per-callback-hit cache would be --
+    a later `hover_on` call (here, toggling the checkbox on again after the extract appears) must
+    retry the read and succeed. Writes the fixture file itself, from Lua, between the two toggle
+    attempts, so this is a real "fixed while the session keeps running" scenario, not two separate
+    script loads."""
+    fixture_path = tmp_path / "appears-later.EXE"
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + "out:write('HARNESS hover_on_after_first=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + "out:write('HARNESS status_after_first=' .. MML_TRACE.hover.status .. '\\n')\n"
+        + _lua_write_rockneo_exe_fixture_lua(fixture_path, STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)
+        + _hover_gui_lua(True)
+        + "out:write('HARNESS hover_on_after_second=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + "out:write('HARNESS status_after_second=' .. MML_TRACE.hover.status .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on_after_first"] == "false"
+    assert result["status_after_first"] == "error: rockneo_exe_open_failed"
+    assert result["hover_on_after_second"] == "true"
+    assert result["status_after_second"] == "on"
+    log_text = log_path.read_text()
+    error_lines = [ln for ln in log_text.splitlines() if "\thover_error\t" in ln]
+    assert len(error_lines) == 1
+    assert "\thover_on\t" in log_text
+
+
+def _hover_activation_env(tmp_path: Path) -> dict:
+    """Task warp-hover r4 review #1: `hover_on` now resolves the stage-entry expected word before
+    activating (task warp-hover r3 review #1), so every test that expects hover activation to SUCCEED
+    needs a synthetic `MML_TRACE_ROCKNEO_EXE` fixture covering `STAGE_ENTRY_HOOK` -- otherwise it
+    silently depends on the real, gitignored `extract/us/disc/ROCK_NEO.EXE` happening to exist (as it
+    does in this dev checkout, which is why the ordinary suite passed here without one). The rejection
+    tests (missing/short file) and the tests that already build a combined fixture for the warp hook
+    keep their own explicit overrides instead of this helper."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)
+    return {"MML_TRACE_ROCKNEO_EXE": str(fixture_path)}
+
+
+def test_hover_checkbox_on_captures_current_position_and_writes_all_twelve_fields(mock_so_dir, tmp_path):
+    """Turning "Freeze fall" on must capture Player_work's CURRENT position (the s16 triple at
+    +0x14/+0x16/+0x18, never the "previous-frame" triple at +0x2C/+0x2E/+0x30) and immediately write
+    all twelve fields 0x80015EE8 itself writes -- not just wait for the next vsync tick."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = (f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_current_position_lua(0x1234, 0x5678, 0x9abc)}
+    end
+    """ + _hover_gui_lua(True) + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    """)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on"] == "true"
+    for k, v in _expected_hover_fields(0x1234, 0x5678, 0x9abc).items():
+        assert result[f"after_{k}"] == v, k
+    assert "\thover_on\t" in log_path.read_text()
+
+
+def test_hover_vsync_tick_repins_position_over_an_external_write(mock_so_dir, tmp_path):
+    """The core "freeze" claim: once on, EVERY vsync tick must rewrite the held position -- so
+    something else (e.g. gravity) writing into Player_work between ticks gets overwritten again at the
+    very next one, not merely once at toggle-on time."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_write_lua(_pw_field_addr("y", "s16"), 0xDEAD, 2)}
+    end
+    """
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    # RAM started all-zero, so hover_on captured (0, 0, 0); the vsync tick must restore exactly that,
+    # overwriting the 0xDEAD external write to y.
+    for k, v in _expected_hover_fields(0, 0, 0).items():
+        assert result[f"after_{k}"] == v, k
+
+
+def test_hover_off_by_default_vsync_tick_never_writes_player_work(mock_so_dir, tmp_path):
+    """Write-gating: with hover never turned on, a vsync tick must not touch any of the twelve PW_POS
+    fields at all, even though the same breakpoint callback that would rewrite them while hover is on
+    fires normally."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = (f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_all_fields_lua()}
+    end
+    """ + _fire_bp_lua(VSYNC_TRAP_ADDR) + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    """)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua)
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["hover_on"] == "false"
+    for k, v in _expected_seed_fields().items():
+        assert result[f"after_{k}"] == v, k
+    log_text = log_path.read_text()
+    assert "\thover_on\t" not in log_text
+    assert "\thover_move\t" not in log_text
+
+
+def test_hover_nudge_button_moves_up_and_down_along_y_and_writes_immediately(mock_so_dir, tmp_path):
+    """Task requirement: nudge buttons write immediately, with no vsync tick needed. Also exercises
+    wraparound (Up from y=0 must wrap to 0xffff, not go negative or error) since the held value is
+    always a plain 16-bit bit pattern (this file's own comment on `MML_TRACE.hover`)."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True, step_text="1")
+        + _hover_gui_lua(True, step_text="1", pressed_button_label="Up (-Y, unconfirmed)")
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        out:write('HARNESS y_after_up=' .. string.format('0x%04x',
+            ffi.cast('uint16_t*', mem + bit.band({_pw_field_addr("y", "s16")}, 0x1FFFFF))[0]) .. '\\n')
+    end
+    """
+        + _hover_gui_lua(True, step_text="1", pressed_button_label="Down (+Y, unconfirmed)")
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        out:write('HARNESS y_after_down=' .. string.format('0x%04x',
+            ffi.cast('uint16_t*', mem + bit.band({_pw_field_addr("y", "s16")}, 0x1FFFFF))[0]) .. '\\n')
+    end
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    # Held y started at 0 (captured from all-zero RAM); "Up" must decrease it by the step (1), wrapping
+    # to 0xffff -- never a negative or out-of-range 16-bit value.
+    assert result["y_after_up"] == "0xffff"
+    # "Down" must then increase it by 1 again, back to 0.
+    assert result["y_after_down"] == "0x0000"
+    log_text = log_path.read_text()
+    assert "\thover_move\taxis=y delta=-1" in log_text
+    assert "\thover_move\taxis=y delta=1" in log_text
+
+
+def test_hover_nudge_buttons_move_x_and_z(mock_so_dir, tmp_path):
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True, step_text="10")
+        + _hover_gui_lua(True, step_text="10", pressed_button_label="+X")
+        + _hover_gui_lua(True, step_text="10", pressed_button_label="-Z")
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        out:write('HARNESS x_after=' .. string.format('0x%04x',
+            ffi.cast('uint16_t*', mem + bit.band({_pw_field_addr("x", "s16")}, 0x1FFFFF))[0]) .. '\\n')
+        out:write('HARNESS z_after=' .. string.format('0x%04x',
+            ffi.cast('uint16_t*', mem + bit.band({_pw_field_addr("z", "s16")}, 0x1FFFFF))[0]) .. '\\n')
+    end
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["x_after"] == "0x000a"    # +10 from a held x of 0
+    assert result["z_after"] == "0xfff6"    # -10 from a held z of 0, wrapped
+
+
+def test_hover_step_input_non_numeric_falls_back_to_the_documented_default(mock_so_dir, tmp_path):
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True, step_text="not a number")
+        + _hover_gui_lua(True, step_text="not a number", pressed_button_label="+X")
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        out:write('HARNESS x_after=' .. string.format('0x%04x',
+            ffi.cast('uint16_t*', mem + bit.band({_pw_field_addr("x", "s16")}, 0x1FFFFF))[0]) .. '\\n')
+    end
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["x_after"] == "0x%04x" % HOVER_DEFAULT_STEP
+
+
+def test_hover_nudge_button_is_a_noop_while_hover_is_off(mock_so_dir, tmp_path):
+    """Write-gating for the nudge buttons specifically: clicking one while "Freeze fall" is off must
+    not write RAM or log `hover_move` (the button handler itself must check `h.on`, not just rely on
+    the checkbox never being unchecked)."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = (f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_all_fields_lua()}
+    end
+    """ + _hover_gui_lua(False, pressed_button_label="+X") + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    """)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua)
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    for k, v in _expected_seed_fields().items():
+        assert result[f"after_{k}"] == v, k
+    assert "\thover_move\t" not in log_path.read_text()
+
+
+def test_hover_checkbox_off_turns_hover_off_logs_toggle_off_and_stops_writes(mock_so_dir, tmp_path):
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + _hover_gui_lua(False)
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_all_fields_lua()}
+    end
+    """
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=_hover_activation_env(tmp_path))
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on"] == "false"
+    for k, v in _expected_seed_fields().items():
+        assert result[f"after_{k}"] == v, k
+    log_text = log_path.read_text()
+    assert "\thover_on\t" in log_text
+    assert "\thover_off\treason=toggle_off" in log_text
+
+
+STAGE_ENTRY_FIXTURE_WORD = 0xABCD5678
+
+
+@pytest.mark.parametrize("trigger,fire_lua,reason", [
+    ("reset", None, "reset"),
+    ("savestate", None, "savestate_loaded"),
+    ("exe_switch", _fire_bp_lua(ROCKNEO_ENTRY), "exe_switch"),
+    ("stage_entry", _fire_bp_lua(STAGE_ENTRY_HOOK), "stage_entry"),
+])
+def test_hover_turns_off_on_invalidating_events(mock_so_dir, tmp_path, trigger, fire_lua, reason):
+    """Task requirement: hover turns itself off (with a log line) on reset, save-state load, exe
+    switch and stage entry -- the same events (plus stage entry) that already invalidate an armed
+    warp. Covers all four in one parametrized test since the assertions are identical; only how the
+    trigger fires differs (a breakpoint via `_fire_bp_lua`, or a mocked `PCSX.Events` listener)."""
+    if fire_lua is None:
+        fire_lua = _fire_event_lua(
+            "ExecutionFlow::Reset" if trigger == "reset" else "ExecutionFlow::SaveStateLoaded")
+    log_path = tmp_path / "loader.log"
+    # `hover_on` itself now needs a resolvable stage-entry EXE fixture to activate at all (task
+    # warp-hover r3 review #1), for every trigger case -- not just `stage_entry`, which additionally
+    # needs the matching word poked into mock RAM so `stage_entry_is_rockneo()` matches on firing.
+    extra_env = _hover_activation_env(tmp_path)
+    residency_lua = ""
+    if trigger == "stage_entry":
+        # The stage-entry hook now gates on LIVE ROCK_NEO residency (task warp-hover r2 review #1),
+        # not the old disable/enable batch -- so firing it for real needs the same kind of fixture the
+        # warp-hook tests already use, with the matching word also poked into mock RAM.
+        residency_lua = f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)}
+    end
+    """
+    extra_lua = (
+        residency_lua
+        + _hover_gui_lua(True)
+        + fire_lua
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_all_fields_lua()}
+    end
+    """
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_dump_all_fields_lua("after")}
+    end
+    out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    """
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env=extra_env)
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["hover_on"] == "false"
+    # A vsync tick fired AFTER the invalidating trigger must no longer rewrite Player_work.
+    for k, v in _expected_seed_fields().items():
+        assert result[f"after_{k}"] == v, k
+    log_text = log_path.read_text()
+    assert "\thover_on\t" in log_text
+    assert f"\thover_off\treason={reason}" in log_text
+
+
+def test_stage_entry_auto_off_works_when_attaching_mid_game(mock_so_dir, tmp_path):
+    """Task warp-hover r2 review #1's required regression: the script attaches (or a gameplay save
+    state loads) AFTER ROCK_NEO's crt0 has already run once, so `exe_switch` (`ROCKNEO_ENTRY`) never
+    fires in this script's own lifetime at all -- unlike every other case in
+    `test_hover_turns_off_on_invalidating_events` above, this never fires it. Under the old design,
+    `stage_entry_bp` stayed disabled forever in exactly this scenario (only `exe_switch`'s handler ever
+    enabled it), so hover's auto-off would silently never trigger crossing a stage boundary. The fix
+    gates the hook on live ROCK_NEO residency instead of an enable/disable batch, so it must still fire
+    here. Also checks the LOGO-phase negative side of that same residency check: a hit while RAM does
+    NOT match the real word (mock RAM defaults to all-zero, simulating no ROCK_NEO code resident yet)
+    must be ignored, not just the positive case."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _hover_gui_lua(True)
+        + _fire_bp_lua(STAGE_ENTRY_HOOK, label="non_resident_hit")
+        + "out:write('HARNESS hover_on_after_non_resident_hit=' .. tostring(MML_TRACE.hover.on) "
+          ".. '\\n')\n"
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)}
+    end
+    """
+        + _fire_bp_lua(STAGE_ENTRY_HOOK, label="resident_hit")
+        + "out:write('HARNESS hover_on_after_resident_hit=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    # Never fired: proves this doesn't depend on exe_switch's enable/disable batch at all.
+    assert "\texe_switch\t" not in log_path.read_text()
+
+    assert result["fires"]["non_resident_hit"]["enabled"] == "true"  # always enabled, not batch-gated
+    assert result["fires"]["non_resident_hit"]["ok"] == "true"
+    assert result["hover_on_after_non_resident_hit"] == "true"  # LOGO-phase false positive: ignored
+
+    assert result["fires"]["resident_hit"]["enabled"] == "true"
+    assert result["fires"]["resident_hit"]["ok"] == "true"
+    assert result["hover_on_after_resident_hit"] == "false"
+    log_text = log_path.read_text()
+    assert "\thover_off\treason=stage_entry" in log_text
+
+
+def test_hover_off_is_a_noop_when_not_already_on(mock_so_dir, tmp_path):
+    """Belt-and-suspenders, matching the warp code's own "cancel is a no-op if nothing was armed"
+    pattern: an invalidating event firing while hover was never turned on must not log a spurious
+    `hover_off` line."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = _fire_event_lua("ExecutionFlow::Reset")
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua)
+    assert result["setup_ok"], result.get("setup_error")
+    log_text = log_path.read_text()
+    assert "\treset\t" in log_text
+    assert "\thover_off\t" not in log_text
+
+
+def test_mml_trace_hover_env_arms_on_the_first_vsync_tick_only(mock_so_dir, tmp_path):
+    """`MML_TRACE_HOVER=1` must not arm immediately at script load (there is nothing meaningful to
+    capture before ROCK_NEO's own vsync handler has run even once) -- only the FIRST vsync tick may
+    turn it on, and it must capture whatever Player_work holds at that moment."""
+    log_path = tmp_path / "loader.log"
+    extra_lua = f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_hover_seed_current_position_lua(0x0042, 0x0043, 0x0044)}
+        out:write('HARNESS hover_on_before_any_tick=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    end
+    """ + _fire_bp_lua(VSYNC_TRAP_ADDR) + """
+    out:write('HARNESS hover_on_after_first_tick=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    """
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={**_hover_activation_env(tmp_path), "MML_TRACE_HOVER": "1"})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["hover_on_before_any_tick"] == "false"
+    assert result["hover_on_after_first_tick"] == "true"
+    assert "\thover_on\tx=0x0042 y=0x0043 z=0x0044" in log_path.read_text()
+
+
+def test_mml_trace_hover_env_refuses_activation_with_missing_rockneo_exe(mock_so_dir, tmp_path):
+    """Task warp-hover r3 review #1: `hover_on` is one shared function called from both the GUI
+    checkbox and this no-warp `MML_TRACE_HOVER=1` vsync fallback, so the missing-EXE refusal above must
+    hold here too, not just for the GUI path -- checked directly rather than assumed from the GUI test,
+    since this is the code path the task's own headless dynamic check actually drives."""
+    missing_path = tmp_path / "does-not-exist.EXE"
+    log_path = tmp_path / "loader.log"
+    extra_lua = _fire_bp_lua(VSYNC_TRAP_ADDR) + """
+    out:write('HARNESS hover_on=' .. tostring(MML_TRACE.hover.on) .. '\\n')
+    out:write('HARNESS hover_status=' .. MML_TRACE.hover.status .. '\\n')
+    """
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_HOVER": "1",
+                                            "MML_TRACE_ROCKNEO_EXE": str(missing_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["hover_on"] == "false"
+    assert result["hover_status"] == "error: rockneo_exe_open_failed"
+    log_text = log_path.read_text()
+    assert "\thover_error\t" in log_text
+    assert "\thover_on\t" not in log_text
+
+
+def test_mml_trace_hover_env_with_a_warp_waits_for_the_landing_stage_entry(mock_so_dir, tmp_path):
+    """Regression for a real bug this task's own dynamic headless check caught: with `MML_TRACE_WARP`
+    also set, arming hover on the first vsync tick (as the no-warp case above does) is too early --
+    that tick runs well before the warp's own landing, and `stage_entry_hook`'s `hover_off` cancels
+    hover again a few hundred frames later when that landing is recorded, so the freeze never actually
+    covers the fall it's meant to demonstrate. Hover must instead wait for the ENV-ARMED WARP ITSELF to
+    fire, and then for its landing's own stage_entry_hook to run (task warp-hover r2 review #2 -- not
+    just "any" stage entry, which is why this fires the warp hook for real too, not only stage_entry)."""
+    fixture_word = 0x1234ABCD
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word,
+                                               extra={STAGE_ENTRY_HOOK: STAGE_ENTRY_FIXTURE_WORD})
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _fire_bp_lua(ROCKNEO_ENTRY)
+        + "out:write('HARNESS hover_on_after_exe_switch=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + "out:write('HARNESS hover_on_before_landing=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
+    end
+    """
+        + _fire_bp_lua(WARP_HOOK_ADDR)
+        + "out:write('HARNESS hover_on_after_warp_fired=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)}
+    end
+    """
+        + _fire_bp_lua(STAGE_ENTRY_HOOK)
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + "out:write('HARNESS hover_on_after_landing=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_HOVER": "1", "MML_TRACE_WARP": "05:00",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["hover_on_after_exe_switch"] == "false"
+    assert result["hover_on_before_landing"] == "false"
+    assert result["hover_on_after_warp_fired"] == "false"
+    assert result["hover_on_after_landing"] == "true"
+
+
+def test_mml_trace_hover_env_never_activates_when_the_warp_fails_to_arm(mock_so_dir, tmp_path):
+    """Task warp-hover r2 review #2's "failed" case: `MML_TRACE_WARP=ff:00` is out of range (stage
+    0xff > `WARP_MAX_STAGE`), so `validate_warp_input` rejects it before `arm_warp` ever runs --
+    `MML_TRACE.warp.armed` never becomes true, so `hover_env_pending` must never be set either. Uses a
+    fixture that's perfectly valid for BOTH addresses (unlike the missing/short-file tests above, which
+    would also break the stage-entry hook's OWN residency check for the same reason and so couldn't tell
+    "pending correctly never armed" apart from "stage_entry no-opped for an unrelated reason") so that
+    firing stage_entry afterwards is a real, independent check: only an incorrectly-set pending flag
+    could turn hover on here, since stage_entry's own residency succeeds."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD,
+                                               extra={STAGE_ENTRY_HOOK: STAGE_ENTRY_FIXTURE_WORD})
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        "out:write('HARNESS armed=' .. tostring(MML_TRACE.warp.armed) .. '\\n')\n"
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + "out:write('HARNESS hover_on_after_tick=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)}
+    end
+    """
+        + _fire_bp_lua(STAGE_ENTRY_HOOK)
+        + "out:write('HARNESS hover_on_after_stage_entry=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_HOVER": "1", "MML_TRACE_WARP": "ff:00",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["armed"] == "false"
+    assert result["hover_on_after_tick"] == "false"
+    assert result["hover_on_after_stage_entry"] == "false"
+    lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_error\t" in ln]
+    assert len(lines) == 1
+    assert "error=stage_out_of_range" in lines[0]
+
+
+def test_mml_trace_hover_env_never_activates_when_the_warp_is_cancelled_before_firing(
+        mock_so_dir, tmp_path):
+    """Task warp-hover r2 review #2's "cancelled" case: the env warp arms successfully (so
+    `hover_env_pending` becomes true), but a reset arrives before the warp itself ever fires --
+    `cancel_warp` must clear the pending activation right then, so a LATER, unrelated stage entry
+    (with its own residency independently established, same reasoning as the "failed" test above) must
+    not turn hover on."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD,
+                                               extra={STAGE_ENTRY_HOOK: STAGE_ENTRY_FIXTURE_WORD})
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        "out:write('HARNESS armed_before_cancel=' .. tostring(MML_TRACE.warp.armed) .. '\\n')\n"
+        + _fire_event_lua("ExecutionFlow::Reset")
+        + "out:write('HARNESS armed_after_cancel=' .. tostring(MML_TRACE.warp.armed) .. '\\n')\n"
+        + _fire_bp_lua(VSYNC_TRAP_ADDR)
+        + "out:write('HARNESS hover_on_after_tick=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(STAGE_ENTRY_HOOK, STAGE_ENTRY_FIXTURE_WORD)}
+    end
+    """
+        + _fire_bp_lua(STAGE_ENTRY_HOOK)
+        + "out:write('HARNESS hover_on_after_stage_entry=' .. tostring(MML_TRACE.hover.on) .. '\\n')\n"
+    )
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_HOVER": "1", "MML_TRACE_WARP": "05:00",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["armed_before_cancel"] == "true"
+    assert result["armed_after_cancel"] == "false"
+    assert result["hover_on_after_tick"] == "false"
+    assert result["hover_on_after_stage_entry"] == "false"
     log_text = log_path.read_text()
     assert "\twarp_armed\t" in log_text
     assert "\twarp_cancelled\t" in log_text

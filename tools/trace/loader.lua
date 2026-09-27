@@ -96,12 +96,22 @@ local function ram_u16(vaddr)
     return ffi.cast("uint16_t*", mem + ram_off(vaddr))[0]
 end
 
--- The only RAM write this whole script ever performs: one byte, and only from inside the stage-warp
--- one-shot breakpoint below (tools/trace/README.md, "Stage warp"), never unconditionally. Every other
--- function in this file is read-only, by design (task warp r1: "Nothing is written to emulator RAM
--- unless the user explicitly arms a warp").
+-- RAM-write discipline (task warp-hover r1, updating the r1-era claim that this file only ever wrote
+-- one byte): this file now writes RAM from exactly two places -- the stage-warp one-shot breakpoint
+-- below (tools/trace/README.md, "Stage warp"), and the hover controls further down (same doc,
+-- "Hover") -- and, in both cases, only while the user has explicitly armed a warp or turned Freeze
+-- fall on. Every other function in this file remains read-only (task warp r1: "Nothing is written to
+-- emulator RAM unless the user explicitly arms a warp").
 local function ram_write_u8(vaddr, value)
     mem[ram_off(vaddr)] = bit.band(value, 0xFF)
+end
+
+local function ram_write_u16(vaddr, value)
+    ffi.cast("uint16_t*", mem + ram_off(vaddr))[0] = bit.band(value, 0xFFFF)
+end
+
+local function ram_write_u32(vaddr, value)
+    ffi.cast("uint32_t*", mem + ram_off(vaddr))[0] = bit.band(value, 0xFFFFFFFF)
 end
 
 -- Printable-ASCII-only, capped at maxlen bytes; non-printable/space bytes are hex-escaped so the
@@ -176,16 +186,23 @@ end
 
 -- --- ROCK_NEO-only breakpoint gating ---------------------------------------------------------------
 --
--- The enqueue helpers (0x8001D414/40/68), the archive dispatch site (0x8001BD68) and the stage-entry
--- hook (0x8001F328, added below for review #8) all fall inside LOGO.EXE's own loaded image (T_ADDR
--- 0x80010000, T_SIZE 0x4a000 -> ends 0x8005a000, from this script's own
--- `EXEC:PC0(...)  T_ADDR(...)  T_SIZE(...)` stdout line) -- these addresses are only meaningful once
+-- The enqueue helpers (0x8001D414/40/68) and the archive dispatch site (0x8001BD68) all fall inside
+-- LOGO.EXE's own loaded image (T_ADDR 0x80010000, T_SIZE 0x4a000 -> ends 0x8005a000, from this script's
+-- own `EXEC:PC0(...)  T_ADDR(...)  T_SIZE(...)` stdout line) -- these addresses are only meaningful once
 -- ROCK_NEO is the resident executable. Confirmed non-hypothetical: an early run of this script with
 -- these breakpoints armed unconditionally logged 16 `archive_chunk` hits at 0x8001BD68 *before*
 -- `exe_switch`, all with load_addr=0 and garbage type/size/path -- LOGO's own code coincidentally
 -- executing at that address, not a real archive header. So these breakpoints below start disabled
 -- and are enabled only in the exe_switch handler, mirroring (in reverse) how the LOGO-only
 -- breakpoints are disabled there.
+--
+-- The stage-entry hook (0x8001F328) also falls inside LOGO's image, but is deliberately NOT in this
+-- list (task warp-hover r2 review #1): an exe_switch-gated enable never fires at all if this script
+-- attaches (or a gameplay save state loads) after ROCK_NEO's own crt0 already ran once, which would
+-- silently and permanently disable hover's stage-entry auto-off for that whole session -- the exact
+-- same "ownership bookkeeping" trap `warp_hook_is_rockneo` below was already fixed for once, on the
+-- warp hook. It uses that same live-RAM-residency pattern instead; see `stage_entry_is_rockneo` further
+-- down.
 local rockneo_bp = {}
 
 -- --- enqueue helpers (docs/boot-flow.md sec 3, request_dispatch_trace) -----------------------------
@@ -338,6 +355,207 @@ for name, w in pairs(OVERLAY_WINDOWS) do
     overlay_bp[name] = rec
 end
 
+-- --- hover (task warp-hover: manual position control for the 14 warp-fall units, docs/stages.md) -----
+--
+-- A proper per-destination spawn table turned out not to be buildable (`.team/warp-spawn-r1-report.md`:
+-- spawns come from dozens of bespoke per-transition handlers, not one parseable table), so instead of
+-- landing the player correctly, this gives the user manual control of Player_work's own position: a
+-- "Freeze fall" toggle that pins the player's position every ROCK_NEO vsync tick, plus buttons to nudge
+-- the held position around until the user recognises the area (tools/trace/README.md, "Hover").
+--
+-- Field layout and the write itself are taken directly from 0x80015EE8 -- the same function the door
+-- path calls to set a real spawn position (see the stage-warp comment above's own caveat about it),
+-- confirmed by direct disassembly for this task (ROCK_NEO.EXE 0x80015ee8-0x80015f54): it writes the
+-- position twice, as three s16 fields (x/y/z) at +0x14/+0x16/+0x18 AND again at +0x2C/+0x2E/+0x30, plus
+-- each triple's own 16.16 fixed-point counterpart at +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C. The
+-- second (+0x2C.. ) triple is not merely a redundant copy: 0x8005c77c's own idle-detection code (found
+-- incidentally while tracing 0x80015EE8, unrelated to this task) reads +0x14/+0x2C and +0x18/+0x30 back
+-- and compares them for equality, consistent with the second triple being a previous-frame snapshot the
+-- game itself advances elsewhere -- which is exactly why hover has to keep rewriting BOTH triples every
+-- tick, not just the "current" one, or that comparison would see the player as constantly moving. Each
+-- 16.16 field is formed, per the same disassembly, by shifting the raw 16-bit pattern left 16 bits (an
+-- `lh` then plain `sll`, not a sign-extending multiply) -- a pure bit operation, so `ram_write_u32`
+-- below needs no sign handling: shifting the SAME raw (unsigned) 16-bit pattern the s16 slot holds
+-- reproduces it exactly, whatever sign that pattern would read as.
+--
+-- No separate vertical-velocity/gravity field is zeroed alongside these. One was looked for (a
+-- fixed-point field accumulating into +0x20 or +0x24 every frame, the shape a gravity integrator would
+-- take), but the only per-frame writes found into this field group during this task's own tracing were
+-- direct, one-shot position deltas applied by movement/step code (e.g. 0x8003e5f0-0x80043d60), not an
+-- accumulated velocity read from a separate field -- and a real headless run (`MML_TRACE_WARP=13:00`,
+-- `MML_TRACE_HOVER=1`, see below) found Player_work's position not moving AT ALL for several thousand
+-- frames after landing, hover on or off, which gave no observed "fight" to trace a culprit field for
+-- in the first place. Per this task's own instruction not to guess a field that can't be justified,
+-- none is zeroed; tools/trace/README.md's "Hover" section documents this as unconfirmed rather than
+-- claiming the freeze is fight-proof against gravity specifically.
+
+local PLAYER_WORK = 0x800B51B0
+
+local PW_POS = {
+    x = { s16 = PLAYER_WORK + 0x14, s16b = PLAYER_WORK + 0x2C, fix = PLAYER_WORK + 0x1C, fixb = PLAYER_WORK + 0x34 },
+    y = { s16 = PLAYER_WORK + 0x16, s16b = PLAYER_WORK + 0x2E, fix = PLAYER_WORK + 0x20, fixb = PLAYER_WORK + 0x38 },
+    z = { s16 = PLAYER_WORK + 0x18, s16b = PLAYER_WORK + 0x30, fix = PLAYER_WORK + 0x24, fixb = PLAYER_WORK + 0x3C },
+}
+
+local HOVER_DEFAULT_STEP = 64
+
+-- Readout-only: turns the raw 16-bit bit pattern the position fields hold back into a signed value for
+-- display, so the live-position line in the marker window reads the way the door-spawn function's own
+-- `lh` (sign-extending) load would interpret it. Never used for the write path (see the comment above).
+local function u16_to_s16(v)
+    if v >= 0x8000 then return v - 0x10000 end
+    return v
+end
+
+-- `x`/`y`/`z` below are always the raw 16-bit bit pattern `ram_u16` returns (0-65535), never a signed
+-- Lua number -- so nudging is plain wraparound arithmetic (`bit.band(v, 0xFFFF)`) and writing back is a
+-- pure bit shift (see the comment above), with no sign conversion needed anywhere in this state.
+MML_TRACE.hover = { on = false, x = 0, y = 0, z = 0, step_text = tostring(HOVER_DEFAULT_STEP),
+                     status = "idle" }
+
+local function hover_write_position()
+    local h = MML_TRACE.hover
+    for _, axis in ipairs({ "x", "y", "z" }) do
+        local p = PW_POS[axis]
+        local v = h[axis]
+        ram_write_u16(p.s16, v)
+        ram_write_u16(p.s16b, v)
+        ram_write_u32(p.fix, bit.lshift(v, 16))
+        ram_write_u32(p.fixb, bit.lshift(v, 16))
+    end
+end
+
+-- Forward decl (`warp_bp`-style, above): assigned further down once the stage-entry section defines
+-- `read_rockneo_exe_word`/`STAGE_ENTRY_HOOK`, but `hover_on` below needs to call it before that section
+-- exists in file order. Task warp-hover r3 review #1: hover's own invalidation (`hover_off("stage_entry")`
+-- turning hover off on the next stage boundary) depends on `stage_entry_is_rockneo()` being able to
+-- resolve this same word -- if the extracted EXE is missing/unreadable/short, that check is permanently
+-- false, hover's auto-off silently never fires, and a stage boundary would keep the old position pinned
+-- into the new stage. So hover must refuse activation up front (same discipline as `arm_warp`) rather
+-- than accept it and rely on an invalidation path that may never be able to run.
+local resolve_stage_entry_word
+
+local function hover_on()
+    local h = MML_TRACE.hover
+    if h.on then return end
+    local word, err, path = resolve_stage_entry_word()
+    if word == nil then
+        h.status = "error: " .. err
+        emit("hover_error", { "error=" .. err, "value=" .. path })
+        return
+    end
+    h.x = ram_u16(PW_POS.x.s16)
+    h.y = ram_u16(PW_POS.y.s16)
+    h.z = ram_u16(PW_POS.z.s16)
+    h.on = true
+    h.status = "on"
+    emit("hover_on", { string.format("x=0x%04x", h.x), string.format("y=0x%04x", h.y),
+                        string.format("z=0x%04x", h.z) })
+    hover_write_position()
+end
+
+-- Reason is a short machine-readable token (matches `validate_warp_input`'s own error-code style), not
+-- a free-form sentence, since it goes straight into a log line's `reason=` field.
+local function hover_off(reason)
+    local h = MML_TRACE.hover
+    if not h.on then return end
+    h.on = false
+    h.status = "idle"
+    emit("hover_off", { "reason=" .. reason })
+end
+
+local function hover_nudge(axis, delta)
+    local h = MML_TRACE.hover
+    if not h.on then return end
+    h[axis] = bit.band(h[axis] + delta, 0xFFFF)
+    hover_write_position()
+    emit("hover_move", { "axis=" .. axis, string.format("delta=%d", delta),
+                          string.format("x=0x%04x", h.x), string.format("y=0x%04x", h.y),
+                          string.format("z=0x%04x", h.z) })
+end
+
+-- `MML_TRACE_HOVER=1` (task requirement: a way to arm hover without the GUI, for the headless dynamic
+-- check in tools/trace/README.md). It can't turn on immediately at script load like `MML_TRACE_WARP`
+-- does: hover captures Player_work's CURRENT position, which is only meaningful once ROCK_NEO has
+-- actually run.
+--
+-- With `MML_TRACE_WARP` also set, arming has to wait for that warp's own landing (its
+-- `stage_entry_hook` firing), not merely for the warp substitution itself to fire:
+-- `hover_off("stage_entry")` below cancels hover on every stage entry, including the very one the warp
+-- causes, so arming any earlier (e.g. right when `warp_fired`, tried first) gets silently cancelled
+-- again a few hundred frames later when that same landing's stage-entry hook runs -- a real run with
+-- `MML_TRACE_WARP=13:00` caught this: hover captured a stale pre-boot position at frame 1, then still
+-- held it right through the substituted landing, at which point `stage_entry_hook` turned it off again
+-- anyway, so the "freeze across a fall" it was meant to demonstrate never actually happened.
+--
+-- task warp-hover r2 review #2: this must be tied to the SPECIFIC env-armed warp actually firing, not
+-- just "some stage entry happened while MML_TRACE_HOVER=1 and MML_TRACE_WARP were both set" -- r1's bug
+-- was that a warp which failed to arm (bad input, or a missing/unreadable ROCK_NEO.EXE), or one
+-- cancelled by a reset/state-load/GUI-cancel before it fired, still left the env var itself set, so
+-- hover would arm on whatever unrelated stage entry happened to come along next. `hover_env_pending`
+-- is set true only once `arm_warp` has actually succeeded (checked via `MML_TRACE.warp.armed`, not
+-- merely "validation passed"); `warp_bp`'s own callback (below) flips it to `hover_env_awaiting_landing`
+-- only once THIS warp, specifically, really fires; and `stage_entry_hook` consumes that to arm hover
+-- right at the landing, in the same callback, rather than waiting for a further vsync tick. Both flags
+-- are cleared unconditionally by `cancel_warp` (reset/state-load/GUI-cancel all already route through
+-- it), so a cancelled-or-never-fired env warp can never leave a stale pending activation behind for a
+-- later, unrelated stage entry to trigger. With no warp requested at all, there is no landing to wait
+-- for, so arming falls back to the first vsync tick instead (also covers this file's own Lua-harness
+-- tests, which fire the vsync breakpoint directly with no stage entry at all).
+local HOVER_ENV_ON = os.getenv("MML_TRACE_HOVER") == "1"
+local hover_env_armed = false -- one-shot guard for the no-warp fallback path only (see the vsync tick)
+local hover_env_pending = false -- true from a successful env-arm until that warp fires or is cancelled
+local hover_env_awaiting_landing = false -- true from that warp firing until its landing or a cancel
+
+local function hover_env_cancel_pending()
+    hover_env_pending = false
+    hover_env_awaiting_landing = false
+end
+
+
+-- --- ROCK_NEO EXE residency (shared by the stage-entry hook below and the stage warp further down) --
+--
+-- ROCK_NEO.EXE's own PS-X EXE header (docs, tools/exeinfo.py's own parse of the same file): a plain
+-- 0x800-byte header followed by the .text blob loaded at t_addr (0x80010000, CLAUDE.md) -- so a vaddr
+-- inside .text sits at file offset 0x800 + (vaddr - 0x80010000). Read straight from the extracted disc
+-- file (never hardcoded, never committed as bytes -- docs/legal.md): this returns the actual
+-- instruction word the real game places at a given address, to compare against whatever is currently
+-- resident in RAM at that same address. Lazy and cached by each caller individually (never read at
+-- script load): this file access is otherwise a new, unconditional dependency for every test/run of
+-- this whole script, not just the ones that actually exercise a residency-gated hook.
+-- `MML_TRACE_ROCKNEO_EXE` (same override pattern as `MML_TRACE_LOG` above) lets tests point this at a
+-- small synthetic fixture instead of requiring a real `make extract` (tests/test_loader_lua_runtime.py).
+--
+-- Never asserts (review r4 #1, originally for the warp hook, applies equally here): a
+-- missing/unreadable/short file returns `nil, err` instead of throwing, because an exception raised
+-- from inside a breakpoint callback is not just an ugly log line -- Redux's native wrapper catches it
+-- by deleting the breakpoint outright (bin/pcsx-redux/src/core/pcsxlua.cc:52), leaving a hook that can
+-- never fire again without a script restart. So callers only ever attempt this read outside a callback
+-- (`arm_warp`), or cache a permanent "never resolved" failure the first time a callback tries it
+-- (`stage_entry_is_rockneo` below) -- either way, a callback itself never repeats a failing read.
+local ROCKNEO_EXE_PATH = os.getenv("MML_TRACE_ROCKNEO_EXE") or "extract/us/disc/ROCK_NEO.EXE"
+local ROCKNEO_HEADER_SIZE = 0x800
+local ROCKNEO_LOAD_ADDR = 0x80010000
+
+local function read_rockneo_exe_word(vaddr)
+    local f = io.open(ROCKNEO_EXE_PATH, "rb")
+    if f == nil then
+        return nil, "rockneo_exe_open_failed"
+    end
+    local pos = f:seek("set", ROCKNEO_HEADER_SIZE + (vaddr - ROCKNEO_LOAD_ADDR))
+    if pos == nil then
+        f:close()
+        return nil, "rockneo_exe_open_failed"
+    end
+    local bytes = f:read(4)
+    f:close()
+    if bytes == nil or #bytes ~= 4 then
+        return nil, "rockneo_exe_short_read"
+    end
+    local b0, b1, b2, b3 = string.byte(bytes, 1, 4)
+    return b0 + b1 * 0x100 + b2 * 0x10000 + b3 * 0x1000000, nil
+end
+
 -- --- stage-entry hook (review #8: complete the stage-entry provenance) -----------------------------
 --
 -- Static dataflow for the observed jalr at 0x8001F328 (direct disassembly of ROCK_NEO.EXE, this fix
@@ -346,14 +564,55 @@ end
 -- `$v0 = *(0x80090000 - 0x68EC + 4*$s1) = *(0x80089714 + 4*$s1)` -- then 0x8001F328 `jalr $v0`. This
 -- hook logs $s1, the resolved slot address and its word, and $v0 at the jalr itself, so a subsequent
 -- capture can confirm $v0 == the slot word (the report checks this against real data, not asserts
--- it blind). ROCK_NEO-gated: 0x8001F328 sits inside LOGO's own loaded image range too (see the
--- ROCK_NEO-only gating comment above).
-
+-- it blind).
+--
+-- ROCK_NEO-gated by LIVE RESIDENCY (task warp-hover r2 review #1), not by the exe_switch-enabled
+-- `rockneo_bp` batch the rest of this section uses: 0x8001F328 sits inside LOGO's own loaded image
+-- range too (see the ROCK_NEO-only gating comment above), so it needs SOME gate, but an
+-- exe_switch-enabled one only ever gets flipped on by watching THIS script's own session see ROCK_NEO's
+-- crt0 run -- which never happens if the script attaches to an already-running game, or a gameplay save
+-- state loads directly into ROCK_NEO without crt0 executing again, permanently leaving the breakpoint
+-- disabled (and hover's stage-entry auto-off silently unavailable) for that whole session despite
+-- ROCK_NEO genuinely owning the CPU. So, exactly like `warp_hook_is_rockneo` below, this breakpoint
+-- instead stays enabled unconditionally and decides residency from CURRENT RAM on every single hit:
+-- `stage_entry_expected_word` is resolved (lazily, cached -- including a cached failure, so a missing
+-- ROCK_NEO.EXE is only ever attempted once, not on every future hit) straight from the same extracted
+-- disc file, and the callback ignores any hit where the live word at this address doesn't match it.
 local STAGE_ENTRY_HOOK = 0x8001F328
 local STAGE_ENTRY_TABLE = 0x80089714
 
-local stage_entry_bp = keep(PCSX.addBreakpoint(STAGE_ENTRY_HOOK, "Exec", 4,
+local stage_entry_expected_word = nil
+local stage_entry_word_resolve_tried = false
+
+-- Assigns the forward decl above (task warp-hover r3 review #1): unlike `stage_entry_is_rockneo`
+-- below, which is called from inside the breakpoint callback and so may only ever attempt the read
+-- once (`stage_entry_word_resolve_tried`), this is called from `hover_on` -- never from inside a
+-- callback -- so it retries the read every time it's asked, exactly like `arm_warp` does for the warp
+-- hook's own word: a failed attempt here leaves `stage_entry_expected_word` nil without setting the
+-- callback's own "tried" flag, so a later `hover_on` call (e.g. after the user fixes the extracted
+-- EXE) retries and can succeed, and a success here also satisfies `stage_entry_is_rockneo` for free.
+resolve_stage_entry_word = function()
+    if stage_entry_expected_word == nil then
+        local word, err = read_rockneo_exe_word(STAGE_ENTRY_HOOK)
+        if word == nil then
+            return nil, err, ROCKNEO_EXE_PATH
+        end
+        stage_entry_expected_word = word
+    end
+    return stage_entry_expected_word, nil, ROCKNEO_EXE_PATH
+end
+
+local function stage_entry_is_rockneo()
+    if stage_entry_expected_word == nil and not stage_entry_word_resolve_tried then
+        stage_entry_word_resolve_tried = true
+        stage_entry_expected_word = read_rockneo_exe_word(STAGE_ENTRY_HOOK)
+    end
+    return stage_entry_expected_word ~= nil and ram_u32(STAGE_ENTRY_HOOK) == stage_entry_expected_word
+end
+
+keep(PCSX.addBreakpoint(STAGE_ENTRY_HOOK, "Exec", 4,
     "mml-trace stage entry hook", function()
+        if not stage_entry_is_rockneo() then return true end -- LOGO-phase false positive; see above
         local s1 = R.GPR.n.s1
         local slot_addr = STAGE_ENTRY_TABLE + 4 * s1
         local slot_word = ram_u32(slot_addr)
@@ -363,10 +622,13 @@ local stage_entry_bp = keep(PCSX.addBreakpoint(STAGE_ENTRY_HOOK, "Exec", 4,
             string.format("slot_word=0x%08x", slot_word),
             string.format("v0=0x%08x", R.GPR.n.v0),
         })
+        hover_off("stage_entry")
+        if hover_env_awaiting_landing then
+            hover_env_awaiting_landing = false
+            hover_on()
+        end
         return true
     end, "mml-trace stage entry hook"))
-stage_entry_bp:disable()
-rockneo_bp[#rockneo_bp + 1] = stage_entry_bp
 
 -- --- stage warp (task warp r1: name the 25 unvisited stage units quickly) --------------------------
 --
@@ -461,47 +723,12 @@ local GAME_WORK_CURRENT_AREA = 0x800C1B61
 local STAGE_AREA_COUNT_TABLE = 0x800896D4
 local WARP_MAX_STAGE = 0x1E
 
--- ROCK_NEO.EXE's own PS-X EXE header (docs, tools/exeinfo.py's own parse of the same file): a plain
--- 0x800-byte header followed by the .text blob loaded at t_addr (0x80010000, CLAUDE.md) -- so a vaddr
--- inside .text sits at file offset 0x800 + (vaddr - 0x80010000). Read straight from the extracted disc
--- file (never hardcoded, never committed as bytes -- docs/legal.md): this is the actual instruction
--- word the real game places at WARP_HOOK_ADDR, used below only to compare against whatever is
--- currently resident in RAM at that same address. Lazy and cached (below), not read at script load:
--- this file access is otherwise a new, unconditional dependency for every test/run of this whole
--- script, not just the ones that actually exercise the warp hook. `MML_TRACE_ROCKNEO_EXE` (same
--- override pattern as `MML_TRACE_LOG` above) lets tests point this at a small synthetic fixture
--- instead of requiring a real `make extract` (tests/test_loader_lua_runtime.py).
---
--- Never asserts (review r4 #1): a missing/unreadable/short file returns `nil, err` instead of throwing,
--- because the only caller is `arm_warp` below, and an exception raised from inside the breakpoint
--- callback is not just an ugly log line -- Redux's native wrapper catches it by deleting the breakpoint
--- outright (bin/pcsx-redux/src/core/pcsxlua.cc:52), leaving an armed-looking warp whose hook can never
--- be re-enabled without a script restart. So this read happens exactly once, at arm time, never from
--- the callback: `arm_warp` refuses to arm on failure, and once it has resolved a word successfully the
--- callback only ever compares that cached value against RAM (pure, can't fail, see below).
-local ROCKNEO_EXE_PATH = os.getenv("MML_TRACE_ROCKNEO_EXE") or "extract/us/disc/ROCK_NEO.EXE"
-local ROCKNEO_HEADER_SIZE = 0x800
-local ROCKNEO_LOAD_ADDR = 0x80010000
-
-local function read_rockneo_exe_word(vaddr)
-    local f = io.open(ROCKNEO_EXE_PATH, "rb")
-    if f == nil then
-        return nil, "rockneo_exe_open_failed"
-    end
-    local pos = f:seek("set", ROCKNEO_HEADER_SIZE + (vaddr - ROCKNEO_LOAD_ADDR))
-    if pos == nil then
-        f:close()
-        return nil, "rockneo_exe_open_failed"
-    end
-    local bytes = f:read(4)
-    f:close()
-    if bytes == nil or #bytes ~= 4 then
-        return nil, "rockneo_exe_short_read"
-    end
-    local b0, b1, b2, b3 = string.byte(bytes, 1, 4)
-    return b0 + b1 * 0x100 + b2 * 0x10000 + b3 * 0x1000000, nil
-end
-
+-- `read_rockneo_exe_word` -- reads ROCK_NEO.EXE's own instruction word at a given vaddr straight off
+-- the extracted disc file (never hardcoded, never committed as bytes -- docs/legal.md), to compare
+-- against whatever is currently resident in RAM at that same address -- is shared with the
+-- stage-entry hook's own residency check now (task warp-hover r2 review #1), so it's defined earlier
+-- in this file, before both of its callers need it (see that comment for the full rationale, which
+-- applies here unchanged).
 local warp_hook_expected_word = nil -- resolved and cached by arm_warp below, never by the callback
 
 -- Live residency check (review r3 #1's fix, made I/O-free by review r4 #1): true only while the word
@@ -572,6 +799,13 @@ end
 
 local function cancel_warp()
     local w = MML_TRACE.warp
+    -- Clears any pending `MML_TRACE_HOVER` activation tied to this warp unconditionally, even if
+    -- nothing was armed (task warp-hover r2 review #2): reset and save-state-load both call this
+    -- unconditionally too (not just when a GUI-visible warp happens to be armed), and a pending
+    -- activation can exist independently of `w.armed` once the warp has already fired (it's in
+    -- `hover_env_awaiting_landing` at that point, not `w.armed`) -- so this has to run before the
+    -- early return below, not after it.
+    hover_env_cancel_pending()
     if not w.armed then return end
     warp_bp:disable()
     w.armed = false
@@ -599,6 +833,13 @@ warp_bp = keep(PCSX.addBreakpoint(WARP_HOOK_ADDR, "Exec", 4, "mml-trace stage wa
         string.format("orig_stage=0x%02x", orig_stage), string.format("orig_area=0x%02x", orig_area),
         "frame=" .. w.fired_frame,
     })
+    -- This warp specifically (not just "some warp") is the one `MML_TRACE_HOVER` was waiting on (task
+    -- warp-hover r2 review #2): only flip to "awaiting landing" if a pending activation was still live
+    -- right up to this exact fire (cancel_warp would already have cleared it otherwise).
+    if hover_env_pending then
+        hover_env_pending = false
+        hover_env_awaiting_landing = true
+    end
     return true
 end, "mml-trace stage warp"))
 warp_bp:disable()
@@ -623,12 +864,17 @@ if env_warp ~= nil then
         local ok, err = validate_warp_input(stage, area)
         if ok then
             arm_warp(stage, area)
+            -- Only a REAL arm success starts the pending activation (task warp-hover r2 review #2):
+            -- `arm_warp` can still itself fail past validation (e.g. an unreadable ROCK_NEO.EXE), in
+            -- which case `w.armed` stays false and this must not wait for a warp that was never armed.
+            if HOVER_ENV_ON and MML_TRACE.warp.armed then
+                hover_env_pending = true
+            end
         else
             emit("warp_error", { "error=" .. err, "value=" .. env_warp })
         end
     end
 end
-
 -- --- FlushCache: Psy-Q stub (config/symbols.us.main.psyq.txt) ---------------------------------------
 
 local FLUSH_CACHE_ADDR = 0x8007FE80
@@ -720,6 +966,7 @@ keep(PCSX.addBreakpoint(ROCKNEO_ENTRY, "Exec", 4, "mml-trace exe switch", functi
     emit("exe_switch", { string.format("pc=0x%08x", ROCKNEO_ENTRY) })
     set_draw_mode_bp:disable()
     for _, bp in ipairs(rockneo_bp) do bp:enable() end
+    hover_off("exe_switch")
     return true
 end, "mml-trace exe switch"))
 
@@ -759,11 +1006,13 @@ end, "mml-trace exe switch"))
 keep(PCSX.Events.createEventListener("ExecutionFlow::Reset", function(ev)
     emit("reset", { "hard=" .. tostring(ev.hard) })
     cancel_warp()
+    hover_off("reset")
 end))
 
 keep(PCSX.Events.createEventListener("ExecutionFlow::SaveStateLoaded", function()
     emit("savestate_loaded", {})
     cancel_warp()
+    hover_off("savestate_loaded")
 end))
 
 -- --- marker window (task loader-trace-marker item A.2, GUI phase B only) ----------------------------
@@ -950,6 +1199,49 @@ function DrawImguiFrame()
                 end
             end
             imgui.TextUnformatted("warp: " .. w.status)
+
+            imgui.Separator()
+            imgui.TextUnformatted("Hover (freeze the player's position, then nudge it around)")
+            local hv = MML_TRACE.hover
+            local _, hover_checked = imgui.Checkbox("Freeze fall", hv.on)
+            if hover_checked and not hv.on then
+                hover_on()
+            elseif not hover_checked and hv.on then
+                hover_off("toggle_off")
+            end
+
+            local _, step_text = imgui.extra.InputText("Nudge step", hv.step_text)
+            hv.step_text = step_text
+            local step_n = tonumber(hv.step_text)
+            local step
+            if step_n == nil then
+                imgui.TextUnformatted("step must be a number -- using default " .. HOVER_DEFAULT_STEP)
+                step = HOVER_DEFAULT_STEP
+            else
+                step = math.floor(step_n)
+            end
+
+            -- PS1 games conventionally use -Y as "up" (this task's own hint), but a real fall was never
+            -- observed to confirm it this round -- a headless MML_TRACE_WARP=13:00 landing didn't move
+            -- AT ALL across several thousand frames, hover on or off (tools/trace/README.md's "Hover"
+            -- section). So this is labeled as an assumption, not a confirmed fact: watch the live
+            -- readout below while falling (hover off) to confirm which way is actually down yourself.
+            if imgui.Button("Up (-Y, unconfirmed)") then hover_nudge("y", -step) end
+            imgui.SameLine()
+            if imgui.Button("Down (+Y, unconfirmed)") then hover_nudge("y", step) end
+            if imgui.Button("+X") then hover_nudge("x", step) end
+            imgui.SameLine()
+            if imgui.Button("-X") then hover_nudge("x", -step) end
+            imgui.SameLine()
+            if imgui.Button("+Z") then hover_nudge("z", step) end
+            imgui.SameLine()
+            if imgui.Button("-Z") then hover_nudge("z", -step) end
+
+            imgui.TextUnformatted(string.format("hover: %s  held x=0x%04x y=0x%04x z=0x%04x",
+                hv.status, hv.x, hv.y, hv.z))
+            imgui.TextUnformatted(string.format("Player_work live: x=%d y=%d z=%d",
+                u16_to_s16(ram_u16(PW_POS.x.s16)), u16_to_s16(ram_u16(PW_POS.y.s16)),
+                u16_to_s16(ram_u16(PW_POS.z.s16))))
         end)
     end)
     if ok then
@@ -1011,6 +1303,16 @@ keep(PCSX.addBreakpoint(VSYNC_TRAP_ADDR, "Exec", 4, "mml-trace vsync tick", func
     run_gc_regression_check_once()
     local state = MML_TRACE.state
     state.frame_count = state.frame_count + 1
+    -- `MML_TRACE_HOVER=1`, no-warp fallback only (see the hover section above): with `MML_TRACE_WARP`
+    -- also set, arming instead happens directly from `warp_bp`/the stage-entry hook, tied to that
+    -- specific warp actually firing and landing (`hover_env_pending`/`hover_env_awaiting_landing`).
+    if HOVER_ENV_ON and not hover_env_armed and env_warp == nil then
+        hover_on()
+        hover_env_armed = true
+    end
+    if MML_TRACE.hover.on then
+        hover_write_position()
+    end
     if state.frame_count % HEARTBEAT_INTERVAL == 0 then
         emit("frame", { "heartbeat=true" })
     end
