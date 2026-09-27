@@ -7,25 +7,68 @@ address layout) and `docs/boot-flow.md` §6 (the overlay-entry mechanism).
 ## Method
 
 `tools/trace/loader.lua` (see `tools/trace/README.md`) logs file loads, archive chunks, overlay
-first-exec and, in its phase-B GUI mode, user-placed area marks. This doc's evidence comes from one
-30-minute phase-B play session, `build/trace/play-20260926-1724.log` (gitignored, a copy of
-`loader.log`), read with:
+first-exec and, in its phase-B GUI mode, user-placed area marks. This doc's evidence comes from two
+phase-B play sessions:
+- a 30-minute normal-play session, `build/trace/play-20260926-1724.log` (gitignored, a copy of
+  `loader.log`);
+- a **warp** session (`tools/trace`'s stage-warp feature, task warp r3/commit 68f90e9),
+  `build/trace/play-20260926-2130-warp.log` (gitignored, a separate copy) — see "Warp session" below
+  for how it differs from normal play.
+
+Read with:
 
 ```
 .venv/bin/python tools/trace_report.py build/trace/play-20260926-1724.log
+.venv/bin/python tools/trace_report.py build/trace/play-20260926-2130-warp.log
 ```
 
-Three evidence levels are used below:
+Six evidence labels are used below (five kinds of evidence, plus `none`):
 - **mark** — the player typed an area name in the marker window while a unit/sub-archive was
-  resident; the strongest evidence, and the only kind that names a real area from play.
+  resident and the stage entry that put them there was NOT substituted by a warp; the strongest
+  evidence, and the only kind that names a real area reached exactly the way the game itself gets a
+  player there.
+- **warp-mark** — the player typed an area name while a unit was resident, but the stage-entry hook had
+  just substituted an armed warp's target stage/area (`tools/trace_report.py` tags these "(reached by
+  warp)"). It names the stage *code unit* the player saw as reliably as `mark` does — the stage-entry
+  hook's own `s1` match is the same hard evidence `mark`/`timing` rows rely on elsewhere — but the spawn
+  point came from whichever door the warp intercepted, not the stage's own natural entrance, and the
+  area was the armed one (usually `00`; see "Warp session" below), so the specific room shown may not be where a
+  normal player would first arrive. Ranks below `mark`, above `static`/`timing`.
+- **warp-fall** — the stage-entry hook fired and matched (confirming the unit's own identity exactly as
+  reliably as `warp-mark`), but the player spawned above the map with nothing to name — the only text
+  available is "stNN fell"/"falling". The unit's *identity* is confirmed; its *area* is not, any more
+  than `timing` confirms one. See "Units where the only mark is 'stNN fell/falling'" below.
 - **static** — a claim from a community source and/or the archive/file structure, made without a play
   session; it ranks *below* `mark` and must be upgraded (or corrected) by a future play session.
 - **timing** — a unit's load/first-exec is bracketed by other observed events but was never itself
   marked, so nothing about *which* area it is can be said, only when it ran.
 - **none** — the unit was never loaded in this session, and no static source was found for it either.
 
-One mark has a typo in the raw log, `Kattlelox Island Underground Ruins Area 2` (seq 13); it is
-normalized to `Kattelox` throughout this doc.
+Three marks have typos in the raw log: `Kattlelox Island Underground Ruins Area 2` (seq 13,
+normal-play session), normalized to `Kattelox` throughout this doc; and, in the warp session, `st1a
+fakkubg` (a typo for "falling") and `st1c falling'` (a stray trailing quote), both normalized to
+"falling" throughout this doc.
+
+### Warp session
+
+`build/trace/play-20260926-2130-warp.log` was captured with `tools/trace`'s stage-warp feature
+(`tools/trace/README.md`, "Stage warp"; mechanism in `tools/trace/loader.lua`, task warp r3, commit
+68f90e9): arm a target stage/area, then walk through *any* door or area-transition trigger in-game, and
+the game's own stage-entry commit is substituted with the armed stage/area instead of the door's real
+destination. This let one session visit units far outside what normal play could reach in the time
+available, at a real cost: the warp substitutes both stage and area, and this session almost always used
+area `00` (the UI's default; one attempt armed `st07:01`, frame 21357), and the player's spawn position still comes from whichever
+door triggered it, not from the target stage's own entrance. So a warped-to unit's *code identity* is
+exactly as certain as a normal stage-entry-hook match (the same `s1`-vs-table-slot comparison
+`docs/boot-flow.md` §6 already relies on), but the specific room the player lands in — and whether it is
+walkable at all — is not: many of the units this session reached left the player falling above the map
+with nothing nameable (see `warp-fall` above). The log also contains reset notifications after the
+early Downtown/City Hall/st07 attempts: three at the same frame (14492, which may be one user reset
+logged three times) and one more at frame 18622; and many `savestate_loaded` events throughout the rest of the
+session (the player repeatedly restored one baseline save between warps rather than walking back to a
+door each time); both events cancel any armed-but-unfired warp exactly as they do in normal play, and
+`tools/trace_report.py`'s marks section resets "reached by warp" attribution across each one the same
+way.
 
 ## Stage units
 
@@ -38,34 +81,34 @@ observed loading in this session.
 | st00 | ST00.BIN | Ocean Tower (+ boss room) | mark |
 | st01 | ST01.BIN | unknown | timing |
 | st02 | ST02.BIN | unknown | timing |
-| st03 | ST03.BIN, ST03B.BIN | Kattelox Island (+ Support Car entry) | mark |
+| st03 | ST03.BIN, ST03B.BIN | Kattelox Island (+ Support Car entry); Cardon Forest (this session; see note) | mark |
 | st04 | ST04.BIN, ST04B.BIN | Apple Market (+ shop interiors, see sub-archives) | mark |
-| st05 | ST05.BIN | unknown | none |
-| st06 | ST06.BIN | unknown | none |
-| st07 | ST07.BIN | unknown | none |
-| st08 | ST08.BIN | unknown | none |
+| st05 | ST05.BIN | Downtown (+ "Downtown Cutscene" mark) | warp-mark |
+| st06 | ST06.BIN | City Hall | warp-mark |
+| st07 | ST07.BIN | unknown (fell) | warp-fall |
+| st08 | ST08.BIN | Uptown (after an initial fall) | warp-mark |
 | st09 | ST09.BIN | Kattelox Island Underground Ruins (+ "Area 2", no separate file load) | mark |
-| st0a | ST0A.BIN | unknown | none |
-| st0b | ST0B.BIN | unknown | none |
-| st0c | ST0C.BIN, ST0CB.BIN, ST0CC.BIN | unknown | none |
-| st0d | ST0D.BIN | unknown | none |
-| st0e | ST0E.BIN | unknown | none |
-| st0f | ST0F.BIN | unknown | none |
-| st10 | ST10.BIN, ST10B.BIN | unknown | none |
-| st11 | ST11.BIN, ST11B.BIN | unknown | none |
-| st12 | ST12.BIN | unknown | none |
-| st13 | ST13.BIN | unknown | none |
-| st14 | ST14.BIN | unknown | none |
-| st15 | ST15.BIN | unknown | none |
-| st16 | ST16.BIN | unknown | none |
-| st17 | ST17.BIN | unknown | none |
-| st18 | ST18.BIN | unknown | none |
-| st19 | ST19.BIN | unknown | none |
-| st1a | ST1A.BIN | unknown | none |
-| st1b | ST1B.BIN | unknown | none |
-| st1c | ST1C.BIN | unknown | none |
-| st1d | ST1D.BIN | unknown | none |
-| st1e | ST1E.BIN | unknown | none |
+| st0a | ST0A.BIN | Clozer Woods Sub-Gate | warp-mark |
+| st0b | ST0B.BIN | unknown; "maybe Lake Jyun" (player's own tentative note, unconfirmed) | warp-fall |
+| st0c | ST0C.BIN, ST0CB.BIN, ST0CC.BIN | Cardon Forest Sub-Gate (see note) | warp-mark |
+| st0d | ST0D.BIN | Lake Jyun | warp-mark |
+| st0e | ST0E.BIN | Cardon Forest Sub-Gate (see note) | warp-mark |
+| st0f | ST0F.BIN | unknown (fell) | warp-fall |
+| st10 | ST10.BIN, ST10B.BIN | Yass Plains | warp-mark |
+| st11 | ST11.BIN, ST11B.BIN | Clozer Woods | warp-mark |
+| st12 | ST12.BIN | Old City South Gate (see note — reached by a real door, not the warp) | mark |
+| st13 | ST13.BIN | unknown (falling) | warp-fall |
+| st14 | ST14.BIN | unknown (falling) | warp-fall |
+| st15 | ST15.BIN | unknown (falling) | warp-fall |
+| st16 | ST16.BIN | unknown (falling) | warp-fall |
+| st17 | ST17.BIN | unknown (falling) | warp-fall |
+| st18 | ST18.BIN | unknown (falling); see note on the stage-entry hook | warp-fall |
+| st19 | ST19.BIN | Old City (see note — reached by a real door, not the warp) | mark |
+| st1a | ST1A.BIN | unknown (falling) | warp-fall |
+| st1b | ST1B.BIN | unknown (falling) | warp-fall |
+| st1c | ST1C.BIN | unknown (falling) | warp-fall |
+| st1d | ST1D.BIN | unknown (falling) | warp-fall |
+| st1e | ST1E.BIN | unknown (falling) | warp-fall |
 
 Notes on individual rows:
 
@@ -79,39 +122,87 @@ Notes on individual rows:
   `s1=2`) between the st00 session (last st00 sub-archive request at frame 27643) and st03's own load
   (`ST03.BIN` request at frame 30670) — about 403 frames between the st02 and st03 *load requests*.
   No mark was placed during st02, so, as with st01, only the timing is confirmed.
-- **st03**: marks "Kattelox Island" (x4, including after both underground-ruins and Apple Market
-  visits) and "Support Car" (entered from st03; see SUPPORT below). `ST03B.BIN` is a data variant of
-  st03, not a separate code unit — see below.
+- **st03**: marks "Kattelox Island" (x4, from the normal-play session, including after both
+  underground-ruins and Apple Market visits) and, in the warp session, "Cardon Forest" (seq 1 — placed
+  before that session's first warp even armed, so this is normal-play `mark` evidence exactly like the
+  "Kattelox Island" marks, not `warp-mark`). Per the user's own confirmation, "Cardon Forest" is the
+  proper name of the area actually marked this time, not a mistake — both names are kept as st03
+  plausibly spans several overworld areas, and this report does not guess at what distinguishes them.
+  `ST03B.BIN` is a data variant of st03, not a separate code unit — see below.
 - **st04**: marks "Apple Market" and five shop names; see the st04 sub-archive table below. `ST04B.BIN`
   (in `config/overlays.us.yaml`) was never loaded in this session.
 - **st09**: marks "Kattelox Island Underground Ruins" and "Kattelox Island Underground Ruins Area 2".
   Only one file load pair (`ST09.BIN`/`ST09_00.BIN`, frame 63614) covers both marks — "Area 2" is a
   different in-game area reached without a separate archive load, per the task's framing; this report
   does not otherwise explain the mechanism.
-- **st18**: never visited in this session (no `s1=0x18` stage-entry-hook observation — see "$s1 as a
-  stage index" below). It is also the one stage unit whose `entry_table` is classified `unknown` in
-  `config/overlays.us.yaml` (every other stage unit is `pointer_table`); `docs/boot-flow.md` §6
-  already flags this as an open item, unchanged by this session.
-- All other rows (st05–st08, st0a–st0b, st0c–st17 except st09, st19–st1e): not visited in this
-  session; no evidence either way. See "Static pass" for the sources checked and why none of them
-  named a specific unit.
+- **st0d**: marked "Lake Jyun" this session. Spelled as the user gave it, matching the MMKB wiki page
+  title (`megaman.fandom.com/wiki/Lake_Jyun`); Almar's Guide (see "Static pass") spells the same place
+  "Lake Jynn" — noted as an aside only, not used as the row's own spelling.
+- **st0c/st0e ("Cardon Forest Sub-Gate", same name from two different units)**: both warp-marked with
+  the identical name. Per the user, these are recalled as **different areas of the same place**, not a
+  naming mistake or a duplicate unit — recorded here as the user's own recollection, not independently
+  proven by this session's evidence (a single "Cardon Forest Sub-Gate" mark from each unit does not by
+  itself distinguish "two areas of one place" from "the player misidentified one of them").
+- **st0b**: marked "st0b fell, maybe Lake Jyun" — the player's own tentative, unconfirmed guess at the
+  area, recorded as-is (see st0d above for the confirmed "Lake Jyun" spelling this note also uses).
+  Table row kept as `unknown` (not "Lake Jyun") since the mark itself says "maybe."
+- **st12/st19 ("Old City South Gate" / "Old City"), reached by a real door, not the warp itself**: both
+  marks lack `tools/trace_report.py`'s "(reached by warp)" tag, unlike every other newly-named unit in
+  this session, and the log explains exactly why. The session did warp into st12 (`kind=fired
+  stage=0x12`, frame 95691, and again frame 128674) but placed no mark either time. Between the second
+  st12 fire (frame 128674) and the "Old City" mark (seq 16, frame 136747), the stage-entry hook records
+  a real, un-substituted transition to `s1=25` (st19) at frame 134752 — with no `warp_armed`/`warp_fired`
+  pair anywhere in between — so the player walked there through an actual in-game door after the warp
+  landed them near it, not via a second warp. The same is true in reverse for "Old City South Gate"
+  (seq 17, frame 152797): another un-substituted `s1=18` (st12) stage-entry at frame 137782 precedes it,
+  again with no warp event bracketing it. Both marks are therefore `mark`-grade evidence, not
+  `warp-mark` — actually stronger than most of this session's rows, since the game's own logic (not a
+  substitution) put the player there.
+- **st18, the stage-entry hook itself**: this session's warp is also the first-ever observation of
+  `s1=0x18` (decimal 24) at the stage-entry hook (`0x8001F328`) — twice, from two separate warp/fire
+  events (frames 167100 and 169804; a third st18 arm attempt in between was cancelled by a savestate
+  load before it could fire). Both successful observations report `slot_addr=0x80089774` (`=
+  0x80089714 + 4*0x18`) and
+  `slot_word=0x80100004`, matching st18's own first-exec `pc` (`0x80100004`, from the overlay-load
+  record) exactly — the same table, indexed the same way, as every other stage unit this doc has ever
+  observed. See "$s1 as a stage index" below and `docs/boot-flow.md` §6, which this session's data
+  updates. st18 is still the one stage unit whose `entry_table` is classified `unknown` in
+  `config/overlays.us.yaml` (every other stage unit is `pointer_table`); this task does not change that
+  classification, only records what the new dynamic evidence shows (the same shared table, indexed the
+  same way, resolving to st18's own real first-exec `pc` — no different from any other stage unit
+  observed).
 - **st01/st02 (inference, no area name)**: st01's code payload is only 8,192 bytes — far smaller than
   any other stage unit — which combined with its boot-time timing is consistent with a placeholder
   rather than a walkable area, but no source names it. st02 (43,008 bytes) is unremarkable in size; its
   timing (between the st00 and st03 sessions) is consistent with an opening transition stage, again with
-  no source naming it. Neither table row changes.
-- **st0c/st10/st11 (inference, no area name)**: `config/overlays.us.yaml` groups each of these under one
-  unit by shared SHA-1, the same mechanism already established as fact for `ST03B.BIN` (below) — so
-  st0c (3 archives), st10 and st11 (2 archives each) likely each hold one code payload reused across
-  several data variants, possibly a base-area/Sub-Gate-or-Sub-City pairing like the ones Almar's Guide
-  names elsewhere (see "Static pass"). No specific area name is attached to any of the three.
+  no source naming it. Neither table row changes; neither was targeted by the warp session (both are
+  boot-time units already covered by the normal-play session, not worth warping to).
+- **st0c/st10/st11 (`config/overlays.us.yaml` groups each under one unit by shared SHA-1)**: the same
+  mechanism already established as fact for `ST03B.BIN` (below) — st0c (3 archives), st10 and st11 (2
+  archives each) likely each hold one code payload reused across several data variants, possibly a
+  base-area/Sub-Gate-or-Sub-City pairing like the ones Almar's Guide names elsewhere (see "Static
+  pass"). All three now have a warp-mark name (Cardon Forest Sub-Gate, Yass Plains, Clozer Woods
+  respectively, above); which specific data variant/archive corresponds to which in-game moment is still
+  not established, since the warp session's marks don't distinguish between a unit's own archives.
+
+### Units where the only mark is "stNN fell/falling"
+
+st07, st0f, st13–st18 and st1a–st1e were all reached by a warp whose stage-entry hook fired and matched
+(the unit's own code identity is exactly as confirmed as any `warp-mark` row's), but the player spawned
+above the map every time, with nothing to name beyond "stNN fell" or "stNN falling" — evidence
+`warp-fall`. Their in-game area stays completely unknown; only their existence, code identity, and (for
+st18 specifically) participation in the shared stage-entry table are confirmed. A future session
+reaching any of these through a real door, or a warp landing that happens not to be over open space,
+would be the way to actually name them.
 
 ## Static pass (2026-09-26)
 
 A ~1-hour static-only pass looking for a source that ties a specific *unit number* to a specific *area
 name*, for the 25 units with no play evidence (plus a look at st01/st02). Result: no source cleared
 that bar, so every one of the 25 stays `unknown`/`none`; sources tried are logged below so a later pass
-doesn't repeat them.
+doesn't repeat them. (This pass predates the warp session above, which has since given most of these 25
+units a `warp-mark` or `warp-fall` row in the table — kept here unchanged as the historical record of
+what static sources were actually checked and found wanting.)
 
 Sources tried:
 - **tcrf.net** — [`Mega_Man_Legends`](https://tcrf.net/Mega_Man_Legends),
@@ -225,36 +316,45 @@ Support Car from Kattelox Island; SHL's entry mechanism itself is still unconfir
 
 `docs/boot-flow.md` §6 previously reported one dynamic observation (from the earlier headless capture,
 frame 504, `s1=1`) that `$s1` at the stage-entry hook (`0x8001F328`) equals the stage number, with
-`slot_addr = 0x80089714 + 4*s1`. This phase-B log's own first stage-entry-hook line is that same event
-(frame 504, `s1=1`), and it adds nine more beyond it, for **10 observations in total**, covering `s1`
-∈ {0, 1, 2, 3, 4, 9} (repeats included, since st03/st04 are revisited). Every one matches: `slot_word`
-(read from `slot_addr`) equals `$v0` at the `jalr`, and equals that stage's own first-exec `pc`. This
-is still only 6 distinct `s1` values out of 31 possible stage units — `st18` (`s1` would be `0x18`) was
-not among them, so whether the mechanism is truly general (every stage index, not just the ones
-visited) stays open, as does the table's full length.
+`slot_addr = 0x80089714 + 4*s1`. The normal-play phase-B log's own first stage-entry-hook line is that
+same event (frame 504, `s1=1`), and it adds nine more beyond it, for 10 observations covering `s1` ∈
+{0, 1, 2, 3, 4, 9} (repeats included, since st03/st04 are revisited).
+
+The warp session adds 52 more observations, one for (almost) every stage/area pair it warped into,
+covering `s1` ∈ {1, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+27, 28, 29, 30} — 27 distinct values, including `s1=0x18` (24, st18) for the first time (see the st18
+note above). **Combined total: 62 observations, covering all 31 distinct `s1` values from 0 through 30
+— every stage unit this doc tracks.** Every single one matches: `slot_word` (read from `slot_addr =
+0x80089714 + 4*s1`) equals `$v0` at the `jalr`, and equals that stage's own first-exec `pc` (cross-
+checked against the overlay-load record for every warped-to unit, not just visually spot-checked).
+This settles `docs/boot-flow.md` §6's own previously-open question — whether the mechanism is general
+across every stage index, not just the ones a normal session happened to visit — for the entry
+mechanism itself: it is the same shared table, indexed the same way, for all 31 stage units without
+exception, `st18` included. It does **not** by itself resolve `st18`'s `entry_table: unknown`
+classification in `config/overlays.us.yaml`, which this task leaves unchanged (see the st18 note
+above) — only the boot-flow-level dataflow claim ("this hook reads a fixed table indexed by `$s1`,
+and every index resolves correctly") is what's now confirmed for all 31, not the separate config
+classification of how st18 in particular gets *entered*.
 
 ## Play targets
 
-Areas to visit in a short follow-up phase-B session to turn the most `static`/`none` rows above into
-`mark`, in the in-game order given by almarsguides.com's walkthrough (see "Static pass"; this is real
-story order, not a numbering guess, so it's a reasonable order to actually play, not a claim about
-which `stXX` each one is):
+The warp session above already named most of what this section used to send a normal-play session
+after (Downtown, City Hall, Cardon Forest (Sub-Gate), Yass Plains, Clozer Woods (+ Sub-Gate), Uptown,
+Lake Jyun, Old City (+ South Gate)) — trimmed here to what's still genuinely unnamed. Two different
+kinds of gap remain:
 
-1. Downtown, City Hall (both reachable from Kattelox Island/Apple Market without new equipment).
-2. Cardon Forest, then Ruins #2, #3 and #4 (a linear ruins chain per Chapter 1 of the guide).
-3. Yass Plains, then Clozer Woods, then Ruins #6 and #7.
-4. Quarry (Marlwolf boss fight), then Uptown.
-5. Cardon Forest Sub-Gate — obtain the Spring Set inside it, craft it into the Jump Springs on leaving,
-   then use them to reach **Ruins #5** for the first time (Chapter 2; the same pass also revisits
-   Ruins #2, #3, #4 and #6 for further treasure, now reachable with the Jump Springs). Chapter 3 later
-   revisits Ruins #5 again with the Drill Arm specifically — worth a separate mark if it looks like a
-   distinct load.
-6. Later, once available: Lake Jynn Sub-Gate, Flutter, Clozer Woods Sub-Gate, Main Gate, Old City
-   (+ Building 88), Downtown Sub-City, Uptown Sub-City, Old City Sub-City.
+1. **Units the warp session reached but couldn't name** (st07, st0f, st13–st18, st1a–st1e, plus
+   st0b, whose only mark is a tentative "maybe Lake Jyun" — see "Units
+   where the only mark is..." above): every warp into these left the player falling above the map, with
+   no room to mark. A normal-play door into any of these (or a future warp landing that happens not to
+   be over open space) is the only way to actually name them; nothing in this doc singles out which
+   real-world area any particular one might turn out to be.
+2. **Real areas from almarsguides.com's walkthrough (see "Static pass") with no unit assigned at all**:
+   Ruins #2 through #7 individually (only "Underground Ruins"/"Area 2" are named so far, both from st09
+   — the warp session didn't touch st09 or distinguish any further rooms within it), Quarry (Marlwolf
+   boss fight), Flutter, Main Gate, Building 88, and the three Sub-City areas (Downtown, Uptown, Old
+   City). None of these has been tied to a specific `stXX` unit by any evidence in this doc yet.
 
-Mark each area distinctly on entry (as this session already did), including entering Ruins #2 through
-#7 individually even if they turn out to share one file load — st09's "Area 2" case shows two named
-areas can share a single archive load, so that's worth confirming or ruling out for the Ruins chain too.
-There's no way to specifically target st18 (`entry_table: unknown`, still unexplained — see
-`docs/boot-flow.md` §6): nothing above singles it out, so the best plan is to mark every new area
-visited in the session and see which `s1`/unit shows up that this doc doesn't already have a mark for.
+Mark each area distinctly on entry, including Ruins #2 through #7 individually even if they turn out to
+share one file load — st09's "Area 2" case shows two named areas can share a single archive load, so
+that's worth confirming or ruling out for the Ruins chain too.

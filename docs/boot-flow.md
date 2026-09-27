@@ -736,15 +736,34 @@ matches, still only confirming the mechanism for the stage units actually visite
 `ARM12R.BIN`) with no observed entry (flagged `load_without_observed_entry`) — SHL's entry mechanism
 is still open. Full detail: `docs/stages.md`.
 
+**Update, a warp session:** `tools/trace`'s stage-warp feature (task warp r3, commit 68f90e9) lets a
+single session force the stage-entry hook to fire for any stage unit on demand, not just the ones a
+normal walkthrough reaches in the time available. One such session (`docs/stages.md`, "Warp session")
+added 52 more stage-entry-hook observations, covering `s1` ∈ {1, 3, 5–8, 10–30} — 27 distinct values, on top
+of the earlier 6 — for a combined 62 observations spanning **all 31 distinct `s1` values, 0 through
+30**, `st18` included (`s1 = 0x18`, twice, `slot_addr = 0x80089774`, `slot_word = 0x80100004`, matching
+`st18`'s own first-exec `pc` exactly). Every single one matches the same `slot_word`-equals-`$v0`-
+equals-first-exec-`pc` pattern verified above. This settles the "general across every stage index"
+question this section left open: the mechanism itself — a fixed table in ROCK_NEO's resident data,
+indexed by `$s1` — is now confirmed general for every one of the 31 stage units without exception. It
+does **not** by itself change `st18`'s `entry_table: unknown` classification in
+`config/overlays.us.yaml` (a config classification, left for a future pass); it only confirms that
+`st18` is entered through the same dynamic mechanism as every other stage unit. SHL and SUPPORT
+generality are unaffected — the warp session only exercises the stage range. Full detail:
+`docs/stages.md`.
+
 **Open question, the other two kinds:** the SUPPORT-shaped table is settled as a buffer choice, not
 an overlay-entry mechanism, and the bounded search above rules out the specific overlay-VRAM reads/
 table-dispatch-entries/indirect-calls it could check — but it is a scoped negative result, not a
 proof of absence. SHL's own real entry mechanism remains unresolved, and is not established to be a
 resident table shaped like stage's rather than per-overlay header data — the gap a future dynamic run
 that actually reaches SHL entry would need to fill (SUPPORT's entry is now confirmed dynamically,
-above; `docs/stages.md`). `st18`'s `unknown`
-classification is unchanged (no evidence found that it, or any other existing classification, is
-*wrong* — only that the mechanism behind it is not yet known).
+above; `docs/stages.md`). `st18`'s `entry_table: unknown` **config classification** is unchanged (this
+task deliberately leaves `config/overlays.us.yaml` alone) — but the warp session above did confirm the
+*mechanism* behind it dynamically: `st18` reads the same shared table, indexed by `$s1` the same way as
+every other stage unit, resolving correctly to its own first-exec `pc`. No evidence found that any
+existing classification, `st18`'s or otherwise, is *wrong* — only that the config-level label hasn't
+been revisited to match what's now known dynamically.
 
 ## Coverage summary
 
@@ -763,8 +782,10 @@ store to the same slot).
 **Open, for the dynamic trace** (see each section for the evidence): whether `SetDrawMode`'s two
 calls in LOGO's earlier-state teardown invocation touch shared hardware state (§1); requests beyond
 this run's own observed path (§3); I-cache coherency for loaded code on real hardware (§5); and, from
-§6: other stage units' own entry, unobserved by either the headless or the phase-B run (including
-`st18`, `config/overlays.us.yaml` `kind: stage`/`entry_table: unknown`, unchanged by this pass); the
-resident table's own general indexing (whether `$s1` is a stage id in general, now backed by 10
-observations across 6 distinct values, `docs/stages.md`) and full length; and SHL's entry mechanism,
-not reached by either run (SUPPORT's is now confirmed; see §6 and `docs/stages.md`).
+§6: `st18`'s `config/overlays.us.yaml` `kind: stage`/`entry_table: unknown` **config classification**
+(unchanged by this pass, though the warp session confirmed the mechanism behind it dynamically — see
+above and `docs/stages.md`); and SHL's entry mechanism, not reached by any run (SUPPORT's is now
+confirmed; see §6 and `docs/stages.md`). **Resolved by the warp session**: the resident table's own
+general indexing — whether `$s1` is a stage id in general — is no longer open; it is now backed by 62
+observations spanning all 31 distinct stage `s1` values, `st18` included (`docs/stages.md`, "$s1 as a
+stage index"). The table's full length beyond those 31 slots is not separately established.
