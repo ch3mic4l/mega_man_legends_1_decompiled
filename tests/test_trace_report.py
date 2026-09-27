@@ -685,6 +685,83 @@ def test_build_marks_residency_recovers_after_a_fresh_load_and_first_exec_post_e
     assert mark_row["residency"]["support"]["unit_id"] == "support"
 
 
+# --- build_warp_events / via_warp marks annotation (task warp r1) --------------------------------------
+
+
+def test_build_warp_events_parses_armed_cancelled_fired_and_error_kinds(tmp_path):
+    lines = [
+        "0\t100\twarp_armed\tstage=0x05 area=0x00",
+        "0\t110\twarp_cancelled\tstage=0x05 area=0x00",
+        "0\t120\twarp_armed\tstage=0x07 area=0x02",
+        "10\t500\twarp_fired\tstage=0x07 area=0x02 orig_stage=0x03 orig_area=0x01 frame=10",
+        "0\t130\twarp_error\terror=stage_out_of_range value=1f:00",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_warp_events(events)
+    assert [r["kind"] for r in rows] == ["armed", "cancelled", "armed", "fired", "error"]
+    fired = rows[3]
+    assert (fired["stage"], fired["area"]) == ("0x07", "0x02")
+    assert (fired["orig_stage"], fired["orig_area"]) == ("0x03", "0x01")
+    assert fired["frame"] == 10
+    err = rows[4]
+    assert (err["error"], err["value"]) == ("stage_out_of_range", "1f:00")
+
+
+def test_build_warp_events_ignores_unrelated_events(tmp_path):
+    lines = [
+        "0\t100\tstage_entry_hook\ts1=1 slot_addr=0x80089718 slot_word=0x80100030 v0=0x80100030",
+        "0\t110\tmark\tseq=1 name=Cave",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    assert trace_report.build_warp_events(events) == []
+
+
+def test_build_marks_flags_the_next_stage_entry_after_a_warp_fires_as_reached_by_warp(tmp_path):
+    """The one-shot warp (tools/trace/loader.lua) substitutes the pending stage/area an instant before
+    the real commit function reads them, so the very next stage_entry_hook after a warp_fired is the
+    one the substitution actually landed on -- every mark placed before a LATER stage_entry_hook (or a
+    reset/savestate event) should read "reached by warp"; marks before the warp fired, or after a
+    later real (non-warp) entry, should not."""
+    lines = [
+        archive_chunk_line(0, 50, 0, 2048, 2, "0x801d8000", r"..\PROGBIN\R3_SUP.BIN", generation=1),
+        overlay_first_exec_line(0, 60, "support", "0x801d8130", "0x8001628c", "0x0c0067c4",
+                                 "0x801d8000", "2", generation=1),
+        "0\t70\tstage_entry_hook\ts1=1 slot_addr=0x80089718 slot_word=0x80100030 v0=0x80100030",
+        "0\t80\tmark\tseq=1 name=BeforeWarp",  # real entry, not warp-driven
+        "0\t90\twarp_armed\tstage=0x07 area=0x02",
+        "5\t500\twarp_fired\tstage=0x07 area=0x02 orig_stage=0x01 orig_area=0x00 frame=5",
+        "5\t510\tstage_entry_hook\ts1=7 slot_addr=0x8008971c slot_word=0x80100040 v0=0x80100040",
+        "5\t520\tmark\tseq=2 name=AfterWarp",  # this entry consumed the warp
+        "5\t530\tmark\tseq=3 name=StillAfterWarp",  # same entry still in effect
+        "5\t540\tstage_entry_hook\ts1=8 slot_addr=0x80089720 slot_word=0x80100050 v0=0x80100050",
+        "5\t550\tmark\tseq=4 name=RealDoorAgain",  # a later real entry clears the warp flag
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    mark_rows = [r for r in rows if r["kind"] == "mark"]
+    assert [r["name"] for r in mark_rows] == \
+        ["BeforeWarp", "AfterWarp", "StillAfterWarp", "RealDoorAgain"]
+    assert [r["via_warp"] for r in mark_rows] == [False, True, True, False]
+
+
+def test_build_marks_via_warp_resets_on_savestate_loaded(tmp_path):
+    lines = [
+        "0\t90\twarp_armed\tstage=0x07 area=0x02",
+        "5\t500\twarp_fired\tstage=0x07 area=0x02 orig_stage=0x01 orig_area=0x00 frame=5",
+        "5\t510\tstage_entry_hook\ts1=7 slot_addr=0x8008971c slot_word=0x80100040 v0=0x80100040",
+        "5\t520\tsavestate_loaded",
+        "5\t530\tmark\tseq=1 name=AfterLoad",
+    ]
+    path = write_log(tmp_path, lines)
+    events = trace_report.parse_log(path)
+    rows = trace_report.build_marks(events, SUPPORT_UNITS, TEST_WINDOWS)
+    mark_row = [r for r in rows if r["kind"] == "mark"][0]
+    assert mark_row["via_warp"] is False
+
+
 # --- build_stage_area_summary (task item B.4) ---------------------------------------------------------
 
 

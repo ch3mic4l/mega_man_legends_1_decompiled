@@ -92,6 +92,18 @@ local function ram_u8(vaddr)
     return mem[ram_off(vaddr)]
 end
 
+local function ram_u16(vaddr)
+    return ffi.cast("uint16_t*", mem + ram_off(vaddr))[0]
+end
+
+-- The only RAM write this whole script ever performs: one byte, and only from inside the stage-warp
+-- one-shot breakpoint below (tools/trace/README.md, "Stage warp"), never unconditionally. Every other
+-- function in this file is read-only, by design (task warp r1: "Nothing is written to emulator RAM
+-- unless the user explicitly arms a warp").
+local function ram_write_u8(vaddr, value)
+    mem[ram_off(vaddr)] = bit.band(value, 0xFF)
+end
+
 -- Printable-ASCII-only, capped at maxlen bytes; non-printable/space bytes are hex-escaped so the
 -- result is always a single space-free token (this log is space-separated key=value pairs).
 local function ram_string(vaddr, maxlen)
@@ -356,6 +368,154 @@ local stage_entry_bp = keep(PCSX.addBreakpoint(STAGE_ENTRY_HOOK, "Exec", 4,
 stage_entry_bp:disable()
 rockneo_bp[#rockneo_bp + 1] = stage_entry_bp
 
+-- --- stage warp (task warp r1: name the 25 unvisited stage units quickly) --------------------------
+--
+-- Goal: let the player pick a stage/area, arm a one-shot warp, walk through any door, and land in the
+-- chosen stage/area instead of the door's real destination -- so a normal mark can be placed there.
+--
+-- Commit mechanism, from direct disassembly of ROCK_NEO.EXE (this task, addresses/offsets only, no
+-- asm/bytes committed -- docs/legal.md): a door/event sets a *pending* stage/area request by storing
+-- two bytes into Game_work (0x800C1B10, CLAUDE.md) +0x79/+0x7A -- confirmed as the general path by
+-- scanning every load/store to those two offsets in the whole executable: several call sites write
+-- them (door/event code, not traced further -- out of scope), but there is exactly ONE site anywhere
+-- in the binary that ever reads them back: 0x8005FD38/0x8005FD3C (`lbu`/`lbu`), four instructions
+-- before it writes the *current* stage/area Game_work +0x50/+0x51 (0x800C1B60/0x800C1B61 -- the same
+-- pair the existing stage-entry hook above already reads as $s1/$s4) and, a few instructions later,
+-- calls the stage-entry function itself (0x8001F23C, the function containing STAGE_ENTRY_HOOK above --
+-- confirmed as its only other caller besides one hardcoded, compile-time-constant special case at
+-- 0x800135A4 that does not read the pending bytes at all, so it is not a second general path). So
+-- 0x8005FD38 is the unique, general "commit" point for every door/event-triggered stage transition in
+-- the game, matching this task's "hook the commit, don't poke blindly" requirement: this breakpoint
+-- overwrites the *pending* bytes an instant before the game's own code reads and commits them, so
+-- every surrounding bookkeeping the real commit function does (task counters, state transitions, the
+-- two calls right after the stage-entry jalr) still runs exactly as it would for a real door -- only
+-- which stage/area gets committed is substituted.
+--
+-- Valid areas: the per-stage area-count table at 0x800896D4 (task's own lead) is read by the
+-- stage-entry function itself immediately after loading $s1 (the *current* stage), as the argument to
+-- a call right before it touches the per-stage table at 0x800893BC (also a task lead) -- consistent
+-- with it being that stage's area count, though the callee itself (what it does with the count) was
+-- not traced (out of scope/time box). Read live from RAM (never hardcoded) to show the UI a valid
+-- range; treated as advisory, not proof, since the callee's exact semantics are unconfirmed.
+--
+-- One-shot and RAM-write discipline (task requirement: "nothing is written to emulator RAM unless the
+-- user explicitly arms a warp"): the breakpoint below is created disabled and stays disabled except
+-- for the exact span between an "Arm" click (or MML_TRACE_WARP, see below) and either it firing once
+-- or a "Cancel" click -- never added to `rockneo_bp` (which force-enables at exe_switch), so ROCK_NEO
+-- starting is never by itself enough to enable it. The callback also re-checks `warp.armed` itself
+-- (belt and suspenders) and disables its own breakpoint as its first act after reading the original
+-- pending bytes, so it cannot fire twice for one arm.
+
+local WARP_COMMIT_READ_ADDR = 0x8005FD38
+local GAME_WORK_PENDING_STAGE = 0x800C1B89
+local GAME_WORK_PENDING_AREA = 0x800C1B8A
+local STAGE_AREA_COUNT_TABLE = 0x800896D4
+local WARP_MAX_STAGE = 0x1E
+-- The pending area byte (GAME_WORK_PENDING_AREA) is read back by the stage-entry function with a
+-- SIGNED `lb`, not `lbu` (task warp r2 review #1, from the same disassembly pass as the commit
+-- mechanism above): a value of 0x80-0xff round-trips through that byte as a NEGATIVE area index, not
+-- the value the user actually asked for. 0x7f is the largest value that reads back as itself.
+local WARP_MAX_AREA = 0x7F
+
+MML_TRACE.warp = { armed = false, stage = nil, area = nil, status = "idle", fired_frame = nil,
+                    error = nil, stage_text = "05", area_text = "00" }
+
+local function warp_area_count(stage)
+    if stage == nil or stage < 0 or stage > WARP_MAX_STAGE then return nil end
+    return ram_u16(STAGE_AREA_COUNT_TABLE + 2 * stage)
+end
+
+-- Single validator for both arming paths (task warp r2 review #1): r1 had the GUI silently accept
+-- any nonnegative area and let `ram_write_u8`'s one-byte mask truncate it (area `100` armed and
+-- logged as 256, then actually wrote 0) -- diverging from the byte-representable, sign-correct range
+-- this function now enforces for BOTH the GUI Arm button and `MML_TRACE_WARP` arming. Rejects
+-- out-of-range/non-integer input outright rather than truncating it, returning a short machine-
+-- readable error code (never a free-form sentence, so it can go straight into a `warp_error` log
+-- line without needing `encode_mark_name`, which isn't in scope yet at this point in the file).
+local function validate_warp_input(stage, area)
+    if type(stage) ~= "number" or stage ~= math.floor(stage) or stage < 0 or stage > WARP_MAX_STAGE then
+        return false, "stage_out_of_range"
+    end
+    if type(area) ~= "number" or area ~= math.floor(area) or area < 0 or area > WARP_MAX_AREA then
+        return false, "area_out_of_range"
+    end
+    return true, nil
+end
+
+local warp_bp -- forward decl: the callback below closes over this to disable it on firing
+
+local function arm_warp(stage, area)
+    local w = MML_TRACE.warp
+    w.armed = true
+    w.stage = stage
+    w.area = area
+    w.status = string.format("armed st%02x:%02x", stage, area)
+    w.error = nil
+    warp_bp:enable()
+    emit("warp_armed", { string.format("stage=0x%02x", stage), string.format("area=0x%02x", area) })
+end
+
+local function cancel_warp()
+    local w = MML_TRACE.warp
+    if not w.armed then return end
+    warp_bp:disable()
+    w.armed = false
+    w.status = "idle"
+    emit("warp_cancelled", { string.format("stage=0x%02x", w.stage), string.format("area=0x%02x", w.area) })
+end
+
+warp_bp = keep(PCSX.addBreakpoint(WARP_COMMIT_READ_ADDR, "Exec", 4, "mml-trace stage warp", function()
+    local w = MML_TRACE.warp
+    if not w.armed then return true end
+    -- Disable first: whatever else this callback does, the one-shot must not be able to fire twice.
+    warp_bp:disable()
+    w.armed = false
+    local orig_stage = ram_u8(GAME_WORK_PENDING_STAGE)
+    local orig_area = ram_u8(GAME_WORK_PENDING_AREA)
+    ram_write_u8(GAME_WORK_PENDING_STAGE, w.stage)
+    ram_write_u8(GAME_WORK_PENDING_AREA, w.area)
+    w.fired_frame = MML_TRACE.state.frame_count
+    w.status = string.format("fired -> st%02x:%02x at frame %d", w.stage, w.area, w.fired_frame)
+    emit("warp_fired", {
+        string.format("stage=0x%02x", w.stage), string.format("area=0x%02x", w.area),
+        string.format("orig_stage=0x%02x", orig_stage), string.format("orig_area=0x%02x", orig_area),
+        "frame=" .. w.fired_frame,
+    })
+    return true
+end, "mml-trace stage warp"))
+warp_bp:disable()
+-- Deliberately NOT added to `rockneo_bp`: see the discipline note above. 0x8005FD38 also sits well
+-- outside LOGO's own loaded image (0x80010000-0x8005A000, see the ROCK_NEO-only gating comment near
+-- the top of this file), so there is no LOGO-phase false-positive risk to gate against here either way.
+
+-- --- MML_TRACE_WARP (task requirement: dynamic check without the GUI) ------------------------------
+--
+-- `MML_TRACE_WARP=SS:AA` (both hex, e.g. `05:00`) auto-arms the warp at script load, before the
+-- emulator has run a single frame, so that IF the guest's execution reaches a door/event-triggered
+-- commit through the general path this hooks (0x8005FD38 above), it gets substituted with no GUI or
+-- player input needed. This is intended behaviour, not a confirmed one: this task's own headless
+-- verification pass (`tools/trace/README.md`, "Stage warp") armed successfully but saw the game's own
+-- fresh-boot transition into its first stage go through the excluded hardcoded special case
+-- (0x800135A4) instead, so no substitution actually fired in that run -- a real door-to-target
+-- transition, and the resulting mark attribution to the warped-to unit, both remain unverified
+-- pending a play session (see the README for the full account).
+local env_warp = os.getenv("MML_TRACE_WARP")
+if env_warp ~= nil then
+    local stage_hex, area_hex = string.match(env_warp, "^(%x%x?):(%x%x?)$")
+    if stage_hex == nil then
+        emit("warp_error", { "error=invalid_format", "value=" .. env_warp })
+    else
+        local stage = tonumber(stage_hex, 16)
+        local area = tonumber(area_hex, 16)
+        local ok, err = validate_warp_input(stage, area)
+        if ok then
+            arm_warp(stage, area)
+        else
+            emit("warp_error", { "error=" .. err, "value=" .. env_warp })
+        end
+    end
+end
+
 -- --- FlushCache: Psy-Q stub (config/symbols.us.main.psyq.txt) ---------------------------------------
 
 local FLUSH_CACHE_ADDR = 0x8007FE80
@@ -476,12 +636,21 @@ end, "mml-trace exe switch"))
 -- `build_marks` both treat this `reset`/`savestate_loaded` line as invalidating every window's
 -- pending state for exactly this reason (see that file).
 
+-- A warp still armed across a reset/state-load would fire against whatever the resumed/reset
+-- execution happens to hit next -- not the door the player actually walked through when they armed
+-- it (task warp r1: same reasoning as the existing "pending overlay window" invalidation below, one
+-- more reason among several already documented for this file's general rule of thumb here). Cancelled
+-- rather than left armed: `cancel_warp` is a no-op if nothing was armed, and its `warp_cancelled` log
+-- line makes the boundary visible in the report rather than silent.
+
 keep(PCSX.Events.createEventListener("ExecutionFlow::Reset", function(ev)
     emit("reset", { "hard=" .. tostring(ev.hard) })
+    cancel_warp()
 end))
 
 keep(PCSX.Events.createEventListener("ExecutionFlow::SaveStateLoaded", function()
     emit("savestate_loaded", {})
+    cancel_warp()
 end))
 
 -- --- marker window (task loader-trace-marker item A.2, GUI phase B only) ----------------------------
@@ -612,6 +781,62 @@ function DrawImguiFrame()
             for _, line in ipairs(marker.recent) do
                 imgui.TextUnformatted(line)
             end
+
+            imgui.Separator()
+            imgui.TextUnformatted("Stage warp (one-shot -- arm, then walk through any door)")
+            local w = MML_TRACE.warp
+            local _, stage_text = imgui.extra.InputText("Stage (hex 00-1e)", w.stage_text)
+            w.stage_text = stage_text
+            local _, area_text = imgui.extra.InputText("Area (hex)", w.area_text)
+            w.area_text = area_text
+
+            local stage_n = tonumber(w.stage_text, 16)
+            local area_n = tonumber(w.area_text, 16)
+            -- Same bounds `validate_warp_input` enforces (review #1) -- shown here only as live
+            -- advisory text while typing; the actual Arm decision below always goes through that one
+            -- function, for both this button and MML_TRACE_WARP, so there is exactly one place that
+            -- can decide "in range."
+            local stage_in_range = stage_n ~= nil and stage_n >= 0 and stage_n <= WARP_MAX_STAGE
+            local area_in_range = area_n ~= nil and area_n >= 0 and area_n <= WARP_MAX_AREA
+
+            if not stage_in_range then
+                imgui.TextUnformatted(string.format("stage must be an integer 0x00-0x%02x", WARP_MAX_STAGE))
+            else
+                local count = warp_area_count(stage_n)
+                if count == nil then
+                    imgui.TextUnformatted(string.format(
+                        "st%02x area table not read yet (advisory only, from 0x800896D4)", stage_n))
+                else
+                    imgui.TextUnformatted(string.format(
+                        "st%02x valid area range (advisory, from 0x800896D4): 00-%02x", stage_n,
+                        (count > 0) and (count - 1) or 0))
+                    if area_in_range and area_n >= count then
+                        imgui.TextUnformatted("warning: area looks out of range for this stage")
+                    end
+                end
+            end
+            if not area_in_range then
+                imgui.TextUnformatted(string.format("area must be an integer 0x00-0x%02x", WARP_MAX_AREA))
+            end
+
+            if not w.armed then
+                if imgui.Button("Arm warp") then
+                    local ok, err = validate_warp_input(stage_n, area_n)
+                    if ok then
+                        arm_warp(stage_n, area_n)
+                    else
+                        w.status = "error: " .. err
+                        w.error = err
+                        emit("warp_error", { "error=" .. err,
+                            "value=" .. encode_mark_name(w.stage_text .. ":" .. w.area_text) })
+                    end
+                end
+            else
+                if imgui.Button("Cancel warp") then
+                    cancel_warp()
+                end
+            end
+            imgui.TextUnformatted("warp: " .. w.status)
         end)
     end)
     if ok then

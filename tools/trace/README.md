@@ -95,6 +95,68 @@ When you're done, close the emulator, then read the log the same way as a headle
 below), with `--marks` (or no flags, which prints everything) to see the area marks and which unit
 was resident in each overlay window at that point.
 
+## Stage warp (naming the 25 unvisited stage units)
+
+The same "MML trace marker" window (phase B) also has a **Stage warp** section, for reaching a stage
+unit you can't get to normally so you can place a mark there. It's a one-shot substitution of a
+door's destination, not a teleport: **you still have to walk through an actual door or event trigger
+in-game** for it to fire.
+
+**Verification status: static analysis only, not yet confirmed dynamically.** The design is backed by
+direct disassembly of `ROCK_NEO.EXE` (see `tools/trace/loader.lua`'s own "stage warp" comment for the
+evidence), and the arm/cancel/one-shot-disable bookkeeping is covered by runtime tests
+(`tests/test_loader_lua_runtime.py`), but no automated run has ever walked through a real door and
+seen the substitution actually happen. The headless dynamic check attempted for this feature (below)
+confirmed arming and RAM-write discipline, but the one stage transition it observed went through a
+different, excluded code path and so never exercised the substitution itself. Steps 3-4 below
+describe the *intended* behavior; treat it as unconfirmed until your own play session either bears it
+out or turns up a surprise -- if the game doesn't land where you expected, that's data, not
+necessarily user error.
+
+1. Type a stage (hex, `00`-`1e`) and an area (hex, `00`-`7f` -- the pending byte is read back signed,
+   so `80`-`ff` would round-trip as negative; anything outside either range is rejected outright, never
+   silently truncated) into the two boxes. The line below them shows that stage's valid area range,
+   read live from the game's own per-stage table -- advisory only (the game's own semantics for that
+   table weren't fully confirmed), so a range that looks wrong is itself a useful data point, not
+   necessarily your mistake.
+2. Click **Arm warp**. The status line reads `armed stNN:aa`, or `error: <reason>` if the input was
+   rejected (nothing is armed in that case).
+3. **Intended behavior, not yet dynamically confirmed (see above):** walk through *any* door or
+   area-transition trigger currently reachable in-game. The very next stage/area commit -- whatever
+   the door would normally have sent you to -- should be replaced with the armed stage/area instead,
+   and the warp should disarm itself (one-shot): the status line would read `fired -> stNN:aa at frame
+   F`. Everything else about that transition (loading screens, task bookkeeping, the stage-entry hook
+   this script already tracks) is intended to run exactly as it would for the door's real destination,
+   so overlay-load/first-exec tracking keeps working and a mark placed afterwards would be credited to
+   the warped-to unit, not the door's original one.
+4. Place a normal mark once you land, then check `tools/trace_report.py`'s `--warp` and `--marks`
+   sections against what actually happened -- this is the check that confirms (or corrects) step 3.
+5. If you click **Cancel** instead (or never walk through a door), nothing is written and the status
+   returns to idle -- arming by itself touches no emulator RAM.
+
+**Save your state before warping.** An out-of-order stage may not have its prerequisites set (a key
+item, a completed earlier stage, an NPC flag) and can behave oddly -- read as though you'd
+sequence-broken into it, which for a game like this can mean a softlock, a crash, or just a visibly
+broken room. If that happens, reload the state rather than trying to play out of it.
+
+A save-state load (or a reset) automatically cancels an armed-but-unfired warp -- the same reasoning
+as the residency-reset caveat above: this script's warp state is plain Lua state that a RAM swap
+doesn't touch, so an armed warp surviving a load could otherwise fire on whatever the reloaded state
+happens to do next, nowhere near the door you actually meant. Re-arm after loading if you still want
+it.
+
+Headless (phase A), `MML_TRACE_WARP=SS:AA` (e.g. `MML_TRACE_WARP=05:00`) arms the same warp at script
+load, before any door can be walked through, so a boot/demo sequence's own first stage transition
+*could* serve as the door with no GUI or player input needed -- but only if some transition actually
+occurs before `MML_TRACE_MAX_FRAMES` runs out, and only if that specific transition happens to go
+through the general commit path this hooks. In the headless runs done for this feature, neither held
+up cleanly enough to call it verified: arming itself worked (a `warp_armed` line was logged), but the
+game's own fresh-boot transition into its first stage went through the excluded hardcoded special case
+instead of the general commit path, so **no substitution ever fired in those runs** -- see
+`tools/trace_report.py`'s `--warp` section in the log to check what actually happened in any run of
+your own. A real door-to-target transition, and the resulting mark attribution to the warped-to unit,
+remain unverified pending an actual play session (see the verification-status note above).
+
 ## Reading the log
 
 ```
@@ -103,6 +165,8 @@ was resident in each overlay window at that point.
 
 Prints, in order: file requests (index/lba/name resolved via `extract/us/disc.xml`, gitignored,
 read at runtime), overlay loads with their matched unit (`config/overlays.us.yaml`) and first-exec
-evidence, flush/teardown events, then (phase B, empty for a plain headless capture) the area marks
+evidence, flush/teardown events, stage-warp arm/cancel/fire/error events (empty unless you used the
+stage warp above), then (phase B, empty for a plain headless capture) the area marks -- annotated
+"(reached by warp)" when the mark's stage entry was a warp substitution rather than a real door --
 and a stage-unit -> area-name summary (the raw input for `docs/stages.md`, produced separately). See
 `tools/trace_report.py --help` for the flag that prints just one section at a time.

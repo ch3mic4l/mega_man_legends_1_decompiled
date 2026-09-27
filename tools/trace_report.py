@@ -3,15 +3,16 @@
 see tools/trace/README.md) and prints, in order: (a) file requests with the name resolved from LBA
 via `extract/us/disc.xml`, (b) overlay loads with their matched unit (`config/overlays.us.yaml`) and
 first-exec evidence, (c) flush events (Psy-Q stub + direct BIOS, de-duplicated), (d) stage-entry hook
-checks, (e) SetDrawMode / exe-switch events, (f) user-placed area marks and the unit resident in each
-overlay window at that point (phase B, GUI play sessions only -- empty for a phase-A headless log),
-(g) a stage-unit -> area-name summary (the raw input for docs/stages.md, out of scope here). Never
-touches game bytes -- only what the log already recorded (addresses, sizes, counts, printable path
-strings).
+checks, (e) SetDrawMode / exe-switch events, (f) stage-warp arm/cancel/fire/error events (task warp
+r1), (g) user-placed area marks and the unit resident in each overlay window at that point, annotated
+"(reached by warp)" when the most recent stage entry was substituted by an armed warp rather than a
+real door (phase B, GUI play sessions only -- empty for a phase-A headless log), (h) a stage-unit ->
+area-name summary (the raw input for docs/stages.md, out of scope here). Never touches game bytes --
+only what the log already recorded (addresses, sizes, counts, printable path strings).
 
 Usage:
   trace_report.py path/to/loader.log [--requests] [--overlay-loads] [--flush] [--stage-entry]
-                                      [--other] [--marks] [--stage-summary]
+                                      [--other] [--warp] [--marks] [--stage-summary]
   (no section flag prints every section, same as before phase B added the last two)
 """
 import argparse
@@ -248,13 +249,25 @@ def _process_overlay_and_mark_events(events: list, units: dict, windows: dict):
     "pairs a load from before the event with a first exec after it" bug the task warns about. Any window
     with a chunk still pending at that point is flagged `interrupted_by_state_event`. The event itself is
     reported as its own `{"kind": "state_event", ...}` row in both output streams, in log order, so the
-    report can render it as a separator in either section.
+    report can render it as a separator in either section. The same reasoning is why `loader.lua` itself
+    cancels an armed-but-unfired warp on this event (tools/trace/loader.lua, the Reset/SaveStateLoaded
+    listeners) -- there is nothing further for this function to invalidate for that case, since a
+    cancelled warp never reaches `warp_fired`.
+
+    A `warp_fired` event (task warp r1) marks the *next* `stage_entry_hook` as warp-driven rather than
+    door-driven -- one-shot, matching `loader.lua`'s own one-shot warp: `warp_pending_since_last_entry`
+    latches true on `warp_fired` and is consumed (reset to false) by the very next `stage_entry_hook`,
+    whose own `last_stage_entry_was_warp` outcome then applies to every mark placed before a *later*
+    `stage_entry_hook` or `savestate_loaded`/`reset` event changes it again -- the same "sticks until the
+    next real transition" convention `last_stage_entry_s1` already uses for the plain `s1` value.
 
     Returns `(overlay_rows, mark_rows)`."""
     current = {name: None for name in windows}  # window -> pending chunk dict, or None
     resident = {name: None for name in windows}  # window -> chunk dict resolved by an ACCEPTED entry, or None
     by_key = {}  # (window, generation) -> chunk dict, kept even once superseded/consumed (review r3 #1)
     last_stage_entry_s1 = None
+    warp_pending_since_last_entry = False
+    last_stage_entry_was_warp = None
     overlay_rows = []
     mark_rows = []
 
@@ -343,6 +356,10 @@ def _process_overlay_and_mark_events(events: list, units: dict, windows: dict):
                 resident[win] = chunk
         elif ev.name == "stage_entry_hook":
             last_stage_entry_s1 = ev.get("s1")
+            last_stage_entry_was_warp = warp_pending_since_last_entry
+            warp_pending_since_last_entry = False
+        elif ev.name == "warp_fired":
+            warp_pending_since_last_entry = True
         elif ev.name in ("savestate_loaded", "reset"):
             for win, chunk in current.items():
                 if chunk is not None:
@@ -355,12 +372,15 @@ def _process_overlay_and_mark_events(events: list, units: dict, windows: dict):
             for win in resident:
                 resident[win] = None
             last_stage_entry_s1 = None
+            warp_pending_since_last_entry = False
+            last_stage_entry_was_warp = None
         elif ev.name == "mark":
             mark_rows.append({
                 "kind": "mark", "line_no": ev.line_no, "frame": ev.frame, "cycles": ev.cycles,
                 "seq": ev.get("seq"), "name": decode_mark_name(ev.get("name", "")),
                 "residency": {w: (dict(r) if r is not None else None) for w, r in resident.items()},
                 "s1": last_stage_entry_s1,
+                "via_warp": bool(last_stage_entry_was_warp),
             })
 
     for chunk in current.values():
@@ -448,6 +468,36 @@ def build_other_events(events: list) -> list:
     return [ev for ev in events if ev.name in kinds]
 
 
+def build_warp_events(events: list) -> list:
+    """One row per stage-warp arm/cancel/fire/error event (task warp r1, `tools/trace/loader.lua`'s
+    `warp_armed`/`warp_cancelled`/`warp_fired`/`warp_error` log lines), in log order. `stage`/`area`
+    (and, for a fire, `orig_stage`/`orig_area`) are kept as the hex strings the log already carries
+    (e.g. `0x05`) -- this module never re-decodes or re-encodes them, only displays what was logged.
+    An error's `value` IS decoded (task warp r2 review #1): a GUI-arm rejection logs the raw text the
+    user actually typed into the stage/area boxes (unlike `MML_TRACE_WARP`'s own value, which is
+    already a plain `SS:AA` env-var string), so `loader.lua` percent-encodes it the same way a mark
+    name is encoded, and this is its one and only decode site."""
+    kinds = {"warp_armed": "armed", "warp_cancelled": "cancelled",
+             "warp_fired": "fired", "warp_error": "error"}
+    rows = []
+    for ev in events:
+        kind = kinds.get(ev.name)
+        if kind is None:
+            continue
+        row = {"kind": kind, "line_no": ev.line_no, "frame": ev.frame, "cycles": ev.cycles}
+        if kind == "error":
+            row["error"] = ev.get("error")
+            row["value"] = decode_mark_name(ev.get("value", ""))
+        else:
+            row["stage"] = ev.get("stage")
+            row["area"] = ev.get("area")
+            if kind == "fired":
+                row["orig_stage"] = ev.get("orig_stage")
+                row["orig_area"] = ev.get("orig_area")
+        rows.append(row)
+    return rows
+
+
 def build_marks(events: list, units: dict, windows: dict) -> list:
     """One `{"kind": "mark", ...}` row per user-placed `mark` event (task loader-trace-marker item B.2,
     GUI phase B), plus one `{"kind": "state_event", ...}` separator row per `savestate_loaded`/`reset`
@@ -507,6 +557,7 @@ SECTIONS = [
     ("flush", "Flush events (stub + direct BIOS A0, paired where the bound/next-event/ra checks agree)"),
     ("stage_entry", "Stage-entry hook checks (0x8001f328)"),
     ("other", "SetDrawMode / exe-switch events (in log order)"),
+    ("warp", "Stage-warp arm/cancel/fire/error events (in log order)"),
     ("marks", "Marks (in log order, GUI phase B)"),
     ("stage_summary", "Stage -> area summary (raw input for docs/stages.md, GUI phase B)"),
 ]
@@ -599,6 +650,25 @@ def render(events: list, sections: list = None) -> str:
             lines.append(f"line={ev.line_no} frame={ev.frame} cycles={ev.cycles} event={ev.name} {kv}")
         blocks.append(("other", lines))
 
+    if "warp" in selected:
+        lines = []
+        warp_rows = build_warp_events(events)
+        if not warp_rows:
+            lines.append("(no stage-warp events in this log)")
+        else:
+            for row in warp_rows:
+                if row["kind"] == "error":
+                    lines.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                                 f"kind=error error={row['error']} value={row['value']}")
+                elif row["kind"] == "fired":
+                    lines.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                                 f"kind=fired stage={row['stage']} area={row['area']} "
+                                 f"orig_stage={row['orig_stage']} orig_area={row['orig_area']}")
+                else:
+                    lines.append(f"line={row['line_no']} frame={row['frame']} cycles={row['cycles']} "
+                                 f"kind={row['kind']} stage={row['stage']} area={row['area']}")
+        blocks.append(("warp", lines))
+
     marks_rows = None
     if "marks" in selected or "stage_summary" in selected:
         marks_rows = build_marks(events, units, windows)
@@ -625,9 +695,10 @@ def render(events: list, sections: list = None) -> str:
                         res_parts.append(f"{win}=AMBIGUOUS({ids})")
                     else:
                         res_parts.append(f"{win}=unmatched")
+                warp_note = " (reached by warp)" if row.get("via_warp") else ""
                 lines.append(f"seq={row['seq']} line={row['line_no']} frame={row['frame']} "
                              f"cycles={row['cycles']} name={row['name']} {' '.join(res_parts)} "
-                             f"s1={row['s1'] if row['s1'] is not None else 'unknown'}")
+                             f"s1={row['s1'] if row['s1'] is not None else 'unknown'}{warp_note}")
         blocks.append(("marks", lines))
 
     if "stage_summary" in selected:
@@ -659,6 +730,7 @@ def main(argv=None):
     ap.add_argument("--flush", action="store_true", help="Flush events section only")
     ap.add_argument("--stage-entry", action="store_true", help="Stage-entry hook checks section only")
     ap.add_argument("--other", action="store_true", help="SetDrawMode / exe-switch events section only")
+    ap.add_argument("--warp", action="store_true", help="Stage-warp arm/cancel/fire/error events section only")
     ap.add_argument("--marks", action="store_true", help="Marks section only (GUI phase B)")
     ap.add_argument("--stage-summary", action="store_true",
                     help="Stage -> area summary section only (GUI phase B)")

@@ -102,7 +102,15 @@ def build_mutated_local_root_copy(loader_lua_path: Path) -> str:
                    'local MARKER = { seq = 0, name_buf = "", recent = {} }', s, 1)
     s = s.replace("MML_TRACE.marker_error", "MARKER_ERROR_STATE")
     s = s.replace("MML_TRACE.marker", "MARKER")
-    if (re.search(r"MML_TRACE\.(handles|state|marker|marker_error)", s)
+    # Same local-izing treatment for the stage-warp state (task warp r1) -- also rooted off the same
+    # global, also just needed to keep the mutated copy loadable, not part of the r1/r2 bug itself.
+    s = _sub_exact(
+        'MML_TRACE.warp = { armed = false, stage = nil, area = nil, status = "idle", fired_frame = nil,\n'
+        '                    error = nil, stage_text = "05", area_text = "00" }',
+        'local WARP = { armed = false, stage = nil, area = nil, status = "idle", fired_frame = nil,\n'
+        '               error = nil, stage_text = "05", area_text = "00" }', s, 1)
+    s = s.replace("MML_TRACE.warp", "WARP")
+    if (re.search(r"MML_TRACE\.(handles|state|marker|marker_error|warp)", s)
             or re.search(r"^MML_TRACE\s*=", s, re.MULTILINE)):
         raise AssertionError("leftover MML_TRACE reference after mutation -- loader.lua has drifted")
     if "run_gc_regression_check_once()" not in s:
@@ -171,6 +179,16 @@ def _build_driver_lua(script_path: Path, gpr_sets: list, fires: list, event_fire
         "void mock_set_cycles(uint64_t c);",
         "void* mock_bp_by_address(uint32_t address);",
         "void mock_set_gpr(int index, uint32_t value);",
+        # `breakpointEnabled` is already part of pcsxffi.lua's own cdef (its `C`, not this module's
+        # `Cmock`, so it's not otherwise reachable from a test's extra_lua) -- redeclared here against
+        # the SAME loaded `PCSX` library so a test can assert a breakpoint's actual enabled state, not
+        # just that it exists (task warp r2 review #2: direct `_invokercb` calls bypass whatever
+        # scheduling would normally check that flag, so a test must check it independently).
+        "bool breakpointEnabled(void* bp);",
+        # Exposes the mock's backing RAM buffer so a test can poke/read pending bytes directly, the
+        # same buffer `getMemPtr()` (pcsxffi.lua's own cdef) hands to loader.lua's own `ram_off`-masked
+        # accessors -- task warp r2 review #2's RAM-write assertions.
+        "uint8_t* mock_mem_ptr(void);",
         "]]",
         "local Cmock = ffi.load('PCSX')",
         f"dofile({_lua_quote(str(script_path))})",
