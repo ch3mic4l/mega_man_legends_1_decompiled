@@ -15,12 +15,14 @@ first-exec and, in its phase-B GUI mode, user-placed area marks. This doc's evid
 .venv/bin/python tools/trace_report.py build/trace/play-20260926-1724.log
 ```
 
-Two evidence levels are used below:
+Three evidence levels are used below:
 - **mark** — the player typed an area name in the marker window while a unit/sub-archive was
-  resident; the strongest evidence, and the only kind that names a real area.
+  resident; the strongest evidence, and the only kind that names a real area from play.
+- **static** — a claim from a community source and/or the archive/file structure, made without a play
+  session; it ranks *below* `mark` and must be upgraded (or corrected) by a future play session.
 - **timing** — a unit's load/first-exec is bracketed by other observed events but was never itself
   marked, so nothing about *which* area it is can be said, only when it ran.
-- **none** — the unit was never loaded in this session.
+- **none** — the unit was never loaded in this session, and no static source was found for it either.
 
 One mark has a typo in the raw log, `Kattlelox Island Underground Ruins Area 2` (seq 13); it is
 normalized to `Kattelox` throughout this doc.
@@ -91,7 +93,71 @@ Notes on individual rows:
   `config/overlays.us.yaml` (every other stage unit is `pointer_table`); `docs/boot-flow.md` §6
   already flags this as an open item, unchanged by this session.
 - All other rows (st05–st08, st0a–st0b, st0c–st17 except st09, st19–st1e): not visited in this
-  session; no evidence either way.
+  session; no evidence either way. See "Static pass" for the sources checked and why none of them
+  named a specific unit.
+- **st01/st02 (inference, no area name)**: st01's code payload is only 8,192 bytes — far smaller than
+  any other stage unit — which combined with its boot-time timing is consistent with a placeholder
+  rather than a walkable area, but no source names it. st02 (43,008 bytes) is unremarkable in size; its
+  timing (between the st00 and st03 sessions) is consistent with an opening transition stage, again with
+  no source naming it. Neither table row changes.
+- **st0c/st10/st11 (inference, no area name)**: `config/overlays.us.yaml` groups each of these under one
+  unit by shared SHA-1, the same mechanism already established as fact for `ST03B.BIN` (below) — so
+  st0c (3 archives), st10 and st11 (2 archives each) likely each hold one code payload reused across
+  several data variants, possibly a base-area/Sub-Gate-or-Sub-City pairing like the ones Almar's Guide
+  names elsewhere (see "Static pass"). No specific area name is attached to any of the three.
+
+## Static pass (2026-09-26)
+
+A ~1-hour static-only pass looking for a source that ties a specific *unit number* to a specific *area
+name*, for the 25 units with no play evidence (plus a look at st01/st02). Result: no source cleared
+that bar, so every one of the 25 stays `unknown`/`none`; sources tried are logged below so a later pass
+doesn't repeat them.
+
+Sources tried:
+- **tcrf.net** — [`Mega_Man_Legends`](https://tcrf.net/Mega_Man_Legends),
+  [`Proto:Mega_Man_Legends`](https://tcrf.net/Proto:Mega_Man_Legends),
+  [`Mega_Man_Legends/Source_Code`](https://tcrf.net/Mega_Man_Legends/Source_Code) — serves
+  automated/AI fetchers a notice page ("LLM- / AI Agent-Specific Information …") instead of article
+  content, so none were usable by this tool; a human reading these pages directly could still check
+  them.
+- **Fandom wikis** —
+  [`dwn009.fandom.com/.../Script/ST00`](https://dwn009.fandom.com/wiki/Mega_Man_Legends_(video_game)/Script/ST00),
+  [`megaman.fandom.com/.../Mega_Man_Legends_walkthrough`](https://megaman.fandom.com/wiki/Mega_Man_Legends_walkthrough)
+  — every fetch returned HTTP 402 Payment Required, inaccessible to this tool right now.
+- **Wikipedia**, [`Mega_Man_Legends`](https://en.wikipedia.org/wiki/Mega_Man_Legends) — too sparse, no
+  stage numbering.
+- **[`ChrisNonyminus/mml1`](https://github.com/ChrisNonyminus/mml1)** (facts only, no code/config
+  copied, per `docs/legal.md`) — has its own splat/archive configs for the same `ST*.BIN` files,
+  confirming our archive structure, but no area-name or numbering data anywhere in it.
+- **romhacking.net**, [`games/808`](https://www.romhacking.net/games/808/) (the game's own page) plus a
+  forum search — the search surfaced only unrelated debug-menu material (a *Mega Man 8* thread,
+  [`forum/index.php?topic=17158.0`](https://www.romhacking.net/forum/index.php?topic=17158.0), and
+  *Mega Man Legends 2* notes); no MML1 unit-to-area mapping.
+- **almarsguides.com**, full playthrough
+  [Chapter 1](https://almarsguides.com/retro/walkthroughs/PS1/Games/MegaManLegends/FullPlaythrough/Chapter1/),
+  [Chapter 2](https://almarsguides.com/retro/walkthroughs/PS1/Games/MegaManLegends/FullPlaythrough/Chapter2/),
+  [Chapter 3](https://almarsguides.com/retro/walkthroughs/PS1/Games/MegaManLegends/FullPlaythrough/Chapter3/)
+  — a real, in-order area list (Kattelox Island, Apple Market, Ruins 1–7, Downtown, City Hall, Cardon
+  Forest (+ Sub-Gate), Yass Plains, Clozer Woods (+ Sub-Gate), Quarry, Uptown, Lake Jynn Sub-Gate,
+  Flutter, Main Gate, Old City (+ Sub-City), Building 88, Downtown/Uptown Sub-City), but it never names
+  an `stXX` unit number, so it can't name any specific unit — used only for the inference notes above
+  and "Play targets" below.
+
+File-structure findings (`+0x40` path field of every chunk header, read directly per
+`docs/formats/archive.md`; no payload bytes involved):
+- Every stage's resource paths are generic per-stage codes (e.g. `..\OBJ\ST05\AR00A\...`,
+  `..\SCR\ST05\SC400.TIM`) — no path names a real English location, for any of the 25 units.
+- st18's sub-archive count (1) and main-archive size (136 KB) are unremarkable next to the other
+  units — nothing in the file structure singles it out.
+- st0c/st10/st11 each share one code payload across 2–3 archives, the same mechanism as `ST03B.BIN`
+  (see notes above).
+
+Calibration (against the 6 known units, as required): only the 4 *marked* units have a confirmed name
+to check, and those agree with story order — 0 < 3 < 4 < 9 matches Ocean Tower → Kattelox Island →
+Apple Market → Underground Ruins. st01 and st02 are excluded from this check: neither has a confirmed
+area name, and st01's own timing (loads at frames 422–504, before st00's first sub-archive load at
+frame 2434) means unit numbers are *not* monotonically increasing across all six — st01 loads before
+st00, not after it. This pattern was not used to assign an area name to any unit.
 
 ### st03B: a data variant of st03
 
@@ -166,3 +232,29 @@ frame 504, `s1=1`) that `$s1` at the stage-entry hook (`0x8001F328`) equals the 
 is still only 6 distinct `s1` values out of 31 possible stage units — `st18` (`s1` would be `0x18`) was
 not among them, so whether the mechanism is truly general (every stage index, not just the ones
 visited) stays open, as does the table's full length.
+
+## Play targets
+
+Areas to visit in a short follow-up phase-B session to turn the most `static`/`none` rows above into
+`mark`, in the in-game order given by almarsguides.com's walkthrough (see "Static pass"; this is real
+story order, not a numbering guess, so it's a reasonable order to actually play, not a claim about
+which `stXX` each one is):
+
+1. Downtown, City Hall (both reachable from Kattelox Island/Apple Market without new equipment).
+2. Cardon Forest, then Ruins #2, #3 and #4 (a linear ruins chain per Chapter 1 of the guide).
+3. Yass Plains, then Clozer Woods, then Ruins #6 and #7.
+4. Quarry (Marlwolf boss fight), then Uptown.
+5. Cardon Forest Sub-Gate — obtain the Spring Set inside it, craft it into the Jump Springs on leaving,
+   then use them to reach **Ruins #5** for the first time (Chapter 2; the same pass also revisits
+   Ruins #2, #3, #4 and #6 for further treasure, now reachable with the Jump Springs). Chapter 3 later
+   revisits Ruins #5 again with the Drill Arm specifically — worth a separate mark if it looks like a
+   distinct load.
+6. Later, once available: Lake Jynn Sub-Gate, Flutter, Clozer Woods Sub-Gate, Main Gate, Old City
+   (+ Building 88), Downtown Sub-City, Uptown Sub-City, Old City Sub-City.
+
+Mark each area distinctly on entry (as this session already did), including entering Ruins #2 through
+#7 individually even if they turn out to share one file load — st09's "Area 2" case shows two named
+areas can share a single archive load, so that's worth confirming or ruling out for the Ruins chain too.
+There's no way to specifically target st18 (`entry_table: unknown`, still unexplained — see
+`docs/boot-flow.md` §6): nothing above singles it out, so the best plan is to mark every new area
+visited in the session and see which `s1`/unit shows up that this doc doesn't already have a mark for.
