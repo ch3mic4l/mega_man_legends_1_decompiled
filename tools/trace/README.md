@@ -102,35 +102,47 @@ unit you can't get to normally so you can place a mark there. It's a one-shot su
 door's destination, not a teleport: **you still have to walk through an actual door or event trigger
 in-game** for it to fire.
 
-**Verification status: static analysis only, not yet confirmed dynamically.** The design is backed by
-direct disassembly of `ROCK_NEO.EXE` (see `tools/trace/loader.lua`'s own "stage warp" comment for the
-evidence), and the arm/cancel/one-shot-disable bookkeeping is covered by runtime tests
-(`tests/test_loader_lua_runtime.py`), but no automated run has ever walked through a real door and
-seen the substitution actually happen. The headless dynamic check attempted for this feature (below)
-confirmed arming and RAM-write discipline, but the one stage transition it observed went through a
-different, excluded code path and so never exercised the substitution itself. Steps 3-4 below
-describe the *intended* behavior; treat it as unconfirmed until your own play session either bears it
-out or turns up a surprise -- if the game doesn't land where you expected, that's data, not
-necessarily user error.
+**Verification status (task warp r3): a real substitution has now been observed, headless, at boot.**
+r1/r2 hooked the wrong address (a *pending*-byte commit site, 0x8005FD38, that a real play session
+showed normal doors never go through -- three armed warps, three real doors walked through, zero
+`warp_fired` lines) and so never actually verified a substitution landing. r3 moved the hook to the
+stage-entry function's own entry point (0x8001F23C), the one place both of its two known callers --
+the real door path and the old pending-commit path -- provably converge (confirmed by a whole-`.text`
+scan for its exact `jal` encoding: exactly two call sites in the whole executable). A headless run with
+`MML_TRACE_WARP=05:00` (below) now shows `warp_armed`, then `warp_fired` (`orig_stage=0x01`, the
+game's real boot destination, substituted for `0x05`), then `stage_entry_hook s1=5` -- the substitution
+landing and the very next stage-entry recording the warped-to unit, not the original one. This confirms
+the mechanism itself; a real in-game door, and the resulting mark attribution via
+`tools/trace_report.py --warp`/`--marks`, are still worth confirming in your own play session, but the
+core substitution is no longer just a static claim.
 
-1. Type a stage (hex, `00`-`1e`) and an area (hex, `00`-`7f` -- the pending byte is read back signed,
-   so `80`-`ff` would round-trip as negative; anything outside either range is rejected outright, never
+**One caveat this doesn't fix:** the real door path calls a separate function (spawn-position setup,
+keyed to the door's own real destination) BEFORE it reaches the hook above, and this substitution
+happens after that call. So a warp is expected to land you in the right STAGE/AREA, but not necessarily
+at any sensible spawn point within it -- you may appear off the map, inside geometry, or somewhere with
+no clear way back to a working door. Save state first (see below) and treat an odd spawn as expected,
+not a bug.
+
+1. Type a stage (hex, `00`-`1e`) and an area (hex, `00`-`7f` -- the byte is read back signed, so
+   `80`-`ff` would round-trip as negative; anything outside either range is rejected outright, never
    silently truncated) into the two boxes. The line below them shows that stage's valid area range,
    read live from the game's own per-stage table -- advisory only (the game's own semantics for that
-   table weren't fully confirmed), so a range that looks wrong is itself a useful data point, not
-   necessarily your mistake.
+   table weren't fully confirmed, including whether an out-of-range area could make the stage-entry
+   function index past that stage's own per-area table), so a range that looks wrong is itself a
+   useful data point, not necessarily your mistake. The area box defaults to `00` for exactly this
+   reason.
 2. Click **Arm warp**. The status line reads `armed stNN:aa`, or `error: <reason>` if the input was
    rejected (nothing is armed in that case).
-3. **Intended behavior, not yet dynamically confirmed (see above):** walk through *any* door or
-   area-transition trigger currently reachable in-game. The very next stage/area commit -- whatever
-   the door would normally have sent you to -- should be replaced with the armed stage/area instead,
-   and the warp should disarm itself (one-shot): the status line would read `fired -> stNN:aa at frame
-   F`. Everything else about that transition (loading screens, task bookkeeping, the stage-entry hook
-   this script already tracks) is intended to run exactly as it would for the door's real destination,
-   so overlay-load/first-exec tracking keeps working and a mark placed afterwards would be credited to
-   the warped-to unit, not the door's original one.
+3. Walk through *any* door or area-transition trigger currently reachable in-game. The very next
+   stage/area commit -- whatever the door would normally have sent you to -- is replaced with the armed
+   stage/area instead, and the warp disarms itself (one-shot): the status line reads `fired ->
+   stNN:aa at frame F`. Everything else about that transition (loading screens, task bookkeeping, the
+   stage-entry hook this script already tracks) runs exactly as it would for the door's real
+   destination, so overlay-load/first-exec tracking keeps working and a mark placed afterwards is
+   credited to the warped-to unit, not the door's original one -- except your actual spawn position
+   within that unit, see the caveat above.
 4. Place a normal mark once you land, then check `tools/trace_report.py`'s `--warp` and `--marks`
-   sections against what actually happened -- this is the check that confirms (or corrects) step 3.
+   sections against what actually happened.
 5. If you click **Cancel** instead (or never walk through a door), nothing is written and the status
    returns to idle -- arming by itself touches no emulator RAM.
 
@@ -146,16 +158,13 @@ happens to do next, nowhere near the door you actually meant. Re-arm after loadi
 it.
 
 Headless (phase A), `MML_TRACE_WARP=SS:AA` (e.g. `MML_TRACE_WARP=05:00`) arms the same warp at script
-load, before any door can be walked through, so a boot/demo sequence's own first stage transition
-*could* serve as the door with no GUI or player input needed -- but only if some transition actually
-occurs before `MML_TRACE_MAX_FRAMES` runs out, and only if that specific transition happens to go
-through the general commit path this hooks. In the headless runs done for this feature, neither held
-up cleanly enough to call it verified: arming itself worked (a `warp_armed` line was logged), but the
-game's own fresh-boot transition into its first stage went through the excluded hardcoded special case
-instead of the general commit path, so **no substitution ever fired in those runs** -- see
+load, before any door can be walked through, so a boot/demo sequence's own first stage transition can
+serve as the door with no GUI or player input needed -- confirmed above: the boot sequence's own
+transition into its real first stage goes through the door path this hook now catches (one of its two
+known callers), so the substitution fires reliably on a fresh boot. This makes `MML_TRACE_WARP` usable
+as a real headless regression check for the warp mechanism itself, not just its arming step -- see
 `tools/trace_report.py`'s `--warp` section in the log to check what actually happened in any run of
-your own. A real door-to-target transition, and the resulting mark attribution to the warped-to unit,
-remain unverified pending an actual play session (see the verification-status note above).
+your own.
 
 ## Reading the log
 

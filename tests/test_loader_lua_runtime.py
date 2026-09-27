@@ -29,11 +29,43 @@ ENQUEUE_HELPERS = [
 ]
 ROCKNEO_ENTRY = 0x80068000
 
-# Task warp r1/r2: the stage-warp commit hook and the two pending bytes it substitutes (addresses
-# only, per docs/legal.md -- see tools/trace/loader.lua's own comment for the disassembly evidence).
-WARP_COMMIT_READ_ADDR = 0x8005FD38
-GAME_WORK_PENDING_STAGE = 0x800C1B89
-GAME_WORK_PENDING_AREA = 0x800C1B8A
+# Task warp r3: the stage-entry function's own entry point (its one confirmed convergence point for
+# both real callers) and the two current-stage/area bytes it substitutes there (addresses only, per
+# docs/legal.md -- see tools/trace/loader.lua's own comment for the disassembly evidence). r1/r2 hooked
+# a different address (0x8005FD38, a *pending*-byte commit site one of the two callers used) that a
+# real play session showed normal doors never go through; superseded here, not reused.
+WARP_HOOK_ADDR = 0x8001F23C
+GAME_WORK_CURRENT_STAGE = 0x800C1B60
+GAME_WORK_CURRENT_AREA = 0x800C1B61
+
+# Task warp r4 (review r3 #1): loader.lua now decides whether ROCK_NEO's own code is actually resident
+# at WARP_HOOK_ADDR by comparing live RAM against the real instruction word read once from
+# extract/us/disc/ROCK_NEO.EXE (via `MML_TRACE_ROCKNEO_EXE`, the same override pattern as
+# `MML_TRACE_LOG`). Mirrored here (header math only, no real game data) so these tests build their own
+# tiny synthetic stand-in file instead of needing a real `make extract` to have run.
+ROCKNEO_EXE_HEADER_SIZE = 0x800
+ROCKNEO_EXE_LOAD_ADDR = 0x80010000
+
+
+def _write_rockneo_exe_fixture(tmp_path: Path, vaddr: int, word: int) -> Path:
+    """A minimal, synthetic stand-in for extract/us/disc/ROCK_NEO.EXE: zero-filled, with `word`
+    (little-endian) placed at exactly the file offset loader.lua's own read_rockneo_exe_word would read
+    for `vaddr`. `word` is a made-up marker, never anything read from the real disc (docs/legal.md)."""
+    offset = ROCKNEO_EXE_HEADER_SIZE + (vaddr - ROCKNEO_EXE_LOAD_ADDR)
+    data = bytearray(offset + 4)
+    data[offset:offset + 4] = word.to_bytes(4, "little")
+    path = tmp_path / "ROCK_NEO_fixture.EXE"
+    path.write_bytes(bytes(data))
+    return path
+
+
+def _mem_poke_word_lua(addr: int, word: int) -> str:
+    """Lua snippet writing `word` (little-endian) into the mock RAM buffer `mem` at `addr` -- for
+    simulating ROCK_NEO's own code becoming resident at a given address, byte by byte, without needing
+    a wider RAM-write helper than the mock already exposes."""
+    return "\n".join(
+        f"mem[bit.band({addr}, 0x1FFFFF) + {i}] = {(word >> (8 * i)) & 0xff}" for i in range(4)
+    )
 
 pytestmark = pytest.mark.skipif(
     shutil.which("cc") is None or not Path("/lib/x86_64-linux-gnu/libluajit-5.1.so.2").exists()
@@ -379,7 +411,7 @@ def _warp_gui_lua(stage_text: str, area_text: str, pressed_button_label: str) ->
 def _warp_bp_state_lua(harness_key: str) -> str:
     return f"""
     do
-        local slot = Cmock.mock_bp_by_address({WARP_COMMIT_READ_ADDR})
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
         out:write('HARNESS {harness_key}=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
     end
     """
@@ -412,34 +444,265 @@ def test_rockneo_exe_switch_does_not_enable_an_unarmed_warp(mock_so_dir, tmp_pat
 
 
 def test_unarmed_warp_breakpoint_writes_no_ram_even_if_its_address_executes(mock_so_dir, tmp_path):
-    """Belt-and-suspenders (task warp r1's own comment: the callback re-checks `armed` itself): even
-    if 0x8005FD38 executes while nothing is armed, the pending bytes must be left exactly as they
-    were -- the "nothing is written to emulator RAM unless the user explicitly arms a warp" rule,
-    checked at the RAM level instead of only by reading the code."""
+    """Belt-and-suspenders (task warp r1's own comment: the callback re-checks `armed` itself). Task
+    warp r5, review r4 #2: this must exercise the ARMED guard specifically, not the separate residency
+    guard the r4 redesign added to the same callback -- so residency has to be genuinely established
+    first (a synthetic fixture via `MML_TRACE_ROCKNEO_EXE`, matching RAM at WARP_HOOK_ADDR), not left at
+    its all-zero default, or the callback would return at the residency check before ever reaching the
+    armed check, and this test would pass even if the armed guard were deleted. Arm (which resolves and
+    caches the residency word, task warp r5's `arm_warp` change), then cancel -- the cached word survives
+    disarming, so residency stays established while `armed` goes back to false, exactly the "changed
+    your mind" sequence a real user could produce. With residency established and the warp unarmed,
+    hitting the hook must leave the current stage/area bytes exactly as they were and never log a
+    `warp_fired` line."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
     log_path = tmp_path / "loader.log"
-    extra_lua = f"""
+    extra_lua = (
+        _warp_gui_lua("05", "00", "Arm warp")
+        + _warp_gui_lua("05", "00", "Cancel warp")
+        + f"""
     do
         local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
-        mem[bit.band({GAME_WORK_PENDING_STAGE}, 0x1FFFFF)] = 0x2a
-        mem[bit.band({GAME_WORK_PENDING_AREA}, 0x1FFFFF)] = 0x2b
+        mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)] = 0x2a
+        mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)] = 0x2b
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
 
-        local slot = Cmock.mock_bp_by_address({WARP_COMMIT_READ_ADDR})
+        out:write('HARNESS armed_before_fire=' .. tostring(MML_TRACE.warp.armed) .. '\\n')
+
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
         local target = nil
         for _, bp in ipairs(handles) do
             if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
         end
-        target._invokercb({WARP_COMMIT_READ_ADDR}, 4, '')
-        out:write('HARNESS pending_stage=' ..
-            string.format('0x%02x', mem[bit.band({GAME_WORK_PENDING_STAGE}, 0x1FFFFF)]) .. '\\n')
-        out:write('HARNESS pending_area=' ..
-            string.format('0x%02x', mem[bit.band({GAME_WORK_PENDING_AREA}, 0x1FFFFF)]) .. '\\n')
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
+        out:write('HARNESS enabled_after_fire=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+        out:write('HARNESS current_stage=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS current_area=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
+    end
+    """)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["armed_before_fire"] == "false"
+    assert result["fire_ok"] == "true"
+    assert result["enabled_after_fire"] == "false"
+    assert result["current_stage"] == "0x2a"
+    assert result["current_area"] == "0x2b"
+    assert "warp_fired" not in log_path.read_text()
+
+
+def test_warp_hook_ignores_a_non_resident_hit_then_fires_once_rockneo_code_is_resident(
+        mock_so_dir, tmp_path):
+    """Task warp r4, review r3 #1/#2. #1: `rockneo_active`, a plain `exe_switch`-set boolean, was
+    wrong -- it never gets set at all if this script attaches (or a gameplay save state loads) after
+    ROCK_NEO's crt0 already ran once, permanently blocking every future warp, and conversely stays
+    stuck true forever after a reset or a LOGO-phase restore, exactly the false-positive window it was
+    meant to close. Fixed by deciding residency live, from CURRENT RAM: compare the word actually at
+    WARP_HOOK_ADDR against the real game's own instruction there (read once from a synthetic
+    ROCK_NEO.EXE stand-in via `MML_TRACE_ROCKNEO_EXE`, see `_write_rockneo_exe_fixture`). #2: the old
+    version of this test only checked one final `warp_fired` line and a disabled breakpoint after BOTH
+    hits -- which a deleted guard would also satisfy (the first hit would just fire for real and
+    consume the one-shot itself). So this checks state after EACH hit individually: after the first
+    (non-resident -- mock RAM defaults to all-zero, which does not match the fixture's marker word,
+    simulating LOGO's own code or nothing loaded yet), the current stage/area bytes must be untouched,
+    the warp must still be armed, and the breakpoint must still be enabled; only after the second hit --
+    once mock RAM at WARP_HOOK_ADDR is made to match the fixture's word, simulating ROCK_NEO's code
+    actually becoming resident there -- must the exact substitution, the disarm/disable, and the
+    `warp_fired` log line all happen."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
+    log_path = tmp_path / "loader.log"
+    extra_lua = f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+
+        local ok1 = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire1_ok=' .. tostring(ok1) .. '\\n')
+        out:write('HARNESS armed_after_first=' .. tostring(MML_TRACE.warp.armed) .. '\\n')
+        out:write('HARNESS enabled_after_first=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+        out:write('HARNESS stage_after_first=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS area_after_first=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
+
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
+
+        local ok2 = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire2_ok=' .. tostring(ok2) .. '\\n')
+        out:write('HARNESS enabled_after_second=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+        out:write('HARNESS stage_after_second=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS area_after_second=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
     end
     """
-    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_WARP": "07:02",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
     assert result["setup_ok"], result.get("setup_error")
-    assert result["pending_stage"] == "0x2a"
-    assert result["pending_area"] == "0x2b"
-    assert "warp_fired" not in log_path.read_text()
+
+    assert result["fire1_ok"] == "true"
+    assert result["armed_after_first"] == "true"
+    assert result["enabled_after_first"] == "true"
+    assert result["stage_after_first"] == "0x00"
+    assert result["area_after_first"] == "0x00"
+
+    assert result["fire2_ok"] == "true"
+    assert result["enabled_after_second"] == "false"
+    assert result["stage_after_second"] == "0x07"
+    assert result["area_after_second"] == "0x02"
+    # Exactly this one line, from the second (resident) hit only -- if the first (non-resident) hit had
+    # also fired for real, there would be a second `warp_fired` line here and this equality would fail.
+    fired_lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_fired\t" in ln]
+    assert fired_lines == ["0\t0\twarp_fired\tstage=0x07 area=0x02 orig_stage=0x00 orig_area=0x00 frame=0"]
+
+
+def test_gameplay_savestate_restore_without_exe_switch_still_lets_a_warp_fire(mock_so_dir, tmp_path):
+    """Task warp r4 review r3 #1's first named scenario: a script that attaches to (or a save state
+    that restores) an ALREADY-RUNNING gameplay session -- one that never triggered this script's own
+    `exe_switch` breakpoint, since crt0 only runs once per boot -- must still let a warp arm and fire.
+    The old `exe_switch`-set boolean would have stayed false forever in this case, permanently blocking
+    every future warp despite ROCK_NEO genuinely owning the CPU. Simulated by firing a
+    SaveStateLoaded event with RAM at WARP_HOOK_ADDR already matching the real game's own instruction
+    there (i.e. ROCK_NEO's code genuinely resident, as an actual mid-game state file would have), THEN
+    arming (mirroring a user only arming after the restore finishes), THEN firing the hook -- with no
+    `exe_switch` ever observed in this script's lifetime."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
+    end
+    """
+        + _warp_gui_lua("05", "00", "Arm warp")
+        + f"""
+    do
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
+        out:write('HARNESS enabled_after_fire=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+    end
+    """)
+    result = runner.run_harness(
+        LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+        extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)},
+        event_fires=[{"name": "savestate", "event": "ExecutionFlow::SaveStateLoaded", "payload": {}}])
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["events"]["savestate"]["ok"] == "true"
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["fire_ok"] == "true"
+    assert result["enabled_after_fire"] == "false"
+    log_text = log_path.read_text()
+    assert "\twarp_armed\t" in log_text
+    fired_lines = [ln for ln in log_text.splitlines() if "\twarp_fired\t" in ln]
+    assert len(fired_lines) == 1
+
+
+def test_reset_after_exe_switch_then_rearm_does_not_fire_on_a_logo_phase_hit(mock_so_dir, tmp_path):
+    """Task warp r4 review r3 #1's second named scenario: after a real ROCK_NEO session (`exe_switch`
+    observed) and then a reset (which reloads LOGO and, per this script's own pre-existing behavior,
+    cancels any still-armed warp -- unchanged by this fix), a FRESH re-arm made after the reset must not
+    be able to fire on a coincidental LOGO-phase hit at WARP_HOOK_ADDR: mock RAM there stays at its
+    default all-zero, which does not match the fixture's marker word, simulating LOGO's own code (not
+    ROCK_NEO's) being resident post-reset."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _warp_gui_lua("05", "00", "Arm warp")
+        + f"""
+    do
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
+        out:write('HARNESS enabled_after_fire=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+        out:write('HARNESS armed_after_fire=' .. tostring(MML_TRACE.warp.armed) .. '\\n')
+    end
+    """)
+    result = runner.run_harness(
+        LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+        extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)},
+        fires=[{"name": "exe_switch", "address": ROCKNEO_ENTRY}],
+        event_fires=[{"name": "reset", "event": "ExecutionFlow::Reset", "payload": {"hard": False}}])
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["fires"]["exe_switch"]["ok"] == "true"
+    assert result["events"]["reset"]["ok"] == "true"
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["fire_ok"] == "true"
+    assert result["enabled_after_fire"] == "true"  # never fired: breakpoint stays enabled
+    assert result["armed_after_fire"] == "true"    # never fired: still armed
+    log_text = log_path.read_text()
+    assert "\twarp_armed\t" in log_text
+    assert "\twarp_fired\t" not in log_text
+
+
+def test_logo_phase_savestate_restore_blocks_fire_until_rockneo_code_becomes_resident(
+        mock_so_dir, tmp_path):
+    """Task warp r4 review r3 #1's third named scenario: a save-state restore that lands in LOGO's own
+    phase (RAM at WARP_HOOK_ADDR not yet matching ROCK_NEO's own instruction there) must not let a
+    subsequent arm fire until ROCK_NEO's code is actually resident -- checked end to end through the
+    real SaveStateLoaded listener, not just a bare hook invocation."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
+    log_path = tmp_path / "loader.log"
+    extra_lua = (
+        _warp_gui_lua("05", "00", "Arm warp")
+        + f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+
+        local ok1 = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire1_ok=' .. tostring(ok1) .. '\\n')
+        out:write('HARNESS enabled_after_first=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
+
+        local ok2 = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire2_ok=' .. tostring(ok2) .. '\\n')
+        out:write('HARNESS enabled_after_second=' .. tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
+    end
+    """)
+    result = runner.run_harness(
+        LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+        extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)},
+        event_fires=[{"name": "savestate", "event": "ExecutionFlow::SaveStateLoaded", "payload": {}}])
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["events"]["savestate"]["ok"] == "true"
+    assert result["drawframe:ok"] == "true", result.get("drawframe:error")
+    assert result["fire1_ok"] == "true"
+    assert result["enabled_after_first"] == "true"
+    assert result["fire2_ok"] == "true"
+    assert result["enabled_after_second"] == "false"
+    # Exactly one `warp_fired` line -- if the first (non-resident) hit had also fired for real, there
+    # would be two.
+    fired_lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_fired\t" in ln]
+    assert len(fired_lines) == 1
 
 
 @pytest.mark.parametrize("stage_text,area_text,should_arm,expected_error", [
@@ -455,11 +718,16 @@ def test_gui_arm_validates_stage_and_area_range(mock_so_dir, tmp_path, stage_tex
                                                  should_arm, expected_error):
     """Task warp r2 review #1: the GUI Arm button must go through the same validator as
     `MML_TRACE_WARP` (see the parallel env-var test below) and reject out-of-range/unparseable input
-    outright -- never truncate it -- leaving the breakpoint disabled and RAM untouched."""
+    outright -- never truncate it -- leaving the breakpoint disabled and RAM untouched. Task warp r5:
+    `arm_warp` now resolves the ROCK_NEO residency word as soon as validation passes (review r4 #1), so
+    the should_arm=True cases need a synthetic fixture too, or they'd depend on the real extracted EXE;
+    harmless for the should_arm=False cases, which reject before `arm_warp` is ever called."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD)
     log_path = tmp_path / "loader.log"
     extra_lua = (_warp_gui_lua(stage_text, area_text, "Arm warp")
                  + _warp_bp_state_lua("warp_bp_enabled"))
-    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua)
+    result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+                                 extra_env={"MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
     assert result["setup_ok"], result.get("setup_error")
     assert result["drawframe:ok"] == "true", result.get("drawframe:error")
     log_text = log_path.read_text()
@@ -477,11 +745,15 @@ def test_gui_arm_validates_stage_and_area_range(mock_so_dir, tmp_path, stage_tex
 
 def test_env_var_arms_with_the_same_shared_validator(mock_so_dir, tmp_path):
     """`MML_TRACE_WARP` must accept exactly what the GUI accepts (task warp r2 review #1's "one
-    shared validation function")."""
+    shared validation function"). A fixture is required here too (task warp r5): `arm_warp` now resolves
+    the ROCK_NEO residency word as soon as it arms (review r4 #1), so a plain `MML_TRACE_WARP` with no
+    override would otherwise depend on the real extracted EXE."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD)
     log_path = tmp_path / "loader.log"
     result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path,
                                  extra_lua=_warp_bp_state_lua("warp_bp_enabled"),
-                                 extra_env={"MML_TRACE_WARP": "07:02"})
+                                 extra_env={"MML_TRACE_WARP": "07:02",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
     assert result["setup_ok"], result.get("setup_error")
     assert result["warp_bp_enabled"] == "true"
     lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_armed\t" in ln]
@@ -511,51 +783,160 @@ def test_env_var_rejects_malformed_value_before_reaching_the_validator(mock_so_d
     assert lines == ["0\t0\twarp_error\terror=invalid_format value=zz"]
 
 
-def test_warp_fire_substitutes_pending_bytes_logs_originals_and_disables_itself(mock_so_dir, tmp_path):
-    """The core lifecycle claim (task warp r1): arm (here, via `MML_TRACE_WARP`, exercising the same
-    `arm_warp` the GUI button calls), pre-seed the pending bytes the real commit function would have
-    read, fire the real commit-site breakpoint callback, and check ALL of: the exact substituted bytes
-    in RAM, the original-destination fields in the `warp_fired` log line, and that the breakpoint
-    disables itself (one-shot) so it can't fire a second time for this arm."""
+def test_arm_with_missing_rockneo_exe_reports_error_without_crashing(mock_so_dir, tmp_path):
+    """Task warp r5, review r4 #1: a missing/unreadable `MML_TRACE_ROCKNEO_EXE` used to make
+    `read_rockneo_exe_word` assert -- called lazily from inside the breakpoint callback -- which threw
+    an uncaught Lua error that Redux's native wrapper answers by deleting the breakpoint outright
+    (bin/pcsx-redux/src/core/pcsxlua.cc:52), leaving an armed-looking warp whose hook could never be
+    re-enabled. Now the read happens once, in `arm_warp` (the same function the GUI Arm button calls),
+    never in the callback, so a missing file must instead: let script setup finish normally with no
+    escaping exception at all, leave the warp unarmed with the breakpoint disabled, set an actionable
+    error status, and log an encoded `warp_error`. Also fires the (still-disabled) hook directly
+    afterwards, wrapped in its own `pcall`, to confirm the callback itself can't crash or write RAM even
+    when invoked -- belt-and-suspenders on top of the armed guard already covered elsewhere."""
+    missing_path = tmp_path / "does-not-exist.EXE"
     log_path = tmp_path / "loader.log"
     extra_lua = f"""
     do
         local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
-        mem[bit.band({GAME_WORK_PENDING_STAGE}, 0x1FFFFF)] = 0x03
-        mem[bit.band({GAME_WORK_PENDING_AREA}, 0x1FFFFF)] = 0x01
+        mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)] = 0x2a
+        mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)] = 0x2b
 
-        local slot = Cmock.mock_bp_by_address({WARP_COMMIT_READ_ADDR})
+        out:write('HARNESS armed=' .. tostring(MML_TRACE.warp.armed) .. '\\n')
+        out:write('HARNESS status=' .. MML_TRACE.warp.status .. '\\n')
+
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
         local target = nil
         for _, bp in ipairs(handles) do
             if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
         end
-        local ok = pcall(function() target._invokercb({WARP_COMMIT_READ_ADDR}, 4, '') end)
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
+        out:write('HARNESS current_stage=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS current_area=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
+    end
+    """
+    result = runner.run_harness(
+        LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+        extra_env={"MML_TRACE_WARP": "05:00", "MML_TRACE_ROCKNEO_EXE": str(missing_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["armed"] == "false"
+    assert result["status"] == "error: rockneo_exe_open_failed"
+    assert result["fire_ok"] == "true"
+    assert result["current_stage"] == "0x2a"
+    assert result["current_area"] == "0x2b"
+    lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_error\t" in ln]
+    assert len(lines) == 1
+    assert "error=rockneo_exe_open_failed" in lines[0]
+    assert "warp_armed" not in log_path.read_text()
+    assert "warp_fired" not in log_path.read_text()
+
+
+def test_arm_with_short_rockneo_exe_reports_error_without_crashing(mock_so_dir, tmp_path):
+    """Task warp r5, review r4 #1's second named scenario: a `MML_TRACE_ROCKNEO_EXE` that opens fine but
+    is too short to contain the word at WARP_HOOK_ADDR's file offset. Same requirements as the
+    missing-file test above, with a distinct error code (`rockneo_exe_short_read`) so the two failure
+    modes stay distinguishable in the log."""
+    short_path = tmp_path / "short.EXE"
+    short_path.write_bytes(b"\x00" * 4)  # far shorter than the header alone, let alone the hook's offset
+    log_path = tmp_path / "loader.log"
+    extra_lua = f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)] = 0x2a
+        mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)] = 0x2b
+
+        out:write('HARNESS armed=' .. tostring(MML_TRACE.warp.armed) .. '\\n')
+        out:write('HARNESS status=' .. MML_TRACE.warp.status .. '\\n')
+
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
+        out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
+        out:write('HARNESS current_stage=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS current_area=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
+    end
+    """
+    result = runner.run_harness(
+        LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
+        extra_env={"MML_TRACE_WARP": "05:00", "MML_TRACE_ROCKNEO_EXE": str(short_path)})
+    assert result["setup_ok"], result.get("setup_error")
+    assert result["armed"] == "false"
+    assert result["status"] == "error: rockneo_exe_short_read"
+    assert result["fire_ok"] == "true"
+    assert result["current_stage"] == "0x2a"
+    assert result["current_area"] == "0x2b"
+    lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_error\t" in ln]
+    assert len(lines) == 1
+    assert "error=rockneo_exe_short_read" in lines[0]
+    assert "warp_armed" not in log_path.read_text()
+    assert "warp_fired" not in log_path.read_text()
+
+
+def test_warp_fire_substitutes_current_bytes_logs_originals_and_disables_itself(mock_so_dir, tmp_path):
+    """The core lifecycle claim (task warp r1/r3): arm (here, via `MML_TRACE_WARP`, exercising the same
+    `arm_warp` the GUI button calls), establish ROCK_NEO residency at WARP_HOOK_ADDR (task warp r4: the
+    hook ignores any hit until the RAM word there matches the real game's own instruction -- see the
+    dedicated residency test above for that guard itself), pre-seed the current stage/area bytes the
+    real stage-entry function would otherwise have read, fire the real hook's breakpoint callback, and
+    check ALL of: the exact substituted bytes in RAM, the original-destination fields in the
+    `warp_fired` log line, and that the breakpoint disables itself (one-shot) so it can't fire a second
+    time for this arm."""
+    fixture_word = 0x1234ABCD  # synthetic marker, not real game data (docs/legal.md)
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, fixture_word)
+    log_path = tmp_path / "loader.log"
+    extra_lua = f"""
+    do
+        local mem = ffi.cast('uint8_t*', Cmock.mock_mem_ptr())
+        mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)] = 0x03
+        mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)] = 0x01
+        {_mem_poke_word_lua(WARP_HOOK_ADDR, fixture_word)}
+
+        local slot = Cmock.mock_bp_by_address({WARP_HOOK_ADDR})
+        local target = nil
+        for _, bp in ipairs(handles) do
+            if bp._wrapper == ffi.cast('Breakpoint*', slot) then target = bp end
+        end
+        local ok = pcall(function() target._invokercb({WARP_HOOK_ADDR}, 4, '') end)
         out:write('HARNESS fire_ok=' .. tostring(ok) .. '\\n')
         out:write('HARNESS warp_bp_enabled_after_fire=' ..
             tostring(Cmock.breakpointEnabled(slot)) .. '\\n')
-        out:write('HARNESS pending_stage_after=' ..
-            string.format('0x%02x', mem[bit.band({GAME_WORK_PENDING_STAGE}, 0x1FFFFF)]) .. '\\n')
-        out:write('HARNESS pending_area_after=' ..
-            string.format('0x%02x', mem[bit.band({GAME_WORK_PENDING_AREA}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS current_stage_after=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_STAGE}, 0x1FFFFF)]) .. '\\n')
+        out:write('HARNESS current_area_after=' ..
+            string.format('0x%02x', mem[bit.band({GAME_WORK_CURRENT_AREA}, 0x1FFFFF)]) .. '\\n')
     end
     """
     result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
-                                 extra_env={"MML_TRACE_WARP": "07:02"})
+                                 extra_env={"MML_TRACE_WARP": "07:02",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
     assert result["setup_ok"], result.get("setup_error")
     assert result["fire_ok"] == "true"
     assert result["warp_bp_enabled_after_fire"] == "false"
-    assert result["pending_stage_after"] == "0x07"
-    assert result["pending_area_after"] == "0x02"
+    assert result["current_stage_after"] == "0x07"
+    assert result["current_area_after"] == "0x02"
     fired_lines = [ln for ln in log_path.read_text().splitlines() if "\twarp_fired\t" in ln]
     assert fired_lines == ["0\t0\twarp_fired\tstage=0x07 area=0x02 orig_stage=0x03 orig_area=0x01 frame=0"]
 
 
 def test_gui_cancel_button_disables_breakpoint_and_logs_cancellation(mock_so_dir, tmp_path):
+    """Task warp r5: `arm_warp` now resolves the ROCK_NEO residency word as soon as it arms (review r4
+    #1), so the `MML_TRACE_WARP` auto-arm here needs a synthetic fixture, or it would depend on the real
+    extracted EXE."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD)
     log_path = tmp_path / "loader.log"
     extra_lua = (_warp_gui_lua("05", "00", "Cancel warp")
                  + _warp_bp_state_lua("warp_bp_enabled_after_cancel"))
     result = runner.run_harness(LOADER_LUA_PATH, mock_so_dir, log_path, extra_lua=extra_lua,
-                                 extra_env={"MML_TRACE_WARP": "05:00"})
+                                 extra_env={"MML_TRACE_WARP": "05:00",
+                                            "MML_TRACE_ROCKNEO_EXE": str(fixture_path)})
     assert result["setup_ok"], result.get("setup_error")
     assert result["drawframe:ok"] == "true", result.get("drawframe:error")
     assert result["warp_bp_enabled_after_cancel"] == "false"
@@ -565,11 +946,13 @@ def test_gui_cancel_button_disables_breakpoint_and_logs_cancellation(mock_so_dir
 
 
 def test_reset_event_cancels_an_armed_warp(mock_so_dir, tmp_path):
+    """Same fixture requirement as the cancel-button test above (task warp r5, review r4 #1)."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD)
     log_path = tmp_path / "loader.log"
     result = runner.run_harness(
         LOADER_LUA_PATH, mock_so_dir, log_path,
         extra_lua=_warp_bp_state_lua("warp_bp_enabled_after_reset"),
-        extra_env={"MML_TRACE_WARP": "05:00"},
+        extra_env={"MML_TRACE_WARP": "05:00", "MML_TRACE_ROCKNEO_EXE": str(fixture_path)},
         event_fires=[{"name": "reset", "event": "ExecutionFlow::Reset", "payload": {"hard": False}}])
     assert result["setup_ok"], result.get("setup_error")
     assert result["events"]["reset"]["ok"] == "true"
@@ -580,11 +963,13 @@ def test_reset_event_cancels_an_armed_warp(mock_so_dir, tmp_path):
 
 
 def test_savestate_loaded_event_cancels_an_armed_warp(mock_so_dir, tmp_path):
+    """Same fixture requirement as the cancel-button test above (task warp r5, review r4 #1)."""
+    fixture_path = _write_rockneo_exe_fixture(tmp_path, WARP_HOOK_ADDR, 0x1234ABCD)
     log_path = tmp_path / "loader.log"
     result = runner.run_harness(
         LOADER_LUA_PATH, mock_so_dir, log_path,
         extra_lua=_warp_bp_state_lua("warp_bp_enabled_after_savestate"),
-        extra_env={"MML_TRACE_WARP": "05:00"},
+        extra_env={"MML_TRACE_WARP": "05:00", "MML_TRACE_ROCKNEO_EXE": str(fixture_path)},
         event_fires=[{"name": "savestate", "event": "ExecutionFlow::SaveStateLoaded", "payload": {}}])
     assert result["setup_ok"], result.get("setup_error")
     assert result["events"]["savestate"]["ok"] == "true"

@@ -719,9 +719,9 @@ def test_build_warp_events_ignores_unrelated_events(tmp_path):
 
 
 def test_build_marks_flags_the_next_stage_entry_after_a_warp_fires_as_reached_by_warp(tmp_path):
-    """The one-shot warp (tools/trace/loader.lua) substitutes the pending stage/area an instant before
-    the real commit function reads them, so the very next stage_entry_hook after a warp_fired is the
-    one the substitution actually landed on -- every mark placed before a LATER stage_entry_hook (or a
+    """The one-shot warp (tools/trace/loader.lua) substitutes the current stage/area an instant before
+    the stage-entry function itself reads them, so the very next stage_entry_hook after a warp_fired is
+    the one the substitution actually landed on -- every mark placed before a LATER stage_entry_hook (or a
     reset/savestate event) should read "reached by warp"; marks before the warp fired, or after a
     later real (non-warp) entry, should not."""
     lines = [

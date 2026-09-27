@@ -373,48 +373,149 @@ rockneo_bp[#rockneo_bp + 1] = stage_entry_bp
 -- Goal: let the player pick a stage/area, arm a one-shot warp, walk through any door, and land in the
 -- chosen stage/area instead of the door's real destination -- so a normal mark can be placed there.
 --
--- Commit mechanism, from direct disassembly of ROCK_NEO.EXE (this task, addresses/offsets only, no
--- asm/bytes committed -- docs/legal.md): a door/event sets a *pending* stage/area request by storing
--- two bytes into Game_work (0x800C1B10, CLAUDE.md) +0x79/+0x7A -- confirmed as the general path by
--- scanning every load/store to those two offsets in the whole executable: several call sites write
--- them (door/event code, not traced further -- out of scope), but there is exactly ONE site anywhere
--- in the binary that ever reads them back: 0x8005FD38/0x8005FD3C (`lbu`/`lbu`), four instructions
--- before it writes the *current* stage/area Game_work +0x50/+0x51 (0x800C1B60/0x800C1B61 -- the same
--- pair the existing stage-entry hook above already reads as $s1/$s4) and, a few instructions later,
--- calls the stage-entry function itself (0x8001F23C, the function containing STAGE_ENTRY_HOOK above --
--- confirmed as its only other caller besides one hardcoded, compile-time-constant special case at
--- 0x800135A4 that does not read the pending bytes at all, so it is not a second general path). So
--- 0x8005FD38 is the unique, general "commit" point for every door/event-triggered stage transition in
--- the game, matching this task's "hook the commit, don't poke blindly" requirement: this breakpoint
--- overwrites the *pending* bytes an instant before the game's own code reads and commits them, so
--- every surrounding bookkeeping the real commit function does (task counters, state transitions, the
--- two calls right after the stage-entry jalr) still runs exactly as it would for a real door -- only
--- which stage/area gets committed is substituted.
+-- ** Revised in task warp r3 -- the r1/r2 mechanism below was WRONG. ** A real play session armed a
+-- warp and then walked through three real doors; `warp_fired` never appeared even once
+-- (`build/trace/loader.log` from that session, read but not modified for this fix). Direct
+-- disassembly of the real door path (0x800157E0-0x80015804) shows normal doors write the *current*
+-- stage/area Game_work (0x800C1B10, CLAUDE.md) +0x50/+0x51 (0x800C1B60/0x800C1B61) DIRECTLY from the
+-- door record's own +0x16/+0x17 fields (plus +0x53 -> +0x52), then call the stage-entry function
+-- (0x8001F23C, the function containing STAGE_ENTRY_HOOK above) -- never touching the +0x79/+0x7A
+-- *pending* pair the r1/r2 design hooked at 0x8005FD38. That pending-pair path (0x8005FD30-0x8005FDA8)
+-- is real, and also calls 0x8001F23C, but it turns out to be some OTHER, still-uncharacterized trigger
+-- (out of scope here), not what a normal door uses -- so 0x8005FD38 was never the general commit point
+-- r1 took it for, only one of (at least) two independent ways to reach 0x8001F23C.
+--
+-- Fixed commit mechanism: 0x8001F23C itself, not either of its callers, is the one place both paths
+-- provably converge. A whole-.text-segment scan for the exact `jal 0x8001F23C` instruction word (task
+-- r3, independently re-run for this fix) finds exactly two call sites in the entire executable:
+-- 0x80015804 (the real door path above) and 0x8005FDA4 (the old pending-commit path). So hooking
+-- 0x8001F23C's own entry, instead of either caller, catches both -- and any future third caller that
+-- reaches the same function would be caught too, for free. Confirmed safe to substitute AT that entry
+-- (direct disassembly, 0x8001F23C-0x8001F260): the function's own first instructions are plain
+-- stack-frame setup (saving $s1/$s4/$ra/$s3 to the frame), and it does not read Game_work +0x50/+0x51
+-- into $s1/$s4 until 0x8001F248/0x8001F254 respectively -- several instructions after entry -- so an
+-- Exec breakpoint on the entry instruction itself fires and can overwrite both bytes before either
+-- read happens, regardless of which caller got it there or what that caller already wrote.
+--
+-- Caveat this doesn't fix: the door path calls a separate function (0x80015EE8, args suggest
+-- Player_work=0x800B51B0 as the target, the door record, and a constant 1) BEFORE it calls 0x8001F23C
+-- -- almost certainly the player's actual spawn-position setup, keyed to the door's own destination,
+-- not to whatever stage/area this hook substitutes afterward. This hook cannot see or change that
+-- call's effect. So a warp is expected to land the player in the right STAGE/AREA but not necessarily
+-- at any sensible spawn point within it -- see tools/trace/README.md's "Stage warp" section for the
+-- practical implication (save state first).
 --
 -- Valid areas: the per-stage area-count table at 0x800896D4 (task's own lead) is read by the
 -- stage-entry function itself immediately after loading $s1 (the *current* stage), as the argument to
 -- a call right before it touches the per-stage table at 0x800893BC (also a task lead) -- consistent
 -- with it being that stage's area count, though the callee itself (what it does with the count) was
 -- not traced (out of scope/time box). Read live from RAM (never hardcoded) to show the UI a valid
--- range; treated as advisory, not proof, since the callee's exact semantics are unconfirmed.
+-- range; treated as advisory, not proof, since the callee's exact semantics are unconfirmed -- an area
+-- number past a stage's own count is not otherwise range-checked here (out of scope: whether the
+-- stage-entry function itself would then index past that stage's own per-area table was not traced),
+-- which is exactly why the UI's own default area stays "00" (below) rather than some arbitrary value.
 --
 -- One-shot and RAM-write discipline (task requirement: "nothing is written to emulator RAM unless the
 -- user explicitly arms a warp"): the breakpoint below is created disabled and stays disabled except
 -- for the exact span between an "Arm" click (or MML_TRACE_WARP, see below) and either it firing once
--- or a "Cancel" click -- never added to `rockneo_bp` (which force-enables at exe_switch), so ROCK_NEO
--- starting is never by itself enough to enable it. The callback also re-checks `warp.armed` itself
--- (belt and suspenders) and disables its own breakpoint as its first act after reading the original
--- pending bytes, so it cannot fire twice for one arm.
+-- or a "Cancel" click -- never added to `rockneo_bp` (which force-enables the whole list as a batch at
+-- exe_switch, incompatible with this breakpoint's own armed-only discipline; see `warp_hook_is_rockneo`
+-- below instead, which this hook checks itself). The callback also re-checks `warp.armed` itself (belt
+-- and suspenders) and disables its own breakpoint as its first act after reading the original bytes it
+-- is about to overwrite, so it cannot fire twice for one arm.
+--
+-- LOGO-phase false-positive risk (new in r3, did not apply to the old 0x8005FD38 hook; ownership fixed
+-- in r4, see review r3 #1): unlike 0x8005FD38, which sat safely outside LOGO.EXE's own loaded image,
+-- 0x8001F23C falls INSIDE it (0x80010000-0x8005a000, see the ROCK_NEO-only gating comment above) --
+-- the same range where that comment's own archive_dispatch hook empirically caught LOGO's own code
+-- coincidentally executing at a ROCK_NEO-only address before exe_switch. `MML_TRACE_WARP` arms at
+-- script load, before ROCK_NEO has necessarily loaded, so without gating an early coincidental hit
+-- could consume the one-shot (or worse, write into Game_work) during LOGO's own phase.
+--
+-- r3's first fix was a plain `exe_switch`-set boolean, which review r3 #1 correctly rejected: it never
+-- gets set at all if this script attaches (or a gameplay save state loads) after ROCK_NEO's own crt0
+-- has already run once -- permanently blocking every future warp despite ROCK_NEO genuinely owning the
+-- CPU -- and conversely stays stuck true forever after a reset or a LOGO-phase state restore, exactly
+-- the false-positive window it was meant to close. Fixed here (r4) by deciding residency from CURRENT
+-- RAM instead of tracking any state-change event at all: `warp_hook_expected_word` is read once (lazily,
+-- cached on first use below), straight from `extract/us/disc/ROCK_NEO.EXE` on disk (the file this repo
+-- already extracts the disc into; read at runtime only, nothing about its contents is committed here
+-- beyond the address/offset math -- docs/legal.md) -- the actual instruction word the real game places
+-- at 0x8001F23C. `warp_hook_is_rockneo()` then compares that fixed expectation against whatever word is
+-- ACTUALLY resident at 0x8001F23C in RAM at the moment it's asked, every time the hook callback runs.
+-- This needs no ownership bookkeeping at all: a gameplay save-state restore that never saw `exe_switch`
+-- still has ROCK_NEO's real code sitting at that address, so the comparison is already true; a reset or
+-- a LOGO-phase restore overwrites that address with LOGO's own (different) code, so the comparison is
+-- already false -- both cases handled by the exact same live check, correct at every call regardless of
+-- how RAM got into its current state. The callback ignores any hit where this comparison fails --
+-- without disabling the breakpoint or disarming -- so an env-var arm made before ROCK_NEO has loaded
+-- survives untouched, and only a hit that happens while ROCK_NEO's own code genuinely occupies this
+-- address can ever fire it. (Existing-arm cancellation on reset/save-state-load, wired up in r1/r2, is
+-- unrelated to this and unchanged: that still unconditionally invalidates an armed-but-unfired warp,
+-- regardless of which phase the state event lands in -- this fix is only about what a FRESH arm made
+-- after such an event is allowed to fire on.)
 
-local WARP_COMMIT_READ_ADDR = 0x8005FD38
-local GAME_WORK_PENDING_STAGE = 0x800C1B89
-local GAME_WORK_PENDING_AREA = 0x800C1B8A
+local WARP_HOOK_ADDR = 0x8001F23C
+local GAME_WORK_CURRENT_STAGE = 0x800C1B60
+local GAME_WORK_CURRENT_AREA = 0x800C1B61
 local STAGE_AREA_COUNT_TABLE = 0x800896D4
 local WARP_MAX_STAGE = 0x1E
--- The pending area byte (GAME_WORK_PENDING_AREA) is read back by the stage-entry function with a
+
+-- ROCK_NEO.EXE's own PS-X EXE header (docs, tools/exeinfo.py's own parse of the same file): a plain
+-- 0x800-byte header followed by the .text blob loaded at t_addr (0x80010000, CLAUDE.md) -- so a vaddr
+-- inside .text sits at file offset 0x800 + (vaddr - 0x80010000). Read straight from the extracted disc
+-- file (never hardcoded, never committed as bytes -- docs/legal.md): this is the actual instruction
+-- word the real game places at WARP_HOOK_ADDR, used below only to compare against whatever is
+-- currently resident in RAM at that same address. Lazy and cached (below), not read at script load:
+-- this file access is otherwise a new, unconditional dependency for every test/run of this whole
+-- script, not just the ones that actually exercise the warp hook. `MML_TRACE_ROCKNEO_EXE` (same
+-- override pattern as `MML_TRACE_LOG` above) lets tests point this at a small synthetic fixture
+-- instead of requiring a real `make extract` (tests/test_loader_lua_runtime.py).
+--
+-- Never asserts (review r4 #1): a missing/unreadable/short file returns `nil, err` instead of throwing,
+-- because the only caller is `arm_warp` below, and an exception raised from inside the breakpoint
+-- callback is not just an ugly log line -- Redux's native wrapper catches it by deleting the breakpoint
+-- outright (bin/pcsx-redux/src/core/pcsxlua.cc:52), leaving an armed-looking warp whose hook can never
+-- be re-enabled without a script restart. So this read happens exactly once, at arm time, never from
+-- the callback: `arm_warp` refuses to arm on failure, and once it has resolved a word successfully the
+-- callback only ever compares that cached value against RAM (pure, can't fail, see below).
+local ROCKNEO_EXE_PATH = os.getenv("MML_TRACE_ROCKNEO_EXE") or "extract/us/disc/ROCK_NEO.EXE"
+local ROCKNEO_HEADER_SIZE = 0x800
+local ROCKNEO_LOAD_ADDR = 0x80010000
+
+local function read_rockneo_exe_word(vaddr)
+    local f = io.open(ROCKNEO_EXE_PATH, "rb")
+    if f == nil then
+        return nil, "rockneo_exe_open_failed"
+    end
+    local pos = f:seek("set", ROCKNEO_HEADER_SIZE + (vaddr - ROCKNEO_LOAD_ADDR))
+    if pos == nil then
+        f:close()
+        return nil, "rockneo_exe_open_failed"
+    end
+    local bytes = f:read(4)
+    f:close()
+    if bytes == nil or #bytes ~= 4 then
+        return nil, "rockneo_exe_short_read"
+    end
+    local b0, b1, b2, b3 = string.byte(bytes, 1, 4)
+    return b0 + b1 * 0x100 + b2 * 0x10000 + b3 * 0x1000000, nil
+end
+
+local warp_hook_expected_word = nil -- resolved and cached by arm_warp below, never by the callback
+
+-- Live residency check (review r3 #1's fix, made I/O-free by review r4 #1): true only while the word
+-- ACTUALLY at WARP_HOOK_ADDR in RAM right now matches the real game's own instruction there. Reads
+-- nothing and can't fail: by the time anything is armed, `arm_warp` has already resolved and cached the
+-- expected word, so this is a plain RAM comparison, safe to call unconditionally from the callback.
+local function warp_hook_is_rockneo()
+    return warp_hook_expected_word ~= nil and ram_u32(WARP_HOOK_ADDR) == warp_hook_expected_word
+end
+-- The current area byte (GAME_WORK_CURRENT_AREA) is read back by the stage-entry function with a
 -- SIGNED `lb`, not `lbu` (task warp r2 review #1, from the same disassembly pass as the commit
--- mechanism above): a value of 0x80-0xff round-trips through that byte as a NEGATIVE area index, not
--- the value the user actually asked for. 0x7f is the largest value that reads back as itself.
+-- mechanism above -- this constraint is unchanged by the r3 hook-point move, since it's the same byte
+-- either way): a value of 0x80-0xff round-trips through that byte as a NEGATIVE area index, not the
+-- value the user actually asked for. 0x7f is the largest value that reads back as itself.
 local WARP_MAX_AREA = 0x7F
 
 MML_TRACE.warp = { armed = false, stage = nil, area = nil, status = "idle", fired_frame = nil,
@@ -444,8 +545,22 @@ end
 
 local warp_bp -- forward decl: the callback below closes over this to disable it on firing
 
+-- Resolves and caches the ROCK_NEO dependency word here, not in the callback (review r4 #1): refuses to
+-- arm, cleanly, if `extract/us/disc/ROCK_NEO.EXE` (or `MML_TRACE_ROCKNEO_EXE`) can't be read. A failed
+-- attempt leaves the cache nil, so a later arm (e.g. after the user fixes the path) retries the read.
 local function arm_warp(stage, area)
     local w = MML_TRACE.warp
+    if warp_hook_expected_word == nil then
+        local word, err = read_rockneo_exe_word(WARP_HOOK_ADDR)
+        if word == nil then
+            w.armed = false
+            w.status = "error: " .. err
+            w.error = err
+            emit("warp_error", { "error=" .. err, "value=" .. ROCKNEO_EXE_PATH })
+            return
+        end
+        warp_hook_expected_word = word
+    end
     w.armed = true
     w.stage = stage
     w.area = area
@@ -464,16 +579,19 @@ local function cancel_warp()
     emit("warp_cancelled", { string.format("stage=0x%02x", w.stage), string.format("area=0x%02x", w.area) })
 end
 
-warp_bp = keep(PCSX.addBreakpoint(WARP_COMMIT_READ_ADDR, "Exec", 4, "mml-trace stage warp", function()
+warp_bp = keep(PCSX.addBreakpoint(WARP_HOOK_ADDR, "Exec", 4, "mml-trace stage warp", function()
+    -- Armed checked first (review r4 #1): cheap and always safe, unlike the residency check below,
+    -- which -- while itself I/O-free now -- exists only to matter once something is actually armed.
     local w = MML_TRACE.warp
     if not w.armed then return true end
+    if not warp_hook_is_rockneo() then return true end -- LOGO-phase false positive; see the comment above
     -- Disable first: whatever else this callback does, the one-shot must not be able to fire twice.
     warp_bp:disable()
     w.armed = false
-    local orig_stage = ram_u8(GAME_WORK_PENDING_STAGE)
-    local orig_area = ram_u8(GAME_WORK_PENDING_AREA)
-    ram_write_u8(GAME_WORK_PENDING_STAGE, w.stage)
-    ram_write_u8(GAME_WORK_PENDING_AREA, w.area)
+    local orig_stage = ram_u8(GAME_WORK_CURRENT_STAGE)
+    local orig_area = ram_u8(GAME_WORK_CURRENT_AREA)
+    ram_write_u8(GAME_WORK_CURRENT_STAGE, w.stage)
+    ram_write_u8(GAME_WORK_CURRENT_AREA, w.area)
     w.fired_frame = MML_TRACE.state.frame_count
     w.status = string.format("fired -> st%02x:%02x at frame %d", w.stage, w.area, w.fired_frame)
     emit("warp_fired", {
@@ -484,21 +602,16 @@ warp_bp = keep(PCSX.addBreakpoint(WARP_COMMIT_READ_ADDR, "Exec", 4, "mml-trace s
     return true
 end, "mml-trace stage warp"))
 warp_bp:disable()
--- Deliberately NOT added to `rockneo_bp`: see the discipline note above. 0x8005FD38 also sits well
--- outside LOGO's own loaded image (0x80010000-0x8005A000, see the ROCK_NEO-only gating comment near
--- the top of this file), so there is no LOGO-phase false-positive risk to gate against here either way.
+-- Deliberately NOT added to `rockneo_bp`: see the discipline note above (`warp_hook_is_rockneo` covers
+-- the LOGO-phase false-positive risk this hook DOES have, unlike the old 0x8005FD38 one).
 
 -- --- MML_TRACE_WARP (task requirement: dynamic check without the GUI) ------------------------------
 --
 -- `MML_TRACE_WARP=SS:AA` (both hex, e.g. `05:00`) auto-arms the warp at script load, before the
--- emulator has run a single frame, so that IF the guest's execution reaches a door/event-triggered
--- commit through the general path this hooks (0x8005FD38 above), it gets substituted with no GUI or
--- player input needed. This is intended behaviour, not a confirmed one: this task's own headless
--- verification pass (`tools/trace/README.md`, "Stage warp") armed successfully but saw the game's own
--- fresh-boot transition into its first stage go through the excluded hardcoded special case
--- (0x800135A4) instead, so no substitution actually fired in that run -- a real door-to-target
--- transition, and the resulting mark attribution to the warped-to unit, both remain unverified
--- pending a play session (see the README for the full account).
+-- emulator has run a single frame, so that IF the guest's execution reaches 0x8001F23C (either of its
+-- two known callers, see above) before it fires, that transition's stage/area gets substituted with no
+-- GUI or player input needed. See tools/trace/README.md's "Stage warp" section for what this task's
+-- own headless verification runs actually observed with the fixed hook.
 local env_warp = os.getenv("MML_TRACE_WARP")
 if env_warp ~= nil then
     local stage_hex, area_hex = string.match(env_warp, "^(%x%x?):(%x%x?)$")
