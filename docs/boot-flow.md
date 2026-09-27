@@ -728,12 +728,21 @@ with the table's own full length. SHL and SUPPORT entry stay **open** too: this 
 reached either (§3's request trace only shows stage-window files being loaded/entered), so neither
 hook in `tools/trace/loader.lua` fired.
 
+**Update, a later GUI play session:** a 30-minute phase-B capture (`tools/trace/README.md`) raised the
+stage-entry-hook observation count from 1 to 10, covering `s1` ∈ {0, 1, 2, 3, 4, 9} — every one
+matches, still only confirming the mechanism for the stage units actually visited, not `st18` (whose
+`entry_table: unknown` classification is unchanged). The same session observed SUPPORT's real entry
+(`pc = 0x801D8130`), matching the static direct-call site above, and one SHL load (`shl_0b` /
+`ARM12R.BIN`) with no observed entry (flagged `load_without_observed_entry`) — SHL's entry mechanism
+is still open. Full detail: `docs/stages.md`.
+
 **Open question, the other two kinds:** the SUPPORT-shaped table is settled as a buffer choice, not
 an overlay-entry mechanism, and the bounded search above rules out the specific overlay-VRAM reads/
 table-dispatch-entries/indirect-calls it could check — but it is a scoped negative result, not a
-proof of absence. SHL and SUPPORT's own real entry mechanisms remain unresolved, and are not
-established to be a resident table shaped like stage's rather than per-overlay header data — the gap
-a future dynamic run that actually reaches SHL/SUPPORT entry would need to fill. `st18`'s `unknown`
+proof of absence. SHL's own real entry mechanism remains unresolved, and is not established to be a
+resident table shaped like stage's rather than per-overlay header data — the gap a future dynamic run
+that actually reaches SHL entry would need to fill (SUPPORT's entry is now confirmed dynamically,
+above; `docs/stages.md`). `st18`'s `unknown`
 classification is unchanged (no evidence found that it, or any other existing classification, is
 *wrong* — only that the mechanism behind it is not yet known).
 
@@ -754,7 +763,8 @@ store to the same slot).
 **Open, for the dynamic trace** (see each section for the evidence): whether `SetDrawMode`'s two
 calls in LOGO's earlier-state teardown invocation touch shared hardware state (§1); requests beyond
 this run's own observed path (§3); I-cache coherency for loaded code on real hardware (§5); and, from
-§6: other stage units' own entry, unobserved by this run (including `st18`, `config/overlays.us.yaml`
-`kind: stage`/`entry_table: unknown`, unchanged by this pass); the resident table's own general
-indexing (whether `$s1` is a stage id in general) and full length; and SHL/SUPPORT's entry mechanisms,
-neither reached by this run.
+§6: other stage units' own entry, unobserved by either the headless or the phase-B run (including
+`st18`, `config/overlays.us.yaml` `kind: stage`/`entry_table: unknown`, unchanged by this pass); the
+resident table's own general indexing (whether `$s1` is a stage id in general, now backed by 10
+observations across 6 distinct values, `docs/stages.md`) and full length; and SHL's entry mechanism,
+not reached by either run (SUPPORT's is now confirmed; see §6 and `docs/stages.md`).
