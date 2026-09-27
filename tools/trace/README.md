@@ -80,9 +80,16 @@ new area** (after its load has visibly finished), type a name you'll recognize l
 `Apple Market` or `Cardon Forest` -- and either press Enter or click **Mark**.
 
 Loading a save state is fine, and is logged (`savestate_loaded`) so the report knows RAM changed
-under it -- but re-mark the area you land in afterward, even if it's the same one you were just in:
-the report can't assume where a save state drops you, so every window's "currently resident unit"
-goes back to unknown until the next real load.
+under it -- but a mark placed right after loading a state won't credit any unit: the load clears
+every window's "currently resident unit" back to unknown (`tools/trace_report.py`), and residency
+stays unknown until the next real overlay load plus its first-exec. So after loading a state, go
+through a door or area change before marking -- or just avoid save states in a marking session.
+
+`MML_TRACE_LOG` defaults to `build/trace/loader.log` (see above) if you don't set it, and the script
+opens its log with `io.open(..., "w")`, which truncates -- so a headless capture run later, without
+`MML_TRACE_LOG` set, silently overwrites a play session left at the default path. Always set
+`MML_TRACE_LOG` explicitly (as the phase B command above does) and copy a log you want to keep out of
+`build/trace/loader.log` before running anything else there.
 
 When you're done, close the emulator, then read the log the same way as a headless capture (see
 below), with `--marks` (or no flags, which prints everything) to see the area marks and which unit
