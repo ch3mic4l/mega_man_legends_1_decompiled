@@ -1,0 +1,46 @@
+# Corpus manifest for the M2 compiler-pinning harness (docs/PLAN.md §1.5, tools/compiler_matrix.py).
+#
+# Per docs/legal.md: this file and everything under src/ are our own hand-written C (fine to
+# commit); it records only addresses, sizes and prose evidence, never asm, disassembly or game
+# bytes. Target bytes for comparison are read live from the gitignored extract, never stored here.
+#
+# This is the harness's seed corpus (2 functions), proving the pipeline end to end. Choosing and
+# writing the full 24-function corpus from docs/PLAN.md §1.5 is a separate, later task.
+#
+# Fields:
+#   name    - unique corpus entry name (also the default compiled symbol name)
+#   unit    - "main" (ROCK_NEO.EXE), "logo" (SLUS_006.03), or an overlay id from
+#             config/overlays.us.yaml (e.g. "st00")
+#   symbol  - symbol name to look up in the compiled .o (defaults to `name`)
+#   addr    - function's start vaddr in the target binary
+#   size    - function size in bytes (target byte range is [addr, addr+size))
+#   g       - only meaningful for unit "logo": a fixed -G value for this entry (default 0 if
+#             omitted). Not allowed for "main" (there -G is the swept matrix axis) or for an
+#             overlay unit (always fixed 0 there, per docs/PLAN.md §1.5).
+#   tags    - behaviour tag(s) from docs/PLAN.md §1.5 this function exercises
+#   source  - path to the .c file, relative to this manifest's directory
+#   notes   - optional prose: how this address was confirmed to be a real function entry, etc.
+
+functions:
+  - name: func_80013890
+    unit: main
+    addr: 0x80013890
+    size: 12
+    tags: [leaf-arithmetic]
+    source: src/func_80013890.c
+    notes: >
+      3-instruction leaf (two independent byte stores to the argument pointer; the second is
+      scheduled into the `jr $ra` delay slot). Confirmed as a real function entry, not the
+      early-return tail of a larger function: it is bracketed by two functions with their own
+      distinct prologues/epilogues, and its address (0x80013890) appears as a stored 32-bit
+      literal elsewhere in ROCK_NEO.EXE's game .text (a function-pointer table entry).
+
+  - name: func_80050b68
+    unit: main
+    addr: 0x80050b68
+    size: 12
+    tags: [leaf-arithmetic]
+    source: src/func_80050b68.c
+    notes: >
+      3-instruction leaf: loads a signed 16-bit field and returns whether it's nonzero.
+      Confirmed as a real function entry by a `jal` call site (vaddr 0x8004f590).
