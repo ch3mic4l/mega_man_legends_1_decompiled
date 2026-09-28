@@ -4,7 +4,7 @@ Three Herdr panes share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coder, and routes every diff to the reviewer before it's committed.
-- **mml-coder** — Claude Sonnet 5, high effort. Implements one task at a time in its own pane.
+- **mml-coder** — Claude Sonnet 5.5, high effort. Implements one task at a time in its own pane.
 - **mml-reviewer** — Codex (`gpt-6-astra`, medium effort). Reviews diffs; never edits or commits.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and

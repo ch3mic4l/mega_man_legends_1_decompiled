@@ -251,7 +251,7 @@ log "reviewer pane: $reviewer_pane (terminal $reviewer_terminal)"
 # Step 4: start both agents.
 log "starting mml-coder agent"
 run_herdr herdr agent start mml-coder --kind claude --pane "$coder_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
-  --model claude-sonnet-5 --effort high -n "MML Coder" --remote-control "MML Coder" >/dev/null \
+  --model claude-sonnet-5-5 --effort high -n "MML Coder" --remote-control "MML Coder" >/dev/null \
   || die "herdr agent start mml-coder"
 log "mml-coder ready"
 
