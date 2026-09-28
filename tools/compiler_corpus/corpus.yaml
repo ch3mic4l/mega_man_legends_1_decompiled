@@ -48,7 +48,7 @@ functions:
     source: src/func_80050b68.c
     notes: >
       3-instruction leaf: loads a signed 16-bit field and returns whether it's nonzero.
-      Confirmed as a real function entry by a `jal` call site (vaddr 0x8004f590).
+      Confirmed as a real function entry by a direct call site (vaddr 0x8004f590).
 
   - name: func_8005ece0
     unit: main
@@ -63,12 +63,12 @@ functions:
       `default: return 0`; otherwise falls back to two single-bit tests on a separate 16-bit
       global. This is our REPLACEMENT jump-table-switch candidate -- see "Dropped/swapped" in the
       report for why the original pick (0x800136b8) was abandoned. Confirmed as a real function
-      entry by clean prologue/epilogue boundaries: the previous function ends with a return and its delay-slot nop at
+      entry by clean prologue/epilogue boundaries: the previous function ends with a return and its (empty) delay slot at
       0x8005ecd8/0x8005ecdc with no gap, and a sibling function starts cleanly at 0x8005ed9c
-      right after this one's own return and delay-slot nop; no `jal` caller was found in main .text (it may be
+      right after this one's own return and empty delay slot; no direct caller was found in main .text (it may be
       called from an overlay or via a function-pointer table not yet searched). Also incidentally
-      exercises a 2-instruction `lui`/`and` bit-test (mask 0x40000000, too wide for a single
-      `andi`) alongside the narrower `andi` masks used elsewhere in the function.
+      exercises a two-step bit test (mask 0x40000000, too wide for a single
+      immediate) alongside the narrower single-immediate masks used elsewhere in the function.
 
   - name: func_800310cc
     unit: main
@@ -80,12 +80,12 @@ functions:
       Computes a fixed-point (20.12) angle between two 3D points' x/z components: divides a
       variable numerator by a variable divisor derived from one coordinate delta
       (a signed divide), then calls the Psy-Q `catan` (0x8007a414, LIBGTE, confirmed by
-      config/symbols.us.main.psyq.txt) on the quotient. The `--expand-div` break/trap sequence
-      around the div (checks for divide-by-zero and INT_MIN/-1 overflow) is entirely
+      config/symbols.us.main.psyq.txt) on the quotient. The `--expand-div` trap sequence
+      around the divide (checks for divide-by-zero and INT_MIN/-1 overflow) is entirely
       maspsx-generated; our C only writes the `/` operator. All three branches (divisor>0,
       divisor<0, divisor==0) funnel their result into one local variable with a single shared
       `return` at the end, matching the target's single common exit (a tail that moves the result into the return register) rather
-      than three separate return points. Confirmed as a real function entry by two `jal` call
+      than three separate return points. Confirmed as a real function entry by two direct call
       sites (vaddrs 0x80031df4, 0x80031e88).
 
   - name: func_8001ddc0
@@ -137,7 +137,7 @@ functions:
       corpus-only construction, not a decomp claim. Confirmed as a real function entry by clean
       prologue/epilogue boundaries: it sits directly between two other return-terminated
       functions (0x8001ddb8..0x8001ddbc before, 0x8001dde4 after) with no gap or overlap; no
-      `jal`/table-pointer caller was found in main .text (it may only be reached via an overlay).
+      direct-call/table-pointer caller was found in main .text (it may only be reached via an overlay).
 
       Batch 2 tried scoring a second entry over this same byte range with `D_80098198` modeled as a
       *tentative* (`.comm`) definition instead, specifically to exercise the `gp_allow_offset`
@@ -160,12 +160,12 @@ functions:
     tags: [gp-relative]
     source: src/func_8001fde4.c
     notes: >
-      Reads a `signed char` status byte from a larger struct (absolute `lui`/`lb` addressing,
+      Reads a `signed char` status byte from a larger struct (absolute address build plus a signed byte load,
       unrelated to the small-data question) and maps it to one of two codes (195 or 196) written to
       three fixed 16-bit addresses (0x800982fa, 0x800982fc, 0x800982fe), or leaves them untouched for
       every other value. r1 modeled these three stores as one 6-byte array
       (`short D_800982fa[3]`), reasoning the object's size from the three adjacent offsets alone;
-      review (r1) rejected that as unsupported -- the shared `$gp` base and adjacency are consistent
+      review (r1) rejected that as unsupported -- the shared gp base and adjacency are consistent
       with three independent 2-byte globals just as well as with one 6-byte object, and no indexed
       access, passed pointer, or other reference to the range was found anywhere else in main
       `.text` to settle it either way. Re-modeled here as **three separate 2-byte globals**
@@ -179,19 +179,19 @@ functions:
       independently confirms cc1 != 2.8.1-psx and aspsx != 2.34, both already established by the
       existing D1 signal from other functions, so it doesn't newly narrow D1 beyond that. Getting an
       exact match still needed matching the target's own block layout, not just its net behaviour:
-      the two branches that both produce code 196 (state 4, and state 11) are two *separate* `li`
+      the two branches that both produce code 196 (state 4, and state 11) are two *separate* constant loads
       instructions in the target, not cross-jump-merged into one shared instruction the way a plain
       nested if/else chain compiles under this cc1 -- an explicit two-`goto`-into-one-set-then-fall-
       through shape (`goto set196` from both conditions, `set196: value = 196;` falling straight into
       the shared store code) reproduces the target's exact layout, including which paths reach the
-      store code by fallthrough versus by an explicit `j`. This is a corpus-only construction (the
+      store code by fallthrough versus by an explicit jump. This is a corpus-only construction (the
       real objects' true types, names and whether they are one object or three are unknown; only
       their existence at these three addresses is evidenced) and the real control-flow source is
       inferred from the byte pattern, not decompiled from context -- same caveat as every other
       corpus entry. Confirmed as a real function entry by clean prologue/epilogue boundaries: the
-      previous function ends with a return and its delay-slot nop with no gap immediately before this one's first instruction,
+      previous function ends with a return and its (empty) delay slot with no gap immediately before this one's first instruction,
       and the next function (a much larger one, unrelated) starts cleanly right after this one's own
-      return and delay-slot nop; it sits among a run of small, single-purpose status-setter functions of the same
+      return and empty delay slot; it sits among a run of small, single-purpose status-setter functions of the same
       shape, reached from a `.rodata` jump table a few dozen bytes earlier in the same region (per
       the neighbouring branch/shift/address-build/load/indirect-jump dispatch idiom and an address-table
       reference at 0x80089878), consistent with being game UI/state code, not library code.
@@ -199,7 +199,7 @@ functions:
       Dropped/swapped -- m2-gmatrix r1/r2: `func_80033f04`'s full range is [0x80033f04,
       0x800341bc) -- 0x2b8/696 bytes/174 words, including the return's delay slot. It was tried as
       a G-threshold entry reaching a 32-byte `MATRIX` and several `SVECTOR`/`VECTOR`-typed objects
-      through `$gp`. Frame size (56 bytes) and block/branch layout (the target's forward `bnez` to
+      through gp-relative addressing. Frame size (56 bytes) and block/branch layout (the target's forward conditional branch to
       a far block with the short path as fallthrough) were both matched exactly after two
       structural fixes, but register allocation never converged: the target keeps the hidden
       struct-return pointer and the incoming parameter in specific callee-saved registers from the very first
@@ -211,13 +211,13 @@ functions:
       2.6.3-psx and 2.8.1-psx both regressed to a size mismatch). r2 tried `func_80044c94`
       ([0x80044c94, 0x80044d5c), 0xc8/200 bytes/50 words) instead -- a `switch` over a category
       byte that sets several fields of a passed-in work struct and reads one byte at offset 0, 4 or
-      8 of `$gp` locations 0x80097de4/0x80097de8/0x80097dec, depending on the case. **The r2 draft
+      8 of gp-relative locations 0x80097de4/0x80097de8/0x80097dec, depending on the case. **The r2 draft
       modeled these three locations as a single 9-byte array** (`D_80097de4[9]`, accessed at
-      indices 0, 4 and 8); the binary evidence is only three independent one-byte `$gp` reads
+      indices 0, 4 and 8); the binary evidence is only three independent one-byte gp-relative reads
       sharing a common base within one function, which is also consistent with three separate
       1-byte symbols at those addresses (the same caveat already applied to `func_8001fde4`'s three
       candidate shorts, above) -- no indexed access, address-take, or other reference was found to
-      settle it either way. So the observed G8-absolute/G16-`$gp`-relative split demonstrates the
+      settle it either way. So the observed G8-absolute/G16-gp-relative split demonstrates the
       pipeline's threshold **conditional on the draft's one-array declaration**, not the original
       unit's actual `-G` setting or the true object boundaries. Beyond that caveat, the draft did
       not reach an exact match, for two separate reasons: (1) a prologue read-modify-write pair
@@ -230,7 +230,7 @@ functions:
       `case 0`/`case 3` share a different physical write instruction while `default` duplicates it
       independently -- reproducing this exact merge pattern (beyond the two-case
       `goto`-into-one-label shape that worked for `func_8001fde4`, above) wasn't achieved within
-      the timebox. Every tested variant stayed at `size_mismatch` (extra `lui`/`lbu` pairs plus
+      the timebox. Every tested variant stayed at `size_mismatch` (extra address-build/byte-load pairs plus
       duplicated tail instructions past the target's 200 bytes). No scored entry was added for
       either candidate; see the m2-gmatrix r1/r2 reports for the rest of each round's candidate
       search.
@@ -248,7 +248,7 @@ functions:
     notes: >
       A thin 5-argument wrapper: adjusts two incoming pointers by fixed byte offsets and
       forwards all 5 arguments (including the 5th, stack-passed 16 bytes above the caller's stack pointer) to
-      func_80030d30, itself a 5-argument function. Confirmed as a real function entry by a `jal`
+      func_80030d30, itself a 5-argument function. Confirmed as a real function entry by a direct
       call site (vaddr 0x80030cd4) whose caller spills a 5th argument 16 bytes above the caller's stack pointer immediately
       before the call.
 
@@ -267,9 +267,9 @@ functions:
       dispatch, and a bit-clear-plus-two-array-search function) both turned out to match under
       none of the 96 configs; see "Dropped/swapped" in the report. Confirmed as a real function
       entry by clean prologue/epilogue boundaries: the previous function ends with two consecutive
-      return/delay-slot-nop pairs (0x8001ded4/0x8001dedc, i.e. a trivial stub immediately before it) with no
+      return-plus-empty-delay-slot pairs (0x8001ded4/0x8001dedc, i.e. a trivial stub immediately before it) with no
       gap, and the next function starts cleanly at 0x8001df10 with its own prologue right after
-      this one's return and delay-slot nop.
+      this one's return and empty delay slot.
 
   - name: func_8005d528
     unit: main
@@ -281,9 +281,9 @@ functions:
       Reads a plain `char` global and skips a block when it's exactly 1; inside, reads a second
       plain `char` global and range-tests it via the classic unsigned-wraparound idiom
       `(unsigned char)(x - 1) < 2` (equivalent to `x == 1 || x == 2`), writing two other bytes only
-      when that test passes. Both loads compile to `lbu` (matching the real target) only under the
+      when that test passes. Both loads compile to unsigned byte loads (matching the real target) only under the
       harness's unsigned-char mode; since the harness now passes `-fsigned-char` explicitly for its
-      "signed" mode (batch 1's `5639eda`), the signed mode instead compiles the loads to `lb`, which
+      "signed" mode (batch 1's `5639eda`), the signed mode instead compiles the loads to signed byte loads, which
       does not match -- so this is the corpus's uchar-vs-schar discriminator: it matches only under
       unsigned char, one point off the leading unsigned-char configs' score whenever the harness is
       run in signed mode. (An earlier draft of this note, written before `5639eda`, said the two
@@ -307,7 +307,7 @@ functions:
       gap, by tracing every branch/jump target inside it: none reaches past its own return/
       delay-slot pair at 0x8003752c/0x80037530 (r3 had initially over-extended the range to
       ~0x80037590 before this tracing). Full extent [0x80037440, 0x80037534) = 0xf4/244 bytes/61
-      words, including the return's delay slot. No calls, one 16-iteration loop. Four `$gp`-
+      words, including the return's delay slot. No calls, one 16-iteration loop. Four gp-
       relative word stores zero a 16-byte region at 0x8009856c; the same region is walked
       byte-by-byte (via a computed absolute base+index address) inside the loop, incrementing a
       per-subtype histogram count, then a level-dependent threshold is read from a 2D table and
@@ -316,7 +316,7 @@ functions:
       non-`extern` definition, since the object is gp-relative-reached and inside crt0's cleared
       range) -- the union expresses both observed access patterns without casts: a word view for
       the four-word zeroing (`.w[0..3] = 0`, which is exactly what produces four consecutive
-      whole-word `$gp` stores) and a byte view for the per-subtype histogram (`.b[v]++`,
+      whole-word gp-relative stores) and a byte view for the per-subtype histogram (`.b[v]++`,
       `.b[state]`). It isn't the only representation that would work (a plain word array accessed
       through a `char` pointer is another ordinary way to get both views), just the one picked
       here since it needs no casts at either access site.
@@ -345,8 +345,8 @@ functions:
       **Matches at cc1 2.7.2-psx only** (2.7.2-cdk, 2.6.3-psx and 2.8.1-psx all regress to
       `size_mismatch`), aspsx 2.56, 2.67 or 2.77 (never 2.34), **G16, G24, G32 or G64 -- never G0,
       G4 or G8** (all three regress to `size_mismatch`: the compiled function is longer, since the
-      16-byte object no longer fits in `$gp`-relative addressing and every access falls back to
-      absolute `lui`/`addu`/`l*`/`s*` sequences), both char modes (this function has no plain
+      16-byte object no longer fits in gp-relative addressing and every access falls back to
+      absolute address-build/add/load/store sequences), both char modes (this function has no plain
       `char` reads, so the harness's uchar/schar axis doesn't discriminate here) -- 24 of 224
       configs. This is the corpus's first **exact-match** entry to demonstrate the `-G` threshold
       on an object bigger than 8 bytes (16 bytes here), closing the question `func_80033f04` and
@@ -377,7 +377,7 @@ functions:
       one 16-bit field and two zero arguments; advances a 12-bit angle by a per-object step; calls `rsin`
       (0x8007a060, LIBGTE per config/symbols.us.main.psyq.txt) on the product of two signed 16-bit
       fields; increments a 16-bit counter and reduces it modulo a signed 16-bit period (the signed `%`,
-      so the `--expand-div` break/trap sequence around the divide is entirely maspsx-generated); stores a
+      so the `--expand-div` trap sequence around the divide is entirely maspsx-generated); stores a
       base value plus (scale * sine >> 12) into a 16-bit output field; then calls a second resident helper
       (0x80032488) with the struct. The target's stack frame has 8 bytes of local storage that nothing
       reads or writes; the C reproduces it with an unused local array of four shorts (this cc1 keeps the
