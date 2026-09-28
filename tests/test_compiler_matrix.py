@@ -24,6 +24,34 @@ HAVE_AS = shutil.which("mipsel-linux-gnu-as") is not None
 HAVE_OBJDUMP = shutil.which("mipsel-linux-gnu-objdump") is not None
 
 # --------------------------------------------------------------------------------------------
+# Matrix axes -- G_VALUES widened 2026-09-28 (m2-gmatrix r1) from {8, 4, 0} to add headroom for
+# larger objects (batch 2's func_80033f04 passes 32/16/8-byte libgte structs to library calls).
+# --------------------------------------------------------------------------------------------
+
+
+def test_g_values_keeps_original_three_as_a_leading_prefix():
+    """Existing CSV rows stay comparable: the widened axis must not reorder or drop {8, 4, 0} --
+    it only appends new values after them."""
+    assert cm.G_VALUES[:3] == [8, 4, 0]
+
+
+def test_g_values_widened_to_seven():
+    assert cm.G_VALUES == [8, 4, 0, 16, 24, 32, 64]
+
+
+def test_full_config_grid_size():
+    """4 cc1 * 4 aspsx * 7 G * 2 char = 224 -- the runtime this widening actually buys."""
+    configs = cm.build_config_grid(cm.CC1_VERSIONS, cm.ASPSX_VERSIONS, cm.G_VALUES, cm.UNSIGNED_CHAR_VALUES)
+    assert len(configs) == 224
+    assert len(set(configs)) == 224  # every combination is distinct, none collapse
+
+
+def test_config_label_distinguishes_every_new_g_value():
+    labels = {cm.Config(cc1="2.7.2-psx", aspsx="2.56", g=g, unsigned_char=True).label() for g in cm.G_VALUES}
+    assert len(labels) == len(cm.G_VALUES)
+
+
+# --------------------------------------------------------------------------------------------
 # mask_bytes
 # --------------------------------------------------------------------------------------------
 

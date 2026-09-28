@@ -78,10 +78,17 @@ BUILD_DIR = ROOT / "build" / "compiler_matrix"
 MAIN_EXE = "ROCK_NEO.EXE"
 LOGO_EXE = "SLUS_006.03"
 
-# Matrix axes, exactly as docs/PLAN.md §1.5 lists them. Index 0 of each is the leading candidate.
+# Matrix axes, as docs/PLAN.md §1.5 lists them. Index 0 of each is the leading candidate.
 CC1_VERSIONS = ["2.7.2-psx", "2.7.2-cdk", "2.6.3-psx", "2.8.1-psx"]
 ASPSX_VERSIONS = ["2.56", "2.34", "2.67", "2.77"]
-G_VALUES = [8, 4, 0]  # main only; overlays are always 0, logo is per-entry (default 0)
+# -G, main only (overlays are always 0, logo is per-entry, default 0). Widened from {8, 4, 0} to
+# extend docs/PLAN.md §1.5's axis per the user's approval (2026-09-28): the seed corpus's largest
+# object is 4 bytes, so it can't discriminate above G4/G8, but func_80033f04 (found by
+# tools/gpscan.py) passes 32/16/8-byte libgte objects to library calls, needing headroom up to G64
+# to test whether a full-size declaration actually crosses the -G threshold. The first three
+# entries are unchanged and keep their original order (index 0 is still the leading candidate) so
+# existing CSV rows stay comparable; the new values are appended, not inserted.
+G_VALUES = [8, 4, 0, 16, 24, 32, 64]
 UNSIGNED_CHAR_VALUES = [True, False]
 
 BASE_CC1_FLAGS = [
