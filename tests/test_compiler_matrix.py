@@ -401,6 +401,15 @@ def test_real_seed_corpus_loads():
         "func_8010a49c",
         "func_8012b440",
         "func_80100778",
+        # batch 4: LOGO game functions (unit "logo", fixed g 0)
+        "func_80010c18",
+        "func_800109f8",
+        "func_80010ac4",
+        "func_80011680",
+        "func_800118cc",
+        "func_80012094",
+        "func_80010b14",
+        "func_80011004",
     }
     for fn in functions:
         if fn.unit == "main":
@@ -519,7 +528,8 @@ def test_rank_configs_overlay_fixed_g0_credited_to_every_candidate():
 
 def test_rank_configs_over_the_committed_seed_corpus():
     """print_summary/rank_configs against the real, committed corpus.yaml (main entries plus,
-    since batch 3, overlay entries, which only ever have a cell under their own fixed G)."""
+    since batch 3, overlay entries and, since batch 4, LOGO entries, which only ever have a cell
+    under their own fixed G)."""
     functions = cm.load_corpus(cm.CORPUS_MANIFEST)
     g8 = cm.Config(cc1="2.7.2-psx", aspsx="2.56", g=8, unsigned_char=True)
     results = [

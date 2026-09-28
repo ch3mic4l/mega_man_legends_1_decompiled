@@ -4,13 +4,13 @@
 # commit); it records only addresses, sizes and prose evidence, never asm, disassembly or game
 # bytes. Target bytes for comparison are read live from the gitignored extract, never stored here.
 #
-# Batches 1-3 of the 24-function corpus from docs/PLAN.md §1.5 so far (16 entries): the 2 seed
-# functions plus batch 1's 6 main-EXE functions (loop/jump-table-switch/signed-division/gp-relative/
-# many-args/uchar-compare), batch 2's main-EXE additions (gp-relative, g-threshold, loop, and so
-# on), and batch 3's 6 overlay functions (unit = an overlay id; fixed -G0; target bytes come from
-# the payload through tools/mmlarc.py): signed-division, jump-table-switch (x2), loop,
-# uchar-compare, many-args and struct-field access, spread over 6 different payloads (4 stage
-# overlays from 4 stages, 1 SHL, the SUPPORT overlay). Batch 4 (LOGO) is a separate, later task.
+# The 24-function corpus from docs/PLAN.md §1.5, batches 1-4: the 2 seed functions plus batch 1's 6
+# main-EXE functions (loop/jump-table-switch/signed-division/gp-relative/many-args/uchar-compare),
+# batch 2's main-EXE additions (gp-relative, g-threshold, loop, and so on), batch 3's 6 overlay
+# functions (unit = an overlay id; fixed -G0; target bytes come from the payload through
+# tools/mmlarc.py; signed-division, jump-table-switch x2, loop, uchar-compare, many-args and
+# struct-field access over 6 different payloads) and batch 4's 8 LOGO game functions (unit = logo,
+# SLUS_006.03; library code excluded; each entry carries its own fixed `g:`, default 0).
 #
 # Fields:
 #   name    - unique corpus entry name (also the default compiled symbol name)
@@ -490,3 +490,165 @@ functions:
       on seven words), both char modes: 12 of 32. Confirmed as a real function entry by an entry in the
       overlay's own pointer table (a function-pointer word at vaddr 0x8011ae90, plus the jump table at its
       start); no direct caller was found. Unique (no copy in another overlay).
+
+  - name: func_80010c18
+    unit: logo
+    addr: 0x80010c18
+    size: 0x28
+    tags: [small-global]
+    g: 0
+    source: src/func_80010c18.c
+    notes: >
+      LOGO game code (SLUS_006.03). A frame counter: adds one to a volatile int global and returns the
+      reloaded value. Entry confirmed by a function-pointer use: its address is built as an address
+      literal at vaddr 0x80010990 inside LOGO's setup code and passed as an argument. A copy of main-EXE
+      code:
+      tools/dupes.py lists it as an exact cross-unit group with main 0x800123fc (2 members, 40 bytes).
+      Matches at cc1 2.7.2-psx and 2.6.3-psx, all four aspsx versions, both char modes: 16 of 32 (the
+      cc1 2.7.2-cdk and 2.8.1-psx builds fail). -G evidence for LOGO (Q2): the global is a 4-byte scalar,
+      so it separates G below 4 from G at or above 4, but only where the compiler sees it defined in the
+      same file. Linkage models tried: tentative definition (.comm), static (.lcomm), initialized, and
+      static initialized all give the target's absolute addressing at G0, G1 and G2 and a gp-relative form
+      (size_mismatch) at G4 and above; a plain extern gives the target's form at every G, because
+      maspsx leaves .extern symbols absolute in this pipeline (a real assembler would give an extern
+      int gp-relative at G4 and above, so the extern result is a pipeline limit, not evidence). The
+      stored source uses a file-scope definition and g is 0, the value shared by all the definition
+      models and the smallest one the target allows. Under an aggregate model (the counter being a
+      member of a larger object) absolute access holds at any G smaller than that object, so nonzero G
+      is not excluded by this entry alone.
+
+  - name: func_800109f8
+    unit: logo
+    addr: 0x800109f8
+    size: 0xcc
+    tags: [many-args]
+    g: 0
+    source: src/func_800109f8.c
+    notes: >
+      LOGO game code. Builds the two double-buffer display/draw environments: four library calls
+      (SetDefDrawEnv and SetDefDispEnv on the two halves of a two-element array of environment structs),
+      each with the rectangle passed as four arguments so the fifth and later words are stored on the
+      stack, then two calls to the per-buffer clear helper (func_80010ac4). The rectangle height comes from a
+      short table indexed by the argument. Entry confirmed by four direct call sites inside LOGO (vaddrs
+      0x80010984, 0x80012200, 0x8001228c and 0x80012350). Not in any cross-unit duplicate group (tools/dupes.py),
+      so not a copy of main-EXE code. Matches at cc1 2.7.2-psx and 2.6.3-psx, aspsx 2.56/2.67/2.77 (2.34
+      fails), both char modes: 12 of 32. Every global here is an array or struct handled by extern, so the
+      entry is neutral about -G: it matches at G0, 1, 2, 4, 8, 32 and 64 alike (Q2 is not touched).
+
+  - name: func_80010ac4
+    unit: logo
+    addr: 0x80010ac4
+    size: 0x50
+    tags: [struct-field]
+    g: 0
+    source: src/func_80010ac4.c
+    notes: >
+      LOGO game code. Resets one display buffer record: clears its ordering table (library call with the
+      table pointer and a length of eight), then stores small constants into three fields of the
+      embedded display environment and four fields of the embedded draw environment (screen y, dither
+      flag, clip-to-display flag, background-fill flag, and the three fill colour bytes). Entry confirmed by
+      two direct call sites in func_800109f8 (vaddrs 0x80010a94 and 0x80010a9c). A copy of main-EXE code:
+      tools/dupes.py lists it as an exact cross-unit group with main 0x8001215c (2 members, 80 bytes).
+      Matches at cc1 2.7.2-psx, 2.7.2-cdk and 2.6.3-psx, aspsx 2.56/2.67/2.77, both char modes: 18 of 32,
+      the widest match set of the LOGO entries (only 2.8.1-psx and aspsx 2.34 fail). No small globals, so
+      it matches at every G (0 to 64) and does not bear on Q2.
+
+  - name: func_80011680
+    unit: logo
+    addr: 0x80011680
+    size: 0xb0
+    tags: [loop]
+    g: 0
+    source: src/func_80011680.c
+    notes: >
+      LOGO game code. If a flag global is set, loops twenty times over one row of sixteen-pixel-wide
+      rectangle strips (a two-dimensional array of rect structs selected by a scratchpad byte) and calls
+      LoadImage for each, with the destination address computed from the buffer index global, a fixed
+      base and a per-strip stride. Entry confirmed by a direct call from LOGO's main (vaddr 0x8001085c).
+      Not in any cross-unit duplicate group. Matches at cc1 2.7.2-psx and 2.6.3-psx, aspsx 2.56/2.67/2.77,
+      both char modes: 12 of 32. The two globals it reads are 4-byte scalars, defined in the file: they
+      stay absolute at G0, G1 and G2 and go gp-relative from G4 up under every in-file definition
+      model (.comm, static, initialized); an extern gives the target form at every G (pipeline limit,
+      see func_80010c18). Same conclusion as func_80010c18: G below 4 if the globals are separate small
+      objects, undetermined if they are members of a larger aggregate.
+
+  - name: func_800118cc
+    unit: logo
+    addr: 0x800118cc
+    size: 0x74
+    tags: [uchar-compare,small-global]
+    g: 0
+    source: src/func_800118cc.c
+    notes: >
+      LOGO game code. A callback taking a plain char mode: first clears the CdSyncCallback registration with a library
+      call, then, if the mode equals two, sets one byte flag and clears another, otherwise sets the second
+      to 128 and ORs a bit into a third. Entry confirmed by a function-pointer use: its address is built as
+      an address literal at vaddr 0x80011898 (in the preceding function) and passed to that same
+      library registration call. A copy of main-EXE code: tools/dupes.py lists it as an exact cross-unit
+      group with main 0x8001cc08 (2 members, 116 bytes). The source declares the mode as plain char on
+      purpose: it matches only with unsigned char (-funsigned-char), never with signed char, at cc1
+      2.7.2-psx and 2.6.3-psx and aspsx 2.56/2.67/2.77: 6 of 32. This is the one LOGO entry that
+      separates char signedness, and it answers Q1 for that axis: LOGO is built with unsigned char, same
+      as main. The three byte globals are single bytes, which separate G0 from G at or above 1: in-file
+      definitions (.comm, static, initialized) match at G0 only, an extern matches at every G (pipeline
+      limit). Nothing here separates cc1 2.7.2-psx from 2.6.3-psx or the aspsx versions from each other.
+
+  - name: func_80012094
+    unit: logo
+    addr: 0x80012094
+    size: 0x144
+    tags: [uchar-compare,small-global]
+    g: 0
+    source: src/func_80012094.c
+    notes: >
+      LOGO game code. A fade state machine driven by a byte global: a three-way switch that the compiler
+      turns into a compare chain (not a jump table) on that byte; each case steps a byte counter by four,
+      another by one (to a limit of 100), clamps at 128, bumps a level byte, and calls a helper (func_80011f88)
+      with the level. Entry confirmed by a function-pointer word in LOGO's data (a 32-bit word equal to its
+      address at file offset 0xe794 of the extracted executable, vaddr 0x8001df94, in the table just after
+      the library text) and by independently confirmed boundaries (the preceding function's end and this
+      function's start are both complete, and the 0x144-byte extent ends at the next function). Not in any cross-unit duplicate group. Matches only at cc1 2.7.2-psx (never
+      2.6.3-psx, 2.7.2-cdk or 2.8.1-psx), aspsx 2.56/2.67/2.77 (2.34 fails), both char modes: 6 of 32.
+      This is the LOGO entry that separates cc1 2.7.2-psx from 2.6.3-psx. Its four byte globals give the
+      same G result as func_800118cc: in-file definitions match at G0 only (size_mismatch at G1 and up),
+      extern is neutral.
+
+  - name: func_80010b14
+    unit: logo
+    addr: 0x80010b14
+    size: 0xcc
+    tags: [struct-field,uchar-compare]
+    g: 0
+    source: src/func_80010b14.c
+    notes: >
+      LOGO game code. Polls one controller slot record: for the reset id it clears the fields and the
+      previous-state word; otherwise it derives a pad type from the high nibble of the mode byte, shifts
+      current to previous, latches the raw report inverted as the new current state, computes newly-pressed
+      and newly-released masks, and toggles a turbo flag from two bits of the flags byte, with a final
+      read-modify-write of that flags byte. Struct-field access on one pointer with mixed byte, halfword
+      and word fields. Entry confirmed by two direct call sites (vaddrs 0x80010bf0 and 0x80010c00, one per
+      controller port). Not in any cross-unit duplicate group. Matches at cc1 2.7.2-psx and 2.6.3-psx,
+      aspsx 2.56/2.67/2.77, both char modes: 12 of 32. Found with the permuter after hand attempts left it
+      a few words apart; the accepted source is ordinary C once the flags byte is held in two locals.
+      It has no globals, so it matches at every G and does not bear on Q2.
+
+  - name: func_80011004
+    unit: logo
+    addr: 0x80011004
+    size: 0xe0
+    tags: [loop,small-global]
+    g: 0
+    source: src/func_80011004.c
+    notes: >
+      LOGO game code. Resets the movie/FMV player state: retries CdInit until it succeeds, zeroes a run of
+      byte and word globals (with one byte set to seven), calls a helper (func_80011c84) with an opcode
+      of fourteen, sets a flag, runs a countdown loop stepping through a 256-byte queue array in sixteen-byte
+      records and zeroing the first word of each, then points two queue pointers at the start of the array
+      and zeroes more state. Entry confirmed by one direct call from LOGO's main (vaddr 0x800108fc). Not in
+      any cross-unit duplicate group. Matches at cc1 2.7.2-psx and 2.6.3-psx, aspsx 2.56/2.67/2.77, both
+      char modes: 12 of 32. Found with the permuter: the accepted source assigns the constant flag before the fixed
+      sixteen-iteration countdown loop instead of after it, which does not change behaviour because the
+      loop touches a separate queue object and makes no calls. Eleven small scalar globals are defined in the file (byte and int): all
+      stay absolute at G0 and go gp-relative at G1 and up, so under in-file definitions this is the
+      strongest G constraint in LOGO (G0, because the byte globals rule out G1 and up). An extern would be
+      neutral (pipeline limit); an aggregate model would not exclude nonzero G.
