@@ -360,6 +360,7 @@ def test_real_seed_corpus_loads():
         "func_8005ece0",
         "func_800310cc",
         "func_8001ddc0",
+        "func_8001fde4",
         "func_80030cf0",
         "func_8001dee4",
         "func_8005d528",

@@ -136,6 +136,63 @@ functions:
       functions (0x8001ddb8..0x8001ddbc before, 0x8001dde4 after) with no gap or overlap; no
       `jal`/table-pointer caller was found in main .text (it may only be reached via an overlay).
 
+      Batch 2 tried scoring a second entry over this same byte range with `D_80098198` modeled as a
+      *tentative* (`.comm`) definition instead, specifically to exercise the `gp_allow_offset`
+      mechanism above (it matched only under aspsx >= 2.70, 16/96). That entry was removed after
+      review (r1): per `docs/exe-layout.md`, the object's address (0x80098198) falls inside crt0's
+      BSS-clear range (`0x80098158`..`0x800c5688`), so it is genuinely uninitialized in the original
+      -- but uninitialized alone doesn't establish `.comm` linkage. A local (`static`) tentative
+      definition compiles to `.lcomm`, which is tracked only in the size tables and is never subject
+      to `gp_allow_offset`'s restriction, and an `extern`-declared object in the accessing
+      translation unit is a third live possibility (see this entry's own notes above on why
+      `extern` doesn't work in this pipeline at all). Nothing here distinguishes `.comm` from
+      `.lcomm` from `extern`-with-definition-elsewhere, so the 2.70 split that experiment produced
+      is conditional on a source hypothesis the binary doesn't independently support, not
+      independent aspsx-version evidence -- it is not scored.
+
+  - name: func_8001fde4
+    unit: main
+    addr: 0x8001fde4
+    size: 0x54
+    tags: [gp-relative]
+    source: src/func_8001fde4.c
+    notes: >
+      Reads a `signed char` status byte from a larger struct (absolute `lui`/`lb` addressing,
+      unrelated to the small-data question) and maps it to one of two codes (195 or 196) written to
+      three fixed 16-bit addresses (0x800982fa, 0x800982fc, 0x800982fe), or leaves them untouched for
+      every other value. r1 modeled these three stores as one 6-byte array
+      (`short D_800982fa[3]`), reasoning the object's size from the three adjacent offsets alone;
+      review (r1) rejected that as unsupported -- the shared `$gp` base and adjacency are consistent
+      with three independent 2-byte globals just as well as with one 6-byte object, and no indexed
+      access, passed pointer, or other reference to the range was found anywhere else in main
+      `.text` to settle it either way. Re-modeled here as **three separate 2-byte globals**
+      (`short D_800982fa/fc/fe = 0;`, each its own initialized definition, Option C), which is the
+      model with no unsupported size claim. This still matches the real target bytes byte-for-byte
+      (the store sequence and every branch are identical either way -- only the *object* the notes
+      claimed for them changed), under `-G4` **or** `-G8` (never `-G0`), aspsx 2.56, 2.67 or 2.77
+      (never 2.34), and cc1 2.7.2-psx, 2.7.2-cdk or 2.6.3-psx (never 2.8.1-psx), both char modes: 36
+      of 96 configs. So this is **not** a G4-vs-G8 discriminator (that claim is withdrawn); it
+      separates `G0` from `{G4, G8}`, the same axis `func_8001ddc0` already covers, plus it
+      independently confirms cc1 != 2.8.1-psx and aspsx != 2.34, both already established by the
+      existing D1 signal from other functions, so it doesn't newly narrow D1 beyond that. Getting an
+      exact match still needed matching the target's own block layout, not just its net behaviour:
+      the two branches that both produce code 196 (state 4, and state 11) are two *separate* `li`
+      instructions in the target, not cross-jump-merged into one shared instruction the way a plain
+      nested if/else chain compiles under this cc1 -- an explicit two-`goto`-into-one-set-then-fall-
+      through shape (`goto set196` from both conditions, `set196: value = 196;` falling straight into
+      the shared store code) reproduces the target's exact layout, including which paths reach the
+      store code by fallthrough versus by an explicit `j`. This is a corpus-only construction (the
+      real objects' true types, names and whether they are one object or three are unknown; only
+      their existence at these three addresses is evidenced) and the real control-flow source is
+      inferred from the byte pattern, not decompiled from context -- same caveat as every other
+      corpus entry. Confirmed as a real function entry by clean prologue/epilogue boundaries: the
+      previous function ends `jr ra`/nop with no gap immediately before this one's first instruction,
+      and the next function (a much larger one, unrelated) starts cleanly right after this one's own
+      `jr ra`/nop; it sits among a run of small, single-purpose status-setter functions of the same
+      shape, reached from a `.rodata` jump table a few dozen bytes earlier in the same region (per
+      the neighbouring `bnez`/`sll`/`lui`/`addu`/`lw`/`jr` dispatch idiom and an address-table
+      reference at 0x80089878), consistent with being game UI/state code, not library code.
+
   - name: func_80030cf0
     unit: main
     addr: 0x80030cf0
@@ -178,12 +235,14 @@ functions:
       Reads a plain `char` global and skips a block when it's exactly 1; inside, reads a second
       plain `char` global and range-tests it via the classic unsigned-wraparound idiom
       `(unsigned char)(x - 1) < 2` (equivalent to `x == 1 || x == 2`), writing two other bytes only
-      when that test passes. Both loads compile to `lbu` under every config, `uchar` and `schar`
-      alike: the harness's "signed" mode currently passes no char flag at all rather than an
-      explicit `-fsigned-char`, and cc1 2.7.2-psx's default for plain `char` on this target is
-      already unsigned, so the two modes are presently identical for any candidate that doesn't
-      force signedness explicitly (see the report). An explicit `-fsigned-char` experiment to make
-      this axis actually discriminate is separate follow-up work, not done here. Picked
+      when that test passes. Both loads compile to `lbu` (matching the real target) only under the
+      harness's unsigned-char mode; since the harness now passes `-fsigned-char` explicitly for its
+      "signed" mode (batch 1's `5639eda`), the signed mode instead compiles the loads to `lb`, which
+      does not match -- so this is the corpus's uchar-vs-schar discriminator: it matches only under
+      unsigned char, one point off the leading unsigned-char configs' score whenever the harness is
+      run in signed mode. (An earlier draft of this note, written before `5639eda`, said the two
+      modes were identical for this function; that was true only while the harness's "signed" mode
+      passed no explicit char flag, and is corrected here.) Picked
       after two elaborate "3-way quantize a signed char into a gp-relative short" candidates
       (0x8001fb54, 0x8001da58/Sce_flag_test) both turned out to match under none of the 96
       configs despite very close (1-3 differing word) near-misses under the leading config; see
