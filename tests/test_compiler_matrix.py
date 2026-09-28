@@ -392,6 +392,7 @@ def test_real_seed_corpus_loads():
         "func_80030cf0",
         "func_8001dee4",
         "func_8005d528",
+        "func_80037440",
     }
     for fn in functions:
         assert fn.unit == "main"

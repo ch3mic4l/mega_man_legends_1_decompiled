@@ -193,6 +193,49 @@ functions:
       the neighbouring `bnez`/`sll`/`lui`/`addu`/`lw`/`jr` dispatch idiom and an address-table
       reference at 0x80089878), consistent with being game UI/state code, not library code.
 
+      Dropped/swapped -- m2-gmatrix r1/r2: `func_80033f04`'s full range is [0x80033f04,
+      0x800341bc) -- 0x2b8/696 bytes/174 words, including the return's delay slot. It was tried as
+      a G-threshold entry reaching a 32-byte `MATRIX` and several `SVECTOR`/`VECTOR`-typed objects
+      through `$gp`. Frame size (56 bytes) and block/branch layout (the target's forward `bnez` to
+      a far block with the short path as fallthrough) were both matched exactly after two
+      structural fixes, but register allocation never converged: the target keeps the hidden
+      struct-return pointer and the `a1` parameter in specific `s`-registers from the very first
+      instructions, and every tested source variant assigned them differently, cascading through
+      the rest of the body. Best result was 155 of 173 words differing, measured over the
+      0x2b4/692-byte/173-word slice the attempted source actually covered (cc1 2.7.2-psx, aspsx
+      2.56, G32, unsigned char) -- not re-measured over the full 174-word range; a cc1-version
+      sweep at the same aspsx/G/char found no better match (2.7.2-cdk close behind at 156;
+      2.6.3-psx and 2.8.1-psx both regressed to a size mismatch). r2 tried `func_80044c94`
+      ([0x80044c94, 0x80044d5c), 0xc8/200 bytes/50 words) instead -- a `switch` over a category
+      byte that sets several fields of a passed-in work struct and reads one byte at offset 0, 4 or
+      8 of `$gp` locations 0x80097de4/0x80097de8/0x80097dec, depending on the case. **The r2 draft
+      modeled these three locations as a single 9-byte array** (`D_80097de4[9]`, accessed at
+      indices 0, 4 and 8); the binary evidence is only three independent one-byte `$gp` reads
+      sharing a common base within one function, which is also consistent with three separate
+      1-byte symbols at those addresses (the same caveat already applied to `func_8001fde4`'s three
+      candidate shorts, above) -- no indexed access, address-take, or other reference was found to
+      settle it either way. So the observed G8-absolute/G16-`$gp`-relative split demonstrates the
+      pipeline's threshold **conditional on the draft's one-array declaration**, not the original
+      unit's actual `-G` setting or the true object boundaries. Beyond that caveat, the draft did
+      not reach an exact match, for two separate reasons: (1) a prologue read-modify-write pair
+      (`flag0 |= 2`, `flags6 |= 0x20`) reads its two source bytes in the opposite order from every
+      tested source-statement ordering, including explicit local-variable hoisting at the exact
+      point implied by the target's own instruction order -- the load appears to be scheduled
+      independently of source order for this old cc1 at `-O2`; and (2) the target cross-jumps/
+      tail-merges the case bodies more heavily than modeled: `case 1` and `case 2` each have their
+      own value loads but share one physical "write category + write byte" instruction pair, and
+      `case 0`/`case 3` share a different physical write instruction while `default` duplicates it
+      independently -- reproducing this exact merge pattern (beyond the two-case
+      `goto`-into-one-label shape that worked for `func_8001fde4`, above) wasn't achieved within
+      the timebox. Every tested variant stayed at `size_mismatch` (extra `lui`/`lbu` pairs plus
+      duplicated tail instructions past the target's 200 bytes). No scored entry was added for
+      either candidate; see the m2-gmatrix r1/r2 reports for the rest of each round's candidate
+      search.
+
+      r3 got `func_80037440` to a 2-word near-miss (see the m2-gmatrix r3 report); r4 ran the
+      permuter on it and reached an exact match, so it is now a scored entry below (see
+      `func_80037440`'s own notes) instead of a dropped candidate.
+
   - name: func_80030cf0
     unit: main
     addr: 0x80030cf0
@@ -249,3 +292,73 @@ functions:
       "Dropped/swapped" in the report. Confirmed as a real function entry by clean
       prologue/epilogue boundaries: it is a pure leaf (no stack frame, no register saves) bounded
       by `jr $ra` terminators on both sides with no gap.
+
+  - name: func_80037440
+    unit: main
+    addr: 0x80037440
+    size: 0xf4
+    tags: [g-threshold]
+    source: src/func_80037440.c
+    notes: >
+      Confirmed as a real function entry, entirely separate from the one that follows it with no
+      gap, by tracing every branch/jump target inside it: none reaches past its own `jr ra`/
+      delay-slot pair at 0x8003752c/0x80037530 (r3 had initially over-extended the range to
+      ~0x80037590 before this tracing). Full extent [0x80037440, 0x80037534) = 0xf4/244 bytes/61
+      words, including the return's delay slot. No calls, one 16-iteration loop. Four `$gp`-
+      relative word stores zero a 16-byte region at 0x8009856c; the same region is walked
+      byte-by-byte (via a computed absolute base+index address) inside the loop, incrementing a
+      per-subtype histogram count, then a level-dependent threshold is read from a 2D table and
+      compared against the histogram count for the subject's own subtype. Modeled as
+      `static union { unsigned char b[16]; long w[4]; } D_8009856c;` (Option C -- a tentative,
+      non-`extern` definition, since the object is gp-relative-reached and inside crt0's cleared
+      range) -- the union expresses both observed access patterns without casts: a word view for
+      the four-word zeroing (`.w[0..3] = 0`, which is exactly what produces four consecutive
+      whole-word `$gp` stores) and a byte view for the per-subtype histogram (`.b[v]++`,
+      `.b[state]`). It isn't the only representation that would work (a plain word array accessed
+      through a `char` pointer is another ordinary way to get both views), just the one picked
+      here since it needs no casts at either access site.
+
+      r3 got this to two different near-misses depending on one `volatile` qualifier on the
+      threshold-table lookup: **without** `volatile` (ordinary C), 5 of 61 words differ, because
+      dropping it also changes the order the compiler schedules the table-byte load relative to
+      the histogram-count load, on top of a second difference in which order the table base, the
+      row offset (`level`) and the column index (`state`) get added together for the table
+      address; **with** a `volatile`-qualified cast at that lookup, the load order matches target
+      exactly and only the add order differs, giving 2 of 61 words. Neither was reached by any
+      source-level technique tried in r3 (an explicit `row`/`threshold` pointer split, `volatile`
+      casts in several positions, explicit pointer arithmetic in both add orders, a struct-typed
+      table object). r4 ran `tools/decomp-permuter` on the **5-word non-`volatile` variant** (the
+      one usable as real corpus source) for 30 minutes (niced, `-j3`; ~111,000 iterations) and
+      found the fix there: writing the final comparison as `return threshold > count;` instead of
+      `return count < threshold;` (logically identical, ordinary 1998 C) changes which order the
+      register allocator adds the three address terms in, and reaches an **exact match** -- a
+      pure operand-naming effect on an otherwise-untouched expression, not a structural change;
+      the permuter's own diff against its 5-word starting source is this one changed line. The
+      2-word `volatile` variant was not the permuter's input -- it was used only once, earlier, to
+      build the permuter's target-object template (see the m2-gmatrix r4 report), since its
+      byte-exact-except-2-words match let its own relocations line up with the real target
+      throughout the function.
+
+      **Matches at cc1 2.7.2-psx only** (2.7.2-cdk, 2.6.3-psx and 2.8.1-psx all regress to
+      `size_mismatch`), aspsx 2.56, 2.67 or 2.77 (never 2.34), **G16, G24, G32 or G64 -- never G0,
+      G4 or G8** (all three regress to `size_mismatch`: the compiled function is longer, since the
+      16-byte object no longer fits in `$gp`-relative addressing and every access falls back to
+      absolute `lui`/`addu`/`l*`/`s*` sequences), both char modes (this function has no plain
+      `char` reads, so the harness's uchar/schar axis doesn't discriminate here) -- 24 of 224
+      configs. This is the corpus's first **exact-match** entry to demonstrate the `-G` threshold
+      on an object bigger than 8 bytes (16 bytes here), closing the question `func_80033f04` and
+      `func_80044c94` (both still dropped candidates, above) had left open since r1.
+
+      The `.comm` (non-`static`) linkage variant was tried and reproduced as an unscored note, not
+      folded into the scored result: `static` (`.lcomm`) matches 24 of 224 configs (aspsx
+      2.56/2.67/2.77 x G16/24/32/64 x both char modes, as above); non-`static` (`.comm`) matches
+      only 8 of 224 (aspsx **2.77 only**, G16/24/32/64, both char modes). The gate isn't the
+      object's size reaching `-G`'s limit -- it's maspsx's own `gp_allow_offset`, which it only
+      enables from aspsx 2.70 onward, for taking a nonzero-offset gp-relative reference into a
+      `.comm` symbol (every access here past the first byte is such an offset). The binary itself
+      doesn't establish which linkage the original object had, so this entry is scored on the
+      axis both linkage models agree on -- `-G` >= 16 vs. never at G0/4/8 -- not on aspsx, where
+      the two models disagree (`.lcomm` passes at 2.56/2.67/2.77, `.comm` only at 2.77). `static`
+      is used for the scored entry specifically so it stays neutral on the aspsx axis instead of
+      casting an aspsx vote of its own; the `.comm` result is this paragraph's unscored note and
+      must not be read as aspsx evidence in either direction.
