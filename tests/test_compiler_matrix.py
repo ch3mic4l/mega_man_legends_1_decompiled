@@ -7,6 +7,7 @@ get a real relocatable ELF object to extract from; nothing in it is game data. T
 end-to-end run (actually compiling a corpus function and comparing it against the live game
 binary) is exercised manually -- see the r1 report -- not here.
 """
+import dataclasses
 import shutil
 import struct
 import subprocess
@@ -393,10 +394,19 @@ def test_real_seed_corpus_loads():
         "func_8001dee4",
         "func_8005d528",
         "func_80037440",
+        # batch 3: overlay functions
+        "func_80106218",
+        "func_801d8e84",
+        "func_800d91fc",
+        "func_8010a49c",
+        "func_8012b440",
+        "func_80100778",
     }
     for fn in functions:
-        assert fn.unit == "main"
-        assert fn.fixed_g is None
+        if fn.unit == "main":
+            assert fn.fixed_g is None
+        else:
+            assert fn.fixed_g == 0
         assert fn.source.is_file()
 
 
@@ -508,12 +518,15 @@ def test_rank_configs_overlay_fixed_g0_credited_to_every_candidate():
 
 
 def test_rank_configs_over_the_committed_seed_corpus():
-    """print_summary/rank_configs against the real, committed corpus.yaml (both functions are
-    'main', so this mostly guards against a signature/regression break, not the fixed-G bug
-    above)."""
+    """print_summary/rank_configs against the real, committed corpus.yaml (main entries plus,
+    since batch 3, overlay entries, which only ever have a cell under their own fixed G)."""
     functions = cm.load_corpus(cm.CORPUS_MANIFEST)
     g8 = cm.Config(cc1="2.7.2-psx", aspsx="2.56", g=8, unsigned_char=True)
-    results = [_cell(f.name, f.unit, g8, "match") for f in functions]
+    results = [
+        _cell(f.name, f.unit, g8 if f.fixed_g is None else dataclasses.replace(g8, g=f.fixed_g),
+              "match")
+        for f in functions
+    ]
     ranked = cm.rank_configs(functions, [g8], results)
     assert ranked == [(g8, len(functions), len(functions))]
 

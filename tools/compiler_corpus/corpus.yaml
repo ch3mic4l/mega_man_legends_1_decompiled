@@ -4,10 +4,13 @@
 # commit); it records only addresses, sizes and prose evidence, never asm, disassembly or game
 # bytes. Target bytes for comparison are read live from the gitignored extract, never stored here.
 #
-# This is batch 1 of the full 24-function corpus from docs/PLAN.md §1.5 (2 seed functions + 6
-# main-EXE functions chosen to exercise loop/jump-table-switch/signed-division/gp-relative/
-# many-args/uchar-compare). Batches 2-4 (struct-heavy+GTE, overlays, LOGO) are separate, later
-# tasks.
+# Batches 1-3 of the 24-function corpus from docs/PLAN.md §1.5 so far (16 entries): the 2 seed
+# functions plus batch 1's 6 main-EXE functions (loop/jump-table-switch/signed-division/gp-relative/
+# many-args/uchar-compare), batch 2's main-EXE additions (gp-relative, g-threshold, loop, and so
+# on), and batch 3's 6 overlay functions (unit = an overlay id; fixed -G0; target bytes come from
+# the payload through tools/mmlarc.py): signed-division, jump-table-switch (x2), loop,
+# uchar-compare, many-args and struct-field access, spread over 6 different payloads (4 stage
+# overlays from 4 stages, 1 SHL, the SUPPORT overlay). Batch 4 (LOGO) is a separate, later task.
 #
 # Fields:
 #   name    - unique corpus entry name (also the default compiled symbol name)
@@ -362,3 +365,128 @@ functions:
       is used for the scored entry specifically so it stays neutral on the aspsx axis instead of
       casting an aspsx vote of its own; the `.comm` result is this paragraph's unscored note and
       must not be read as aspsx evidence in either direction.
+
+  - name: func_80106218
+    unit: st00
+    addr: 0x80106218
+    size: 0xd4
+    tags: [signed-division, struct-field]
+    source: src/func_80106218.c
+    notes: >
+      Stage overlay st00. A per-frame animation update on an actor-like struct: calls a resident helper with
+      one 16-bit field and two zero arguments; advances a 12-bit angle by a per-object step; calls `rsin`
+      (0x8007a060, LIBGTE per config/symbols.us.main.psyq.txt) on the product of two signed 16-bit
+      fields; increments a 16-bit counter and reduces it modulo a signed 16-bit period (the signed `%`,
+      so the `--expand-div` break/trap sequence around the divide is entirely maspsx-generated); stores a
+      base value plus (scale * sine >> 12) into a 16-bit output field; then calls a second resident helper
+      (0x80032488) with the struct. The target's stack frame has 8 bytes of local storage that nothing
+      reads or writes; the C reproduces it with an unused local array of four shorts (this cc1 keeps the
+      stack slot of an unused local array). The counter is written back once, before the modulo result
+      is written over it at the very end, which the C matches with two separate statements (`cnt++;`
+      then `cnt = cnt % period;`). Struct offsets are modeled with padding arrays: only the fields this
+      function touches are evidenced, not the real struct. Matches at cc1 2.7.2-psx only (2.7.2-cdk,
+      2.6.3-psx and 2.8.1-psx all fail), any aspsx of the four, both char modes: 8 of 32. Confirmed as a
+      real function entry by a direct call site inside the payload (vaddr 0x80106044), and it is unique
+      (no other overlay holds a copy).
+
+  - name: func_801d8e84
+    unit: support
+    addr: 0x801d8e84
+    size: 0xe4
+    tags: [jump-table-switch]
+    source: src/func_801d8e84.c
+    notes: >
+      SUPPORT overlay. A small state-machine tick: a switch on a byte-sized state variable with five
+      cases, dispatched through a jump table stored at the very start of the payload's data (the table's
+      own address is a relocation, masked). Case 0 calls a resident helper twice with a fixed constant
+      address argument (an integer literal, not a symbol) and two small ids, sets a 16-bit global to 8
+      and advances the state; case 1 waits for a resident signed 32-bit global to become non-negative
+      and then sets the state from it plus 2; cases 2 and 3 call two other payload functions; case 4
+      stores a constant to a 32-bit global. The compiler hoists the state load above the stack-frame allocation, which
+      the plain switch reproduces unaided. Matches at cc1 2.7.2-psx only (2.7.2-cdk, 2.6.3-psx, 2.8.1-psx
+      all fail), aspsx 2.56/2.67/2.77 (aspsx 2.34 fails on five words: its `expand_li` constant-load
+      expansion, a documented maspsx behaviour), both char modes: 6 of 32. Confirmed as a real function
+      entry by a direct call site inside the payload (vaddr 0x801d89a0); the function's first two words
+      (the hoisted state load) come 8 bytes before the stack-frame allocation, so a scan that looks
+      only for the frame allocation would mis-place the entry by those 8 bytes. Unique (no copy in another overlay).
+
+  - name: func_800d91fc
+    unit: shl_0d
+    addr: 0x800d91fc
+    size: 0x5c
+    tags: [loop]
+    source: src/func_800d91fc.c
+    notes: >
+      SHL overlay shl_0d (arm-weapon payload). A short scan loop over a weapon object's slot table: the
+      slot count is the upper five bits of a byte field, the loop index is an explicit `unsigned char`, and the
+      function returns 1 as soon as any 8-byte-stride slot's leading 32-bit word has a nonzero top byte,
+      else 0. The index is an explicit `unsigned char` (a byte-wide index that wraps), so this entry
+      does NOT exercise the harness's plain-char signedness axis, and it is tagged `loop` only. One
+      operand order of the address add depends on how the element is spelled: `(p->slot + i)->flags`
+      reproduces the target, while `p->slot[i].flags` differs by one word (a hoisted-pointer variant
+      differs in length). Matches at cc1 2.7.2-psx, 2.7.2-cdk and 2.6.3-psx (not 2.8.1-psx), aspsx
+      2.56/2.67/2.77 (not 2.34, which differs by one word: its constant-load expansion), both char modes:
+      18 of 32. Confirmed as a real function entry by a direct call site inside the payload (vaddr
+      0x800d89e8); unique (no copy in another overlay).
+
+  - name: func_8010a49c
+    unit: st03
+    addr: 0x8010a49c
+    size: 0x50
+    tags: [uchar-compare]
+    source: src/func_8010a49c.c
+    notes: >
+      Stage overlay st03. A lookup helper taking a plain `char` mode argument: if the mode is not 1 it
+      maps a byte in the object (offset 2) to one of three constants (64 when it is 42, 320 when it is 5,
+      384 otherwise); if the mode is 1 it returns the byte at that index in a table in the payload. This
+      is the corpus's first overlay entry that exercises the plain-`char` signedness axis: the mode
+      argument is zero-extended on entry only when char is unsigned, so it matches unsigned char only
+      (the signed-char configs fail on size). The layout (table lookup placed last, after the constants)
+      needs the source shape "if the mode is not 1, return the constants; otherwise return the table
+      byte": a version that tests for mode 1 first, or that funnels the result through a local variable,
+      compiles to a different block order. Matches at cc1 2.7.2-psx and 2.6.3-psx (not 2.7.2-cdk, not
+      2.8.1-psx), aspsx 2.56/2.67/2.77 (aspsx 2.34 fails on six words, the constant-load expansion),
+      unsigned char only: 6 of 32. Confirmed as a real function entry by seven direct call sites inside
+      the payload (first at vaddr 0x80108160). DUPLICATED CODE: the same function (same size, same
+      control flow; only the table's address differs) appears in 18 stage overlays (st03, st04, st05,
+      st06, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st19, st1a, st1b, st1c); this
+      entry uses the st03 copy.
+
+  - name: func_8012b440
+    unit: st1a
+    addr: 0x8012b440
+    size: 0xbc
+    tags: [many-args, struct-field]
+    source: src/func_8012b440.c
+    notes: >
+      Stage overlay st1a. A six-argument effect/object constructor: calls a resident allocator (0x80031618)
+      and, when it returns a non-null slot, fills in a kind byte, a flag byte, a mode byte, a colour byte,
+      two 16-bit coordinates, a zeroed 16-bit field and three 32-bit fields taken from three 16-bit
+      arguments (so the last two arguments arrive on the stack, and the callee sign-extends all three).
+      Returns the slot. Register allocation only converged when the field stores are written in the order
+      kind, flag, mode, colour, x, y, zero, then the three 32-bit fields (that order determines which
+      argument gets which callee-saved register); the compiler's own scheduler then reorders the actual
+      stores. Struct offsets are modeled with padding arrays: only the touched fields are evidenced.
+      Matches at cc1 2.7.2-psx and 2.6.3-psx (not 2.7.2-cdk, not 2.8.1-psx), aspsx 2.56/2.67/2.77 (aspsx
+      2.34 fails on three words), both char modes: 12 of 32. Confirmed as a real function entry by two
+      direct call sites inside the payload (vaddrs 0x801041a4 and 0x801041c8) and by its two stack-passed
+      arguments being read on entry. Unique (no copy in another overlay).
+
+  - name: func_80100778
+    unit: st17
+    addr: 0x80100778
+    size: 0xb0
+    tags: [jump-table-switch]
+    source: src/func_80100778.c
+    notes: >
+      Stage overlay st17. A script-step state handler: a switch on a byte-sized step counter with five
+      cases dispatched through a jump table stored in the payload's leading data. Case 0 calls a resident
+      helper (0x8001dde4) with a fixed id and advances the step; cases 1 to 3 first test a story flag
+      with `Sce_flag_test` (0x8001da58, name from CLAUDE.md's Key facts) for ids 1541, 1542 and 1543 and, if set, call the same
+      helper with the ids 53, 54 and 55 and advance the step; case 4 does nothing. The shared
+      "call helper, then advance" tail is one block reached by jumps from all four cases, which the
+      plain `switch` with a repeated body reproduces (cc1 merges the duplicates itself). Matches at
+      cc1 2.7.2-psx and 2.6.3-psx (not 2.7.2-cdk, not 2.8.1-psx), aspsx 2.56/2.67/2.77 (aspsx 2.34 fails
+      on seven words), both char modes: 12 of 32. Confirmed as a real function entry by an entry in the
+      overlay's own pointer table (a function-pointer word at vaddr 0x8011ae90, plus the jump table at its
+      start); no direct caller was found. Unique (no copy in another overlay).
