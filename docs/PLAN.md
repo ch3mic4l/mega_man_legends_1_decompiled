@@ -146,7 +146,7 @@ Each task produces a committed script plus a doc, and must reproduce the finding
 - **Matrix.** `*` marks the leading candidate.
   - cc1: {**2.7.2-psx***, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx}
   - `--aspsx-version`: {**2.56***, 2.34, 2.67, 2.77}
-  - `-G`: {**8***, 4, 0} for main; 0 for overlays
+  - `-G`: {**8***, 4, 0, 16, 24, 32, 64} for main; 0 for overlays (16–64 added 2026-09-28: `tools/gpscan.py` found objects larger than 8 bytes reached through `$gp`)
   - char signedness: `-funsigned-char`* or not
   - Fixed: `-O2`.
   - Base flags: `-quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff`.
