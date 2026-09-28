@@ -222,6 +222,25 @@ def test_extract_function_unknown_symbol_raises(synthetic_object):
 
 
 # --------------------------------------------------------------------------------------------
+# Config.char_flag
+# --------------------------------------------------------------------------------------------
+
+
+def test_config_char_flag_unsigned_passes_funsigned_char():
+    config = cm.Config(cc1="2.7.2-psx", aspsx="2.56", g=8, unsigned_char=True)
+    assert config.char_flag() == ["-funsigned-char"]
+
+
+def test_config_char_flag_signed_passes_explicit_fsigned_char():
+    # Regression test: passing no flag at all for "signed" mode made this axis a no-op, since
+    # every pinned cc1's default for plain `char` on this target is already unsigned (see the
+    # m2-corpus1 batch-1 reports). The "signed" mode must pass an explicit flag to actually test
+    # the opposite of the default, not just omit -funsigned-char.
+    config = cm.Config(cc1="2.7.2-psx", aspsx="2.56", g=8, unsigned_char=False)
+    assert config.char_flag() == ["-fsigned-char"]
+
+
+# --------------------------------------------------------------------------------------------
 # load_corpus (manifest parsing)
 # --------------------------------------------------------------------------------------------
 

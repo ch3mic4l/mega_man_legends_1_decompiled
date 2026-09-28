@@ -10,9 +10,15 @@ the repo (docs/legal.md) -- with relocated fields masked out on both sides.
 Pipeline (mirrors CLAUDE.md's "Compiler (provisional)" block exactly):
 
     mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US <src.c>
-     | bin/gcc-<cc1>/cc1 -O2 -G<g> [-funsigned-char] <base flags>
+     | bin/gcc-<cc1>/cc1 -O2 -G<g> {-funsigned-char|-fsigned-char} <base flags>
      | <venv python> tools/maspsx/maspsx.py --aspsx-version=<aspsx> --expand-div -G<g>
      | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o <out.o> -
+
+Char-signedness axis: CLAUDE.md's provisional pipeline lists `-funsigned-char` as optional (the
+"signed" case being no flag at all). This harness instead always passes an explicit flag for both
+modes: every pinned cc1's default for plain `char` on this target is already unsigned, so passing
+no flag for "signed" mode silently made the two modes identical. `-fsigned-char` makes the
+"signed" mode actually test the opposite of the default.
 
 Why every stage is a real OS pipe, never a bare file path handed to maspsx.py: maspsx's own
 stdin-vs-file autodetection (`sys.stdin.isatty()` in its main()) misfires when its stdin is a
@@ -113,6 +119,9 @@ class Config:
 
     def cc1_dir(self) -> Path:
         return ROOT / "bin" / f"gcc-{self.cc1}"
+
+    def char_flag(self) -> list[str]:
+        return ["-funsigned-char"] if self.unsigned_char else ["-fsigned-char"]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -271,10 +280,9 @@ def compile_function(fn: CorpusFunction, config: Config, work_dir: Path) -> Comp
         return CompileResult(None, f"cc1 not found: {cc1_bin} (run `make tools`?)", False)
 
     out_o = work_dir / "out.o"
-    char_flag = ["-funsigned-char"] if config.unsigned_char else []
 
     cpp_cmd = ["mipsel-linux-gnu-cpp", "-undef", "-nostdinc", "-Iinclude", "-DVERSION_US", str(fn.source)]
-    cc1_cmd = [str(cc1_bin), "-O2", f"-G{config.g}", *char_flag, *BASE_CC1_FLAGS]
+    cc1_cmd = [str(cc1_bin), "-O2", f"-G{config.g}", *config.char_flag(), *BASE_CC1_FLAGS]
     maspsx_cmd = [sys.executable, str(MASPSX_PY), f"--aspsx-version={config.aspsx}", "--expand-div", f"-G{config.g}"]
     as_cmd = ["mipsel-linux-gnu-as", *AS_FLAGS, "-o", str(out_o), "-"]
 
