@@ -1,0 +1,60 @@
+# Compiler configuration per build unit (gate D1, decided 2026-09-28).
+#
+# The evidence and the reasoning are in docs/compiler.md; the harness that produced it is
+# tools/compiler_matrix.py. Nothing reads this file yet: configure.py (M3) will, and
+# tests/test_compilers_config.py checks it against the D1 table and the harness constants.
+#
+# Pipeline per unit (docs/PLAN.md section 2.2):
+#   cpp -> cc1 <cc1.flags> -O2 -G<g> <char flag> -> maspsx --aspsx-version=<aspsx> <maspsx.flags> -G<g>
+#       -> as <as.flags>
+# maspsx gets the unit's -G too (it sets its small-data limit from it). The final `as` is always
+# -G0 (docs/compiler.md, "Known pipeline limit").
+#
+# `default` holds everything the units share. A unit block overrides any key it names; `cc1`,
+# `char` and `aspsx` are the same for all three units today, so only `g` differs.
+#
+# PROVISIONAL: main's `g` is 32, the smallest value consistent with every observation. 64 is not
+# ruled out (docs/compiler.md, "-G for the main EXE"). Confirm or change it once decompiled code
+# gives a size-bounded object outside the gp window.
+
+default:
+  cc1:
+    version: 2.7.2-psx
+    path: bin/gcc-2.7.2-psx/cc1
+  opt: -O2
+  char: unsigned            # -funsigned-char; "signed" would be -fsigned-char
+  g: 0
+  aspsx: "2.56"             # maspsx --aspsx-version
+  cpp:
+    flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]
+  cc1_flags:
+    - -quiet
+    - -mcpu=3000
+    - -fpeephole
+    - -ffunction-cse
+    - -fpcc-struct-return
+    - -fcommon
+    - -fverbose-asm
+    - -fgnu-linker
+    - -mgas
+    - -msoft-float
+    - -gcoff
+  maspsx:
+    flags: [--expand-div]
+  as:
+    flags: [-march=r3000, -mtune=r3000, -no-pad-sections, -O1, -G0]
+
+units:
+  # ROCK_NEO.EXE, the main game. gp = start of .sdata (0x80097864).
+  main:
+    g: 32
+    g_provisional: true
+
+  # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
+  overlays:
+    kinds: [stage, shl, support]
+    g: 0
+
+  # SLUS_006.03, the logo program. Its crt0 sets gp but its game code never uses it.
+  logo:
+    g: 0

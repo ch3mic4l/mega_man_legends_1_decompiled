@@ -1,0 +1,234 @@
+# Compiler configuration (gate D1)
+
+Decided by the user on 2026-09-28 at the end of M2. This page records the decision and the evidence
+behind it. The experiment harness is `tools/compiler_matrix.py`, the corpus is
+`tools/compiler_corpus/`, and the machine-readable form of the decision is `config/compilers.yaml`.
+Per `docs/legal.md` this page holds only addresses, sizes, counts and prose.
+
+Each evidence section separates what was **measured** (a compile-and-compare result, or a count over
+the binaries) from the **interpretation** we draw from it.
+
+## 1. Result
+
+| Unit | cc1 | char | aspsx | -G |
+|---|---|---|---|---|
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out) |
+| overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
+| logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
+
+Every unit uses `-O2`, the base flags of `docs/PLAN.md` §1.5, maspsx `--expand-div`, and a final
+assembler at `-G0`. The pipeline for one unit (`<g>` from the table; maspsx gets the same `-G`
+because it sets its small-data limit from it):
+
+```
+mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
+ | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse
+     -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
+ | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>
+ | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0
+```
+
+### Matrix outcome
+
+The corpus has 24 functions (10 main, 6 overlay, 8 LOGO); the matrix has 224 candidate configurations
+(4 cc1 × 4 aspsx × 7 main-`-G` values × 2 char modes), 2,688 compiled cells. The overlay and LOGO
+entries have a fixed `-G`, so they contribute the same verdict to every candidate `-G`. Full run, four
+jobs: about 45 seconds.
+
+- **24/24 for 12 configurations:** cc1 2.7.2-psx, unsigned char, aspsx {2.56, 2.67, 2.77} × main-`-G`
+  {16, 24, 32, 64}. The decision rule (adopt the leader if it matches at least 90%) is met with 100%.
+- **23/24 for six:** the same cc1, char and aspsx trio at `-G` 4 or 8. Only `func_80037440` fails
+  there.
+- **21/24 for fifteen:** unsigned char at `-G0` (three aspsx versions), and signed char at
+  `-G` 16–64 (three aspsx versions × four values). Signed char loses the three entries that separate
+  char signedness; `-G0` loses the three entries that need `-G` >= 4 or >= 16 (§2, main `-G`).
+- **20/24 for six:** signed char at `-G` 4 or 8.
+- The best other cc1 is 2.6.3-psx at 18/24 (unsigned char, any `-G` above 0, any aspsx above 2.34);
+  2.7.2-cdk reaches 9/24 and 2.8.1-psx 6/24. Aspsx 2.34 reaches 6/24 with the leading cc1.
+
+The choices below break the 12-way tie. Aspsx 2.56 over 2.67/2.77 comes from evidence outside the
+corpus (§2, aspsx). `-G` 32 is the smallest surviving value (§2, "-G for the main EXE").
+
+## 2. Evidence per axis
+
+All "fails/passes" below hold the other axes at the chosen configuration (aspsx 2.56, `-G` 32 for
+main, unsigned char) and vary one axis.
+
+### cc1
+
+- *Measured.* 2.7.2-psx matches all 24 entries. Entries that exclude each alternative:
+
+  | Alternative | main (of 10) | overlays (of 6) | logo (of 8) |
+  |---|---|---|---|
+  | 2.6.3-psx | `func_800310cc`, `func_80030cf0`, `func_80037440` | `func_80106218`, `func_801d8e84` | `func_80012094` |
+  | 2.7.2-cdk | `func_8005ece0`, `func_8001dee4`, `func_80037440` | 5 of 6 (all but `func_800d91fc`) | 7 of 8 (all but `func_80010ac4`) |
+  | 2.8.1-psx | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_80037440` | all 6 | all 8 |
+
+  Each of the three alternatives is excluded by at least one entry in each unit, so no unit needs a
+  cc1 override.
+- *Interpretation.* All three units were built with the same compiler build. 2.6.3-psx is the closest
+  competitor: it passes most entries but fails a signed-division entry in main and in an overlay, a
+  many-argument entry, a jump-table entry, and one LOGO comparison chain.
+
+### Char signedness
+
+- *Measured.* One entry per unit matches only under unsigned char: `func_8005d528` (main),
+  `func_8010a49c` (stage overlay st03) and `func_800118cc` (LOGO). Every other entry is indifferent.
+- *Interpretation.* Plain `char` is unsigned in all three units. Each entry declares its mode
+  argument or globals as plain `char` on purpose; the harness passes an explicit `-funsigned-char` or
+  `-fsigned-char`, since the compiler's default is already unsigned.
+
+### aspsx
+
+- *Measured, 2.34.* Excluded: 18 of 24 entries fail under it (6 of 10 main, 5 of 6 overlay, 7 of 8
+  LOGO). maspsx models versions before 2.50 as expanding constant loads, which changes word counts.
+- *Measured, 2.56 vs 2.67 vs 2.77.* A tie: every corpus entry that matches under one matches under
+  all three. The one place the corpus could separate them would be `func_80037440` declared as a
+  `.comm` object (it then matches only under 2.77), but the binary does not say which linkage the
+  original had, so that variant is recorded as an unscored note (§3).
+- *Measured, the main-EXE site at 0x8003545c* (a 0x84-byte function). It compares an unsigned value
+  with a small negative constant by loading the constant through the assembler's reserved temporary
+  register. maspsx models this as behaviour of aspsx before 2.60: the compiler itself never uses that
+  register, and the constant fits an immediate, so a later aspsx would not emit it. It is the only such
+  site found in the main `.text`, and none was found in any overlay (the scan checked both forms of the
+  idiom in all 44 payloads). **That function is not in the corpus:** five source rewrites all failed to
+  match (0 of 96 configurations), so it gives no matrix score. The evidence is the shape of the target
+  code, not a match.
+- *Interpretation.* Aspsx 2.56 is the only one of the three tied versions that produces that site,
+  so 2.56 is chosen. Supporting context, not proof: every Psy-Q library that resolves a version is
+  4.0 (`docs/psyq.md`), and the Mega Man X4 decompilation, which this project's toolchain follows, also
+  uses 2.56 (`docs/PLAN.md`). The choice also implies that `func_80037440`'s histogram buffer was not a
+  `.comm` object, since only aspsx 2.77 matches that linkage.
+
+### -G for the main EXE
+
+- *Measured, 0/4/8 are out.* `func_80037440` reaches a 16-byte buffer through the global pointer; it
+  fails at `-G` 0, 4 and 8 and matches at 16, 24, 32 and 64. `-G0` additionally fails `func_8001ddc0`
+  and `func_8001fde4` (small objects reached through the global pointer), three failures in all. Both
+  of the linkage models the binary allows for `func_80037440` give the same answer on this axis.
+- *Measured, 16 and 24 are out.* Two spans of 32 bytes in `.sdata`, each a **minimum extent** (the
+  declaration that contains it may be larger, which would only strengthen the bound):
+  - 0x80097cd4: an initialized span read as eight consecutive words through one address-take, which
+    fits the libgte matrix-set pair (a `MATRIX` is 32 bytes). Its initializer is the unit matrix.
+  - 0x80097a08: a 31-character NUL-terminated string (32 bytes with the terminator). The next
+    independently referenced address is 0x80097a28; that does not establish the boundary of the
+    containing declaration.
+
+  cc1 decides placement of initialized data by `size <= G` (checked with the pinned 2.7.2-psx: a
+  32-byte initialized `MATRIX` goes to `.sdata` at G32 and to `.data` at G16; a 29-byte string literal
+  goes to `.rdata` at G16/24 and `.sdata` at G32/64). So anything of at least 32 bytes in `.sdata`
+  proves G >= 32. Neither span depends on the `MATRIX` at 0x8009857c, whose real size has no evidence.
+- *Measured, why 32 and not more.* The global pointer equals the start of `.sdata` (0x80097864);
+  the highest byte reached through it in game code is 0x80098b6c, and a large object starts at
+  0x80098b70. 32 is the smallest value consistent with every observation.
+- *Not ruled out: 64.* No upper bound was found. An upper bound needs an object outside small data
+  with a provable **maximum** size of 33–64 bytes; being in ordinary storage only proves "size > G".
+  Searched, with nothing found: every NUL-terminated string of 33–64 bytes in the data range (all
+  either fixed-stride table entries or library data); constant-address arguments to typed library
+  calls outside the window (`DRAWENV`/`DISPENV` at 0x800c0c5c, whose container is at least 112 bytes,
+  and others, all minimums); statically allocated libgpu primitives (one 32-element array of 36-byte
+  primitives at 0x800991d8, so 1,152 bytes); neighbouring address-takes 33–64 bytes apart (each is
+  also consistent with an element of a larger array); and the first object at or after 0x80098b70
+  (copied in 0x100-byte pieces to at least +0x300). The scan covered game code, library code (for
+  exclusion) and the 44 overlay payloads (as weak corroboration only).
+- *Interpretation and what would settle it.* The way the small data groups by accessing code, and
+  the division of the window into `.sdata`, `.sbss` and common storage, are hypotheses (link order,
+  allocation order); none was used as a premise for the bound. Only units that define small data are
+  bracketed: many objects in the upper window are reached by absolute address from other units, which
+  fits `extern` with an incomplete type, a `-G0` unit, or the pipeline limit in §4. Decompilation
+  should confirm the value. One observation settles it: a 33–64-byte object whose extent is provably
+  bounded (a whole-object copy of known length, a typed API length, or a complete index walk) either
+  in small data (then G >= its size) or outside it (then G < its size).
+
+### -G for overlays
+
+- *Measured.* No gp-relative data access in any overlay: over the 7,916 function bodies delimited in
+  all 44 payloads (prologue and call-target starts, each ending at a return), none loads or stores
+  through the global pointer. Eleven words in six payloads look like such accesses in a linear
+  disassembly but are data decoded as instructions. By contrast 1,484 absolute address-build-plus-access
+  sequences in 32 payloads target the main EXE's small-data window.
+- *Interpretation.* That is what `-G0` looks like. It is an absence of evidence over the functions the
+  scanner delimits, not a proof over every byte.
+
+### -G for LOGO
+
+- *Measured.* Five batch 4 entries touch small global scalars, each defined as a separate object in
+  the entry's own file. The three with byte-sized globals (`func_800118cc`, `func_80012094`,
+  `func_80011004`) match only at `-G0`; at any higher value the compiler places those globals in small
+  data and the code is a different size. The two with 4-byte scalars (`func_80010c18`,
+  `func_80011680`) match at `-G` 0, 1 and 2 and fail from 4 up. LOGO's crt0 sets the global pointer, but game code (0x80010000–0x8001262c) has no gp-relative
+  access at all; the single provisional hit in the library range is counted separately in
+  `docs/exe-layout.md`.
+- *Interpretation.* `-G0` is right if those globals are separate objects (the byte-sized ones rule out
+  anything above 0). An aggregate model (the
+  counters as members of a larger object) is not refuted: absolute access then holds at any `-G`
+  smaller than the aggregate. `-G0` is the value shared by every in-file definition model and the
+  smallest the target allows. A plain `extern` declaration matches at every `-G`, but that is the
+  pipeline limit in §4, not evidence.
+
+## 3. Scoring rules
+
+- **Linkage relaxation.** The binary usually cannot say whether a global was a common symbol, a
+  file-local common symbol, an initialized definition, or an `extern` defined elsewhere. An entry
+  counts on an axis only if every linkage model the binary allows gives the same answer on that axis.
+  Where the models disagree, the entry is scored on the axes where they agree and is neutral on the
+  rest. Example: `func_80037440` is scored as `static`, which matches at aspsx 2.56/2.67/2.77 ×
+  `-G` 16–64 (24 of 224 configurations); as an external common symbol it matches only under aspsx 2.77
+  (8 of 224), because maspsx allows a nonzero-offset global-pointer access into a common symbol only
+  from aspsx 2.70. Both models agree that `-G` >= 16 and cc1 is 2.7.2-psx, so those are what it
+  scores; the aspsx difference is an unscored note and is not evidence either way.
+- **Relocation masking.** The compiled object's relocation table decides which words are masked
+  (jump/call targets, high/low address halves, global-pointer offsets), and the identical mask is
+  applied to the target bytes at the same offsets. The mask location comes from the compiled side, never
+  from inspecting the target. Sizes are compared before masking; a size difference is a mismatch.
+- **Corpus construction.** Object sizes in the source are the minimum the target evidences; no padding
+  was added to force a split, and dropped candidates (those that never reached an exact match) are
+  not scored.
+
+## 4. Known pipeline limit
+
+The pinned maspsx does not use the compiler's size information for `extern` objects when choosing
+gp-relative addressing. The compiler does emit that size metadata, and maspsx preserves it in its
+output but skips it when classifying accesses; the final assembler is fixed at `-G0`, so the access
+stays absolute. As a result a small global defined in another file never becomes gp-relative in this
+pipeline, at any `-G`. The batch 4 review of the corpus confirmed the effect by feeding the same maspsx output to
+the assembler at `-G4`, where an external 4-byte counter became gp-relative and the function shrank
+from 40 to 28 bytes. The corpus works around it by defining each small global in the same file as the
+function that uses it, one file-scope definition per object.
+
+Before M3 we patch maspsx's classification so it uses the size metadata for `extern` objects
+(Option B). Raising the final assembler's `-G` (Option A) was rejected: it overrides maspsx's
+per-version behaviour rather than fixing the classification, and was not validated as a pipeline fix.
+
+## 5. Corpus
+
+`tools/compiler_corpus/corpus.yaml` holds every entry's address, size, tag, source path and notes on
+how its function boundary was confirmed. Sources are our own C under `tools/compiler_corpus/src/`.
+
+| Unit | Entries (address, size in bytes; tag) |
+|---|---|
+| main (10) | `func_80013890` 12, `func_80050b68` 12 (leaf-arithmetic); `func_8005ece0` 188 (jump-table-switch); `func_800310cc` 204 (signed-division); `func_8001ddc0` 36, `func_8001fde4` 84 (gp-relative); `func_80030cf0` 64 (many-args); `func_8001dee4` 44 (loop); `func_8005d528` 76 (uchar-compare); `func_80037440` 244 (g-threshold) |
+| overlays (6) | st00 `func_80106218` 212 (signed-division, struct-field); support `func_801d8e84` 228 and st17 `func_80100778` 176 (jump-table-switch); shl_0d `func_800d91fc` 92 (loop); st03 `func_8010a49c` 80 (uchar-compare); st1a `func_8012b440` 188 (many-args, struct-field) |
+| logo (8) | `func_80010c18` 40 (small-global); `func_800109f8` 204 (many-args); `func_80010ac4` 80 (struct-field); `func_80011680` 176 (loop); `func_800118cc` 116, `func_80012094` 324 (uchar-compare, small-global); `func_80010b14` 204 (struct-field, uchar-compare); `func_80011004` 224 (loop, small-global) |
+
+Coverage gaps: LOGO has no signed division and no matched switch (its one jump-table function did not
+converge); the corpus has no high-register-pressure function (the candidates
+tried never matched exactly, and each was dropped without a score) and no GTE function (the GTE
+path, from source through the toolchain, was not established or tested to completion within the time
+box, so no GTE candidate was compiled and failed); gp-relative and `-G` evidence for
+main comes from a handful of entries. `docs/PLAN.md` §1.5 originally planned 12 main and 6 LOGO
+functions; the corpus that was completed has 10 and 8.
+
+## 6. Reproducing
+
+Needs `make tools` (compilers) and `make extract` (the target bytes are read live from the gitignored
+extract; nothing is stored in the repo).
+
+```
+nice -n 10 .venv/bin/python tools/compiler_matrix.py -j4 --csv build/compiler_matrix/results.csv
+```
+
+That compiles all 2,688 cells and prints the ranked configurations. Restrict with `--unit`,
+`--function`, `--cc1`, `--aspsx`, `--g` and `--char`. `tools/compiler_matrix.py --diff <function>`
+prints a side-by-side comparison for one function. `tools/gpscan.py` produced the small-data window
+scan behind §2.
