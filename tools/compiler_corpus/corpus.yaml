@@ -32,7 +32,7 @@ functions:
     source: src/func_80013890.c
     notes: >
       3-instruction leaf (two independent byte stores to the argument pointer; the second is
-      scheduled into the `jr $ra` delay slot). Confirmed as a real function entry, not the
+      scheduled into the return's delay slot). Confirmed as a real function entry, not the
       early-return tail of a larger function: it is bracketed by two functions with their own
       distinct prologues/epilogues, and its address (0x80013890) appears as a stored 32-bit
       literal elsewhere in ROCK_NEO.EXE's game .text (a function-pointer table entry).
@@ -60,9 +60,9 @@ functions:
       `default: return 0`; otherwise falls back to two single-bit tests on a separate 16-bit
       global. This is our REPLACEMENT jump-table-switch candidate -- see "Dropped/swapped" in the
       report for why the original pick (0x800136b8) was abandoned. Confirmed as a real function
-      entry by clean prologue/epilogue boundaries: the previous function ends `jr $ra`/nop at
+      entry by clean prologue/epilogue boundaries: the previous function ends with a return and its delay-slot nop at
       0x8005ecd8/0x8005ecdc with no gap, and a sibling function starts cleanly at 0x8005ed9c
-      right after this one's own `jr $ra`/nop; no `jal` caller was found in main .text (it may be
+      right after this one's own return and delay-slot nop; no `jal` caller was found in main .text (it may be
       called from an overlay or via a function-pointer table not yet searched). Also incidentally
       exercises a 2-instruction `lui`/`and` bit-test (mask 0x40000000, too wide for a single
       `andi`) alongside the narrower `andi` masks used elsewhere in the function.
@@ -76,12 +76,12 @@ functions:
     notes: >
       Computes a fixed-point (20.12) angle between two 3D points' x/z components: divides a
       variable numerator by a variable divisor derived from one coordinate delta
-      (`div $zero,$v0,$v1`), then calls the Psy-Q `catan` (0x8007a414, LIBGTE, confirmed by
+      (a signed divide), then calls the Psy-Q `catan` (0x8007a414, LIBGTE, confirmed by
       config/symbols.us.main.psyq.txt) on the quotient. The `--expand-div` break/trap sequence
       around the div (checks for divide-by-zero and INT_MIN/-1 overflow) is entirely
       maspsx-generated; our C only writes the `/` operator. All three branches (divisor>0,
       divisor<0, divisor==0) funnel their result into one local variable with a single shared
-      `return` at the end, matching the target's single common exit (a `move $v0,$v1` tail) rather
+      `return` at the end, matching the target's single common exit (a tail that moves the result into the return register) rather
       than three separate return points. Confirmed as a real function entry by two `jal` call
       sites (vaddrs 0x80031df4, 0x80031e88).
 
@@ -132,7 +132,7 @@ functions:
       recorded here only because it is the mechanism the r1/r2 notes' now-corrected "offset 0 only"
       claim was actually describing. The real object's true layout is unknown; this is a
       corpus-only construction, not a decomp claim. Confirmed as a real function entry by clean
-      prologue/epilogue boundaries: it sits directly between two other `jr $ra`-terminated
+      prologue/epilogue boundaries: it sits directly between two other return-terminated
       functions (0x8001ddb8..0x8001ddbc before, 0x8001dde4 after) with no gap or overlap; no
       `jal`/table-pointer caller was found in main .text (it may only be reached via an overlay).
 
@@ -186,11 +186,11 @@ functions:
       their existence at these three addresses is evidenced) and the real control-flow source is
       inferred from the byte pattern, not decompiled from context -- same caveat as every other
       corpus entry. Confirmed as a real function entry by clean prologue/epilogue boundaries: the
-      previous function ends `jr ra`/nop with no gap immediately before this one's first instruction,
+      previous function ends with a return and its delay-slot nop with no gap immediately before this one's first instruction,
       and the next function (a much larger one, unrelated) starts cleanly right after this one's own
-      `jr ra`/nop; it sits among a run of small, single-purpose status-setter functions of the same
+      return and delay-slot nop; it sits among a run of small, single-purpose status-setter functions of the same
       shape, reached from a `.rodata` jump table a few dozen bytes earlier in the same region (per
-      the neighbouring `bnez`/`sll`/`lui`/`addu`/`lw`/`jr` dispatch idiom and an address-table
+      the neighbouring branch/shift/address-build/load/indirect-jump dispatch idiom and an address-table
       reference at 0x80089878), consistent with being game UI/state code, not library code.
 
       Dropped/swapped -- m2-gmatrix r1/r2: `func_80033f04`'s full range is [0x80033f04,
@@ -199,7 +199,7 @@ functions:
       through `$gp`. Frame size (56 bytes) and block/branch layout (the target's forward `bnez` to
       a far block with the short path as fallthrough) were both matched exactly after two
       structural fixes, but register allocation never converged: the target keeps the hidden
-      struct-return pointer and the `a1` parameter in specific `s`-registers from the very first
+      struct-return pointer and the incoming parameter in specific callee-saved registers from the very first
       instructions, and every tested source variant assigned them differently, cascading through
       the rest of the body. Best result was 155 of 173 words differing, measured over the
       0x2b4/692-byte/173-word slice the attempted source actually covered (cc1 2.7.2-psx, aspsx
@@ -244,9 +244,9 @@ functions:
     source: src/func_80030cf0.c
     notes: >
       A thin 5-argument wrapper: adjusts two incoming pointers by fixed byte offsets and
-      forwards all 5 arguments (including the 5th, stack-passed at the caller's sp+0x10) to
+      forwards all 5 arguments (including the 5th, stack-passed 16 bytes above the caller's stack pointer) to
       func_80030d30, itself a 5-argument function. Confirmed as a real function entry by a `jal`
-      call site (vaddr 0x80030cd4) whose caller spills a 5th argument to sp+0x10 immediately
+      call site (vaddr 0x80030cd4) whose caller spills a 5th argument 16 bytes above the caller's stack pointer immediately
       before the call.
 
   - name: func_8001dee4
@@ -258,15 +258,15 @@ functions:
     notes: >
       Clears one 32-bit global flag, then zero-fills a fixed 32-entry int array via a
       counted `for (i = 31; i >= 0; i--)` loop that the compiler strength-reduces into a
-      descending-pointer store (`sw $zero,0($v0)` with `$v0 -= 4` each iteration, guarded by
-      `bgez` on the down-counting index) -- a very mechanical, scheduling-insensitive loop shape,
+      descending-pointer store (a zero-register store through a pointer that steps down four bytes
+      each iteration, guarded by a non-negative test on the down-counting index) -- a very mechanical, scheduling-insensitive loop shape,
       picked after two more elaborate loop candidates (a cursor-array walk with a function-pointer
       dispatch, and a bit-clear-plus-two-array-search function) both turned out to match under
       none of the 96 configs; see "Dropped/swapped" in the report. Confirmed as a real function
       entry by clean prologue/epilogue boundaries: the previous function ends with two consecutive
-      `jr $ra`/nop pairs (0x8001ded4/0x8001dedc, i.e. a trivial stub immediately before it) with no
+      return/delay-slot-nop pairs (0x8001ded4/0x8001dedc, i.e. a trivial stub immediately before it) with no
       gap, and the next function starts cleanly at 0x8001df10 with its own prologue right after
-      this one's `jr $ra`/nop.
+      this one's return and delay-slot nop.
 
   - name: func_8005d528
     unit: main
@@ -291,7 +291,7 @@ functions:
       configs despite very close (1-3 differing word) near-misses under the leading config; see
       "Dropped/swapped" in the report. Confirmed as a real function entry by clean
       prologue/epilogue boundaries: it is a pure leaf (no stack frame, no register saves) bounded
-      by `jr $ra` terminators on both sides with no gap.
+      by return terminators on both sides with no gap.
 
   - name: func_80037440
     unit: main
@@ -301,7 +301,7 @@ functions:
     source: src/func_80037440.c
     notes: >
       Confirmed as a real function entry, entirely separate from the one that follows it with no
-      gap, by tracing every branch/jump target inside it: none reaches past its own `jr ra`/
+      gap, by tracing every branch/jump target inside it: none reaches past its own return/
       delay-slot pair at 0x8003752c/0x80037530 (r3 had initially over-extended the range to
       ~0x80037590 before this tracing). Full extent [0x80037440, 0x80037534) = 0xf4/244 bytes/61
       words, including the return's delay slot. No calls, one 16-iteration loop. Four `$gp`-
