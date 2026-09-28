@@ -36,6 +36,69 @@ The PCSX-Redux source checkout is the one exception: it stays self-verifying (gi
 pinned commit, plus a strict submodule-status check), no stamp needed, since a git checkout proves
 its own provenance.
 
+## Local patches
+
+`tools/redux-patches/*.patch` are our own diffs against `PCSX_REDUX_COMMIT`, applied in sorted
+order by `ensure_pcsx_redux_source` right after checkout (see `tools/build_redux.sh`). Each patch
+file opens with a `#`-comment header (what/why; `git apply` skips leading non-diff lines) followed
+by plain `git diff` output.
+
+**Patches must be modify-only**: a patch may only change the contents of a file that already exists
+in the pinned checkout. Creating, deleting, renaming, copying, or changing the mode of a file is not
+supported — `assert_redux_patches_modify_only` classifies each patch with git's own read-only parser
+(`git apply --summary`, which never touches any working tree or index) and `die`s with a clear
+message, before anything is touched, if it reports a `create`/`delete`/`rename`/`copy`/`mode change`
+line, or fails to parse the patch at all (an unparseable patch isn't trusted to be modify-only
+either). Grepping each patch's own text for git's extended-diff headers (`new file mode`, `rename
+from`, ...) was tried first and replaced: that only catches patches already in git's extended
+format and misses an ordinary unified diff that creates or deletes a file via `--- /dev/null`/
+`+++ /dev/null`, which has no such header line at all but which `git apply --summary` still
+classifies correctly. Supporting create/rename patches (rather than rejecting them) was also tried
+(see `redux_added_paths`, since removed) and dropped after review found real edge-case bugs in that
+support (rename-detection defaults; tracking a patch-created file across a later changed/removed
+patch) — modify-only is simpler and is all our patches actually need. It also keeps the identity
+check itself simple: with every patch guaranteed modify-only, plain `HEAD` + `add -u` is always the
+complete tracked content, since there's no create/delete/rename/copy a patch could introduce that
+`add -u` would miss.
+
+The patch set is part of the build's identity two ways:
+
+- The checkout itself is self-verifying, not stamped: `pcsx_redux_source_valid` compares the whole
+  tracked tree, not just each patch in isolation. It builds the tree `PCSX_REDUX_COMMIT` plus the
+  current ordered patch set is expected to produce (`redux_expected_tree`: a throwaway
+  `GIT_INDEX_FILE`, `read-tree $PCSX_REDUX_COMMIT`, `git apply --cached` each patch in order,
+  `write-tree`) and compares it against the clone's actual tracked content right now
+  (`redux_actual_tree`: another throwaway index, `read-tree HEAD`, `add -u`, `write-tree`) —
+  neither ever touches the clone's real index or working tree. This catches a removed patch, a
+  removed hunk, or any other tracked-file drift, including the empty-patch-set case; a per-patch
+  "does this still reverse-apply" check can't, since a shorter or empty patch list just makes that
+  loop vacuously pass. A checkout that is at the wrong commit, has a dirty submodule, or doesn't
+  match that expected tree is repaired by `git reset --hard HEAD` to clear any managed tracked
+  modifications *before* checking out the (possibly new) pin — never after, since a pin that
+  touches the same tracked file as an installed patch would otherwise make `checkout --detach`
+  refuse and exit before the reset meant to clear that patch ever ran — and then reapplying the
+  current patches (untracked files — build output, the user's `Scph7001.bin`/save states — are
+  never touched by any of this).
+- The patches' combined sha256 feeds `BUILD_ID`'s flags fingerprint, so editing, adding or removing
+  a patch invalidates every opaque stage's stamp exactly like a pins/flags change does (patches are
+  expected to change about as rarely as pins). This is simple and correct but not fine-grained: a
+  patch-only change still triggers a full clean rebuild of SDL3/toolchain/OpenBIOS too, even though
+  only the PCSX-Redux native build actually depends on it. If that ever matters, do the incremental
+  `make -C bin/pcsx-redux` by hand instead of going through the script (see `0001-*.patch`'s header
+  for a worked example of when that was done).
+
+Current patches:
+
+- **`0001-spu-savestate-adpcm-kstopped.patch`** — fixes a savestate-load segfault:
+  `AdpcmDecoder::saveTo`/`loadFrom` (`src/spu/adpcm.cc`) stored a voice's decode cursor as
+  `int32(ptr - ramBase)`, with the `kStopped` sentinel (an all-ones pointer, for a voice that
+  finished playback) relying on that arithmetic round-tripping. On a 64-bit host it doesn't:
+  the truncated value restores a wild pointer, and the next block decode dereferences it. Fixed by
+  giving `kStopped` its own explicit sentinel offset and, on load, mapping any offset outside
+  `[0, spuMemSize)` to `kStopped` rather than dereferencing it. Diagnosed and fixed in
+  `.team/redux-sstate-r1-report.md`; confirmed still present, unfixed, on upstream `main` (checked
+  against `8f4649d2` on 2026-09-27) and not yet reported upstream.
+
 An opaque stage never auto-adopts an unstamped-but-existing output — a built binary carries no
 proof of which commit or tarball produced it. To bless an already-built `bin/` (e.g. a hand-built
 one, or the first run after switching to this script) without rebuilding, run

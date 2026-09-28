@@ -1,0 +1,142 @@
+# MML1 patch, applied by tools/build_redux.sh after checkout of PCSX_REDUX_COMMIT.
+#
+# What: fixes a savestate-load segfault in PCSX::SPU::AdpcmDecoder::loadFrom
+# (src/spu/adpcm.cc). saveTo() stored each of the three ADPCM decode cursors
+# (start/curr/loop) as `int32(ptr - ramBase)`, with -1 standing in for a null
+# pointer. A voice that finished playback parks its cursor at the kStopped
+# sentinel (adpcm.h), an all-ones, non-null pointer. On a 64-bit host,
+# `kStopped - ramBase` does not fit in (and so cannot round-trip through) that
+# int32 offset field: the truncated value loadFrom() restores is a wild
+# pointer, and the next decodeNextBlock() (spu.cc) dereferences it and
+# crashes. This patch gives kStopped its own explicit sentinel offset value
+# (distinct from -1) and, on load, maps any offset outside [0, spuMemSize) -
+# from that old encoding, a foreign/corrupt savestate, or any other bug - to
+# the safe kStopped state instead of dereferencing it. See adpcm.h/adpcm.cc
+# comments in the diff below for the full reasoning, and
+# docs/emulator.md for how this patch is applied and verified.
+#
+# Why a local patch instead of upstreaming first: this pin (PCSX_REDUX_COMMIT)
+# already segfaults on load for any state with a stopped voice, including the
+# user's own already-written bin/pcsx-redux/SLUS00603.sstate0/sstate1; fixing
+# it locally unblocks savestate use now. Diagnosed and reported in
+# .team/redux-sstate-r1-report.md; not yet reported upstream (see that report
+# for whether this looks present on current upstream main).
+#
+# Generated from PCSX_REDUX_COMMIT 6a5223a169b6fff6001128f505c5906f586a424d via:
+#   git -C bin/pcsx-redux diff -- src/spu/adpcm.cc src/spu/adpcm.h src/spu/freeze.cc
+diff --git a/src/spu/adpcm.cc b/src/spu/adpcm.cc
+index dc097f5b..fbbbbbf0 100644
+--- a/src/spu/adpcm.cc
++++ b/src/spu/adpcm.cc
+@@ -24,7 +24,15 @@ void PCSX::SPU::AdpcmDecoder::saveTo(Protobuf::Int32 &history1, Protobuf::Int32
+                                      Protobuf::Int32 *sb, Protobuf::Int32 &sbPos) const {
+     history1.value = m_s1;
+     history2.value = m_s2;
+-    auto storeOffset = [ramBase](uint8_t *ptr, Protobuf::Int32 &offset) { offset.value = ptr ? ptr - ramBase : -1; };
++    auto storeOffset = [ramBase](uint8_t *ptr, Protobuf::Int32 &offset) {
++        if (!ptr) {
++            offset.value = -1;
++        } else if (ptr == kStopped) {
++            offset.value = kStoppedOffset;
++        } else {
++            offset.value = ptr - ramBase;
++        }
++    };
+     storeOffset(m_start, startOffset);
+     storeOffset(m_curr, currOffset);
+     storeOffset(m_loop, loopOffset);
+@@ -34,12 +42,19 @@ void PCSX::SPU::AdpcmDecoder::saveTo(Protobuf::Int32 &history1, Protobuf::Int32
+ 
+ void PCSX::SPU::AdpcmDecoder::loadFrom(const Protobuf::Int32 &history1, const Protobuf::Int32 &history2,
+                                        const Protobuf::Int32 &startOffset, const Protobuf::Int32 &currOffset,
+-                                       const Protobuf::Int32 &loopOffset, uint8_t *ramBase, const Protobuf::Int32 *sb,
+-                                       const Protobuf::Int32 &sbPos) {
++                                       const Protobuf::Int32 &loopOffset, uint8_t *ramBase, size_t spuMemSize,
++                                       const Protobuf::Int32 *sb, const Protobuf::Int32 &sbPos) {
+     m_s1 = history1.value;
+     m_s2 = history2.value;
+-    auto restore = [ramBase](const Protobuf::Int32 &offset) -> uint8_t * {
+-        return offset.value == -1 ? nullptr : offset.value + ramBase;
++    auto restore = [ramBase, spuMemSize](const Protobuf::Int32 &offset) -> uint8_t * {
++        if (offset.value == -1) return nullptr;
++        if (offset.value == kStoppedOffset) return kStopped;
++        // Anything else must be a real in-range byte offset; a value outside
++        // [0, spuMemSize) - from a foreign/corrupt savestate, or any other bug -
++        // is untrusted and mapped to the safe kStopped sentinel instead of being
++        // dereferenced as a wild pointer.
++        if (offset.value < 0 || static_cast<size_t>(offset.value) >= spuMemSize) return kStopped;
++        return ramBase + offset.value;
+     };
+     m_start = restore(startOffset);
+     m_curr = restore(currOffset);
+diff --git a/src/spu/adpcm.h b/src/spu/adpcm.h
+index 4c782502..5ce569b0 100644
+--- a/src/spu/adpcm.h
++++ b/src/spu/adpcm.h
+@@ -19,6 +19,7 @@
+ 
+ #pragma once
+ 
++#include <stddef.h>
+ #include <stdint.h>
+ 
+ #include "support/protobuf.h"
+@@ -65,12 +66,18 @@ class AdpcmDecoder {
+     // Cursor sentinel for a voice that decoded a stop/loop-end block with no loop
+     // target: the next synthesis pass sees it in the cursor and turns the voice
+     // off. It is a deliberately invalid, non-null pointer, distinct from the
+-    // nullptr "wiped" state. Its exact all-ones bit pattern is what the savestate
+-    // pointer-offset bridge stores and restores by plain arithmetic, so it must
+-    // stay all-ones. (Was an inline (uint8_t *)-1 cast smuggled into the cursor.)
++    // nullptr "wiped" state. (Was an inline (uint8_t *)-1 cast smuggled into the
++    // cursor.) On 64-bit, `kStopped - ramBase` does not fit (or round-trip) in
++    // the int32 savestate offset field, so the savestate bridge below encodes it
++    // as its own explicit sentinel value instead of raw pointer arithmetic.
+     inline static uint8_t *const kStopped = reinterpret_cast<uint8_t *>(~uintptr_t(0));
+     bool stopped() const { return m_curr == kStopped; }
+ 
++    // Savestate encoding for a cursor offset: -1 is nullptr, kStoppedOffset is
++    // kStopped, and any other value is a byte offset from ramBase which must lie
++    // in [0, spuMemSize) to be trusted on load.
++    static constexpr int32_t kStoppedOffset = -2;
++
+     // Decode cursor accessors (raw pointers into sound RAM).
+     uint8_t *start() const { return m_start; }
+     uint8_t *curr() const { return m_curr; }
+@@ -84,14 +91,20 @@ class AdpcmDecoder {
+     // the per-channel savestate fields. The fields are passed in rather than the
+     // whole channel message because adpcm.h cannot include types.h (it is
+     // included by it). `ramBase` is spuRamBase; each cursor is stored as a byte
+-    // offset, with -1 standing in for a null pointer. The kStopped sentinel is
+-    // an all-ones (non-null) pointer, so it round-trips as raw offset arithmetic.
++    // offset, with -1 standing in for a null pointer and kStoppedOffset for
++    // kStopped (it does not fit int32 pointer arithmetic on 64-bit, so it cannot
++    // round-trip as a raw offset). `spuMemSize` (passed only to loadFrom, for the
++    // same include-order reason as `ramBase`) bounds a restored offset: anything
++    // outside [0, spuMemSize) - whether from a stale/foreign/corrupt savestate or
++    // any future encoding bug - is untrusted and restored as kStopped rather than
++    // dereferenced, since a wild cursor crashes decodeNextBlock (spu.cc) while a
++    // spuriously-stopped voice just cuts out silently.
+     void saveTo(Protobuf::Int32 &history1, Protobuf::Int32 &history2, Protobuf::Int32 &startOffset,
+                 Protobuf::Int32 &currOffset, Protobuf::Int32 &loopOffset, uint8_t *ramBase, Protobuf::Int32 *sb,
+                 Protobuf::Int32 &sbPos) const;
+     void loadFrom(const Protobuf::Int32 &history1, const Protobuf::Int32 &history2, const Protobuf::Int32 &startOffset,
+                   const Protobuf::Int32 &currOffset, const Protobuf::Int32 &loopOffset, uint8_t *ramBase,
+-                  const Protobuf::Int32 *sb, const Protobuf::Int32 &sbPos);
++                  size_t spuMemSize, const Protobuf::Int32 *sb, const Protobuf::Int32 &sbPos);
+ 
+     struct DecodeResult {
+         uint8_t *blockEnd;  // one past the 16-byte block just decoded
+diff --git a/src/spu/freeze.cc b/src/spu/freeze.cc
+index 977a6508..a6de50b9 100644
+--- a/src/spu/freeze.cc
++++ b/src/spu/freeze.cc
+@@ -111,7 +111,7 @@ void PCSX::SPU::impl::load(const SaveStates::SPU &spu) {
+         s_chan[i].adsr.legacy() = channel.get<SaveStates::ADSRInfo>();
+         s_chan[i].adsr.ex() = channel.get<SaveStates::ADSRInfoEx>();
+         s_chan[i].adpcm.loadFrom(data.get<Chan::s_1>(), data.get<Chan::s_2>(), data.get<Chan::StartPtr>(),
+-                                 data.get<Chan::CurrPtr>(), data.get<Chan::LoopPtr>(), spuRamBase,
++                                 data.get<Chan::CurrPtr>(), data.get<Chan::LoopPtr>(), spuRamBase, sizeof(spuMem),
+                                  data.get<Chan::SB>().value.data(), data.get<Chan::SBPos>());
+         s_chan[i].volume.loadFrom(data.get<Chan::LeftVolume>(), data.get<Chan::RightVolume>(),
+                                   data.get<Chan::LeftVolRaw>(), data.get<Chan::RightVolRaw>());

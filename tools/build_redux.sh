@@ -55,6 +55,28 @@ log() { echo "[$(date -Iseconds)] $*" >&2; }
 die() { log "FAILED: $*"; exit 1; }
 
 # ---------------------------------------------------------------------------
+# Local patches applied to the pinned PCSX-Redux checkout (tools/redux-patches/*.patch, our own
+# diffs against PCSX_REDUX_COMMIT; see that directory and docs/emulator.md). Must be modify-only --
+# no create/delete/rename/copy/mode-change (assert_redux_patches_modify_only, enforced before any
+# patch is applied). Applied in sorted order by ensure_pcsx_redux_source below. Their combined
+# content feeds BUILD_ID next, so adding, removing or editing a patch invalidates every opaque
+# stage's stamp exactly like a pins/flags change does (simple and correct, if not maximally
+# efficient -- patches change about as rarely as pins do); pcsx_redux_source_valid() separately and
+# independently re-derives, from the checked-out tree itself, whether it exactly equals
+# PCSX_REDUX_COMMIT's tree with the current patch set applied (whole-tree comparison, via throwaway
+# git indexes -- see redux_expected_tree/redux_actual_tree/redux_patches_applied below -- not just
+# "does each existing patch still reverse-apply", which can't see a removed patch, a removed hunk, or
+# other tracked-file drift), so a stale/mispatched/unpatched tree is never mistaken for current
+# regardless of BUILD_ID.
+# ---------------------------------------------------------------------------
+mapfile -t REDUX_PATCHES < <(compgen -G "$ROOT/tools/redux-patches/*.patch" | sort)
+if [[ "${#REDUX_PATCHES[@]}" -gt 0 ]]; then
+  REDUX_PATCHES_SHA256="$(cat "${REDUX_PATCHES[@]}" | sha256sum | awk '{print $1}')"
+else
+  REDUX_PATCHES_SHA256="none"
+fi
+
+# ---------------------------------------------------------------------------
 # BUILD_ID: sha256 of the pins plus a fingerprint of the build-relevant flags below. Deliberately
 # excludes absolute paths ($ROOT/$BIN) and comments/log text, so moving the checkout or editing
 # prose doesn't spuriously invalidate every stamp; deliberately includes every configure/cmake
@@ -74,7 +96,8 @@ binutils_configure=${BINUTILS_CONFIGURE_FLAGS[*]}
 gcc_configure=${GCC_CONFIGURE_FLAGS[*]}
 pcsx_redux_ldflags_pattern=-Wl,-rpath,<BIN>/.local/lib
 pcsx_redux_pkgconfigpath_pattern=<BIN>/.local/lib/pkgconfig
-openbios_path_pattern=<BIN>/mipsel-none-elf/bin:PATH"
+openbios_path_pattern=<BIN>/mipsel-none-elf/bin:PATH
+redux_patches_sha256=${REDUX_PATCHES_SHA256}"
 
 BUILD_ID="$( { cat "$ROOT/tools/redux.lock"; printf '%s\n' "$BUILD_FLAGS_FINGERPRINT"; } \
   | sha256sum | awk '{print $1}' )"
@@ -357,29 +380,162 @@ submodules_clean() {
   [[ -z "$(printf '%s\n' "$status" | grep -v '^ ')" ]]
 }
 
+# Local patches (tools/redux-patches/*.patch) may only change the contents of files that already
+# exist in the pinned PCSX-Redux checkout -- no create, delete, rename, copy or mode-only change.
+# That keeps `redux_actual_tree` simple: HEAD + `add -u` is the complete tracked content once every
+# patch is guaranteed modify-only, with no separate bookkeeping needed for paths a patch introduces,
+# removes or moves.
+#
+# Classified with git's own parser (`git apply --summary`, read-only -- it never touches any working
+# tree or index, so this is safe to run before the checkout even exists), not by grepping the patch
+# text for git's extended-diff headers (`new file mode`, `rename from`, ...): that grep only catches
+# patches already in git's own extended format and misses an ordinary unified diff that creates or
+# deletes a file via `--- /dev/null`/`+++ /dev/null`, which git apply --summary still classifies
+# correctly (as `create <path>`/`delete <path>`) even though no such header line exists to grep for.
+# `--summary` prints one of "create <path>", "delete <path>", "rename <a> => <b> (...)",
+# "copy <a> => <b> (...)" or "mode change <old> => <new> <path>" per non-modify-only file, and
+# nothing at all for an ordinary content-only change; a parse failure (garbage input, a patch git
+# itself can't understand) exits nonzero and is treated as a rejection too, on the same "unsafe until
+# proven modify-only" logic -- never treat an unparseable patch as safe just because it *might* be
+# modify-only. Dies naming the patch and the offending summary line (or parse error) if one is
+# found; called before any patch is applied and before any of the checkout is touched.
+assert_redux_patches_modify_only() {
+  local p summary offending
+  for p in "${REDUX_PATCHES[@]}"; do
+    if ! summary="$(git -C "$ROOT" apply --summary "$p" 2>&1)"; then
+      die "redux patch $(basename "$p") could not be parsed by git apply --summary ($summary) --" \
+          "local patches may only change the contents of files that already exist in the pinned" \
+          "PCSX-Redux checkout, and an unparseable patch isn't trusted to be modify-only" \
+          "(see docs/emulator.md, \"Local patches\")"
+    fi
+    offending="$(printf '%s\n' "$summary" \
+      | grep -m1 -E '^ (create|delete|rename|copy|mode change) ' || true)"
+    if [[ -n "$offending" ]]; then
+      die "redux patch $(basename "$p") is not modify-only (found '${offending# }') -- local" \
+          "patches may only change the contents of files that already exist in the pinned" \
+          "PCSX-Redux checkout; creating, deleting, renaming, copying or changing the mode of a" \
+          "file is not supported (see docs/emulator.md, \"Local patches\")"
+    fi
+  done
+}
+
+# Builds a tree object for PCSX_REDUX_COMMIT with every current tools/redux-patches/*.patch applied
+# in order (including the empty set, which just yields the pin's own tree) -- entirely inside a
+# throwaway index (GIT_INDEX_FILE), never touching the clone's real index or working tree. Echoes
+# the resulting tree sha1 on stdout; returns 1 (temp index always cleaned up either way) if the pin
+# doesn't resolve or a patch doesn't apply cleanly to it.
+#
+# Every git step below is checked with an explicit `|| exit 1` inside the subshell, not a `set -e`
+# at the top of it: this whole function is invoked from an `if`/`||` conditional context up the call
+# chain (pcsx_redux_source_valid, called as `if pcsx_redux_source_valid; then ...`), and bash
+# disables errexit for the entire call tree executed in that context -- including nested command
+# substitutions, even ones that explicitly re-run `set -e` inside themselves. Only an *explicit*
+# `exit`/`return` unconditionally stops execution regardless of that; a failing `git apply --cached`
+# that isn't checked this way would otherwise silently leave `write-tree` to return the base or
+# partially-patched tree as if it were the fully expected one.
+redux_expected_tree() {
+  local dir="$1" tmp_index tree ec p
+  tmp_index="$(mktemp)"
+  tree="$(
+    export GIT_INDEX_FILE="$tmp_index"
+    git -C "$dir" read-tree "$PCSX_REDUX_COMMIT" || exit 1
+    for p in "${REDUX_PATCHES[@]}"; do
+      git -C "$dir" apply --cached "$p" || exit 1
+    done
+    git -C "$dir" write-tree || exit 1
+  )"
+  ec=$?
+  rm -f "$tmp_index"
+  [[ $ec -eq 0 && -n "$tree" ]] || return 1
+  printf '%s\n' "$tree"
+}
+
+# Builds a tree object for the clone's actual tracked content right now (current HEAD plus whatever
+# the working tree currently holds for already-tracked paths), the same non-mutating way as
+# redux_expected_tree above: a throwaway index, `add -u` (modifications/deletions to tracked paths
+# only -- untracked files, e.g. build output or the user's Scph7001.bin/save states, are never
+# touched or considered), then write-tree. `add -u` alone is the complete tracked content precisely
+# because local patches are enforced modify-only (assert_redux_patches_modify_only): there is no
+# create/delete/rename/copy a patch could introduce that `add -u` would miss. Echoes the resulting
+# tree sha1, or returns 1.
+redux_actual_tree() {
+  local dir="$1" tmp_index tree ec
+  tmp_index="$(mktemp)"
+  tree="$(
+    export GIT_INDEX_FILE="$tmp_index"
+    git -C "$dir" read-tree HEAD || exit 1
+    git -C "$dir" add -u || exit 1
+    git -C "$dir" write-tree || exit 1
+  )"
+  ec=$?
+  rm -f "$tmp_index"
+  [[ $ec -eq 0 && -n "$tree" ]] || return 1
+  printf '%s\n' "$tree"
+}
+
+# Whole-tree comparison, not a per-patch check: a per-patch `apply --check -R` loop (an earlier
+# approach here) only proves the patches that currently EXIST are applied -- it can't see a removed
+# patch, a removed hunk, or any other tracked-file drift, since a shorter/empty patch list just makes
+# the loop trivially pass. Comparing the clone's actual tracked tree against the tree the pin plus
+# the current patch set is expected to produce catches all of that in one check, including the empty
+# case (no patches at all).
+redux_patches_applied() {
+  local dir="$1" expected actual
+  expected="$(redux_expected_tree "$dir")" || return 1
+  actual="$(redux_actual_tree "$dir")" || return 1
+  [[ "$expected" == "$actual" ]]
+}
+
 pcsx_redux_source_valid() {
   local dir="$BIN/pcsx-redux"
   [[ -d "$dir/.git" ]] || return 1
   [[ "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" == "$PCSX_REDUX_COMMIT" ]] || return 1
-  submodules_clean "$dir"
+  submodules_clean "$dir" || return 1
+  redux_patches_applied "$dir"
+}
+
+apply_redux_patches() {
+  assert_redux_patches_modify_only
+  local dir="$1" p
+  for p in "${REDUX_PATCHES[@]}"; do
+    log "applying redux patch $(basename "$p")"
+    git -C "$dir" apply --check "$p" \
+      || die "redux patch $(basename "$p") does not apply cleanly to PCSX-Redux $PCSX_REDUX_COMMIT"
+    git -C "$dir" apply "$p"
+  done
 }
 
 ensure_pcsx_redux_source() {
+  # Reject a non-modify-only patch before touching the checkout at all (fetch/reset/checkout/
+  # submodule update), not just before apply_redux_patches's own loop -- so a bad patch never leaves
+  # even a reset/re-checkout behind on its way to the die below.
+  assert_redux_patches_modify_only
   if pcsx_redux_source_valid; then
-    log "pcsx-redux-source current (git HEAD + submodules verified); skipping checkout"
+    log "pcsx-redux-source current (git HEAD + submodules + local patches verified); skipping checkout"
     return
   fi
   local dir="$BIN/pcsx-redux"
   log "checking out PCSX-Redux $PCSX_REDUX_COMMIT"
   if [[ -d "$dir/.git" ]]; then
     git -C "$dir" fetch origin
+    # Clear any managed tracked modifications (our own applied patches) at the CURRENT HEAD first,
+    # before switching commits: `checkout --detach` refuses to overwrite tracked-file modifications
+    # it didn't itself cause, so doing this after the checkout (the previous ordering) meant a new
+    # pin that touches the same lines as an installed patch would make the checkout below fail and
+    # `set -e` exit before the reset intended to clear that patch ever ran. `reset --hard` with no
+    # ref resets to whatever HEAD already is; it only touches tracked paths, so untracked files --
+    # build output, or the user's Scph7001.bin/save states dropped alongside the binary -- survive,
+    # and checkout's own refusal to overwrite a conflicting untracked file is untouched by this.
+    git -C "$dir" reset --hard HEAD
+    git -C "$dir" checkout --detach "$PCSX_REDUX_COMMIT"
   else
     rm -rf "$dir"
     git clone https://github.com/grumpycoders/pcsx-redux "$dir"
+    git -C "$dir" checkout --detach "$PCSX_REDUX_COMMIT"
   fi
-  git -C "$dir" checkout --detach "$PCSX_REDUX_COMMIT"
   git -C "$dir" submodule update --init --recursive
-  pcsx_redux_source_valid || die "PCSX-Redux checkout did not land at the pinned commit/submodules"
+  apply_redux_patches "$dir"
+  pcsx_redux_source_valid || die "PCSX-Redux checkout did not land at the pinned commit/submodules/patches"
 }
 
 # ---------------------------------------------------------------------------
@@ -515,4 +671,15 @@ main() {
   log "redux build complete: $BIN/pcsx-redux/pcsx-redux (OpenBIOS: $BIN/pcsx-redux/src/mips/openbios/openbios.bin)"
 }
 
-main "$@"
+# Sourceable without running main(): tests/test_build_redux_patches.py sources this file (in a
+# fresh bash -c subprocess) to call its functions -- redux_expected_tree, redux_actual_tree,
+# redux_patches_applied, pcsx_redux_source_valid, assert_redux_patches_modify_only,
+# apply_redux_patches, ensure_pcsx_redux_source -- directly against a throwaway git repo standing in
+# for the redux clone, with no network access and no real build. Everything above this point
+# (sourcing redux.lock, computing BUILD_ID, defining
+# functions) is already side-effect-free; main() is the only thing that touches the network/host
+# packages/bin/, so it alone needs gating on "was this script executed, not sourced" (BASH_SOURCE[0]
+# is this file either way; $0 is this file only when executed directly).
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
