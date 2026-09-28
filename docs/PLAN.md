@@ -22,7 +22,7 @@
 |---|---|
 | Disc | **Intact US dump.**<br>• Data track 1 SHA-1 `904489e2e8d06e1c44e60d8925329f9472b2d037` equals Redump's track 1.<br>• The zeroed 3:30 tail is `ZNULL.DAT` padding, which Redump lists as the "audio" track 2. There's no real CD audio.<br>• Full .bin SHA-1 `83b32539693059743cf0b57bf77a0ee94730f88d`. |
 | Boot EXE | `SLUS_006.03` is the logo program `LOGO.EXE`.<br>• It plays `CAPCOM20.STR`, then calls `LoadExec("cdrom:\ROCK_NEO.EXE;1")`.<br>• About 30 game functions; the rest is Sony library code.<br>• SHA-1 `888039c5…`. |
-| Main EXE | `ROCK_NEO.EXE` is 825,344 bytes and loads at 0x80010000 (entry point 0x80068000).<br>• About 1,100 game functions plus about 510 library functions.<br>• `gp` = 0x80097864, which is where `.sdata` starts. There are 689 gp-relative accesses, all by game code, so the main game was compiled with `-G8`.<br>• SHA-1 `ffc08fd2…`. |
+| Main EXE | `ROCK_NEO.EXE` is 825,344 bytes and loads at 0x80010000 (entry point 0x80068000).<br>• About 1,100 game functions plus about 510 library functions.<br>• `gp` = 0x80097864, which is where `.sdata` starts. There are 689 gp-relative accesses, all by game code, so the main game was compiled with a nonzero `-G`; gate D1 chose `-G32`, provisional (`docs/compiler.md`).<br>• SHA-1 `ffc08fd2…`. |
 | SDK/compiler | Every Psy-Q library stamp reads **4.0**, so the leading candidate is **gcc-2.7.2-psx + ASPSX 2.56** (same as the Mega Man X4 decomp).<br>• Every division has ASPSX-style `break` traps, so maspsx needs `--expand-div`. |
 | Overlays | **44 unique code payloads** in `CDDATA/DAT/*.BIN` archives:<br>• 31 stage overlays at 0x80100000 (the B/C file variants share code);<br>• 12 arm-weapon "SHL" overlays at 0x800D8800;<br>• 1 SUPPORT overlay at 0x801D8000.<br>About 7,500 functions in total. None use gp-relative data, so they were compiled with `-G0`. |
 | Archives | Each archive is a chain of chunks, and each chunk has a 0x800-byte header:<br>• +0x0 type<br>• +0x4 size<br>• **+0x8 total sector count (step by this)**<br>• +0xC load address<br>• +0x40 original path<br>Only 28 of the 205 archives parse cleanly so far, so there are more format variants. |
@@ -133,17 +133,22 @@ Each task produces a committed script plus a doc, and must reproduce the finding
 ### 1.5 Compiler-pinning experiment (M2)
 
 - **Harness.** `tools/compiler_matrix.py` compiles a 24-function corpus under each combination of settings. It compares each function's code with relocations masked, and writes a CSV.
-- **Corpus.**
-  - 12 main-EXE functions, chosen to exercise specific compiler behaviour:
+- **Corpus.** (As completed: 10 main-EXE, 6 overlay and 8 LOGO functions. No high-register-pressure
+  candidate reached an exact match, and the GTE path was not established or tested to completion.
+  See `docs/compiler.md` §5.)
+  - Main-EXE functions, chosen to exercise specific compiler behaviour:
     - leaf arithmetic, loops, and a jump-table switch;
     - signed division;
     - gp-relative char/short access;
     - more than 4 arguments;
     - heavy struct use and high register pressure;
-    - GTE use and unsigned-char comparisons.
+    - GTE use (planned coverage; not part of the completed corpus) and unsigned-char comparisons.
   - 6 overlay functions (`-G0`).
-  - LOGO game functions.
-- **Matrix.** `*` marks the leading candidate.
+  - LOGO game functions (`-G0`).
+- **Matrix.** `*` marks the leading candidate before the experiment. **Outcome (gate D1, decided
+  2026-09-28): see `docs/compiler.md`.** All three units use cc1 2.7.2-psx, unsigned char and aspsx 2.56;
+  `-G` is 32 for main (provisional; 64 not ruled out) and 0 for overlays and LOGO. The leading `-G8`
+  did not survive: 24/24 needs `-G` >= 16.
   - cc1: {**2.7.2-psx***, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx}
   - `--aspsx-version`: {**2.56***, 2.34, 2.67, 2.77}
   - `-G`: {**8***, 4, 0, 16, 24, 32, 64} for main; 0 for overlays (16–64 added 2026-09-28: `tools/gpscan.py` found objects larger than 8 bytes reached through `$gp`)
@@ -202,15 +207,15 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
 
   ```
   mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -Iinclude/psyq -DVERSION_US $in
-   | bin/gcc-2.7.2-psx/cc1 -O2 -G8 -funsigned-char <base flags>        # overlays: -G0
-   | tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div
+   | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char <base flags>      # <g>: main 32, overlays/LOGO 0
+   | tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>    # same <g>; maspsx defaults to 0
    | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o $out
   ```
 
-- **`-G8` units.**
+- **gp units (main; `-G32`, provisional).**
   - Use splat's `include_asm_macro_style: maspsx_hack`.
   - `_gp` must equal the start of `.sdata` (0x80097864), not start+0x7FF0.
-  - open-spyro (gcc 2.7.2, `-G8`, ASPSX 2.56) is a working reference.
+  - open-spyro (gcc 2.7.2, `-G8`, ASPSX 2.56) is a working pipeline reference; it does not share our `-G`.
 - **Linking.**
   - `mipsel-linux-gnu-ld -nostdlib --no-check-sections -T <splat .ld>`.
   - Overlays add `--just-symbols=build/us/main.elf`, so they follow the rebuilt main EXE. This is what makes the build shiftable.
@@ -392,7 +397,7 @@ Parallel worktrees on overlays shorten the long tail.
 
 | Gate | Decision | When |
 |---|---|---|
-| D1 | Compiler configuration | M2 |
+| D1 | Compiler configuration | M2 (**decided 2026-09-28**: `docs/compiler.md`) |
 | D2 | Memory model | M6 |
 | D3 | GPU shim vs patching psyz | M6 |
 | D4 | Hybrid go/no-go. If it can't reach the title in about 5 sessions, fall back to pure native. Then the port waits for main-EXE subsystems 1–6 plus the first stages in C. | Early M7 |
@@ -407,7 +412,7 @@ Parallel worktrees on overlays shorten the long tail.
 | Risk | Mitigation |
 |---|---|
 | Compiler flags differ per unit | Per-unit `compilers.yaml`; ASPSX fingerprints; widen the matrix after 2 hours stuck |
-| `-G8` / `.sdata` pitfalls | `maspsx_hack`; `_gp` = `.sdata` start; gp cases in the M2 corpus; follow open-spyro |
+| gp / `.sdata` pitfalls (main `-G32`, provisional) | `maspsx_hack`; `_gp` = `.sdata` start; gp cases in the M2 corpus; follow open-spyro |
 | Archive variants don't round-trip | Hard gate in M1; test fixtures per chunk type |
 | Scale: about 9,000 functions, 80% in overlays | Dedupe; `next.py` scoring; FUNCTIONAL tier; parallel worktrees; the hybrid keeps the port unblocked |
 | 32-bit stack on Ubuntu (SDL3 from source, i386 GL libs) | M6 spike first; documented package list; container fallback |

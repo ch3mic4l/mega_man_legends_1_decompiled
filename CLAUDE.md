@@ -63,12 +63,15 @@ These come from exploration. M1 scripts must re-derive them; fix this list when 
 - Globals: `Player_work` 0x800B51B0 (0x5F4), `Game_work` 0x800C1B10 (0x210), `Sce_flag` 0x800BE378,
   `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48.
 
-## Compiler (provisional until M2 pins it in `docs/compiler.md`)
+## Compiler (gate D1 decided 2026-09-28; evidence in `docs/compiler.md`, values in `config/compilers.yaml`)
+Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**;
+overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
+cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
 ```
 mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
- | bin/gcc-2.7.2-psx/cc1 -O2 -G8 (main) or -G0 (overlays) -funsigned-char -quiet -mcpu=3000 -fpeephole
+ | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole
      -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
- | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div
+ | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>
  | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0
 ```
 
