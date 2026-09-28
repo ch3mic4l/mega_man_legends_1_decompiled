@@ -87,10 +87,16 @@ closes whatever it created this run instead of leaving it for the next run to fi
 won't exist if the agent start itself is what failed) — it re-checks each pane's `pane_id` and
 `terminal_id` against a fresh `herdr pane get` immediately before closing (never our own pane, and
 never on a failed or ambiguous lookup: an identity check that can't be confirmed is left alone, not
-closed). Starting or renaming `mml-reviewer` shares one bounded, narrow-retry helper: it retries up
-to twice only when Codex has exited from a self-update in between (`agent_not_running`), restarting
-the agent in the same pane before retrying; any other error, from either the start itself or a
-restart triggered during `/rename` recovery, still dies immediately.
+closed). Starting or renaming `mml-reviewer` shares one bounded, narrow-retry helper
+(`REVIEWER_START_ATTEMPTS` total attempts). It retries only in two cases, restarting the agent in the
+same pane: Codex exited from a self-update in between (`agent_not_running`), or the restart is refused
+with `agent_name_taken` because the dead Codex's registration still holds `mml-reviewer` on the very
+pane this run created. For the second case the script first checks `herdr agent list`: the name must
+have exactly one holder, with `pane_id` *and* `terminal_id` equal to the reviewer pane it created, and
+only then frees it with `herdr agent rename <pane_id> --clear` (addressed by pane id; the narrowest
+mechanism, as `pane release-agent` releases the whole pane's agent authority). A name held by any
+other pane, a failed lookup, or any other error, from either the start itself or a restart triggered
+during `/rename` recovery, still dies immediately. Each retry is logged.
 
 Only one `tools/team.sh` may build the team at a time: right after the `--background` fork (or
 immediately, for a direct foreground run), it takes a non-blocking `flock` on

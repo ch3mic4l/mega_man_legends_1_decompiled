@@ -264,19 +264,54 @@ start_reviewer_agent() {
     -m gpt-6-astra -c model_reasoning_effort=medium -c service_tier=default --disable fast_mode
 }
 
-# Narrow retry: only for "the codex process we just tried to talk to isn't there any more"
-# (agent_not_running), never for arbitrary errors, which still die immediately.
+# Narrow retries: only for two specific, well-understood failures, never for arbitrary errors, which
+# still die immediately:
+#  * agent_not_running -- the codex process we just tried to talk to isn't there any more.
+#  * agent_name_taken, but only when the holder is exactly the reviewer pane this run created -- the
+#    dead codex's registration briefly outlives its process (herdr reports it Idle, so `agent start`
+#    into the very same pane is refused with "agent name mml-reviewer is already used").
 is_agent_not_running_error() {
   local code
   code="$(printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
   [[ "$code" == "agent_not_running" ]]
 }
 
+is_agent_name_taken_error() {
+  local code
+  code="$(printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+  [[ "$code" == "agent_name_taken" ]]
+}
+
+# Succeeds only if the live registry shows mml-reviewer held by exactly the pane this run created:
+# pane_id AND terminal_id must both match reviewer_pane/reviewer_terminal (a pane_id alone could
+# denote a different pane after a Herdr restart), and it must be the only holder. Any failed or
+# unparseable lookup counts as "not ours" -- ambiguity must never clear somebody else's name.
+reviewer_name_held_by_our_pane() {
+  local list holders
+  list="$(herdr agent list 2>/dev/null)" || return 1
+  holders="$(printf '%s' "$list" | jq -r --arg p "$reviewer_pane" --arg t "$reviewer_terminal" \
+    '[.result.agents[]? | select(.name == "mml-reviewer")]
+     | if length == 1 and .[0].pane_id == $p and .[0].terminal_id == $t then "ours" else "other" end' \
+    2>/dev/null)" || return 1
+  [[ "$holders" == "ours" ]]
+}
+
+# Frees the stale name with `herdr agent rename <pane_id> --clear`, addressed by our own pane id (not
+# by name, which could resolve to someone else). Narrowest mechanism herdr offers: it touches only
+# this pane's registration, leaving the pane, its terminal and its shell alone. Ruled out:
+# `pane release-agent` (needs hook --source/--agent lifecycle labels and releases authority over the
+# whole pane's agent state, far wider than a name) and closing/recreating the pane (would change the
+# terminal id the state file and cleanup trap rely on).
+clear_stale_reviewer_name() {
+  herdr agent rename "$reviewer_pane" --clear >/dev/null
+}
+
 # Bounded, narrow-retry wrapper around start_reviewer_agent(): retries up to
 # REVIEWER_START_ATTEMPTS total attempts, but only when the failure is agent_not_running (a Codex
-# self-update); any other error, or exhausting the attempts, dies immediately (per review finding
-# P2, this must never be reduced to a warning). Shared by step 4 (initial start) and step 5's
-# /rename recovery, since mml-reviewer can also die between the two.
+# self-update) or agent_name_taken held by our own reviewer pane (its stale registration, cleared
+# first); any other error, a name held by any other pane, or exhausting the attempts, dies
+# immediately (per review finding P2, this must never be reduced to a warning). Shared by step 4
+# (initial start) and step 5's /rename recovery, since mml-reviewer can also die between the two.
 ensure_reviewer_started() {
   local attempt err err_file
   for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
@@ -289,6 +324,12 @@ ensure_reviewer_started() {
     rm -f "$err_file"
     if is_agent_not_running_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
       log "mml-reviewer process exited before it could start (likely a Codex self-update); retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      continue
+    fi
+    if is_agent_name_taken_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]] \
+        && reviewer_name_held_by_our_pane; then
+      log "mml-reviewer name still held by our own dead pane $reviewer_pane (terminal $reviewer_terminal); clearing it and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      clear_stale_reviewer_name || die "herdr agent rename $reviewer_pane --clear (stale mml-reviewer name)"
       continue
     fi
     die "herdr agent start mml-reviewer: $err"
