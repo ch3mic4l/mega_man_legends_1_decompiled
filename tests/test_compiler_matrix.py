@@ -335,7 +335,16 @@ def test_real_seed_corpus_loads():
     """The actual committed corpus.yaml + src/*.c, parsed for real (still no game bytes: this
     only checks the manifest and our own hand-written C parse, not any target extraction)."""
     functions = cm.load_corpus(cm.CORPUS_MANIFEST)
-    assert {f.name for f in functions} == {"func_80013890", "func_80050b68"}
+    assert {f.name for f in functions} == {
+        "func_80013890",
+        "func_80050b68",
+        "func_8005ece0",
+        "func_800310cc",
+        "func_8001ddc0",
+        "func_80030cf0",
+        "func_8001dee4",
+        "func_8005d528",
+    }
     for fn in functions:
         assert fn.unit == "main"
         assert fn.fixed_g is None
