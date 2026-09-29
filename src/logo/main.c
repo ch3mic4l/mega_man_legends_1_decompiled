@@ -19,6 +19,8 @@ s32 CdSync(s32 mode, u8 *result);
 
 #define NULL ((void *)0)
 #define SCRATCHPAD(off) (0x1F800000 + (off))
+/* two banks of 0x25800 bytes (a 320x240 16bpp frame each), loaded in 20 strips of 0x1E00 */
+#define LOGO_FRAME_BUF 0x80140000
 
 typedef void (*CdlCB)(u8 intr, u8 *result);
 
@@ -32,6 +34,7 @@ extern u8 D_80059BDC;
 extern u8 D_80059BCB;
 extern u8 D_80059C40[8];
 extern s32 D_80059BB4;
+extern s32 D_80059BD8;
 extern s32 *D_80059C38;
 
 void func_800118CC(u8 intr, u8 *result);
@@ -197,7 +200,36 @@ void func_80011614(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011680);
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
+} LogoRect;
+
+void LoadImage(LogoRect *rect, u8 *p);
+
+extern s32 D_80059C3C;
+extern LogoRect D_8005AC30[];
+
+void func_80011680(void) {
+    u32 src;
+    s32 i;
+    s32 one;
+    LogoRect *rect;
+
+    if (D_80059BD8 != 0) {
+        i = 0;
+        one = 1;
+        rect = D_8005AC30 + *(u8 *)SCRATCHPAD(0) * 20;
+        src = LOGO_FRAME_BUF;
+        do {
+            LoadImage(rect++, (u8 *)((one - D_80059C3C) * 0x25800 + src));
+            i++;
+            src += 0x1E00;
+        } while (i < 20);
+    }
+}
 
 s32 CdReset(s32 mode);
 void func_800117AC(void);
