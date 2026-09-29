@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""m2c for one function of the M4 loop (docs/PLAN.md section 2.6).
+
+    .venv/bin/python tools/decompile.py func_X            # print m2c's C
+    .venv/bin/python tools/decompile.py func_X --write    # ... and put it where the INCLUDE_ASM was
+    ninja && .venv/bin/python tools/diff.py func_X
+
+The unit comes from tools/diff.py's lookup (the expected objects of `make expected`; `--unit` if several units
+have the name). The function's `INCLUDE_ASM("<folder>", func_X);` line names its splat `.s`
+(`<folder>/func_X.s`) and, through `<folder>`, the unit's data directory (`asm/us/<unit>/data/`).
+
+m2c runs as `--target mipsel-gcc-c` (little-endian MIPS, gcc idioms) with `--context` the unit's context
+(tools/m2ctx.py: the C file's headers, typedefs, declarations, as the build sees them). It reads, besides the
+function's `.s`: the unit's `*.rodata.s` (string constants), and every data `.s` that defines a `jtbl_*` label
+the function uses, so a `switch` comes out as a switch (the jump tables are not migrated into the function
+files: `migrate_rodata_to_functions: False`). `%gp_rel(sym)($gp)` accesses in main need nothing extra: m2c
+reads them as accesses to `sym`.
+
+`--write` replaces exactly that function's `INCLUDE_ASM(...)` line with m2c's output. m2c's list of undeclared
+functions and globals goes above the function, made C that the compiler takes: an unknown return type is
+`void` (also inside a pointer type), a prototype with an unknown parameter type is `()`, a data symbol of
+unknown type is `extern s32`, an unknown-type symbol named `func_*` is a function (`void f();`). A declaration the file already has is not
+repeated: m2c leaves out what the context declares, and a one-declarator declaration whose identifier the context
+declares, or that an earlier one declares, is dropped (an inferred struct definition stays whole). In a unit with a small-data
+limit (main, -G32) a data symbol the function's asm reaches with %hi/%lo, not `%gp_rel`, gets a comment: as a
+scalar `extern` it would be addressed through $gp, so it must be declared larger than -G or unsized. Warnings
+on stderr: `M2C_*` macros or a `?` (unknown type) in the output, and jump tables (see below). Nothing else in the file is
+touched. It refuses if the function's line is not there (already C), appears more than once, or sits inside
+a conditional group that mentions NON_MATCHING (any branch; a FUNCTIONAL function already has its C; edit that).
+INCLUDE_ASM text inside comments and string literals is ignored; the file's line endings are kept.
+
+A function with a jump table decompiles to a `switch`, but once it is C the table stays in the split `.rodata`
+`.s` too, whose `.L<addr>` targets no longer exist, so the link fails until that rodata is migrated out of the
+`.s` (`migrate_rodata_to_functions`, docs/PLAN.md section 2.2); `--write` warns. The C is raw m2c output: `void *arg0` with `arg0->unk4` does not compile until it has a struct; that
+is the hand-fixing work of the loop, not something this tool guesses at.
+
+Usage: decompile.py FUNC [--unit NAME] [--write] [m2c options...]
+  anything else on the command line goes to m2c (e.g. `-P 4`, `--no-switches`, `--reg-vars s0,s1`)
+Exit status: 0 done, 2 error or refusal.
+"""
+import argparse
+import bisect
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import diff  # noqa: E402  (unit lookup)
+import m2ctx  # noqa: E402
+
+M2C_TARGET = "mipsel-gcc-c"
+DIRECTIVE = re.compile(r"\s*#\s*(ifdef|ifndef|if|elifdef|elifndef|elif|else|endif)\b")
+ENCODING = ("utf-8", "surrogateescape")                 # lossless for any bytes, so untouched text stays identical
+
+
+class DecompError(Exception):
+    """A refusal or an environment problem: exit status 2."""
+
+
+# --- the INCLUDE_ASM line ----------------------------------------------------------------------------
+
+def scan_source(text):
+    """(code, literal_free, open_comment_lines) for a C file's text; both strings keep every offset and newline.
+    `code` has the comments blanked; `literal_free` also has the insides of string and character literals blanked
+    (quotes stay). `open_comment_lines`: the lines (indices) on which a comment starts and runs on past the
+    line's end."""
+    n = len(text)
+    code, lit = list(text), list(text)
+    starts = [0] + [i + 1 for i, c in enumerate(text) if c == "\n"]
+    open_lines = set()
+
+    def blank(chars, a, b):
+        for k in range(a, min(b, n)):
+            if text[k] not in "\r\n":
+                chars[k] = " "
+
+    i = 0
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            blank(lit, i + 1, j)
+            i = j + 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            blank(code, i, end)
+            blank(lit, i, end)
+            if "\n" in text[i:end] or end == n:
+                open_lines.add(bisect.bisect_right(starts, i) - 1)
+            i = end
+        elif text.startswith("//", i):
+            end = i
+            while True:                                 # a backslash before the newline continues the comment
+                end = text.find("\n", end)
+                if end < 0:
+                    end = n
+                    break
+                if text[:end].rstrip("\r").endswith("\\"):
+                    end += 1
+                    continue
+                break
+            blank(code, i, end)
+            blank(lit, i, end)
+            if "\n" in text[i:end]:
+                open_lines.add(bisect.bisect_right(starts, i) - 1)
+            i = end
+        else:
+            i += 1
+    return "".join(code), "".join(lit), open_lines
+
+
+def find_include_asm(text, func):
+    """[(line index, folder, in_non_matching)] of the `INCLUDE_ASM("folder", func);` lines of a C file, real
+    ones only: text inside comments and string literals does not count. `in_non_matching` is true if a
+    conditional group enclosing the line (any of its `#if`/`#elif`/`#else` directives, also those after the line,
+    continuation lines joined) mentions NON_MATCHING."""
+    code, lit, open_lines = scan_source(text)
+    lines, lit_lines, raw_lines = code.split("\n"), lit.split("\n"), text.split("\n")
+    pat = re.compile(r'\s*INCLUDE_ASM\(\s*"([^"]+)"\s*,\s*' + re.escape(func) + r'\s*\)\s*;\s*$')
+    stack, found, i = [], [], 0                          # stack: groups, each [mentions NON_MATCHING]
+    while i < len(lines):
+        m = DIRECTIVE.match(lit_lines[i])
+        if m:
+            logical = lit_lines[i]
+            while logical.rstrip("\r").endswith("\\") and i + 1 < len(lines):
+                i += 1
+                logical = logical.rstrip("\r")[:-1] + " " + lit_lines[i]
+            kind = m.group(1)
+            if kind in ("if", "ifdef", "ifndef"):
+                stack.append([False])
+            if stack and kind != "endif" and "NON_MATCHING" in logical:
+                stack[-1][0] = True
+            if kind == "endif" and stack:
+                stack.pop()
+            i += 1
+            continue
+        m = pat.match(lines[i])
+        if m and lit_lines[i].lstrip().startswith("INCLUDE_ASM"):
+            if not raw_lines[i].lstrip().startswith("INCLUDE_ASM"):
+                raise DecompError(f"line {i + 1}: something (a comment's end, or a closed comment) precedes "
+                                  f"INCLUDE_ASM({func}) on its line: move it by hand first")
+            if i in open_lines:
+                raise DecompError(f"line {i + 1}: a comment starts on the INCLUDE_ASM({func}) line and runs onto "
+                                  "the next: move it by hand first")
+            found.append((i, m.group(1), list(stack)))
+        i += 1
+    return [(i, folder, any(g[0] for g in groups)) for i, folder, groups in found]
+
+
+def locate(text, func, source):
+    """(line index, folder) of the one replaceable INCLUDE_ASM line of `func`, or a DecompError."""
+    found = find_include_asm(text, func)
+    if not found:
+        raise DecompError(f'{source} has no `INCLUDE_ASM("...", {func});` line: is {func} already C?')
+    if len(found) > 1:
+        lines = ", ".join(str(i + 1) for i, _, _ in found)
+        raise DecompError(f"{func} is INCLUDE_ASM'd {len(found)} times in {source} (lines {lines}): fix that by hand first")
+    idx, folder, in_nm = found[0]
+    if in_nm:
+        raise DecompError(f"{func} is inside a NON_MATCHING block in {source} (line {idx + 1}): it is FUNCTIONAL "
+                          "already, edit its C")
+    return idx, folder
+
+
+def replace_line(text, idx, new_lines):
+    """`text` with line `idx` replaced by `new_lines`; no other line changes. The new lines end like the replaced
+    one (`\\r\\n` if it did; the last line of a file with no final newline is followed by none)."""
+    lines = text.split("\n")
+    eol = "\r" if lines[idx].endswith("\r") else ""
+    last = idx == len(lines) - 1
+    if last and not eol and idx > 0 and lines[idx - 1].endswith("\r"):
+        eol = "\r"
+        new = [l + eol for l in new_lines[:-1]] + new_lines[-1:]
+    else:
+        new = [l + eol for l in new_lines]
+    lines[idx:idx + 1] = new
+    return "\n".join(lines)
+
+
+# --- m2c's inputs and output ---------------------------------------------------------------------------
+
+def data_dir(folder):
+    """The unit's splat data directory: `asm/us/main/nonmatchings/game` -> `asm/us/main/data`."""
+    head, sep, _ = folder.partition("/nonmatchings/")
+    if not sep:
+        raise DecompError(f"{folder}: not a splat nonmatchings folder (…/nonmatchings/<file>)")
+    return Path(head) / "data"
+
+
+def asm_inputs(root, folder, func):
+    """The `.s` files for m2c: the function's, the unit's rodata, and the data files that define a `jtbl_`
+    label the function uses."""
+    root = Path(root)
+    fn_s = root / folder / f"{func}.s"
+    if not fn_s.is_file():
+        raise DecompError(f"{fn_s.relative_to(root)} is missing: run `make` (splat writes it)")
+    files = [fn_s]
+    ddir = root / data_dir(folder)
+    if ddir.is_dir():
+        files += sorted(ddir.glob("*.rodata.s"))
+        jtbls = set(re.findall(r"\bjtbl_\w+", fn_s.read_text()))
+        for f in sorted(ddir.glob("*.s")) if jtbls else ():
+            if f not in files:
+                t = f.read_text()
+                if any(f"dlabel {j}\n" in t for j in jtbls):
+                    files.append(f)
+    return files
+
+
+def m2c_command():
+    exe = Path(sys.executable).parent / "m2c"
+    if not exe.is_file():
+        found = shutil.which("m2c")
+        if not found:
+            raise DecompError("m2c not found in .venv: run `make setup`")
+        exe = Path(found)
+    return [str(exe)]
+
+
+def run_m2c(root, func, files, ctx, extra):
+    cmd = [*m2c_command(), "--target", M2C_TARGET, "--context", str(ctx), "--function", func, *extra,
+           *[str(f) for f in files]]
+    r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    if r.returncode or not r.stdout.strip():
+        raise DecompError(f"m2c failed (exit {r.returncode}):\n{(r.stderr or r.stdout).strip()}")
+    if r.stderr.strip():
+        print(r.stderr.strip(), file=sys.stderr)
+    return r.stdout
+
+
+FUNC_EXTERN = re.compile(r"^(?P<ret>[^()=]+?)\s+(?P<name>\w+)\((?P<params>.*)\);\s*/\* extern \*/\s*$")
+DATA_EXTERN = re.compile(r"^extern\s+(?P<type>\?|[^;=()]+?)\s*(?P<name>\w+)(?P<arr>\[[^\]]*\])?;\s*$")
+FUNC_HEAD = re.compile(r"^[^\s/#].*\)\s*\{\s*$")
+
+
+def split_declarations(lines):
+    """`lines` (m2c's preamble, or a context file) as complete top-level declarations: [[line, ...], ...].
+    A declaration runs to the `;` outside braces, so a struct definition stays whole; a comment-only line is
+    its own item; blank lines between items are dropped."""
+    groups, cur, depth = [], [], 0
+    for l in lines:
+        code = re.sub(r"/\*.*?\*/", "", l)
+        if not cur and not l.strip():
+            continue
+        cur.append(l)
+        depth = max(0, depth + code.count("{") - code.count("}"))
+        if depth == 0 and (code.rstrip().endswith(";") or not code.strip()):
+            groups.append(cur)
+            cur = []
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def split_output(out):
+    """(declarations, function lines) of m2c output: m2c lists the globals, functions and inferred structs the
+    context does not declare, then a blank line, then the function. The declarations are
+    `split_declarations`' lists."""
+    lines = out.rstrip("\n").split("\n")
+    for i, l in enumerate(lines):
+        if FUNC_HEAD.match(l) and not FUNC_EXTERN.match(l):
+            return split_declarations(lines[:i]), lines[i:]
+    raise DecompError("could not find the function in m2c's output:\n" + out)
+
+
+def fix_declaration(line):
+    """One of m2c's declaration lines as C the compiler takes (see the module docstring)."""
+    m = FUNC_EXTERN.match(line)
+    if m:
+        ret, name, params = m["ret"].strip(), m["name"], m["params"].strip()
+        return f"{ret.replace('?', 'void')} {name}({'' if '?' in params else params});"
+    m = DATA_EXTERN.match(line)
+    if m:
+        typ, name, arr = m["type"].strip(), m["name"], m["arr"] or ""
+        if typ == "?":
+            return f"void {name}();" if name.startswith("func_") else f"extern s32 {name}{arr};"
+        return f"extern {typ.replace('?', 'void')} {name}{arr};"
+    return line
+
+
+def declared_identifier(decl):
+    """The identifier a simple declaration (one declarator: `extern T x;`, `T x[4];`, `T f(args);`) declares, or
+    None for anything else (struct/typedef definitions, several declarators, function-pointer declarators,
+    forward declarations of a tag)."""
+    s = re.sub(r"/\*.*?\*/", "", decl, flags=re.S).strip()
+    head = s[:-1].split("=")[0]                           # an initialiser may hold braces
+    if not s.endswith(";") or "{" in head or "}" in head or re.match(r"typedef\b", s) or "(*" in head.replace(" ", ""):
+        return None
+    depth = 0
+    for ch in head:
+        depth += (ch in "([") - (ch in ")]")
+        if ch == "," and depth == 0:
+            return None
+    if re.fullmatch(r"\s*(struct|union|enum)\s+\w+\s*", head):
+        return None
+    if "(" in head:
+        m = re.match(r"[^(]*\b(\w+)\s*\(", head)
+    else:
+        m = re.search(r"(\w+)\s*$", re.sub(r"\[[^\]]*\]", "", head))
+    return m.group(1) if m else None
+
+
+def context_identifiers(ctx_text):
+    """The identifiers the context (m2ctx output: only active file-scope declarations) declares."""
+    ids = set()
+    for g in split_declarations(ctx_text.split("\n")):
+        name = declared_identifier(" ".join(g))
+        if name:
+            ids.add(name)
+    return ids
+
+
+def new_declarations(groups, declared):
+    """m2c's declarations (`split_output`), fixed up, as lines: a one-declarator declaration whose identifier is in
+    `declared` (the context's, `context_identifiers`) or came earlier is left out; anything else (a struct
+    definition) is kept whole."""
+    seen, out = set(declared), []
+    for g in groups:
+        g = [fix_declaration(g[0])] if len(g) == 1 else g
+        name = declared_identifier(" ".join(g)) if len(g) == 1 else None
+        if name:
+            if name in seen:
+                continue
+            seen.add(name)
+        if out and len(g) > 1 and out[-1]:
+            out.append("")
+        out.extend(g)
+        if len(g) > 1:
+            out.append("")
+    while out and not out[-1]:
+        out.pop()
+    return out
+
+
+def gp_symbols(asm_text):
+    """The symbols a function's asm reaches through $gp (`%gp_rel(sym)($gp)`)."""
+    return set(re.findall(r"%gp_rel\((\w+)", asm_text))
+
+
+SMALL_DATA_HINT = "/* not $gp in the asm: size over {g} or unsized */"
+
+
+def mark_absolute_data(decls, gp_syms, g):
+    """In a unit with a small-data limit (-G, main), a scalar `extern` is addressed through $gp (our maspsx
+    patch, docs/compiler.md), and the linker fails ("small-data section too large") on one that is not near
+    $gp. So an `extern` data symbol the asm reaches with %hi/%lo is flagged: it must be declared
+    larger than -G or unsized (a struct member or an array element in the original), not as a scalar."""
+    if not g:
+        return decls
+    out = []
+    for d in decls:
+        m = DATA_EXTERN.match(d)
+        out.append(f"{d} {SMALL_DATA_HINT.format(g=g)}" if m and m["name"] not in gp_syms else d)
+    return out
+
+
+def m2c_macros(body):
+    """The `M2C_*` macros in m2c's output (m2c_macros.h: no C form; `break`, unaligned accesses...)."""
+    return sorted(set(re.findall(r"\bM2C_\w+", "\n".join(body))))
+
+
+def unknown_types(body):
+    """True if m2c left a `?` (unknown type) inside the function, in a cast or a declaration."""
+    return any(re.search(r"(\(|^\s*)\?[\s*)]", l) for l in body)
+
+
+def block_for(decls, body):
+    """The lines that replace the INCLUDE_ASM line."""
+    return [*decls, *([""] if decls else []), *body]
+
+
+# --- main ----------------------------------------------------------------------------------------------
+
+def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
+    """m2c's C for `func` (printed form); with `write` the INCLUDE_ASM line is replaced too."""
+    root = Path(root)
+    try:
+        unit = diff.resolve(root, func, unit_name)
+    except diff.DiffError as e:
+        raise DecompError(str(e)) from e
+    source = root / unit["source"]
+    text = source.read_bytes().decode(*ENCODING)           # no newline translation: CRLF stays CRLF
+    idx, folder = locate(text, func, unit["source"])         # refusals come before any work
+    files = asm_inputs(root, folder, func)
+    try:
+        ctx, _ = m2ctx.build_context(root, source, version)
+    except (m2ctx.CtxError, ValueError) as e:
+        raise DecompError(str(e)) from e
+    out = run_m2c(root, func, files, ctx, extra)
+    decls, body = split_output(out)
+    decls = new_declarations(decls, context_identifiers(ctx.read_text()))
+    try:
+        g = m2ctx.unit_compiler(unit["name"], version)["g"]
+    except m2ctx.CtxError as e:
+        raise DecompError(str(e)) from e
+    decls = mark_absolute_data(decls, gp_symbols(files[0].read_text()), g)
+    if write and (jt := sorted(set(re.findall(r"\bjtbl_\w+", files[0].read_text())))):
+        print(f"decompile: warning: {func} uses {', '.join(jt)} from the split rodata: with the function in C the "
+              "link fails on the table's dangling .L labels until that rodata leaves the .s (splat rodata "
+              "migration for this file)", file=sys.stderr)
+    if macros := m2c_macros(body):
+        print(f"decompile: warning: m2c emitted {', '.join(macros)}: no C form, replace by hand", file=sys.stderr)
+    if unknown_types(body):
+        print("decompile: warning: m2c left `?` (unknown type) in the function: give it a type by hand",
+              file=sys.stderr)
+    block = block_for(decls, body)
+    if write:
+        source.write_bytes(replace_line(text, idx, block).encode(*ENCODING))
+    return "\n".join(block) + "\n", unit
+
+
+def main(argv=None, root=ROOT):
+    ap = argparse.ArgumentParser(description="m2c for one function; --write replaces its INCLUDE_ASM.",
+                                 epilog="Any other option goes to m2c.")
+    ap.add_argument("func")
+    ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
+    ap.add_argument("--write", action="store_true", help="replace the function's INCLUDE_ASM line with the C")
+    args, extra = ap.parse_known_args(argv)
+    try:
+        code, unit = decompile(root, args.func, args.unit, args.write, extra)
+    except DecompError as e:
+        print(f"decompile: error: {e}", file=sys.stderr)
+        return 2
+    print(code, end="")
+    if args.write:
+        print(f"decompile: {args.func}: wrote {unit['source']}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

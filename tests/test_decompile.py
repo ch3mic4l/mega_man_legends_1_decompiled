@@ -1,0 +1,543 @@
+"""tools/decompile.py and tools/m2ctx.py: the INCLUDE_ASM line (finding it, refusing, replacing it), m2c's
+declaration lines made into C, the context cleanup, and the whole tool on a synthetic project (a made-up
+function in the shape of splat's output). Tests on the real game's asm skip when `asm/`, `objdiff.json` or the
+expected objects are absent."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import decompile  # noqa: E402
+import m2ctx  # noqa: E402
+
+AS = "mipsel-linux-gnu-as"
+CPP = "mipsel-linux-gnu-cpp"
+needs_tools = pytest.mark.skipif(shutil.which(AS) is None or shutil.which(CPP) is None,
+                                 reason="needs the mipsel binutils and cpp")
+needs_m2c = pytest.mark.skipif(not (Path(sys.executable).parent / "m2c").is_file() and shutil.which("m2c") is None,
+                               reason="needs m2c (.venv)")
+
+FOLDER = "asm/us/main/nonmatchings/game"
+
+
+# --- the INCLUDE_ASM line ------------------------------------------------------------------------------
+
+def line(func, folder=FOLDER):
+    return f'INCLUDE_ASM("{folder}", {func});'
+
+
+def test_find_include_asm_plain():
+    text = "\n".join(["#include \"common.h\"", "", line("func_A"), "", line("func_B"), ""])
+    assert decompile.find_include_asm(text, "func_B") == [(4, FOLDER, False)]
+    assert decompile.find_include_asm(text, "func_C") == []
+
+
+def test_find_include_asm_is_exact_about_the_name():
+    text = line("func_A1") + "\n" + line("func_A") + "\n"
+    assert decompile.find_include_asm(text, "func_A") == [(1, FOLDER, False)]
+
+
+def test_find_include_asm_ignores_other_shapes():
+    text = "\n".join(["// " + line("func_A"), "/* " + line("func_A") + " */", "x = 1; " + line("func_A"),
+                      "INCLUDE_RODATA(\"a\", func_A);"])
+    assert decompile.find_include_asm(text, "func_A") == []
+
+
+def test_find_include_asm_ignores_multiline_comments_and_strings():
+    text = f"/*\n{line('func_A')}\n*/\nvoid func_A(void) {{}}\n"
+    assert decompile.find_include_asm(text, "func_A") == []
+    with pytest.raises(decompile.DecompError, match="already C"):
+        decompile.locate(text, "func_A", "src/x.c")
+    text = f"/*\n{line('func_A')}\n*/\n{line('func_A')}\n// {line('func_A')}\n"      # a real call beside them
+    assert decompile.find_include_asm(text, "func_A") == [(3, FOLDER, False)]
+    text = f'const char *s = "\\\n{line("func_A")}";\n'                                  # inside a string
+    assert decompile.find_include_asm(text, "func_A") == []
+    text = f"//  comment \\\n{line('func_A')}\n"                                          # `//` continued
+    assert decompile.find_include_asm(text, "func_A") == []
+
+
+def test_find_include_asm_refuses_a_comment_running_onto_the_next_line():
+    text = f"{line('func_A')} /* note\nmore */\n"
+    with pytest.raises(decompile.DecompError, match="comment"):
+        decompile.find_include_asm(text, "func_A")
+
+
+@pytest.mark.parametrize("head", [
+    "/* function note\n */ ",                 # a comment from an earlier line ends before the macro
+    "/* a\nb */   ",
+    "/* closed */ ",                           # a comment that opens and closes before the macro
+])
+def test_find_include_asm_refuses_anything_before_the_macro_on_its_line(head):
+    text = f"{head}{line('func_A')}\nint survivor = 7;\n/* next note */\n"
+    with pytest.raises(decompile.DecompError, match="precedes"):
+        decompile.find_include_asm(text, "func_A")
+    with pytest.raises(decompile.DecompError, match="precedes"):
+        decompile.locate(text, "func_A", "src/x.c")
+    assert decompile.find_include_asm(f"int x; {line('func_A')}\n", "func_A") == []      # live code before: no match
+
+
+def test_locate_refusal_leaves_the_source_unchanged(tmp_path):
+    text = f"/* function note\n */ {line('func_A')}\nint survivor = 7;\n/* next note */\n"
+    src = tmp_path / "x.c"
+    src.write_text(text)
+    with pytest.raises(decompile.DecompError):
+        decompile.locate(src.read_text(), "func_A", str(src))
+    assert src.read_text() == text
+
+
+def test_find_include_asm_directive_in_a_comment_is_not_a_directive():
+    text = f"/*\n#ifdef NON_MATCHING\n*/\n{line('func_A')}\n#if 0 // NON_MATCHING\n#endif\n"
+    assert decompile.find_include_asm(text, "func_A") == [(3, FOLDER, False)]
+
+
+def test_find_include_asm_tolerates_spacing_and_a_trailing_comment():
+    text = f'  INCLUDE_ASM( "{FOLDER}" ,func_A ) ;  // note\n'
+    assert decompile.find_include_asm(text, "func_A") == [(0, FOLDER, False)]
+
+
+@pytest.mark.parametrize("prefix, suffix", [
+    ("#ifdef NON_MATCHING\nvoid func_A(void) {}\n#else", "#endif"),      # the FUNCTIONAL shape
+    ("#ifdef NON_MATCHING", "#endif"),
+    ("#ifndef NON_MATCHING", "#endif"),
+    ("#if defined(NON_MATCHING) && 1", "#endif"),
+    ("#ifdef X\n#ifdef NON_MATCHING\n#else\n#ifdef Y", "#endif\n#endif\n#endif\n#endif"),
+    ("#if defined(VERSION_US) && \\\n    !defined(NON_MATCHING)", "#endif"),                   # continued directive
+    ("#if defined(VERSION_US) && \\\r\n    !defined(NON_MATCHING)", "#endif"),
+    ("#if VERSION_US", "#elif defined(NON_MATCHING)\nint x;\n#endif"),                       # a later branch
+    ("#ifdef VERSION_US", "#else NON_MATCHING\n#endif"),                                     # the #else itself
+    ("#if 1", "#elif NON_MATCHING\n#endif"),
+])
+def test_find_include_asm_flags_a_non_matching_block(prefix, suffix):
+    text = f"{prefix}\n{line('func_A')}\n{suffix}\n"
+    found = decompile.find_include_asm(text, "func_A")
+    assert len(found) == 1 and found[0][2] is True
+
+
+def test_find_include_asm_other_conditionals_are_not_non_matching():
+    text = f"#ifdef VERSION_US\n{line('func_A')}\n#endif\n#ifdef NON_MATCHING\nint x;\n#endif\n{line('func_B')}\n"
+    assert decompile.find_include_asm(text, "func_A")[0][2] is False
+    assert decompile.find_include_asm(text, "func_B")[0][2] is False        # the block closed before it
+
+
+def test_locate_returns_the_line_and_folder():
+    text = "\n".join(["a", line("func_A"), "b"])
+    assert decompile.locate(text, "func_A", "src/x.c") == (1, FOLDER)
+
+
+def test_locate_refuses_when_not_there_twice_or_non_matching():
+    with pytest.raises(decompile.DecompError, match="already C"):
+        decompile.locate("void func_A(void) {}\n", "func_A", "src/x.c")
+    with pytest.raises(decompile.DecompError, match=r"2 times .*lines 1, 3"):
+        decompile.locate(line("func_A") + "\nx\n" + line("func_A") + "\n", "func_A", "src/x.c")
+    with pytest.raises(decompile.DecompError, match="NON_MATCHING"):
+        decompile.locate(f"#ifdef NON_MATCHING\n{line('func_A')}\n#endif\n", "func_A", "src/x.c")
+
+
+def test_replace_line_touches_only_that_line():
+    text = "a\r\n" + line("func_A") + "\n\n\nz   \n"
+    out = decompile.replace_line(text, 1, ["void func_A(void) {", "}"])
+    assert out == "a\r\nvoid func_A(void) {\n}\n\n\nz   \n"
+    assert decompile.replace_line("x\n", 0, ["y"]) == "y\n"
+
+
+def test_replace_line_uses_the_line_ending_of_the_replaced_line():
+    text = "a\r\n" + line("func_A") + "\r\n\r\nz\r\n"
+    assert decompile.replace_line(text, 1, ["x", "", "y"]) == "a\r\nx\r\n\r\ny\r\n\r\nz\r\n"
+    text = "a\r\n" + line("func_A")                                    # last line, no final newline
+    assert decompile.replace_line(text, 1, ["x", "y"]) == "a\r\nx\r\ny"
+
+
+def test_replace_line_does_not_touch_a_neighbour_with_the_same_text():
+    text = "\n".join([line("func_A"), line("func_B"), line("func_A")])
+    assert decompile.replace_line(text, 1, ["C"]).split("\n") == [line("func_A"), "C", line("func_A")]
+
+
+# --- m2c's declarations ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, fixed", [
+    ("? func_80012F78();                                  /* extern */", "void func_80012F78();"),
+    ("? func_80012F78(? *);                               /* extern */", "void func_80012F78();"),
+    ("? func_80013F60(void *);                            /* extern */", "void func_80013F60(void *);"),
+    ("s32 func_800665FC(?);                               /* extern */", "s32 func_800665FC();"),
+    ("void DrawOTag(void *, s32);                         /* extern */", "void DrawOTag(void *, s32);"),
+    ("? * f(s32);                                         /* extern */", "void * f(s32);"),
+    ("extern s16 D_80098A72;", "extern s16 D_80098A72;"),
+    ("extern ? D_80098A72;", "extern s32 D_80098A72;"),
+    ("extern ? * D_80059BCC;", "extern void * D_80059BCC;"),
+    ("extern ? func_800155A4;", "void func_800155A4();"),
+    ("extern u8 D_80059BCC[];", "extern u8 D_80059BCC[];"),
+    ("extern ? D_80059BCC[4];", "extern s32 D_80059BCC[4];"),
+])
+def test_fix_declaration(raw, fixed):
+    assert decompile.fix_declaration(raw) == fixed
+
+
+def test_fix_declaration_leaves_other_lines_alone():
+    assert decompile.fix_declaration("typedef int foo;") == "typedef int foo;"
+
+
+def test_new_declarations_skips_what_the_context_has_and_repeats():
+    decls = [["extern s16 D_1;"], ["extern s16 D_2;"], ["void f(void *);"], ["extern s16 D_2;"],
+             ["? g();  /* extern */"], ["extern u8 D_3[4];"], ["extern u8 D_3[];"]]
+    assert decompile.new_declarations(decls, {"D_1", "f"}) == ["extern s16 D_2;", "void g();", "extern u8 D_3[4];"]
+
+
+def test_new_declarations_keeps_multiline_structs_whole():
+    s1 = ["struct _m2c_stack_a {", "    s32 x;", "    s32 y;", "};                                  /* size = 0x8 */"]
+    s2 = ["struct _m2c_stack_b {", "    s32 x;", "};                                  /* size = 0x4 */"]
+    out = decompile.new_declarations([s1, ["extern s32 D_1;"], s2, ["extern s32 D_1;"]], {"x", "y", "int"})
+    assert out == [*s1, "", "extern s32 D_1;", "", *s2]
+
+
+def test_split_output_keeps_inferred_structs_whole():
+    out = ("struct _m2c_stack_a {\n    s32 x;\n};                                  /* size = 0x4 */\n\n"
+           "struct _m2c_stack_b {\n    s32 x;\n};                                  /* size = 0x4 */\n\n"
+           "extern s32 D_1;\n? g();                                            /* extern */\n\n"
+           "void f(void) {\n    g();\n}\n")
+    groups, body = decompile.split_output(out)
+    assert [len(g) for g in groups] == [3, 3, 1, 1]
+    assert groups[0][1] == groups[1][1] == "    s32 x;"
+    lines = decompile.new_declarations(groups, set())
+    assert lines.count("    s32 x;") == 2 and lines.count("};                                  /* size = 0x4 */") == 2
+    assert body == ["void f(void) {", "    g();", "}"]
+
+
+def test_declared_identifier():
+    di = decompile.declared_identifier
+    assert di("extern s32 D_1;") == "D_1"
+    assert di("extern u8 D_1[4];") == "D_1"
+    assert di("extern u8 D_1[]; /* c */") == "D_1"
+    assert di("void * f(s32 a, s32 b);") == "f"
+    assert di("s32 t = 4;") == "t"
+    assert di("extern s32 a, b;") is None
+    assert di("struct S s = { 1, 2 };") == "s"
+    assert di("struct S {") is None and di("struct S { s32 x; };") is None
+    assert di("struct S;") is None and di("typedef s32 T;") is None
+    assert di("void (*fp)(s32);") is None
+
+
+def test_context_identifiers():
+    ctx = ("typedef int s32;\nstruct S {\n    s32 x;\n};\nextern s32 D_1;\ns32 f(s32 a,\n      s32 b);\n"
+           "s32 tbl[] = { 1, 2 };\nextern s32 a, b;\n")
+    assert decompile.context_identifiers(ctx) == {"D_1", "f", "tbl"}
+
+
+def test_generated_comment_cannot_end_a_comment_early():
+    hint = decompile.SMALL_DATA_HINT.format(g=32)
+    assert hint.count("*/") == 1 and hint.endswith("*/")
+
+
+def test_gp_symbols():
+    asm = "lw $v0, %gp_rel(D_80097864)($gp)\nlui $at, %hi(D_800D9BD0)\nsw $v0, %gp_rel(D_1)($gp)"
+    assert decompile.gp_symbols(asm) == {"D_80097864", "D_1"}
+
+
+def test_mark_absolute_data_flags_only_non_gp_data_in_a_gp_unit():
+    decls = ["extern s32 D_1;", "extern s32 D_2;", "void func_3();", "void f(void *);"]
+    out = decompile.mark_absolute_data(decls, {"D_1"}, 32)
+    assert out[0] == "extern s32 D_1;"
+    assert out[1].startswith("extern s32 D_2; /* not $gp") and "32" in out[1]
+    assert out[2:] == decls[2:]
+    assert decompile.mark_absolute_data(decls, set(), 0) == decls          # -G0 units: nothing is gp-relative
+
+
+def test_m2c_macros_and_unknown_types():
+    assert decompile.m2c_macros(["  M2C_BREAK(1);", "x = M2C_MEMCPY_ALIGNED(a);", "M2C_BREAK(2);"]) == \
+        ["M2C_BREAK", "M2C_MEMCPY_ALIGNED"]
+    assert decompile.m2c_macros(["x = 1;"]) == []
+    assert decompile.unknown_types(["    *(? **)0x1F800068 = &D_1;"])
+    assert decompile.unknown_types(["    ? temp;"])
+    assert not decompile.unknown_types(["    x = a ? b : c;", "    if (x ? 1 : 2) {}"])
+
+
+def test_split_output():
+    out = "void g();\nextern s32 D_1;\n\nvoid f(void) {\n    g();\n}\n"
+    decls, body = decompile.split_output(out)
+    assert decls == [["void g();"], ["extern s32 D_1;"]]
+    assert body == ["void f(void) {", "    g();", "}"]
+    decls, body = decompile.split_output("s32 f(void *arg0) {\n    return 1;\n}\n")
+    assert decls == [] and body[0] == "s32 f(void *arg0) {"
+    with pytest.raises(decompile.DecompError, match="could not find"):
+        decompile.split_output("void g();\n")
+
+
+def test_block_for():
+    assert decompile.block_for(["d1", "d2"], ["b"]) == ["d1", "d2", "", "b"]
+    assert decompile.block_for([], ["b"]) == ["b"]
+
+
+def test_data_dir():
+    assert decompile.data_dir("asm/us/main/nonmatchings/game") == Path("asm/us/main/data")
+    assert decompile.data_dir("asm/us/ovl/st05/nonmatchings/text") == Path("asm/us/ovl/st05/data")
+    with pytest.raises(decompile.DecompError, match="nonmatchings"):
+        decompile.data_dir("asm/us/main/game")
+
+
+def test_asm_inputs_pick_rodata_and_the_files_with_the_jump_tables(tmp_path):
+    (tmp_path / FOLDER).mkdir(parents=True)
+    (tmp_path / FOLDER / "func_A.s").write_text("lw $v0, %lo(jtbl_100)($at)\n")
+    data = tmp_path / "asm/us/main/data"
+    data.mkdir()
+    (data / "rodata.rodata.s").write_text("dlabel jtbl_999\n")
+    (data / "data.data.s").write_text("dlabel jtbl_100\n.word .L1\n")
+    (data / "other.data.s").write_text("dlabel jtbl_200\n")
+    files = decompile.asm_inputs(tmp_path, FOLDER, "func_A")
+    assert [f.name for f in files] == ["func_A.s", "rodata.rodata.s", "data.data.s"]
+    (tmp_path / FOLDER / "func_B.s").write_text("nop\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_B")] == ["func_B.s", "rodata.rodata.s"]
+    with pytest.raises(decompile.DecompError, match="is missing"):
+        decompile.asm_inputs(tmp_path, FOLDER, "func_C")
+
+
+# --- m2ctx: the context ----------------------------------------------------------------------------------
+
+def test_strip_function_bodies_keeps_types_and_initialisers():
+    text = ("typedef struct { int a; int b; } S;\n"
+            "struct T { int x; };\n"
+            "int table[] = { 1, 2, 3 };\n"
+            "int f(int a) { if (a) { return \"}\"[0]; } return '}'; }\n"
+            "static int g(void) {\n    return 1;\n}\n"
+            "int h(int);\n"
+            "enum E { A, B };\n")
+    out = m2ctx.strip_function_bodies(text)
+    assert out == ("typedef struct { int a; int b; } S;\n"
+                   "struct T { int x; };\n"
+                   "int table[] = { 1, 2, 3 };\n"
+                   "int f(int a);\n"
+                   "static int g(void);\n"
+                   "int h(int);\n"
+                   "enum E { A, B };\n")
+
+
+def test_strip_function_bodies_keeps_compound_literals():
+    text = ("struct S s = (struct S){1};\n"
+            "struct S t = { (struct S){1}, 2 };\n"
+            "int *p = (int[]){ 1, 2 };\n"
+            "int f(int a) { return ((struct S){1}).x; }\n"
+            "int (*fp)(int) = (int (*)(int)){0};\n"
+            "int g(int a[sizeof(int) == 4 ? 1 : 2]) { return 0; }\n")
+    assert m2ctx.strip_function_bodies(text) == (
+        "struct S s = (struct S){1};\n"
+        "struct S t = { (struct S){1}, 2 };\n"
+        "int *p = (int[]){ 1, 2 };\n"
+        "int f(int a);\n"
+        "int (*fp)(int) = (int (*)(int)){0};\n"
+        "int g(int a[sizeof(int) == 4 ? 1 : 2]);\n")
+
+
+def test_clean_drops_hash_lines_bodies_and_stray_semicolons():
+    text = ('# 1 "x.c"\n#pragma foo\ntypedef int s32;\n\n;\n;\n\n\nvoid f(void) { s32 x; }\n;\nextern s32 D_1;\n'
+            '#   3 "y.h"\n')
+    assert m2ctx.clean(text) == "typedef int s32;\n\nvoid f(void);\nextern s32 D_1;\n"
+
+
+def test_clean_output_parses_with_pycparser():
+    parser = pytest.importorskip("m2c_pycparser.c_parser")          # m2c's own pycparser, the one that reads it
+    text = m2ctx.clean("typedef int s32;\nstruct S { s32 a; };\ns32 f(struct S *p) { return p->a; }\n;\n"
+                       "extern s32 D_1;\n")
+    parser.CParser().parse(text)
+
+
+def test_unit_name_from_objdiff_or_the_path(tmp_path):
+    (tmp_path / "objdiff.json").write_text(json.dumps({"units": [
+        {"name": "main/game", "metadata": {"source_path": "src/main/game.c"}}]}))
+    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/main/game.c") == "main/game"
+    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/main/new.c") == "main/new"
+    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/ovl/st05/text.c") == "st05/text"
+    assert m2ctx.unit_name_for(tmp_path, tmp_path / "src/logo/main.c") == "logo/main"
+    with pytest.raises(m2ctx.CtxError, match="not a unit source"):
+        m2ctx.unit_name_for(tmp_path, tmp_path / "tools/x.c")
+
+
+# --- the whole tool on a synthetic project ------------------------------------------------------------------
+
+FUNC_S = """\
+nonmatching func_80001000, 0x28
+
+glabel func_80001000
+    /* 0 80001000 00000000 */  lw         $v0, %gp_rel(D_80002000)($gp)
+    /* 4 80001004 00000000 */  nop
+    /* 8 80001008 00000000 */  beqz       $v0, .L80001018
+    /* C 8000100C 00000000 */   nop
+    /* 10 80001010 00000000 */  jal        func_80003000
+    /* 14 80001014 00000000 */   nop
+.L80001018:
+    /* 18 80001018 00000000 */  lui        $at, %hi(D_80004000)
+    /* 1C 8000101C 00000000 */  sw         $zero, %lo(D_80004000)($at)
+    /* 20 80001020 00000000 */  jr         $ra
+    /* 24 80001024 00000000 */   nop
+endlabel func_80001000
+"""
+
+C_SOURCE = f"""\
+#include "common.h"
+
+extern s32 D_80002000;
+#if 0
+extern s32 D_80004000;
+void func_80003000(void);
+#endif
+/*
+void func_80003000();
+extern s32 D_80004000;
+*/
+void other(void) {{ extern s32 D_80004000; }}
+
+{line('func_80001000')}
+
+{line('func_80001100')}
+"""
+
+
+@pytest.fixture
+def project(tmp_path):
+    """A project root with a `main/game` unit holding one INCLUDE_ASM'd function and one more line."""
+    if shutil.which(AS) is None or shutil.which(CPP) is None:
+        pytest.skip("needs the mipsel binutils and cpp")
+    (tmp_path / "include").symlink_to(ROOT / "include")
+    (tmp_path / "src/main").mkdir(parents=True)
+    (tmp_path / "src/main/game.c").write_text(C_SOURCE)
+    (tmp_path / FOLDER).mkdir(parents=True)
+    (tmp_path / FOLDER / "func_80001000.s").write_text(FUNC_S)
+    src = tmp_path / "expected.s"
+    src.write_text(".set noreorder\n.text\n.globl func_80001000\n.type func_80001000,@function\n"
+                   "func_80001000:\nnop\n.size func_80001000,.-func_80001000\n")
+    (tmp_path / "expected/us/main").mkdir(parents=True)
+    subprocess.run([AS, "-march=r3000", "-o", str(tmp_path / "expected/us/main/game.c.o"), str(src)], check=True)
+    (tmp_path / "objdiff.json").write_text(json.dumps({"units": [{
+        "name": "main/game", "base_path": "build/us/main/game.c.o", "target_path": "expected/us/main/game.c.o",
+        "metadata": {"source_path": "src/main/game.c"}}]}))
+    return tmp_path
+
+
+def test_m2ctx_context_of_a_project(project):
+    path, name = m2ctx.build_context(project, project / "src/main/game.c")
+    assert name == "main/game"
+    assert path == project / "build/us/ctx/main/game.ctx.c"
+    text = path.read_text()
+    assert "typedef sint32 s32;" in text and "extern s32 D_80002000;" in text
+    assert "INCLUDE_ASM" not in text and "\n#" not in text and "asm" not in text.replace("typedef", "")
+
+
+def test_m2ctx_main(project, capsys):
+    assert m2ctx.main([str(project / "src/main/game.c"), "--stdout"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "extern s32 D_80002000;" in out
+    assert m2ctx.main([str(project / "nope.c")], root=project) == 2
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_prints_and_does_not_write_by_default(project, capsys):
+    before = (project / "src/main/game.c").read_text()
+    assert decompile.main(["func_80001000"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "void func_80001000(void) {" in out and "func_80003000();" in out
+    assert (project / "src/main/game.c").read_text() == before
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_write_replaces_only_that_line_and_adds_declarations(project, capsys):
+    before = (project / "src/main/game.c").read_text()
+    assert decompile.main(["func_80001000", "--write"], root=project) == 0
+    err = capsys.readouterr().err
+    after = (project / "src/main/game.c").read_text()
+    assert line("func_80001000") not in after
+    assert line("func_80001100") in after                        # the neighbour is untouched
+    assert after.count("extern s32 D_80002000;") == 1            # already in the file: not repeated
+    assert "\nvoid func_80003000();\n" in after                  # only inactive, commented text had it
+    assert "\nextern s32 D_80004000; /* not $gp" in after        # %hi/%lo access in a -G unit; inactive, commented
+                                                                 # and function-local declarations are no reason to skip
+    assert "void func_80001000(void) {" in after
+    assert after.startswith(before.split(line("func_80001000"))[0])
+    assert after.endswith("\n\n" + line("func_80001100") + "\n")
+    assert "\r" not in after
+    assert "wrote src/main/game.c" in err
+    # a second run has nothing to replace
+    assert decompile.main(["func_80001000", "--write"], root=project) == 2
+    assert "already C" in capsys.readouterr().err
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_write_keeps_crlf_line_endings(project):
+    c = project / "src/main/game.c"
+    before = c.read_bytes().replace(b"\n", b"\r\n")
+    c.write_bytes(before)
+    assert decompile.main(["func_80001000", "--write"], root=project) == 0
+    after = c.read_bytes()
+    assert b"\n" not in after.replace(b"\r\n", b"")                # every newline is CRLF, generated lines too
+    assert b"void func_80001000(void) {" in after
+    head = before.split(line("func_80001000").encode())[0]
+    tail = before.split(line("func_80001000").encode())[1]
+    assert after.startswith(head) and after.endswith(tail)        # untouched bytes are identical
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_refuses_a_call_in_a_comment_or_a_later_non_matching_branch(project, capsys):
+    c = project / "src/main/game.c"
+    for text, msg in [
+        (f'#include "common.h"\n/*\n{line("func_80001000")}\n*/\nvoid func_80001000(void) {{}}\n', "already C"),
+        (f'#include "common.h"\n#if VERSION_US\n{line("func_80001000")}\n#elif defined(NON_MATCHING)\n#endif\n',
+         "NON_MATCHING"),
+    ]:
+        c.write_text(text)
+        assert decompile.main(["func_80001000", "--write"], root=project) == 2
+        assert msg in capsys.readouterr().err
+        assert c.read_text() == text
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_refuses_without_writing(project, capsys):
+    c = project / "src/main/game.c"
+    c.write_text(f"#include \"common.h\"\n#ifdef NON_MATCHING\nvoid func_80001000(void) {{}}\n#else\n"
+                 f"{line('func_80001000')}\n#endif\n")
+    before = c.read_text()
+    assert decompile.main(["func_80001000", "--write"], root=project) == 2
+    assert "NON_MATCHING" in capsys.readouterr().err
+    assert decompile.main(["func_80009999"], root=project) == 2                  # no unit has it
+    assert "no unit has" in capsys.readouterr().err
+    assert c.read_text() == before
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_passes_options_to_m2c(project, capsys):
+    assert decompile.main(["func_80001000", "--no-andor", "--comment-style", "none"], root=project) == 0
+    assert "void func_80001000" in capsys.readouterr().out
+
+
+# --- the real game's asm (skips without it) -------------------------------------------------------------------
+
+real = pytest.mark.skipif(
+    not (ROOT / "asm/us/logo/nonmatchings/main/func_800108EC.s").is_file()
+    or not (ROOT / "objdiff.json").is_file()
+    or not (ROOT / "expected/us/logo/src/logo/main.c.o").is_file(),
+    reason="needs the split asm and `make expected` (game data is not in the repo)")
+
+
+@real
+@needs_m2c
+def test_real_logo_function_decompiles(capsys):
+    assert decompile.main(["func_800108EC"]) == 0
+    assert "void func_800108EC(void) {" in capsys.readouterr().out
+
+
+@real
+@needs_m2c
+def test_real_main_context_parses_and_a_switch_comes_out_as_one(capsys):
+    parser = pytest.importorskip("m2c_pycparser.c_parser")
+    path, _ = m2ctx.build_context(ROOT, ROOT / "src/main/game.c")
+    parser.CParser().parse(path.read_text())
+    if not (ROOT / "asm/us/main/nonmatchings/game/func_8001FCE4.s").is_file():
+        pytest.skip("no main asm")
+    assert decompile.main(["func_8001FCE4"]) == 0
+    assert "switch (" in capsys.readouterr().out
