@@ -482,7 +482,33 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001FC50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001FCA4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001FCE4);
+extern s16 D_80098276;
+extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+
+void func_8001FCE4(void) {
+    s16 var_v0;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+        var_v0 = 0x8E;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        var_v0 = 0x8F;
+        break;
+    case 6:
+    case 7:
+        var_v0 = 0x90;
+        break;
+    default:
+        var_v0 = 0x91;
+        break;
+    }
+    D_80098276 = var_v0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001FD3C);
 
