@@ -17,7 +17,25 @@ s32 CdControl(u8 cmd, u8 *param, u8 *result);
 s32 CdControlB(u8 cmd, u8 *param, u8 *result);
 s32 CdSync(s32 mode, u8 *result);
 
+#define NULL ((void *)0)
 #define SCRATCHPAD(off) (0x1F800000 + (off))
+
+typedef void (*CdlCB)(u8 intr, u8 *result);
+
+CdlCB CdSyncCallback(CdlCB func);
+CdlCB CdReadyCallback(CdlCB func);
+
+extern u8 D_80059BC8;
+extern u8 D_80059BD4;
+extern u8 D_80059BDC;
+
+extern u8 D_80059BCB;
+extern u8 D_80059C40[8];
+extern s32 D_80059BB4;
+
+void func_800118CC(u8 intr, u8 *result);
+void func_80011C1C(u8 cmd, u8 *param, u8 *result);
+void func_80011C84(u8 cmd, u8 *param, u8 *result);
 
 extern s32 D_80059C20;
 extern s32 D_80059C24;
@@ -175,9 +193,30 @@ void func_80011830(u8 vol) {
     CdMix(&atv);
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011860);
+void func_80011860(void) {
+    s32 i;
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800118CC);
+    i = 0x7F;
+    do {
+        func_80011830(i);
+        i -= 1;
+    } while (i > 0);
+    D_80059BDC = 0;
+    CdReadyCallback(0);
+    CdSyncCallback(func_800118CC);
+    func_80011C1C(9, NULL, D_80059C40);
+}
+
+void func_800118CC(u8 intr, u8 *result) {
+    CdSyncCallback(0);
+    if (intr == 2) {
+        D_80059BD4 = 1;
+        D_80059BC8 = 0;
+        return;
+    }
+    D_80059BC8 = 0x80;
+    D_80059BDC |= 8;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011940);
 
@@ -197,7 +236,16 @@ void func_80011C84(u8 cmd, u8 *param, u8 *result) {
     }
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011CEC);
+void func_80011CEC(u8 arg0) {
+    D_80059BB4 = 0;
+    if (D_80059BCB != arg0) {
+        if ((D_80059BCB & 0x80) != (arg0 & 0x80)) {
+            D_80059BB4 = 2;
+        }
+        D_80059BCB = arg0;
+        func_80011C84(0xE, &D_80059BCB, D_80059C40);
+    }
+}
 
 void func_80011D5C(s32 arg0, s32 arg1, s16 arg2) {
     D_80059C08->unk0 = 5;
