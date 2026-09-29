@@ -25,6 +25,15 @@
 #   tags    - behaviour tag(s) from docs/PLAN.md §1.5 this function exercises
 #   source  - path to the .c file, relative to this manifest's directory
 #   notes   - optional prose: how this address was confirmed to be a real function entry, etc.
+#
+# Extern declarations: since the maspsx extern patch (docs/compiler.md, section 4) a small `extern`
+# scalar in a main-EXE source is reached gp-relative from -G equal to its size up, like real ASPSX.
+# A main-EXE global the target reaches by absolute address is therefore declared as a member of a
+# known aggregate whose size is known (struct with padding) or with an incomplete type
+# (`extern T x[];`, which cc1 emits without a size, so its extent is unknown and it stays absolute at
+# any -G). Overlay and LOGO entries have a fixed -G0, where the patch changes nothing. Notes below
+# that say an `extern` "matches at every G" or is a "pipeline limit" were written before the patch and
+# describe the unpatched pipeline.
 
 functions:
   - name: func_80013890
@@ -69,6 +78,24 @@ functions:
       called from an overlay or via a function-pointer table not yet searched). Also incidentally
       exercises a two-step bit test (mask 0x40000000, too wide for a single
       immediate) alongside the narrower single-immediate masks used elsewhere in the function.
+
+      Extern declarations. The target reaches its two globals (a 32-bit word at 0x80098a58 and a
+      16-bit half at 0x800c0c2a) by absolute address. Neither lies inside an aggregate whose base
+      and size are known (`Game_work`, `Player_work`; `Moji_work` and `Scene_work` have known bases
+      only, and nothing ties these two objects to them), so both are
+      declared with incomplete array types and indexed at 0; the real extents are unknown. The
+      word is the only one with more evidence: the address scan sees game code reach 0x80098a58
+      both absolutely and gp-relatively, which fits a small object seen with its extent in some
+      units and without it in others, i.e. an extent this unit does not know. Scalars declared as
+      small externs (the previous declaration) stop matching once the patch makes them
+      gp-relative at G >= size. Models compared over the whole matrix, real pipeline with patched
+      maspsx: the incomplete-type extern (the stored source) matches 84 of 224 configs (cc1 2.7.2-psx
+      and 2.6.3-psx; aspsx 2.56/2.67/2.77; both char modes; every -G). The previous scalar
+      declaration, compiled as a genuine -G0 build (cc1 and maspsx both at -G0), matches the same
+      cc1, aspsx and char sets, but only at -G0; at any -G above 0 it is gp-relative and matches
+      nowhere. The models therefore agree on cc1, aspsx and char and differ on -G (any -G against -G0
+      only), so the entry scores on cc1, aspsx and char and separates no -G value; the -G0 exclusion
+      comes from other entries.
 
   - name: func_800310cc
     unit: main
@@ -117,6 +144,9 @@ functions:
       maspsx/`as -G0` pipeline stage, not of cc1, and not evidence that an `extern`-declared
       original object could never use gp-relative accesses; fixing it is separate, out-of-scope
       follow-up work.
+      (That fix has since landed as the maspsx extern patch, docs/compiler.md section 4; the
+      definition is kept as the stored source, and the paragraph above describes the unpatched
+      pipeline.)
 
       Separately, for a *tentative* definition (a bare `short D_X;` with no initializer, which
       cc1 emits as `.comm`), maspsx tracks the symbol in `comm_symbols`, and `_uses_gp()` blocks
@@ -196,6 +226,22 @@ functions:
       the neighbouring branch/shift/address-build/load/indirect-jump dispatch idiom and an address-table
       reference at 0x80089878), consistent with being game UI/state code, not library code.
 
+      Extern declarations, current. The status byte at 0x800c1b62 is `Game_work` (0x800c1b10, 0x210
+      bytes, the project's known size) plus 0x52, so it is declared as a member of a struct with
+      padding up to it and out to the known size. The three 16-bit stores are still the three
+      initialized definitions above; the patch does not touch definitions. Models compared over
+      the whole matrix, real pipeline, patched maspsx: member of `Game_work` and an incomplete-type
+      extern give identical results (72 of 224 configs); the previous scalar declaration matches
+      nowhere (gp-relative at every -G above 0, and the entry's three gp-relative stores already
+      exclude -G0 (the same axis `func_8001ddc0` covers)). Compiled as a real -G0 build (cc1 and
+      maspsx both at -G0) the scalar produces 96 bytes against the target's 84 under all four cc1s.
+      No viable model disagrees, so the entry counts as evidence against 2.7.2-cdk and 2.8.1-psx as
+      well as the G0 exclusion. (An earlier draft called it neutral on cdk, from the old scalar
+      compiled at a nonzero -G through the unpatched maspsx, which is not a -G0 build.) The old
+      figures in the paragraphs above ("36 of 96", cdk among the matching compilers) predate this and
+      the current matrix. Current result: 72 of 224 configs (cc1 2.7.2-psx and 2.6.3-psx; aspsx
+      2.56/2.67/2.77; -G 4 and up, never G0).
+
       Dropped/swapped -- m2-gmatrix r1/r2: `func_80033f04`'s full range is [0x80033f04,
       0x800341bc) -- 0x2b8/696 bytes/174 words, including the return's delay slot. It was tried as
       a G-threshold entry reaching a 32-byte `MATRIX` and several `SVECTOR`/`VECTOR`-typed objects
@@ -271,6 +317,18 @@ functions:
       gap, and the next function starts cleanly at 0x8001df10 with its own prologue right after
       this one's return and empty delay slot.
 
+      Extern declarations. The 32-entry array (0x800acdbc) is evidenced by the loop bound, 128 bytes,
+      above any -G tested. The 32-bit flag at 0x800988e8 is reached by absolute address in all 13
+      accesses the address scan records, none gp-relative, and it lies in no known aggregate, so it
+      is declared with an incomplete array type and indexed at 0; its extent is unknown. The
+      previous declaration was a small scalar extern, which stops matching once the patch makes it
+      gp-relative at G >= size. Real pipeline, patched maspsx: the incomplete-type extern (stored
+      source) matches 84 of 224 configs (cc1 2.7.2-psx and 2.6.3-psx; aspsx 2.56/2.67/2.77; both
+      char modes; every -G). The previous scalar, compiled as a genuine -G0 build (cc1 and maspsx
+      both at -G0), matches the same cc1, aspsx and char sets only at -G0. The models agree on cc1,
+      aspsx and char and differ on -G, so the entry separates no -G value; the -G0 exclusion comes
+      from other entries.
+
   - name: func_8005d528
     unit: main
     addr: 0x8005d528
@@ -295,6 +353,35 @@ functions:
       "Dropped/swapped" in the report. Confirmed as a real function entry by clean
       prologue/epilogue boundaries: it is a pure leaf (no stack frame, no register saves) bounded
       by return terminators on both sides with no gap.
+
+      Extern declarations. The three bytes (0x800bbd81, 0x800bbd85, 0x800bbd87) are declared as one
+      anonymous object, `extern char D_800BBD81[];` indexed at +0, +4 and +6, named from the lowest
+      address; its extent is unknown. Membership in `Moji_work` (0x800bb6b8) is NOT established: the
+      offsets from its base (+0x6c9, +0x6cd, +0x6cf) follow from subtraction only. The one bounded
+      whole-object operation found on `Moji_work` (a clear/initialise loop over five entries of
+      0xc4 bytes each, the same stride the indexed accesses use) ends at +0x3d4, and base-register
+      accesses from its exact address reach only +0xc2, so nothing found ties these bytes to it; other
+      code reaches the neighbouring addresses (0x800bbd78 up to about 0x800bbe4c) as a separate cluster.
+      They may be members of a larger structure that includes `Moji_work`, or another object; the
+      declaration takes no position. That the three bytes are ONE object (rather than three) is what
+      the target's code shape shows: three separate incomplete-type externs match in 0 configs (9
+      words differ at the leading config, because the second access would build its own address and
+      then index, which the target does not do), while one object matches. Extent is a hypothesis: the
+      matching set depends on it only through -G. Tested through the real pipeline, patched maspsx,
+      unsigned char, aspsx 2.56/2.67/2.77 (the same match set for all three), cc1 2.7.2-psx and
+      2.6.3-psx: incomplete array (unknown extent, stored source) 42 of 224 configs, every -G; an
+      aggregate of 0x6d0 bytes, the same; an anonymous struct of 7 bytes matches only -G 0 and 4; a
+      char[16] only -G 0, 4 and 8; a struct of 0x40 bytes -G 0 to 32 (at -G 64 an object that size
+      is small data and goes gp-relative, which the target does not do). So an object reached this
+      way at -G 32 has an extent above 32 bytes or an unknown one, which no unit here tests
+      further.
+      Linkage models: the earlier three-scalar declarations, compiled the real way (cc1 and maspsx
+      both at -G0, patched, or at any -G above 0), match only at -G 0 under cc1 2.7.2-psx and
+      2.6.3-psx (6 of 224), never under 2.7.2-cdk or 2.8.1-psx, and not at -G above 0 (a small
+      extern is gp-relative there). -G0 is excluded for the main EXE by other entries, so no viable
+      model passes under 2.7.2-cdk or 2.8.1-psx, and this entry counts as evidence against both.
+      (An earlier draft said those two compilers passed under the old model; that came from compiling
+      the old source at a nonzero -G and the unpatched maspsx, which is not a -G0 build.)
 
   - name: func_80037440
     unit: main
@@ -365,6 +452,16 @@ functions:
       is used for the scored entry specifically so it stays neutral on the aspsx axis instead of
       casting an aspsx vote of its own; the `.comm` result is this paragraph's unscored note and
       must not be read as aspsx evidence in either direction.
+
+      Extern declarations. The three other globals are inside `Player_work` (0x800b51b0, 0x5f4 bytes,
+      the project's known size): a signed byte at +0x170, a table of 8-byte rows starting at +0x4f7,
+      and a signed byte at +0x528. They are declared as members of one struct with padding; the
+      table's row count is not evidenced (6 rows just keeps it clear of the byte at +0x528). The
+      other two objects (the entry array at 0x800bfb20 and the threshold table at 0x800899e0) were
+      already incomplete-type arrays. Member-of-`Player_work` and three separate incomplete-type
+      externs give identical results over the whole matrix, so the scores above are unchanged: 24 of
+      224 configs, `-G` >= 16. The previous declaration (three small scalar externs) stopped matching
+      once the patch made them gp-relative at G >= size.
 
   - name: func_80106218
     unit: st00

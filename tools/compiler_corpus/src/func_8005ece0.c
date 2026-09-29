@@ -1,13 +1,14 @@
 extern int func_80061e0c(int *a0);
-extern unsigned int D_80098A58;
-extern unsigned short D_800C0C2A;
+/* incomplete types: the true extents are unknown, so cc1 emits no size */
+extern unsigned int D_80098A58[];
+extern unsigned short D_800C0C2A[];
 
 int func_8005ece0(int *a0) {
     unsigned int flags;
     int result;
 
     func_80061e0c(a0);
-    flags = D_80098A58;
+    flags = D_80098A58[0];
 
     if (flags & 0x40000000) {
         switch (flags & 0xFF) {
@@ -19,9 +20,9 @@ int func_8005ece0(int *a0) {
         case 5: result = 8; break;
         default: return 0;
         }
-    } else if (D_800C0C2A & 1) {
+    } else if (D_800C0C2A[0] & 1) {
         result = 7;
-    } else if (D_800C0C2A & 8) {
+    } else if (D_800C0C2A[0] & 8) {
         result = 8;
     } else {
         return 0;

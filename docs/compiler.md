@@ -44,7 +44,9 @@ jobs: about 45 seconds.
   char signedness; `-G0` loses the three entries that need `-G` >= 4 or >= 16 (§2, main `-G`).
 - **20/24 for six:** signed char at `-G` 4 or 8.
 - The best other cc1 is 2.6.3-psx at 18/24 (unsigned char, any `-G` above 0, any aspsx above 2.34);
-  2.7.2-cdk reaches 9/24 and 2.8.1-psx 6/24. Aspsx 2.34 reaches 6/24 with the leading cc1.
+  2.7.2-cdk reaches 7/24 and 2.8.1-psx 5/24 (9/24 and 6/24 before the extern redeclaration in §4:
+  two entries whose old declarations only fitted a `-G0` build now count against them). Aspsx 2.34
+  reaches 6/24 with the leading cc1.
 
 The choices below break the 12-way tie. Aspsx 2.56 over 2.67/2.77 comes from evidence outside the
 corpus (§2, aspsx). `-G` 32 is the smallest surviving value (§2, "-G for the main EXE").
@@ -61,11 +63,13 @@ main, unsigned char) and vary one axis.
   | Alternative | main (of 10) | overlays (of 6) | logo (of 8) |
   |---|---|---|---|
   | 2.6.3-psx | `func_800310cc`, `func_80030cf0`, `func_80037440` | `func_80106218`, `func_801d8e84` | `func_80012094` |
-  | 2.7.2-cdk | `func_8005ece0`, `func_8001dee4`, `func_80037440` | 5 of 6 (all but `func_800d91fc`) | 7 of 8 (all but `func_80010ac4`) |
-  | 2.8.1-psx | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_80037440` | all 6 | all 8 |
+  | 2.7.2-cdk | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `func_80037440` | 5 of 6 (all but `func_800d91fc`) | 7 of 8 (all but `func_80010ac4`) |
+  | 2.8.1-psx | `func_8005ece0`, `func_8001fde4`, `func_8001dee4`, `func_8005d528`, `func_80037440` | all 6 | all 8 |
 
   Each of the three alternatives is excluded by at least one entry in each unit, so no unit needs a
-  cc1 override.
+  cc1 override. `func_8001fde4` (against 2.7.2-cdk) and `func_8005d528` (against 2.7.2-cdk and
+  2.8.1-psx) count here too: no declaration model the binary allows makes them pass under those
+  compilers (§4, "Extern redeclaration").
 - *Interpretation.* All three units were built with the same compiler build. 2.6.3-psx is the closest
   competitor: it passes most entries but fails a signed-division entry in main and in an overlay, a
   many-argument entry, a jump-table entry, and one LOGO comparison chain.
@@ -135,7 +139,7 @@ main, unsigned char) and vary one axis.
   the division of the window into `.sdata`, `.sbss` and common storage, are hypotheses (link order,
   allocation order); none was used as a premise for the bound. Only units that define small data are
   bracketed: many objects in the upper window are reached by absolute address from other units, which
-  fits `extern` with an incomplete type, a `-G0` unit, or the pipeline limit in §4. Decompilation
+  fits `extern` with an incomplete type, a member of a larger object, or a `-G0` unit (§4). Decompilation
   should confirm the value. One observation settles it: a 33–64-byte object whose extent is provably
   bounded (a whole-object copy of known length, a typed API length, or a complete index walk) either
   in small data (then G >= its size) or outside it (then G < its size).
@@ -163,8 +167,9 @@ main, unsigned char) and vary one axis.
   anything above 0). An aggregate model (the
   counters as members of a larger object) is not refuted: absolute access then holds at any `-G`
   smaller than the aggregate. `-G0` is the value shared by every in-file definition model and the
-  smallest the target allows. A plain `extern` declaration matches at every `-G`, but that is the
-  pipeline limit in §4, not evidence.
+  smallest the target allows. Before the maspsx extern patch (§4), a plain `extern` declaration matched at every `-G`, the
+  pipeline limit and not evidence; after it, a small `extern int` behaves like the definitions
+  (checked on `func_80010c18`).
 
 ## 3. Scoring rules
 
@@ -182,7 +187,8 @@ main, unsigned char) and vary one axis.
   applied to the target bytes at the same offsets. The mask location comes from the compiled side, never
   from inspecting the target. Sizes are compared before masking; a size difference is a mismatch.
 - **Corpus construction.** Object sizes in the source are the minimum the target evidences; no padding
-  was added to force a split, and dropped candidates (those that never reached an exact match) are
+  was added to force a split (a member of a known aggregate has padding up to it, and an object of
+  unknown extent is an incomplete type), and dropped candidates (those that never reached an exact match) are
   not scored.
 
 ## 4. Pipeline limit and the maspsx extern patch
@@ -227,14 +233,60 @@ directive or comment) and whichever comes first, the `.extern` or the definition
 The two assumptions (ASPSX follows GNU as on size 0, and treats `sym+offset` like `.comm`) need a real
 ASPSX to settle; `aspsx/ASM/GP_OFFST.S` covers only `.comm` and `.lcomm`.
 
-**Effect on the corpus (measured with the patch, not yet folded into this document).** Every count,
-tie and ranking in this document was measured on the unpatched pipeline. With the patch,
-five main-EXE entries whose sources declare small scalar externs (`func_8005ece0`, `func_8001fde4`,
-`func_8001dee4`, `func_8005d528`, `func_80037440`) stop matching at every `-G` from 8 up, because the
-target reaches those objects absolutely, which a small separate object could not be: they are members of
-something larger, or the unit is `-G0`. The corpus sources need those externs redeclared before the matrix
-is re-scored; that is a separate follow-up. This does not put the `-G32` decision in doubt: D1's
-`-G >= 32` bound comes from the initialized `.sdata` definitions, not from the corpus extern
+### Extern redeclaration
+
+With the patch, five main-EXE entries stopped matching at `-G` 8 and up (24/24 fell to 19/24 at the
+leading configurations), because each declared a small scalar `extern` for data the target reaches by
+absolute address. The declarations were wrong, not the tool: a real object reached absolutely at
+`-G` 32 is larger than 32 bytes, has an extent this unit does not know, or lives in a `-G0` unit. The
+sources were redeclared in this order of evidence: a member of a known aggregate when the address lies
+inside one and its size is known (a struct with padding up to the member and out to the known size),
+else an incomplete array type, which cc1 emits without a size, so it stays absolute at any `-G` and
+its extent is recorded as unknown. A base without a known size, or bytes with no evidenced base, gets
+the incomplete type, not an invented extent.
+
+| Entry | Declaration now |
+|---|---|
+| `func_8001fde4` | status byte as a member of `Game_work` (0x800c1b10, 0x210) at +0x52 |
+| `func_8005d528` | three bytes as one anonymous object `D_800BBD81` (lowest address), incomplete array type, extent unknown; membership in `Moji_work` not established |
+| `func_80037440` | three globals as members of `Player_work` (0x800b51b0, 0x5f4) at +0x170, +0x4f7, +0x528 |
+| `func_8005ece0`, `func_8001dee4` | one 32-bit and one 16-bit global, in no known aggregate: incomplete array types, extent unknown |
+
+All five match again at every `-G` they matched at before, at the leading cc1/aspsx/char. The 19 other
+entries have no small scalar externs except `func_801d8e84`'s four (support overlay, `-G0`, where the
+patch cannot change anything); the LOGO entries keep their in-file definitions and their recorded
+`g: 0`, and `func_80010c18` still matches at it.
+
+The full matrix rerun (`--char both`, 224 configs, 2,688 cells) is identical to the pre-patch run in
+every count, tie and ranking except the two weakest compilers: 2.7.2-cdk falls from 9/24 to 7/24 and
+2.8.1-psx from 6/24 to 5/24. Each drop is real evidence, not a scoring artefact; the models compared
+were run through the real pipeline (patched maspsx, the actual cc1 and `-G`), not on the old sources at
+a nonzero `-G` through the unpatched maspsx, which is not a `-G0` build:
+
+- `func_8001fde4`: as a `Game_work` member and as an incomplete-type extern the result is identical
+  (72 of 224 configs). The old scalar matches nowhere: it is gp-relative at every `-G` above 0, and
+  compiled as a genuine `-G0` build (cc1 and maspsx both at `-G0`) it is 96 bytes against the target's
+  84 under all four cc1s. No viable model passes under 2.7.2-cdk, so the entry counts against it.
+- `func_8005d528`: the old scalars match only at `-G0`, and only under 2.7.2-psx and 2.6.3-psx (6 of 224),
+  never under 2.7.2-cdk or 2.8.1-psx. One object, whatever its declaration form or extent, matches under
+  the same two compilers only. So the entry counts against 2.7.2-cdk and 2.8.1-psx. Three separate
+  incomplete-type externs match nowhere, which is evidence that the three bytes are one object: the
+  target's code shape (one address build, then indexing) does not fit three separate ones.
+- Membership. The three bytes are 0x6c9, 0x6cd and 0x6cf past `Moji_work`'s base (0x800bb6b8), but
+  nothing found ties them to it: the one bounded whole-object operation on `Moji_work` (a loop over five
+  0xc4-byte entries) ends at +0x3d4, and accesses through its exact address reach only +0xc2. So the
+  object is named for its lowest address and its extent is a hypothesis. Tested extents: unknown or 0x6d0
+  bytes, all `-G`; 7 bytes, `-G0` and 4 only; 16 bytes, `-G` 0 to 8; 0x40 bytes, `-G` 0 to 32. Whatever
+  the extent, the bytes are reached absolutely at `-G` 32, so it is above 32 bytes or unknown.
+- `func_8005ece0` and `func_8001dee4`: the old scalar, compiled as a genuine `-G0` build, matches the same
+  cc1, aspsx and char sets as the incomplete-type extern, but only at `-G0`; the extern matches at every
+  `-G`. The models agree on everything but `-G`, so these two entries separate no `-G` value. The `-G0`
+  exclusion (§2) comes from other entries.
+
+`func_80037440` gives identical results under every model tried, except the old three scalars, which
+now match nowhere. None of this touches the `-G` result: the leading configurations still tie at 24/24 (cc1 2.7.2-psx, unsigned char, aspsx
+2.56/2.67/2.77, `-G` 16/24/32/64), `-G0` is still three entries short, `func_80037440` still needs
+`-G` >= 16, and D1's `-G` >= 32 bound comes from the initialized `.sdata` definitions, not from these
 declarations.
 
 ## 5. Corpus
