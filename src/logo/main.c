@@ -13,6 +13,10 @@ extern s32 D_80059C04;
 extern LogoCmd *D_80059C08;
 extern u8 D_8005B348[];
 
+s32 CdControl(u8 cmd, u8 *param, u8 *result);
+s32 CdControlB(u8 cmd, u8 *param, u8 *result);
+s32 CdSync(s32 mode, u8 *result);
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -64,9 +68,19 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011940);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011A64);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011C1C);
+void func_80011C1C(u8 cmd, u8 *param, u8 *result) {
+    while (CdSync(1, result) == 0) {
+    }
+    while (CdControl(cmd, param, result) == 0) {
+    }
+}
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011C84);
+void func_80011C84(u8 cmd, u8 *param, u8 *result) {
+    while (CdSync(1, result) == 0) {
+    }
+    while (CdControlB(cmd, param, result) == 0) {
+    }
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011CEC);
 
