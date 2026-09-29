@@ -32,6 +32,7 @@ extern u8 D_80059BDC;
 extern u8 D_80059BCB;
 extern u8 D_80059C40[8];
 extern s32 D_80059BB4;
+extern s32 *D_80059C38;
 
 void func_800118CC(u8 intr, u8 *result);
 void func_80011C1C(u8 cmd, u8 *param, u8 *result);
@@ -178,11 +179,41 @@ void func_8001115C(void) {
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011194);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011614);
+void DecDCTout(u8 *buf, s32 len);
+void DecDCToutCallback(void (*func)(void));
+
+extern u32 D_80059BA0;
+extern u8 *D_80059BB8;
+extern s32 D_80059C2C;
+
+void func_80011614(void) {
+    D_80059BA0 += 1;
+    D_80059BB8 += 0x1E00;
+    if (D_80059BA0 < 0x14) {
+        DecDCTout(D_80059BB8, 0x780);
+    } else {
+        D_80059C2C = 0;
+        DecDCToutCallback(0);
+    }
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011680);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011730);
+s32 CdReset(s32 mode);
+void func_800117AC(void);
+
+extern void (*D_8001DF7C[])(void);
+
+void func_80011730(void) {
+    if (D_80059BDC != 0) {
+        func_800117AC();
+        CdSyncCallback(NULL);
+        CdReadyCallback(NULL);
+        while (CdReset(0) == 0) {
+        }
+    }
+    D_8001DF7C[*D_80059C38]();
+}
 
 void func_800117AC(void) {
     s32 *p = (s32 *)D_8005B348;
