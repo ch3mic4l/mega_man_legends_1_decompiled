@@ -67,6 +67,8 @@ These come from exploration. M1 scripts must re-derive them; fix this list when 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**;
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
+`make setup` also applies our maspsx patch (`tools/maspsx-patches/`; small `.extern` objects go
+gp-relative; `make maspsx-patch` alone).
 ```
 mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
  | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole

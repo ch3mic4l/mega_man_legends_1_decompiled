@@ -9,10 +9,11 @@ BIN      := $(DISK_DIR)/MML.bin
 CUE      := $(DISK_DIR)/MML.cue
 EXTRACT  := extract/$(VERSION)
 
-.PHONY: help setup tools extract verify hygiene redux
+.PHONY: help setup maspsx-patch tools extract verify hygiene redux
 
 help:
-	@echo "make setup     git hooks, submodules, Python venv with pinned tools"
+	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
+	@echo "make maspsx-patch  apply tools/maspsx-patches/*.patch to the maspsx submodule (idempotent)"
 	@echo "make tools     download pinned compilers/objdiff into bin/, build dumpsxiso/mkpsxiso"
 	@echo "make extract   CHD -> BIN/CUE, verify hashes, extract the disc's files into $(EXTRACT)/disc"
 	@echo "make verify    re-check the disc image and extracted files"
@@ -22,10 +23,15 @@ help:
 
 setup:
 	git config core.hooksPath .githooks
+	tools/maspsx-patch.sh revert
 	git submodule update --init --recursive
+	tools/maspsx-patch.sh apply
 	$(VENV_PYTHON) -m venv .venv
 	$(PYTHON) -m pip install -q --upgrade pip
 	$(PYTHON) -m pip install -q -r requirements.txt
+
+maspsx-patch:
+	tools/maspsx-patch.sh apply
 
 tools:
 	python3 tools/fetch.py

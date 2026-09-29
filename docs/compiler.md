@@ -185,20 +185,57 @@ main, unsigned char) and vary one axis.
   was added to force a split, and dropped candidates (those that never reached an exact match) are
   not scored.
 
-## 4. Known pipeline limit
+## 4. Pipeline limit and the maspsx extern patch
 
-The pinned maspsx does not use the compiler's size information for `extern` objects when choosing
-gp-relative addressing. The compiler does emit that size metadata, and maspsx preserves it in its
-output but skips it when classifying accesses; the final assembler is fixed at `-G0`, so the access
-stays absolute. As a result a small global defined in another file never becomes gp-relative in this
-pipeline, at any `-G`. The batch 4 review of the corpus confirmed the effect by feeding the same maspsx output to
-the assembler at `-G4`, where an external 4-byte counter became gp-relative and the function shrank
-from 40 to 28 bytes. The corpus works around it by defining each small global in the same file as the
-function that uses it, one file-scope definition per object.
+Upstream maspsx (pinned at 7686f84) does not use the compiler's size information for `extern` objects
+when choosing gp-relative addressing. The compiler does emit that size metadata (`.extern name, size`),
+and maspsx preserves it in its output but skips it when classifying accesses; the final assembler is
+fixed at `-G0`, so the access stays absolute. Unpatched, a small global defined in another file never
+becomes gp-relative in this pipeline, at any `-G`. The batch 4 review of the corpus confirmed the effect
+by feeding the same maspsx output to the assembler at `-G4`, where an external 4-byte counter became
+gp-relative and the function shrank from 40 to 28 bytes. The M2 corpus's LOGO entries work around it by
+defining each small global in the same file as the function that uses it.
 
-Before M3 we patch maspsx's classification so it uses the size metadata for `extern` objects
-(Option B). Raising the final assembler's `-G` (Option A) was rejected: it overrides maspsx's
-per-version behaviour rather than fixing the classification, and was not validated as a pipeline fix.
+### maspsx extern patch
+
+Decided as Option B (2026-09-28): fix maspsx's classification. Raising the final assembler's `-G`
+(Option A) was rejected: it overrides maspsx's per-version behaviour rather than fixing the classification.
+The fix is `tools/maspsx-patches/0001-extern-small-data.patch`, a plain diff against the pinned
+submodule (no fork, no pin bump), applied by `tools/maspsx-patch.sh` from `make setup` (or alone with
+`make maspsx-patch`; `tools/maspsx-patch.sh status|revert`). Application is idempotent, and a patch that
+no longer applies fails loudly. The submodule's working tree stays modified, so `.gitmodules` sets
+`ignore = dirty` for it: the superproject's `git status` stays clean, while a moved pin still shows.
+`tests/test_maspsx_extern.py` fails fast on an unpatched checkout. Because `ignore = dirty` also hides
+any other edit inside the submodule, `tools/maspsx-patch.sh status` (and so that test) additionally fails
+if `tools/maspsx` differs from the pin plus the patches in any way (edited file, a change staged in the
+submodule's real index, untracked file). The real index is only read, never written.
+
+Rules the patch implements (`.extern` symbols get their own table; they are never emitted, since the
+definition lives in another unit, and a symbol this unit defines, in any section (`.data`, `.rdata`,
+`.sdata`, `.bss`, `.comm`, an explicit `.section`; a label counts alone on its line or followed by a
+directive or comment) and whichever comes first, the `.extern` or the definition, is dropped from it):
+
+| Case | Behaviour | Based on |
+|---|---|---|
+| 0 < size <= `-G` | small data: load/store go `%gp_rel(sym)($gp)` | GNU as `.extern` (measured with the installed binutils at `-G8`: sizes 1, 4, 8 gp-relative; 9, 64 absolute); the batch 4 review |
+| size > `-G` | absolute | same |
+| size 0 or missing | absolute (unknown size) | GNU as (size 0 stays absolute); cc1 emits no `.extern` for incomplete types anyway |
+| `-G0` | no-op (byte-identical to unpatched) | no size is <= 0 |
+| `sym+offset` | gp-relative only from aspsx 2.70 (`gp_allow_offset`), treated like `.comm` | **assumption**: no ASPSX fixture covers `.extern`; `.comm`, which is also declared-not-defined, is the closest modelled case |
+| `la sym` | gp-relative only from aspsx 2.80 (`gp_allow_la`) | maspsx's existing rule for sdata/sbss/comm |
+
+The two assumptions (ASPSX follows GNU as on size 0, and treats `sym+offset` like `.comm`) need a real
+ASPSX to settle; `aspsx/ASM/GP_OFFST.S` covers only `.comm` and `.lcomm`.
+
+**Effect on the corpus (measured with the patch, not yet folded into this document).** Every count,
+tie and ranking in this document was measured on the unpatched pipeline. With the patch,
+five main-EXE entries whose sources declare small scalar externs (`func_8005ece0`, `func_8001fde4`,
+`func_8001dee4`, `func_8005d528`, `func_80037440`) stop matching at every `-G` from 8 up, because the
+target reaches those objects absolutely, which a small separate object could not be: they are members of
+something larger, or the unit is `-G0`. The corpus sources need those externs redeclared before the matrix
+is re-scored; that is a separate follow-up. This does not put the `-G32` decision in doubt: D1's
+`-G >= 32` bound comes from the initialized `.sdata` definitions, not from the corpus extern
+declarations.
 
 ## 5. Corpus
 

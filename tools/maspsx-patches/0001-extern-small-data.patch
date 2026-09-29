@@ -1,0 +1,154 @@
+# MML1 patch for tools/maspsx, applied by tools/maspsx-patch.sh (from `make setup`).
+#
+# What: makes a small `.extern sym,size` object addressable through $gp, like its .sdata/.sbss/
+# .comm counterparts. cc1 emits the object's size on .extern (real ASPSX and GNU as use it together
+# with -G to decide gp-relative addressing), but maspsx only ended its .sdata state there and never
+# recorded the symbol, and our final `as` runs at -G0, so a small global defined in another file
+# was always addressed absolutely. Rules (docs/compiler.md, "maspsx extern patch"):
+#   - 0 < size <= -G: small-data symbol; size 0 or missing: unknown, stays absolute; -G0: no-op
+#   - never emitted (the definition lives in another unit); dropped if this unit defines the symbol
+#     in any section (.data, .rdata, .sdata, .bss, .comm, explicit .section), before or after the .extern
+#   - symbol+offset follows .comm: gp-relative only from aspsx 2.70 (gp_allow_offset), and `la`
+#     only from 2.80 (gp_allow_la), through the existing checks
+#
+# Generated against the pinned mkst/maspsx commit 7686f84 (tools/maspsx) via:
+#   git -C tools/maspsx diff -- maspsx/__init__.py
+# then `sed 's/^ $//'` on the result (blank context lines lose their single space, so `git diff --check`
+# stays clean; git apply accepts them).
+diff --git a/maspsx/__init__.py b/maspsx/__init__.py
+index b75f6fc..77143cb 100644
+--- a/maspsx/__init__.py
++++ b/maspsx/__init__.py
+@@ -488,6 +488,10 @@ class MaspsxProcessor:
+         self.bss_entries: dict[str, int] = {}
+         self.sbss_entries: dict[str, int] = {}
+         self.sdata_entries: dict[str, int] = {}
++        # small objects declared with .extern, defined elsewhere (never emitted)
++        self.extern_entries: dict[str, int] = {}
++        # every label defined in this unit, whichever section it is in
++        self.defined_symbols: set[str] = set()
+
+         self.comm_symbols: set[str] = set()
+
+@@ -499,6 +503,14 @@ class MaspsxProcessor:
+             if line == "":
+                 continue
+
++            # labels at the start of the line, alone or followed by a directive/comment
++            # (a name never contains whitespace, quotes, parentheses or a comma, so
++            # `%gp_rel(x)` operands and strings that contain ':' are not labels)
++            rest = line
++            while match := re.match(r"([^\s:,()#\"]+):\s*", rest):
++                self.defined_symbols.add(match.group(1))
++                rest = rest[match.end() :]
++
+             if line.startswith(".align"):
+                 # TODO: worry about alignment later
+                 continue
+@@ -532,7 +544,14 @@ class MaspsxProcessor:
+                 continue
+
+             if line.startswith(".extern"):
++                # e.g.	.extern	D_800AB480, 4
++                # like the real assembler, only objects that fit in small data
++                # are addressed via $gp; a size of 0 (or none) means unknown
+                 in_sdata = False
++                if match := re.match(r"\.extern\s+([^,\s]+)\s*,\s*([0-9]+)", line):
++                    symbol, size = match.group(1), int(match.group(2))
++                    if 0 < size <= self.sdata_limit:
++                        self.extern_entries[symbol] = size
+                 continue
+
+             if line.startswith(".comm") or line.startswith(".lcomm"):
+@@ -586,6 +605,16 @@ class MaspsxProcessor:
+                             )
+                         self.sdata_entries[current_symbol] += size
+
++        # an object defined in this unit is not external, whatever .extern said
++        for symbol in list(self.extern_entries):
++            if (
++                symbol in self.defined_symbols
++                or symbol in self.sdata_entries
++                or symbol in self.sbss_entries
++                or symbol in self.bss_entries
++            ):
++                del self.extern_entries[symbol]
++
+     def process_lines(self):
+         self.is_reorder = True
+         self.skip_instructions = 0
+@@ -594,6 +623,8 @@ class MaspsxProcessor:
+         self.bss_entries = {}
+         self.sbss_entries = {}
+         self.sdata_entries = {}
++        self.extern_entries = {}
++        self.defined_symbols = set()
+
+         self.preprocess_lines()
+
+@@ -694,13 +725,18 @@ class MaspsxProcessor:
+
+                 if operand.count("+") == 1:
+                     symbol, _ = operand.split("+")
+-                    gp_allowed = self.gp_allow_offset or symbol not in self.comm_symbols
++                    gp_allowed = self.gp_allow_offset or (
++                        symbol not in self.comm_symbols
++                        and symbol not in self.extern_entries
++                    )
+                 else:
+                     symbol = operand
+                     gp_allowed = True
+
+                 if gp_allowed and (
+-                    symbol in self.sbss_entries or symbol in self.sdata_entries
++                    symbol in self.sbss_entries
++                    or symbol in self.sdata_entries
++                    or symbol in self.extern_entries
+                 ):
+                     return True
+
+@@ -994,14 +1030,19 @@ class MaspsxProcessor:
+                 if operand.count("+") == 1:
+                     symbol, offset = operand.split("+")
+                     gp_rel = f"%gp_rel({symbol}+{offset})($gp)"
+-                    gp_allowed = self.gp_allow_offset or symbol not in self.comm_symbols
++                    gp_allowed = self.gp_allow_offset or (
++                        symbol not in self.comm_symbols
++                        and symbol not in self.extern_entries
++                    )
+                 else:
+                     symbol = operand
+                     gp_rel = f"%gp_rel({symbol})($gp)"
+                     gp_allowed = True
+
+                 if gp_allowed and (
+-                    symbol in self.sdata_entries or symbol in self.sbss_entries
++                    symbol in self.sdata_entries
++                    or symbol in self.sbss_entries
++                    or symbol in self.extern_entries
+                 ):
+                     res.append(f"{op}\t{r_dest},{gp_rel}")
+                 else:
+@@ -1082,7 +1123,10 @@ class MaspsxProcessor:
+                 if operand.count("+") == 1:
+                     symbol, offset = operand.split("+")
+                     gp_rel = f"%gp_rel({symbol}+{offset})($gp)"
+-                    gp_allowed = self.gp_allow_offset or symbol not in self.comm_symbols
++                    gp_allowed = self.gp_allow_offset or (
++                        symbol not in self.comm_symbols
++                        and symbol not in self.extern_entries
++                    )
+                 else:
+                     symbol = operand
+                     gp_rel = f"%gp_rel({symbol})($gp)"
+@@ -1092,7 +1136,9 @@ class MaspsxProcessor:
+                     gp_allowed = False
+
+                 if gp_allowed and (
+-                    symbol in self.sdata_entries or symbol in self.sbss_entries
++                    symbol in self.sdata_entries
++                    or symbol in self.sbss_entries
++                    or symbol in self.extern_entries
+                 ):
+                     res.append(f"{op}\t{r_dest},{gp_rel}")
+                 else:
