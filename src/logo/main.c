@@ -110,7 +110,13 @@ void func_80010B14(LogoPad *p) {
     }
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010BE0);
+extern LogoPad D_8005B570;
+extern LogoPad D_8005B6C8;
+
+void func_80010BE0(void) {
+    func_80010B14(&D_8005B570);
+    func_80010B14(&D_8005B6C8);
+}
 
 s32 func_80010C18(void) {
     D_80059BC0 += 1;
@@ -215,4 +221,9 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012264);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012300);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800125E8);
+extern void (*D_8001DF94[])(void);
+extern u8 D_80059C50;
+
+void func_800125E8(void) {
+    D_8001DF94[D_80059C50]();
+}
