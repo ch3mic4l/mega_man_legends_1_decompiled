@@ -58,6 +58,31 @@ EXPECTED = {
 }
 
 
+# Where the heuristic split above is superseded by what the matching build proved (static prose,
+# checked against config/splat.us.logo.yaml and the linked ELF; the analysis itself is unchanged).
+LAYOUT_NOTES = {
+    "SLUS_006.03": (
+        "**The heuristic split above is superseded for this EXE.** The matching build "
+        "(`config/splat.us.logo.yaml`) shows the real layout starts with `.rodata`, not game "
+        "`.text`; addresses are vram:\n\n"
+        "| Section | Range |\n"
+        "|---|---|\n"
+        "| `.rodata` (library strings and jump tables, one game jump table) | `0x80010000`..`0x800108ec` |\n"
+        "| game `.text` | `0x800108ec`..`0x80012624` |\n"
+        "| library `.text` (crt0 at `0x8001262c`) | `0x80012624`..`0x8001d3b4` |\n"
+        "| `.data` | `0x8001d3b4`..`0x80059b14` |\n"
+        "| `.sdata` | `0x80059b14`..`0x80059b40` |\n"
+        "| zero tail (sector padding) | `0x80059b40`..`0x8005a000` |\n\n"
+        "The library `.text` end is `0x8001d3b4`, not the `0x8001d2c8` of the signature envelope: two "
+        "small SPU functions at `0x8001d2c8` and `0x8001d2e4` are code that `tools/psyq_detect.py` did "
+        "not match (docs/psyq.md). The real `.bss` (`0x80059b40`..`0x8005da40`, cleared by crt0) is not "
+        "in the file; the zero tail is only the file's padding to `0x8005a000`. The gp-relative scan "
+        "below still covers `0x80010000`..pc0, so it includes `.rodata` and library code as well as "
+        "game `.text`; its no-access result stands (game `.text` makes none).\n"
+    ),
+}
+
+
 @dataclasses.dataclass
 class PsxExeHeader:
     pc0: int
@@ -522,6 +547,8 @@ def render_markdown(analyses: list[ExeAnalysis]) -> str:
             out.append(f"| `.sbss`+`.bss` (est.) | `{a.sbss_bss_range[0]:#x}`.."
                        f"`{a.sbss_bss_range[1]:#x}` | `{a.sbss_bss_range[1]-a.sbss_bss_range[0]:#x}` |")
         out.append("")
+        if a.name in LAYOUT_NOTES:
+            out.append(LAYOUT_NOTES[a.name])
 
         out.append("### gp-relative access range\n")
         out.append("Scanned over game `.text` only, `{:#x}`..`{:#x}` -- game objects are linked "

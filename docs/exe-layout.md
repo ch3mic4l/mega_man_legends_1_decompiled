@@ -43,6 +43,19 @@ Boundary evidence: `pc0` is assumed to be crt0's first instruction, i.e. the sta
 | `.sdata` (est.) | `0x80059b14`..`0x80059b40` | `0x2c` |
 | `.sbss`+`.bss` (est.) | `0x80059b40`..`0x8005da40` | `0x3f00` |
 
+**The heuristic split above is superseded for this EXE.** The matching build (`config/splat.us.logo.yaml`) shows the real layout starts with `.rodata`, not game `.text`; addresses are vram:
+
+| Section | Range |
+|---|---|
+| `.rodata` (library strings and jump tables, one game jump table) | `0x80010000`..`0x800108ec` |
+| game `.text` | `0x800108ec`..`0x80012624` |
+| library `.text` (crt0 at `0x8001262c`) | `0x80012624`..`0x8001d3b4` |
+| `.data` | `0x8001d3b4`..`0x80059b14` |
+| `.sdata` | `0x80059b14`..`0x80059b40` |
+| zero tail (sector padding) | `0x80059b40`..`0x8005a000` |
+
+The library `.text` end is `0x8001d3b4`, not the `0x8001d2c8` of the signature envelope: two small SPU functions at `0x8001d2c8` and `0x8001d2e4` are code that `tools/psyq_detect.py` did not match (docs/psyq.md). The real `.bss` (`0x80059b40`..`0x8005da40`, cleared by crt0) is not in the file; the zero tail is only the file's padding to `0x8005a000`. The gp-relative scan below still covers `0x80010000`..pc0, so it includes `.rodata` and library code as well as game `.text`; its no-access result stands (game `.text` makes none).
+
 ### gp-relative access range
 
 Scanned over game `.text` only, `0x80010000`..`0x8001262c` -- game objects are linked before crt0 on this toolchain, so this range comes from the header's own `pc0` and needs no heuristic boundary. (Scanning further, into library code, would need the provisional library/data boundary above, and could double-count misdecoded data as gp-relative accesses.)

@@ -1829,6 +1829,14 @@ def render_docs(main_an: GapAnalysis, logo_an: GapAnalysis, calls_by_unit: dict,
             f"`{an.game_code_bytes:#x}` bytes of class (c) game code are left out of the coverage "
             f"denominator, which is therefore `{denom:#x}` bytes.\n"
         )
+        if exe.name == "SLUS_006.03":
+            out.append(
+                "The confident-match envelope ends at `0x8001d2c8`, but the real library `.text` runs to "
+                "`0x8001d3b4`: two small SPU functions, at `0x8001d2c8` and `0x8001d2e4`, are code that "
+                "this detector did not match (splat found them when building LOGO; they are still "
+                "unnamed, `func_8001D2C8` and `func_8001D2E4`, and sit inside the `psyq_text` segment of "
+                "`config/splat.us.logo.yaml`). Treat `0x8001d3b4` as the library `.text` end.\n"
+            )
         out.append(
             f"**Object-matched coverage: {_pct(an.object_matched_bytes, denom)}** "
             f"({an.object_matched_bytes:#x} of {denom:#x} bytes) -- **function-named coverage: "

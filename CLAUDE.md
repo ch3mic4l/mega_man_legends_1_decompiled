@@ -17,6 +17,9 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 ## Commands
 | Command | What it does |
 |---|---|
+| `make` | `configure.py` (runs splat if its inputs changed, writes `build.ninja`) + `ninja`: builds every unit in `config/units.us.yaml` into `build/us/` (LOGO so far) |
+| `make check` | builds first, then `sha1sum -c config/check.us.sha1` (byte-identical rebuild) |
+| `make clean` | remove `build/us`, `build.ninja` and the ninja logs (keeps `asm/` and the rest of `build/`) |
 | `make setup` | git hooks, submodules, `.venv` (pyenv 3.14.3, pinned `requirements.txt`) |
 | `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
@@ -26,7 +29,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 | `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |
 
-Planned (see `docs/PLAN.md` §2.2): `make` / `check` / `progress` / `expected` / `shift` / `nonmatching` / `disc`.
+Planned (see `docs/PLAN.md` §2.2): `progress` / `expected` / `shift` / `nonmatching` / `disc`.
 
 ## Environment
 - Run project Python as `.venv/bin/python`. System Python is not used.
@@ -52,7 +55,10 @@ These come from exploration. M1 scripts must re-derive them; fix this list when 
   function classified with its own evidence; `docs/psyq.md`, "Game code inside the envelope"); every
   library whose version resolves is Psy-Q 4.0 (a few stay ambiguous; several LIBSND objects are a
   different build from the 4.0 snapshot; `docs/psyq.md`). LOGO links its own
-  library `.text` 0x80012624–0x8001D2C8, including LIBPRESS for `.STR` playback. LIBGS is not detected
+  library `.text` 0x80012624–0x8001D3B4 (`psyq_detect` matches only to 0x8001D2C8; two SPU functions at
+  0x8001D2C8 and 0x8001D2E4 are code it missed), including LIBPRESS for `.STR` playback. LOGO's layout is
+  `.rodata` 0x80010000, game `.text` 0x800108EC, library `.text` 0x80012624, `.data` 0x8001D3B4, `.sdata`
+  0x80059B14, then a zero tail to 0x8005A000 (`docs/exe-layout.md`). LIBGS is not detected
   in either EXE (identification is incomplete; see `docs/psyq.md`).
 - 44 unique overlay code payloads live inside `CDDATA/DAT/*.BIN` archives: 31 stage (0x80100000),
   12 arm-weapon "SHL" (0x800D8800), 1 SUPPORT (0x801D8000).
@@ -74,7 +80,7 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
  | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole
      -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
  | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>
- | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0
+ | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude
 ```
 
 ## Conventions
