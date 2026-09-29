@@ -20,6 +20,15 @@ s32 CdSync(s32 mode, u8 *result);
 extern s32 D_80059C20;
 extern s32 D_80059C24;
 
+typedef struct {
+    u8 val0;
+    u8 val1;
+    u8 val2;
+    u8 val3;
+} CdlATV;
+
+void CdMix(CdlATV *vol);
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -77,7 +86,15 @@ void func_800117AC(void) {
     D_80059C08 -= 1;
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011830);
+void func_80011830(u8 vol) {
+    CdlATV atv;
+
+    atv.val0 = vol;
+    atv.val2 = vol;
+    atv.val1 = 0;
+    atv.val3 = 0;
+    CdMix(&atv);
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011860);
 
