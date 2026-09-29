@@ -17,6 +17,9 @@ s32 CdControl(u8 cmd, u8 *param, u8 *result);
 s32 CdControlB(u8 cmd, u8 *param, u8 *result);
 s32 CdSync(s32 mode, u8 *result);
 
+extern s32 D_80059C20;
+extern s32 D_80059C24;
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -56,7 +59,23 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011680);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011730);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800117AC);
+void func_800117AC(void) {
+    s32 *p = (s32 *)D_8005B348;
+
+    if (*p != 0) {
+        do {
+            p[0] = p[4];
+            p[1] = p[5];
+            p[2] = p[6];
+            p[3] = p[7];
+            p += 4;
+        } while (*p != 0);
+    }
+    p[4] = 0;
+    D_80059C24 = 0;
+    D_80059C20 = 0;
+    D_80059C08 -= 1;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011830);
 
