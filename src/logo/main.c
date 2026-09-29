@@ -1,5 +1,18 @@
 #include "common.h"
 
+typedef struct {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s16 unkC;
+} LogoCmd;
+
+extern volatile s32 D_80059BC0;
+extern u8 D_80059BD0[];
+extern s32 D_80059C04;
+extern LogoCmd *D_80059C08;
+extern u8 D_8005B348[];
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -12,17 +25,24 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010B14);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010BE0);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010C18);
+s32 func_80010C18(void) {
+    D_80059BC0 += 1;
+    return D_80059BC0;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010C40);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011004);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800110E4);
+void func_800110E4(void) {
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800110EC);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_8001115C);
+void func_8001115C(void) {
+    D_80059BD0[D_80059C04] = 0;
+    D_80059C04 = (D_80059C04 + 1) & 3;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011194);
 
@@ -50,9 +70,17 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011C84);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011CEC);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011D5C);
+void func_80011D5C(s32 arg0, s32 arg1, s16 arg2) {
+    D_80059C08->unk0 = 5;
+    D_80059C08->unk4 = arg0;
+    D_80059C08->unk8 = arg1;
+    D_80059C08->unkC = arg2;
+    D_80059C08 += 1;
+}
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011D8C);
+s32 func_80011D8C(void) {
+    return D_80059C08 != (LogoCmd *)D_8005B348;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
 
