@@ -64,6 +64,7 @@ typedef struct {
 } LogoBuf;
 
 void ClearOTag(u32 *ot, s32 n);
+void func_80010AC4(LogoBuf *buf);
 
 typedef struct {
     u8 unk0;
@@ -89,7 +90,25 @@ INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800109F8);
+extern s16 D_8001D3D8[];
+extern LogoBuf D_8005B5A8[2];
+
+void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
+void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
+
+void func_800109F8(s32 idx) {
+    LogoBuf *disp0;
+    LogoBuf *disp1;
+
+    SetDefDrawEnv((u8 *)&D_8005B5A8[0] + 0x14, 0, 0, D_8001D3D8[idx], 0xF0);
+    disp0 = &D_8005B5A8[0];
+    SetDefDispEnv(disp0, 0, 0x100, D_8001D3D8[idx], 0xF0);
+    SetDefDrawEnv((u8 *)&D_8005B5A8[1] + 0x14, 0, 0x100, D_8001D3D8[idx], 0xF0);
+    disp1 = &D_8005B5A8[1];
+    SetDefDispEnv(disp1, 0, 0, D_8001D3D8[idx], 0xF0);
+    func_80010AC4(disp0);
+    func_80010AC4(disp1);
+}
 
 void func_80010AC4(LogoBuf *buf) {
     ClearOTag(buf->unk70, 8);
