@@ -223,16 +223,30 @@ def cpp_flags(comp, g):
     return [*comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else [])]
 
 
-def cc_command(comp, g):
-    """The C pipeline of CLAUDE.md "Compiler", as one bash pipeline. `$in`/`$out` are ninja's."""
+def cc_stages(comp, g):
+    """The four stages of the C pipeline of CLAUDE.md "Compiler" as argument lists (cpp, cc1, maspsx, as), without
+    the input file, the output file or the depfile options: cpp reads its file and `as` writes its object where the
+    caller adds them. The build (`cc_command`) and tools/permute.py (its compile.sh) both take the pipeline from
+    here, so the permuter compiles exactly what ninja does."""
     cc1 = [comp["cc1"]["path"], comp["opt"], f"-G{g}",
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
-    stages = [
-        [f"{TOOLS}cpp", *cpp_flags(comp, g), "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
+    return [
+        [f"{TOOLS}cpp", *cpp_flags(comp, g)],
         cc1,
         maspsx,
-        [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "--MD", "$out.as.d", "-o", "$out"],
+        [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS],
+    ]
+
+
+def cc_command(comp, g):
+    """The C pipeline of CLAUDE.md "Compiler", as one bash pipeline. `$in`/`$out` are ninja's."""
+    cpp, cc1, maspsx, assembler = cc_stages(comp, g)
+    stages = [
+        [*cpp, "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
+        cc1,
+        maspsx,
+        [*assembler, "--MD", "$out.as.d", "-o", "$out"],
     ]
     pipeline = " | ".join(" ".join(shlex.quote(a) if a[0] != "$" else a for a in st) for st in stages)
     # pipefail: a cpp/cc1/maspsx failure must fail the build, not just the last stage's status.

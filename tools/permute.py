@@ -1,0 +1,666 @@
+#!/usr/bin/env python3
+"""decomp-permuter for one function of the M4 loop (docs/PLAN.md section 2.6).
+
+    tools/permute.sh func_X [--unit NAME] [--time 30m] [--prepare] [permuter options, e.g. -j 4 --stop-on-zero]
+
+For a near-match (`tools/diff.py` shows a few differing lines): the permuter randomly rewrites the function's C and
+keeps the variants that compile to fewer differences from the original code. This wrapper sets it up for our
+pipeline and runs it.
+
+The function must already be C (still `INCLUDE_ASM`'d: nothing to permute; a FUNCTIONAL function, `#ifdef NON_MATCHING`
+C with its `INCLUDE_ASM` in the other branch, is imported as C, since the permuter defines NON_MATCHING). The unit comes
+from tools/diff.py's lookup (`--unit` if several units have the name), so `make` and `make expected` must have run.
+
+What it builds, in `build/us/permute/<func>/` (gitignored, like all of build/; never committed):
+  permuter_settings.toml  what import.py reads: compiler_type gcc, the compile and assemble commands, the prelude
+  prelude.inc             the assembler prelude of the target (include/macro.inc, jump tables and data labels made local)
+  target-src.s            the function's own splat `.s` (asm/us/.../nonmatchings/<file>/<func>.s: code plus the jump
+                          tables it owns; an overlay's tables are copied in from its data `.s`)
+  nonmatchings/<func>[-N]/  import.py's directory, one per run (a fresh one each time so the current C is imported):
+      base.c        the function's C and the unit's context, preprocessed by import.py (`-DPERMUTER -DNON_MATCHING`)
+      target.o      target-src.s assembled with the unit's `as` flags: the original code of this one function
+      compile.sh    the unit's pipeline (cpp | cc1 | maspsx | as) with the unit's -G, from configure.cc_stages: the
+                    same list ninja's rule is built from, so they cannot drift apart
+      settings.toml func_name, compiler_type = "gcc"
+      output-<score>-<n>/{source.c,score.txt,diff.txt}   written by the permuter for each improvement
+
+The jump-table and data labels of the target are local, so a reference to one is `.rodata + offset`, as in what the
+compiler emits for a one-function translation unit (a `switch`'s table comes out at the start of `.rodata`). The
+permuter can therefore reach score 0 for a function with a table in LOGO or main. Data the function uses from
+elsewhere (`D_...`, functions) stays a symbol on both sides, so declare it `extern` in the C (as the build needs).
+A string literal in the C is `.rodata + offset` in our object; in the original it is one shared symbol: leave that
+string as an `INCLUDE_RODATA` blob and refer to it by an `extern` (docs/rodata.md). target.o is checked against the
+expected object of `make expected` (same size, same relocations by offset, type, symbol and addend, same instruction
+bits except those a relocation fills in; the function's own jump-table labels are compared by their place in
+`.rodata`, so two tables stay two tables): a disagreement is an error, never a silent wrong target.
+
+Machine load: `-j3` and `nice -n 10` by default; pass `-j N` for more (this machine froze from OOM on big
+parallel builds before, so raise it deliberately). Never `-J`: that sends the source to permuter@home, a third party
+(docs/legal.md), and is refused in every spelling (`-JJ`, `-Jj3`, `--pah`, `--prio=2`): the options are read by the
+permuter's own argument parser, so cluster and abbreviation rules are its. `--time` stops the run after that long (`90s`, `30m`, `2h`); `--prepare` builds the
+directory and prints how to run the permuter, without running it. Ctrl-C ends a run; the best result so far stays on disk.
+
+Reading a result: the run ends by printing the lowest-scoring `output-*` directory. `source.c` is the whole file the
+permuter wrote (`--no-context-output` drops the context above the function); copy the function back into
+src/, `ninja && tools/diff.py func_X`, then `make check`. `diff.txt` is the permuter's own diff; its score is not the
+same number as tools/diff.py's, only 0 means the same thing (score 0 = same instructions, ignoring branch targets and,
+without `--stack-diffs`, stack offsets: always confirm with tools/diff.py).
+
+Exit status: 0 (also when no match was found), 2 for a refusal or an error.
+"""
+import argparse
+import functools
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import toml
+from elftools.elf.enums import ENUM_RELOC_TYPE_MIPS
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))            # configure.py
+sys.path.insert(0, str(ROOT / "tools"))
+import configure  # noqa: E402
+import decompile  # noqa: E402  (INCLUDE_ASM lines, the jump tables an overlay keeps in its data .s)
+import diff  # noqa: E402  (unit lookup, function symbols)
+import m2ctx  # noqa: E402  (unit -> effective compiler settings)
+
+PERMUTER_DIR = Path("tools/decomp-permuter")
+DEFAULT_JOBS = 3
+NICE = 10
+OBJDUMP = "mipsel-linux-gnu-objdump -drz -m mips:3000"
+
+PRELUDE = """\
+.set noat
+.set noreorder
+.include "macro.inc"
+.purgem dlabel
+.macro dlabel label, visibility=local
+    .\\visibility \\label
+    .type \\label, @object
+    \\label:
+.endm
+.purgem jlabel
+.macro jlabel label, visibility=local
+    .\\visibility \\label
+    \\label:
+.endm
+"""
+
+
+class PermuteError(Exception):
+    """A refusal or an environment problem: exit status 2."""
+
+
+# --- the function ------------------------------------------------------------------------------------
+
+def refuse_if_asm(text, func, source):
+    """Nothing to permute: `func` has no C. A real `INCLUDE_ASM(..., func)` outside any NON_MATCHING group means
+    the function is still asm; a definition is what import.py needs."""
+    live = [f for f in decompile.find_include_asm(text, func) if not f[2]]
+    if live:
+        raise PermuteError(f"{func} is still INCLUDE_ASM in {source} (line {live[0][0] + 1}): nothing to permute; "
+                           f"tools/decompile.py {func} --write first")
+    code = decompile.scan_source(text)[0]
+    if not re.search(r"\b" + re.escape(func) + r"\s*\([^;{}]*\)\s*\{", code):
+        raise PermuteError(f"{source} has no definition of {func}")
+
+
+def link_dirs(unit_name, version="us"):
+    """Where splat put the unit's asm: LOGO and main have `asm/us/<link unit>`, an overlay `asm/us/ovl/<id>`."""
+    link, _, stem = unit_name.partition("/")
+    return [Path("asm") / version / link, Path("asm") / version / "ovl" / link], stem
+
+
+def function_asm_folder(root, unit_name, func, version="us"):
+    """The folder (relative to root) holding `func`'s splat `.s`: `asm/us/main/nonmatchings/game`."""
+    dirs, stem = link_dirs(unit_name, version)
+    for d in dirs:
+        folder = d / "nonmatchings" / stem
+        if (Path(root) / folder / f"{func}.s").is_file():
+            return folder
+    raise PermuteError(f"no {func}.s under {' or '.join(str(d / 'nonmatchings' / stem) for d in dirs)}: run `make` "
+                       "(splat writes it)")
+
+
+def jtbl_block(text, name):
+    """The lines of `dlabel <name>` up to the next label or directive, from a data `.s`; None if not defined."""
+    lines = text.split("\n")
+    for i, l in enumerate(lines):
+        if re.match(r"\s*dlabel\s+" + re.escape(name) + r"\s*$", l):
+            out = [l]
+            for m in lines[i + 1:]:
+                if re.match(r"\s*(nonmatching|dlabel|glabel|jlabel|enddlabel|endlabel|\.section)\b", m):
+                    break
+                out.append(m)
+            while out and not out[-1].strip():
+                out.pop()
+            return "\n".join(out)
+    return None
+
+
+def target_source(root, folder, func):
+    """The assembly of target.o: the function's `.s`, and, for an overlay, the jump tables it uses that its own
+    `.s` does not define (they live in the unit's data `.s`), as local `.rodata` ahead of it."""
+    folder = Path(folder).as_posix()               # tools/decompile.py takes the folder as text
+    fn_s = Path(root) / folder / f"{func}.s"
+    text = fn_s.read_text()
+    foreign = decompile.foreign_jtbls(root, folder, func)
+    blocks = []
+    if foreign:
+        files = decompile.asm_inputs(root, folder, func)[1:]
+        texts = [f.read_text() for f in files]
+        for name in foreign:
+            block = next((b for b in (jtbl_block(t, name) for t in texts) if b), None)
+            if block is None:
+                raise PermuteError(f"{name}, used by {func}, is defined in no data .s next to {folder}")
+            blocks.append(block)
+    head = ""
+    if blocks:
+        head = ".section .rodata\n.align 3\n" + "\n".join(blocks) + "\n.section .text\n"
+    return head + text
+
+
+# --- the commands ------------------------------------------------------------------------------------
+
+def unit_stages(unit_name, version="us"):
+    """(compiler settings, cc_stages) of a unit: the build's own pipeline."""
+    comp = m2ctx.unit_compiler(unit_name, version)
+    return comp, configure.cc_stages(comp, comp["g"])
+
+
+def compiler_command(stages):
+    """`cpp ... | cc1 ... | maspsx ... | as ...` as one string; import.py puts the input after the cpp stage and
+    `-o "$OUTPUT"` after the last (compile.sh)."""
+    return " | ".join(shlex.join(s) for s in stages)
+
+
+def assembler_command(stages):
+    """The unit's `as` (flags of config/compilers.yaml and -Iinclude) for target-src.s; import.py adds file and -o."""
+    return shlex.join(stages[3])
+
+
+def settings_toml(prelude, stages):
+    return toml.dumps({
+        "compiler_type": "gcc",
+        "compiler_command": compiler_command(stages),
+        "assembler_command": assembler_command(stages),
+        "asm_prelude_file": str(prelude),
+        "objdump_command": OBJDUMP,
+    })
+
+
+# --- target.o against the expected object ------------------------------------------------------------
+
+# bits of the instruction word that are not filled in by the relocation (the rest is the REL addend, decoded by
+# `addend` and compared through the relocation's target); a relocation type not listed here is an error
+RELOC_KEEP = {
+    "R_MIPS_HI16": 0xFFFF0000,
+    "R_MIPS_LO16": 0xFFFF0000,
+    "R_MIPS_GPREL16": 0xFFFF0000,
+    "R_MIPS_26": 0xFC000000,
+    "R_MIPS_PC16": 0xFFFF0000,
+    "R_MIPS_32": 0x00000000,
+}
+RELOC_NAMES = {v: k for k, v in ENUM_RELOC_TYPE_MIPS.items()}
+
+
+def signext16(v):
+    v &= 0xFFFF
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def word_at(data, off):
+    return int.from_bytes(data[off:off + 4], "little")
+
+
+def branch_word(word, dest, pc, what):
+    """`word` (a branch) with its 16-bit displacement filled in for a branch whose delay slot is at `pc` and whose
+    destination is `dest` (both in the same address space). An unaligned or out-of-range (signed 16-bit words)
+    displacement is an error, never wrapped into the immediate."""
+    disp = dest - pc
+    if disp % 4 or not -0x8000 <= disp // 4 < 0x8000:
+        raise PermuteError(f"target.o disagrees with the expected object: the branch to {what} is unaligned or out of "
+                           f"range (displacement {disp} bytes)")
+    return ((word & 0xFFFF0000) | ((disp // 4) & 0xFFFF)).to_bytes(4, "little")
+
+
+def addends(data, rels):
+    """The addend of each relocation of `rels` ([(offset, kind, symbol index)], sorted by offset), decoded from the
+    instruction bits (these are REL objects): `%lo` and GPREL16 the sign-extended immediate, a branch (PC16) that times 4, `j`/`jal` the
+    26 bits times 4, a data word all 32 bits, and `%hi` (MIPS ABI) `(hi << 16) + the immediate of the next %lo` of the same
+    symbol, the way the linker pairs them. A `%lo` after a `%hi` of its symbol has that `%hi`'s upper half, so
+    `lui %hi(s+8); lw %lo(s+8); lw %lo(s+12)` reads +8 and +12. Returns a list in the same order."""
+    out = []
+    for i, (off, kind, sym) in enumerate(rels):
+        w = word_at(data, off)
+        if kind == "R_MIPS_HI16":
+            lo = next((word_at(data, o) for o, k, s in rels[i + 1:] if k == "R_MIPS_LO16" and s == sym), None)
+            if lo is None:
+                raise PermuteError(f"relocation R_MIPS_HI16 at +0x{off:x} has no matching R_MIPS_LO16")
+            out.append(((w & 0xFFFF) << 16) + signext16(lo))
+        elif kind == "R_MIPS_LO16":
+            hi = next((word_at(data, o) & 0xFFFF for o, k, s in reversed(rels[:i]) if k == "R_MIPS_HI16" and s == sym), 0)
+            out.append((hi << 16) + signext16(w))
+        elif kind == "R_MIPS_GPREL16":
+            out.append(signext16(w))
+        elif kind == "R_MIPS_26":
+            out.append((w & 0x03FFFFFF) << 2)
+        elif kind == "R_MIPS_PC16":                    # a branch to a symbol that is not resolved in the object
+            out.append(signext16(w) << 2)
+        elif kind == "R_MIPS_32":
+            out.append(w - (1 << 32) if w & 0x80000000 else w)
+        else:
+            raise PermuteError(f"relocation {kind} at +0x{off:x}: not supported by permute.py")
+    return out
+
+
+def function_image(path, func):
+    """(bytes of `func` in .text, relocations, `.rodata` symbols, `.text` symbols) of an object. A relocation is
+    (offset in func, type, symbol name, section it is defined in or None, symbol value, is a section symbol, addend);
+    the `.rodata` symbols are {name: value}: the labels of the function's own jump tables and strings; the `.text`
+    symbols are {value: [names]} (the labels of other functions that a `j` or branch may name as `.text` + offset).
+
+    A relocation to a place inside the function itself (a label the whole-file assembly kept as a symbol or as
+    `.text` + file offset) is made relative to the function's start; a branch (PC16) to such a place is resolved into
+    the instruction, as the assembler does when it sees the label in the same section (target.o has no relocation
+    there), so both objects are then the same bytes with no relocation."""
+    from elftools.elf.elffile import ELFFile
+    start, size = diff.function_table(path)[func]
+    with open(path, "rb") as f:
+        elf = ELFFile(f)
+        text = elf.get_section_by_name(".text")
+        data = bytearray(text.data()[start:start + size])
+        symtab = elf.get_section_by_name(".symtab")
+
+        def home(sym):
+            shndx = sym["st_shndx"]
+            return elf.get_section(shndx).name if isinstance(shndx, int) else None
+
+        rodata = {s.name: s["st_value"] for s in symtab.iter_symbols()
+                  if s.name and (home(s) or "").startswith(".rodata") and s["st_info"]["type"] != "STT_SECTION"}
+        text_syms = {}
+        for s in symtab.iter_symbols():
+            if s.name and home(s) == ".text" and s["st_info"]["type"] != "STT_SECTION":
+                text_syms.setdefault(s["st_value"], []).append(s.name)
+        rel = elf.get_section_by_name(".rel.text")
+        found = []
+        if rel is not None:
+            for r in rel.iter_relocations():
+                if start <= r["r_offset"] < start + size:
+                    found.append((r["r_offset"] - start, RELOC_NAMES.get(r["r_info_type"], f"type {r['r_info_type']}"),
+                                  r["r_info_sym"]))
+        found.sort(key=lambda t: t[0])
+        adds = addends(bytes(data), found)
+        relocs = []
+        for (off, kind, idx), add in zip(found, adds):
+            sym = symtab.get_symbol(idx)
+            is_sec = sym["st_info"]["type"] == "STT_SECTION"
+            sec = home(sym)
+            name, value = (sec if is_sec else sym.name), sym["st_value"]
+            place = value + add + (4 if kind == "R_MIPS_PC16" else 0)       # PC16: the addend has the -4 of the pc
+            if sec == ".text" and start <= place < start + size:
+                if kind == "R_MIPS_PC16":
+                    data[off:off + 4] = branch_word(word_at(data, off), place - start, off + 4, f"{name}+{add + 4}")
+                    continue
+                name, value, is_sec, add = ".text (this function)", 0, True, place - start
+            relocs.append((off, kind, name, sec, value, is_sec, add))
+    return bytes(data), relocs, rodata, text_syms
+
+
+def identities(relocs, rodata, own, text_at=None):
+    """[(offset, type, what it points at)] with an addend on every target, so that `sym + 8` differs from `sym`:
+        ("sym", name, addend)       a symbol (external or not) by name, or ("sec", section, addend) for a section symbol
+        ("data", offset)            a `.rodata` place the function owns, as an offset in target.o's `.rodata`
+    A `.rodata` reference is named through the labels: by symbol, or (a section symbol) the object's label at or before
+    the address. Any other label is a symbol like every external one (`D_80010000` is defined in `.rodata` of the
+    expected object of main, and undefined in target.o: the same symbol, by name). In target.o the function's own labels are local, so a reference is `.rodata + offset`; in the expected
+    object it is the label's name (defined there in main, undefined in an overlay). Both become the offset of that
+    label in target.o (`own`: name -> offset) plus the addend, which keeps distinct labels distinct.
+
+    A `j` or branch to a label of another function is `.text` + offset in the expected object, and an undefined
+    symbol in target.o: `text_at(place)` names the place (see `text_namer`); the addend is then the -4 of a branch
+    or 0, since only a label exactly at the place is accepted."""
+    out = []
+    for off, kind, name, sec, value, is_sec, add in relocs:
+        in_rodata = (sec or "").startswith(".rodata")
+        if in_rodata and is_sec:
+            addr = value + add
+            below = [(v, n) for n, v in rodata.items() if v <= addr]
+            if below:
+                v, name = max(below)
+                add, is_sec = addr - v, False
+            else:
+                name, add = ".rodata", addr
+        at = value + add + (4 if kind == "R_MIPS_PC16" else 0)
+        label = text_at(at) if is_sec and name == ".text" and text_at else None
+        if label:
+            what = ("sym", label, -4 if kind == "R_MIPS_PC16" else 0)
+        elif name in own and (in_rodata or sec is None):
+            what = ("data", own[name] + add)
+        elif is_sec:
+            what = ("sec", name, add)
+        else:
+            what = ("sym", name, add)
+        out.append((off, kind, what))
+    return sorted(out)
+
+
+def text_base(func, start):
+    """The address the expected object's `.text` begins at, from the function's own address (`func_8010D984`) and its
+    offset there; None if the name carries no address."""
+    m = re.fullmatch(r"func_([0-9A-Fa-f]{8})", func)
+    return int(m.group(1), 16) - start if m else None
+
+
+def named_address(name):
+    """The address a `.L8010DA20` or `func_8010D9F8` name carries, or None."""
+    m = re.fullmatch(r"(?:\.L|func_)([0-9A-Fa-f]{8})", name)
+    return int(m.group(1), 16) if m else None
+
+
+def text_namer(func, start, text_syms, wanted):
+    """place in the expected object's `.text` -> the name target.o uses for it, or None: a symbol the expected
+    object defines there (the one in `wanted`, the symbols target.o's relocations use, if several share the place), or,
+    when the object keeps no symbol for a local label, a `wanted` name that carries its own address (`.L8010DA20`,
+    `func_8010D9F8`) and lands exactly there: the function's own address (from its name) minus `start` is where the
+    object's `.text` begins."""
+    base = text_base(func, start)
+
+    def text_at(at):
+        names = sorted(text_syms.get(at, ()))
+        if names:
+            return next((n for n in names if n in wanted), names[0])
+        if base is not None:
+            for n in sorted(wanted):
+                if named_address(n) is not None and named_address(n) - base == at:
+                    return n
+        return None
+    return text_at
+
+
+def resolve_far_branches(data, relocs, expected_sites, base, start):
+    """The other way round of a branch to a label in a neighbouring function: the expected object resolved it (no
+    relocation at that site: the whole file has the label), target.o names it as an undefined `.L8010D9FC`. With
+    the label's own address plus the branch's addend (and `base`, `start`: where the expected object's `.text` and
+    this function begin) the branch is resolved into the instruction, so the bytes are compared with the expected
+    object's; an unaligned or out-of-range destination is an error (`branch_word`). Returns
+    (data, relocations without those)."""
+    if base is None:
+        return data, relocs
+    data, kept = bytearray(data), []
+    for r in relocs:
+        off, kind, name, sec, value, is_sec, add = r
+        addr = named_address(name)
+        if kind == "R_MIPS_PC16" and sec is None and addr is not None and off not in expected_sites:
+            dest = addr + add + 4                       # the addend has the -4 of the pc: the symbol plus add + 4
+            data[off:off + 4] = branch_word(word_at(data, off), dest - base, start + off + 4, f"{name}{add + 4:+d}")
+        else:
+            kept.append(r)
+    return bytes(data), kept
+
+
+def check_target(target_o, expected_o, func):
+    """target.o must be the expected object's function: same size; same relocations (offset, type, the symbol and the
+    addend it points at; the function's own `.rodata` labels compared by place: `identities`); same instruction bits
+    everywhere, except the bits a relocation fills in (an addend that differs between a whole file and one function)."""
+    try:
+        diff.function_table(target_o)[func]
+    except KeyError:
+        raise PermuteError(f"{target_o} defines no function {func}") from None
+    got, got_relocs, own, _ = function_image(target_o, func)
+    want, want_relocs, want_rodata, want_text = function_image(expected_o, func)
+    if len(got) != len(want):
+        raise PermuteError(f"target.o disagrees with the expected object: {func} is {len(got)} bytes, expected "
+                           f"{len(want)}")
+    start = diff.function_table(expected_o)[func][0]
+    text_at = text_namer(func, start, want_text, {r[2] for r in got_relocs})
+    want_rel = identities(want_relocs, want_rodata, own, text_at)
+    got, got_relocs = resolve_far_branches(got, got_relocs, {o for o, _, _ in want_rel}, text_base(func, start), start)
+    got_rel = identities(got_relocs, own, own)
+    if got_rel != want_rel:
+        diffs = sorted(set(got_rel) ^ set(want_rel), key=repr)
+        raise PermuteError(f"target.o disagrees with the expected object: {func}'s relocations differ (offset, type, "
+                           f"target and addend): {diffs[:4]}")
+    keep = {}
+    for off, kind, _ in want_rel:
+        keep[off - off % 4] = RELOC_KEEP[kind]
+    for off in range(0, len(want), 4):
+        mask = keep.get(off, 0xFFFFFFFF)
+        if word_at(got, off) & mask != word_at(want, off) & mask:
+            raise PermuteError(f"target.o disagrees with the expected object: {func} differs at +0x{off:x}")
+
+
+# --- building the directory --------------------------------------------------------------------------
+
+def permute_root(root, func, version="us"):
+    return Path(root) / "build" / version / "permute" / func
+
+
+def run_import(root, workdir, settings, c_file, target_src):
+    """import.py on the C file and the target `.s`; returns the directory it made (absolute)."""
+    cmd = [sys.executable, str(Path(root) / PERMUTER_DIR / "import.py"), "--settings", str(settings),
+           str(c_file), str(target_src)]
+    r = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True)
+    m = re.search(r"^Done\. Imported into (\S+)$", r.stdout, re.M)
+    if r.returncode or not m:
+        raise PermuteError("import.py failed:\n" + (r.stdout + r.stderr).strip())
+    d = Path(workdir) / m.group(1)
+    if not (d / "base.o").is_file():
+        raise PermuteError("base.c does not compile with the unit's pipeline (import.py's message):\n"
+                           + (r.stdout + r.stderr).strip())
+    return d
+
+
+def prepare(root, func, unit_name=None, version="us", workdir=None):
+    """Set up the permuter directory for `func` (under `workdir`, default build/us/permute/<func>); returns
+    (unit, directory)."""
+    root = Path(root)
+    unit = diff.resolve(root, func, unit_name)
+    c_file = root / unit["source"]
+    if not c_file.is_file():
+        raise PermuteError(f"{unit['source']} not found")
+    refuse_if_asm(c_file.read_text(), func, unit["source"])
+    _, stages = unit_stages(unit["name"], version)
+    folder = function_asm_folder(root, unit["name"], func, version)
+    workdir = Path(workdir) if workdir else permute_root(root, func, version)
+    workdir.mkdir(parents=True, exist_ok=True)
+    (workdir / "prelude.inc").write_text(PRELUDE)
+    (workdir / "target-src.s").write_text(target_source(root, folder, func))
+    settings = workdir / "permuter_settings.toml"
+    settings.write_text(settings_toml(workdir / "prelude.inc", stages))
+    d = run_import(root, workdir, settings, c_file, workdir / "target-src.s")
+    check_target(d / "target.o", root / unit["target"], func)
+    return unit, d
+
+
+# --- running -----------------------------------------------------------------------------------------
+
+def parse_time(text):
+    m = re.fullmatch(r"(\d+)([smh]?)", text.strip())
+    if not m:
+        raise PermuteError(f"--time {text!r}: expected a number of seconds, or 90s, 30m, 2h")
+    return int(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600}[m.group(2)]
+
+
+# run in a subprocess: the pinned permuter's own argparse parser (built by its main(), which we stop at parse_args)
+# reading the user's options, so clusters (`-Jj3`), abbreviations (`--pah`) and every other rule are the permuter's
+# own. `threads` and `network_priority` default to None here to tell "given" from "default".
+PARSE_SNIPPET = """
+import argparse, json, sys
+sys.path.insert(0, sys.argv[1])
+orig = argparse.ArgumentParser.parse_args
+def capture(self, args=None, namespace=None):
+    self.set_defaults(threads=None, network_priority=None)
+    ns = orig(self, ["directory"] + json.loads(sys.argv[2]))
+    print("PERMUTE_OPTIONS " + json.dumps({"network": ns.use_network or ns.network_debug
+                                            or ns.network_priority is not None,
+                                           "jobs": ns.threads is not None}))
+    sys.exit(0)
+argparse.ArgumentParser.parse_args = capture
+from src.main import main
+main()
+"""
+
+
+def parse_permuter_options(extra, root=ROOT):
+    """{network: asked for, jobs: -j given} as the pinned permuter's parser reads `extra` (once per distinct call)."""
+    return _parse_permuter_options(tuple(extra), str(root))
+
+
+@functools.lru_cache(maxsize=None)
+def _parse_permuter_options(extra, root):
+    permuter = Path(root) / PERMUTER_DIR
+    if not (permuter / "src" / "main.py").is_file():
+        raise PermuteError(f"{PERMUTER_DIR} is missing: run `make setup` (git submodules)")
+    r = subprocess.run([sys.executable, "-c", PARSE_SNIPPET, str(permuter), json.dumps(list(extra))], cwd=permuter,
+                       capture_output=True, text=True)
+    m = re.search(r"^PERMUTE_OPTIONS (\{.*\})$", r.stdout, re.M)
+    if not m:
+        raise PermuteError("the permuter does not accept these options:\n" + (r.stderr + r.stdout).strip())
+    return json.loads(m.group(1))
+
+
+def permuter_args(extra, root=ROOT):
+    """The options handed to permuter.py: the user's, with `-j3` when none says how many. Network mode (-J,
+    --pah-debug, --priority, however written) is refused."""
+    opts = parse_permuter_options(extra, root)
+    if opts["network"]:
+        raise PermuteError(f"{shlex.join(extra)}: refused. -J, --pah-debug and --priority are permuter@home, which "
+                           "would send the function's source (game code) to a third party (docs/legal.md)")
+    return list(extra) if opts["jobs"] else ["-j", str(DEFAULT_JOBS), *extra]
+
+
+def best_output(directory):
+    """(score, path) of the lowest-scoring `output-<score>-<n>` directory the permuter wrote, or None."""
+    best = None
+    for p in Path(directory).glob("output-*-*"):
+        m = re.fullmatch(r"output-(\d+)-\d+", p.name)
+        if m and (best is None or int(m.group(1)) < best[0]):
+            best = (int(m.group(1)), p)
+    return best
+
+
+def _group_alive(pgid):
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _group_gone(pgid, timeout):
+    end = time.monotonic() + timeout
+    while _group_alive(pgid):
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.05)
+    return True
+
+
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
+def run_permuter(root, directory, extra, seconds=None, grace=15):
+    """Run permuter.py in its own process group and return 0, or 2 if the group had to be force-killed.
+
+    The permuter's worker processes expect SIGINT to reach each of them, so the whole group gets the
+    SIGINT (on --time, on Ctrl-C to this wrapper, or on SIGTERM/SIGHUP to it), then SIGKILL if anything is
+    still alive after `grace` seconds. Workers left over after the parent exited count as force-killed."""
+    cmd = [sys.executable, str(Path(root) / PERMUTER_DIR / "permuter.py"), str(directory), *permuter_args(extra)]
+    # cwd is the function's build directory: --debug drops debug_source.c and debug_compiled_object.o in the cwd
+    # own session: the terminal's Ctrl-C then reaches only this wrapper, which stops the group itself
+    proc = subprocess.Popen(cmd, cwd=Path(directory).parent.parent, start_new_session=True)
+    pgid = proc.pid
+    old = {s: signal.signal(s, _interrupt) for s in (signal.SIGTERM, signal.SIGHUP)}
+    rc, clean = 0, False
+    try:
+        try:
+            rc = proc.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            print("\npermute: --time reached, stopping the permuter", flush=True)
+        except KeyboardInterrupt:
+            pass
+        if _group_gone(pgid, 0):
+            clean = True
+        else:
+            # SIGINT to the group, even when the parent already exited: its workers may still be up
+            try:
+                os.killpg(pgid, signal.SIGINT)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                pass
+            clean = proc.poll() is not None and _group_gone(pgid, grace)
+            rc = 0
+    except KeyboardInterrupt:
+        pass                                                        # a second Ctrl-C: stop waiting, kill the group
+    finally:
+        for s, h in old.items():
+            signal.signal(s, h)
+    if clean:
+        return rc
+    # the group did not shut down by itself
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait()
+    _group_gone(pgid, 5)
+    print("permute: error: the permuter (or a worker) did not stop on SIGINT and was killed; "
+          "its own shutdown did not finish", file=sys.stderr)
+    return 2
+
+
+def main(argv=None, root=ROOT):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if argv else 2
+    func, rest = argv[0], argv[1:]
+    if func.startswith("-"):
+        print("permute: error: the function name comes first: permute.sh func_X [options]", file=sys.stderr)
+        return 2
+    ap = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    ap.add_argument("--unit")
+    ap.add_argument("--time")
+    ap.add_argument("--prepare", action="store_true")
+    ap.add_argument("--version", default="us")
+    args, extra = ap.parse_known_args(rest)
+    try:
+        seconds = parse_time(args.time) if args.time else None
+        permuter_args(extra)                                        # refuse before doing any work
+        os.nice(NICE)
+        unit, d = prepare(root, func, args.unit, args.version)
+        print(f"permute: {func} ({unit['name']}): permuter directory {d.relative_to(root)}", flush=True)
+        if args.prepare:
+            print(f"permute: run: {shlex.join(['nice', '-n', str(NICE), '.venv/bin/python', str(PERMUTER_DIR / 'permuter.py'), str(d.relative_to(root)), *permuter_args(extra)])}")
+            return 0
+        rc = run_permuter(root, d, extra, seconds)
+    except (PermuteError, diff.DiffError, decompile.DecompError, m2ctx.CtxError) as e:
+        print(f"permute: error: {e}", file=sys.stderr)
+        return 2
+    best = best_output(d)
+    if best:
+        print(f"permute: best result: {best[1].relative_to(root)}/source.c (permuter score {best[0]}); "
+              f"then `ninja && tools/diff.py {func}`")
+    else:
+        print(f"permute: no output written: nothing scored better than the start. Results go to "
+              f"{d.relative_to(root)}/output-<score>-<n>/")
+    return 0 if rc in (0, -signal.SIGINT) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

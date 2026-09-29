@@ -334,7 +334,7 @@ tools/next.py --segment main -n 5                  # score: roadmap priority, du
                                                    # callees already in C, size, finishing a TU
 tools/decompile.py func_X --write                  # m2ctx + m2c → replaces INCLUDE_ASM
 ninja && tools/diff.py func_X                      # iterate to zero diff
-tools/permute.sh func_X -j20 --time 30m            # near-matches only
+tools/permute.sh func_X --time 30m                 # near-matches only; -j3 nice 10 by default, -j N for more
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
 - **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.

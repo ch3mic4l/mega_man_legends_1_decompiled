@@ -1,0 +1,688 @@
+"""tools/permute.py: the permuter's arguments and refusals, the compile command it hands to import.py (from the unit's
+compiler settings, the same source as ninja's rule), the target `.s` (a function's own `.s`, an overlay's jump tables
+copied in), the check of target.o against the expected object and the directory layout, all on synthetic inputs.
+The tests that run the real permuter on the real game's function skip when `build/`, `expected/` or `asm/` are absent."""
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+import toml
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import configure  # noqa: E402
+import permute  # noqa: E402
+
+AS = "mipsel-linux-gnu-as"
+needs_as = pytest.mark.skipif(shutil.which(AS) is None, reason="needs the mipsel binutils")
+COMPILERS = yaml.safe_load((ROOT / "config" / "compilers.yaml").read_text())
+
+
+def comp(name):
+    c = configure.unit_compiler(COMPILERS, name)
+    return c, configure.cc_stages(c, c["g"])
+
+
+# --- arguments and refusals -----------------------------------------------------------------------------
+
+def test_default_jobs_is_low_and_an_explicit_j_wins():
+    assert permute.permuter_args([]) == ["-j", "3"]
+    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "3", "--stop-on-zero"]
+    assert permute.permuter_args(["-j", "6"]) == ["-j", "6"]
+    assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12"]
+    assert permute.DEFAULT_JOBS == 3
+
+
+NETWORK_FORMS = [["-J"], ["-JJ"], ["-Jj3"], ["-j2", "-J"], ["--pah-debug"], ["--pah"], ["--pah-d"], ["--prio=2"],
+                 ["--prior", "2"], ["--priority=2"], ["--priority", "1.0"], ["--stop-on-zero", "-Jj", "3"]]
+
+
+@pytest.mark.parametrize("extra", NETWORK_FORMS)
+def test_network_mode_is_refused_in_every_spelling(extra):
+    """The permuter's argparse takes clusters (-Jj3) and abbreviations (--pah): they are read by the permuter's own
+    parser here, so each of them, and the exact options, are refused."""
+    with pytest.raises(permute.PermuteError, match="third party"):
+        permute.permuter_args(extra)
+
+
+@pytest.mark.parametrize("extra", [["-jJ"], ["-J3"], ["--pri"], ["--p"]])
+def test_options_the_permuter_would_not_take_as_given_are_refused_too(extra):
+    with pytest.raises(permute.PermuteError):
+        permute.permuter_args(extra)
+
+
+def test_options_are_read_by_the_permuters_own_parser():
+    assert permute.parse_permuter_options(["-j2"]) == {"network": False, "jobs": True}
+    assert permute.parse_permuter_options(["--stop-on-zero", "--stop"]) == {"network": False, "jobs": False}
+    assert permute.parse_permuter_options(["-j", "0"]) == {"network": False, "jobs": True}
+    # an option the permuter does not know (or an ambiguous abbreviation) is an error, not passed on
+    for bad in (["--nonsense"], ["--p"], ["-j", "x"]):
+        with pytest.raises(permute.PermuteError, match="does not accept"):
+            permute.parse_permuter_options(bad)
+
+
+def test_parse_time():
+    assert [permute.parse_time(t) for t in ("90", "90s", "30m", "2h")] == [90, 90, 1800, 7200]
+    for bad in ("", "m", "1.5h", "-3", "1d"):
+        with pytest.raises(permute.PermuteError, match="--time"):
+            permute.parse_time(bad)
+
+
+def test_main_usage_errors(capsys):
+    assert permute.main([]) == 2
+    assert permute.main(["-j", "3", "func_X"]) == 2
+    assert "function name comes first" in capsys.readouterr().err
+    assert permute.main(["--help"]) == 0
+    assert "permuter@home" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("opt", ["-J", "-Jj3", "--pah"])
+def test_main_refuses_network_before_looking_for_anything(tmp_path, capsys, opt):
+    assert permute.main(["func_X", opt], root=tmp_path) == 2
+    assert "refused" in capsys.readouterr().err
+    assert not (tmp_path / "build").exists()
+
+
+def test_main_unknown_function_and_missing_objdiff_json(tmp_path, capsys):
+    assert permute.main(["func_X"], root=tmp_path) == 2
+    assert "objdiff.json" in capsys.readouterr().err
+
+
+# --- INCLUDE_ASM and the definition ---------------------------------------------------------------------
+
+FOLDER = "asm/us/main/nonmatchings/game"
+
+
+def test_refuses_a_function_that_is_still_asm():
+    text = f'INCLUDE_ASM("{FOLDER}", func_1);\nvoid f2(void) {{}}\n'
+    with pytest.raises(permute.PermuteError, match=r"still INCLUDE_ASM in src/x.c \(line 1\)"):
+        permute.refuse_if_asm(text, "func_1", "src/x.c")
+
+
+def test_accepts_c_and_a_functional_function():
+    permute.refuse_if_asm("s32 func_1(s32 a) {\n    return a;\n}\n", "func_1", "src/x.c")
+    functional = (f'#ifdef NON_MATCHING\nvoid func_1(void)\n{{\n}}\n#else\nINCLUDE_ASM("{FOLDER}", func_1);\n#endif\n')
+    permute.refuse_if_asm(functional, "func_1", "src/x.c")
+
+
+def test_ignores_include_asm_in_comments_and_needs_a_definition():
+    permute.refuse_if_asm(f'/* INCLUDE_ASM("{FOLDER}", func_1); */\nvoid func_1(void) {{ }}\n', "func_1", "src/x.c")
+    with pytest.raises(permute.PermuteError, match="no definition of func_1"):
+        permute.refuse_if_asm("void func_2(void) { }\nvoid func_1(void);\n", "func_1", "src/x.c")
+
+
+# --- the compile command: from the unit's compiler settings ---------------------------------------------
+
+def test_compile_command_is_the_units_pipeline_g32_for_main():
+    c, stages = comp("main")
+    parts = permute.compiler_command(stages).split(" | ")
+    assert [shlex.split(p)[0] for p in parts] == ["mipsel-linux-gnu-cpp", "bin/gcc-2.7.2-psx/cc1", ".venv/bin/python",
+                                                  "mipsel-linux-gnu-as"]
+    assert "-G32" in parts[1].split() and "-G32" in parts[2].split() and "-G0" in parts[3].split()
+    assert "-DMASPSX_INCLUDE_ASM_HACK" in parts[0].split()
+    assert "--expand-div" in parts[2] and "--aspsx-version=2.56" in parts[2]
+    assert "-MD" not in permute.compiler_command(stages) and "$in" not in permute.compiler_command(stages)
+
+
+def test_compile_command_logo_and_overlay_are_g0_without_the_hack():
+    for name in ("logo", "overlays"):
+        c, stages = comp(name)
+        text = permute.compiler_command(stages)
+        assert "-G0" in shlex.split(text.split(" | ")[1]) and "-DMASPSX_INCLUDE_ASM_HACK" not in text
+        assert "-G32" not in text
+
+
+@pytest.mark.parametrize("name", ["main", "logo", "overlays"])
+def test_every_stage_is_a_piece_of_ninjas_rule(name):
+    """compile.sh and build.ninja come from configure.cc_stages: each stage appears verbatim in the rule."""
+    c, stages = comp(name)
+    rule = configure.cc_command(c, c["g"])
+    for stage in stages:
+        assert shlex.join(stage) in rule.replace("'\"'\"'", "'")
+
+
+def test_assembler_command_has_the_units_as_flags():
+    c, stages = comp("main")
+    assert permute.assembler_command(stages) == ("mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections "
+                                                 "-O1 -G0 -Iinclude")
+
+
+def test_settings_toml_round_trips(tmp_path):
+    _, stages = comp("logo")
+    s = toml.loads(permute.settings_toml(tmp_path / "prelude.inc", stages))
+    assert s["compiler_type"] == "gcc"
+    assert s["compiler_command"] == permute.compiler_command(stages)
+    assert s["asm_prelude_file"] == str(tmp_path / "prelude.inc")
+    assert s["objdump_command"].startswith("mipsel-linux-gnu-objdump ")
+    assert "build_system" not in s          # import.py refuses a build system next to compiler_command
+
+
+def test_import_py_puts_input_and_output_where_ninja_has_them():
+    """import.py's compile.sh text for our commands: `$INPUT` after cpp, `-o $OUTPUT` on the last stage only."""
+    sys.path.insert(0, str(ROOT / permute.PERMUTER_DIR))
+    try:
+        import importlib
+        imp = importlib.import_module("import")
+    finally:
+        sys.path.pop(0)
+    _, stages = comp("main")
+    line = imp.finalize_compile_command(shlex.split(permute.compiler_command(stages)))
+    parts = line.split(" | ")
+    assert parts[0].endswith('-DMASPSX_INCLUDE_ASM_HACK "$INPUT"')
+    assert parts[-1].endswith('-Iinclude -o "$OUTPUT"') and '"$OUTPUT"' not in " | ".join(parts[:-1])
+
+
+# --- where the asm is; the target source ----------------------------------------------------------------
+
+def test_function_asm_folder_for_exes_and_overlays(tmp_path):
+    for d in ("asm/us/main/nonmatchings/game", "asm/us/ovl/st05/nonmatchings/text"):
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "func_1.s").write_text("")
+    assert permute.function_asm_folder(tmp_path, "main/game", "func_1") == Path("asm/us/main/nonmatchings/game")
+    assert permute.function_asm_folder(tmp_path, "st05/text", "func_1") == Path("asm/us/ovl/st05/nonmatchings/text")
+    with pytest.raises(permute.PermuteError, match="func_2.s"):
+        permute.function_asm_folder(tmp_path, "main/game", "func_2")
+
+
+def test_jtbl_block_stops_at_the_next_label():
+    text = ("nonmatching jtbl_A\n\ndlabel jtbl_A\n    /* 0 */ .word 0x80100484\n    /* 4 */ .word 0x801004A8\n\n"
+            "nonmatching jtbl_B\n\ndlabel jtbl_B\n    /* 8 */ .word 0x801004C0\n")
+    assert permute.jtbl_block(text, "jtbl_A") == "dlabel jtbl_A\n    /* 0 */ .word 0x80100484\n    /* 4 */ .word 0x801004A8"
+    assert permute.jtbl_block(text, "jtbl_B").endswith(".word 0x801004C0")
+    assert permute.jtbl_block(text, "jtbl_C") is None
+
+
+def overlay_tree(root, body, data):
+    folder = root / "asm/us/ovl/st05/nonmatchings/text"
+    (root / "asm/us/ovl/st05/data").mkdir(parents=True)
+    folder.mkdir(parents=True)
+    (folder / "func_1.s").write_text(body)
+    (root / "asm/us/ovl/st05/data/head.data.s").write_text(data)
+    return Path("asm/us/ovl/st05/nonmatchings/text")
+
+
+def test_target_source_copies_an_overlays_jump_tables_ahead_of_the_function(tmp_path):
+    body = "glabel func_1\n    lui $at, %hi(jtbl_80100004)\n    lw $v0, %lo(jtbl_80100004)($at)\nendlabel func_1\n"
+    data = "nonmatching jtbl_80100004\n\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\n\nnonmatching jtbl_2\n"
+    folder = overlay_tree(tmp_path, body, data)
+    src = permute.target_source(tmp_path, folder, "func_1")
+    assert src.startswith(".section .rodata\n.align 3\ndlabel jtbl_80100004\n")
+    assert src.endswith(".section .text\n" + body) and "jtbl_2" not in src
+
+
+def test_target_source_leaves_a_self_contained_function_alone(tmp_path):
+    body = ".section .rodata\ndlabel jtbl_8001\n .word 0\n.section .text\nglabel func_1\n lw $v0, %lo(jtbl_8001)($at)\n"
+    folder = overlay_tree(tmp_path, body, "")
+    assert permute.target_source(tmp_path, folder, "func_1") == body
+
+
+def test_target_source_missing_table_is_an_error(tmp_path):
+    folder = overlay_tree(tmp_path, "glabel func_1\n lw $v0, %lo(jtbl_80100004)($at)\n", "")
+    with pytest.raises(permute.PermuteError, match="jtbl_80100004"):
+        permute.target_source(tmp_path, folder, "func_1")
+
+
+@needs_as
+def test_prelude_makes_data_labels_local_so_a_table_is_rodata_plus_offset(tmp_path):
+    """The point of the prelude: `%hi(jtbl_X)` assembles to `.rodata` (+ the offset), as in the compiler's object."""
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include" / "macro.inc").write_text((ROOT / "include" / "macro.inc").read_text())
+    (tmp_path / "include" / "gte_macros.inc").write_text("")
+    src = tmp_path / "t.s"
+    src.write_text(permute.PRELUDE + ".section .rodata\n.align 3\ndlabel jtbl_A\n .word 0\ndlabel jtbl_B\n .word 0\n"
+                   ".section .text\nglabel f\n lui $at, %hi(jtbl_B)\n lw $v0, %lo(jtbl_B)($at)\n jr $ra\n nop\nendlabel f\n")
+    subprocess.run([AS, "-march=r3000", "-Iinclude", "t.s", "-o", "t.o"], cwd=tmp_path, check=True)
+    out = subprocess.run(["mipsel-linux-gnu-objdump", "-drz", "t.o"], cwd=tmp_path, capture_output=True, text=True).stdout
+    assert "R_MIPS_HI16\t.rodata" in out and "R_MIPS_LO16\t.rodata" in out and "jtbl_B" not in out.split("<f>:")[1]
+    assert "lw\tv0,4(at)" in out            # the second table is 4 bytes into .rodata
+
+
+# --- target.o against the expected object ---------------------------------------------------------------
+
+def func(name, body):
+    return f".globl {name}\n.type {name},@function\n{name}:\n{body}\n.size {name},.-{name}\n"
+
+
+def assemble(path, text):
+    src = path.with_suffix(".s")
+    src.write_text(".set noreorder\n.text\n" + text)
+    subprocess.run([AS, "-march=r3000", "-o", str(path), str(src)], check=True)
+
+
+BODY = "lui $v0, %hi(sym)\nlw $v0, %lo(sym)($v0)\nnop\njal callee\nnop\naddiu $v0,$v0,1\njr $ra\nnop"
+
+
+@needs_as
+def test_check_target_accepts_the_same_function_at_another_place_in_the_file(tmp_path):
+    assemble(tmp_path / "exp.o", func("other", "jr $ra\nnop") + func("f", BODY))
+    assemble(tmp_path / "tgt.o", func("f", BODY))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_accepts_the_same_addends(tmp_path):
+    body = BODY.replace("%hi(sym)", "%hi(sym+0x18000)").replace("%lo(sym)", "%lo(sym+0x18000)").replace(
+        "jal callee", "jal callee+4") + "\n.word sym+4"
+    assemble(tmp_path / "exp.o", func("other", "jr $ra\nnop") + func("f", body))
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_reads_the_addend_of_a_hi_lo_pair_with_two_lo_words(tmp_path):
+    body = "lui $v0, %hi(sym+8)\nlw $v1, %lo(sym+8)($v0)\nlw $a0, %lo(sym+12)($v0)\njr $ra\nnop"
+    assemble(tmp_path / "exp.o", func("f", body))
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    assemble(tmp_path / "tgt.o", func("f", body.replace("sym+12", "sym+16")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_rejects_a_different_instruction_size_or_relocation_site(tmp_path):
+    assemble(tmp_path / "exp.o", func("f", BODY))
+    cases = {"differs at": BODY.replace("addiu $v0,$v0,1", "addiu $v0,$v0,2"),
+             "bytes": BODY + "\nnop",
+             "relocations": BODY.replace("jal callee", "jal callee\nnop\nlui $a0, %hi(sym)\nlw $a0, %lo(sym)($a0)").replace(
+                 "nop\naddiu", "addiu")}
+    for msg, body in cases.items():
+        assemble(tmp_path / "tgt.o", func("f", body))
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    assemble(tmp_path / "none.o", func("g", BODY))
+    with pytest.raises(permute.PermuteError, match="defines no function f"):
+        permute.check_target(tmp_path / "none.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+@pytest.mark.parametrize("what,old,new", [
+    ("register of a %hi word", "lui $v0, %hi(sym)", "lui $v1, %hi(sym)"),
+    ("opcode of a %lo word", "lw $v0, %lo(sym)($v0)", "lb $v0, %lo(sym)($v0)"),
+    ("base register of a %lo word", "lw $v0, %lo(sym)($v0)", "lw $v0, %lo(sym)($v1)"),
+    ("opcode of a jal (j)", "jal callee", "j callee"),
+    ("relocation type", "lui $v0, %hi(sym)", "lui $v0, %lo(sym)"),
+    ("external symbol of a %hi/%lo pair", "sym)", "other)"),
+    ("external symbol of a jal", "jal callee", "jal elsewhere"),
+    ("addend of an external %lo word", "%lo(sym)", "%lo(sym+8)"),
+    ("addend of an external %hi/%lo pair", "%hi(sym)", "%hi(sym+0x10000)"),
+    ("addend of an external jal", "jal callee", "jal callee+4"),
+    ("addend of an external data word", "jr $ra", ".word sym\njr $ra"),
+])
+def test_check_target_compares_the_unrelocated_bits_and_the_relocations(tmp_path, what, old, new):
+    assemble(tmp_path / "exp.o", func("f", BODY))
+    assemble(tmp_path / "tgt.o", func("f", BODY.replace(old, new)))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_rejects_a_changed_addend_of_a_data_word(tmp_path):
+    assemble(tmp_path / "exp.o", func("f", BODY + "\n.word sym"))
+    assemble(tmp_path / "tgt.o", func("f", BODY + "\n.word sym+4"))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_accepts_own_rodata_labels_rebased_to_the_section(tmp_path):
+    """The intentional rebasing: expected names a jump table (`jtbl`, global, in .rodata), target.o has it local, so
+    the relocation is `.rodata + offset`. A reference to a symbol that is not the function's own data still has to match."""
+    body = "lui $at, %hi(jtbl)\nlw $v0, %lo(jtbl)($at)\nnop\njr $v0\nnop"
+    rodata = ".section .rodata\n.word 0\n.word 0\n.text\n"
+    assemble(tmp_path / "exp.o", ".section .rodata\n.word 0\n.globl jtbl\njtbl:\n.word 0\n.text\n" + func("f", body))
+    assemble(tmp_path / "tgt.o", rodata.replace(".word 0\n.word 0", ".word 0\njtbl:\n.word 0") + func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    # an overlay's expected object does not define the table (it is in the unit's data file): an undefined `jtbl`
+    assemble(tmp_path / "exp_ext.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp_ext.o", "f")
+    # the same function pointing at a .data symbol of the expected object is not the same target
+    assemble(tmp_path / "tgt2.o", func("f", body.replace("jtbl", "sym")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt2.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_takes_a_jump_inside_the_function_relative_to_its_start(tmp_path):
+    """`j .L` is `.text + offset in the whole file`: another place in the file must not matter, another label must."""
+    body = "j .Lb\nnop\n.La:\nnop\nj .La\nnop\n.Lb:\njr $ra\nnop"
+    assemble(tmp_path / "exp.o", func("other", "jr $ra\nnop\nnop") + func("f", body))
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    assemble(tmp_path / "tgt.o", func("f", body.replace("j .La", "j .Lb")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_takes_data_the_expected_object_defines_in_rodata_as_a_symbol(tmp_path):
+    """main's expected object defines `D_80010000` (migrated .rodata) where target.o has it undefined: the same
+    symbol, by name; another name or another addend is not."""
+    body = "lui $v0, %hi(D_80010000)\nlw $v0, %lo(D_80010000)($v0)\njr $ra\nnop"
+    assemble(tmp_path / "exp.o", ".section .rodata\n.word 7\n.globl D_80010000\nD_80010000:\n.word 0\n.text\n" + func("f", body))
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    for other in (body.replace("D_80010000", "D_80010004"), body.replace("D_80010000", "D_80010000+4")):
+        assemble(tmp_path / "tgt.o", func("f", other))
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_compares_a_branch_to_a_symbol_outside_the_function(tmp_path):
+    body = "beqz $v0, .Lother\nnop\njr $ra\nnop"
+    assemble(tmp_path / "exp.o", func("f", body))
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    for other in (body.replace(".Lother", ".Lelse"), body.replace(".Lother", ".Lother+8")):
+        assemble(tmp_path / "tgt.o", func("f", other))
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_resolves_a_branch_to_a_global_label_inside_the_function(tmp_path):
+    """splat's whole-file assembly keeps a label a jump table names as a global symbol, so a branch to it is a PC16
+    relocation there, while target.o (local labels) has the resolved offset and no relocation."""
+    body = "beqz $v0, A\nnop\nA:\nnop\nbnez $v0, B\nnop\nB:\njr $ra\nnop"
+    assemble(tmp_path / "exp.o", func("other", "jr $ra\nnop") + func("f", body.replace("A:", ".globl A\nA:").replace(
+        "B:", ".globl B\nB:")))
+    out = subprocess.run(["mipsel-linux-gnu-objdump", "-r", str(tmp_path / "exp.o")], capture_output=True, text=True).stdout
+    assert "R_MIPS_PC16" in out                       # what this test is about: the fixture does make a relocation
+    assemble(tmp_path / "tgt.o", func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    assemble(tmp_path / "tgt.o", func("f", body.replace("bnez $v0, B", "bnez $v0, A")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_names_a_label_of_another_function_by_its_address(tmp_path):
+    """`j` and a branch to a label in a neighbouring function: the whole file has it (`.text` + offset, or resolved with
+    no relocation at all), target.o has an undefined `.L80100024`. The address in the name says where it is."""
+    body = "j {0}\nnop\nbeqz $v0, {0}\nnop\njr $ra\nnop"
+    exp = (func("other", "jr $ra\nnop") + func("func_80100008", body.format(".L80100024"))
+           + func("g", "nop\n.L80100024:\nnop\njr $ra\nnop"))
+    assemble(tmp_path / "exp.o", exp)
+    assemble(tmp_path / "tgt.o", func("func_80100008", body.format(".L80100024")))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+    for wrong in (".L80100028", ".L80100020", ".L80100024+4"):
+        assemble(tmp_path / "tgt.o", func("func_80100008", body.format(wrong)))
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+    # a name that carries no address cannot be placed
+    assemble(tmp_path / "tgt.o", func("func_80100008", body.format("elsewhere")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+
+
+@needs_as
+def test_check_target_a_far_branch_keeps_its_addend_and_range(tmp_path):
+    """A branch alone (no jump relocation to reject the input first) to a label of the next function: the expected
+    object resolved it. Only the branch operand changes: an addend of +4, a destination out of the 16-bit displacement
+    (which the immediate would wrap back onto the expected one), an unaligned one."""
+    body = "beqz $v0, {0}\nnop\njr $ra\nnop"
+    exp = (func("other", "jr $ra\nnop") + func("func_80100008", body.format(".L8010001C"))
+           + func("g", "nop\n.L8010001C:\nnop\njr $ra\nnop"))
+    assemble(tmp_path / "exp.o", exp)
+    assemble(tmp_path / "tgt.o", func("func_80100008", body.format(".L8010001C")))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+    for wrong, why in ((".L8010001C+4", "disagrees"), (".L8010001C-4", "disagrees"), (".L8014001C", "out of range"),
+                       (".L8010001D", "unaligned")):
+        assemble(tmp_path / "tgt.o", func("func_80100008", body.format(wrong)))
+        with pytest.raises(permute.PermuteError, match=why):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+
+
+def test_branch_word_rejects_an_unaligned_or_out_of_range_displacement_instead_of_wrapping():
+    def word(dest):
+        return int.from_bytes(permute.branch_word(0x10400000, dest, 0x1000, "x"), "little")
+    assert word(0x1000) == 0x10400000
+    assert word(0x1000 + 0x1FFFC) == 0x10407FFF            # +0x7FFF words
+    assert word(0x1000 - 0x20000) == 0x10408000            # -0x8000 words
+    for dest in (0x1000 + 0x20000, 0x1000 - 0x20004, 0x1000 + 0x40000, 0x1002):
+        with pytest.raises(permute.PermuteError, match="unaligned or out of range"):
+            permute.branch_word(0x10400000, dest, 0x1000, "x")
+
+
+@needs_as
+def test_check_target_a_jump_to_the_functions_own_start_is_not_taken_for_a_symbol_at_text_offset_0(tmp_path):
+    """`j f` inside f is (this function, 0); the whole file has another function at `.text` offset 0."""
+    body = "j {0}\nnop\njr $ra\nnop"
+    exp = func("func_80100000", "jr $ra\nnop") + func("func_80100008", body.format(".Lstart")).replace(
+        "func_80100008:\n", "func_80100008:\n.Lstart:\n")
+    assemble(tmp_path / "exp.o", exp)
+    assemble(tmp_path / "tgt.o", func("func_80100008", body.format(".Lstart")).replace(
+        "func_80100008:\n", "func_80100008:\n.Lstart:\n"))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
+
+
+TABLES = ("lui $at, %hi({0})\nlw $v0, %lo({0})($at)\nlui $a0, %hi({1})\nlw $v1, %lo({1})($a0)\nnop\njr $v0\nnop")
+
+
+def two_table_objects(tmp_path, first, second, global_names):
+    """(expected, target) objects for a function using two jump tables: the expected object (main-style, the tables are
+    global symbols in a `.rodata` that also holds another table before them; or an overlay's, undefined) and target.o
+    (the function's own two tables local, at offsets 0 and 8)."""
+    body = TABLES.format(first, second)
+    if global_names:
+        assemble(tmp_path / "exp.o", ".section .rodata\n.word 7\n.word 7\n.globl jtbl_A\njtbl_A:\n.word 0\n.word 0\n"
+                 ".globl jtbl_B\njtbl_B:\n.word 0\n.word 0\n.text\n" + func("f", TABLES.format("jtbl_A", "jtbl_B")))
+    else:
+        assemble(tmp_path / "exp.o", func("f", TABLES.format("jtbl_A", "jtbl_B")))
+    assemble(tmp_path / "tgt.o", ".section .rodata\njtbl_A:\n.word 0\n.word 0\njtbl_B:\n.word 0\n.word 0\n.text\n"
+             + func("f", body))
+    return tmp_path / "tgt.o", tmp_path / "exp.o"
+
+
+@needs_as
+@pytest.mark.parametrize("global_names", [True, False], ids=["main-style", "overlay-style"])
+def test_check_target_keeps_two_tables_apart(tmp_path, global_names):
+    permute.check_target(*two_table_objects(tmp_path, "jtbl_A", "jtbl_B", global_names), "f")
+    # the tables swapped, one table twice, or a table plus an addend: each points at another place
+    for first, second in (("jtbl_B", "jtbl_A"), ("jtbl_A", "jtbl_A"), ("jtbl_A", "jtbl_B+4"), ("jtbl_A+4", "jtbl_B")):
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(*two_table_objects(tmp_path, first, second, global_names), "f")
+
+
+@needs_as
+def test_check_target_accepts_an_addend_into_the_functions_own_table(tmp_path):
+    body = "lui $at, %hi(jtbl+4)\nlw $v0, %lo(jtbl+4)($at)\nnop\njr $v0\nnop"
+    assemble(tmp_path / "exp.o", ".section .rodata\n.word 7\n.globl jtbl\njtbl:\n.word 0\n.word 0\n.text\n" + func("f", body))
+    assemble(tmp_path / "tgt.o", ".section .rodata\njtbl:\n.word 0\n.word 0\n.text\n" + func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+@needs_as
+def test_check_target_names_an_expected_section_symbol_reference_by_its_label(tmp_path):
+    """gas may make the expected object's reference to a local label `.rodata + offset`: named through the labels
+    that object defines, so it is still checked against the target's table."""
+    body = "lui $at, %hi(loc)\nlw $v0, %lo(loc)($at)\nnop\njr $v0\nnop"
+    exp = ".section .rodata\n.word 7\nloc:\n.word 0\n.globl jtbl_X\njtbl_X:\n.word 0\n.text\n"
+    assemble(tmp_path / "exp.o", exp + func("f", body))
+    assemble(tmp_path / "tgt.o", ".section .rodata\nloc:\n.word 0\n.word 0\n.text\n" + func("f", body))
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+    assemble(tmp_path / "tgt.o", ".section .rodata\nloc:\n.word 0\nother:\n.word 0\n.text\n"
+             + func("f", body.replace("loc", "other")))
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "f")
+
+
+# --- the layout ------------------------------------------------------------------------------------------
+
+def test_best_output_is_the_lowest_score(tmp_path):
+    assert permute.best_output(tmp_path) is None
+    for n in ("output-240-1", "output-40-2", "output-40-3", "output-1000-4", "base.c"):
+        (tmp_path / n).mkdir()
+    score, path = permute.best_output(tmp_path)
+    assert score == 40 and path.name in ("output-40-2", "output-40-3")
+
+
+def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
+    """prepare() on a made-up project: the files it writes, what it hands to import.py and the refusal order."""
+    root = tmp_path
+    (root / "src/main").mkdir(parents=True)
+    (root / "src/main/game.c").write_text("void func_1(void) {\n}\n")
+    folder = root / "asm/us/main/nonmatchings/game"
+    folder.mkdir(parents=True)
+    (folder / "func_1.s").write_text("glabel func_1\n    jr $ra\n     nop\nendlabel func_1\n")
+    unit = {"name": "main/game", "base": "build/us/main/src/main/game.c.o",
+            "target": "expected/us/main/src/main/game.c.o", "source": "src/main/game.c"}
+    calls = {}
+    monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: unit)
+
+    def fake_import(r, workdir, settings, c_file, target_src):
+        calls.update(workdir=workdir, settings=settings, c_file=c_file, target_src=target_src)
+        d = Path(workdir) / "nonmatchings" / "func_1"
+        d.mkdir(parents=True)
+        return d
+
+    monkeypatch.setattr(permute, "run_import", fake_import)
+    monkeypatch.setattr(permute, "check_target", lambda *a: calls.update(checked=a))
+    got_unit, d = permute.prepare(root, "func_1")
+    work = root / "build/us/permute/func_1"
+    assert got_unit is unit and d == work / "nonmatchings" / "func_1"
+    assert calls["workdir"] == work and calls["c_file"] == root / "src/main/game.c"
+    assert calls["target_src"] == work / "target-src.s"
+    assert (work / "target-src.s").read_text() == (folder / "func_1.s").read_text()
+    assert (work / "prelude.inc").read_text() == permute.PRELUDE
+    s = toml.loads((work / "permuter_settings.toml").read_text())
+    assert "-G32" in s["compiler_command"] and s["asm_prelude_file"] == str(work / "prelude.inc")
+    assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1")
+
+
+def test_prepare_refuses_an_asm_function_before_writing_anything(tmp_path, monkeypatch):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/x.c").write_text(f'INCLUDE_ASM("{FOLDER}", func_1);\n')
+    unit = {"name": "main/game", "base": "b", "target": "t", "source": "src/x.c"}
+    monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: unit)
+    with pytest.raises(permute.PermuteError, match="nothing to permute"):
+        permute.prepare(tmp_path, "func_1")
+    assert not (tmp_path / "build").exists()
+
+
+# --- the real game (skipped without build/, expected/, asm/) ---------------------------------------------
+
+REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/game.c.o", ROOT / "asm/us/main/nonmatchings/game",
+        ROOT / "bin/gcc-2.7.2-psx/cc1", ROOT / ".venv/bin/python", ROOT / "tools/decomp-permuter/permuter.py"]
+needs_game = pytest.mark.skipif(not all(p.exists() for p in REAL) or shutil.which(AS) is None,
+                                reason="needs the built game (make, make expected)")
+
+
+@needs_game
+def test_real_matching_function_starts_at_score_zero(tmp_path):
+    """func_8001FCE4 (main, -G32, a `switch` with a jump table) is C and matches: the permuter's own starting score
+    must be 0. That is the check of compile.sh and target.o together. Runs in a directory of its own (tmp_path), never
+    in build/us/permute/, where the user's results are."""
+    work = tmp_path / "func_8001FCE4"
+    unit, d = permute.prepare(ROOT, "func_8001FCE4", workdir=work)
+    assert unit["name"] == "main/game" and d.parent.parent == work
+    r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
+                       cwd=work, capture_output=True, text=True)
+    assert "base score = 0" in r.stdout, r.stdout + r.stderr
+
+
+@needs_game
+def test_real_asm_function_is_refused(capsys):
+    import re
+    name = re.search(r'^INCLUDE_ASM\("[^"]+", (func_\w+)\);', (ROOT / "src/main/game.c").read_text(), re.M)
+    if name is None:
+        pytest.skip("no function of game.c is still INCLUDE_ASM")
+    assert permute.main([name.group(1)]) == 2
+    assert "INCLUDE_ASM" in capsys.readouterr().err
+
+
+# --- stopping the permuter and its workers --------------------------------------------------------------
+
+FAKE_PERMUTER = '''
+import os, signal, sys, time
+mode = os.environ["FAKE_MODE"]
+pids = [str(os.getpid())]
+for child in mode.split(",")[1:]:                       # "ignore": a worker that survives SIGINT; "exit": one that stops
+    pid = os.fork()
+    if pid == 0:
+        if child == "ignore":
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+        else:
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+        while True:
+            time.sleep(0.05)
+    pids.append(str(pid))
+open(os.environ["FAKE_PIDS"], "w").write(" ".join(pids))
+if mode.startswith("parent-ignore"):
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+else:
+    signal.signal(signal.SIGINT, lambda *a: sys.exit(0))  # the real permuter's parent shuts down on SIGINT
+while True:
+    time.sleep(0.05)
+'''
+
+
+def pid_alive(pid):
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
+@pytest.fixture
+def fake_permuter(tmp_path, monkeypatch):
+    script = tmp_path / permute.PERMUTER_DIR / "permuter.py"
+    script.parent.mkdir(parents=True)
+    script.write_text(FAKE_PERMUTER)
+    (tmp_path / "work" / "nonmatchings" / "f").mkdir(parents=True)
+    pidfile = tmp_path / "pids"
+    monkeypatch.setenv("FAKE_PIDS", str(pidfile))
+
+    def run(mode, **kw):
+        monkeypatch.setenv("FAKE_MODE", mode)
+        try:
+            rc = permute.run_permuter(tmp_path, tmp_path / "work" / "nonmatchings" / "f", [], **kw)
+        finally:
+            pids = [int(p) for p in pidfile.read_text().split()] if pidfile.exists() else []
+            leftover = [p for p in pids if pid_alive(p)]
+            for p in leftover:                      # clean up on failure
+                try:
+                    os.kill(p, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        return rc, pids, leftover
+    return run
+
+
+@pytest.mark.parametrize("mode, rc", [
+    ("plain,exit,exit", 0),                     # everything stops on SIGINT: success
+    ("plain,ignore,exit", 2),                   # a worker survives SIGINT: killed, not a success
+    ("parent-ignore,exit", 2),                  # the parent survives SIGINT: killed
+])
+def test_time_limit_stops_every_process_of_the_permuter(fake_permuter, capfd, mode, rc):
+    got, pids, leftover = fake_permuter(mode, seconds=1, grace=1)
+    assert len(pids) == len(mode.split(","))
+    assert leftover == []                       # the parent and every worker are gone, not only the parent
+    assert got == rc
+    err = capfd.readouterr().err
+    assert ("did not stop on SIGINT" in err) == (rc == 2)
+
+
+def test_ctrl_c_to_the_wrapper_stops_the_whole_group(fake_permuter, monkeypatch):
+    real_wait = subprocess.Popen.wait
+    calls = []
+
+    def wait(self, timeout=None):                # the first wait (the run) is interrupted like a Ctrl-C
+        if not calls:
+            calls.append(1)
+            deadline = time.monotonic() + 10
+            while not Path(os.environ["FAKE_PIDS"]).exists() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            raise KeyboardInterrupt
+        return real_wait(self, timeout)
+    monkeypatch.setattr(subprocess.Popen, "wait", wait)
+    got, pids, leftover = fake_permuter("plain,exit,exit", grace=5)
+    assert (got, leftover) == (0, [])
