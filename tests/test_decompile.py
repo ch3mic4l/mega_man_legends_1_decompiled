@@ -278,20 +278,36 @@ def test_data_dir():
         decompile.data_dir("asm/us/main/game")
 
 
-def test_asm_inputs_pick_rodata_and_the_files_with_the_jump_tables(tmp_path):
+def test_asm_inputs_pick_the_files_that_define_a_symbol_the_function_uses(tmp_path):
     (tmp_path / FOLDER).mkdir(parents=True)
-    (tmp_path / FOLDER / "func_A.s").write_text("lw $v0, %lo(jtbl_100)($at)\n")
+    fdir = tmp_path / FOLDER
+    # func_A: an overlay-style table (data .s), a shared rodata blob (INCLUDE_RODATA file) and a unit rodata file
+    (fdir / "func_A.s").write_text("lw $v0, %lo(jtbl_100)($at)\nla $a0, D_300\nla $a1, D_400\n")
+    (fdir / "D_300.s").write_text("dlabel D_300\n.word 1\n")
+    (fdir / "D_500.s").write_text("dlabel D_500\n")
     data = tmp_path / "asm/us/main/data"
     data.mkdir()
-    (data / "rodata.rodata.s").write_text("dlabel jtbl_999\n")
-    (data / "data.data.s").write_text("dlabel jtbl_100\n.word .L1\n")
+    (data / "psyq.rodata.s").write_text("dlabel D_400\ndlabel jtbl_999\n")
+    (data / "data.data.s").write_text("dlabel jtbl_100\n.word .L1\ndlabel D_400\n")
     (data / "other.data.s").write_text("dlabel jtbl_200\n")
     files = decompile.asm_inputs(tmp_path, FOLDER, "func_A")
-    assert [f.name for f in files] == ["func_A.s", "rodata.rodata.s", "data.data.s"]
-    (tmp_path / FOLDER / "func_B.s").write_text("nop\n")
-    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_B")] == ["func_B.s", "rodata.rodata.s"]
+    assert [f.name for f in files] == ["func_A.s", "D_300.s", "psyq.rodata.s", "data.data.s"]
+    # a function that already defines its own table (migrated rodata) needs nothing else
+    (fdir / "func_B.s").write_text(".section .rodata\ndlabel jtbl_100\n.section .text\nlw $v0, %lo(jtbl_100)($at)\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_B")] == ["func_B.s"]
+    (fdir / "func_D.s").write_text("nop\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_D")] == ["func_D.s"]
     with pytest.raises(decompile.DecompError, match="is missing"):
         decompile.asm_inputs(tmp_path, FOLDER, "func_C")
+
+
+def test_foreign_jtbls_are_the_tables_the_function_does_not_define(tmp_path):
+    (tmp_path / FOLDER).mkdir(parents=True)
+    fdir = tmp_path / FOLDER
+    (fdir / "func_A.s").write_text("lw $v0, %lo(jtbl_100)($at)\nlw $v1, %lo(jtbl_200)($at)\nla $a0, D_300\n")
+    assert decompile.foreign_jtbls(tmp_path, FOLDER, "func_A") == ["jtbl_100", "jtbl_200"]
+    (fdir / "func_B.s").write_text("dlabel jtbl_100\nlw $v0, %lo(jtbl_100)($at)\nlw $v1, %lo(jtbl_200)($at)\n")
+    assert decompile.foreign_jtbls(tmp_path, FOLDER, "func_B") == ["jtbl_200"]
 
 
 # --- m2ctx: the context ----------------------------------------------------------------------------------
@@ -537,7 +553,24 @@ def test_real_main_context_parses_and_a_switch_comes_out_as_one(capsys):
     parser = pytest.importorskip("m2c_pycparser.c_parser")
     path, _ = m2ctx.build_context(ROOT, ROOT / "src/main/game.c")
     parser.CParser().parse(path.read_text())
-    if not (ROOT / "asm/us/main/nonmatchings/game/func_8001FCE4.s").is_file():
-        pytest.skip("no main asm")
-    assert decompile.main(["func_8001FCE4"]) == 0
-    assert "switch (" in capsys.readouterr().out
+    folder = "asm/us/main/nonmatchings/game"
+    # splat writes a function's .s only while the C file still has its INCLUDE_ASM, so take the first function
+    # that still has a jump table
+    tabled = [f for f in sorted((ROOT / folder).glob("func_*.s")) if "\ndlabel jtbl_" in f.read_text()]
+    if not tabled:
+        pytest.skip("no main asm with a jump table")
+    func = tabled[0].stem
+    # main migrates rodata into the function files: the jump table is in the function's own .s
+    files = decompile.asm_inputs(ROOT, folder, func)
+    assert [f.name for f in files] == [f"{func}.s"]
+    assert decompile.foreign_jtbls(ROOT, folder, func) == []
+    assert "switch (" in decompile.run_m2c(ROOT, func, files, path, [])
+
+
+@real
+def test_real_main_shared_rodata_comes_from_an_include_rodata_file():
+    folder = "asm/us/main/nonmatchings/game"
+    if not all((ROOT / folder / n).is_file() for n in ("D_80010000.s", "func_8001246C.s")):
+        pytest.skip("no main asm (splat writes a function's .s only while it is INCLUDE_ASM'd)")
+    files = decompile.asm_inputs(ROOT, folder, "func_8001246C")
+    assert [f.name for f in files] == ["func_8001246C.s", "D_80010000.s"]

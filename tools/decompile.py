@@ -11,10 +11,12 @@ have the name). The function's `INCLUDE_ASM("<folder>", func_X);` line names its
 
 m2c runs as `--target mipsel-gcc-c` (little-endian MIPS, gcc idioms) with `--context` the unit's context
 (tools/m2ctx.py: the C file's headers, typedefs, declarations, as the build sees them). It reads, besides the
-function's `.s`: the unit's `*.rodata.s` (string constants), and every data `.s` that defines a `jtbl_*` label
-the function uses, so a `switch` comes out as a switch (the jump tables are not migrated into the function
-files: `migrate_rodata_to_functions: False`). `%gp_rel(sym)($gp)` accesses in main need nothing extra: m2c
-reads them as accesses to `sym`.
+function's `.s`, every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`) the function uses: the
+`INCLUDE_RODATA` files next to it (`<folder>/D_*.s`, rodata that splat could not move into one function) and the
+unit's `*.rodata.s`, plus, for a `jtbl_*`, any data `.s` that defines it (overlays keep their jump tables in
+`data`). LOGO and main migrate rodata into the function files (`migrate_rodata_to_functions: True`), so their
+`switch` tables and single-use strings are already in the function's own `.s`; a symbol several functions share is
+an `INCLUDE_RODATA` file. `%gp_rel(sym)($gp)` accesses in main need nothing extra: m2c reads them as accesses to `sym`.
 
 `--write` replaces exactly that function's `INCLUDE_ASM(...)` line with m2c's output. m2c's list of undeclared
 functions and globals goes above the function, made C that the compiler takes: an unknown return type is
@@ -29,10 +31,12 @@ touched. It refuses if the function's line is not there (already C), appears mor
 a conditional group that mentions NON_MATCHING (any branch; a FUNCTIONAL function already has its C; edit that).
 INCLUDE_ASM text inside comments and string literals is ignored; the file's line endings are kept.
 
-A function with a jump table decompiles to a `switch`, but once it is C the table stays in the split `.rodata`
-`.s` too, whose `.L<addr>` targets no longer exist, so the link fails until that rodata is migrated out of the
-`.s` (`migrate_rodata_to_functions`, docs/PLAN.md section 2.2); `--write` warns. The C is raw m2c output: `void *arg0` with `arg0->unk4` does not compile until it has a struct; that
-is the hand-fixing work of the loop, not something this tool guesses at.
+A function with a jump table decompiles to a `switch`. In LOGO and main the table is in the function's own `.s`
+and leaves with it once the function is C (cc1 emits its own), but see docs/rodata.md for which functions can
+match in `game.c`. In an overlay the table stays in the unit's `data` `.s`, whose `.L<addr>` targets no longer
+exist once the function is C, so the link fails until that table is removed by hand; `--write` warns. The C is raw
+m2c output: `void *arg0` with `arg0->unk4` does not compile until it has a struct; that is the hand-fixing work of
+the loop, not something this tool guesses at.
 
 Usage: decompile.py FUNC [--unit NAME] [--write] [m2c options...]
   anything else on the command line goes to m2c (e.g. `-P 4`, `--no-switches`, `--reg-vars s0,s1`)
@@ -193,24 +197,43 @@ def data_dir(folder):
     return Path(head) / "data"
 
 
+RODATA_SYM = re.compile(r"\b(?:jtbl|D)_[0-9A-Fa-f]+\b")
+
+
+def defined_labels(text):
+    return set(re.findall(r"^\s*(?:dlabel|glabel|jlabel)\s+(\w+)", text, re.M))
+
+
 def asm_inputs(root, folder, func):
-    """The `.s` files for m2c: the function's, the unit's rodata, and the data files that define a `jtbl_`
-    label the function uses."""
+    """The `.s` files for m2c: the function's, plus every file that defines a rodata symbol (`jtbl_*`, `D_*`) the
+    function's own `.s` uses but does not define: `INCLUDE_RODATA` files in `folder`, the unit's `*.rodata.s`, and,
+    for a `jtbl_*` only, any other data `.s` (an overlay keeps its jump tables in `data`)."""
     root = Path(root)
     fn_s = root / folder / f"{func}.s"
     if not fn_s.is_file():
         raise DecompError(f"{fn_s.relative_to(root)} is missing: run `make` (splat writes it)")
+    text = fn_s.read_text()
+    need = set(RODATA_SYM.findall(text)) - defined_labels(text)
     files = [fn_s]
+    if not need:
+        return files
     ddir = root / data_dir(folder)
+    rodata = sorted(p for p in (root / folder).glob("*.s") if not p.name.startswith("func_"))
     if ddir.is_dir():
-        files += sorted(ddir.glob("*.rodata.s"))
-        jtbls = set(re.findall(r"\bjtbl_\w+", fn_s.read_text()))
-        for f in sorted(ddir.glob("*.s")) if jtbls else ():
-            if f not in files:
-                t = f.read_text()
-                if any(f"dlabel {j}\n" in t for j in jtbls):
-                    files.append(f)
+        rodata += sorted(ddir.glob("*.rodata.s"))
+    jtbls = {n for n in need if n.startswith("jtbl_")}
+    others = [f for f in sorted(ddir.glob("*.s")) if f not in rodata] if jtbls and ddir.is_dir() else []
+    for cands, wanted in ((rodata, need), (others, jtbls)):
+        for f in cands:
+            if wanted & defined_labels(f.read_text()):
+                files.append(f)
     return files
+
+
+def foreign_jtbls(root, folder, func):
+    """`jtbl_*` symbols the function uses that its own `.s` does not define (an overlay's data `.s` holds them)."""
+    text = (Path(root) / folder / f"{func}.s").read_text()
+    return sorted({n for n in RODATA_SYM.findall(text) if n.startswith("jtbl_")} - defined_labels(text))
 
 
 def m2c_command():
@@ -400,10 +423,10 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
     except m2ctx.CtxError as e:
         raise DecompError(str(e)) from e
     decls = mark_absolute_data(decls, gp_symbols(files[0].read_text()), g)
-    if write and (jt := sorted(set(re.findall(r"\bjtbl_\w+", files[0].read_text())))):
-        print(f"decompile: warning: {func} uses {', '.join(jt)} from the split rodata: with the function in C the "
-              "link fails on the table's dangling .L labels until that rodata leaves the .s (splat rodata "
-              "migration for this file)", file=sys.stderr)
+    if write and (jt := foreign_jtbls(root, folder, func)):
+        print(f"decompile: warning: {func} uses {', '.join(jt)} from a data .s (an overlay keeps its jump tables "
+              "in `data`): with the function in C that table's .L labels dangle and the link fails until it is "
+              "removed", file=sys.stderr)
     if macros := m2c_macros(body):
         print(f"decompile: warning: m2c emitted {', '.join(macros)}: no C form, replace by hand", file=sys.stderr)
     if unknown_types(body):

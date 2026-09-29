@@ -26,7 +26,7 @@ options:
   auto_decompile_empty_functions: False
   create_asm_dependencies: True
   find_file_boundaries: True
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
   asm_jtbl_label_macro: jlabel
   use_legacy_include_asm: False
 segments:
@@ -35,8 +35,10 @@ segments:
     start: 0x800
     vram: 0x80010000
     subsegments:
-      - [0x800, rodata, rodata]
-      - [0x10ec, c, main]
+      # rodata is migrated into the functions (docs/rodata.md); `.rodata` belongs to the C file of that name
+      - [0x800, .rodata, main]             # one 0x18-byte game jump table
+      - [0x818, rodata, psyq_rodata]       # library strings and jump tables
+      - [0xfe8, c, main]                   # game .text from logo_main (0x800107e8)
       - [0x2e24, asm, psyq_text]
       - [0xdbb4, data, data]
       - [0x4a314, sdata, sdata]

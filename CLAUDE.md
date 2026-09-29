@@ -31,7 +31,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make redux` | build PCSX-Redux + OpenBIOS from source into `bin/` (30–60 min, needs apt packages; `tools/build_redux.sh`, pins in `tools/redux.lock`; see `docs/emulator.md`) |
 | `make hygiene` | run the hygiene check over every tracked file |
 | `tools/diff.py <func>` | per-function diff, built vs expected object (asm-differ on unlinked objects, unit found from the name; `ninja` first or `-m`; a stale object per `ninja -n` is exit 2; trailing nops and symbol size count): plain listing of the differing lines, last line `diff: <func> (<unit>): MATCH` or `N differing lines`; exit 0 match, 1 difference, 2 error; `--unit` if the name is in several units, `--full`, `--watch` |
-| `tools/decompile.py <func> [--unit NAME] [--write] [m2c opts]` | m2c for one function (unit found like `tools/diff.py`; `--target mipsel-gcc-c`, the unit's context, the unit's `*.rodata.s` and the data `.s` with the function's `jtbl_*`): prints the C. `--write` replaces exactly that function's `INCLUDE_ASM` line with it plus the `extern`s m2c reports (made valid C, none repeated); refuses if the function isn't `INCLUDE_ASM`'d in its file, is inside `NON_MATCHING`, or is there twice. Warns on `M2C_*`, `?` types and jump tables. Raw m2c: expect to add structs and fix types by hand |
+| `tools/decompile.py <func> [--unit NAME] [--write] [m2c opts]` | m2c for one function (unit found like `tools/diff.py`; `--target mipsel-gcc-c`, the unit's context, any `INCLUDE_RODATA`/`*.rodata.s` file it needs and, in overlays, the data `.s` with its `jtbl_*`; LOGO/main tables are already in the function's `.s`): prints the C. `--write` replaces exactly that function's `INCLUDE_ASM` line with it plus the `extern`s m2c reports (made valid C, none repeated); refuses if the function isn't `INCLUDE_ASM`'d in its file, is inside `NON_MATCHING`, or is there twice. Warns on `M2C_*`, `?` types and jump tables. Raw m2c: expect to add structs and fix types by hand |
 | `tools/m2ctx.py <c file>` | the m2c/permuter context: the C file through the unit's own `cpp` flags plus `-DM2CTX`, cleaned (no linemarkers, function bodies → prototypes) → `build/us/ctx/<unit>.ctx.c` (`decompile.py` builds it itself) |
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 | `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |
@@ -64,7 +64,7 @@ These come from exploration. M1 scripts must re-derive them; fix this list when 
   different build from the 4.0 snapshot; `docs/psyq.md`). LOGO links its own
   library `.text` 0x80012624–0x8001D3B4 (`psyq_detect` matches only to 0x8001D2C8; two SPU functions at
   0x8001D2C8 and 0x8001D2E4 are code it missed), including LIBPRESS for `.STR` playback. LOGO's layout is
-  `.rodata` 0x80010000, game `.text` 0x800108EC, library `.text` 0x80012624, `.data` 0x8001D3B4, `.sdata`
+  `.rodata` 0x80010000, game `.text` 0x800107E8, library `.text` 0x80012624, `.data` 0x8001D3B4, `.sdata`
   0x80059B14, then a zero tail to 0x8005A000 (`docs/exe-layout.md`). LIBGS is not detected
   in either EXE (identification is incomplete; see `docs/psyq.md`).
 - 44 unique overlay code payloads live inside `CDDATA/DAT/*.BIN` archives: 31 stage (0x80100000),
@@ -103,6 +103,8 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 - **Per-function loop (from M4):** `tools/next.py` → `tools/decompile.py` → `ninja && tools/diff.py` →
   `tools/permute.sh` (near-matches only) → `make check` → commit. Time box: 45 min plus 30 min permuter,
   then make it FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md` and move on.
+  `tools/diff.py` can't see `.rodata` layout drift (per-function, unlinked objects): after any function that
+  carries rodata (jump table, string, const data) becomes C, `make check` must pass before the commit.
 
 ## Commits
 - Small and focused: one function, or up to 5 trivial ones from one unit. Renames, struct work and

@@ -1,5 +1,7 @@
 #include "common.h"
 
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800109F8);

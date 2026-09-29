@@ -213,7 +213,7 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
   ```
 
   Units with a non-zero `<g>` (main) also pass `-DMASPSX_INCLUDE_ASM_HACK` to cpp, which switches `include/include_asm.h` to
-  maspsx's wrapper-function form of `INCLUDE_ASM` (cc1 otherwise moves every function after the data).
+  maspsx's wrapper-function form of `INCLUDE_ASM` and `INCLUDE_RODATA` (cc1 otherwise moves every function after the data, and a top-level `__asm__` ahead of every function body).
 
   `-Iinclude` on `as` is needed because the generated `.s` files and `include/include_asm.h` `.include "macro.inc"`; it does not affect the output. The link-unit list lives in `config/units.us.yaml` (exe, splat yaml, `compilers.yaml` unit, entry symbol, header region/sp); `configure.py` is table-driven over it. Each C object's depfile merges cpp's and `as --MD`'s (`tools/mergedeps.py`), so editing an included `.s` or `.inc` rebuilds the C file; `build.ninja` regenerates whenever a splat input changes.
 
@@ -274,7 +274,7 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
   - `section_order: [.rodata,.text,.data,.sdata,.sbss,.bss]`
   - `gp_value: 0x80097864` for main. LOGO uses its own crt0 value, `0x80059B14` (nothing in it is gp-relative).
   - `subalign: 4` for LOGO: there the default 16 shifts the code by 4 bytes, and 4 matches the original packing. Main and overlays start with 4 too, provisionally; verify it when each unit is built.
-  - `migrate_rodata_to_functions: False` for now: the rodata is mostly library strings and jump tables, and migrating it filled the C stub with `INCLUDE_RODATA` lines. LOGO keeps it as one `rodata` asm segment; turn migration on per file when its functions are decompiled and need it.
+  - `migrate_rodata_to_functions: True` for LOGO and main (T2b): each function's `.s` carries the jump tables and strings only it references, so a `switch` function becomes C without a dangling table; what splat cannot give to one function is an `INCLUDE_RODATA` line in the C file (main has two, LOGO none). The `.rodata` subsegments split the range by object (main: `game`, `game_envelope`, library `rodata`; LOGO: `main`, library `rodata`). The 44 overlays keep `False`: their jump tables live in `data` segments. `docs/rodata.md` has the mechanism, how gcc 2.7.2 orders `.rodata`, and which `game.c` functions can match before the T8 split.
   - `asm_jtbl_label_macro: jlabel`
   - `generate_asm_macros_files: False`: `include/macro.inc` and `include/gte_macros.inc` are copied once from splat's output and are versioned.
   - `find_file_boundaries: True` for the first split
@@ -337,15 +337,16 @@ ninja && tools/diff.py func_X                      # iterate to zero diff
 tools/permute.sh func_X -j20 --time 30m            # near-matches only
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
+- **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.
 - **`tools/diff.py func_X`.**
   - Finds the unit from the name (`--unit` if several have it) and diffs that one function with asm-differ, built object against expected object.
   - Relocations are compared by symbol, so a wrong symbol differs and an address-only change does not.
   - Prints the differing lines with context and ends with `diff: func_X (main/game): MATCH` or `N differing lines`. Trailing `nop`s inside the function count, and a different function symbol size is a difference. Exit 0 match, 1 difference, 2 error, including a built object that `ninja -n` says is out of date (edited C file, header, `.inc` or `.s`: run `ninja`, or pass `-m`) or an expected object that is (`make expected`).
 - **`tools/m2ctx.py` and `tools/decompile.py func_X [--write]`.**
   - `m2ctx.py` runs the real `mipsel-linux-gnu-cpp` on the unit's C file with the unit's own flags (`configure.cpp_flags`, the same source `tools/progress.py` uses) plus `-DM2CTX`, and cleans the result for m2c's parser: no linemarkers or `#` lines, every function definition reduced to its prototype, no stray `;`. It writes `build/us/ctx/<unit>.ctx.c`. `INCLUDE_ASM` is empty under `M2CTX` (`include/include_asm.h`).
-  - `decompile.py` finds the unit as `diff.py` does, reads the `INCLUDE_ASM("<folder>", func_X)` line for the function's `.s` and the unit's data directory, and runs m2c (`--target mipsel-gcc-c --context <ctx>`) on that `.s` plus the unit's `*.rodata.s` plus any data `.s` that defines a `jtbl_*` label the function uses (the rodata is not migrated into function files, so a `switch` needs it). `%gp_rel(sym)($gp)` needs no extra input.
+  - `decompile.py` finds the unit as `diff.py` does, reads the `INCLUDE_ASM("<folder>", func_X);` line for the function's `.s` and the unit's data directory, and runs m2c (`--target mipsel-gcc-c --context <ctx>`) on that `.s` plus every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`) the function uses but does not define itself: the `INCLUDE_RODATA` files next to it, the unit's `*.rodata.s`, and for a `jtbl_*` any data `.s` (overlays keep their tables in `data`). In LOGO and main the tables and single-use strings are already in the function's own `.s`. `%gp_rel(sym)($gp)` needs no extra input.
   - `--write` replaces that one line with m2c's C and the externs m2c reports, turned into C the compiler takes (unknown return type `void`, unknown parameter types `()`, unknown data type `s32`) and not repeated if the file has them. In a unit with a small-data limit (main) it comments the data symbols the asm reaches through `%hi/%lo` instead of `$gp`: a scalar `extern` is addressed through `$gp` (our maspsx patch), so those must be declared larger than `-G` or unsized. It refuses when the line is not there (already C), is there twice, or is inside `#ifdef NON_MATCHING`, and warns about `M2C_*` macros, `?` types and jump tables.
-  - The output is raw m2c: `void *arg0` with `arg0->unk4` needs a struct before it compiles, and a function with a jump table breaks the link once it is C, until that rodata is migrated out of the split `.s` (splat `migrate_rodata_to_functions`, per file).
+  - The output is raw m2c: `void *arg0` with `arg0->unk4` needs a struct before it compiles. A `switch` function in LOGO or main links (its table leaves with it), but only matches if its table has the right address in `game.c` (`docs/rodata.md`: tables at 4 mod 8 and C strings need the T8 split); in an overlay the table stays in the data `.s` and its dangling `.L` labels break the link until it is removed by hand (`--write` warns).
 - **Time box:** 45 minutes of manual work plus 30 minutes of permuter time.
 - **If it still doesn't match:**
   - needed now for the PC build: make it FUNCTIONAL and add an equivalence test;

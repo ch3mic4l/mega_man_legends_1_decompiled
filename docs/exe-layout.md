@@ -47,8 +47,8 @@ Boundary evidence: `pc0` is assumed to be crt0's first instruction, i.e. the sta
 
 | Section | Range |
 |---|---|
-| `.rodata` (library strings and jump tables, one game jump table) | `0x80010000`..`0x800108ec` |
-| game `.text` | `0x800108ec`..`0x80012624` |
+| `.rodata` (library strings and jump tables, one game jump table) | `0x80010000`..`0x800107e8` |
+| game `.text` (`logo_main` at `0x800107e8`) | `0x800107e8`..`0x80012624` |
 | library `.text` (crt0 at `0x8001262c`) | `0x80012624`..`0x8001d3b4` |
 | `.data` | `0x8001d3b4`..`0x80059b14` |
 | `.sdata` | `0x80059b14`..`0x80059b40` |

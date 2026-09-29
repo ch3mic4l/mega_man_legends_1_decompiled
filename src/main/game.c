@@ -26,6 +26,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012938);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
 
+INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
@@ -459,6 +461,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001F798);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001F820);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001F828);
+
+INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_800102B0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001F8DC);
 

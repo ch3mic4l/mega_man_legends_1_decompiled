@@ -28,7 +28,7 @@ options:
   auto_decompile_empty_functions: False
   create_asm_dependencies: True
   find_file_boundaries: True
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
   asm_jtbl_label_macro: jlabel
   include_asm_macro_style: maspsx_hack
   use_legacy_include_asm: False
@@ -38,7 +38,11 @@ segments:
     start: 0x800
     vram: 0x80010000
     subsegments:
-      - [0x800, rodata, rodata]
+      # rodata is migrated into the functions (docs/rodata.md): .rodata entries belong to the C file of the
+      # same name, `rodata` (no dot) is an asm object of its own. Order = link order of the original objects.
+      - [0x800, .rodata, game]             # 0x80010000..0x800114a0: game jump tables and two shared blobs
+      - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
+      - [0x1cb8, rodata, psyq_rodata]      # library strings and jump tables, up to the end of .rodata
       - [0x2490, c, game]                # game .text up to the library envelope
       - [0x587f8, asm, psyq_crt0]
       - [0x588bc, c, game_envelope]      # game code the linker put between two library objects

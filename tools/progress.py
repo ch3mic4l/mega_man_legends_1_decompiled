@@ -85,7 +85,8 @@ def c_source_text(cpp_output):
 def top_level(text):
     """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
     by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
-    a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function)."""
+    a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function). The wrapper form of
+    `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
     is_func, body_start = False, 0
@@ -133,9 +134,13 @@ def top_level(text):
                     name = "".join(stmt)
                     if name.startswith(HACK_PREFIX):
                         body = ADJACENT_STRINGS_RE.sub("", text[body_start:i])
-                        if f"# mml-include-asm {name[len(HACK_PREFIX):]}" not in body:
+                        base = name[len(HACK_PREFIX):]
+                        if f"# mml-include-rodata {base}" in body:
+                            pass                # an INCLUDE_RODATA wrapper: rodata only, not a function
+                        elif f"# mml-include-asm {base}" not in body:
                             raise ScanError(f"{name} has no include-asm marker (include/include_asm.h changed?)")
-                        asm_funcs.append(name[len(HACK_PREFIX):])
+                        else:
+                            asm_funcs.append(base)
                     else:
                         c_funcs.append(name)
                     stmt, is_func = [], False
