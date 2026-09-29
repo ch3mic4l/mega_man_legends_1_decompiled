@@ -168,7 +168,39 @@ s32 func_80010C18(void) {
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010C40);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011004);
+s32 CdInit(void);
+
+extern u8 D_80059BC9;
+extern u8 D_80059BCA;
+extern s32 D_80059C00;
+extern u8 D_80059C48;
+extern u8 D_80059C74;
+
+void func_80011004(void) {
+    s32 i;
+
+    while (CdInit() == 0) {
+    }
+    D_80059BCA = 0;
+    D_80059C00 = 0;
+    D_80059BC8 = 0;
+    D_80059C74 = 7;
+    D_80059BCB = 0;
+    D_80059C48 = 0;
+    D_80059BCA = 0;
+    func_80011C84(0xE, &D_80059BCB, D_80059C40);
+    D_80059BD4 = 1;
+    for (i = 0xF0; i >= 0; i -= 0x10) {
+        *(s32 *)(D_8005B348 + i) = 0;
+    }
+    D_80059C38 = (s32 *)D_8005B348;
+    D_80059C08 = (LogoCmd *)D_8005B348;
+    D_80059BB4 = 0;
+    D_80059BD8 = 0;
+    D_80059C24 = 0;
+    D_80059C20 = 0;
+    D_80059BC9 = 0;
+}
 
 void func_800110E4(void) {
 }
