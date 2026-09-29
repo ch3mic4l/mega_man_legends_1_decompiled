@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Per-function diff for the M4 loop: one function, built object vs expected object (docs/PLAN.md section 2.6).
+
+    ninja && .venv/bin/python tools/diff.py func_X
+
+The unit is found from the function name: every unit of `objdiff.json` (LOGO, main, the 44 overlays, 47 in
+all) is searched for a defined function symbol of that name in its expected object (`make expected`). The
+diff itself is asm-differ's object mode (tools/asm-differ, settings in the repo-root `diff_settings.py`) on
+the unlinked objects `build/us/<path>.c.o` (ours) and `expected/us/<path>.c.o` (the original code), so
+relocations are compared by symbol: a wrong symbol is a difference, an address-only difference is not.
+asm-differ is imported as a module, not run as a command: it does not know where a function ends in an
+object that holds many, so each side's disassembly is cut at the size of the function's own symbol. The
+`<func>.NON_MATCHING` marker symbol that splat leaves next to an `INCLUDE_ASM`'d function is not code and
+never a lookup result.
+
+Output is plain text without colour unless asked. The last line is the verdict:
+    diff: func_X (main/game): MATCH
+    diff: func_X (main/game): 7 differing lines (score 1200)
+The listing shows only the differing lines with 3 lines of context around them (`...` for the rest).
+Exit status: 0 match, 1 difference, 2 usage or lookup error (unknown or ambiguous name, missing or stale
+object, asm-differ failure).
+
+By default nothing is built: run `ninja` first (or pass -m). Whether an object is current is asked of Ninja
+itself (`ninja -n`, a dry run that executes nothing): it knows the recorded depfiles, so an edited header,
+`.inc` or `INCLUDE_ASM` `.s` counts, not just the C file. A built object with work pending (or an expected
+object that `make expected` would rebuild) is an error, so a forgotten `ninja` cannot pass as "no difference".
+Every instruction inside the function's symbol extent counts, trailing `nop`s too, and a size difference of
+the two function symbols is a difference in its own right.
+
+Usage: diff.py FUNC [--unit NAME] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
+  --unit NAME   choose the unit when several have FUNC (NAME as in objdiff.json, e.g. main/game)
+  -m            run `ninja <built object>` first
+  -v            also print the listing when the function matches (implies --full)
+  --full        print every line of the function, not just the differences
+  --context N   lines of context around a difference (default 3)
+  --width N     column width of the two-column listing (default 50, asm-differ's)
+  --color       ANSI colour in the listing
+  --watch       interactive asm-differ (pager, rebuilds with ninja on source changes); its exit status is not ours
+"""
+import argparse
+import functools
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+ROOT = Path(__file__).resolve().parents[1]
+ASM_DIFFER = Path("tools/asm-differ/diff.py")
+MARKER = ".NON_MATCHING"
+OFFSET_RE = re.compile(r"\s*([0-9a-f]+)[: ]")
+
+MATCH, DIFFERENT, ERROR = 0, 1, 2
+
+
+class DiffError(Exception):
+    """Usage or lookup error: exit status 2."""
+
+
+# --- finding the unit ------------------------------------------------------------------------------
+
+def load_units(root):
+    """The units of objdiff.json: dicts with name, base (built object), target (expected object), source."""
+    path = Path(root) / "objdiff.json"
+    if not path.is_file():
+        raise DiffError(f"{path} not found: run `make` (configure.py writes it)")
+    units = []
+    for u in json.loads(path.read_text())["units"]:
+        units.append({
+            "name": u["name"],
+            "base": u["base_path"],
+            "target": u["target_path"],
+            "source": u.get("metadata", {}).get("source_path"),
+        })
+    return units
+
+
+def function_table(path):
+    """{name: (offset, size)} of the functions defined in an ELF object, without splat's `.NON_MATCHING`
+    marker symbols. A symbol without a size runs up to the next function (or the end of the section)."""
+    with open(path, "rb") as f:
+        elf = ELFFile(f)
+        symtab = elf.get_section_by_name(".symtab")
+        if symtab is None:
+            return {}
+        funcs = [(s["st_value"], s["st_size"], s.name, s["st_shndx"]) for s in symtab.iter_symbols()
+                 if s["st_info"]["type"] == "STT_FUNC" and s["st_shndx"] != "SHN_UNDEF"
+                 and s.name and not s.name.endswith(MARKER)]
+        text = elf.get_section_by_name(".text")
+        text_end = text["sh_size"] if text is not None else 0
+        starts = sorted({v for v, _, _, _ in funcs})
+        table = {}
+        for value, size, name, _ in funcs:
+            if not size:
+                size = next((v for v in starts if v > value), text_end) - value
+            table[name] = (value, size)
+        return table
+
+
+def function_symbols(path):
+    return set(function_table(path))
+
+
+def find_units(root, func, units):
+    """Units whose expected object defines `func`. Units without an expected object are skipped, but if no
+    unit has an expected object at all that is an error (`make expected` was not run)."""
+    found = []
+    seen = 0
+    for u in units:
+        target = Path(root) / u["target"]
+        if not target.is_file():
+            continue
+        seen += 1
+        if func in function_symbols(target):
+            found.append(u)
+    if not seen:
+        raise DiffError("no expected objects: run `make expected`")
+    return found
+
+
+def resolve(root, func, unit_name=None):
+    """The one unit that has `func` (or the one named `unit_name`, which must have it)."""
+    units = load_units(root)
+    if unit_name is not None:
+        chosen = [u for u in units if u["name"] == unit_name]
+        if not chosen:
+            raise DiffError(f"no unit named {unit_name!r} in objdiff.json")
+        target = Path(root) / chosen[0]["target"]
+        if not target.is_file():
+            raise DiffError(f"{target} is missing: run `make expected`")
+        if func not in function_symbols(target):
+            raise DiffError(f"unit {unit_name} has no function {func}")
+        return chosen[0]
+    found = find_units(root, func, units)
+    if not found:
+        raise DiffError(f"no unit has a function named {func}")
+    if len(found) > 1:
+        names = ", ".join(u["name"] for u in found)
+        raise DiffError(f"{func} is in {len(found)} units: {names}; choose one with --unit")
+    return found[0]
+
+
+# --- the objects -----------------------------------------------------------------------------------
+
+def ninja_dirty(root, target):
+    """True if Ninja would run something to bring `target` up to date. `ninja -n` executes nothing and honours
+    the recorded dependencies (`.ninja_deps` and the depfiles: headers, `.inc`, `INCLUDE_ASM` `.s` files)."""
+    try:
+        r = subprocess.run(["ninja", "-n", target], cwd=root, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise DiffError("ninja not found: run `make setup` / install ninja") from None
+    if r.returncode:
+        raise DiffError(f"`ninja -n {target}` failed: {(r.stderr or r.stdout).strip()}")
+    return "no work to do" not in r.stdout
+
+
+def check_objects(root, unit, make):
+    """Paths of (built, expected). Builds the built one first with `make`; refuses a missing or stale one."""
+    root = Path(root)
+    base, target = root / unit["base"], root / unit["target"]
+    if not (root / "build.ninja").is_file():
+        raise DiffError("build.ninja not found: run `make` (configure.py writes it)")
+    if make:
+        r = subprocess.run(["ninja", unit["base"]], cwd=root)
+        if r.returncode:
+            raise DiffError(f"ninja {unit['base']} failed")
+    if not target.is_file():
+        raise DiffError(f"{unit['target']} is missing: run `make expected`")
+    if not base.is_file():
+        raise DiffError(f"{unit['base']} is missing: run `ninja` (or pass -m)")
+    if ninja_dirty(root, unit["base"]):
+        raise DiffError(f"{unit['base']} is out of date (ninja has work to do for it: {unit['source']} or a "
+                        "header/.inc/.s it uses changed): run `ninja` (or pass -m)")
+    # The expected object is stale if its inputs (splat yaml, symbol files, the original binary) changed
+    # since `make expected`. A stale one would make the comparison meaningless (a false MATCH or a false
+    # difference), and it costs nothing to ask, so this is an error too, not a warning.
+    if ninja_dirty(root, unit["target"]):
+        raise DiffError(f"{unit['target']} is out of date: run `make expected`")
+    return base, target
+
+
+# --- asm-differ ------------------------------------------------------------------------------------
+
+@functools.lru_cache(maxsize=None)
+def load_asm_differ(root):
+    """tools/asm-differ/diff.py as a module (named asm_differ: it is not this file). Its settings come from
+    `diff_settings.py` in the project root."""
+    import importlib.util
+    root = str(root)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    spec = importlib.util.spec_from_file_location("asm_differ", Path(root) / ASM_DIFFER)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["asm_differ"] = mod
+    spec.loader.exec_module(mod)
+    # do_diff() drops trailing nops from both sides before scoring, which would hide a missing or an extra
+    # one inside the function. trim_dump() already ends each side at the function's own symbol size.
+    mod.trim_nops = lambda lines, arch: lines
+    return mod
+
+
+def trim_dump(dump, start, size):
+    """The lines of an asm-differ object dump (which runs from the function's label to the end of the
+    section) that belong to the function at [start, start+size): everything before the first line at or past
+    the end. Instruction, relocation and label lines all begin with their offset in hex."""
+    end = start + size
+    out = []
+    for line in dump.split("\n"):
+        m = OFFSET_RE.match(line)
+        if m and int(m.group(1), 16) >= end:
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
+def diff_function(root, func, base, target, context=3, width=None, color=False):
+    """(score, differing lines, listing, size) for `func` in the two objects; `size` is None if the two function
+    symbols have the same size, else (built, expected). `context` is the number of matching lines kept around
+    a difference in the listing; None lists every line."""
+    m = load_asm_differ(root)
+    argv = ["-o", "-f", str(base), "-F", str(target), "--no-pager", "--max-lines", str(1 << 20),
+            "--format", "color" if color else "plain"]
+    if width:
+        argv += ["--width", str(width)]
+    if context is not None:
+        argv += ["-U", str(context)]
+    try:
+        m.main_early()
+        args = m.parser.parse_args(argv + [func])
+        import diff_settings
+        settings = {}
+        diff_settings.apply(settings, args)
+        project = m.create_project_settings(settings)
+        config = m.create_config(args, project)
+        _, basecmd, mycmd = m.dump_objfile(func, None, config, project)
+        dumps, sizes = [], []
+        for cmd, path in ((basecmd, target), (mycmd, base)):
+            start, size = function_table(path)[func]
+            sizes.append(size)
+            dumps.append(trim_dump(m.run_objdump(cmd, config, project), start, size))
+        display = m.Display(dumps[0], dumps[1], config)
+        listing = display.run_diff()[0]
+    except SystemExit as e:  # asm-differ's fail()
+        raise DiffError("asm-differ failed") from e
+    diff = display.last_diff_output
+    n = sum(1 for o in diff.lines if not o.boring and (o.line1 or o.line2))
+    size = (sizes[1], sizes[0]) if sizes[0] != sizes[1] else None
+    if size:
+        listing += f"\nfunction size: built {size[0]} bytes, expected {size[1]} bytes"
+    return diff.score, n, listing, size
+
+
+def verdict(func, unit, score, n, size=None):
+    if not score and not n and not size:
+        return MATCH, f"diff: {func} ({unit['name']}): MATCH"
+    lines = f"{n} differing line{'s' if n != 1 else ''}" if n else "no differing line"
+    if size:
+        lines += f", size {size[0]} vs {size[1]} bytes"
+    return DIFFERENT, f"diff: {func} ({unit['name']}): {lines} (score {score})"
+
+
+def watch(root, func, unit):
+    """Interactive asm-differ: pager, rebuild with ninja when the source changes."""
+    cmd = [sys.executable, str(Path(root) / ASM_DIFFER), "-o", "-m", "-w", "-f", unit["base"],
+           "-F", unit["target"], func]
+    return subprocess.run(cmd, cwd=root).returncode
+
+
+def main(argv=None, root=ROOT):
+    ap = argparse.ArgumentParser(description="Diff one function, built vs expected object.")
+    ap.add_argument("func")
+    ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
+    ap.add_argument("-m", "--make", action="store_true", help="run ninja on the built object first")
+    ap.add_argument("-v", "--verbose", action="store_true", help="print the listing on a match too")
+    ap.add_argument("--full", action="store_true", help="list every line, not just the differences")
+    ap.add_argument("--context", type=int, default=3, help="lines of context around a difference")
+    ap.add_argument("--width", type=int, help="column width of the listing")
+    ap.add_argument("--color", action="store_true", help="ANSI colour in the listing")
+    ap.add_argument("--watch", action="store_true", help="interactive asm-differ")
+    args = ap.parse_args(argv)
+    try:
+        unit = resolve(root, args.func, args.unit)
+        if args.watch:
+            return watch(root, args.func, unit)
+        base, target = check_objects(root, unit, args.make)
+        if args.func not in function_symbols(base):
+            raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
+                            f"{unit['source']}?")
+        score, n, listing, size = diff_function(root, args.func, base, target,
+                                        None if args.full or args.verbose else args.context, args.width, args.color)
+    except DiffError as e:
+        print(f"diff: error: {e}", file=sys.stderr)
+        return ERROR
+    status, line = verdict(args.func, unit, score, n, size)
+    if status == DIFFERENT or args.verbose:
+        print(listing)
+    print(line)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -337,6 +337,10 @@ ninja && tools/diff.py func_X                      # iterate to zero diff
 tools/permute.sh func_X -j20 --time 30m            # near-matches only
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
+- **`tools/diff.py func_X`.**
+  - Finds the unit from the name (`--unit` if several have it) and diffs that one function with asm-differ, built object against expected object.
+  - Relocations are compared by symbol, so a wrong symbol differs and an address-only change does not.
+  - Prints the differing lines with context and ends with `diff: func_X (main/game): MATCH` or `N differing lines`. Trailing `nop`s inside the function count, and a different function symbol size is a difference. Exit 0 match, 1 difference, 2 error, including a built object that `ninja -n` says is out of date (edited C file, header, `.inc` or `.s`: run `ninja`, or pass `-m`) or an expected object that is (`make expected`).
 - **Time box:** 45 minutes of manual work plus 30 minutes of permuter time.
 - **If it still doesn't match:**
   - needed now for the PC build: make it FUNCTIONAL and add an equivalence test;
