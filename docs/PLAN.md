@@ -223,7 +223,18 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
   - Overlays link against the rebuilt main EXE's symbols, so they follow it. This is what makes the build shiftable. Not with `ld --just-symbols=build/us/main.elf`: GNU ld 2.42 rejects every MIPS `jal` to a symbol taken that way (`R_MIPS_26 truncated to fit`, even 0x100 bytes away), while `%hi/%lo` and `.word` references resolve. `tools/ovl_symbols.py` exports the same symbols from main.elf as a linker script (`build/us/main.symbols.ld`, `-T`) and drops from splat's per-overlay undefined-symbol scripts every name main.elf defines, so main's symbol always wins. Resident symbols may move: `filter` matches them by name only and never compares splat's (original-layout) address with the rebuilt ELF's; it checks splat's address against the original layout instead (main's splat symbol files, or the address an auto name spells) and fails on a contradiction. What remains absolute in an overlay's link are addresses main never labels.
   - An overlay's output is the raw payload, `objcopy -O binary` (no PS-X header): `build/us/ovl/<id>.bin`, the exact bytes of its archive chunk. Splat's ROM-position bookkeeping (`__romPos`, aligned to 16 by default) is set to `align: 4` per segment so the sections stay contiguous in the file.
   - `objcopy -O binary`, then `tools/psxexe.py` writes the PS-X EXE header.
-- **Packaging.** `mmlarc.py pack` rebuilds archives from the built payloads plus the extracted non-code chunks.
+- **Packaging.** `tools/build_arc.py` rebuilds all 205 `CDDATA/DAT/*.BIN` archives into `build/us/disc/CDDATA/DAT/`
+  (the layout the disc-image step reads). `configure.py` first unpacks each extracted archive with `mmlarc.py`'s
+  splitter into `extract/us/arc/<NAME>/` (gitignored; re-run when the archive, the inventory or the tools change),
+  leaving out the data file of every code chunk listed in `overlays.us.yaml`, so no extracted code can reach a
+  rebuilt archive. One ninja edge per archive (`arc_pack`) reads its manifest and data files and the built
+  `build/us/ovl/<id>.bin` of each code chunk it holds (all `archives:` entries: ST03 and ST03B both take
+  `st03.bin`), so editing an overlay rebuilds exactly the archives that hold it. Archives without code go
+  through the same edge. Pack fails, naming archive, chunk and sizes, if a payload's length differs from the chunk's,
+  if the header's `size`/`sectors` do not describe it, or if the code chunks supplied are not exactly the inventory's.
+  It does **not** resize: a different length moves every later chunk and file LBA, and the header `size` is the payload's
+  unpadded length, which the sector-padded built file cannot tell. Recomputing `size`/`sectors` and the offsets
+  belongs to the first shiftable build (with the disc-image step, which owns LBAs).
 - **Disc image.** `tools/disc/patch_image.py` writes the files into a copy of `MML.bin` at their original LBAs and regenerates the per-sector error-correction data (EDC/ECC). Output: `build/us/MML.{bin,cue}`. mkpsxiso is used only if a file ever grows.
 - **`make check`.** `sha1sum -c config/check.us.sha1` over the EXEs, payloads, archives, and the rebuilt image's track 1.
 - **Progress.**

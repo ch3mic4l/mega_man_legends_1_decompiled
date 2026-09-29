@@ -176,7 +176,7 @@ def test_check_file_covers_every_overlay_payload_with_the_inventory_sha1():
     assert len(lines) == len(expected)
     for u in INVENTORY:
         assert expected[f"build/us/ovl/{u['id']}.bin"] == u["sha1"], u["id"]
-    assert len(lines) == len(UNITS) + 44
+    assert len(lines) == len(UNITS) + 44 + 205
 
 
 def test_select_units_pulls_in_main_for_an_overlay_and_orders_exes_first():
@@ -280,3 +280,57 @@ def test_generated_build_ninja_builds_the_overlays_when_present():
     assert text.count("build/us/ovl/") > 44 * 3
     link = next(l for l in text.splitlines() if l.startswith("build build/us/ovl/st00.elf: ld"))
     assert "build/us/main.symbols.ld" in link
+
+
+# --- archives (M3 slice 4) ---------------------------------------------------------------------
+
+import build_arc  # noqa: E402  (tools/ is on the path via configure)
+
+
+def test_overlay_units_carry_every_archive_that_holds_them():
+    assert [a["archive"] for a in OVERLAYS["st03"]["archives"]] == ["ST03.BIN", "ST03B.BIN"]
+    assert all(u["archives"] and all(a["chunk"] == 0 for a in u["archives"]) for u in OVERLAYS.values())
+
+
+def test_archive_names_for_a_full_build_are_all_archives_and_for_a_unit_only_those_it_completes(monkeypatch):
+    monkeypatch.setattr(build_arc, "all_archives", lambda version: ["A.BIN", "B.BIN"])
+    assert configure.archive_names(ALL_UNITS, list(ALL_UNITS), "us", None) == ["A.BIN", "B.BIN"]
+    assert configure.archive_names(ALL_UNITS, ["main", "st03"], "us", ["st03"]) == ["ST03.BIN", "ST03B.BIN"]
+    assert configure.archive_names(ALL_UNITS, ["main"], "us", ["main"]) == []
+    assert configure.archive_names(ALL_UNITS, ["main", "st01"], "us", ["st01"]) == ["ST01.BIN"]
+
+
+def _archive_edge(monkeypatch, name):
+    import io
+    import ninja_syntax
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=10000)
+    configure.write_shared_rules(n)
+    monkeypatch.setattr(build_arc, "data_inputs", lambda v, a: [f"extract/{v}/arc/{a}/manifest.yaml",
+                                                                 f"extract/{v}/arc/{a}/chunk_0001.bin"])
+    out = configure.build_archive(n, name, ALL_UNITS, "us")
+    return out, buf.getvalue()
+
+
+def test_an_archive_edge_depends_on_its_data_and_the_built_payload_and_not_the_extracted_code(monkeypatch):
+    out, text = _archive_edge(monkeypatch, "ST03B.BIN")
+    assert out == "build/us/disc/CDDATA/DAT/ST03B.BIN"
+    edge = text[text.index(f"build {out}:"):].splitlines()[0]
+    assert "extract/us/arc/ST03B.BIN/manifest.yaml" in edge and "build/us/ovl/st03.bin" in edge
+    assert "extract/us/ovl/" not in edge and "extract/us/disc/" not in edge
+    assert "  payloads = --payload 0=build/us/ovl/st03.bin\n" in text
+    assert "  version = us\n  name = ST03B.BIN\n" in text and "build_arc.py --version $version pack $name -o $out $payloads" in text
+
+
+def test_an_archive_without_code_has_no_payload_inputs(monkeypatch):
+    out, text = _archive_edge(monkeypatch, "ARM00L.BIN")
+    assert "build/us/ovl" not in text and "--payload" not in text
+
+
+def test_regeneration_inputs_include_the_archives_and_their_unpacker():
+    got = configure.regeneration_inputs(ALL_UNITS, ["main"], "us", ["ARM00L.BIN"])
+    for path in ("extract/us/disc/CDDATA/DAT/ARM00L.BIN", "tools/build_arc.py", "tools/mmlarc.py",
+                 "config/overlays.us.yaml"):
+        assert path in got
+    assert len(got) == len(set(got))
+    assert "tools/build_arc.py" not in configure.regeneration_inputs(ALL_UNITS, ["main"], "us")

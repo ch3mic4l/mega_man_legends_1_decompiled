@@ -3,7 +3,8 @@
 
 One link unit per entry of config/units.us.yaml (LOGO and main: PS-X EXEs), plus one per unique
 overlay code payload in config/overlays.us.yaml (44: stage, SHL, SUPPORT), whose settings come from
-the `overlays:` block of units.us.yaml. For each unit this script:
+the `overlays:` block of units.us.yaml, plus one packing edge per CDDATA/DAT archive (205; tools/build_arc.py).
+For each unit this script:
 
   1. extracts the overlay payloads (tools/extract_ovl.py) and runs splat when `asm/<version>/<unit>`
      is missing or older than its inputs (the splat yaml, the symbol files it names, the extracted
@@ -14,7 +15,10 @@ the `overlays:` block of units.us.yaml. For each unit this script:
      -> as, then ld -> objcopy -> tools/psxexe.py -> build/<version>/<exe>. An overlay skips the
      header step: it links against main.elf's symbols (tools/ovl_symbols.py: a linker script
      exported from the ELF, as `--just-symbols` breaks MIPS `jal`; splat's undefined-symbol scripts
-     are filtered so main's own symbols win) and its raw payload is build/<version>/ovl/<id>.bin.
+     are filtered so main's own symbols win) and its raw payload is build/<version>/ovl/<id>.bin;
+  4. unpacks the extracted archives (their non-code chunks; tools/build_arc.py) into extract/<version>/arc
+     and emits one `arc_pack` edge per archive, build/<version>/disc/CDDATA/DAT/<NAME>, that takes each
+     code chunk's payload from the built overlay.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
@@ -34,6 +38,7 @@ import ninja_syntax
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+import build_arc  # noqa: E402
 import extract_ovl  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -43,6 +48,7 @@ MASPSX = "tools/maspsx/maspsx.py"
 PSXEXE = "tools/psxexe.py"
 MERGEDEPS = "tools/mergedeps.py"
 OVL_SYMBOLS = "tools/ovl_symbols.py"
+BUILD_ARC = "tools/build_arc.py"
 # Splat processes running at once. The user's machine froze under heavy -j before, so keep it modest.
 SPLAT_JOBS = int(os.environ.get("MML_SPLAT_JOBS", "6"))
 TOOLS = "mipsel-linux-gnu-"
@@ -83,6 +89,7 @@ def overlay_units(units_cfg, version):
             "symbols_from": tmpl["symbols_from"],
             "baseline": baseline,
             "archive": (extract_ovl.archive_path(inv).relative_to(ROOT)).as_posix(),
+            "archives": inv["archives"],
             "kind": inv["kind"],
             "vram": int(inv["vram"], 16),
             "size": inv["size"],
@@ -216,6 +223,8 @@ def write_shared_rules(n):
            description="SYMS $out")
     n.rule("filter_undefined", command=f"{PYTHON} {OVL_SYMBOLS} filter --elf $elf --baseline $baseline -o $out $in",
            description="UNDEF $out")
+    n.rule("arc_pack", command=f"{PYTHON} {BUILD_ARC} --version $version pack $name -o $out $payloads",
+           description="ARC $out")
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
 
 
@@ -287,11 +296,34 @@ def build_overlay(n, name, unit, version):
     return binf
 
 
+def archive_names(units, names, version, requested):
+    """Archives to build: all 205 for a full build; with --unit, those that hold a code chunk and
+    whose code chunks all belong to the selected overlays (archives without code are skipped)."""
+    if not requested:
+        return build_arc.all_archives(version)
+    selected = {u for u in names if units[u].get("overlay")}
+    chunks = build_arc.code_chunks(version)
+    return sorted(a for a, slots in chunks.items() if all(u["id"] in selected for u in slots.values()))
+
+
+def build_archive(n, name, unit_by_id, version):
+    """One archive: the unpacked manifest and data files plus the built payload of each code chunk.
+    Returns the output path (build/<version>/disc/CDDATA/DAT/<NAME>)."""
+    out = build_arc.out_path(version, name)
+    slots = build_arc.code_chunks(version).get(name, {})
+    payloads = {index: unit_by_id[u["id"]]["output"] for index, u in sorted(slots.items())}
+    data = build_arc.data_inputs(version, name)
+    n.build(out, "arc_pack", data[0], implicit=[*data[1:], *payloads.values(), BUILD_ARC, "tools/mmlarc.py"],
+            variables={"version": version, "name": name,
+                       "payloads": " ".join(f"--payload {i}={p}" for i, p in payloads.items())})
+    return out
+
+
 def main_symbols_script(version, unit):
     return f"build/{version}/{unit}.symbols.ld"
 
 
-def regeneration_inputs(units, names, version):
+def regeneration_inputs(units, names, version, archives=()):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
     found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml"]
     overlays = [n for n in names if units[n].get("overlay")]
@@ -299,6 +331,10 @@ def regeneration_inputs(units, names, version):
         # what extraction reads: the payloads are cut out of these archives by these scripts
         found += [f"config/overlays.{version}.yaml", "tools/extract_ovl.py", "tools/mmlarc.py"]
         found += [units[n]["archive"] for n in overlays]
+    if archives:
+        # what unpacking reads: the archives, the inventory naming the code chunks, the unpacker
+        found += [f"config/overlays.{version}.yaml", BUILD_ARC, "tools/mmlarc.py"]
+        found += [(build_arc.archive_dir(version) / a).relative_to(ROOT).as_posix() for a in archives]
     for name in names:
         found += [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(units[name]["splat"])[0]]
     return list(dict.fromkeys(found))
@@ -341,6 +377,10 @@ def main(argv=None):
         if written:
             print(f"configure: extracted {len(written)} overlay payload(s)", file=sys.stderr)
     ensure_splat([units[u]["splat"] for u in names], args.force_splat)
+    archives = archive_names(units, names, args.version, args.unit)
+    unpacked = build_arc.ensure_unpacked(args.version, archives)
+    if unpacked:
+        print(f"configure: unpacked {len(unpacked)} archive(s) into extract/{args.version}/arc", file=sys.stderr)
 
     with open(ROOT / "build.ninja", "w") as f:
         n = ninja_syntax.Writer(f, width=120)
@@ -361,11 +401,13 @@ def main(argv=None):
                 outputs.append(build_overlay(n, name, unit, args.version))
             else:
                 outputs.append(build_unit(n, name, unit, args.version))
+        for archive in archives:
+            outputs.append(build_archive(n, archive, units, args.version))
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
-        regen_inputs = regeneration_inputs(units, names, args.version)
+        regen_inputs = regeneration_inputs(units, names, args.version, archives)
         write_regeneration_edge(n, regen_inputs, sys.argv[1:])
     return 0
 

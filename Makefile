@@ -15,9 +15,10 @@ JOBS     ?= 8
 .PHONY: all configure check clean help setup maspsx-patch tools extract verify hygiene redux
 
 help:
-	@echo "make           configure.py (extracts overlay payloads, runs splat if needed, writes build.ninja) + ninja -j$(JOBS):"
-	@echo "               build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE} and the 44 overlay payloads build/$(VERSION)/ovl/*.bin"
-	@echo "make check     build, then sha1sum -c config/check.$(VERSION).sha1 (byte-identical rebuild)"
+	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
+	@echo "               build.ninja) + ninja -j$(JOBS): build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE}, the 44 overlay payloads"
+	@echo "               build/$(VERSION)/ovl/*.bin and the 205 archives build/$(VERSION)/disc/CDDATA/DAT/*.BIN"
+	@echo "make check     build, then sha1sum -c config/check.$(VERSION).sha1 (byte-identical rebuild; prints failures only)"
 	@echo "make clean     remove build/$(VERSION), build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
 	@echo "make maspsx-patch  apply tools/maspsx-patches/*.patch to the maspsx submodule (idempotent)"
@@ -34,8 +35,10 @@ all: configure
 configure:
 	$(PYTHON) configure.py --version $(VERSION)
 
+# --quiet: only the files that differ are named ("<path>: FAILED"); a pass is one summary line
 check: all
-	sha1sum -c config/check.$(VERSION).sha1
+	@sha1sum -c --quiet config/check.$(VERSION).sha1 \
+		&& echo "make check: all $$(grep -c . config/check.$(VERSION).sha1) files byte-identical (EXEs, payloads, archives)"
 
 clean:
 	rm -rf build/$(VERSION) build.ninja .ninja_log .ninja_deps
