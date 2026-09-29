@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """Generates build.ninja for the matching build (docs/PLAN.md section 2.2).
 
-One link unit per entry of config/units.us.yaml (LOGO now; main and the overlays are added as
-more entries). For each unit this script:
+One link unit per entry of config/units.us.yaml (LOGO and main: PS-X EXEs), plus one per unique
+overlay code payload in config/overlays.us.yaml (44: stage, SHL, SUPPORT), whose settings come from
+the `overlays:` block of units.us.yaml. For each unit this script:
 
-  1. runs splat when `asm/<version>/<unit>` is missing or older than its inputs (the splat yaml,
-     the symbol files it names, the extracted EXE);
+  1. extracts the overlay payloads (tools/extract_ovl.py) and runs splat when `asm/<version>/<unit>`
+     is missing or older than its inputs (the splat yaml, the symbol files it names, the extracted
+     EXE or payload); stale splat runs go in parallel, at most SPLAT_JOBS at a time;
   2. reads the object list out of the linker script splat wrote, so the build graph follows the
      splat segments and needs no second list;
   3. emits the rules: `.c` -> cpp | cc1 | maspsx | as (flags from config/compilers.yaml), `.s`
-     -> as, then ld -> objcopy -> tools/psxexe.py -> build/<version>/<exe>.
+     -> as, then ld -> objcopy -> tools/psxexe.py -> build/<version>/<exe>. An overlay skips the
+     header step: it links against main.elf's symbols (tools/ovl_symbols.py: a linker script
+     exported from the ELF, as `--just-symbols` breaks MIPS `jal`; splat's undefined-symbol scripts
+     are filtered so main's own symbols win) and its raw payload is build/<version>/ovl/<id>.bin.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat]
+  --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
+  pulls in the unit that provides its symbols (main).
 Then run `ninja`, or just `make`.
 """
 import argparse
+import concurrent.futures
 import os
 import re
 import shlex
@@ -25,12 +33,18 @@ from pathlib import Path
 import ninja_syntax
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+import extract_ovl  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent
 PYTHON = ".venv/bin/python"
 SPLAT = [PYTHON, "-m", "splat", "split"]
 MASPSX = "tools/maspsx/maspsx.py"
 PSXEXE = "tools/psxexe.py"
 MERGEDEPS = "tools/mergedeps.py"
+OVL_SYMBOLS = "tools/ovl_symbols.py"
+# Splat processes running at once. The user's machine froze under heavy -j before, so keep it modest.
+SPLAT_JOBS = int(os.environ.get("MML_SPLAT_JOBS", "6"))
 TOOLS = "mipsel-linux-gnu-"
 
 # include/macro.inc (splat's label macros) is pulled in by `.include "macro.inc"` from the
@@ -47,6 +61,39 @@ OBJ_RE = re.compile(r"^\s*(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 
 def load_yaml(path):
     return yaml.safe_load((ROOT / path).read_text())
+
+
+def overlay_units(units_cfg, version):
+    """{id: unit} for the overlay payloads, from config/overlays.<version>.yaml and the `overlays:`
+    block of units.<version>.yaml (compiler, splat yaml and output path templates, symbols unit)."""
+    tmpl = units_cfg.get("overlays")
+    if not tmpl:
+        return {}
+    out = {}
+    # the resident unit's own symbol files: the original layout, for ovl_symbols.py filter's check
+    resident = units_cfg["units"][tmpl["symbols_from"]]["splat"]
+    baseline = [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(resident)[0][2:]]
+    for inv in load_yaml(f"config/overlays.{version}.yaml")["units"]:
+        fields = {"version": version, "id": inv["id"]}
+        out[inv["id"]] = {
+            "overlay": True,
+            "compiler": tmpl["compiler"],
+            "splat": tmpl["splat"].format(**fields),
+            "output": tmpl["output"].format(**fields),
+            "symbols_from": tmpl["symbols_from"],
+            "baseline": baseline,
+            "archive": (extract_ovl.archive_path(inv).relative_to(ROOT)).as_posix(),
+            "kind": inv["kind"],
+            "vram": int(inv["vram"], 16),
+            "size": inv["size"],
+        }
+    return out
+
+
+def load_units(version):
+    """Every link unit, EXEs first: {name: unit}. Overlay units carry `overlay: True`."""
+    cfg = load_yaml(f"config/units.{version}.yaml")
+    return {**cfg["units"], **overlay_units(cfg, version)}
 
 
 def unit_compiler(compilers, name):
@@ -76,24 +123,49 @@ def splat_outputs(base, opts):
     return asm_dir, ld, extras
 
 
-def ensure_splat(splat_yaml, force=False):
-    """Run splat unless its output is present and newer than all of its inputs."""
+def splat_paths(splat_yaml):
+    """(stamp, ld script, undefined-symbol scripts, options) of a splat yaml; checks its inputs exist."""
     inputs, base, opts = splat_inputs(splat_yaml)
     asm_dir, ld, extras = splat_outputs(base, opts)
-    stamp = asm_dir / ".splat-stamp"
     missing = [p for p in inputs if not p.exists()]
     if missing:
         raise SystemExit(f"{missing[0].relative_to(ROOT)} is missing (run `make extract`)")
-    stale = force or not (asm_dir.is_dir() and stamp.exists() and ld.exists() and all(e.exists() for e in extras))
-    if not stale:
-        stamp_time = stamp.stat().st_mtime
-        stale = any(p.stat().st_mtime > stamp_time for p in inputs)
-    if stale:
-        print(f"configure: running splat for {splat_yaml}", file=sys.stderr)
-        subprocess.run([*SPLAT, str(splat_yaml)], cwd=ROOT, check=True)
+    return asm_dir / ".splat-stamp", ld, extras, opts
+
+
+def splat_is_stale(splat_yaml, force=False):
+    """True unless splat's output is present and newer than all of its inputs."""
+    inputs, base, opts = splat_inputs(splat_yaml)
+    asm_dir, ld, extras = splat_outputs(base, opts)
+    stamp, _, _, _ = splat_paths(splat_yaml)
+    if force or not (asm_dir.is_dir() and stamp.exists() and ld.exists() and all(e.exists() for e in extras)):
+        return True
+    stamp_time = stamp.stat().st_mtime
+    return any(p.stat().st_mtime > stamp_time for p in inputs)
+
+
+def run_splat(splat_yaml):
+    """One splat run (output captured, so parallel runs do not interleave); returns (yaml, ok, log)."""
+    proc = subprocess.run([*SPLAT, str(splat_yaml)], cwd=ROOT, capture_output=True, text=True)
+    if proc.returncode == 0:
+        stamp = splat_paths(splat_yaml)[0]
         stamp.parent.mkdir(parents=True, exist_ok=True)
         stamp.touch()
-    return stamp, ld, extras, opts
+    return splat_yaml, proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def ensure_splat(splat_yamls, force=False, jobs=SPLAT_JOBS):
+    """Run splat for every yaml whose output is stale, at most `jobs` at a time."""
+    todo = [y for y in dict.fromkeys(splat_yamls) if splat_is_stale(y, force)]
+    if not todo:
+        return
+    print(f"configure: running splat for {len(todo)} config(s), {min(jobs, len(todo))} at a time", file=sys.stderr)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        failed = [(y, log) for y, ok, log in pool.map(run_splat, todo) if not ok]
+    for y, log in failed:
+        print(f"configure: splat failed for {y}:\n{log}", file=sys.stderr)
+    if failed:
+        raise SystemExit(1)
 
 
 def parse_ld_objects(ld_text, build_path):
@@ -140,37 +212,44 @@ def write_shared_rules(n):
     n.rule("objcopy", command=f"{TOOLS}objcopy -O binary $in $out", description="OBJCOPY $out")
     n.rule("psxexe", command=f"{PYTHON} {PSXEXE} -o $out $in --elf $elf --region $region --sp $sp",
            description="PSXEXE $out")
+    n.rule("export_symbols", command=f"{PYTHON} {OVL_SYMBOLS} export --elf $in -o $out",
+           description="SYMS $out")
+    n.rule("filter_undefined", command=f"{PYTHON} {OVL_SYMBOLS} filter --elf $elf --baseline $baseline -o $out $in",
+           description="UNDEF $out")
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
 
 
-def write_unit_rules(n, name, comp):
-    """Compile/assemble rules for one unit; they differ between units in -G (and any override)."""
-    n.rule(f"cc_{name}", command=cc_command(comp, comp["g"]), description=f"CC[{name}] $in",
+def write_compiler_rules(n, compiler, comp):
+    """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override)."""
+    n.rule(f"cc_{compiler}", command=cc_command(comp, comp["g"]), description=f"CC[{compiler}] $in",
            depfile="$out.d", deps="gcc")
-    n.rule(f"as_{name}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
-           description=f"AS[{name}] $in")
+    n.rule(f"as_{compiler}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
+           description=f"AS[{compiler}] $in")
 
 
-def build_unit(n, name, unit, version, comp, splat_force):
-    stamp, ld_path, extras, opts = ensure_splat(unit["splat"], splat_force)
-    stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
-    extras = [e.relative_to(ROOT) for e in extras]
-    objects = parse_ld_objects(ld_path.read_text(), opts["build_path"])
+def build_objects(n, name, unit, opts, stamp, ld_path):
+    """Edges for every object of a unit's linker script; returns the object paths."""
     macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
-
-    write_unit_rules(n, name, comp)
-    out_dir = f"build/{version}"
-    elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     obj_paths = []
-    for obj, src in objects:
+    for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
         obj_paths.append(obj)
         if src.endswith(".c"):
-            n.build(obj, f"cc_{name}", src, implicit=[stamp.as_posix(), MERGEDEPS])
+            n.build(obj, f"cc_{unit['compiler']}", src, implicit=[stamp.as_posix(), MERGEDEPS])
         elif src.endswith(".s"):
-            n.build(obj, f"as_{name}", src, implicit=[stamp.as_posix(), *macros])
+            n.build(obj, f"as_{unit['compiler']}", src, implicit=[stamp.as_posix(), *macros])
         else:
             raise SystemExit(f"{name}: don't know how to build {src}")
+    return obj_paths
 
+
+def build_unit(n, name, unit, version):
+    """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path."""
+    stamp, ld_path, extras, opts = splat_paths(unit["splat"])
+    stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
+    extras = [e.relative_to(ROOT) for e in extras]
+    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path)
+    out_dir = f"build/{version}"
+    elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
                         f"-Map {out_dir}/{name}.map"])
     n.build(elf, "ld", obj_paths, implicit=[ld_path.as_posix(), *(e.as_posix() for e in extras)],
@@ -182,12 +261,66 @@ def build_unit(n, name, unit, version, comp, splat_force):
     return exe
 
 
+def build_overlay(n, name, unit, version):
+    """An overlay payload: ld against main's symbols -> objcopy -> build/<version>/ovl/<id>.bin.
+
+    `main_symbols_script` is the resident EXE's symbol table as a linker script. splat's own
+    undefined-symbol scripts are filtered first (tools/ovl_symbols.py) so that every name main.elf
+    defines comes from there, not from an absolute in the overlay's link.
+    """
+    stamp, ld_path, extras, opts = splat_paths(unit["splat"])
+    stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
+    extras = [e.relative_to(ROOT).as_posix() for e in extras]
+    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path)
+    main_elf = f"build/{version}/{unit['symbols_from']}.elf"
+    main_syms = main_symbols_script(version, unit["symbols_from"])
+    out_dir = f"build/{version}/ovl"
+    undef, elf, binf = f"{out_dir}/{name}.undefined.ld", f"{out_dir}/{name}.elf", unit["output"]
+    baseline = unit["baseline"]  # the original layout, for filter's consistency check
+    n.build(undef, "filter_undefined", extras, implicit=[main_elf, *baseline, OVL_SYMBOLS],
+            variables={"elf": main_elf, "baseline": " --baseline ".join(baseline)})
+    ldflags = " ".join([f"-T {ld_path}", f"-T {undef}", f"-T {main_syms}",
+                        f"-e 0x{unit['vram']:08x}", f"-Map {out_dir}/{name}.map"])
+    n.build(elf, "ld", obj_paths, implicit=[ld_path.as_posix(), undef, main_syms],
+            variables={"ldflags": ldflags})
+    n.build(binf, "objcopy", elf)
+    return binf
+
+
+def main_symbols_script(version, unit):
+    return f"build/{version}/{unit}.symbols.ld"
+
+
 def regeneration_inputs(units, names, version):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
     found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml"]
+    overlays = [n for n in names if units[n].get("overlay")]
+    if overlays:
+        # what extraction reads: the payloads are cut out of these archives by these scripts
+        found += [f"config/overlays.{version}.yaml", "tools/extract_ovl.py", "tools/mmlarc.py"]
+        found += [units[n]["archive"] for n in overlays]
     for name in names:
         found += [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(units[name]["splat"])[0]]
     return list(dict.fromkeys(found))
+
+
+def write_regeneration_edge(n, inputs, argv):
+    """build.ninja depends on `inputs`, so plain `ninja` re-runs configure.py (extraction, splat) first."""
+    n.build("build.ninja", "configure", implicit=inputs, variables={"args": " ".join(argv)})
+
+
+def select_units(units, requested):
+    """Unit names to build: the request (default: all), plus the unit each overlay takes symbols from."""
+    names = list(requested) if requested else list(units)
+    unknown = [u for u in names if u not in units]
+    if unknown:
+        raise SystemExit(f"unknown unit(s): {', '.join(unknown)} (have {', '.join(units)})")
+    for name in list(names):
+        dep = units[name].get("symbols_from")
+        if dep and dep not in names:
+            names.insert(0, dep)
+    # EXEs first: an overlay's link edge names main.elf, which must already be declared
+    return sorted(dict.fromkeys(names), key=lambda u: bool(units[u].get("overlay")))
 
 
 def main(argv=None):
@@ -197,29 +330,43 @@ def main(argv=None):
     ap.add_argument("--force-splat", action="store_true", help="re-run splat even if its output is current")
     args = ap.parse_args(argv)
 
-    units = load_yaml(f"config/units.{args.version}.yaml")["units"]
+    units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
-    names = args.unit or list(units)
-    unknown = [u for u in names if u not in units]
-    if unknown:
-        raise SystemExit(f"unknown unit(s): {', '.join(unknown)} (have {', '.join(units)})")
+    names = select_units(units, args.unit)
+
+    overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]
+    if overlays:
+        inventory = {u["id"]: u for u in extract_ovl.load_units(args.version)}
+        written = extract_ovl.ensure_payloads([inventory[o["id"]] for o in overlays], args.version)
+        if written:
+            print(f"configure: extracted {len(written)} overlay payload(s)", file=sys.stderr)
+    ensure_splat([units[u]["splat"] for u in names], args.force_splat)
 
     with open(ROOT / "build.ninja", "w") as f:
         n = ninja_syntax.Writer(f, width=120)
         n.comment("Generated by configure.py -- do not edit.")
         n.variable("ninja_required_version", "1.10")
         write_shared_rules(n)
-        outputs = []
+        for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
+            write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
+        outputs, declared = [], set()
         for name in names:
-            comp = unit_compiler(compilers, units[name]["compiler"])
-            outputs.append(build_unit(n, name, units[name], args.version, comp, args.force_splat))
+            unit = units[name]
+            if unit.get("overlay"):
+                syms = main_symbols_script(args.version, unit["symbols_from"])
+                if syms not in declared:
+                    n.build(syms, "export_symbols", f"build/{args.version}/{unit['symbols_from']}.elf",
+                            implicit=[OVL_SYMBOLS])
+                    declared.add(syms)
+                outputs.append(build_overlay(n, name, unit, args.version))
+            else:
+                outputs.append(build_unit(n, name, unit, args.version))
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
         regen_inputs = regeneration_inputs(units, names, args.version)
-        n.build("build.ninja", "configure", implicit=regen_inputs,
-                variables={"args": " ".join(sys.argv[1:])})
+        write_regeneration_edge(n, regen_inputs, sys.argv[1:])
     return 0
 
 

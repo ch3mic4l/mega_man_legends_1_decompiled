@@ -17,8 +17,8 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 ## Commands
 | Command | What it does |
 |---|---|
-| `make` | `configure.py` (runs splat if its inputs changed, writes `build.ninja`) + `ninja`: builds every unit in `config/units.us.yaml` into `build/us/` (LOGO so far) |
-| `make check` | builds first, then `sha1sum -c config/check.us.sha1` (byte-identical rebuild) |
+| `make` | `configure.py` (extracts the overlay payloads, runs splat if its inputs changed, writes `build.ninja`) + `ninja -j8`: builds LOGO, `ROCK_NEO.EXE` and the 44 overlay payloads (`build/us/ovl/<id>.bin`) into `build/us/` |
+| `make check` | builds first, then `sha1sum -c config/check.us.sha1` (byte-identical rebuild: 2 EXEs + 44 overlay payloads) |
 | `make clean` | remove `build/us`, `build.ninja` and the ninja logs (keeps `asm/` and the rest of `build/`) |
 | `make setup` | git hooks, submodules, `.venv` (pyenv 3.14.3, pinned `requirements.txt`) |
 | `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |

@@ -2,8 +2,10 @@
 # ninja rules: splat -> compile/assemble -> link -> objcopy -> tools/psxexe.py.
 #
 # `compiler` names a unit block in config/compilers.yaml. `entry` is the symbol the linker uses for
-# e_entry, which tools/psxexe.py writes into the header as pc0. Overlay units are added
-# here as they join the build (M3 slice 3 onward).
+# e_entry, which tools/psxexe.py writes into the header as pc0.
+#
+# The 44 overlay payloads are not listed one by one: `overlays` below is their template, and
+# configure.py makes one link unit per entry of config/overlays.us.yaml (id, kind, vram, size).
 units:
   logo:
     exe: SLUS_006.03          # output: build/<version>/<exe>; expected sha1 in config/check.<version>.sha1
@@ -21,3 +23,9 @@ units:
     header:
       region: NA
       sp: 0x801ffff0
+
+overlays:
+  compiler: overlays        # config/compilers.yaml: -G0, same cc1/aspsx as the rest
+  splat: config/splat.{version}.ovl.{id}.yaml      # tools/gen_ovl_yaml.py writes these
+  output: build/{version}/ovl/{id}.bin             # the raw payload; sha1 in config/check.{version}.sha1
+  symbols_from: main        # linked with --just-symbols=build/{version}/main.elf

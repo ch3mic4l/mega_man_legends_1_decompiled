@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,3 +139,144 @@ def test_main_splat_config_uses_gp_at_start_of_sdata():
     assert len(sdata) == 1
     # file offset = vram - load address + 0x800 header; .sdata starts where gp points
     assert sdata[0][0] == 0x80097864 - 0x80010000 + 0x800
+
+
+# --- overlays (M3 slice 3) ---------------------------------------------------------------------
+
+ALL_UNITS = configure.load_units("us")
+OVERLAYS = {k: v for k, v in ALL_UNITS.items() if v.get("overlay")}
+INVENTORY = yaml.safe_load((ROOT / "config" / "overlays.us.yaml").read_text())["units"]
+
+
+def test_overlay_units_come_from_the_inventory_and_the_template():
+    assert set(OVERLAYS) == {u["id"] for u in INVENTORY} and len(OVERLAYS) == 44
+    assert list(ALL_UNITS)[:2] == list(UNITS)            # EXEs first, then the overlays
+    st00 = OVERLAYS["st00"]
+    assert st00["splat"] == "config/splat.us.ovl.st00.yaml"
+    assert st00["output"] == "build/us/ovl/st00.bin"
+    assert st00["vram"] == 0x80100000 and st00["symbols_from"] == "main" and st00["compiler"] == "overlays"
+    assert OVERLAYS["shl_02"]["vram"] == 0x800D8800 and OVERLAYS["support"]["vram"] == 0x801D8000
+
+
+def test_overlay_units_reference_existing_configs_and_the_overlay_compiler():
+    for name, unit in OVERLAYS.items():
+        assert (ROOT / unit["splat"]).exists(), name
+        cfg = yaml.safe_load((ROOT / unit["splat"]).read_text())
+        assert cfg["options"]["build_path"] == f"build/us/ovl/{name}", name
+        assert cfg["options"]["basename"] == name
+    comp = configure.unit_compiler(COMPILERS, "overlays")
+    assert comp["g"] == 0
+    cmd = configure.cc_command(comp, comp["g"])
+    assert configure.INCLUDE_ASM_HACK_DEFINE not in cmd.split()   # plain INCLUDE_ASM at -G0
+
+
+def test_check_file_covers_every_overlay_payload_with_the_inventory_sha1():
+    lines = [l.split() for l in (ROOT / "config" / "check.us.sha1").read_text().splitlines() if l.strip()]
+    expected = {path: sha for sha, path in lines}
+    assert len(lines) == len(expected)
+    for u in INVENTORY:
+        assert expected[f"build/us/ovl/{u['id']}.bin"] == u["sha1"], u["id"]
+    assert len(lines) == len(UNITS) + 44
+
+
+def test_select_units_pulls_in_main_for_an_overlay_and_orders_exes_first():
+    assert configure.select_units(ALL_UNITS, ["st05"]) == ["main", "st05"]
+    assert configure.select_units(ALL_UNITS, ["st05", "logo"]) == ["main", "logo", "st05"]
+    everything = configure.select_units(ALL_UNITS, None)
+    assert everything[:2] == ["logo", "main"] and len(everything) == 46
+    with pytest.raises(SystemExit, match="unknown"):
+        configure.select_units(ALL_UNITS, ["st99"])
+
+
+def test_regeneration_inputs_include_overlay_inventory_and_splat_inputs():
+    got = configure.regeneration_inputs(ALL_UNITS, ["main", "st05"], "us")
+    assert "config/overlays.us.yaml" in got
+    assert "config/splat.us.ovl.st05.yaml" in got and "extract/us/ovl/st05.bin" in got
+    assert "config/symbols.us.ovl.st05.txt" in got and "config/symbols.us.main.txt" in got
+    assert len(got) == len(set(got)) and not any(".." in g for g in got)
+    assert "config/overlays.us.yaml" not in configure.regeneration_inputs(ALL_UNITS, ["main"], "us")
+
+
+def test_regeneration_inputs_track_overlay_extraction():
+    got = configure.regeneration_inputs(ALL_UNITS, ["main", "st05", "shl_02"], "us")
+    for path in ("extract/us/disc/CDDATA/DAT/ST05.BIN", "tools/extract_ovl.py", "tools/mmlarc.py"):
+        assert path in got
+    assert ALL_UNITS["shl_02"]["archive"] in got and ALL_UNITS["shl_02"]["archive"].endswith(".BIN")
+    assert "tools/extract_ovl.py" not in configure.regeneration_inputs(ALL_UNITS, ["main"], "us")
+
+
+def test_plain_ninja_reruns_configure_when_an_overlay_archive_changes(tmp_path):
+    """The real regeneration edge, in a scratch tree: touching an archive schedules CONFIGURE (which extracts)."""
+    import io
+    import subprocess
+    import time
+    import ninja_syntax
+    names = ["main", "st05"]
+    inputs = configure.regeneration_inputs(ALL_UNITS, names, "us")
+    for rel in inputs:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x")
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=1000)
+    configure.write_shared_rules(n)
+    configure.write_regeneration_edge(n, inputs, [])
+    n.build("all", "phony", [])
+    n.default("all")
+    (tmp_path / "build.ninja").write_text(buf.getvalue())
+
+    def plan():
+        return subprocess.run(["ninja", "-n"], cwd=tmp_path, capture_output=True, text=True).stdout
+
+    time.sleep(0.05)
+    assert "CONFIGURE" not in plan()
+    for rel in ("extract/us/disc/CDDATA/DAT/ST05.BIN", "tools/extract_ovl.py", "tools/mmlarc.py"):
+        time.sleep(0.05)
+        (tmp_path / rel).write_text("changed")
+        assert "CONFIGURE" in plan(), rel
+        (tmp_path / "build.ninja").touch()  # as if configure had run
+        assert "CONFIGURE" not in plan()
+
+
+def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
+    import io
+    import ninja_syntax
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=1000)
+    configure.write_shared_rules(n)
+    configure.write_compiler_rules(n, "overlays", configure.unit_compiler(COMPILERS, "overlays"))
+    opts = configure.splat_paths(OVERLAYS["st05"]["splat"])[3]
+    # the real splat outputs exist only after `make`: point at stand-in files and a fixed object list
+    monkeypatch.setattr(configure, "splat_paths", lambda y: (
+        ROOT / "build/us/ovl/.splat-stamp", ROOT / "build/us/ovl/st05.ld",
+        [ROOT / "build/us/ovl/st05.undefined_funcs_auto.txt", ROOT / "build/us/ovl/st05.undefined_syms_auto.txt"],
+        opts))
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
+    monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
+        ("build/us/ovl/st05/src/ovl/st05/text.c.o", "src/ovl/st05/text.c"),
+        ("build/us/ovl/st05/asm/us/ovl/st05/data/head.data.s.o", "asm/us/ovl/st05/data/head.data.s")])
+    out = configure.build_overlay(n, "st05", OVERLAYS["st05"], "us")
+    text = buf.getvalue()
+    assert out == "build/us/ovl/st05.bin"
+    assert "-T build/us/main.symbols.ld" in text and "--just-symbols" not in text
+    assert "-e 0x80100000" in text
+    assert "build build/us/ovl/st05.undefined.ld: filter_undefined" in text
+    assert "baseline = config/symbols.us.main.psyq.txt --baseline config/symbols.us.main.txt" in text
+    assert "build build/us/ovl/st05.bin: objcopy build/us/ovl/st05.elf" in text
+    assert "build build/us/ovl/st05/src/ovl/st05/text.c.o: cc_overlays src/ovl/st05/text.c" in text
+
+
+def test_makefile_caps_ninja_jobs():
+    make = (ROOT / "Makefile").read_text()
+    assert "JOBS     ?= 8" in make and "ninja -j$(JOBS)" in make
+    assert 1 <= configure.SPLAT_JOBS <= 8
+
+
+def test_generated_build_ninja_builds_the_overlays_when_present():
+    if not (ROOT / "build.ninja").exists():
+        return
+    text = (ROOT / "build.ninja").read_text().replace("$\n", "")
+    if "build/us/ovl/st00.bin" not in text:
+        return  # configured for a subset
+    assert text.count("build/us/ovl/") > 44 * 3
+    link = next(l for l in text.splitlines() if l.startswith("build build/us/ovl/st00.elf: ld"))
+    assert "build/us/main.symbols.ld" in link

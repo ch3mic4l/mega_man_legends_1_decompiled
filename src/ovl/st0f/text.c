@@ -1,0 +1,255 @@
+#include "common.h"
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010005C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801000CC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100210);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010025C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801002FC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100354);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010035C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801003A8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100400);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100458);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100460);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801004AC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801004D4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010052C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100534);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100580);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801005D8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100630);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100638);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100684);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801006DC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100734);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010073C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100788);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801007E0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100838);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100840);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010088C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801008E4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010093C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100988);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801009E0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100A38);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100A84);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100ADC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100B34);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100B80);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100BD8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100C30);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100C7C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100CD4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100D2C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100D78);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100DD0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100E3C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100F54);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100F74);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100FB0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101170);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010132C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010134C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101388);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801013F8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010146C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801014D4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801014F0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010152C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101584);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801016E8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801017CC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801017F4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101870);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801018EC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101950);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101A38);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101AF4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101B98);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101BDC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C18);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101DB8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101F8C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801020BC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801020E4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010218C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102218);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102254);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801022B0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801024D8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102678);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801026A0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102748);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801027AC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801027FC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102838);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102924);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801029F8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102A9C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102B20);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102BE4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102C20);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102D0C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102DE0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102EA4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80102EE0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103034);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103084);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801030E8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103124);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103284);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010330C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801033C4);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010341C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801034F0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010352C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103614);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103694);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103734);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010379C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010383C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010384C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010388C);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801038DC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103984);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103A74);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103C28);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103CD8);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103E08);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103E70);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103F60);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801040E0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80104264);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801043CC);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80104490);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801045C0);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80104798);
+
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801047D8);

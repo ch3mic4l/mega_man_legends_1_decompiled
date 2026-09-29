@@ -8,12 +8,15 @@ CHD      := $(DISK_DIR)/MEGAMAN_LEGENDS.chd
 BIN      := $(DISK_DIR)/MML.bin
 CUE      := $(DISK_DIR)/MML.cue
 EXTRACT  := extract/$(VERSION)
+# ninja jobs: the units are small (cc1/as/ld), but the machine has frozen under -j24 builds before
+JOBS     ?= 8
 
 .DEFAULT_GOAL := all
 .PHONY: all configure check clean help setup maspsx-patch tools extract verify hygiene redux
 
 help:
-	@echo "make           configure.py (runs splat if needed, writes build.ninja) + ninja: build/$(VERSION)/*"
+	@echo "make           configure.py (extracts overlay payloads, runs splat if needed, writes build.ninja) + ninja -j$(JOBS):"
+	@echo "               build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE} and the 44 overlay payloads build/$(VERSION)/ovl/*.bin"
 	@echo "make check     build, then sha1sum -c config/check.$(VERSION).sha1 (byte-identical rebuild)"
 	@echo "make clean     remove build/$(VERSION), build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
@@ -26,7 +29,7 @@ help:
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
 all: configure
-	ninja
+	ninja -j$(JOBS)
 
 configure:
 	$(PYTHON) configure.py --version $(VERSION)
