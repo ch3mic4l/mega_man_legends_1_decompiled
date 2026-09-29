@@ -1,0 +1,2 @@
+// Game symbols for ROCK_NEO.EXE (main). Format: name = 0x8XXXXXXX; // type:func size:0x..
+// Psy-Q library symbols live in symbols.us.main.psyq.txt (generated; do not hand-edit).

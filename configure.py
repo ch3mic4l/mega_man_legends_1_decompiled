@@ -38,6 +38,10 @@ TOOLS = "mipsel-linux-gnu-"
 # adds a search path; config/compilers.yaml's `as` flags are the ones the pipeline pins.
 AS_EXTRA_FLAGS = ["-Iinclude"]
 
+# With a non-zero -G, cc1 moves functions after the data, which breaks include_asm.h's plain
+# `__asm__` INCLUDE_ASM; it switches to maspsx's wrapper-function form when this is defined.
+INCLUDE_ASM_HACK_DEFINE = "-DMASPSX_INCLUDE_ASM_HACK"
+
 OBJ_RE = re.compile(r"^\s*(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 
 
@@ -117,7 +121,7 @@ def cc_command(comp, g):
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
     stages = [
-        [f"{TOOLS}cpp", *comp["cpp"]["flags"], "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
+        [f"{TOOLS}cpp", *comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else []), "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
         cc1,
         maspsx,
         [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "--MD", "$out.as.d", "-o", "$out"],

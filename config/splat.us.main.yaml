@@ -1,0 +1,55 @@
+# splat config for ROCK_NEO.EXE (the main game), docs/PLAN.md section 2.3.
+# The 0x800-byte PS-X EXE header is not a segment: tools/psxexe.py rebuilds it.
+# Layout (vram): .rodata 0x80010000, .text 0x80011c90, .data 0x800806c8, .sdata 0x80097864 (= gp),
+# zero fill (sbss/bss, cleared by crt0 from 0x80098158) up to 0x800d8800, then one word at 0x800d8800.
+sha1: ffc08fd2b6113e84dc0e75ba63a4feaca0eb1d46
+options:
+  basename: main
+  target_path: extract/us/disc/ROCK_NEO.EXE
+  base_path: ..
+  platform: psx
+  compiler: GCC
+  gp_value: 0x80097864
+  asm_path: asm/us/main
+  src_path: src/main
+  build_path: build/us/main
+  ld_script_path: build/us/main.ld
+  undefined_funcs_auto_path: build/us/main.undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/us/main.undefined_syms_auto.txt
+  symbol_addrs_path:
+    - config/symbols.us.main.psyq.txt
+    - config/symbols.us.main.txt
+  section_order: [.rodata, .text, .data, .sdata, .sbss, .bss]
+  generate_asm_macros_files: False
+  subalign: 4
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+  asm_inc_header: ""
+  auto_decompile_empty_functions: False
+  create_asm_dependencies: True
+  find_file_boundaries: True
+  migrate_rodata_to_functions: False
+  asm_jtbl_label_macro: jlabel
+  include_asm_macro_style: maspsx_hack
+  use_legacy_include_asm: False
+segments:
+  - name: main
+    type: code
+    start: 0x800
+    vram: 0x80010000
+    subsegments:
+      - [0x800, rodata, rodata]
+      - [0x2490, c, game]                # game .text up to the library envelope
+      - [0x587f8, asm, psyq_crt0]
+      - [0x588bc, c, game_envelope]      # game code the linker put between two library objects
+      - [0x59838, asm, psyq_text]
+      - [0x70ec8, data, data]
+      - [0x88064, sdata, sdata]
+      - { start: 0x88958, type: bss, vram: 0x80098158 }
+  - name: shl_slot
+    type: code
+    start: 0xc9000
+    vram: 0x800d8800
+    subsegments:
+      - [0xc9000, data, shl_slot]
+  - [0xc9004]

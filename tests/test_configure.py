@@ -115,3 +115,26 @@ def test_generated_build_ninja_regenerates_on_symbol_files():
     line = next(l for l in text.splitlines() if l.startswith("build build.ninja:"))
     assert "config/symbols.us.logo.txt" in line and "config/splat.us.logo.yaml" in line
     assert "extract/us/disc/SLUS_006.03" in line
+
+
+def test_include_asm_hack_define_only_for_nonzero_g():
+    main = configure.unit_compiler(COMPILERS, "main")
+    logo = configure.unit_compiler(COMPILERS, "logo")
+    assert configure.INCLUDE_ASM_HACK_DEFINE in configure.cc_command(main, main["g"]).split()
+    assert configure.INCLUDE_ASM_HACK_DEFINE not in configure.cc_command(logo, logo["g"]).split()
+    # the header must actually react to the define
+    header = (ROOT / "include" / "include_asm.h").read_text()
+    assert "#ifdef " + configure.INCLUDE_ASM_HACK_DEFINE[2:] in header
+    assert "__maspsx_include_asm_hack_##NAME" in header
+
+
+def test_main_splat_config_uses_gp_at_start_of_sdata():
+    cfg = yaml.safe_load((ROOT / "config" / "splat.us.main.yaml").read_text())
+    disc = yaml.safe_load((ROOT / "config" / "disc.us.yaml").read_text())["files"]
+    assert cfg["sha1"] == disc["ROCK_NEO.EXE"]
+    assert cfg["options"]["gp_value"] == 0x80097864
+    assert cfg["options"]["include_asm_macro_style"] == "maspsx_hack"
+    sdata = [s for s in cfg["segments"][0]["subsegments"] if isinstance(s, list) and s[1] == "sdata"]
+    assert len(sdata) == 1
+    # file offset = vram - load address + 0x800 header; .sdata starts where gp points
+    assert sdata[0][0] == 0x80097864 - 0x80010000 + 0x800

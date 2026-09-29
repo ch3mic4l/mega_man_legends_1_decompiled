@@ -2,8 +2,8 @@
 # ninja rules: splat -> compile/assemble -> link -> objcopy -> tools/psxexe.py.
 #
 # `compiler` names a unit block in config/compilers.yaml. `entry` is the symbol the linker uses for
-# e_entry, which tools/psxexe.py writes into the header as pc0. Overlay and main units are added
-# here as they join the build (M3 slices 2 onward).
+# e_entry, which tools/psxexe.py writes into the header as pc0. Overlay units are added
+# here as they join the build (M3 slice 3 onward).
 units:
   logo:
     exe: SLUS_006.03          # output: build/<version>/<exe>; expected sha1 in config/check.<version>.sha1
@@ -13,3 +13,11 @@ units:
     header:
       region: NA
       sp: 0x801ffff0          # s_addr; the boot ROM's default stack base
+  main:
+    exe: ROCK_NEO.EXE
+    splat: config/splat.us.main.yaml
+    compiler: main            # -G32 (provisional), so INCLUDE_ASM uses maspsx's wrapper hack
+    entry: __SN_ENTRY_POINT   # crt0 at 0x80068000 (config/symbols.us.main.psyq.txt)
+    header:
+      region: NA
+      sp: 0x801ffff0

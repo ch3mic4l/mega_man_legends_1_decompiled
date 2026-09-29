@@ -6,12 +6,28 @@
  * asm segments start with `.include "macro.inc"` themselves; C files get it from the __asm__ below.
  * The assembler therefore runs with -Iinclude.
  *
- * Units compiled with a non-zero -G (main) need maspsx's `__maspsx_include_asm_hack` wrapper
- * instead (tools/maspsx/README.md); add it here when that unit joins the build. */
+ * Units compiled with a non-zero -G (main) get MASPSX_INCLUDE_ASM_HACK from configure.py: cc1 then
+ * emits every function after the data, so each __asm__ must live in a function whose name starts
+ * with `__maspsx_include_asm_hack` and carry `# maspsx-keep`, or maspsx moves it (tools/maspsx/README.md,
+ * "INCLUDE_ASM reordering workaround hack"). */
 
 #if !defined(M2CTX) && !defined(PERMUTER)
 
 #ifndef INCLUDE_ASM
+#ifdef MASPSX_INCLUDE_ASM_HACK
+#define INCLUDE_ASM(FOLDER, NAME) \
+    void __maspsx_include_asm_hack_##NAME() { \
+        __asm__( \
+            ".text # maspsx-keep\n" \
+            "    .align 2 # maspsx-keep\n" \
+            "    .set noat # maspsx-keep\n" \
+            "    .set noreorder # maspsx-keep\n" \
+            "    .include \"" FOLDER "/" #NAME ".s\" # maspsx-keep\n" \
+            "    .set reorder # maspsx-keep\n" \
+            "    .set at # maspsx-keep\n" \
+        ); \
+    }
+#else
 #define INCLUDE_ASM(FOLDER, NAME) \
     __asm__( \
         ".section .text\n" \
@@ -21,6 +37,7 @@
         "    .set reorder\n" \
         "    .set at\n" \
     )
+#endif
 #endif
 
 #ifndef INCLUDE_RODATA
