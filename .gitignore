@@ -51,6 +51,7 @@ objdiff.json
 # Session handoffs are local session state, never committed (see CLAUDE.md "Sessions")
 HANDOFF.md
 HANDOFF-*.md
+/handoffs/
 
 # Agent team report files are local session state, never committed (see docs/team.md "Loop")
 /.team/
