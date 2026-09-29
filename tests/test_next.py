@@ -1,0 +1,490 @@
+"""tools/next.py: reading a function's .s, blocking rules, scoring and ranking, the roadmap config, the segment
+filter and the dupes cache. The .s files are tiny invented ones written here in splat's layout (nothing from the
+game); the real-data tests at the end skip when asm/ or the build is absent."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import next as nxt  # noqa: E402
+import progress  # noqa: E402
+
+FOLDER = "asm/us/main/nonmatchings/game"
+
+
+def insn(addr, text):
+    return f"    /* {addr - 0x80010000 + 0x800:X} {addr:08X} 00000000 */  {text}\n"
+
+
+def asm_text(name, addr, body=(), jtbls=(), data=(), extra_text=""):
+    """A splat-style function `.s`: rodata (jump tables, then data blobs) first, then the text."""
+    out = ""
+    if jtbls or data:
+        out += ".section .rodata\n.align 3\n"
+        for sym, a in jtbls:
+            out += f"nonmatching {sym}\n\ndlabel {sym}\n    /* 1 {a:08X} 00000000 */ .word .L80020000\nenddlabel {sym}\n\n"
+        for sym, a in data:
+            out += f"nonmatching {sym}\n\ndlabel {sym}\n    /* 1 {a:08X} */ .asciz \"x\"\nenddlabel {sym}\n\n"
+    out += f".section .text\nnonmatching {name}, 0x10\n\nglabel {name}\n"
+    for i, line in enumerate(body or ["jr $ra", "nop"]):
+        out += insn(addr + 4 * i, line)
+    return out + extra_text
+
+
+def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", category="main"):
+    """UnitData with the given {function: (addr, body, jtbls, data)} written as .s files under tmp_path."""
+    folder = f"asm/us/{name.split('/')[0]}/nonmatchings/{name.split('/')[1]}"
+    d = tmp_path / folder
+    d.mkdir(parents=True, exist_ok=True)
+    folders, measured = {}, dict(tiers or {})
+    for fn, (addr, body, jt, data) in funcs.items():
+        (d / f"{fn}.s").write_text(asm_text(fn, addr, body, jt, data))
+        folders[fn] = folder
+        measured[fn] = ("asm", 4 * len(body or [0, 0]))
+    for b in blobs:
+        (d / f"D_{b:08X}.s").write_text("blob")
+    return nxt.UnitData(name, category, f"src/{name}.c", g, measured, folders, tmp_path)
+
+
+# --- reading a .s ----------------------------------------------------------------------------------------------
+
+def test_parse_counts_instructions_and_calls():
+    text = asm_text("func_80011000", 0x80011000, ["addiu $sp, $sp, -0x18", "jal func_80012000", "nop",
+                                                 "jal func_80012000", "nop", "jal ResetGraph", "nop",
+                                                 "j func_80013000", "nop", "jr $ra", "nop"])
+    info = nxt.parse_asm(text, "func_80011000")
+    assert info.insns == 11
+    assert info.addr == 0x80011000
+    assert info.callees == ("func_80012000", "ResetGraph", "func_80013000")     # distinct, in order, tail j included
+    assert not info.leaf
+
+
+def test_leaf_and_local_jumps_and_recursion():
+    text = asm_text("func_80011000", 0x80011000, ["beqz $v0, .L80011010", "nop", "j .L80011010", "nop",
+                                                 "j func_80011000", "nop", "jr $ra", "nop"])
+    info = nxt.parse_asm(text, "func_80011000")
+    assert info.leaf                                    # a branch or `j` to a local label / itself is no call
+    assert nxt.parse_asm(asm_text("f", 0x80011000, ["jalr $t0", "nop"]), "f").leaf is False
+
+
+def test_rodata_is_parsed_and_jump_table_use_detected():
+    text = asm_text("func_80011000", 0x80011000, ["lw $v0, %lo(jtbl_80010924)($at)", "lw $v1, %lo(jtbl_80010A00)($at)"],
+                    jtbls=[("jtbl_80010924", 0x80010924)], data=[("D_80010040", 0x80010040)])
+    info = nxt.parse_asm(text, "func_80011000")
+    assert info.jtbls == (("jtbl_80010924", 0x80010924),)
+    assert info.data == (("D_80010040", 0x80010040),)
+    assert info.foreign_jtbls == ("jtbl_80010A00",)     # used, defined nowhere in its .s
+    assert info.insns == 2                              # rodata lines are not instructions
+
+
+def test_include_asm_folders_reads_plain_lines_only():
+    text = 'INCLUDE_ASM("asm/x", func_A);\n#ifdef NON_MATCHING\nvoid func_B(void) {}\n#else\nINCLUDE_ASM("asm/y", func_B);\n#endif\n// INCLUDE_ASM("a", func_C);\n'
+    assert nxt.include_asm_folders(text) == {"func_A": "asm/x", "func_B": "asm/y"}
+
+
+# --- blocking -------------------------------------------------------------------------------------------------
+
+def blocked_of(tmp_path, funcs, **kw):
+    u = make_unit(tmp_path, funcs, **kw)
+    return {c.name: c.blocked for c in nxt.build_candidates([u])}
+
+
+def test_jump_table_at_4_mod_8_is_blocked_and_at_0_mod_8_is_not(tmp_path):
+    blocked = blocked_of(tmp_path, {
+        "func_A": (0x80011000, None, [("jtbl_80010920", 0x80010920)], ()),
+        "func_B": (0x80011100, None, [("jtbl_80010C54", 0x80010C54)], ()),
+        "func_C": (0x80011200, None, (), ()),
+    }, blobs=[0x80010000, 0x800102B0])                                  # rodata starts at the first blob
+    assert blocked["func_A"] == [] and blocked["func_C"] == []
+    assert len(blocked["func_B"]) == 1 and "4 mod 8" in blocked["func_B"][0]
+
+
+def test_alignment_is_relative_to_the_unit_rodata_start(tmp_path):
+    # the unit's rodata starts at 4 mod 8 (an envelope-like object): its 4-mod-8 table is at 0 mod 8 of the object
+    blocked = blocked_of(tmp_path, {"func_A": (0x80011000, None, [("jtbl_800114A4", 0x800114A4)], ())})
+    assert blocked["func_A"] == []
+
+
+def test_strings_block_only_past_the_first_tu_of_a_g_unit(tmp_path):
+    funcs = {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)]),
+             "func_B": (0x80011100, None, (), [("D_80010500", 0x80010500)])}
+    blocked = blocked_of(tmp_path / "g32", funcs, blobs=[0x80010000, 0x800102B0])
+    assert blocked["func_A"] == [] and "first TU" in blocked["func_B"][0]
+    assert blocked_of(tmp_path / "g0", funcs, g=0, blobs=[0x80010000, 0x800102B0]) == {"func_A": [], "func_B": []}
+
+
+def test_a_g_unit_without_a_second_blob_blocks_every_string(tmp_path):
+    blocked = blocked_of(tmp_path, {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)])},
+                         blobs=[0x80010000])
+    assert blocked["func_A"] != []
+
+
+# --- callers, callees, TU ------------------------------------------------------------------------------------
+
+def test_callers_and_callee_fraction(tmp_path):
+    tiers = {"func_done": ("matching", 8), "func_fn": ("functional", 8)}
+    u = make_unit(tmp_path, {
+        "func_A": (0x80011000, ["jal func_B", "nop", "jal func_done", "nop", "jal ResetGraph", "nop"], (), ()),
+        "func_B": (0x80011100, ["jal func_fn", "nop", "jal func_C", "nop"], (), ()),
+        "func_C": (0x80011200, None, (), ()),
+    }, tiers=tiers)
+    c = {x.name: x for x in nxt.build_candidates([u])}
+    assert c["func_B"].callers == 1 and c["func_C"].callers == 1 and c["func_A"].callers == 0
+    assert c["func_A"].callee_frac == 0.5 and c["func_A"].game_callees == 2    # func_B pending, func_done done, library ignored
+    assert c["func_B"].callee_frac == 0.5
+    assert c["func_C"].callee_frac == 1.0 and c["func_C"].game_callees == 0    # nothing to wait for
+    assert all(x.tu_left == 3 for x in c.values())
+
+
+def test_external_tiers_count_for_overlay_callees(tmp_path):
+    u = make_unit(tmp_path, {"func_A": (0x80100000, ["jal func_80020000", "nop", "jal func_80020004", "nop"], (), ())},
+                  g=0, name="st05/text", category="ovl-stage")
+    c = nxt.build_candidates([u], {"func_80020000": "matching", "func_80020004": "asm"})[0]
+    assert c.callee_frac == 0.5
+
+
+def test_same_named_functions_of_two_overlays_do_not_mix(tmp_path):
+    a = make_unit(tmp_path, {"func_A": (0x80100000, ["jal func_B", "nop"], (), ()),
+                             "func_B": (0x80100100, None, (), ())}, g=0, name="st01/text", category="ovl-stage")
+    b = make_unit(tmp_path, {"func_B": (0x80100100, None, (), ())}, g=0, name="st02/text", category="ovl-stage")
+    c = {(x.unit, x.name): x for x in nxt.build_candidates([a, b])}
+    assert c[("st01/text", "func_B")].callers == 1 and c[("st02/text", "func_B")].callers == 0
+
+
+def test_units_of_one_link_share_callers_and_callees(tmp_path):
+    a = make_unit(tmp_path, {"func_A": (0x80011000, ["jal func_E", "nop"], (), ())}, name="main/game")
+    b = make_unit(tmp_path, {"func_E": (0x80068000, None, (), ())}, name="main/game_envelope")
+    c = {x.name: x for x in nxt.build_candidates([a, b])}
+    assert c["func_E"].callers == 1 and c["func_A"].callee_frac == 0.0
+
+
+def test_sibling_unit_callee_tiers_do_not_depend_on_the_selection(tmp_path):
+    a = make_unit(tmp_path, {"func_A": (0x80011000, ["jal func_E", "nop"], (), ())}, name="main/game")
+    b = make_unit(tmp_path, {"func_E": (0x80068000, None, (), ())}, name="main/game_envelope")
+    both = {x.name: x for x in nxt.build_candidates([a, b])}
+    only_a = {x.name: x for x in nxt.build_candidates([a, b], only={"main/game"})}
+    assert list(only_a) == ["func_A"]                                        # candidates: the selected unit only
+    assert (only_a["func_A"].callee_frac, only_a["func_A"].game_callees) == \
+        (both["func_A"].callee_frac, both["func_A"].game_callees) == (0.0, 1)  # func_E (sibling, ASM) still counts
+
+
+# --- scoring and ranking ----------------------------------------------------------------------------------------
+
+def cand(name="func_A", insns=10, leaf=True, **kw):
+    info = nxt.AsmInfo(addr=0x80011000, insns=insns, callees=() if leaf else ("func_X",))
+    c = nxt.Cand(name, "main/game", "main", "src/main/game.c", insns * 4, info)
+    for k, v in kw.items():
+        setattr(c, k, v)
+    return c
+
+
+def test_smaller_leaf_scores_higher():
+    small, big, caller = cand(insns=6), cand(insns=200), cand(insns=6, leaf=False)
+    for c in (small, big, caller):
+        nxt.score(c)
+    assert small.score > caller.score and small.score > big.score
+    assert small.factors["size"] > big.factors["size"] and small.factors["leaf"] == 1 and caller.factors["leaf"] == 0
+
+
+def test_each_factor_moves_the_score_the_right_way():
+    base = cand()
+    nxt.score(base)
+    for attr, better in (("callee_frac", 1.0), ("callers", 20), ("dupes", 20), ("tu_left", 1)):
+        worse = cand(callee_frac=0.0) if attr == "callee_frac" else cand(**{attr: 5 if attr == "tu_left" else 0})
+        good = cand(**{attr: better})
+        nxt.score(worse)
+        nxt.score(good)
+        assert good.score > worse.score, attr
+    penalised = cand()
+    penalised.asm.foreign_jtbls = ("jtbl_80100000",)
+    nxt.score(penalised)
+    assert penalised.score < base.score
+
+
+def test_factors_stay_in_0_1_and_roadmap_neutral_is_half():
+    c = cand(callers=10 ** 6, dupes=10 ** 6, tu_left=1)
+    f = nxt.factors_of(c)
+    assert all(0.0 <= v <= 1.0 for v in f.values())
+    assert f["roadmap"] == nxt.ROADMAP_NEUTRAL
+    assert nxt.factors_of(cand(roadmap_tier=1), 7)["roadmap"] == 1.0
+    assert nxt.factors_of(cand(roadmap_tier=7), 7)["roadmap"] == 0.0
+
+
+def test_weights_are_the_only_knob():
+    c = cand(insns=6)
+    nxt.score(c, weights={k: 0.0 for k in nxt.WEIGHTS} | {"size": 2.0})
+    assert c.score == pytest.approx(2.0 * c.factors["size"])
+
+
+def test_rank_excludes_blocked_by_default_and_puts_them_last_with_all():
+    good, better = cand("func_G", insns=8), cand("func_H", insns=4)
+    blocked = cand("func_B", insns=2, blocked=["needs T8"])
+    for c in (good, better, blocked):
+        nxt.score(c)
+    assert blocked.score > good.score                       # would win on score alone
+    assert [c.name for c in nxt.rank([good, better, blocked])] == ["func_H", "func_G"]
+    assert [c.name for c in nxt.rank([blocked, good, better], include_blocked=True)] == ["func_H", "func_G", "func_B"]
+
+
+def test_rank_ties_break_on_size_then_name():
+    a, b, c = cand("func_C", insns=8), cand("func_B", insns=8), cand("func_A", insns=8)
+    for x in (a, b, c):
+        x.factors, x.score = {}, 1.0
+    assert [x.name for x in nxt.rank([a, b, c])] == ["func_A", "func_B", "func_C"]
+
+
+# --- roadmap config ---------------------------------------------------------------------------------------------
+
+def write_roadmap(tmp_path, text):
+    p = tmp_path / "roadmap.yaml"
+    p.write_text(text)
+    return p
+
+
+def test_roadmap_rules_match_by_name_range_and_segment(tmp_path):
+    tiers, rules = nxt.load_roadmap(write_roadmap(tmp_path, """
+tiers: 5
+rules:
+  - name: "Cd_*"
+    tier: 2
+  - range: [0x80011000, 0x80011100]
+    segment: main
+    tier: 1
+  - range: [0x80011000, 0x80012000]
+    segment: st05
+    tier: 4
+"""))
+    assert tiers == 5 and len(rules) == 3
+    assert nxt.roadmap_tier(rules, cand("Cd_read_comb")) == 2
+    assert nxt.roadmap_tier(rules, cand("func_A")) == 1                     # addr 0x80011000, segment main
+    other = cand("func_A")
+    other.asm.addr = 0x80011100
+    assert nxt.roadmap_tier(rules, other) is None                           # hi is exclusive; st05 rule is another segment
+    other.unit, other.category = "st05/text", "ovl-stage"
+    assert nxt.roadmap_tier(rules, other) == 4                              # by link unit
+
+
+def test_first_matching_rule_wins(tmp_path):
+    _, rules = nxt.load_roadmap(write_roadmap(tmp_path, "rules:\n  - {name: 'func_*', tier: 3}\n  - {name: 'func_A', tier: 1}\n"))
+    assert nxt.roadmap_tier(rules, cand("func_A")) == 3
+
+
+def test_missing_or_empty_roadmap_is_neutral(tmp_path):
+    assert nxt.load_roadmap(tmp_path / "nope.yaml") == (7, [])
+    assert nxt.load_roadmap(write_roadmap(tmp_path, "# only comments\n")) == (7, [])
+    assert nxt.load_roadmap(ROOT / nxt.DEFAULT_ROADMAP)[1] is not None       # the versioned file parses
+
+
+@pytest.mark.parametrize("text, msg", [
+    ("tiers: 1\n", "tiers"),
+    ("bogus: 1\n", "unknown key"),
+    ("rules:\n  - {name: A, tier: 9}\n", "tier must be"),
+    ("rules:\n  - {name: A, range: [1, 2], tier: 1}\n", "exactly one"),
+    ("rules:\n  - {tier: 1}\n", "exactly one"),
+    ("rules:\n  - {range: [5, 2], tier: 1}\n", "range"),
+    ("rules:\n  - {name: A, tier: 1, why: x}\n", "unknown key"),
+    ("1: x\nbogus: y\n", "unknown key"),
+    ("rules:\n  - {name: A, tier: 1, 1: x, why: y}\n", "unknown key"),
+    ("rules:\n  - nope\n", "not a mapping"),
+    ("42\n", "top level must be a mapping"),
+    ("- a\n- b\n", "top level must be a mapping"),
+    ("rules: 3\n", "rules must be a list"),
+    ("rules: {a: 1}\n", "rules must be a list"),
+    ("tiers: true\n", "tiers"),
+    ("rules:\n  - {name: A, tier: true}\n", "tier must be"),
+    ("rules:\n  - {name: A, tier: 1, segment: false}\n", "segment must be a nonempty string"),
+    ("rules:\n  - {name: A, tier: 1, segment: ''}\n", "segment must be a nonempty string"),
+    ("rules:\n  - {name: A, tier: 1, segment: [main]}\n", "segment must be a nonempty string"),
+    ("rules: [\n", "invalid YAML"),
+    ("a: b: c\n", "invalid YAML"),
+])
+def test_bad_roadmap_is_refused(tmp_path, text, msg):
+    with pytest.raises(nxt.NextError, match=msg):
+        nxt.load_roadmap(write_roadmap(tmp_path, text))
+
+
+# --- segments -------------------------------------------------------------------------------------------------
+
+UNITS = [{"name": "main/game", "category": "main"}, {"name": "main/game_envelope", "category": "main"},
+         {"name": "logo/main", "category": "logo"}, {"name": "st05/text", "category": "ovl-stage"},
+         {"name": "st06/text", "category": "ovl-stage"}, {"name": "shl_02/text", "category": "ovl-shl"}]
+
+
+def names(segment):
+    return [u["name"] for u in nxt.select_units(UNITS, segment)]
+
+
+def test_segment_by_category_unit_and_link_unit():
+    assert names("main") == ["main/game", "main/game_envelope"]
+    assert names("ovl-stage") == ["st05/text", "st06/text"]
+    assert names("main/game_envelope") == ["main/game_envelope"]
+    assert names("st05") == ["st05/text"]
+    assert names("logo") == ["logo/main"]
+
+
+def test_unknown_segment_is_an_error():
+    with pytest.raises(nxt.NextError, match="unknown segment"):
+        nxt.select_units(UNITS, "st99")
+
+
+# --- dupes ---------------------------------------------------------------------------------------------------------
+
+def test_apply_dupes_maps_by_link_unit_and_start_address():
+    a, b = cand("func_A"), cand("func_B")
+    b.asm.addr = 0x80011400
+    hit = nxt.apply_dupes([a, b], {"main:2147553280": 5})           # 0x80011000
+    assert (a.dupes, b.dupes, hit) == (5, 0, 1)                      # b has no piece at its address: no duplicates
+    assert nxt.apply_dupes([a], None) == 0 and a.dupes == 5          # factor off: untouched
+
+
+def fake_disc(project, dat=("A.BIN",), extract_dir="extract/us/disc"):
+    disc = project / extract_dir
+    (project / "extract" / "us" / "disc" / "CDDATA" / "DAT").mkdir(parents=True, exist_ok=True)
+    disc.mkdir(parents=True, exist_ok=True)
+    (disc / "ROCK_NEO.EXE").write_bytes(b"x")
+    (disc / "SLUS_006.03").write_bytes(b"y")
+    for n in dat:
+        (project / "extract/us/disc/CDDATA/DAT" / n).write_bytes(b"z")
+    (project / "config").mkdir(exist_ok=True)
+    (project / "config" / "disc.us.yaml").write_text(f"extract_dir: {extract_dir}\n")
+    (project / "config" / "overlays.us.yaml").write_text("units: []\n")
+    (project / "tools").mkdir(exist_ok=True)
+    for n in ("dupes.py", "psyq_detect.py", "exeinfo.py", "inventory.py", "mmlarc.py"):
+        (project / "tools" / n).write_text("#")
+
+
+def cached_project(tmp_path):
+    fake_disc(tmp_path)
+    cache = tmp_path / nxt.DUPES_CACHE
+    cache.parent.mkdir(parents=True)
+    cache.write_text(json.dumps({"key": nxt.dupes_key(nxt.dupes_inputs(tmp_path)), "copies": {"main:1": 2}}))
+    return tmp_path
+
+
+def test_dupes_cache_is_used_only_while_its_inputs_are_unchanged(tmp_path):
+    messages = []
+    assert nxt.load_dupes(tmp_path, log=messages.append) is None and "no extracted disc" in messages[0]
+    cached_project(tmp_path)
+    assert nxt.load_dupes(tmp_path) == {"main:1": 2}
+    (tmp_path / "extract/us/disc/CDDATA/DAT/A.BIN").write_bytes(b"changed!")      # input changed: stale
+    assert nxt.load_dupes(tmp_path) is None                                        # not this checkout: cannot recompute
+
+
+def test_dupes_cache_is_stale_when_the_producer_changes(tmp_path, monkeypatch):
+    cached_project(tmp_path)
+    assert nxt.load_dupes(tmp_path) == {"main:1": 2}
+    monkeypatch.setattr(nxt, "DUPES_VERSION", nxt.DUPES_VERSION + 1)
+    assert nxt.load_dupes(tmp_path) is None
+
+
+def test_dupes_cache_is_stale_when_compute_dupes_changes(tmp_path, monkeypatch):
+    cached_project(tmp_path)
+    monkeypatch.setattr(nxt, "compute_dupes", lambda: {})
+    assert nxt.load_dupes(tmp_path) is None
+
+
+def test_dupes_cache_is_stale_when_the_disc_config_changes(tmp_path):
+    cached_project(tmp_path)
+    cfg = tmp_path / "config" / "disc.us.yaml"
+    cfg.write_text("extract_dir: extract/us/disc  # edited\n")
+    assert nxt.load_dupes(tmp_path) is None
+
+
+def test_dupes_inputs_follow_the_extract_dir_of_the_disc_config(tmp_path):
+    fake_disc(tmp_path, extract_dir="elsewhere/disc")
+    files = nxt.dupes_inputs(tmp_path)
+    assert tmp_path / "elsewhere/disc/ROCK_NEO.EXE" in files and tmp_path / "elsewhere/disc/SLUS_006.03" in files
+    key = nxt.dupes_key(files)
+    (tmp_path / "elsewhere/disc/ROCK_NEO.EXE").write_bytes(b"other exe")
+    assert nxt.dupes_key(nxt.dupes_inputs(tmp_path)) != key
+
+
+def test_dupes_inputs_none_without_a_readable_disc_config(tmp_path):
+    fake_disc(tmp_path)
+    (tmp_path / "config" / "disc.us.yaml").write_text("serial: x\n")             # no extract_dir
+    assert nxt.dupes_inputs(tmp_path) is None
+    (tmp_path / "config" / "disc.us.yaml").unlink()
+    assert nxt.dupes_inputs(tmp_path) is None
+
+
+def test_a_corrupt_dupes_cache_is_ignored(tmp_path):
+    fake_disc(tmp_path)
+    cache = tmp_path / nxt.DUPES_CACHE
+    cache.parent.mkdir(parents=True)
+    cache.write_text("{not json")
+    assert nxt.load_dupes(tmp_path) is None
+
+
+# --- output -----------------------------------------------------------------------------------------------------
+
+def test_table_and_json_carry_names_sizes_scores_and_blocked_marks():
+    c = cand("func_A", insns=6, callers=2, dupes=3)
+    b = cand("func_B", blocked=["jtbl_80010C54 at 4 mod 8"])
+    for x in (c, b):
+        nxt.score(x)
+    table = nxt.format_table([c, b], explain=True)
+    assert "func_A" in table and "2 callers" in table and "3 dupes" in table and "leaf" in table
+    assert "BLOCKED: jtbl_80010C54" in table and "size " in table
+    d = nxt.as_dict(c)
+    assert d["function"] == "func_A" and d["bytes"] == 24 and d["address"] == "0x80011000"
+    json.dumps(d)
+
+
+# --- real data -----------------------------------------------------------------------------------------------------
+
+needs_project = pytest.mark.skipif(
+    not (ROOT / "objdiff.json").is_file() or not (ROOT / "expected" / "us").is_dir()
+    or not (ROOT / "asm" / "us" / "main" / "nonmatchings").is_dir() or shutil.which(f"{progress.configure.TOOLS}cpp") is None,
+    reason="needs asm/, expected/ and objdiff.json (make, make expected)")
+
+
+@needs_project
+def test_real_main_top_is_asm_small_and_unblocked():
+    top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
+    assert len(top) == 10 and info["blocked"] > 0
+    tiers = progress.measure_unit(ROOT, next(u for u in progress.load_units(ROOT) if u["name"] == "main/game"))
+    for c in top:
+        assert not c.blocked and tiers[c.name][0] == "asm"
+    assert "func_8001FCE4" not in [c.name for c in top]                     # already C
+    assert top[0].insns <= 16 and top[0].score >= top[-1].score
+
+
+@needs_project
+def test_real_main_blocked_functions_are_the_4_mod_8_tables():
+    top, info = nxt.run(ROOT, "main", 5000, include_blocked=True, use_dupes=False)
+    blocked = [c for c in top if c.blocked]
+    assert len(blocked) == info["blocked"] and blocked
+    assert all("T8" in r for c in blocked for r in c.blocked)
+    assert [c.name for c in top][: len(top) - len(blocked)] == [c.name for c in top if not c.blocked]   # blocked last
+    assert "func_8001FCE4" not in [c.name for c in top]
+
+
+@needs_project
+def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
+    by_cat = {(c.unit, c.name): c for c in nxt.run(ROOT, "main", 5000, include_blocked=True, use_dupes=False)[0]}
+    for unit in {u for u, _ in by_cat}:
+        by_unit = {(c.unit, c.name): c for c in nxt.run(ROOT, unit, 5000, include_blocked=True, use_dupes=False)[0]}
+        assert by_unit
+        for k, c in by_unit.items():
+            assert (c.callee_frac, c.game_callees, c.callers) == (by_cat[k].callee_frac, by_cat[k].game_callees,
+                                                                  by_cat[k].callers), k
+
+
+def test_real_logo_and_a_link_unit_run():
+    top, info = nxt.run(ROOT, "logo", 3, use_dupes=False)
+    assert len(top) == 3 and info["blocked"] == 0
+    top, _ = nxt.run(ROOT, "support", 3, use_dupes=False)
+    assert top and all(c.unit == "support/text" for c in top)
+
+
+@needs_project
+def test_cli_exit_codes_and_json(capsys):
+    assert nxt.main(["--segment", "nope", "--no-dupes"]) == 2
+    assert nxt.main(["--segment", "logo", "-n", "2", "--json", "--no-dupes"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert len(out["functions"]) == 2 and out["info"]["segment"] == "logo"

@@ -1,0 +1,20 @@
+# Roadmap priority for tools/next.py (docs/PLAN.md "Main EXE order" / "Overlay order").
+#
+# A function that a rule matches gets that rule's tier; the first matching rule wins. Tier 1 is decompiled
+# first, tier `tiers` last; the score factor is (tiers - tier) / (tiers - 1), so tier 1 = 1.0 and the last
+# tier = 0.0. A function no rule matches is neutral (0.5): an empty file changes nothing, because the same
+# constant is added to every function.
+#
+# Format (YAML):
+#   tiers: 7            # number of tiers (integer >= 2). The main EXE order of PLAN.md has 7 subsystems.
+#   rules:              # list, order matters
+#     - name: "Cd_*"    # fnmatch pattern on the function name (case-sensitive) ...
+#       tier: 2
+#     - range: [0x80011c90, 0x80012000]   # ... or a vram range [lo, hi) of the function's first instruction
+#       segment: main   # optional: a progress category (main, logo, ovl-stage, ovl-shl, ovl-sup),
+#       tier: 1         #           a unit (main/game) or a link unit (st05); default: every segment
+#
+# Exactly one of `name` and `range` per rule. Add a rule once a subsystem is identified (rename a function, or
+# note an address range in docs/naming.md); main is still all `func_` names, so the file starts empty.
+tiers: 7
+rules: []
