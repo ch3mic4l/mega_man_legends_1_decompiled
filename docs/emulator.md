@@ -97,7 +97,9 @@ Current patches:
   giving `kStopped` its own explicit sentinel offset and, on load, mapping any offset outside
   `[0, spuMemSize)` to `kStopped` rather than dereferencing it. Diagnosed and fixed in
   `.team/redux-sstate-r1-report.md`; confirmed still present, unfixed, on upstream `main` (checked
-  against `8f4649d2` on 2026-09-27) and not yet reported upstream. Confirmed in a GUI session too:
+  against `80d78dd6` on 2026-09-28). Reported upstream as
+  [grumpycoders/pcsx-redux#2175](https://github.com/grumpycoders/pcsx-redux/issues/2175) (2026-09-28);
+  drop the patch once a fix lands in a pin we move to. Confirmed in a GUI session too:
   `docs/stages.md`'s warp session 2 (`build/trace/play-20260927-warp14.log`) used 37 `savestate_loaded`
   events across the play session with no crash.
 
