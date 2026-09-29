@@ -17,6 +17,8 @@ s32 CdControl(u8 cmd, u8 *param, u8 *result);
 s32 CdControlB(u8 cmd, u8 *param, u8 *result);
 s32 CdSync(s32 mode, u8 *result);
 
+#define SCRATCHPAD(off) (0x1F800000 + (off))
+
 extern s32 D_80059C20;
 extern s32 D_80059C24;
 
@@ -211,7 +213,53 @@ s32 func_80011D8C(void) {
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011F88);
+typedef struct {
+    u8 pad0[0x70];
+    u32 *ot;
+} LogoDB;
+
+extern LogoDB *D_80059BCC;
+extern u8 D_80059C78[];
+extern u8 D_8005A8F8[];
+
+typedef struct {
+    u32 addr : 24;
+    u32 len : 8;
+} P_TAG;
+
+#define getaddr(p) ((u32)(((P_TAG *)(p))->addr))
+#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (u32)(_addr))
+#define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
+
+typedef struct {
+    P_TAG tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    u8 pad8[0xC];
+} LogoPoly;
+
+void func_80011F88(u8 val) {
+    LogoPoly *a;
+    u8 *b;
+    s32 i;
+    s32 j;
+
+    a = (LogoPoly *)D_80059C78 + *(u8 *)SCRATCHPAD(0) * 80;
+    b = D_8005A8F8 + *(u8 *)SCRATCHPAD(0) * 0x3C;
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < 16; j++) {
+            a->b0 = val;
+            a->g0 = val;
+            a->r0 = val;
+            addPrim(D_80059BCC->ot, a);
+            a++;
+        }
+        addPrim(D_80059BCC->ot, b);
+        b += 0xC;
+    }
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012094);
 
