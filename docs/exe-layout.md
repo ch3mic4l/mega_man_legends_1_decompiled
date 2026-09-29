@@ -112,6 +112,22 @@ Boundary evidence: `pc0` is assumed to be crt0's first instruction, i.e. the sta
 | `.sdata` (est.) | `0x80097864`..`0x80098158` | `0x8f4` |
 | `.sbss`+`.bss` (est.) | `0x80098158`..`0x800c5688` | `0x2d530` |
 
+**The heuristic split above is superseded for this EXE.** The matching build (`config/splat.us.main.yaml`) shows the real layout starts with `.rodata`, not game `.text`, and the library is not one block; addresses are vram:
+
+| Section | Range |
+|---|---|
+| `.rodata` (library strings and jump tables, game jump tables) | `0x80010000`..`0x80011c90` |
+| game `.text` | `0x80011c90`..`0x80067ff8` |
+| library `.text` envelope (crt0 at `0x80068000`) | `0x80067ff8`..`0x800806c8` |
+| game code the linker placed inside the envelope, between two library objects | `0x800680bc`..`0x80069038` |
+| `.data` | `0x800806c8`..`0x80097864` |
+| `.sdata` (`gp` = its start) | `0x80097864`..`0x80098158` |
+| zero fill (crt0 clears from `0x80098158`; the file holds zeros) | `0x80098158`..`0x800d8800` |
+| one word (the first word of the SHL overlay slot) | `0x800d8800`..`0x800d8804` |
+| zero padding to the sector | `0x800d8804`..`0x800d9000` |
+
+So the library `.text` is the envelope `0x80067ff8`..`0x800806c8` minus the game code inside it, not the estimate `0x80068000`..`0x80082c00`, whose end lies in `.data`. The real `.bss` is not in the file: `0x800c5688` is where crt0 stops clearing (BSS-clear range above), and the zero fill is only the image up to the SHL slot. The gp-relative scan below covers `0x80010000`..pc0, so it includes `.rodata` as well as game `.text`; its 689 count stands (the game code inside the envelope makes no `$gp` access).
+
 ### gp-relative access range
 
 Scanned over game `.text` only, `0x80010000`..`0x80068000` -- game objects are linked before crt0 on this toolchain, so this range comes from the header's own `pc0` and needs no heuristic boundary. (Scanning further, into library code, would need the provisional library/data boundary above, and could double-count misdecoded data as gp-relative accesses.)

@@ -476,9 +476,12 @@ def render_markdown(report: Report) -> str:
     out.append("## ROCK_NEO.EXE layout (recap)\n")
     out.append(
         "Full derivation and evidence: `docs/exe-layout.md`. Summary: load address `0x80010000`, "
-        "entry `0x80068000`, game `.text` `0x80010000`..`0x80068000`, library `.text` (provisional) "
-        "`0x80068000`..`0x80082c00`, gp `0x80097864` = start of `.sdata`, `.sdata` "
-        "`0x80097864`..`0x80098158`, `.sbss`+`.bss` `0x80098158`..`0x800c5688`.\n"
+        "entry `0x80068000`, `.rodata` `0x80010000`..`0x80011c90`, game `.text` "
+        "`0x80011c90`..`0x80067ff8`, library `.text` envelope `0x80067ff8`..`0x800806c8` (with game "
+        "code inside it at `0x800680bc`..`0x80069038`), `.data` `0x800806c8`..`0x80097864`, gp "
+        "`0x80097864` = start of `.sdata`, `.sdata` `0x80097864`..`0x80098158`, then zeros (crt0 clears "
+        "`.sbss`+`.bss` `0x80098158`..`0x800c5688`) up to one word at `0x800d8800`, the first word of "
+        "the SHL overlay slot (`config/splat.us.main.yaml`).\n"
     )
     out.append(
         "Fixed globals (CLAUDE.md \"Key facts\"): file table (248 x `{lba, size, first4}`) at "

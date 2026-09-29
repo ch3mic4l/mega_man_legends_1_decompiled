@@ -80,6 +80,29 @@ LAYOUT_NOTES = {
         "below still covers `0x80010000`..pc0, so it includes `.rodata` and library code as well as "
         "game `.text`; its no-access result stands (game `.text` makes none).\n"
     ),
+    "ROCK_NEO.EXE": (
+        "**The heuristic split above is superseded for this EXE.** The matching build "
+        "(`config/splat.us.main.yaml`) shows the real layout starts with `.rodata`, not game "
+        "`.text`, and the library is not one block; addresses are vram:\n\n"
+        "| Section | Range |\n"
+        "|---|---|\n"
+        "| `.rodata` (library strings and jump tables, game jump tables) | `0x80010000`..`0x80011c90` |\n"
+        "| game `.text` | `0x80011c90`..`0x80067ff8` |\n"
+        "| library `.text` envelope (crt0 at `0x80068000`) | `0x80067ff8`..`0x800806c8` |\n"
+        "| game code the linker placed inside the envelope, between two library objects | "
+        "`0x800680bc`..`0x80069038` |\n"
+        "| `.data` | `0x800806c8`..`0x80097864` |\n"
+        "| `.sdata` (`gp` = its start) | `0x80097864`..`0x80098158` |\n"
+        "| zero fill (crt0 clears from `0x80098158`; the file holds zeros) | `0x80098158`..`0x800d8800` |\n"
+        "| one word (the first word of the SHL overlay slot) | `0x800d8800`..`0x800d8804` |\n"
+        "| zero padding to the sector | `0x800d8804`..`0x800d9000` |\n\n"
+        "So the library `.text` is the envelope `0x80067ff8`..`0x800806c8` minus the game code inside it, "
+        "not the estimate `0x80068000`..`0x80082c00`, whose end lies in `.data`. The real `.bss` is not "
+        "in the file: `0x800c5688` is where crt0 stops clearing (BSS-clear range above), and the zero "
+        "fill is only the image up to the SHL slot. The gp-relative scan below covers "
+        "`0x80010000`..pc0, so it includes `.rodata` as well as game `.text`; its 689 count stands (the "
+        "game code inside the envelope makes no `$gp` access).\n"
+    ),
 }
 
 
