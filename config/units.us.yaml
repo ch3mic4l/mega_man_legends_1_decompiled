@@ -1,0 +1,15 @@
+# Link units of the matching build (docs/PLAN.md section 2.2). configure.py turns each unit into
+# ninja rules: splat -> compile/assemble -> link -> objcopy -> tools/psxexe.py.
+#
+# `compiler` names a unit block in config/compilers.yaml. `entry` is the symbol the linker uses for
+# e_entry, which tools/psxexe.py writes into the header as pc0. Overlay and main units are added
+# here as they join the build (M3 slices 2 onward).
+units:
+  logo:
+    exe: SLUS_006.03          # output: build/<version>/<exe>; expected sha1 in config/check.<version>.sha1
+    splat: config/splat.us.logo.yaml
+    compiler: logo
+    entry: __SN_ENTRY_POINT   # LOGO's crt0 (Psy-Q library symbol, config/symbols.us.logo.psyq.txt)
+    header:
+      region: NA
+      sp: 0x801ffff0          # s_addr; the boot ROM's default stack base

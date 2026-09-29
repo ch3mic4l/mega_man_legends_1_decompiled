@@ -1,0 +1,44 @@
+# splat config for SLUS_006.03 (LOGO.EXE), docs/PLAN.md section 2.3.
+# The 0x800-byte PS-X EXE header is not a segment: tools/psxexe.py rebuilds it.
+sha1: 888039c514ae2349db9d1b28892c943e2dc92739
+options:
+  basename: logo
+  target_path: extract/us/disc/SLUS_006.03
+  base_path: ..
+  platform: psx
+  compiler: GCC
+  gp_value: 0x80059B14
+  asm_path: asm/us/logo
+  src_path: src/logo
+  build_path: build/us/logo
+  ld_script_path: build/us/logo.ld
+  undefined_funcs_auto_path: build/us/logo.undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/us/logo.undefined_syms_auto.txt
+  symbol_addrs_path:
+    - config/symbols.us.logo.psyq.txt
+    - config/symbols.us.logo.txt
+  section_order: [.rodata, .text, .data, .sdata, .sbss, .bss]
+  generate_asm_macros_files: False
+  subalign: 4
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+  asm_inc_header: ""
+  auto_decompile_empty_functions: False
+  create_asm_dependencies: True
+  find_file_boundaries: True
+  migrate_rodata_to_functions: False
+  asm_jtbl_label_macro: jlabel
+  use_legacy_include_asm: False
+segments:
+  - name: logo
+    type: code
+    start: 0x800
+    vram: 0x80010000
+    subsegments:
+      - [0x800, rodata, rodata]
+      - [0x10ec, c, main]
+      - [0x2e24, asm, psyq_text]
+      - [0xdbb4, data, data]
+      - [0x4a314, sdata, sdata]
+      - { start: 0x4a340, type: bss, vram: 0x80059B40 }
+  - [0x4a800]

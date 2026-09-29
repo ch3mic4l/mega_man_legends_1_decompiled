@@ -9,9 +9,13 @@ BIN      := $(DISK_DIR)/MML.bin
 CUE      := $(DISK_DIR)/MML.cue
 EXTRACT  := extract/$(VERSION)
 
-.PHONY: help setup maspsx-patch tools extract verify hygiene redux
+.DEFAULT_GOAL := all
+.PHONY: all configure check clean help setup maspsx-patch tools extract verify hygiene redux
 
 help:
+	@echo "make           configure.py (runs splat if needed, writes build.ninja) + ninja: build/$(VERSION)/*"
+	@echo "make check     build, then sha1sum -c config/check.$(VERSION).sha1 (byte-identical rebuild)"
+	@echo "make clean     remove build/$(VERSION), build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
 	@echo "make maspsx-patch  apply tools/maspsx-patches/*.patch to the maspsx submodule (idempotent)"
 	@echo "make tools     download pinned compilers/objdiff into bin/, build dumpsxiso/mkpsxiso"
@@ -20,6 +24,18 @@ help:
 	@echo "make hygiene   check every tracked file against docs/legal.md"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
+
+all: configure
+	ninja
+
+configure:
+	$(PYTHON) configure.py --version $(VERSION)
+
+check: all
+	sha1sum -c config/check.$(VERSION).sha1
+
+clean:
+	rm -rf build/$(VERSION) build.ninja .ninja_log .ninja_deps
 
 setup:
 	git config core.hooksPath .githooks
