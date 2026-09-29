@@ -45,6 +45,26 @@ typedef struct {
 
 void ClearOTag(u32 *ot, s32 n);
 
+typedef struct {
+    u8 unk0;
+    u8 unk1;
+    u16 unk2;
+    u32 unk4;
+    u8 pad8[0x1C];
+    u8 unk24;
+    u8 unk25;
+    u16 unk26;
+    union {
+        u32 word;
+        u16 half[2];
+    } unk28;
+    u16 unk2C;
+    u8 pad2E[2];
+    u32 unk30;
+    u8 pad34[2];
+    u8 unk36;
+} LogoPad;
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -62,7 +82,33 @@ void func_80010AC4(LogoBuf *buf) {
     buf->unk2F = 0;
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010B14);
+void func_80010B14(LogoPad *p) {
+    if (p->unk0 == 0xFF) {
+        p->unk24 = 0xFF;
+        p->unk25 = 0;
+        p->unk26 = 0;
+        p->unk30 = 0;
+        p->unk28.word = 0;
+        return;
+    }
+    p->unk24 = p->unk1 >> 4;
+    p->unk28.half[0] = p->unk26;
+    p->unk30 = p->unk4;
+    p->unk26 = ~p->unk2;
+    p->unk28.half[1] = p->unk26 & ~p->unk28.half[0];
+    p->unk2C = p->unk28.half[0] & ~p->unk26;
+    if ((p->unk25 & 3) == 1) {
+        p->unk36 = 1;
+    }
+    if ((p->unk25 & 3) == 2) {
+        p->unk36 = 0;
+    }
+    {
+        u32 t = (p->unk25 & 1) << 1;
+
+        p->unk25 = (p->unk25 & 0xFD) | t;
+    }
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010BE0);
 
