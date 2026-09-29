@@ -29,13 +29,38 @@ typedef struct {
 
 void CdMix(CdlATV *vol);
 
+typedef struct {
+    u8 pad0[0xA];
+    u16 unkA;
+    u8 padC[0x1E];
+    u8 unk2A;
+    u8 unk2B;
+    u8 unk2C;
+    u8 unk2D;
+    u8 unk2E;
+    u8 unk2F;
+    u8 pad30[0x40];
+    u32 unk70[8];
+} LogoBuf;
+
+void ClearOTag(u32 *ot, s32 n);
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800109F8);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010AC4);
+void func_80010AC4(LogoBuf *buf) {
+    ClearOTag(buf->unk70, 8);
+    buf->unkA = 0;
+    buf->unk2A = 0;
+    buf->unk2B = 0;
+    buf->unk2C = 1;
+    buf->unk2D = 0;
+    buf->unk2E = 0;
+    buf->unk2F = 0;
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010B14);
 
