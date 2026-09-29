@@ -235,8 +235,8 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
   It does **not** resize: a different length moves every later chunk and file LBA, and the header `size` is the payload's
   unpadded length, which the sector-padded built file cannot tell. Recomputing `size`/`sectors` and the offsets
   belongs to the first shiftable build (with the disc-image step, which owns LBAs).
-- **Disc image.** `tools/disc/patch_image.py` writes the files into a copy of `MML.bin` at their original LBAs and regenerates the per-sector error-correction data (EDC/ECC). Output: `build/us/MML.{bin,cue}`. mkpsxiso is used only if a file ever grows.
-- **`make check`.** `sha1sum -c config/check.us.sha1` over the EXEs, payloads, archives, and the rebuilt image's track 1.
+- **Disc image.** `tools/disc/patch_image.py` writes the files into a copy of `MML.bin` at their original LBAs and regenerates the per-sector error-correction data (EDC/ECC). Output: `build/us/MML.{bin,cue}` (`make disc`; not part of plain `make`, it copies ~0.5 GB). LBAs come from `extract/us/disc.xml` and sizes from the ISO9660 directory of the base image; a built file must keep its original size (larger is a gate D7 decision, smaller is refused because directory records are not rewritten). Every sector written is Mode 2 Form 1 in the base image, keeps its sync/header/subheader, and gets a new EDC/ECC (`tools/disc/cdsector.py`, from ECMA-130). mkpsxiso is used only if a file ever grows.
+- **`make check`.** `sha1sum -c config/check.us.sha1` over the EXEs, payloads and archives, plus `tools/disc/verify.py --bin build/us/MML.bin` (the rebuilt image's full BIN and track 1 SHA-1 against `config/disc.us.yaml`).
 - **Progress.**
   - objdiff targets come from splat's `--make-full-disasm-for-code`, assembled into `expected/`.
   - Progress categories: `main`, `logo`, `ovl-stage`, `ovl-shl`, `ovl-sup`. The SDK is excluded.

@@ -18,7 +18,10 @@ For each unit this script:
      are filtered so main's own symbols win) and its raw payload is build/<version>/ovl/<id>.bin;
   4. unpacks the extracted archives (their non-code chunks; tools/build_arc.py) into extract/<version>/arc
      and emits one `arc_pack` edge per archive, build/<version>/disc/CDDATA/DAT/<NAME>, that takes each
-     code chunk's payload from the built overlay.
+     code chunk's payload from the built overlay;
+  5. (full builds only) emits the `disc_image` edge: build/<version>/MML.{bin,cue}, the user's image
+     with the 2 EXEs and 205 archives written at their LBAs and their EDC/ECC regenerated
+     (tools/disc/patch_image.py). It is the `disc` target, not part of `all`: it copies ~0.5 GB.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
@@ -49,6 +52,8 @@ PSXEXE = "tools/psxexe.py"
 MERGEDEPS = "tools/mergedeps.py"
 OVL_SYMBOLS = "tools/ovl_symbols.py"
 BUILD_ARC = "tools/build_arc.py"
+PATCH_IMAGE = "tools/disc/patch_image.py"
+CDSECTOR = "tools/disc/cdsector.py"
 # Splat processes running at once. The user's machine froze under heavy -j before, so keep it modest.
 SPLAT_JOBS = int(os.environ.get("MML_SPLAT_JOBS", "6"))
 TOOLS = "mipsel-linux-gnu-"
@@ -225,6 +230,8 @@ def write_shared_rules(n):
            description="UNDEF $out")
     n.rule("arc_pack", command=f"{PYTHON} {BUILD_ARC} --version $version pack $name -o $out $payloads",
            description="ARC $out")
+    n.rule("disc_image", command=f"{PYTHON} {PATCH_IMAGE} --version $version -o $out @$out.rsp",
+           description="DISC $out", rspfile="$out.rsp", rspfile_content="$in_newline")
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
 
 
@@ -319,13 +326,30 @@ def build_archive(n, name, unit_by_id, version):
     return out
 
 
+def build_disc_image(n, built, version):
+    """The rebuilt disc image: every built file written into a copy of the user's BIN. Returns its path."""
+    cfg = load_yaml(f"config/disc.{version}.yaml")
+    base, cue = cfg["bin"], cfg["cue"]  # the image and the cue the command reads (patch_image.patch)
+    xml = (Path(cfg["extract_dir"]).with_name("disc.xml")).as_posix()
+    for needed in (base, cue, xml):
+        if not (ROOT / needed).exists():
+            raise SystemExit(f"{needed} is missing (run `make extract`)")
+    out = f"build/{version}/MML.bin"
+    n.build(out, "disc_image", built, implicit=[xml, base, cue, PATCH_IMAGE, CDSECTOR, f"config/disc.{version}.yaml"],
+            implicit_outputs=[f"build/{version}/MML.cue"], variables={"version": version})
+    n.build("disc", "phony", out)
+    return out
+
+
 def main_symbols_script(version, unit):
     return f"build/{version}/{unit}.symbols.ld"
 
 
-def regeneration_inputs(units, names, version, archives=()):
+def regeneration_inputs(units, names, version, archives=(), disc_image=False):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
     found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml"]
+    if disc_image:  # its `bin`, `cue` and `extract_dir` name the paths the image edge depends on
+        found.append(f"config/disc.{version}.yaml")
     overlays = [n for n in names if units[n].get("overlay")]
     if overlays:
         # what extraction reads: the payloads are cut out of these archives by these scripts
@@ -389,7 +413,7 @@ def main(argv=None):
         write_shared_rules(n)
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
-        outputs, declared = [], set()
+        outputs, declared, exes, arcs = [], set(), [], []
         for name in names:
             unit = units[name]
             if unit.get("overlay"):
@@ -400,14 +424,18 @@ def main(argv=None):
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version))
             else:
-                outputs.append(build_unit(n, name, unit, args.version))
+                exes.append(build_unit(n, name, unit, args.version))
+                outputs.append(exes[-1])
         for archive in archives:
-            outputs.append(build_archive(n, archive, units, args.version))
+            arcs.append(build_archive(n, archive, units, args.version))
+            outputs.append(arcs[-1])
+        if not args.unit:  # the image needs every file; a partial build has none to offer
+            build_disc_image(n, [*exes, *arcs], args.version)
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
-        regen_inputs = regeneration_inputs(units, names, args.version, archives)
+        regen_inputs = regeneration_inputs(units, names, args.version, archives, disc_image=not args.unit)
         write_regeneration_edge(n, regen_inputs, sys.argv[1:])
     return 0
 

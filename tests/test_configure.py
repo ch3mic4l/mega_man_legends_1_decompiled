@@ -334,3 +334,85 @@ def test_regeneration_inputs_include_the_archives_and_their_unpacker():
         assert path in got
     assert len(got) == len(set(got))
     assert "tools/build_arc.py" not in configure.regeneration_inputs(ALL_UNITS, ["main"], "us")
+
+
+DISC_CFG = {"chd": "disks/us/X.chd", "bin": "disks/us/X.bin", "cue": "disks/us/X.cue", "extract_dir": "extract/us/disc"}
+
+
+def _disc_scratch(tmp_path, monkeypatch, cfg=DISC_CFG):
+    """A scratch tree holding the files the image edge names, and the edge itself under a stand-in
+    `disc_image` rule (touches its outputs) so that ninja's scheduling can be observed."""
+    import io
+    import ninja_syntax
+    monkeypatch.setattr(configure, "ROOT", tmp_path)
+    monkeypatch.setattr(configure, "load_yaml", lambda path: cfg)
+    built = ["build/us/ROCK_NEO.EXE", "build/us/disc/CDDATA/DAT/A.BIN"]
+    for rel in (*built, cfg["bin"], cfg["cue"], "extract/us/disc.xml", configure.PATCH_IMAGE, configure.CDSECTOR,
+                "config/disc.us.yaml"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x")
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=10000)
+    n.rule("disc_image", command="touch $out build/us/MML.cue")
+    configure.build_disc_image(n, built, "us")
+    (tmp_path / "build.ninja").write_text(buf.getvalue())
+    return buf.getvalue()
+
+
+def _ninja(cwd, *flags):
+    import subprocess
+    return subprocess.run(["ninja", *flags, "disc"], cwd=cwd, capture_output=True, text=True).stdout
+
+
+def test_the_image_edge_depends_on_the_source_cue_the_command_reads(tmp_path, monkeypatch):
+    import time
+    text = _disc_scratch(tmp_path, monkeypatch)
+    edge = text[text.index("build build/us/MML.bin"):].splitlines()[0]
+    assert "disks/us/X.cue" in edge.split() and "disks/us/X.bin" in edge.split() and "disks/us/X.chd" not in edge.split()
+    time.sleep(0.05)
+    assert "touch" in _ninja(tmp_path)  # builds the image (and records it in the ninja log)
+    assert "no work to do" in _ninja(tmp_path, "-n")
+    time.sleep(0.05)
+    (tmp_path / "disks/us/X.cue").write_text("edited")
+    assert "touch" in _ninja(tmp_path, "-n")  # the source cue changed: image and cue are rebuilt
+
+
+def test_the_image_edge_refuses_a_missing_source_cue(tmp_path, monkeypatch):
+    _disc_scratch(tmp_path, monkeypatch)
+    (tmp_path / "disks/us/X.cue").unlink()
+    import io
+    import ninja_syntax
+    with pytest.raises(SystemExit, match=r"disks/us/X\.cue is missing"):
+        configure.build_disc_image(ninja_syntax.Writer(io.StringIO()), [], "us")
+
+
+def test_the_disc_config_is_a_regeneration_input_of_full_builds_only():
+    names = list(UNITS)
+    assert "config/disc.us.yaml" in configure.regeneration_inputs(UNITS, names, "us", disc_image=True)
+    assert "config/disc.us.yaml" not in configure.regeneration_inputs(UNITS, names, "us")
+
+
+def test_plain_ninja_reruns_configure_when_the_disc_config_changes(tmp_path):
+    import io
+    import subprocess
+    import time
+    import ninja_syntax
+    inputs = configure.regeneration_inputs(ALL_UNITS, ["main"], "us", disc_image=True)
+    for rel in inputs:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x")
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=1000)
+    configure.write_shared_rules(n)
+    configure.write_regeneration_edge(n, inputs, [])
+    n.build("all", "phony", [])
+    n.default("all")
+    (tmp_path / "build.ninja").write_text(buf.getvalue())
+
+    def plan():
+        return subprocess.run(["ninja", "-n"], cwd=tmp_path, capture_output=True, text=True).stdout
+
+    time.sleep(0.05)
+    assert "CONFIGURE" not in plan()
+    (tmp_path / "config/disc.us.yaml").write_text("bin: elsewhere\n")
+    assert "CONFIGURE" in plan()

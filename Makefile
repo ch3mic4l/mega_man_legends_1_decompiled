@@ -12,13 +12,16 @@ EXTRACT  := extract/$(VERSION)
 JOBS     ?= 8
 
 .DEFAULT_GOAL := all
-.PHONY: all configure check clean help setup maspsx-patch tools extract verify hygiene redux
+.PHONY: all configure disc check clean help setup maspsx-patch tools extract verify hygiene redux
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
 	@echo "               build.ninja) + ninja -j$(JOBS): build/$(VERSION)/{SLUS_006.03,ROCK_NEO.EXE}, the 44 overlay payloads"
 	@echo "               build/$(VERSION)/ovl/*.bin and the 205 archives build/$(VERSION)/disc/CDDATA/DAT/*.BIN"
-	@echo "make check     build, then sha1sum -c config/check.$(VERSION).sha1 (byte-identical rebuild; prints failures only)"
+	@echo "make disc      build, then write the 2 EXEs + 205 archives into a copy of $(BIN): build/$(VERSION)/MML.{bin,cue}"
+	@echo "               (EDC/ECC regenerated; ~10 s, writes ~0.5 GB, so it is not part of plain make)"
+	@echo "make check     make disc, then sha1sum -c config/check.$(VERSION).sha1 and the rebuilt image's BIN + track 1 SHA-1"
+	@echo "               against config/disc.$(VERSION).yaml (byte-identical rebuild; prints failures only)"
 	@echo "make clean     remove build/$(VERSION), build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
 	@echo "make maspsx-patch  apply tools/maspsx-patches/*.patch to the maspsx submodule (idempotent)"
@@ -35,10 +38,18 @@ all: configure
 configure:
 	$(PYTHON) configure.py --version $(VERSION)
 
-# --quiet: only the files that differ are named ("<path>: FAILED"); a pass is one summary line
-check: all
-	@sha1sum -c --quiet config/check.$(VERSION).sha1 \
-		&& echo "make check: all $$(grep -c . config/check.$(VERSION).sha1) files byte-identical (EXEs, payloads, archives)"
+disc: all
+	ninja -j$(JOBS) disc
+
+# --quiet: only the files that differ are named ("<path>: FAILED"); a pass is one summary line each.
+# The image check hashes the rebuilt BIN and its first track_sectors sectors; a mismatch names the
+# differing sectors and the files holding them.
+check: disc
+	@rc=0; \
+	sha1sum -c --quiet config/check.$(VERSION).sha1 \
+		&& echo "make check: all $$(grep -c . config/check.$(VERSION).sha1) files byte-identical (EXEs, payloads, archives)" || rc=1; \
+	$(PYTHON) tools/disc/verify.py --version $(VERSION) --bin build/$(VERSION)/MML.bin --quiet || rc=1; \
+	exit $$rc
 
 clean:
 	rm -rf build/$(VERSION) build.ninja .ninja_log .ninja_deps

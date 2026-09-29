@@ -18,7 +18,8 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | Command | What it does |
 |---|---|
 | `make` | `configure.py` (extracts the overlay payloads, unpacks the 205 archives, runs splat if its inputs changed, writes `build.ninja`) + `ninja -j8`: builds LOGO, `ROCK_NEO.EXE`, the 44 overlay payloads (`build/us/ovl/<id>.bin`) and the 205 `CDDATA/DAT` archives (`build/us/disc/CDDATA/DAT/<NAME>`) into `build/us/` |
-| `make check` | builds first, then `sha1sum -c --quiet config/check.us.sha1` (byte-identical rebuild: 2 EXEs + 44 overlay payloads + 205 archives; prints only the files that differ, then one summary line) |
+| `make disc` | `make`, then `tools/disc/patch_image.py` writes the 2 EXEs + 205 built archives into a copy of `disks/us/MML.bin` at their original LBAs (EDC/ECC regenerated for every sector written) → `build/us/MML.{bin,cue}`. ~10 s, writes ~0.5 GB, so plain `make` skips it. Files must keep their size (gate D7) |
+| `make check` | `make disc`, then `sha1sum -c --quiet config/check.us.sha1` (byte-identical rebuild: 2 EXEs + 44 overlay payloads + 205 archives) and `tools/disc/verify.py --bin build/us/MML.bin` (rebuilt image: full BIN and track 1 SHA-1; a mismatch names the differing sectors and files). Prints only failures, then one summary line each |
 | `make clean` | remove `build/us`, `build.ninja` and the ninja logs (keeps `asm/` and the rest of `build/`) |
 | `make setup` | git hooks, submodules, `.venv` (pyenv 3.14.3, pinned `requirements.txt`) |
 | `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |
