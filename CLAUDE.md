@@ -20,7 +20,10 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make` | `configure.py` (extracts the overlay payloads, unpacks the 205 archives, runs splat if its inputs changed, writes `build.ninja`) + `ninja -j8`: builds LOGO, `ROCK_NEO.EXE`, the 44 overlay payloads (`build/us/ovl/<id>.bin`) and the 205 `CDDATA/DAT` archives (`build/us/disc/CDDATA/DAT/<NAME>`) into `build/us/` |
 | `make disc` | `make`, then `tools/disc/patch_image.py` writes the 2 EXEs + 205 built archives into a copy of `disks/us/MML.bin` at their original LBAs (EDC/ECC regenerated for every sector written) → `build/us/MML.{bin,cue}`. ~10 s, writes ~0.5 GB, so plain `make` skips it. Files must keep their size (gate D7) |
 | `make check` | `make disc`, then `sha1sum -c --quiet config/check.us.sha1` (byte-identical rebuild: 2 EXEs + 44 overlay payloads + 205 archives) and `tools/disc/verify.py --bin build/us/MML.bin` (rebuilt image: full BIN and track 1 SHA-1; a mismatch names the differing sectors and files). Prints only failures, then one summary line each |
-| `make clean` | remove `build/us`, `build.ninja` and the ninja logs (keeps `asm/` and the rest of `build/`) |
+| `make expected` | objdiff targets: `tools/expected.py` runs splat's `--make-full-disasm-for-code` per unit into `expected/split/<unit>/` (not `asm/`) and assembles one object per C file to `expected/us/…`, mirroring `build/us/…`; `configure.py` also writes `objdiff.json` (one unit per C object, progress categories `main` `logo` `ovl-stage` `ovl-shl` `ovl-sup`). ~15 s |
+| `make report` | `objdiff-cli report generate` over `objdiff.json` → `build/us/report.json` (a still-`INCLUDE_ASM` function counts as unmatched: objdiff reads the `.NON_MATCHING` symbol) |
+| `make progress` | `tools/progress.py`: functions and bytes per category by tier ASM / FUNCTIONAL / MATCHING (from the C sources; SDK excluded). Prints only; `make progress-record` also appends a dated row to `docs/progress.csv` |
+| `make clean` | remove `build/us`, `expected/`, `build.ninja`, `objdiff.json` and the ninja logs (keeps `asm/` and the rest of `build/`) |
 | `make setup` | git hooks, submodules, `.venv` (pyenv 3.14.3, pinned `requirements.txt`) |
 | `make tools` | sha256-pinned downloads into `bin/` (`tools/fetch.py`, `tools/tools.lock`); builds dumpsxiso/mkpsxiso |
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
@@ -30,7 +33,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 | `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |
 
-Planned (see `docs/PLAN.md` §2.2): `progress` / `expected` / `shift` / `nonmatching` / `disc`.
+Planned (see `docs/PLAN.md` §2.2): `shift` / `nonmatching`.
 
 ## Environment
 - Run project Python as `.venv/bin/python`. System Python is not used.
@@ -77,7 +80,7 @@ cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (ma
 `make setup` also applies our maspsx patch (`tools/maspsx-patches/`; small `.extern` objects go
 gp-relative; `make maspsx-patch` alone).
 ```
-mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
+mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCLUDE_ASM_HACK when <g> != 0 (main)
  | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole
      -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
  | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>

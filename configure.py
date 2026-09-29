@@ -22,6 +22,10 @@ For each unit this script:
   5. (full builds only) emits the `disc_image` edge: build/<version>/MML.{bin,cue}, the user's image
      with the 2 EXEs and 205 archives written at their LBAs and their EDC/ECC regenerated
      (tools/disc/patch_image.py). It is the `disc` target, not part of `all`: it copies ~0.5 GB.
+  6. emits the `expected` target (not part of `all`): for each unit one full-disassembly splat run
+     into `expected/split/<unit>` and one target object `expected/us/...` per C object of the build
+     (tools/expected.py), and writes `objdiff.json` (gitignored): one objdiff unit per C object, base
+     = the built object, target = the expected one, with the progress category of PLAN section 2.2.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
@@ -30,6 +34,7 @@ Then run `ninja`, or just `make`.
 """
 import argparse
 import concurrent.futures
+import json
 import os
 import re
 import shlex
@@ -42,6 +47,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 import build_arc  # noqa: E402
+import expected  # noqa: E402
 import extract_ovl  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -53,10 +59,22 @@ MERGEDEPS = "tools/mergedeps.py"
 OVL_SYMBOLS = "tools/ovl_symbols.py"
 BUILD_ARC = "tools/build_arc.py"
 PATCH_IMAGE = "tools/disc/patch_image.py"
+EXPECTED = "tools/expected.py"
 CDSECTOR = "tools/disc/cdsector.py"
 # Splat processes running at once. The user's machine froze under heavy -j before, so keep it modest.
 SPLAT_JOBS = int(os.environ.get("MML_SPLAT_JOBS", "6"))
 TOOLS = "mipsel-linux-gnu-"
+
+# objdiff progress categories (docs/PLAN.md section 2.2). The SDK is not one: its code is asm segments,
+# which have no C object and so no objdiff unit. Overlays go by their inventory `kind`.
+OBJDIFF_CATEGORIES = {
+    "logo": "LOGO (SLUS_006.03)",
+    "main": "Main (ROCK_NEO.EXE)",
+    "ovl-stage": "Stage overlays",
+    "ovl-shl": "Arm-weapon (SHL) overlays",
+    "ovl-sup": "SUPPORT overlay",
+}
+OVERLAY_CATEGORY = {"stage": "ovl-stage", "shl": "ovl-shl", "support": "ovl-sup"}
 
 # include/macro.inc (splat's label macros) is pulled in by `.include "macro.inc"` from the
 # generated .s files and from include/include_asm.h, so the assembler needs -Iinclude. It only
@@ -199,13 +217,19 @@ def parse_ld_objects(ld_text, build_path):
     return [(obj, src) for obj, src in seen.items()]
 
 
+def cpp_flags(comp, g):
+    """The preprocessor flags of a unit (before -MD and the input): compilers.yaml's, plus the
+    INCLUDE_ASM hack define when -G is non-zero. tools/progress.py runs cpp with exactly these."""
+    return [*comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else [])]
+
+
 def cc_command(comp, g):
     """The C pipeline of CLAUDE.md "Compiler", as one bash pipeline. `$in`/`$out` are ninja's."""
     cc1 = [comp["cc1"]["path"], comp["opt"], f"-G{g}",
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
     stages = [
-        [f"{TOOLS}cpp", *comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else []), "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
+        [f"{TOOLS}cpp", *cpp_flags(comp, g), "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
         cc1,
         maspsx,
         [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "--MD", "$out.as.d", "-o", "$out"],
@@ -232,6 +256,10 @@ def write_shared_rules(n):
            description="ARC $out")
     n.rule("disc_image", command=f"{PYTHON} {PATCH_IMAGE} --version $version -o $out @$out.rsp",
            description="DISC $out", rspfile="$out.rsp", rspfile_content="$in_newline")
+    # one splat process per unit, so cap them like configure-time splat runs
+    n.pool("splat_full", SPLAT_JOBS)
+    n.rule("splat_full", command=f"{PYTHON} {EXPECTED} split --yaml $yaml --out $out_dir",
+           description="SPLAT-FULL $out_dir", pool="splat_full")
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
 
 
@@ -341,13 +369,61 @@ def build_disc_image(n, built, version):
     return out
 
 
+def unit_category(name, unit):
+    """The objdiff progress category of a link unit: logo, main, or the overlay's kind."""
+    return OVERLAY_CATEGORY[unit["kind"]] if unit.get("overlay") else name
+
+
+def build_expected(n, name, unit):
+    """The expected (target) objects of one unit, for objdiff (tools/expected.py).
+
+    One full-disassembly splat run writes a `.s` per C segment; each is assembled with the unit's own
+    `as` rule into `expected/...` at the path of the build's object. Returns the objdiff units, one per
+    C object: {name, source, base, target, category}.
+    """
+    stamp, ld_path, _, opts = splat_paths(unit["splat"])
+    c_objs = [(obj, src) for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"])
+              if src.endswith(".c")]
+    out = f"expected/split/{name}"
+    inputs = [os.path.normpath(p.relative_to(ROOT)) for p in splat_inputs(unit["splat"])[0]]
+    asms = [expected.asm_path(out, opts["src_path"], src).as_posix() for _, src in c_objs]
+    split_stamp = f"{out}/{expected.STAMP}"
+    n.build([split_stamp, *asms], "splat_full", inputs[0], implicit=[*inputs[1:], EXPECTED],
+            variables={"yaml": inputs[0], "out_dir": out})
+    macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
+    units = []
+    for (obj, src), asm in zip(c_objs, asms):
+        target = expected.target_path(obj)
+        n.build(target, f"as_{unit['compiler']}", asm, implicit=[split_stamp, *macros])
+        units.append({"name": f"{name}/{Path(src).stem}", "source": src, "base": obj, "target": target,
+                      "category": unit_category(name, unit)})
+    return units
+
+
+def objdiff_config(units):
+    """objdiff.json: one unit per C object (base = the built object, target = the expected one)."""
+    used = dict.fromkeys(u["category"] for u in units)
+    cats = [{"id": c, "name": OBJDIFF_CATEGORIES[c]} for c in OBJDIFF_CATEGORIES if c in used]
+    return {
+        "$schema": "https://raw.githubusercontent.com/encounter/objdiff/main/config.schema.json",
+        "custom_make": "ninja",
+        "build_target": True,
+        "build_base": True,
+        "watch_patterns": ["src/**/*.c", "src/**/*.h", "include/**/*.h", "include/**/*.inc"],
+        "units": [{"name": u["name"], "target_path": u["target"], "base_path": u["base"],
+                   "metadata": {"source_path": u["source"], "progress_categories": [u["category"]]}}
+                  for u in units],
+        "progress_categories": cats,
+    }
+
+
 def main_symbols_script(version, unit):
     return f"build/{version}/{unit}.symbols.ld"
 
 
 def regeneration_inputs(units, names, version, archives=(), disc_image=False):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
-    found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml"]
+    found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml", EXPECTED]
     if disc_image:  # its `bin`, `cue` and `extract_dir` name the paths the image edge depends on
         found.append(f"config/disc.{version}.yaml")
     overlays = [n for n in names if units[n].get("overlay")]
@@ -413,7 +489,7 @@ def main(argv=None):
         write_shared_rules(n)
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
-        outputs, declared, exes, arcs = [], set(), [], []
+        outputs, declared, exes, arcs, diff_units = [], set(), [], [], []
         for name in names:
             unit = units[name]
             if unit.get("overlay"):
@@ -431,12 +507,17 @@ def main(argv=None):
             outputs.append(arcs[-1])
         if not args.unit:  # the image needs every file; a partial build has none to offer
             build_disc_image(n, [*exes, *arcs], args.version)
+        for name in names:
+            diff_units += build_expected(n, name, units[name])
+        n.build("expected", "phony", [u["target"] for u in diff_units])
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
         regen_inputs = regeneration_inputs(units, names, args.version, archives, disc_image=not args.unit)
         write_regeneration_edge(n, regen_inputs, sys.argv[1:])
+    if not args.unit:  # a partial build would leave objdiff.json (and the progress report) with a few units
+        (ROOT / "objdiff.json").write_text(json.dumps(objdiff_config(diff_units), indent=2) + "\n")
     return 0
 
 

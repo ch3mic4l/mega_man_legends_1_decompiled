@@ -192,7 +192,7 @@ src/      logo/ main/ ovl/<id>/ ovl/common/ pc/{runtime,gpu,interp,bridge}/
 tools/    (submodules) maspsx asm-differ decomp-permuter mkpsxiso psyz
           disc/ pc/ equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
           gen_ovl_yaml.py psxexe.py m2ctx.py decompile.py diff.py permute.sh next.py
-          progress.py dupes.py check_hygiene.py fetch.py tools.lock
+          progress.py expected.py dupes.py check_hygiene.py fetch.py tools.lock
 docs/     PLAN.md exe-layout.md memory-map.md boot-flow.md stages.md psyq.md compiler.md naming.md
           formats/ dupes.md roadmap.md hard.md claims.md pc-port.md legal.md progress.csv
 tests/
@@ -211,6 +211,9 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
    | tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>    # same <g>; maspsx defaults to 0
    | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude -o $out
   ```
+
+  Units with a non-zero `<g>` (main) also pass `-DMASPSX_INCLUDE_ASM_HACK` to cpp, which switches `include/include_asm.h` to
+  maspsx's wrapper-function form of `INCLUDE_ASM` (cc1 otherwise moves every function after the data).
 
   `-Iinclude` on `as` is needed because the generated `.s` files and `include/include_asm.h` `.include "macro.inc"`; it does not affect the output. The link-unit list lives in `config/units.us.yaml` (exe, splat yaml, `compilers.yaml` unit, entry symbol, header region/sp); `configure.py` is table-driven over it. Each C object's depfile merges cpp's and `as --MD`'s (`tools/mergedeps.py`), so editing an included `.s` or `.inc` rebuilds the C file; `build.ninja` regenerates whenever a splat input changes.
 
@@ -238,8 +241,31 @@ disks/ extract/ asm/ assets/ build/ expected/ bin/      ← gitignored
 - **Disc image.** `tools/disc/patch_image.py` writes the files into a copy of `MML.bin` at their original LBAs and regenerates the per-sector error-correction data (EDC/ECC). Output: `build/us/MML.{bin,cue}` (`make disc`; not part of plain `make`, it copies ~0.5 GB). LBAs come from `extract/us/disc.xml` and sizes from the ISO9660 directory of the base image; a built file must keep its original size (larger is a gate D7 decision, smaller is refused because directory records are not rewritten). Every sector written is Mode 2 Form 1 in the base image, keeps its sync/header/subheader, and gets a new EDC/ECC (`tools/disc/cdsector.py`, from ECMA-130). mkpsxiso is used only if a file ever grows.
 - **`make check`.** `sha1sum -c config/check.us.sha1` over the EXEs, payloads and archives, plus `tools/disc/verify.py --bin build/us/MML.bin` (the rebuilt image's full BIN and track 1 SHA-1 against `config/disc.us.yaml`).
 - **Progress.**
-  - objdiff targets come from splat's `--make-full-disasm-for-code`, assembled into `expected/`.
-  - Progress categories: `main`, `logo`, `ovl-stage`, `ovl-shl`, `ovl-sup`. The SDK is excluded.
+  - objdiff targets come from splat's `--make-full-disasm-for-code`, assembled into `expected/` (`make expected`,
+    `tools/expected.py`). It is a second splat run per unit, redirected to `expected/split/<unit>/` (its asm, linker
+    script and symbol lists; `asm/` is not touched, no C file is read or created), so the target object is the
+    original code of every function whether or not the C has replaced it. Each C segment's `.s` is assembled with the
+    unit's own `as` flags into `expected/us/<unit path>/<file>.c.o`, the path of `build/us/…/<file>.c.o` with `build/`
+    swapped for `expected/`. Asm-only segments (the SDK, crt0) have no C object and so no objdiff unit.
+  - `configure.py` writes `objdiff.json` (gitignored, like `build.ninja`): one unit per C object (47: LOGO 1, main 2,
+    44 overlays), `base_path` the built object, `target_path` the expected one, `metadata.source_path` the C file and
+    one progress category: `main`, `logo`, `ovl-stage`, `ovl-shl`, `ovl-sup`. The SDK is excluded.
+  - objdiff marks a function as not matched while the base object carries splat's `<func>.NON_MATCHING` symbol, which every
+    `INCLUDE_ASM`'d function has (the `nonmatching` macro in the split `.s`). So an all-asm build reports 0% matched code
+    (`make report`, `objdiff-cli report generate`), and a function counts once its C compiles without that symbol.
+    With those symbols stripped from the base, every function of all 47 units is 100% identical to its target
+    (`tests/test_expected.py`), which is what makes the targets trustworthy.
+  - `tools/progress.py` (`make progress`) puts every game function in one tier, from the C source: `INCLUDE_ASM` = ASM,
+    `#ifdef NON_MATCHING` C with the `INCLUDE_ASM` in its `#else` = FUNCTIONAL, plain C = MATCHING. The function set and
+    sizes come from the expected objects' function symbols, so an original function that is neither in the C nor
+    `INCLUDE_ASM`'d is an error. The C is not parsed for conditions: each file goes through the real `mipsel-linux-gnu-cpp`
+    with the unit's build flags (`configure.cpp_flags`), plain and with `-DNON_MATCHING`, and the output is scanned for
+    top-level definitions in `.c` text (linemarkers; `.inc.c` bodies count); `INCLUDE_ASM` is recognised by the
+    `# mml-include-asm NAME` assembler comment its expansion carries (`include/include_asm.h`). It reports functions and bytes per category, can cross-check its counts against an
+    objdiff report (`--objdiff-report`), and `--write` (`make progress-record`) appends one dated row to
+    `docs/progress.csv` (columns `<category>_{funcs,bytes}_{asm,functional,matching}` for `total` and each category;
+    nothing is appended if the numbers equal the last row's). A MATCHING function is one the matching build compiles from C;
+    whether it is byte-identical is `make check`'s job (and objdiff's).
 
 ### 2.3 Config and symbol conventions
 

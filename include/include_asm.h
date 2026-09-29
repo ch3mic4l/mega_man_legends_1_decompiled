@@ -9,7 +9,10 @@
  * Units compiled with a non-zero -G (main) get MASPSX_INCLUDE_ASM_HACK from configure.py: cc1 then
  * emits every function after the data, so each __asm__ must live in a function whose name starts
  * with `__maspsx_include_asm_hack` and carry `# maspsx-keep`, or maspsx moves it (tools/maspsx/README.md,
- * "INCLUDE_ASM reordering workaround hack"). */
+ * "INCLUDE_ASM reordering workaround hack").
+ *
+ * Both forms start with an assembler comment `# mml-include-asm NAME`: tools/progress.py runs the real
+ * preprocessor and finds still-spliced functions by that marker (comments do not change the object). */
 
 #if !defined(M2CTX) && !defined(PERMUTER)
 
@@ -19,6 +22,7 @@
     void __maspsx_include_asm_hack_##NAME() { \
         __asm__( \
             ".text # maspsx-keep\n" \
+            "    # mml-include-asm " #NAME " # maspsx-keep\n" \
             "    .align 2 # maspsx-keep\n" \
             "    .set noat # maspsx-keep\n" \
             "    .set noreorder # maspsx-keep\n" \
@@ -31,6 +35,7 @@
 #define INCLUDE_ASM(FOLDER, NAME) \
     __asm__( \
         ".section .text\n" \
+        "    # mml-include-asm " #NAME "\n" \
         "    .set noat\n" \
         "    .set noreorder\n" \
         "    .include \"" FOLDER "/" #NAME ".s\"\n" \

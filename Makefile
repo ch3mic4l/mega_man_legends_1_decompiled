@@ -12,7 +12,7 @@ EXTRACT  := extract/$(VERSION)
 JOBS     ?= 8
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check clean help setup maspsx-patch tools extract verify hygiene redux
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -22,7 +22,11 @@ help:
 	@echo "               (EDC/ECC regenerated; ~10 s, writes ~0.5 GB, so it is not part of plain make)"
 	@echo "make check     make disc, then sha1sum -c config/check.$(VERSION).sha1 and the rebuilt image's BIN + track 1 SHA-1"
 	@echo "               against config/disc.$(VERSION).yaml (byte-identical rebuild; prints failures only)"
-	@echo "make clean     remove build/$(VERSION), build.ninja and the ninja logs (keeps asm/)"
+	@echo "make expected  build the objdiff targets: expected/$(VERSION)/**.o (original code per C file) + objdiff.json"
+	@echo "make report    objdiff-cli progress report over objdiff.json -> build/$(VERSION)/report.json"
+	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING); prints only"
+	@echo "make progress-record  the same, and appends a dated row to docs/progress.csv"
+	@echo "make clean     remove build/$(VERSION), expected/, build.ninja and the ninja logs (keeps asm/)"
 	@echo "make setup     git hooks, submodules (+ maspsx patches), Python venv with pinned tools"
 	@echo "make maspsx-patch  apply tools/maspsx-patches/*.patch to the maspsx submodule (idempotent)"
 	@echo "make tools     download pinned compilers/objdiff into bin/, build dumpsxiso/mkpsxiso"
@@ -41,6 +45,22 @@ configure:
 disc: all
 	ninja -j$(JOBS) disc
 
+# objdiff targets: the original code of each C file as an object (tools/expected.py), expected/ + objdiff.json
+expected: configure
+	ninja -j$(JOBS) expected
+
+# objdiff's progress report over objdiff.json (build/us/report.json); base = the current build
+report: all expected
+	bin/objdiff-cli report generate -p . -f json-pretty -o build/$(VERSION)/report.json
+
+# tier (ASM/FUNCTIONAL/MATCHING) counts per category (tools/progress.py); progress-record also appends
+# a dated row to docs/progress.csv
+progress: expected
+	$(PYTHON) tools/progress.py --version $(VERSION)
+
+progress-record: expected
+	$(PYTHON) tools/progress.py --version $(VERSION) --write
+
 # --quiet: only the files that differ are named ("<path>: FAILED"); a pass is one summary line each.
 # The image check hashes the rebuilt BIN and its first track_sectors sectors; a mismatch names the
 # differing sectors and the files holding them.
@@ -52,7 +72,7 @@ check: disc
 	exit $$rc
 
 clean:
-	rm -rf build/$(VERSION) build.ninja .ninja_log .ninja_deps
+	rm -rf build/$(VERSION) expected build.ninja objdiff.json .ninja_log .ninja_deps
 
 setup:
 	git config core.hooksPath .githooks

@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Decompilation progress: every game function in exactly one tier, per category (docs/PLAN.md section 2.5).
+
+Tiers, from how the function appears in the unit's C source:
+  ASM         `INCLUDE_ASM(..., name);`
+  FUNCTIONAL  `#ifdef NON_MATCHING` C body `#else` `INCLUDE_ASM(..., name);` `#endif`: the C only
+              compiles in the PC/test build, the matching build still splices the asm
+  MATCHING    plain C: the matching build compiles it (whether it is byte-identical is `make check`'s job)
+
+The function set is not read from the C: it is every function symbol of the unit's expected object
+(`make expected`, tools/expected.py), so a function that is neither in the C nor an `INCLUDE_ASM` is an
+error, not a silent gap. Sizes come from the same symbols. Units and categories are the ones of
+`objdiff.json` (configure.py): main, logo, ovl-stage, ovl-shl, ovl-sup. The SDK has no C object, so it
+is not counted.
+
+A C file is not parsed for conditions: it is run through the real `mipsel-linux-gnu-cpp` with the unit's
+build flags (`cpp_flags` in configure.py: config/compilers.yaml, plus `-DMASPSX_INCLUDE_ASM_HACK` for main),
+once as the matching build sees it and once with `-DNON_MATCHING` (the PC build). Function definitions are
+found by a top-level scan of the output, limited to the text that comes from `.c` files (the `# line "file"`
+markers), so `#include "x.inc.c"` bodies count and headers do not. A still-spliced function is recognised by
+the `# mml-include-asm NAME` comment that INCLUDE_ASM (include/include_asm.h) puts in its expansion.
+
+Usage: progress.py [--version us] [--units] [--write] [--objdiff-report FILE]
+  --write   append one dated row to docs/progress.csv (skipped if nothing changed since the last row)
+  --objdiff-report FILE   also check the counts against `objdiff-cli report generate` output
+"""
+import argparse
+import csv
+import datetime
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import configure  # noqa: E402  (puts tools/ on the path)
+CSV_PATH = ROOT / "docs" / "progress.csv"
+TIERS = ("asm", "functional", "matching")
+CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
+LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
+ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
+ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
+HACK_PREFIX = "__maspsx_include_asm_hack_"
+
+
+class ScanError(ValueError):
+    pass
+
+
+# --- reading a C file ----------------------------------------------------------------------------
+
+def preprocess(path, flags, cwd, defines=()):
+    """The output of the real `mipsel-linux-gnu-cpp` for `path` with the unit's build flags (cpp_flags in
+    configure.py) plus `defines` (e.g. `-DNON_MATCHING`), run from the project root like the build."""
+    cmd = [f"{configure.TOOLS}cpp", *flags, *defines, str(path)]
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise ScanError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu)") from None
+    if r.returncode:
+        raise ScanError(f"{path}: the preprocessor failed: {r.stderr.strip()}")
+    return r.stdout
+
+
+def c_source_text(cpp_output):
+    """The part of preprocessed output that comes from `.c` files (the unit's own source and its `.inc.c`
+    fragments), found by the `# <line> "<file>"` markers; headers (macro.inc's `__asm__`, inline helpers)
+    are left out. Other `#` lines (pragmas) are dropped."""
+    out, keep = [], True
+    for line in cpp_output.split("\n"):
+        if line.startswith("#"):
+            m = LINEMARKER_RE.match(line)
+            if m:
+                keep = m.group(1).endswith(".c")
+            continue
+        if keep:
+            out.append(line)
+    return "\n".join(out)
+
+
+def top_level(text):
+    """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
+    by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
+    a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function)."""
+    c_funcs, asm_funcs = [], []
+    stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
+    is_func, body_start = False, 0
+    while i < n:
+        ch = text[i]
+        if ch in "\"'":
+            j = i + 1
+            while j < n and text[j] != ch and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            if depth == 0:
+                stmt.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if ch == "(":
+            paren += 1
+        elif ch == ")":
+            paren -= 1
+        if depth == 0:
+            if ch == ";" and paren == 0:
+                m = ASM_STMT_RE.match(ADJACENT_STRINGS_RE.sub("", "".join(stmt)))
+                if m:
+                    asm_funcs.append(m.group(1))
+                stmt, is_func = [], False
+                i += 1
+                continue
+            if ch == "{" and paren == 0:
+                header = "".join(stmt)
+                is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
+                if is_func:
+                    m = re.search(r"(\w+)\s*\([^{};]*\)\s*$", header)
+                    if not m:
+                        raise ScanError(f"cannot read the function header {header.strip()!r}")
+                    stmt = [m.group(1)]
+                body_start = i
+                depth = 1
+                i += 1
+                continue
+            stmt.append(ch)
+        else:
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0 and is_func:
+                    name = "".join(stmt)
+                    if name.startswith(HACK_PREFIX):
+                        body = ADJACENT_STRINGS_RE.sub("", text[body_start:i])
+                        if f"# mml-include-asm {name[len(HACK_PREFIX):]}" not in body:
+                            raise ScanError(f"{name} has no include-asm marker (include/include_asm.h changed?)")
+                        asm_funcs.append(name[len(HACK_PREFIX):])
+                    else:
+                        c_funcs.append(name)
+                    stmt, is_func = [], False
+        i += 1
+    return c_funcs, asm_funcs
+
+
+def classify_source(path, cpp_flags, cwd="."):
+    """{function: tier} for one C file, from the real preprocessor's output for the matching build
+    (the unit's flags) and for the PC build (`-DNON_MATCHING` added)."""
+    plain = top_level(c_source_text(preprocess(path, cpp_flags, cwd)))
+    pc = top_level(c_source_text(preprocess(path, cpp_flags, cwd, ["-DNON_MATCHING"])))
+    tiers = {}
+    for label, (c_funcs, asm_funcs) in (("matching build", plain), ("NON_MATCHING build", pc)):
+        both = set(c_funcs) & set(asm_funcs)
+        dup = {f for f in c_funcs + asm_funcs if (c_funcs + asm_funcs).count(f) > 1}
+        if both or dup:
+            raise ScanError(f"{path}: {sorted(both or dup)[0]} is defined twice in the {label}")
+    c_a, asm_a, c_b = set(plain[0]), set(plain[1]), set(pc[0])
+    for name in c_a | asm_a:
+        if name in c_a:
+            if name not in c_b:
+                raise ScanError(f"{path}: {name} is C in the matching build but not in the NON_MATCHING build")
+            tiers[name] = "matching"
+        else:
+            tiers[name] = "functional" if name in c_b else "asm"
+    return tiers
+
+
+def unit_cpp_flags(unit_name, version="us"):
+    """The build's cpp flags for an objdiff unit (`<link unit>/<file>`), from config/ like configure.py."""
+    link = unit_name.split("/")[0]
+    units = configure.load_units(version)
+    if link not in units:
+        raise ScanError(f"{unit_name}: no link unit '{link}' in config/units.{version}.yaml")
+    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"])
+    return configure.cpp_flags(comp, comp["g"])
+
+
+# --- the function universe -----------------------------------------------------------------------
+
+def object_functions(path):
+    """{name: size} of the function symbols of an object (the expected target of a C file)."""
+    with open(path, "rb") as f:
+        symtab = ELFFile(f).get_section_by_name(".symtab")
+        return {s.name: s["st_size"] for s in symtab.iter_symbols()
+                if s["st_info"]["type"] == "STT_FUNC" and s["st_size"] > 0}
+
+
+def load_units(project):
+    """[{name, category, source, target}] from objdiff.json."""
+    cfg_path = Path(project) / "objdiff.json"
+    if not cfg_path.exists():
+        raise SystemExit(f"{cfg_path} is missing (run `make`)")
+    out = []
+    for u in json.loads(cfg_path.read_text())["units"]:
+        cats = u["metadata"]["progress_categories"]
+        if len(cats) != 1 or cats[0] not in CATEGORIES:
+            raise SystemExit(f"{u['name']}: unknown progress category {cats}")
+        out.append({"name": u["name"], "category": cats[0], "source": u["metadata"]["source_path"],
+                    "target": u["target_path"]})
+    return out
+
+
+def measure_unit(project, unit, warn=None, cpp_flags=None):
+    """{name: (tier, size)} for a unit; raises if an original function is missing from the C source.
+
+    C functions that are not among the original's (an inlined `static` helper, say) are passed to `warn`.
+    `cpp_flags` default to the unit's build flags."""
+    project = Path(project)
+    funcs = object_functions(project / unit["target"])
+    if cpp_flags is None:
+        cpp_flags = unit_cpp_flags(unit["name"])
+    tiers = classify_source(unit["source"], cpp_flags, project)
+    missing = sorted(set(funcs) - set(tiers))
+    if missing:
+        raise ScanError(f"{unit['source']}: {len(missing)} function(s) neither defined in C nor INCLUDE_ASM'd, "
+                        f"e.g. {missing[0]}")
+    extra = sorted(set(tiers) - set(funcs))
+    if extra and warn:
+        warn(f"{unit['source']}: {len(extra)} function(s) not among the original's, e.g. {extra[0]}")
+    return {name: (tiers[name], size) for name, size in funcs.items()}
+
+
+def totals(per_unit):
+    """{category: {tier: [functions, bytes]}} plus 'total', from [(unit, {name: (tier, size)})]."""
+    t = {c: {tier: [0, 0] for tier in TIERS} for c in (*CATEGORIES, "total")}
+    for unit, funcs in per_unit:
+        for tier, size in funcs.values():
+            for key in (unit["category"], "total"):
+                t[key][tier][0] += 1
+                t[key][tier][1] += size
+    return t
+
+
+# --- output ---------------------------------------------------------------------------------------
+
+def pct(part, whole):
+    return 100.0 * part / whole if whole else 0.0
+
+
+def format_table(t):
+    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'total':>7} {'%':>6}  |" \
+           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'total B':>9} {'%':>6}"
+    lines = [head]
+    for cat in (*CATEGORIES, "total"):
+        f = [t[cat][k][0] for k in TIERS]
+        b = [t[cat][k][1] for k in TIERS]
+        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {sum(f):7d} {pct(f[2], sum(f)):6.2f}  |"
+                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {sum(b):9d} {pct(b[2], sum(b)):6.2f}")
+    return "\n".join(lines)
+
+
+def csv_header():
+    cols = ["date", "commit"]
+    for cat in ("total", *CATEGORIES):
+        cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes") for tier in TIERS]
+    return cols
+
+
+def csv_row(t, date, commit):
+    row = {"date": date, "commit": commit}
+    for cat in ("total", *CATEGORIES):
+        for unit, idx in (("funcs", 0), ("bytes", 1)):
+            for tier in TIERS:
+                row[f"{cat}_{unit}_{tier}"] = t[cat][tier][idx]
+    return row
+
+
+def append_row(path, row):
+    """Append `row` to the CSV at `path` (created with a header); returns False if the numbers are those of the last row."""
+    path = Path(path)
+    header = csv_header()
+    rows = []
+    if path.exists() and path.read_text().strip():
+        with open(path, newline="") as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames != header:
+                raise SystemExit(f"{path}: header differs from this script's columns; migrate the file first")
+            rows = list(reader)
+    same = rows and all(str(row[c]) == rows[-1][c] for c in header if c not in ("date", "commit"))
+    if same:
+        return False
+    with open(path, "a" if rows else "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=header, lineterminator="\n")
+        if not rows:
+            w.writeheader()
+        w.writerow(row)
+    return True
+
+
+def git_commit(project):
+    def git(*a):
+        return subprocess.run(["git", "-C", str(project), *a], capture_output=True, text=True)
+    head = git("rev-parse", "--short", "HEAD")
+    if head.returncode:
+        return "unknown"
+    dirty = git("status", "--porcelain", "--untracked-files=no").stdout.strip()
+    return head.stdout.strip() + ("+dirty" if dirty else "")
+
+
+def check_objdiff(per_unit, report):
+    """Problems (strings) where the objdiff report's per-unit function counts differ from ours."""
+    ours = {u["name"]: funcs for u, funcs in per_unit}
+    problems = []
+    seen = set()
+    for ru in report["units"]:
+        name = ru["name"]
+        seen.add(name)
+        if name not in ours:
+            problems.append(f"{name}: in the report, not in objdiff.json")
+            continue
+        m = ru["measures"]
+        total = int(m.get("total_functions", 0))
+        matched = int(m.get("matched_functions", 0))
+        mine = sum(1 for tier, _ in ours[name].values() if tier == "matching")
+        if total != len(ours[name]):
+            problems.append(f"{name}: objdiff counts {total} functions, we count {len(ours[name])}")
+        if matched != mine:
+            problems.append(f"{name}: objdiff matched {matched} functions, we count {mine} MATCHING")
+    problems += [f"{n}: missing from the report" for n in ours if n not in seen]
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", default="us")
+    ap.add_argument("--project", default=str(ROOT), help=argparse.SUPPRESS)
+    ap.add_argument("--units", action="store_true", help="also print every unit's counts")
+    ap.add_argument("--write", action="store_true", help="append a dated row to docs/progress.csv")
+    ap.add_argument("--csv", default=str(CSV_PATH), help=argparse.SUPPRESS)
+    ap.add_argument("--date", help=argparse.SUPPRESS)
+    ap.add_argument("--objdiff-report", help="objdiff-cli report JSON to cross-check the counts against")
+    args = ap.parse_args(argv)
+
+    per_unit = []
+    for unit in load_units(args.project):
+        try:
+            per_unit.append((unit, measure_unit(args.project, unit, lambda m: print(f"progress: warning: {m}", file=sys.stderr))))
+        except FileNotFoundError as e:
+            print(f"progress: {e.filename} is missing (run `make expected`)", file=sys.stderr)
+            return 1
+        except ScanError as e:
+            print(f"progress: {e}", file=sys.stderr)
+            return 1
+    t = totals(per_unit)
+    print(format_table(t))
+    if args.units:
+        print()
+        for unit, funcs in per_unit:
+            counts = [sum(1 for tier, _ in funcs.values() if tier == k) for k in TIERS]
+            print(f"{unit['name']:24} {unit['category']:10} asm {counts[0]:5d}  functional {counts[1]:4d}  "
+                  f"matching {counts[2]:4d}")
+    rc = 0
+    if args.objdiff_report:
+        problems = check_objdiff(per_unit, json.loads(Path(args.objdiff_report).read_text()))
+        for p in problems:
+            print(f"progress: {p}", file=sys.stderr)
+        print(f"objdiff cross-check: {'FAILED' if problems else 'counts agree'}")
+        rc = 1 if problems else 0
+    if args.write:
+        date = args.date or datetime.date.today().isoformat()
+        if append_row(args.csv, csv_row(t, date, git_commit(args.project))):
+            print(f"appended a row to {Path(args.csv).relative_to(ROOT) if Path(args.csv).is_relative_to(ROOT) else args.csv}")
+        else:
+            print("unchanged since the last row; nothing appended")
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())
