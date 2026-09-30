@@ -464,13 +464,25 @@ void func_8005C218(s8 arg0) {
     D_80098830 = arg0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C224);
+extern s32 D_80098AF4;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C230);
+void func_8005C224(s32 arg0) {
+    D_80098AF4 = arg0;
+}
+
+extern s32 D_800989E0;
+
+void func_8005C230(s32 arg0) {
+    D_800989E0 = arg0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C23C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C24C);
+extern s8 D_800989D4;
+
+void func_8005C24C(s8 arg0) {
+    D_800989D4 = arg0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C258);
 
