@@ -126,7 +126,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800405F4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040630);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800406A8);
+s32 func_800406A8(u8 *arg0) {
+    if (*(u16 *) (arg0 + 0x11E) & *(u16 *) (arg0 + 0x138)) {
+        arg0[9] = 7;
+        *(s16 *) (arg0 + 0xA) = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800406DC);
 
