@@ -102,3 +102,42 @@ extra copy of the pre-increment pointer (24 bytes against 20; score 105-110). Al
 pointer variable and a `register` pointer (all 24-40 bytes). The permuter (6 minutes, about 9000 iterations, `-j3`)
 never got below 105. Probably the original is a different construct (an inline or macro with a count or end
 pointer) that avoids the post-increment copy.
+
+### func_8001D440 (`src/main/game.c`, 0x28 bytes)
+
+Appends a selector-6 command to the CD request queue (`docs/boot-flow.md`): reads the queue tail pointer from a
+global (`D_800989A4`, initialised to the request buffer at 0x800A3A40), stores the constant 6 and its argument in the
+first two words of the node, then advances the tail by 0x10 and writes it back to the global. The scalar-pointer
+candidate below matched at `-G0` (`tools/diff.py func_8001D440 -G 0`: MATCH); the forms tried did not match at `-G32`
+or `-G64`, where the best is 4 differing lines (score 220). The original accesses the global by absolute address, a
+full address for the load and another for the store (nothing is small-data-relative, and the address is not kept
+in a register between the two accesses). With the global declared as a plain `extern u8 *D_800989A4;` cc1 treats the
+object (4 bytes, under the small-data limit) as small data and uses small-data-relative addressing, at both `-G32`
+and `-G64`. Every other way tried to make the object non-small changes the shape instead: an unsized or sized array
+(`u8 *D_800989A4[]`, indexed `[0]`) and a struct over 32 bytes with the pointer as first member both make cc1 form
+the address once and keep it in a register (36 bytes against 40; score 415, and also not a match at `-G0` for the
+array). `D_800989A4` is reached only by absolute address in main (a scan found 26 absolute accesses in 10 functions,
+none small-data-relative). A member of a larger aggregate at a nonzero offset was not tried: no shared base or extent
+is evidenced (0x8009899C and 0x800989A8 are small-data-relative on their own).
+
+Of the declaration forms tried, only the scalar-pointer candidate matched, at `-G0`. This is consistent with an
+original translation unit compiled at `-G0`, or with an original declaration shape not yet recovered. It is not
+evidence against main's provisional `-G32` setting and does not distinguish `-G32` from `-G64`, the open T7
+question. Keep this function as `INCLUDE_ASM` pending declaration or original translation-unit evidence.
+
+The C that matches at `-G0`:
+
+```c
+extern u8 *D_800989A4;
+
+void func_8001D440(s32 arg0) {
+    s32 *p = (s32 *)D_800989A4;
+
+    p[0] = 6;
+    p[1] = arg0;
+    D_800989A4 = (u8 *)(p + 4);
+}
+```
+
+The batch-1 function `func_8001D838` (same global, one read, compared against `D_800A3A40`) keeps its array
+declaration, which matches at both `-G` values.

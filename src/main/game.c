@@ -1,4 +1,5 @@
 #include "common.h"
+#include "memmap.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
 
@@ -142,7 +143,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80016BC0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80016BF4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80016D0C);
+void func_80016D0C(u8 *arg0) {
+    if (D_80098A72[0] == 0) {
+        arg0[1]++;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80016D38);
 
@@ -395,7 +400,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001D974);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001D990);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001DA58);
+extern u8 D_800BE378[];
+
+s32 func_8001DA58(u32 arg0) {
+    u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
+    s32 bit = arg0 & 7;
+    s32 idx = arg0 >> 3;
+    s32 mask = 0x80 >> bit;
+
+    return (D_800BE378[idx] & mask) != 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001DA8C);
 
@@ -735,7 +749,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8002FA38);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8002FBF4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8002FE74);
+s32 func_8002FE74(u32 arg0) {
+    s32 var_a0;
+
+    if (arg0 < 0x20) {
+        var_a0 = arg0 & 0x10;
+    } else {
+        var_a0 = arg0 & 0xE0;
+        if (var_a0 == 0xA0) {
+            var_a0 = 0x80;
+        }
+    }
+    return var_a0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8002FEA4);
 
@@ -1527,7 +1553,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80048BEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80048C60);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80048CEC);
+s16 func_80048CEC(s32 arg0) {
+    return ((s16 *)*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[arg0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80048D08);
 
