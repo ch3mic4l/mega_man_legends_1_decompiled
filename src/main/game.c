@@ -73,7 +73,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800136B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013890);
+void func_80013890(u8* p) {
+    p[0] = 0;
+    p[1] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
 
