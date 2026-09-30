@@ -14,7 +14,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042F78);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_8004324C);
+s32 func_8004324C(s8 *arg0) {
+    if ((arg0[0x174] & 0xC0) || arg0[0x177]) {
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_800C1B2C[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
 s32 func_8004327C(s32 arg0) {
