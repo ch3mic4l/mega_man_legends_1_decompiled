@@ -8,7 +8,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004492C);
+void func_8004492C(void) {
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044934);
 
