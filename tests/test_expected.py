@@ -110,7 +110,10 @@ def test_build_expected_emits_a_split_edge_and_one_assemble_edge_per_c_object():
     configure.write_compiler_rules(n, "main", configure.unit_compiler(load("config/compilers.yaml"), "main"))
     units = configure.build_expected(n, "main", unit)
     text = buf.getvalue()
-    assert [u["name"] for u in units] == ["main/game", "main/game_envelope"]
+    names = [u["name"] for u in units]  # the T8 split: 13 game*.c files (game.c first), then game_envelope
+    assert names == ["main/game"] + [f"main/game_{a}" for a in (
+        "80014AC0", "800155A4", "80017618", "8001F23C", "800320B8", "80037534", "8003BE40", "800426F8",
+        "80043F34", "80047318", "800485E4", "80064060")] + ["main/game_envelope"]
     assert units[0]["target"] == "expected/us/main/src/main/game.c.o"
     split = next(l for l in text.splitlines() if l.startswith("build expected/split/main/.splat-stamp"))
     assert "expected/split/main/asm/game.s" in split and "expected/split/main/asm/game_envelope.s" in split
@@ -136,7 +139,7 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     ninja = (ROOT / "build.ninja").read_text().replace("$\n", "")
     if "build/us/ovl/st00.bin" not in ninja:
         return  # configured for a subset
-    assert len(cfg["units"]) == 47  # logo, main x2, 44 overlays
+    assert len(cfg["units"]) == 59  # logo, main x14 (13 game*.c + game_envelope, T8), 44 overlays
     for u in cfg["units"]:
         assert u["base_path"].replace("build/", "expected/", 1) == u["target_path"]
         assert (ROOT / u["metadata"]["source_path"]).is_file()
@@ -147,7 +150,7 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     by = {}
     for u in cfg["units"]:
         by.setdefault(u["metadata"]["progress_categories"][0], []).append(u)
-    assert {k: len(v) for k, v in by.items()} == {"main": 2, "logo": 1, "ovl-stage": 31, "ovl-shl": 12, "ovl-sup": 1}
+    assert {k: len(v) for k, v in by.items()} == {"main": 14, "logo": 1, "ovl-stage": 31, "ovl-shl": 12, "ovl-sup": 1}
 
 
 # --- the target objects are the original code --------------------------------------------------------

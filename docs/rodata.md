@@ -1,7 +1,7 @@
 # `.rodata` in the matching build (LOGO and main)
 
 How the two EXEs' `.rodata` is split, migrated into functions and ordered by cc1, and which functions can therefore
-become C in `src/main/game.c` today. Evidence is from the pinned `bin/gcc-2.7.2-psx/cc1` with the pipeline of
+become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/cc1` with the pipeline of
 `CLAUDE.md` ("Compiler") and from the original `ROCK_NEO.EXE`; nothing here quotes game bytes.
 
 ## Mechanism
@@ -15,17 +15,17 @@ become C in `src/main/game.c` today. Evidence is from the pinned `bin/gcc-2.7.2-
   (`D_80010000`, a table of pointers into `.sdata`, and `D_800102B0`, a 0x610-byte table `.data` points at); LOGO has none.
 - The `.rodata` subsegments name the object each range belongs to. A dotted `.rodata` entry belongs to the C
   file of the same name; an undotted `rodata` entry is an asm object of its own. The linker script then has
-  `game.c.o`, `game_envelope.c.o`, `psyq_rodata.rodata.s.o` in the original link order:
+  `game.c.o` and its 12 siblings, `game_envelope.c.o`, `psyq_rodata.rodata.s.o` in the original link order:
 
   | Unit | Range (vram) | Object |
   |---|---|---|
-  | main | `0x80010000`..`0x800114a0` | `game.c` (game jump tables, the two blobs) |
+  | main | `0x80010000`..`0x800114a0` | the 13 `game*.c` files (game jump tables, the two blobs; table below) |
   | main | `0x800114a0`..`0x800114b8` | `game_envelope.c` (one jump table, `func_80068DAC`) |
   | main | `0x800114b8`..`0x80011c90` | `psyq_rodata` (library strings and tables) |
   | LOGO | `0x80010000`..`0x80010018` | `main.c` (one game jump table) |
   | LOGO | `0x80010018`..`0x800107e8` | `psyq_rodata` |
 
-  The boundaries come from which function each symbol is referenced from (`game.c` functions, `func_80068DAC`,
+  The boundaries come from which function each symbol is referenced from (`game*.c` functions, `func_80068DAC`,
   everything else in `psyq_text.s`).
 - LOGO's `logo_main` (`0x800107e8`, 0x104 bytes) used to sit inside the `rodata` segment as data words; the C
   segment now starts there (`func_800107e8` is one more `INCLUDE_ASM`, 34 LOGO functions).
@@ -55,32 +55,95 @@ Measured on a scratch translation unit with strings, `const` arrays and `switch`
   alignment (`SUBALIGN(4)` in the linker script), so a TU whose rodata starts at 4 mod 8 has every table at 4 mod 8
   (`.align 3` is relative to the object's own section start).
 
-## What this means for `src/main/game.c` (one file for 1147 functions)
+## What this means for `src/main/game*.c` (13 files for 1119 game functions)
 
-The mechanism works and `make check` is byte-identical with `func_8001FCE4` (a `switch`, table at 0x80010920) as C. It
-cannot take every function:
+The original `game` code was several translation units, and cc1's `.align 3` is relative to the object's own
+`.rodata`, so one file could not hold tables at both parities. T8 split `game.c` into **13 files** (`game.c` plus 12
+`game_<text vram>.c` placeholders), with `game_envelope.c` unchanged. `make check` stays byte-identical, with the same
+function and byte counts in `make progress`. The split changed no code; it moved `INCLUDE_ASM` lines and C functions
+to the file of their address.
 
-1. **Jump tables at 4 mod 8 do not match in `game.c`.** `game.c.o`'s `.rodata` starts at 0x80010000, so cc1's
-   `.align 3` puts each of its tables at 0 mod 8. 36 of the 64 game tables (33 of 58 functions with a table) sit at
-   4 mod 8 in the original: they belong to TUs whose rodata starts at 4 mod 8. Measured: decompiling `func_80040E9C`
-   moves its table from 0x80010C54 to 0x80010C58. These functions need their real TU as a file, which is task T8.
-   The 25 functions whose tables are all at 0 mod 8 (e.g. `func_8001FCE4`, `func_800136B8`, `func_8001F8DC`) can
-   match in the single file.
-2. **A C function's strings and `const` data go to the top of `game.c`'s `.rodata`,** ahead of every `INCLUDE_RODATA`
-   and every function's tables, while the original has them in front of their own TU's tables. The first TU
-   (`0x80010000`..`0x800102b0`: the pointer table `D_80010000` and the string `D_80010040` used by
-   `func_80012A5C`) is fine as long as the order of the two is kept (define both in C, or leave both spliced). Later
-   TUs cannot hold C strings or `const` arrays in `game.c` until they are split out. Workaround for a single
-   function: leave its string as an `INCLUDE_RODATA` blob and refer to it by an `extern`.
-3. `D_800102B0` sits between two groups of tables, so it most likely starts a TU (its data precedes that TU's
-   tables); defining it in C needs the split as well.
+Every file's `.rodata` starts at the parity in the table, and every table of that file sits at that parity (a `-G32`
+file's `.rodata` is `[its strings and const data][its jump tables in function order]`; see above). The split needs
+no more than these 13 files: a file at 0 mod 8 unblocks nothing itself, but each 4 mod 8 file must end where the next
+file's tables return to 0 mod 8.
 
-The minimal split follows from the places where the tables' parity flips (splat's "jumptables not aligned properly
-file-wise" warning names 12 candidate offsets when it splits `game`) and from the two blobs; T8 decides the file list
-and shows it to the user before it is committed.
+| File | `.text` (vram) | `.rodata` (vram) | start mod 8 | functions | tables | text cut |
+|---|---|---|---|---|---|---|
+| `game.c` | `0x80011c90`..`0x80014ac0` | `0x80010000`..`0x800100b4` | 0 | 44 | 3 | first file |
+| `game_80014AC0.c` | ..`0x800155a4` | ..`0x80010138` | 4 | 6 | 2 | medium-high |
+| `game_800155A4.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
+| `game_80017618.c` | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low |
+| `game_8001F23C.c` | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium |
+| `game_800320B8.c` | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low |
+| `game_80037534.c` | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low |
+| `game_8003BE40.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
+| `game_800426F8.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
+| `game_80043F34.c` | ..`0x80047318` | ..`0x80010d30` | 4 | 64 | 1 | medium |
+| `game_80047318.c` | ..`0x800485e4` | ..`0x80010d6c` | 0 | 20 | 2 | medium |
+| `game_800485E4.c` | ..`0x80064060` | ..`0x800113d8` | 4 | 342 | 14 | medium |
+| `game_80064060.c` | ..`0x80067ff8` | ..`0x800114a0` | 0 | 43 | 6 | medium |
+
+The "text cut" column is the confidence in where that file's `.text` starts (see "Provisional" below). `game_envelope.c` follows (`0x800114a0`..`0x800114b8`, one table), then `psyq_rodata`.
+
+**Forced (exact): the `.rodata` boundaries.** There are 11 places where the parity of the tables flips (every one of the
+64 game tables is contiguous, with no padding between them, and each table word is a label) and the blob `D_800102B0`
+(44 overlay path strings) follows tables at 4 mod 8, so a new file starts at or just before it (the ordering rule
+puts its data ahead of its tables). splat's own "jumptables not aligned properly file-wise" warning (with
+`find_file_boundaries`) names the same 12 places; it gives `0x800108c0` for the blob instead of its start. The
+`.rodata` owner order of the functions matches the `.text` order everywhere, so the file order is the same in both.
+
+**Provisional: the `.text` cuts.** The `.rodata` only says the cut lies between the last table function of one file and
+the first table function of the next (a "window", from a few hundred bytes up to 0x11d10 bytes wide). Inside each window the cut
+is chosen from the `.data` function-pointer tables (a table and the functions it lists and reads are almost always
+one TU), the `.data`/`.sdata` order and the call graph; the rule is that the new file starts at the first function the
+evidence ties to it, and every undecided function stays in the previous file. Confidence is the column above. A wrong
+cut inside a window costs nothing now: no function in a window carries rodata, so the EXE is byte-identical wherever it
+goes. It matters only when `.data`/`.sdata` definitions move into C, because
+each TU's data must then be emitted in its own object, in order. Moving a cut is a yaml edit plus moving lines. The
+weakest ones: `game_80037534.c` (alternatives `0x80033d80`, `0x80037694`), `game_8003BE40.c` (`0x8003a264`,
+`0x8003c07c`), `game_80017618.c` (`0x800175d8`, which would move three functions that look hand-written).
+`ChrisNonyminus/mml1` (no license: a fact source only) has a segment boundary at `0x80014ac0` (an asm gap there, not a
+`c` segment) and `c` segment starts at `0x800155a4` and `0x8003be40`; none of its boundaries contradicts the parity
+rule, it has no rodata-based split, and external boundaries do not prove original TUs.
+
+**The full split is deferred to the data work.** The windows hide same-parity TU boundaries that `.rodata` cannot show
+(pointer-table groups and library-call clusters point to roughly 40 to 80 files in all; unverified). Matching gains
+nothing from them today. Do them per area, as that area's `.data`/`.sdata` move into C, biggest windows first
+(`0x800203a8`..`0x800320b8`, `0x800485e4`..`0x80064060`, `0x80043f34`..`0x80047318`). The files are named by the
+vram of their first function (the CLAUDE.md default style); rename one in a `[sym]` commit when its role is certain.
+
+What it does to the rules that used to block functions:
+
+1. **Jump tables at 4 mod 8 now match** in their own file: the 33 functions that were blocked (36 tables) are in
+   `game_80014AC0.c`, `game_80017618.c`, `game_800320B8.c`, `game_8003BE40.c`, `game_80043F34.c` and
+   `game_800485E4.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
+   function's own `.s` relative to the file's `.rodata`, so it needed no change. A table in a wrong place shows up in
+   `make check` as one 4 bytes off (measured before the split: `func_80040E9C` moved its table from 0x80010C54 to
+   0x80010C58).
+2. **A C function's strings and `const` data go to the top of its file's `.rodata`,** ahead of every `INCLUDE_RODATA`
+   blob and every table of that file, while the original has them in front of their own TU's tables. There are now
+   one or no blobs per file, so a string is blocked only when an `INCLUDE_RODATA` blob **of the same file** sits at a
+   lower address (`tools/next.py`; the rule changed in the `[tools]` commit before the split). Only `D_80010040`
+   (`func_80012A5C`, in `game.c`, behind the blob `D_80010000`) is in that state; it stays blocked until `D_80010000`
+   is C too (define both in C, or leave both spliced). No function past the first file has a string in `.rodata`
+   (strings up to 32 bytes are in `.sdata`).
+3. `D_800102B0` starts `game_8001F23C.c`, after `func_8001F828`, where splat placed it; nothing before it in that file
+   carries rodata, so this is harmless. Defining it in C is now possible (it is the first thing in its file's
+   `.rodata`).
+
+**Proof that a boundary is right:** decompile one 4 mod 8 table function of the file and run `make check`; a wrong
+`.rodata` boundary shows as a table 4 bytes off at once. Done once for `func_800423DC` (`game_8003BE40.c`, table at
+`0x80010c74`, 4 mod 8) with a near-match (four register fields off, same size): the rebuilt EXE differed from the
+original in those four bytes only, so the table and all `.rodata` were at the right addresses. The text cuts cannot be
+proven this way (byte-neutral).
 
 `game_envelope.c` (`func_80068DAC`, table at 0x800114a0, 0 mod 8) has no such limit; nor has LOGO (`-G0`, source
 order, one table at 0x80010000).
+
+Known display issue (unfixed): `tools/diff.py` can report one differing line for a jump-table function that matches in
+the linked EXE (the default-label branch shows as an offset from a `.L` label on the expected side and a local label on
+ours). `make check` is the truth for tables.
 
 ## Per-function loop with migration
 

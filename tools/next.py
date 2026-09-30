@@ -13,8 +13,10 @@ or all units of one link unit (`st05`, `main`). The default segment is `main`.
 Some functions cannot match in the C file they live in yet (docs/rodata.md). This is read from the function's own
 splat `.s` (`migrate_rodata_to_functions`: its jump tables and strings sit in it), not from a list:
 
-- **a jump table at 4 mod 8** relative to the start of the unit's `.rodata`: cc1's `.align 3` puts the table of the
-  C function at 0 mod 8 of `game.c.o`, so it needs the real translation unit as its own file (task T8, the split);
+- **a jump table at 4 mod 8** relative to the start of its own C object's `.rodata`: cc1's `.align 3` puts the table
+  of a C function at 0 mod 8 of that object, so the function must sit in a file whose `.rodata` start has the same
+  parity as the original's. The minimal T8 split (13 `src/main/game*.c` files, docs/rodata.md) is done, so this
+  now only blocks a function whose table is still at 4 mod 8 of its own file;
 - **a string or const blob in its own `.s`, in a `-G` unit** (main, -G32): cc1 emits a C function's strings before
   everything else of the file's `.rodata`, ahead of every `INCLUDE_RODATA` blob and jump table, while the original has
   them behind the data that precedes them. So it is blocked when an `INCLUDE_RODATA` blob **of the same C file** sits

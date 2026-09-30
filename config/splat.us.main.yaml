@@ -40,10 +40,35 @@ segments:
     subsegments:
       # rodata is migrated into the functions (docs/rodata.md): .rodata entries belong to the C file of the
       # same name, `rodata` (no dot) is an asm object of its own. Order = link order of the original objects.
-      - [0x800, .rodata, game]             # 0x80010000..0x800114a0: game jump tables and two shared blobs
+      # 13 translation units, one .rodata + one c entry each (file table and evidence: docs/rodata.md)
+      - [0x800, .rodata, game]             # 0x80010000..0x800100b4: game jump tables and a shared blob
+      - [0x8b4, .rodata, game_80014AC0]
+      - [0x938, .rodata, game_800155A4]
+      - [0x9e4, .rodata, game_80017618]
+      - [0xab0, .rodata, game_8001F23C]
+      - [0x1294, .rodata, game_800320B8]
+      - [0x1330, .rodata, game_80037534]
+      - [0x136c, .rodata, game_8003BE40]
+      - [0x14d0, .rodata, game_800426F8]
+      - [0x1514, .rodata, game_80043F34]
+      - [0x1530, .rodata, game_80047318]
+      - [0x156c, .rodata, game_800485E4]
+      - [0x1bd8, .rodata, game_80064060]
       - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
       - [0x1cb8, rodata, psyq_rodata]      # library strings and jump tables, up to the end of .rodata
-      - [0x2490, c, game]                # game .text up to the library envelope
+      - [0x2490, c, game]                # game .text up to the library envelope: the first of 13 units
+      - [0x52c0, c, game_80014AC0]
+      - [0x5da4, c, game_800155A4]
+      - [0x7e18, c, game_80017618]
+      - [0xfa3c, c, game_8001F23C]
+      - [0x228b8, c, game_800320B8]
+      - [0x27d34, c, game_80037534]
+      - [0x2c640, c, game_8003BE40]
+      - [0x32ef8, c, game_800426F8]
+      - [0x34734, c, game_80043F34]
+      - [0x37b18, c, game_80047318]
+      - [0x38de4, c, game_800485E4]
+      - [0x54860, c, game_80064060]
       - [0x587f8, asm, psyq_crt0]
       - [0x588bc, c, game_envelope]      # game code the linker put between two library objects
       - [0x59838, asm, psyq_text]

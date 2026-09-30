@@ -92,7 +92,7 @@ Fix later, together with the symbol pass: it needs either the real layout of thi
 bytes) or a way to stop cc1 sharing the interior address. Not FUNCTIONAL either: the pun is exactly what the rule
 against overlapping accesses rejects.
 
-### func_800177CC (`src/main/game.c`, 0x14 bytes)
+### func_800177CC (`src/main/game_80017618.c`, 0x14 bytes)
 
 Clears memory a word at a time from a start pointer up to and including an end pointer: a word store of zero, then a
 branch that compares the end pointer with the start pointer's old value, with the pointer increment in the branch delay
@@ -103,7 +103,7 @@ pointer variable and a `register` pointer (all 24-40 bytes). The permuter (6 min
 never got below 105. Probably the original is a different construct (an inline or macro with a count or end
 pointer) that avoids the post-increment copy.
 
-### func_8001D440 (`src/main/game.c`, 0x28 bytes)
+### func_8001D440 (`src/main/game_80017618.c`, 0x28 bytes)
 
 Appends a selector-6 command to the CD request queue (`docs/boot-flow.md`): reads the queue tail pointer from a
 global (`D_800989A4`, initialised to the request buffer at 0x800A3A40), stores the constant 6 and its argument in the
