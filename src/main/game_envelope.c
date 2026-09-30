@@ -1,6 +1,28 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_800680BC);
+extern s16 D_800C3560[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 D_800C3562[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 D_800C3564[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 D_800C356A[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s8 D_800C356C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s8 D_800C356D[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s8 D_800C356E[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s8 D_800C356F[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_800C3570[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_800C3571[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_800680BC(s8 arg0) {
+    D_800C356C[0] = -1;
+    D_800C356E[0] = 0x18;
+    D_800C356F[0] = arg0;
+    D_800C3560[0] = 0;
+    D_800C3562[0] = 0;
+    D_800C3564[0] = 0;
+    D_800C356A[0] = 0;
+    D_800C356D[0] = 0;
+    D_800C3571[0] = 0xFF;
+    D_800C3570[0] = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068120);
 
