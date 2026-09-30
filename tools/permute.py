@@ -9,13 +9,19 @@ pipeline and runs it.
 
 The function must already be C (still `INCLUDE_ASM`'d: nothing to permute; a FUNCTIONAL function, `#ifdef NON_MATCHING`
 C with its `INCLUDE_ASM` in the other branch, is imported as C, since the permuter defines NON_MATCHING). The unit comes
-from tools/diff.py's lookup (`--unit` if several units have the name), so `make` and `make expected` must have run.
+from tools/diff.py's lookup (`--unit` if several units have the name), so `make` and `make expected` must have run;
+an `expected/` missing or older than its inputs (splat yaml, EXE, symbol files) is an error naming `make expected`.
 
 What it builds, in `build/us/permute/<func>/` (gitignored, like all of build/; never committed):
   permuter_settings.toml  what import.py reads: compiler_type gcc, the compile and assemble commands, the prelude
   prelude.inc             the assembler prelude of the target (include/macro.inc, jump tables and data labels made local)
-  target-src.s            the function's own splat `.s` (asm/us/.../nonmatchings/<file>/<func>.s: code plus the jump
-                          tables it owns; an overlay's tables are copied in from its data `.s`)
+  target-src.s            the function's original code, cut out of `make expected`'s full disassembly of its C file
+                          (expected/split/<unit>/asm/<file>.s, `glabel`..`endlabel`), plus the jump tables it uses
+                          (from the same `.s` in LOGO and main, from the unit's data `.s` in an overlay). Always this
+                          source, never asm/us/.../nonmatchings/<func>.s: splat rewrites that file only while the
+                          function is `INCLUDE_ASM`, so for a function that is C it is a leftover with the symbol
+                          names of the day it was last asm (stale after a symbol change), while the full disassembly
+                          is regenerated for every function, so the target is the same asm or C
   nonmatchings/<func>[-N]/  import.py's directory, one per run (a fresh one each time so the current C is imported):
       base.c        the function's C and the unit's context, preprocessed by import.py (`-DPERMUTER -DNON_MATCHING`)
       target.o      target-src.s assembled with the unit's `as` flags: the original code of this one function
@@ -113,21 +119,50 @@ def refuse_if_asm(text, func, source):
         raise PermuteError(f"{source} has no definition of {func}")
 
 
-def link_dirs(unit_name, version="us"):
-    """Where splat put the unit's asm: LOGO and main have `asm/us/<link unit>`, an overlay `asm/us/ovl/<id>`."""
+def expected_paths(root, unit_name):
+    """(the unit's full-disassembly `.s` of this C file, its `.splat-stamp`, the folder of its data `.s`), all under
+    `expected/split/<link unit>` (tools/expected.py): LOGO and main `main.s`, `game.s`, an overlay `text.s` and so on."""
     link, _, stem = unit_name.partition("/")
-    return [Path("asm") / version / link, Path("asm") / version / "ovl" / link], stem
+    out = Path(root) / "expected" / "split" / link
+    return out / "asm" / f"{stem}.s", out / ".splat-stamp", out / "asm" / "data"
 
 
-def function_asm_folder(root, unit_name, func, version="us"):
-    """The folder (relative to root) holding `func`'s splat `.s`: `asm/us/main/nonmatchings/game`."""
-    dirs, stem = link_dirs(unit_name, version)
-    for d in dirs:
-        folder = d / "nonmatchings" / stem
-        if (Path(root) / folder / f"{func}.s").is_file():
-            return folder
-    raise PermuteError(f"no {func}.s under {' or '.join(str(d / 'nonmatchings' / stem) for d in dirs)}: run `make` "
-                       "(splat writes it)")
+def splat_input_paths(link, version="us"):
+    """The files `make expected` reads for the link unit (configure.build_expected's inputs): the splat yaml, the EXE
+    and the symbol files, and tools/expected.py."""
+    units = configure.load_units(version)
+    if link not in units:
+        raise PermuteError(f"config/units.{version}.yaml has no link unit {link}")
+    return [*configure.splat_inputs(units[link]["splat"])[0], ROOT / "tools" / "expected.py"]
+
+
+def expected_asm(root, unit_name, version="us"):
+    """The unit's full-disassembly `.s` of `make expected`, checked to be there and no older than its inputs."""
+    asm, stamp, _ = expected_paths(root, unit_name)
+    if not (asm.is_file() and stamp.is_file()):
+        raise PermuteError(f"{asm.relative_to(root)} is missing: run `make expected` (splat --make-full-disasm-for-code "
+                           "writes it)")
+    old = [p for p in splat_input_paths(unit_name.partition("/")[0], version)
+           if p.exists() and p.stat().st_mtime > stamp.stat().st_mtime]
+    if old:
+        raise PermuteError(f"{asm.relative_to(root)} is older than {old[0].name}: run `make expected`")
+    return asm
+
+
+def function_block(text, func, source):
+    """The lines of `func` in a full-disassembly `.s`: from its `nonmatching func, size` line (or its `glabel`) to
+    `endlabel func`."""
+    lines = text.split("\n")
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"\s*glabel\s+" + re.escape(func) + r"\s*", l)), None)
+    end = next((i for i, l in enumerate(lines) if re.fullmatch(r"\s*endlabel\s+" + re.escape(func) + r"\s*", l)), None)
+    if start is None or end is None or end < start:
+        raise PermuteError(f"{func} is not a function of {source}")
+    if start and re.match(r"\s*nonmatching\s+" + re.escape(func) + r"\b", lines[start - 1]):
+        start -= 1
+    elif start > 1 and not lines[start - 1].strip() and re.match(r"\s*nonmatching\s+" + re.escape(func) + r"\b",
+                                                                  lines[start - 2]):
+        start -= 2
+    return "\n".join(lines[start:end + 1])
 
 
 def jtbl_block(text, name):
@@ -146,26 +181,24 @@ def jtbl_block(text, name):
     return None
 
 
-def target_source(root, folder, func):
-    """The assembly of target.o: the function's `.s`, and, for an overlay, the jump tables it uses that its own
-    `.s` does not define (they live in the unit's data `.s`), as local `.rodata` ahead of it."""
-    folder = Path(folder).as_posix()               # tools/decompile.py takes the folder as text
-    fn_s = Path(root) / folder / f"{func}.s"
-    text = fn_s.read_text()
-    foreign = decompile.foreign_jtbls(root, folder, func)
+def target_source(asm, data_dir, func):
+    """The assembly of target.o: `func` cut out of the full-disassembly `asm` (a path), with the jump tables it uses
+    that the block does not define as local `.rodata` ahead of it. main and LOGO keep the tables in the same `.s`,
+    an overlay's are in its data `.s` (`data_dir`)."""
+    text = Path(asm).read_text()
+    body = function_block(text, func, Path(asm).name)
+    used = {n for n in decompile.RODATA_SYM.findall(body) if n.startswith("jtbl_")}
+    wanted = sorted(used - decompile.defined_labels(body))
     blocks = []
-    if foreign:
-        files = decompile.asm_inputs(root, folder, func)[1:]
-        texts = [f.read_text() for f in files]
-        for name in foreign:
+    if wanted:
+        texts = [text] + [f.read_text() for f in sorted(Path(data_dir).glob("*.s"))]
+        for name in wanted:
             block = next((b for b in (jtbl_block(t, name) for t in texts) if b), None)
             if block is None:
-                raise PermuteError(f"{name}, used by {func}, is defined in no data .s next to {folder}")
+                raise PermuteError(f"{name}, used by {func}, is defined in no `.s` of {Path(asm).name} or its data/")
             blocks.append(block)
-    head = ""
-    if blocks:
-        head = ".section .rodata\n.align 3\n" + "\n".join(blocks) + "\n.section .text\n"
-    return head + text
+    head = ".section .rodata\n.align 3\n" + "\n.align 3\n".join(blocks) + "\n" if blocks else ""
+    return head + ".section .text\n" + body + "\n"
 
 
 # --- the commands ------------------------------------------------------------------------------------
@@ -469,11 +502,11 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
         raise PermuteError(f"{unit['source']} not found")
     refuse_if_asm(c_file.read_text(), func, unit["source"])
     _, stages = unit_stages(unit["name"], version)
-    folder = function_asm_folder(root, unit["name"], func, version)
+    asm = expected_asm(root, unit["name"], version)
     workdir = Path(workdir) if workdir else permute_root(root, func, version)
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "prelude.inc").write_text(PRELUDE)
-    (workdir / "target-src.s").write_text(target_source(root, folder, func))
+    (workdir / "target-src.s").write_text(target_source(asm, expected_paths(root, unit["name"])[2], func))
     settings = workdir / "permuter_settings.toml"
     settings.write_text(settings_toml(workdir / "prelude.inc", stages))
     d = run_import(root, workdir, settings, c_file, workdir / "target-src.s")

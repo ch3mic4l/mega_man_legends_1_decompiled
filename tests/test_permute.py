@@ -181,14 +181,39 @@ def test_import_py_puts_input_and_output_where_ninja_has_them():
 
 # --- where the asm is; the target source ----------------------------------------------------------------
 
-def test_function_asm_folder_for_exes_and_overlays(tmp_path):
-    for d in ("asm/us/main/nonmatchings/game", "asm/us/ovl/st05/nonmatchings/text"):
-        (tmp_path / d).mkdir(parents=True)
-        (tmp_path / d / "func_1.s").write_text("")
-    assert permute.function_asm_folder(tmp_path, "main/game", "func_1") == Path("asm/us/main/nonmatchings/game")
-    assert permute.function_asm_folder(tmp_path, "st05/text", "func_1") == Path("asm/us/ovl/st05/nonmatchings/text")
-    with pytest.raises(permute.PermuteError, match="func_2.s"):
-        permute.function_asm_folder(tmp_path, "main/game", "func_2")
+def expected_tree(root, unit, text, data=None):
+    """A made-up expected/split/<link>/ with the full-disassembly `.s` of `unit` (`main/game`), its stamp, and an
+    overlay-style data `.s` if `data` is given; returns the `.s`."""
+    link, _, stem = unit.partition("/")
+    out = root / "expected/split" / link
+    (out / "asm/data").mkdir(parents=True)
+    (out / "asm" / f"{stem}.s").write_text(text)
+    (out / ".splat-stamp").touch()
+    if data is not None:
+        (out / "asm/data/head.data.s").write_text(data)
+    return out / "asm" / f"{stem}.s"
+
+
+def test_expected_paths_for_exes_and_overlays(tmp_path):
+    assert permute.expected_paths(tmp_path, "main/game") == (
+        tmp_path / "expected/split/main/asm/game.s", tmp_path / "expected/split/main/.splat-stamp",
+        tmp_path / "expected/split/main/asm/data")
+    assert permute.expected_paths(tmp_path, "st05/text")[0] == tmp_path / "expected/split/st05/asm/text.s"
+
+
+def test_expected_asm_is_missing_or_stale_names_make_expected(tmp_path, monkeypatch):
+    with pytest.raises(permute.PermuteError, match="make expected"):
+        permute.expected_asm(tmp_path, "main/game")
+    asm = expected_tree(tmp_path, "main/game", "")
+    inp = tmp_path / "config.yaml"
+    inp.write_text("")
+    monkeypatch.setattr(permute, "splat_input_paths", lambda link, version="us": [inp])
+    os.utime(asm.parent.parent / ".splat-stamp", (1000, 1000))
+    os.utime(inp, (2000, 2000))
+    with pytest.raises(permute.PermuteError, match="older than config.yaml.*make expected"):
+        permute.expected_asm(tmp_path, "main/game")
+    os.utime(asm.parent.parent / ".splat-stamp", (3000, 3000))
+    assert permute.expected_asm(tmp_path, "main/game") == asm
 
 
 def test_jtbl_block_stops_at_the_next_label():
@@ -199,34 +224,79 @@ def test_jtbl_block_stops_at_the_next_label():
     assert permute.jtbl_block(text, "jtbl_C") is None
 
 
-def overlay_tree(root, body, data):
-    folder = root / "asm/us/ovl/st05/nonmatchings/text"
-    (root / "asm/us/ovl/st05/data").mkdir(parents=True)
-    folder.mkdir(parents=True)
-    (folder / "func_1.s").write_text(body)
-    (root / "asm/us/ovl/st05/data/head.data.s").write_text(data)
-    return Path("asm/us/ovl/st05/nonmatchings/text")
+FULL = """\
+.section .text, "ax"
+
+nonmatching func_0, 0x8
+
+glabel func_0
+    jr $ra
+     nop
+endlabel func_0
+
+nonmatching func_1, 0x18
+
+glabel func_1
+    lui $at, %hi(jtbl_80100004)
+    addu $at, $at, $v0
+    lw $v0, %lo(jtbl_80100004)($at)
+    jr $v0
+     nop
+.L80100484:
+    jr $ra
+     nop
+endlabel func_1
+
+.section .rodata, "a"
+
+.align 3
+nonmatching jtbl_80100000
+
+dlabel jtbl_80100000
+    /* 0 */ .word .L80100480
+enddlabel jtbl_80100000
+
+.align 3
+nonmatching jtbl_80100004
+
+dlabel jtbl_80100004
+    /* 4 */ .word .L80100484
+enddlabel jtbl_80100004
+"""
 
 
-def test_target_source_copies_an_overlays_jump_tables_ahead_of_the_function(tmp_path):
-    body = "glabel func_1\n    lui $at, %hi(jtbl_80100004)\n    lw $v0, %lo(jtbl_80100004)($at)\nendlabel func_1\n"
-    data = "nonmatching jtbl_80100004\n\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\n\nnonmatching jtbl_2\n"
-    folder = overlay_tree(tmp_path, body, data)
-    src = permute.target_source(tmp_path, folder, "func_1")
-    assert src.startswith(".section .rodata\n.align 3\ndlabel jtbl_80100004\n")
-    assert src.endswith(".section .text\n" + body) and "jtbl_2" not in src
+def test_function_block_cuts_one_function_with_its_nonmatching_line():
+    body = permute.function_block(FULL, "func_1", "x.s")
+    assert body.startswith("nonmatching func_1, 0x18\n\nglabel func_1\n") and body.endswith("endlabel func_1")
+    assert "func_0" not in body and "jtbl_80100000" not in body
+    assert permute.function_block(FULL, "func_0", "x.s") == "nonmatching func_0, 0x8\n\nglabel func_0\n    jr $ra\n     nop\nendlabel func_0"
+    with pytest.raises(permute.PermuteError, match="func_2 is not a function of x.s"):
+        permute.function_block(FULL, "func_2", "x.s")
 
 
-def test_target_source_leaves_a_self_contained_function_alone(tmp_path):
-    body = ".section .rodata\ndlabel jtbl_8001\n .word 0\n.section .text\nglabel func_1\n lw $v0, %lo(jtbl_8001)($at)\n"
-    folder = overlay_tree(tmp_path, body, "")
-    assert permute.target_source(tmp_path, folder, "func_1") == body
+def test_target_source_takes_a_self_contained_function_and_its_table_from_the_same_file(tmp_path):
+    """main and LOGO: the tables are in the same `.s`, after the code."""
+    asm = expected_tree(tmp_path, "main/game", FULL)
+    src = permute.target_source(asm, asm.parent / "data", "func_1")
+    assert src.startswith(".section .rodata\n.align 3\ndlabel jtbl_80100004\n    /* 4 */ .word .L80100484\n.section .text\n")
+    assert src.count("\ndlabel ") == 1 and "func_0" not in src and src.endswith("endlabel func_1\n")
+    assert permute.target_source(asm, asm.parent / "data", "func_0").startswith(".section .text\nnonmatching func_0")
+
+
+def test_target_source_copies_an_overlays_jump_tables_from_its_data_s(tmp_path):
+    text = FULL.split(".section .rodata")[0]
+    data = ("nonmatching jtbl_80100000\n\ndlabel jtbl_80100000\n    /* 0 */ .word 1\nenddlabel jtbl_80100000\n\n"
+            "nonmatching jtbl_80100004\n\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\nenddlabel jtbl_80100004\n")
+    asm = expected_tree(tmp_path, "st05/text", text, data)
+    src = permute.target_source(asm, asm.parent / "data", "func_1")
+    assert src.startswith(".section .rodata\n.align 3\ndlabel jtbl_80100004\n    /* 4 */ .word 0x80100484\n.section .text\n")
+    assert "jtbl_80100000" not in src
 
 
 def test_target_source_missing_table_is_an_error(tmp_path):
-    folder = overlay_tree(tmp_path, "glabel func_1\n lw $v0, %lo(jtbl_80100004)($at)\n", "")
+    asm = expected_tree(tmp_path, "st05/text", FULL.split(".section .rodata")[0])
     with pytest.raises(permute.PermuteError, match="jtbl_80100004"):
-        permute.target_source(tmp_path, folder, "func_1")
+        permute.target_source(asm, asm.parent / "data", "func_1")
 
 
 @needs_as
@@ -525,18 +595,21 @@ def test_best_output_is_the_lowest_score(tmp_path):
     assert score == 40 and path.name in ("output-40-2", "output-40-3")
 
 
-def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
-    """prepare() on a made-up project: the files it writes, what it hands to import.py and the refusal order."""
-    root = tmp_path
+def prepare_project(root, monkeypatch, stale_asm_s=True):
+    """A made-up project for prepare(): func_1 is C in src/main/game.c; expected/ has its original code; asm/ has a
+    leftover splat `.s` (from when it was asm) that names a different symbol."""
     (root / "src/main").mkdir(parents=True)
     (root / "src/main/game.c").write_text("void func_1(void) {\n}\n")
-    folder = root / "asm/us/main/nonmatchings/game"
-    folder.mkdir(parents=True)
-    (folder / "func_1.s").write_text("glabel func_1\n    jr $ra\n     nop\nendlabel func_1\n")
+    expected_tree(root, "main/game", "nonmatching func_1, 0x8\n\nglabel func_1\n    jr $ra\n     nop\nendlabel func_1\n")
+    if stale_asm_s:
+        folder = root / "asm/us/main/nonmatchings/game"
+        folder.mkdir(parents=True)
+        (folder / "func_1.s").write_text("glabel func_1\n    lui $at, %hi(D_STALE)\nendlabel func_1\n")
     unit = {"name": "main/game", "base": "build/us/main/src/main/game.c.o",
             "target": "expected/us/main/src/main/game.c.o", "source": "src/main/game.c"}
     calls = {}
     monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: unit)
+    monkeypatch.setattr(permute, "splat_input_paths", lambda link, version="us": [])
 
     def fake_import(r, workdir, settings, c_file, target_src):
         calls.update(workdir=workdir, settings=settings, c_file=c_file, target_src=target_src)
@@ -546,16 +619,46 @@ def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
 
     monkeypatch.setattr(permute, "run_import", fake_import)
     monkeypatch.setattr(permute, "check_target", lambda *a: calls.update(checked=a))
+    return unit, calls
+
+
+def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
+    """prepare() on a made-up project: the files it writes, what it hands to import.py and the refusal order."""
+    root = tmp_path
+    unit, calls = prepare_project(root, monkeypatch)
     got_unit, d = permute.prepare(root, "func_1")
     work = root / "build/us/permute/func_1"
     assert got_unit is unit and d == work / "nonmatchings" / "func_1"
     assert calls["workdir"] == work and calls["c_file"] == root / "src/main/game.c"
     assert calls["target_src"] == work / "target-src.s"
-    assert (work / "target-src.s").read_text() == (folder / "func_1.s").read_text()
     assert (work / "prelude.inc").read_text() == permute.PRELUDE
     s = toml.loads((work / "permuter_settings.toml").read_text())
     assert "-G32" in s["compiler_command"] and s["asm_prelude_file"] == str(work / "prelude.inc")
     assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1")
+
+
+def test_prepare_takes_the_target_from_expected_not_from_a_stale_asm_s(tmp_path, monkeypatch):
+    """A function that is C has a leftover `.s` in asm/ (splat no longer rewrites it): the target is the expected
+    object's code, never that file."""
+    prepare_project(tmp_path, monkeypatch)
+    permute.prepare(tmp_path, "func_1")
+    src = (tmp_path / "build/us/permute/func_1/target-src.s").read_text()
+    assert "D_STALE" not in src
+    assert src == ".section .text\nnonmatching func_1, 0x8\n\nglabel func_1\n    jr $ra\n     nop\nendlabel func_1\n"
+
+
+def test_prepare_needs_no_asm_s_at_all(tmp_path, monkeypatch):
+    prepare_project(tmp_path, monkeypatch, stale_asm_s=False)
+    permute.prepare(tmp_path, "func_1")
+    assert (tmp_path / "build/us/permute/func_1/target-src.s").is_file()
+
+
+def test_prepare_without_expected_names_make_expected_before_writing_anything(tmp_path, monkeypatch):
+    prepare_project(tmp_path, monkeypatch)
+    shutil.rmtree(tmp_path / "expected")
+    with pytest.raises(permute.PermuteError, match="make expected"):
+        permute.prepare(tmp_path, "func_1")
+    assert not (tmp_path / "build").exists()
 
 
 def test_prepare_refuses_an_asm_function_before_writing_anything(tmp_path, monkeypatch):
@@ -570,7 +673,7 @@ def test_prepare_refuses_an_asm_function_before_writing_anything(tmp_path, monke
 
 # --- the real game (skipped without build/, expected/, asm/) ---------------------------------------------
 
-REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/game.c.o", ROOT / "asm/us/main/nonmatchings/game",
+REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/game.c.o", ROOT / "expected/split/main/asm/game.s",
         ROOT / "bin/gcc-2.7.2-psx/cc1", ROOT / ".venv/bin/python", ROOT / "tools/decomp-permuter/permuter.py"]
 needs_game = pytest.mark.skipif(not all(p.exists() for p in REAL) or shutil.which(AS) is None,
                                 reason="needs the built game (make, make expected)")
@@ -587,6 +690,17 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
     assert "base score = 0" in r.stdout, r.stdout + r.stderr
+
+
+@needs_game
+@pytest.mark.parametrize("func", ["func_80011194", "func_800118CC"])
+def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
+    """LOGO functions that are C (their asm/ `.s` is a leftover from before their symbols were sized): the target
+    comes from `make expected`, and prepare()'s own target.o-vs-expected check passes."""
+    if not (ROOT / "expected/us/logo/src/logo/main.c.o").is_file():
+        pytest.skip("needs make expected for LOGO")
+    unit, d = permute.prepare(ROOT, func, workdir=tmp_path / func)
+    assert unit["name"] == "logo/main" and (d / "target.o").is_file()
 
 
 @needs_game
