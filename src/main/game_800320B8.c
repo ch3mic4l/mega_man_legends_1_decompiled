@@ -1,4 +1,5 @@
 #include "common.h"
+#include "memmap.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
 
@@ -98,7 +99,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800369C0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036A1C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036A78);
+void func_80036A78(s16 arg0) {
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = arg0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036A88);
 
