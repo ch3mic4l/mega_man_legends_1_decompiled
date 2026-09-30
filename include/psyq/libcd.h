@@ -23,6 +23,8 @@ s32 CdSync(s32 mode, u8 *result);
 CdlCB CdSyncCallback(CdlCB func);
 CdlCB CdReadyCallback(CdlCB func);
 void CdMix(CdlATV *vol);
+u8 *CdIntToPos(s32 i, u8 *p);
+s32 CdPosToInt(u8 *p);
 void CdGetSector(void *madr, s32 size);
 
 #endif /* PSYQ_LIBCD_H */
