@@ -105,7 +105,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050A90);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050AFC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050B68);
+s32 func_80050B68(s16 *arg0) {
+    return arg0[1] != 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050B74);
 
@@ -451,7 +453,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C218);
+extern s8 D_80098830;
+
+void func_8005C218(s8 arg0) {
+    D_80098830 = arg0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C224);
 
@@ -519,13 +525,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D938);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D95C);
+extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+u8 func_8005D95C(void) {
+    return D_800BBD87[0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D96C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D974);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D97C);
+extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_8005D97C(void) {
+    D_800BBDAB[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D98C);
 
@@ -702,7 +716,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063BC8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063C30);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063EF0);
+extern s32 D_800C3528[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80063EF0(void) {
+    s32 *p = D_800C3528;
+    s32 i = 0;
+
+    do {
+        i++;
+        p[0] = 0;
+        p[1] = 0;
+        p[2] = 0;
+        p += 3;
+    } while (i < 4);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063F28);
 
