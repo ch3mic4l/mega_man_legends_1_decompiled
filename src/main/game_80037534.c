@@ -90,15 +90,67 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039BA4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039BBC);
+void *memcpy(void *, const void *, unsigned int);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039C08);
+extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039C54);
+void func_80039BBC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39A0, arg0, 16);
+    D_800A3964[0] = arg1;
+    D_800A3968[0] = arg2;
+    D_800A396C[0] = arg3;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039CA0);
+extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039CEC);
+void func_80039C08(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39D0, arg0, 16);
+    D_800A3988[0] = arg1;
+    D_800A398C[0] = arg2;
+    D_800A3990[0] = arg3;
+}
+
+extern s32 D_800A39C0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80039C54(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39C0, arg0, 16);
+    D_800A397C[0] = arg1;
+    D_800A3980[0] = arg2;
+    D_800A3984[0] = arg3;
+}
+
+extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3970[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3974[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3978[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80039CA0(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39B0, arg0, 16);
+    D_800A3970[0] = arg1;
+    D_800A3974[0] = arg2;
+    D_800A3978[0] = arg3;
+}
+
+extern s32 D_800A39E0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80039CEC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39E0, arg0, 16);
+    D_800A3994[0] = arg1;
+    D_800A3998[0] = arg2;
+    D_800A399C[0] = arg3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039D38);
 
