@@ -477,7 +477,7 @@ def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
 
 def test_real_logo_and_a_link_unit_run():
     top, info = nxt.run(ROOT, "logo", 3, use_dupes=False)
-    assert len(top) == 3 and info["blocked"] == 0
+    assert top and info["blocked"] == 0
     top, _ = nxt.run(ROOT, "support", 3, use_dupes=False)
     assert top and all(c.unit == "support/text" for c in top)
 

@@ -534,7 +534,7 @@ def test_decompile_passes_options_to_m2c(project, capsys):
 # --- the real game's asm (skips without it) -------------------------------------------------------------------
 
 real = pytest.mark.skipif(
-    not (ROOT / "asm/us/logo/nonmatchings/main/func_800108EC.s").is_file()
+    not (ROOT / "asm/us/logo/nonmatchings/main/func_800110EC.s").is_file()
     or not (ROOT / "objdiff.json").is_file()
     or not (ROOT / "expected/us/logo/src/logo/main.c.o").is_file(),
     reason="needs the split asm and `make expected` (game data is not in the repo)")
@@ -543,8 +543,9 @@ real = pytest.mark.skipif(
 @real
 @needs_m2c
 def test_real_logo_function_decompiles(capsys):
-    assert decompile.main(["func_800108EC"]) == 0
-    assert "void func_800108EC(void) {" in capsys.readouterr().out
+    # func_800110EC is in docs/hard.md and stays INCLUDE_ASM
+    assert decompile.main(["func_800110EC"]) == 0
+    assert "s32 func_800110EC(" in capsys.readouterr().out
 
 
 @real
