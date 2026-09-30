@@ -438,13 +438,41 @@ void func_8001CAAC(void) {
 
 
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CB30);
+void func_8001CB30(void) {
+    D_8009896C = 0;
+    CdReadyCallback(NULL);
+    CdSyncCallback(func_8001CC08);
+    func_8001D254(9, NULL, &D_80098A98);
+}
 
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CB7C);
+void func_8001CB7C(void) {
+    s32 i = 0x7F;
+
+    do {
+        func_8001D394(i);
+        i--;
+    } while (i > 0);
+    D_8009896C = 0;
+    D_800AD142[0] |= 0x8000;
+    CdReadyCallback(NULL);
+    CdSyncCallback(func_8001CC08);
+    func_8001D254(9, NULL, &D_80098A98);
+    D_800988D0 = 0;
+    D_80098AB8[0] = 0;
+}
 
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC08);
+void func_8001CC08(u8 intr, u8 *result) {
+    CdSyncCallback(NULL);
+    if (intr == 2) {
+        D_80098964 = 1;
+        D_800988C0 = 0;
+    } else {
+        D_800988C0 = 0x80;
+        D_8009896C |= 8;
+    }
+}
 
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
@@ -453,13 +481,110 @@ extern u8 *D_800987A4;
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CD60);
+extern u8 D_800B5DB0[];
+extern s32 D_80082CD8[];
+
+void func_8001CD60(u8 intr, u8 *result) {
+    s32 pos;
+    s32 n;
+    u8 *src;
+    u8 flags;
+
+    D_80098828 = 0;
+    if (intr == 1) {
+        CdGetSector(D_800B5DB0, 3);
+        pos = CdPosToInt(D_800B5DB0);
+        if (pos != D_80098A7C) {
+            flags = D_8009896C | 0x40;
+            goto fail;
+        }
+        D_80098A7C = pos + 1;
+        if (D_8009881C >= 0x800) {
+            CdGetSector(D_800987A4, 0x200);
+            if (D_800989C8 == 0) {
+                if (D_80082CD8[*(s32 *)(D_80098A84 + 4) * 3] != *(s32 *)D_800987A4) {
+                    flags = D_8009896C | 0x20;
+                    goto fail;
+                }
+                D_800989C8 = intr;
+            }
+            D_8009881C -= 0x800;
+            if (D_8009881C == 0) {
+                CdReadyCallback(NULL);
+                CdSyncCallback(func_8001CC08);
+                func_8001D254(9, NULL, &D_80098A98);
+            } else {
+                D_800987A4 += 0x800;
+            }
+        } else {
+            CdGetSector(D_800B5DB0, 0x200);
+            src = D_800B5DB0;
+            for (n = D_8009881C; n != 0; n--) {
+                *D_800987A4 = *src++;
+                D_800987A4 += 1;
+            }
+            CdSyncCallback(func_8001CC08);
+            func_8001D254(9, NULL, &D_80098A98);
+            goto ready;
+        }
+    } else {
+        flags = D_8009896C | 4;
+    fail:
+        D_8009896C = flags;
+        D_800988C0 = 0x80;
+    ready:
+        CdReadyCallback(NULL);
+    }
+}
 
 
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D078);
+extern u8 D_80098B38[];
+
+void func_8001D078(u8 intr, u8 *result) {
+    s32 pos;
+    u8 flags;
+
+    D_80098828 = 0;
+    if (intr == 1) {
+        if (D_80098B38[D_80098998] == 0) {
+            CdGetSector(D_800B5DB0 + D_80098998 * 0x800, 3);
+            pos = CdPosToInt(D_800B5DB0 + D_80098998 * 0x800);
+            if (pos != D_80098A7C) {
+                flags = D_8009896C | 0x40;
+                goto fail;
+            }
+            D_80098A7C = pos + 1;
+            CdGetSector(D_800B5DB0 + D_80098998 * 0x800, 0x200);
+            D_80098B38[D_80098998] = 1;
+            D_80098998 += 1;
+            if (D_80098998 == 10) {
+                D_80098998 = 0;
+            }
+            D_8009881C -= 0x800;
+            if (D_8009881C <= 0) {
+                CdReadyCallback(NULL);
+                func_8001D254(9, NULL, &D_80098A98);
+                CdSyncCallback(func_8001CC08);
+            }
+        } else {
+            D_800988C0 = 0x80;
+            D_8009896C |= 1;
+            goto done;
+        }
+    } else {
+        flags = D_8009896C | 4;
+    fail:
+        D_8009896C = flags;
+        D_800988C0 = 0x80;
+    done:
+        CdReadyCallback(NULL);
+        CdSyncCallback(func_8001CC08);
+        func_8001D254(9, NULL, &D_80098A98);
+    }
+}
 
 void func_8001D254(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
