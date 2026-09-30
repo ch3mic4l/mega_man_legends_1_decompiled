@@ -690,14 +690,75 @@ void func_8001D494(s32 arg0, s32 arg1, s32 arg2) {
     D_800989A4 = (u8 *)(tail + 4);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D58C);
+extern u32 *D_80088F9C[];
+extern u32 **D_80088EF8[];
+extern u32 D_800989B8;
+extern u32 D_800989BC;
+extern u32 D_800989C0;
+
+void func_8001D58C(u32 arg0) {
+    u32 *node = (u32 *)D_800989A4;
+    u32 sel = (arg0 >> 28) & 3;
+    u32 idx = (arg0 << 4) >> 20;
+    u32 flag = arg0 & 0x40000000;
+    u32 *p;
+    u32 a;
+    u32 b;
+
+    D_800989B8 = arg0;
+    node[0] = 4;
+    arg0 &= 0xFFFF;
+    p = D_80088F9C[sel];
+    node[1] = p[idx];
+    p = D_80088EF8[sel][idx];
+    node[2] = p[arg0 * 2];
+    node[3] = p[arg0 * 2 + 1] | flag;
+    a = *(u32 *)(D_80098A84 + 8);
+    D_800989BC = a;
+    b = *(u32 *)(D_80098A84 + 12);
+    D_800989A4 = (u8 *)(node + 4);
+    D_800989C0 = b;
+}
 
 
 void func_8001D6D8(s32 arg0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D648);
+void func_8001D648(u32 arg0) {
+    u32 sel = arg0 >> 28;
+    u32 *p = D_80088F9C[sel];
+    u32 **recs = D_80088EF8[sel];
+    u32 idx = (arg0 << 4) >> 20;
+    u32 file;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D6D8);
+    arg0 &= 0xFFFF;
+    file = p[idx];
+    p = recs[idx];
+    func_8001D6D8(D_80082CD0[file * 3] + (p[arg0 * 2] & 0xFFFFFF));
+}
+
+void func_8001D6D8(s32 arg0) {
+    s32 *p;
+    s32 *dst;
+    s32 *tail;
+    s32 zero;
+
+    for (p = D_800A3A50; p < (s32 *)D_800989A4; p += 4) {
+        if (p[0] == 7) {
+            for (dst = p; dst + 4 < (s32 *)D_800989A4; dst += 4) {
+                zero = 0;
+                dst[zero] = dst[4];
+                dst[1] = dst[5];
+                dst[2] = dst[6];
+                dst[3] = dst[7];
+            }
+            D_800989A4 -= 0x10;
+        }
+    }
+    tail = (s32 *)D_800989A4;
+    tail[0] = 7;
+    tail[2] = arg0;
+    D_800989A4 = (u8 *)(tail + 4);
+}
 
 void func_8001D7AC(s32 arg0) {
     func_8001D6D8(D_80082CD0[arg0 * 3]);

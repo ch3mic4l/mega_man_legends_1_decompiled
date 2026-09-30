@@ -226,46 +226,6 @@ differing lines, 96 bytes against 88), so a single group of eight is not what cc
 local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
 function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
-### func_8001D58C (`src/main/game_80017618.c`, 0xBC bytes)
-
-Appends a selector-4 command to the CD request queue (`docs/boot-flow.md`) from a packed 32-bit id: bits 28-29 pick one of
-four entries in each of two pointer tables (`D_80088F9C`, `D_80088EF8`), bits 16-27 index the table that entry points to,
-and the low 16 bits (times 8) index an array of 8-byte records the second table yields. The node gets the first table's
-word, the record's two words (the second with bit 30 of the id or-ed in), then two words are read from the request
-struct behind `D_80098A84` (at +8 and +12) and stored to `D_800989BC` and `D_800989C0`, and the queue tail `D_800989A4`
-advances by 0x10; the id itself is stored to `D_800989B8` first. The original's order at the end is: read +8, store
-`D_800989BC`, read +12, tail update, store `D_800989C0`. `tools/diff.py`: the queue-tail half matches (both reads are
-word reads, written as casts from byte-offset addresses of the request pointer; a byte pointer used for the offset
-arithmetic does not make the access byte-wide. That form keeps cc1 from moving its loads above the stores to
-`D_800989BC`, and the tail update sits between the `D_800989BC` and `D_800989C0` stores). Best form, 18 differing lines (180 bytes against 188), with `u32 sel = (arg0 >> 28) & 3; u32 idx = (arg0 << 4) >> 20;`,
-`D_80088F9C[sel][idx]` and `D_80088EF8[sel][idx] + lo * 8`: cc1 folds the two index scalings into the shifts (a shift and
-mask pair per index), where the original keeps each as three separate operations (shift, mask, then a scale by 4, and the
-shift pair for the 12-bit index followed by the scale). Also tried: the scale written out as `* 4` with byte-offset
-arithmetic, `u8`/`u16`/`s32` types for the two indices, a bitfield struct for the id, separate locals for the mask and
-the low half, `do { } while (0)`, a dummy label and an empty `if` as barriers before the tail read. The permuter
-(12 min, `-j3`) reached a best of 755 (18 differing lines) by wrapping one store in a `do { } while (0)`, which also
-makes cc1 build the bit-30 mask early, as the original does, but does not change the index folding. None of the forms
-tried matched. Probably the original expressed the indexing in a form where the scale is not
-foldable (for example through a macro or an inline helper); not found.
-
-### func_8001D6D8 (`src/main/game_80017618.c`, 0xD4 bytes)
-
-Removes every queued command of selector 7 from the CD request queue, then appends one (selector 7, its argument in the
-third word): scan the nodes from the start of the buffer (`D_800A3A50`, the second node) to the tail `D_800989A4`; for
-each node whose first word is 7, shift all following nodes down by one (four words each) and lower the tail by 0x10;
-finally store the new node at the tail and advance it. The shape is that of `func_8001D494` (same file, which matches): the
-compaction is one pointer copying `dst[0..3] = dst[4..7]` in a `for (dst = p; dst + 4 < end; dst += 4)` loop with
-`end = D_800989A4` read once before the loop, inside `for (p = D_800A3A50; p < D_800989A4; p += 4)`. Best form: 11
-differing lines (216 bytes against 212), all in register assignment (reading `D_800989A4` in the inner condition instead
-of through `end` gives 9 differing lines but reloads it on every inner iteration, which the original does not): the original keeps the outer tail read in the first argument register (after copying the argument to a
-temporary first) and computes the next-node pointer for the inner loop before copying the tail into the inner bound,
-while cc1 puts the tail read in the second result register and copies it before the pointer. Also tried: `q = p + 4` as
-a live second pointer for the inner test (two induction variables, with the body through `q`, through `dst`, and with
-negative offsets from `q`: 26 to 33 differing lines), a do-while outer loop (18), writing the tail back from `end` (23),
-declaration order permutations (no change), a value copy of the argument, and a `register` copy (no change). The
-permuter (10 min, `-j3`) reached 205 from 225. None of the forms tried matched; the remaining difference is register
-allocation, not addressing (the file is compiled at `-G0`).
-
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
 The CD state handler for a seek/read request (states 0..3 of `D_800989C4`, fall-through between them; it waits for the
@@ -378,13 +338,3 @@ the lookup before or after the loop, the assignment folded into the call). Not a
 Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") it reaches 16 differing lines (score 725); the permuter (about
 20 minutes, `-j3`) got to 185 of 725.
-
-### func_8001D648 (`src/main/game_80017618.c`, 0x90 bytes)
-
-Starts a read from a packed id: bits 28-31 choose one of the pointer tables (`D_80088F9C` for file indices,
-`D_80088EF8` for record tables), bits 16-27 index it, and the low 16 bits (times 8) index the record whose first word
-(24 bits) is added to the file's start from `D_80082CD0`; the sum goes to `func_8001D6D8`. Same shape problem as
-`func_8001D58C`: cc1 folds the shift, mask and scale of the two indices into one expression each, where the original keeps
-them as separate steps. Best 18 differing lines (140 against 144 bytes) with the index computed once into a local. Also
-tried: `(id >> 16) & 0xFFF`, the shift pair, the scale written as `* 4`, both table reads before or after the record
-index, and the record pointer as `s32 *` or `u32 *`. None of the forms tried matched. Not a global-addressing failure.
