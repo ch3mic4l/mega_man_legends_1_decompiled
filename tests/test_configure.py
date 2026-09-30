@@ -254,7 +254,7 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
     monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
         ("build/us/ovl/st05/src/ovl/st05/text.c.o", "src/ovl/st05/text.c"),
         ("build/us/ovl/st05/asm/us/ovl/st05/data/head.data.s.o", "asm/us/ovl/st05/data/head.data.s")])
-    out = configure.build_overlay(n, "st05", OVERLAYS["st05"], "us")
+    out = configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", configure.unit_compiler(COMPILERS, "overlays"))
     text = buf.getvalue()
     assert out == "build/us/ovl/st05.bin"
     assert "-T build/us/main.symbols.ld" in text and "--just-symbols" not in text
@@ -416,3 +416,59 @@ def test_plain_ninja_reruns_configure_when_the_disc_config_changes(tmp_path):
     assert "CONFIGURE" not in plan()
     (tmp_path / "config/disc.us.yaml").write_text("bin: elsewhere\n")
     assert "CONFIGURE" in plan()
+
+
+# --- per-file -G (compilers.yaml `files:`) in build.ninja -----------------------------------------
+
+LOADER = "src/main/game_80017618.c"
+
+
+def main_edges(monkeypatch):
+    """The ninja text of main's objects for a fixed two-file object list: the loader file and an ordinary one."""
+    import io
+    import ninja_syntax
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=1000)
+    comp = configure.unit_compiler(COMPILERS, "main")
+    configure.write_compiler_rules(n, "main", comp)
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
+    monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
+        ("build/us/main/src/main/game_80017618.c.o", LOADER),
+        ("build/us/main/src/main/game.c.o", "src/main/game.c")])
+    probes = []
+    opts = {"build_path": "build/us/main"}
+    configure.build_objects(n, "main", UNITS["main"], opts, Path("build/us/main/.splat-stamp"),
+                            Path("build/us/main.ld"), comp, probes, "us")
+    return buf.getvalue(), probes
+
+
+def test_file_with_its_own_g_gets_its_own_rule_and_no_probe(monkeypatch):
+    text, probes = main_edges(monkeypatch)
+    lines = text.replace("$\n", "").splitlines()
+    assert "build build/us/main/src/main/game_80017618.c.o: cc_main_g0 " + LOADER in "\n".join(lines)
+    assert "build build/us/main/src/main/game.c.o: cc_main src/main/game.c" in "\n".join(lines)
+    assert probes == ["build/us/main/src/main/game.c.o"]                 # the -G64 twin only for the provisional file
+    assert "gprobe/main/src/main/game_80017618" not in text and "gprobe/main/src/main/game.c.o" in text
+
+
+def test_rules_carry_the_right_g_and_hack(monkeypatch):
+    text, _ = main_edges(monkeypatch)
+    commands, cur = {}, None
+    for l in text.splitlines():
+        if l.startswith("rule "):
+            cur = l.split()[1]
+        elif cur and l.startswith("  command ="):
+            commands[cur] = l
+    before_as = lambda c: c.split("mipsel-linux-gnu-as")[0]       # cpp | cc1 | maspsx: the stages that take -G<g>
+    cc, g0 = commands["cc_main"], commands["cc_main_g0"]
+    assert "-G32" in before_as(cc) and configure.INCLUDE_ASM_HACK_DEFINE in cc
+    assert "-G32" not in g0 and configure.INCLUDE_ASM_HACK_DEFINE not in g0
+    assert before_as(g0).count("-G0") == 2                           # cc1 and maspsx
+    assert "-G64" in commands["cc_main_gprobe"]
+
+
+def test_cc_rule_names():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0"
+    assert configure.cc_rule("main", comp, "src/main/game.c") == "cc_main"
+    assert configure.cc_rule("logo", configure.unit_compiler(COMPILERS, "logo"), "src/logo/main.c") == "cc_logo"

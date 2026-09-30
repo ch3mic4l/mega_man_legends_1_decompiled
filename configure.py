@@ -34,6 +34,7 @@ Then run `ninja`, or just `make`.
 """
 import argparse
 import concurrent.futures
+import functools
 import json
 import os
 import re
@@ -128,11 +129,87 @@ def load_units(version):
     return {**cfg["units"], **overlay_units(cfg, version)}
 
 
-def unit_compiler(compilers, name):
-    """Effective compiler settings for a unit: the `default` block with the unit's keys on top."""
+FILE_OVERRIDE_KEYS = {"g"}  # what a unit's `files:` entry may set
+
+
+@functools.cache  # parsing the units' yaml is slow and this runs on every unit_compiler call; splat has run by then
+def compiler_sources(compiler, version="us"):
+    """The C files (repo-relative) that the link units using `compiler` build: the `.c` objects of their linker
+    scripts (splat's output, so `make extract` and splat must have run)."""
+    out = set()
+    for unit in load_units(version).values():
+        if unit["compiler"] != compiler:
+            continue
+        _, ld_path, _, opts = splat_paths(unit["splat"])
+        if not ld_path.exists():
+            raise SystemExit(f"{ld_path.relative_to(ROOT)} is missing (run `make`; splat has not run for this unit)")
+        out.update(src for _, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]) if src.endswith(".c"))
+    return frozenset(out)
+
+
+def validate_file_overrides(compilers, name, version="us"):
+    """Check the `files:` overrides of compilers.yaml unit `name` (the one validation of them; `unit_compiler` runs it
+    on every load, so no consumer can skip it). Each entry is {repo-relative C file: {g: N}} with N a plain integer
+    (not a bool, a string or null) >= 0, and the file must be a C source that a link unit of this compiler builds: a
+    typo, a stale path or a file of another unit would otherwise silently fall back to the unit's -G. Exits with a
+    diagnostic naming the unit and the file."""
+    files = compilers["units"][name].get("files")
+    if files is None:
+        return
+    where = f"config/compilers.yaml: unit '{name}'"
+    if not isinstance(files, dict):
+        raise SystemExit(f"{where}: `files` must map a C file to its overrides, got {files!r}")
+    for path, over in files.items():
+        if not isinstance(over, dict):
+            raise SystemExit(f"{where} file '{path}': the override must be a mapping like {{g: 0}}, got {over!r}")
+        unknown = set(over) - FILE_OVERRIDE_KEYS
+        if unknown:
+            raise SystemExit(f"{where} file '{path}': unsupported key(s) {sorted(unknown)} "
+                             f"(only {sorted(FILE_OVERRIDE_KEYS)})")
+        if "g" not in over:
+            raise SystemExit(f"{where} file '{path}': the override sets nothing (expected g: N)")
+        g = over["g"]
+        if type(g) is not int or g < 0:  # bool is an int subclass; a string is truthy; both break the pipeline
+            raise SystemExit(f"{where} file '{path}': g must be a non-negative integer, got {g!r}")
+    sources = compiler_sources(name, version)
+    for path in files:
+        if path not in sources:
+            others = [c for c in compilers["units"] if c != name and path in compiler_sources(c, version)]
+            why = f"it is a source of unit {others[0]!r}" if others else "no such C source in its link units"
+            raise SystemExit(f"{where} file '{path}': not a C source this unit builds ({why})")
+
+
+def unit_compiler(compilers, name, source=None, version="us"):
+    """Effective compiler settings for a unit: the `default` block with the unit's keys on top. With `source` (a C
+    file, repo-relative or absolute) the result is that file's: its `files:` override (only `g`) on top of that, and
+    `g_provisional` dropped when it sets `g` (a fixed value is not provisional, so the -G tripwire skips the file).
+    Every consumer that needs "the -G of this C file" goes through here; none reads the unit's `g` for a file. The
+    unit's `files:` are validated first (`validate_file_overrides`), on every call."""
     if name not in compilers["units"]:
         raise SystemExit(f"config/compilers.yaml has no unit '{name}'")
-    return {**compilers["default"], **compilers["units"][name]}
+    validate_file_overrides(compilers, name, version)
+    comp = {**compilers["default"], **compilers["units"][name]}
+    over = (comp.get("files") or {}).get(file_key(source)) if source is not None else None
+    if over:
+        comp = {**comp, **over}
+        comp.pop("g_provisional", None)
+    return comp
+
+
+def file_key(source):
+    """A C file as `files:` in compilers.yaml spells it: repo-relative, forward slashes."""
+    p = Path(source)
+    if p.is_absolute():
+        try:
+            p = p.resolve().relative_to(ROOT)
+        except ValueError:  # a scratch file outside the repo: no override can name it
+            pass
+    return p.as_posix()
+
+
+def file_overrides(comp):
+    """{source: g} of a unit's per-file `-G` overrides (`files:` in compilers.yaml)."""
+    return {k: v["g"] for k, v in (comp.get("files") or {}).items() if "g" in v}
 
 
 def splat_inputs(splat_yaml):
@@ -287,10 +364,20 @@ def write_shared_rules(n):
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
 
 
+def cc_rule(compiler, comp, source):
+    """Name of the ninja compile rule of a C file: the unit's `cc_<compiler>`, or `cc_<compiler>_g<N>` for a file with
+    its own -G (`files:` in compilers.yaml)."""
+    g = file_overrides(comp).get(file_key(source), comp["g"])
+    return f"cc_{compiler}" if g == comp["g"] else f"cc_{compiler}_g{g}"
+
+
 def write_compiler_rules(n, compiler, comp):
     """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override)."""
     n.rule(f"cc_{compiler}", command=cc_command(comp, comp["g"]), description=f"CC[{compiler}] $in",
            depfile="$out.d", deps="gcc")
+    for g in sorted({g for g in file_overrides(comp).values() if g != comp["g"]}):  # per-file -G
+        n.rule(f"cc_{compiler}_g{g}", command=cc_command(comp, g), description=f"CC[{compiler} -G{g}] $in",
+               depfile="$out.d", deps="gcc")
     n.rule(f"as_{compiler}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
            description=f"AS[{compiler}] $in")
     if comp.get("g_provisional"):  # the -G tripwire's second compile (tools/gprobe.py)
@@ -298,17 +385,17 @@ def write_compiler_rules(n, compiler, comp):
                depfile="$out.d", deps="gcc")
 
 
-def build_objects(n, name, unit, opts, stamp, ld_path, probes=None, version=None):
-    """Edges for every object of a unit's linker script; returns the object paths. A unit whose compiler is
-    `g_provisional` gets a second edge per C object at -G`PROBE_G` (`probes` collects the normal objects'
-    paths)."""
+def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None):
+    """Edges for every object of a unit's linker script; returns the object paths. `comp` is the unit's compiler
+    settings: a C file with its own -G (`files:`) compiles under that rule. A `g_provisional` file gets a second
+    edge at -G`PROBE_G` (`probes` collects the normal objects' paths); a file with a fixed -G has none."""
     macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
     obj_paths = []
     for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
         obj_paths.append(obj)
         if src.endswith(".c"):
-            n.build(obj, f"cc_{unit['compiler']}", src, implicit=[stamp.as_posix(), MERGEDEPS])
-            if probes is not None:
+            n.build(obj, cc_rule(unit["compiler"], comp, src), src, implicit=[stamp.as_posix(), MERGEDEPS])
+            if probes is not None and file_key(src) not in file_overrides(comp):
                 probes.append(obj)
                 n.build(probe_path(obj, version), f"cc_{unit['compiler']}_gprobe", src,
                         implicit=[stamp.as_posix(), MERGEDEPS])
@@ -319,12 +406,12 @@ def build_objects(n, name, unit, opts, stamp, ld_path, probes=None, version=None
     return obj_paths
 
 
-def build_unit(n, name, unit, version, probes=None):
+def build_unit(n, name, unit, version, comp, probes=None):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path."""
     stamp, ld_path, extras, opts = splat_paths(unit["splat"])
     stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, probes, version)
+    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, comp, probes, version)
     out_dir = f"build/{version}"
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
@@ -338,7 +425,7 @@ def build_unit(n, name, unit, version, probes=None):
     return exe
 
 
-def build_overlay(n, name, unit, version):
+def build_overlay(n, name, unit, version, comp):
     """An overlay payload: ld against main's symbols -> objcopy -> build/<version>/ovl/<id>.bin.
 
     `main_symbols_script` is the resident EXE's symbol table as a linker script. splat's own
@@ -348,7 +435,7 @@ def build_overlay(n, name, unit, version):
     stamp, ld_path, extras, opts = splat_paths(unit["splat"])
     stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
     extras = [e.relative_to(ROOT).as_posix() for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path)
+    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, comp)
     main_elf = f"build/{version}/{unit['symbols_from']}.elf"
     main_syms = main_symbols_script(version, unit["symbols_from"])
     out_dir = f"build/{version}/ovl"
@@ -531,10 +618,11 @@ def main(argv=None):
                     n.build(syms, "export_symbols", f"build/{args.version}/{unit['symbols_from']}.elf",
                             implicit=[OVL_SYMBOLS])
                     declared.add(syms)
-                outputs.append(build_overlay(n, name, unit, args.version))
+                outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"])))
             else:
-                g_probe = unit_compiler(compilers, unit["compiler"]).get("g_provisional")
-                exes.append(build_unit(n, name, unit, args.version, probes if g_probe else None))
+                comp = unit_compiler(compilers, unit["compiler"])
+                exes.append(build_unit(n, name, unit, args.version, comp,
+                                       probes if comp.get("g_provisional") else None))
                 outputs.append(exes[-1])
         for archive in archives:
             arcs.append(build_archive(n, archive, units, args.version))

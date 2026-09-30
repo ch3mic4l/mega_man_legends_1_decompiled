@@ -162,11 +162,18 @@ def test_the_hack_wrapper_must_carry_the_marker(tmp_path):
 
 
 def test_unit_cpp_flags_are_the_builds(tmp_path):
-    assert progress.unit_cpp_flags("main/game") == [*progress.configure.unit_compiler(
+    assert progress.unit_cpp_flags("main/game", "src/main/game.c") == [*progress.configure.unit_compiler(
         progress.configure.load_yaml("config/compilers.yaml"), "main")["cpp"]["flags"], HACK]
-    assert HACK not in progress.unit_cpp_flags("logo/main") and HACK not in progress.unit_cpp_flags("st05/text")
+    assert HACK not in progress.unit_cpp_flags("logo/main", "src/logo/main.c")
+    assert HACK not in progress.unit_cpp_flags("st05/text", "src/ovl/st05/text.c")
     with pytest.raises(progress.ScanError, match="no link unit"):
-        progress.unit_cpp_flags("nope/x")
+        progress.unit_cpp_flags("nope/x", "src/nope/x.c")
+
+
+def test_a_file_with_its_own_g0_has_no_include_asm_hack():
+    """main's per-file override (config/compilers.yaml `files:`): game_80017618.c compiles at -G0, so no hack define."""
+    assert HACK not in progress.unit_cpp_flags("main/game_80017618", "src/main/game_80017618.c")
+    assert HACK in progress.unit_cpp_flags("main/game_800155A4", "src/main/game_800155A4.c")
 
 
 # --- the universe and the totals -----------------------------------------------------------------

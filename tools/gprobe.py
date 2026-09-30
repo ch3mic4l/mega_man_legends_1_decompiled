@@ -5,7 +5,8 @@ Main is built at -G32, provisionally: 32 is the smallest value consistent with t
 The value is settled by the first function or object whose compiled result differs between the two. This tool
 watches for it. Every C file of a unit that `config/compilers.yaml` marks `g_provisional` is compiled a second time
 at `-G64` (cc1 and maspsx both, through the unit's own pipeline: `configure.cc_stages`; ninja builds these
-objects into `build/<version>/gprobe/`, target `gprobe`) and compared against the normal object:
+objects into `build/<version>/gprobe/`, target `gprobe`) and compared against the normal object. A file with its own `-G` (`files:` under the unit: `game_80017618.c` at -G0)
+is fixed, not provisional, and is not probed; the summary line names such files.
 
   function  each MATCHING function (not `INCLUDE_ASM`, not inside `NON_MATCHING`): its code bytes and its
             relocations (type, and the symbol each names, section symbols by section)
@@ -225,16 +226,18 @@ def compile_c(root, source, comp, g, out):
 
 
 def matching_functions(root, source, comp):
-    """The MATCHING functions of a C file (tools/progress.py's tiers, under the unit's own cpp flags)."""
+    """The MATCHING functions of a C file (tools/progress.py's tiers, under the unit's own cpp flags). `comp` is the
+    file's (`configure.unit_compiler` with its source)."""
     tiers = progress.classify_source(source, configure.cpp_flags(comp, comp["g"]), root)
     return [n for n, t in tiers.items() if t == "matching"]
 
 
 # --- units ---------------------------------------------------------------------------------------
 
-def probe_units(root, version):
-    """[(objdiff unit name, comp, source, built object, probe object)] of every C file whose link unit is
-    `g_provisional`."""
+def probe_units(root, version, fixed=None):
+    """[(objdiff unit name, comp, source, built object, probe object)] of every C file whose own settings are
+    `g_provisional` (`configure.unit_compiler` with the file: a unit's per-file -G override makes it fixed). The
+    objdiff names of the files of a provisional unit that are skipped for that reason are appended to `fixed`."""
     path = Path(root) / "objdiff.json"
     if not path.is_file():
         raise ProbeError(f"{path} not found: run `make`")
@@ -245,15 +248,18 @@ def probe_units(root, version):
         link = u["name"].split("/")[0]
         if link not in links:
             raise ProbeError(f"{u['name']}: no link unit '{link}' in config/units.{version}.yaml")
-        comp = configure.unit_compiler(compilers, links[link]["compiler"])
+        source = u["metadata"]["source_path"]
+        comp = configure.unit_compiler(compilers, links[link]["compiler"], source, version)
         if comp.get("g_provisional"):
-            out.append((u["name"], comp, u["metadata"]["source_path"], u["base_path"],
-                        configure.probe_path(u["base_path"], version)))
+            out.append((u["name"], comp, source, u["base_path"], configure.probe_path(u["base_path"], version)))
+        elif fixed is not None and configure.unit_compiler(compilers, links[link]["compiler"], version=version).get("g_provisional"):
+            fixed.append(Path(source).stem)
     return out
 
 
 def run(root, version, summary=False, out=sys.stdout):
-    units = probe_units(root, version)
+    fixed = []
+    units = probe_units(root, version, fixed)
     bad, acked_n, checked, g = [], 0, 0, None
     for name, comp, source, built, probe in units:
         for p in (built, probe):
@@ -268,10 +274,10 @@ def run(root, version, summary=False, out=sys.stdout):
         acked_n += len(quiet)
         checked += len(funcs)
         g = comp["g"]
-    return report(bad, acked_n, checked, len(units), g, summary, out)
+    return report(bad, acked_n, checked, len(units), g, summary, out, fixed)
 
 
-def report(bad, acked_n, checked, units, g, summary, out):
+def report(bad, acked_n, checked, units, g, summary, out, fixed=()):
     for unit, kind, name, detail in bad:
         where = "" if kind == "section" else f" ({unit})"  # a section's name already carries the unit
         print(f"gprobe: {kind} {name}{where}: {detail}; see {DOC}", file=out)
@@ -283,7 +289,8 @@ def report(bad, acked_n, checked, units, g, summary, out):
     if summary:
         print(f"make check: -G tripwire: {checked} main C function(s) in {units} unit(s) compile the same at "
               f"-G{g} and -G{PROBE_G}"
-              + (f" ({acked_n} acknowledged difference(s))" if acked_n else ""), file=out)
+              + (f" ({acked_n} acknowledged difference(s))" if acked_n else "")
+              + (f"; {len(fixed)} file(s) with their own -G not probed: {', '.join(fixed)}" if fixed else ""), file=out)
     return OK
 
 
@@ -292,8 +299,8 @@ def run_source(root, source, link, out=sys.stdout):
     units = configure.load_units("us")
     if link not in units:
         raise ProbeError(f"no link unit {link!r} (have {', '.join(u for u in units if not units[u].get('overlay'))})")
-    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"])
     source = Path(source).resolve()
+    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"], source)
     with tempfile.TemporaryDirectory(prefix="gprobe-") as tmp:
         objs = []
         for g in (comp["g"], PROBE_G):

@@ -282,7 +282,7 @@ def compile_at_g(root, unit, g, out):
     if not unit["source"]:
         raise DiffError(f"{unit['name']} has no source path in objdiff.json")
     try:
-        comp = m2ctx.unit_compiler(unit["name"])
+        comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
         gprobe.compile_c(root, unit["source"], comp, g, out)
     except (gprobe.ProbeError, m2ctx.CtxError) as e:
         raise DiffError(str(e)) from e

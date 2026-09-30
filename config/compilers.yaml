@@ -1,8 +1,9 @@
 # Compiler configuration per build unit (gate D1, decided 2026-09-28).
 #
 # The evidence and the reasoning are in docs/compiler.md; the harness that produced it is
-# tools/compiler_matrix.py. Nothing reads this file yet: configure.py (M3) will, and
-# tests/test_compilers_config.py checks it against the D1 table and the harness constants.
+# tools/compiler_matrix.py. configure.py reads this file (and every tool that compiles or preprocesses a C file
+# takes its flags through configure.unit_compiler(compilers, unit, source)); tests/test_compilers_config.py checks
+# it against the D1 table and the harness constants.
 #
 # Pipeline per unit (docs/PLAN.md section 2.2):
 #   cpp -> cc1 <cc1.flags> -O2 -G<g> <char flag> -> maspsx --aspsx-version=<aspsx> <maspsx.flags> -G<g>
@@ -11,9 +12,12 @@
 # -G0 (docs/compiler.md, "Known pipeline limit").
 #
 # `default` holds everything the units share. A unit block overrides any key it names; `cc1`,
-# `char` and `aspsx` are the same for all three units today, so only `g` differs.
+# `char` and `aspsx` are the same for all three units today, so only `g` differs. A unit may also carry `files:`,
+# {repo-relative C file: {g: N}}: that file is compiled (cc1 and maspsx, and the INCLUDE_ASM hack define) at its own
+# -G instead of the unit's. Only `g` may be overridden. A file with its own `g` is fixed, not provisional: the -G
+# tripwire below skips it. Resolve a file's settings with configure.unit_compiler(compilers, unit, source).
 #
-# PROVISIONAL: main's `g` is 32, the smallest value consistent with every observation. 64 is not
+# PROVISIONAL: main's `g` is 32 (every file but the ones under `files:`), the smallest value consistent with every observation. 64 is not
 # ruled out (docs/compiler.md, "-G for the main EXE"). Confirm or change it once decompiled code
 # gives a size-bounded object outside the gp window.
 #
@@ -59,6 +63,11 @@ units:
     g: 32
     g_provisional: true
     g_probe_acknowledged: []
+    files:
+      # The loader file: 71 of its functions reach globals inside the small-data window by absolute %hi/%lo address,
+      # which only -G0 produces; it cannot match at -G32. D1 amendment 2026-09-30, docs/compiler.md "-G for the main
+      # EXE".
+      src/main/game_80017618.c: {g: 0}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

@@ -196,7 +196,7 @@ class UnitData:
     name: str                       # objdiff unit, e.g. `main/game`
     category: str                   # progress category
     source: str                     # C file, relative to the project
-    g: int                          # -G of the unit's compiler
+    g: int                          # -G of the unit's C file
     tiers: dict                     # {function: (tier, size in bytes)}, every function of the unit
     folders: dict                   # {still-INCLUDE_ASM function: its asm folder}
     root: Path = ROOT
@@ -234,13 +234,13 @@ class Cand:
         return self.asm.addr
 
 
-def unit_g(unit_name, version="us"):
-    """`-G` of the unit's compiler, from config/compilers.yaml like the build."""
+def unit_g(unit_name, source, version="us"):
+    """`-G` of the unit's C file, from config/compilers.yaml like the build (a per-file override included)."""
     link = unit_name.split("/")[0]
     units = configure.load_units(version)
     if link not in units:
         raise NextError(f"{unit_name}: no link unit '{link}' in config/units.{version}.yaml")
-    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"])
+    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"], source, version)
     return int(comp["g"])
 
 
@@ -254,7 +254,7 @@ def load_unit_data(project, unit):
     missing = [n for n in asm_names if n not in folders]
     if missing:
         raise NextError(f"{unit['source']}: {missing[0]} is ASM but has no plain INCLUDE_ASM line")
-    return UnitData(unit["name"], unit["category"], unit["source"], unit_g(unit["name"]), measured,
+    return UnitData(unit["name"], unit["category"], unit["source"], unit_g(unit["name"], unit["source"]), measured,
                     {n: folders[n] for n in asm_names}, project)
 
 
@@ -294,7 +294,7 @@ def blob_addresses(unit, flags=None):
         return []
     try:
         if flags is None:
-            flags = progress.unit_cpp_flags(unit.name)
+            flags = progress.unit_cpp_flags(unit.name, unit.source)
         text = progress.c_source_text(progress.preprocess(unit.source, flags, unit.root))
     except progress.ScanError as e:
         raise NextError(str(e)) from None

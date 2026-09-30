@@ -170,13 +170,14 @@ def classify_source(path, cpp_flags, cwd="."):
     return tiers
 
 
-def unit_cpp_flags(unit_name, version="us"):
-    """The build's cpp flags for an objdiff unit (`<link unit>/<file>`), from config/ like configure.py."""
+def unit_cpp_flags(unit_name, source, version="us"):
+    """The build's cpp flags for an objdiff unit (`<link unit>/<file>`) and its C file `source` (a per-file -G
+    override decides the INCLUDE_ASM hack define), from config/ like configure.py."""
     link = unit_name.split("/")[0]
     units = configure.load_units(version)
     if link not in units:
         raise ScanError(f"{unit_name}: no link unit '{link}' in config/units.{version}.yaml")
-    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"])
+    comp = configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"], source, version)
     return configure.cpp_flags(comp, comp["g"])
 
 
@@ -213,7 +214,7 @@ def measure_unit(project, unit, warn=None, cpp_flags=None):
     project = Path(project)
     funcs = object_functions(project / unit["target"])
     if cpp_flags is None:
-        cpp_flags = unit_cpp_flags(unit["name"])
+        cpp_flags = unit_cpp_flags(unit["name"], unit["source"])
     tiers = classify_source(unit["source"], cpp_flags, project)
     missing = sorted(set(funcs) - set(tiers))
     if missing:

@@ -419,7 +419,7 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
     decls, body = split_output(out)
     decls = new_declarations(decls, context_identifiers(ctx.read_text()))
     try:
-        g = m2ctx.unit_compiler(unit["name"], version)["g"]
+        g = m2ctx.unit_compiler(unit["name"], version, unit["source"])["g"]
     except m2ctx.CtxError as e:
         raise DecompError(str(e)) from e
     decls = mark_absolute_data(decls, gp_symbols(files[0].read_text()), g)

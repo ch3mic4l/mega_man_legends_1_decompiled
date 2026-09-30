@@ -203,9 +203,9 @@ def target_source(asm, data_dir, func):
 
 # --- the commands ------------------------------------------------------------------------------------
 
-def unit_stages(unit_name, version="us"):
-    """(compiler settings, cc_stages) of a unit: the build's own pipeline."""
-    comp = m2ctx.unit_compiler(unit_name, version)
+def unit_stages(unit_name, source, version="us"):
+    """(compiler settings, cc_stages) of a unit's C file `source`: the build's own pipeline (its -G included)."""
+    comp = m2ctx.unit_compiler(unit_name, version, source)
     return comp, configure.cc_stages(comp, comp["g"])
 
 
@@ -501,7 +501,7 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     if not c_file.is_file():
         raise PermuteError(f"{unit['source']} not found")
     refuse_if_asm(c_file.read_text(), func, unit["source"])
-    _, stages = unit_stages(unit["name"], version)
+    _, stages = unit_stages(unit["name"], unit["source"], version)
     asm = expected_asm(root, unit["name"], version)
     workdir = Path(workdir) if workdir else permute_root(root, func, version)
     workdir.mkdir(parents=True, exist_ok=True)

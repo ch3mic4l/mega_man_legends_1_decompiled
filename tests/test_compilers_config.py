@@ -1,14 +1,16 @@
 """config/compilers.yaml must agree with the gate D1 decision (docs/compiler.md) and with the
-constants the M2 harness (tools/compiler_matrix.py) used to reach it. Nothing else reads the file
-until configure.py arrives in M3."""
+constants the M2 harness (tools/compiler_matrix.py) used to reach it. The per-file `-G` overrides
+(`files:` of a unit) are resolved by configure.unit_compiler; see the tests at the end."""
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import compiler_matrix as cm  # noqa: E402
+import configure  # noqa: E402
 
 CONFIG = yaml.safe_load((ROOT / "config" / "compilers.yaml").read_text())
 
@@ -74,3 +76,106 @@ def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
         assert_as = [l for l in lines if "mipsel-linux-gnu-as" in l and "-no-pad-sections" in l]
         assert assert_as and all(l.split("-O1")[1].split()[0] == "-G0" for l in assert_as), rel
     assert "-G0" in CONFIG["default"]["as"]["flags"]
+
+
+# --- per-file -G overrides (`files:` of a unit; D1 amendment 2026-09-30) ---------------------------------
+
+LOADER = "src/main/game_80017618.c"
+
+
+def test_the_loader_file_is_the_only_override_and_only_sets_g():
+    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}}
+    for name in ("overlays", "logo"):
+        assert "files" not in CONFIG["units"][name]
+    assert (ROOT / LOADER).is_file()
+
+
+def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():
+    main = configure.unit_compiler(CONFIG, "main")
+    assert main["g"] == 32 and main["g_provisional"] is True            # the unit itself: unchanged
+    other = configure.unit_compiler(CONFIG, "main", "src/main/game.c")
+    assert other == main                                                 # a file with no override: the unit's
+    loader = configure.unit_compiler(CONFIG, "main", LOADER)
+    assert loader["g"] == 0 and not loader.get("g_provisional")          # fixed, so not probed
+    assert {k: v for k, v in loader.items() if k not in ("g", "g_provisional")} == \
+        {k: v for k, v in main.items() if k not in ("g", "g_provisional")}
+    assert configure.unit_compiler(CONFIG, "main", ROOT / LOADER)["g"] == 0   # an absolute path is the same file
+
+
+def test_file_override_reaches_every_stage_of_the_pipeline():
+    loader = configure.unit_compiler(CONFIG, "main", LOADER)
+    cpp, cc1, maspsx, _ = configure.cc_stages(loader, loader["g"])
+    assert "-G0" in cc1 and "-G0" in maspsx and "-G32" not in cc1 + maspsx
+    assert configure.INCLUDE_ASM_HACK_DEFINE not in cpp
+    other = configure.unit_compiler(CONFIG, "main", "src/main/game.c")
+    cpp, cc1, maspsx, _ = configure.cc_stages(other, other["g"])
+    assert "-G32" in cc1 and "-G32" in maspsx and configure.INCLUDE_ASM_HACK_DEFINE in cpp
+
+
+def test_file_override_may_only_set_g():
+    bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"opt": "-O1"}}}}}
+    with pytest.raises(SystemExit, match="unsupported key"):
+        configure.unit_compiler(bad, "main", LOADER)
+
+
+def with_files(files, name="main"):
+    """CONFIG with unit `name`'s `files:` replaced."""
+    units = {**CONFIG["units"], name: {**CONFIG["units"][name], "files": files}}
+    return {"default": CONFIG["default"], "units": units}
+
+
+@pytest.mark.parametrize("g", ["0", "32", False, True, None, 0.0, 1.5, -1, [0]])
+def test_file_override_g_must_be_a_non_negative_int(g):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}': g must be a non-negative integer"):
+        configure.unit_compiler(with_files({LOADER: {"g": g}}), "main")
+
+
+def test_file_override_with_an_invalid_g_is_rejected_for_any_lookup():
+    bad = with_files({LOADER: {"g": "0"}})
+    for source in (None, "src/main/game.c", LOADER):   # the file lookup of another file cannot bypass it either
+        with pytest.raises(SystemExit, match="non-negative integer"):
+            configure.unit_compiler(bad, "main", source)
+
+
+@pytest.mark.parametrize("over", [None, 0, "g", [], {}])
+def test_file_override_must_be_a_mapping_that_sets_g(over):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}'"):
+        configure.unit_compiler(with_files({LOADER: over}), "main")
+
+
+def test_files_must_be_a_mapping():
+    with pytest.raises(SystemExit, match="`files` must map"):
+        configure.unit_compiler(with_files([LOADER]), "main")
+
+
+def test_file_override_path_must_exist_in_the_unit():
+    with pytest.raises(SystemExit, match=rf"unit 'main' file 'src/main/does_not_exist.c': not a C source this unit builds"):
+        configure.unit_compiler(with_files({"src/main/does_not_exist.c": {"g": 0}}), "main", LOADER)
+
+
+def test_file_override_path_of_another_unit_is_rejected():
+    logo_source = next(s for s in sorted(configure.compiler_sources("logo")))
+    with pytest.raises(SystemExit, match=rf"'{logo_source}': not a C source this unit builds .*'logo'"):
+        configure.unit_compiler(with_files({logo_source: {"g": 0}}), "main")
+
+
+@pytest.mark.parametrize("spelling", [f"./{LOADER}", f"{ROOT / LOADER}", LOADER.replace("/", "\\")])
+def test_file_override_path_must_be_spelt_repo_relative(spelling):
+    with pytest.raises(SystemExit, match="not a C source this unit builds"):
+        configure.unit_compiler(with_files({spelling: {"g": 0}}), "main")
+
+
+def test_the_real_config_validates_and_its_override_is_a_c_source_of_main():
+    assert LOADER in configure.compiler_sources("main")
+    configure.validate_file_overrides(CONFIG, "main")
+    for name in ("logo", "overlays"):
+        configure.validate_file_overrides(CONFIG, name)
+
+
+def test_a_tool_lookup_cannot_bypass_the_validation(monkeypatch):
+    import m2ctx
+    real = configure.load_yaml
+    bad = with_files({LOADER: {"g": "0"}})
+    monkeypatch.setattr(configure, "load_yaml", lambda p: bad if p == "config/compilers.yaml" else real(p))
+    with pytest.raises(SystemExit, match="non-negative integer"):
+        m2ctx.unit_compiler("main/game_80017618", source=LOADER)

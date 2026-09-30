@@ -50,21 +50,22 @@ def unit_name_for(root, c_file):
     return f"{m.group(1)}/{m.group(2)}"
 
 
-def unit_compiler(unit_name, version="us"):
-    """The effective compiler settings (config/compilers.yaml) of an objdiff unit (`<link unit>/<file>`)."""
+def unit_compiler(unit_name, version="us", source=None):
+    """The effective compiler settings (config/compilers.yaml) of an objdiff unit (`<link unit>/<file>`); with
+    `source` (its C file) the file's own, including a per-file `-G` override (`configure.unit_compiler`)."""
     import configure
     link = unit_name.split("/")[0]
     units = configure.load_units(version)
     if link not in units:
         raise CtxError(f"{unit_name}: no link unit '{link}' in config/units.{version}.yaml")
-    return configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"])
+    return configure.unit_compiler(configure.load_yaml("config/compilers.yaml"), units[link]["compiler"], source, version)
 
 
-def cpp_flags_for(unit_name, version="us"):
-    """The unit's preprocessor flags, as the build uses them (`configure.cpp_flags`, which tools/progress.py
+def cpp_flags_for(unit_name, version="us", source=None):
+    """The file's preprocessor flags, as the build uses them (`configure.cpp_flags`, which tools/progress.py
     uses too)."""
     import configure
-    comp = unit_compiler(unit_name, version)
+    comp = unit_compiler(unit_name, version, source)
     return configure.cpp_flags(comp, comp["g"])
 
 
@@ -179,7 +180,7 @@ def build_context(root, c_file, version="us"):
         raise CtxError(f"{c_file} not found")
     name = unit_name_for(root, c_file)
     rel = c_file.resolve().relative_to(root.resolve())
-    ctx = clean(preprocess(root, rel, cpp_flags_for(name, version)))
+    ctx = clean(preprocess(root, rel, cpp_flags_for(name, version, rel)))
     out = context_path(root, name, version)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(ctx)
