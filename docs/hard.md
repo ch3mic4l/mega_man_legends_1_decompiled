@@ -196,3 +196,16 @@ translation-unit configuration remains possible. Same cause and same status as `
 
 Near-copy of `func_80031930` (same file) with different globals; same findings and status as that entry. Keep as
 `INCLUDE_ASM`.
+
+### func_800175FC (`src/main/game_800155A4.c`, 0x18 bytes)
+
+Builds the constant address 0x80098B44 in the first argument register (high half, then a separate or-in of the low half),
+loads a word from it straight into the stack-pointer register, waits one slot, and returns. The ordinary read forms tried
+did not match: they folded the constant into the load (small-data-relative or a split high half) and did not update the
+stack pointer. Tried, all with the stack pointer as a local register variable and the address as a
+pointer variable pinned to the first argument register: plain, volatile-cast and volatile-declared reads, a pointer to
+pointer, and a temporary in between. Best result: 1 differing line (100 score, 20 bytes against 24): the address build and
+the load into the stack pointer match, but cc1 emits no filler slot after the load, where the original has one. Without
+pinning the pointer, cc1 loads through the stack pointer itself (4 differing lines). None of the forms tried matched. An
+undiscovered form or original translation-unit configuration remains possible (the original may be hand-written
+assembly). Keep as `INCLUDE_ASM`.
