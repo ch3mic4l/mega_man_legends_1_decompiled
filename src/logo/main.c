@@ -102,8 +102,18 @@ typedef struct {
     } unk34;
 } LogoPad;
 
-extern LogoPad D_8005B570;
-extern LogoPad D_8005B6C8;
+/* the pad buffers are also copied as plain bytes (align 1, so the copy is an unaligned block move) */
+typedef struct {
+    u8 b[0x38];
+} LogoPadRaw;
+
+typedef union {
+    LogoPad pad;
+    LogoPadRaw raw;
+} LogoPadBuf;
+
+extern LogoPadBuf D_8005B570;
+extern LogoPadBuf D_8005B6C8;
 extern LogoRect D_80059B1C;
 extern s32 D_80059BBC;
 
@@ -169,9 +179,9 @@ void func_800108EC(void) {
     ResetGraph(0);
     DecDCTReset(0);
     SetVideoMode(0);
-    InitPAD(&D_8005B570, 8, &D_8005B6C8, 8);
-    D_8005B570.unk34.word = 0x4001;
-    D_8005B6C8.unk34.word = 0x4001;
+    InitPAD(&D_8005B570.pad, 8, &D_8005B6C8.pad, 8);
+    D_8005B570.pad.unk34.word = 0x4001;
+    D_8005B6C8.pad.unk34.word = 0x4001;
     StartPAD();
     ChangeClearPAD(0);
     ClearImage(&D_80059B1C, 0, 0, 0);
@@ -243,8 +253,8 @@ void func_80010B14(LogoPad *p) {
 }
 
 void func_80010BE0(void) {
-    func_80010B14(&D_8005B570);
-    func_80010B14(&D_8005B6C8);
+    func_80010B14(&D_8005B570.pad);
+    func_80010B14(&D_8005B6C8.pad);
 }
 
 s32 func_80010C18(void) {
@@ -252,7 +262,44 @@ s32 func_80010C18(void) {
     return D_80059BC0;
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80010C40);
+void func_80010C40(void) {
+    u8 env[0x14];
+    LogoPadRaw a;
+    LogoPadRaw b;
+    s32 x;
+    s32 y;
+
+    a = D_8005B570.raw;
+    b = D_8005B6C8.raw;
+    y = 0;
+    x = 0;
+    while (1) {
+        func_80010BE0();
+        if (D_8005B6C8.pad.unk26 & 0x10) {
+            y -= 8;
+        }
+        if (D_8005B6C8.pad.unk26 & 0x40) {
+            y += 8;
+        }
+        if (D_8005B6C8.pad.unk26 & 0x20) {
+            x += 8;
+        }
+        if (D_8005B6C8.pad.unk26 & 0x80) {
+            x -= 8;
+        }
+        if (D_8005B6C8.pad.unk28.half[1] & 8) {
+            break;
+        }
+        if (D_8005B6C8.pad.unk28.half[1] & 0x200) {
+            break;
+        }
+        SetDefDispEnv(env, x, y, 0x140, 0xF0);
+        VSync(0);
+        PutDispEnv(env);
+    }
+    D_8005B570.raw = a;
+    D_8005B6C8.raw = b;
+}
 
 s32 CdInit(void);
 
