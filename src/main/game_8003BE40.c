@@ -186,7 +186,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042238);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042314);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800423A0);
+void func_800423A0(u8 *arg0) {
+    arg0[0x174] = 0;
+    arg0[0x177] = 0;
+    arg0[0x175] &= 0xFE;
+    arg0[0x104] = arg0[0xAC];
+    arg0[0x100] = arg0[0xA4];
+}
 
 void func_800423C8(u8 *arg0) {
     arg0[0x175] |= 1;
@@ -194,7 +200,32 @@ void func_800423C8(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800423DC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042458);
+s32 func_80042458(u8 *arg0) {
+    switch (arg0[9]) {
+    case 0:
+    case 1:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 9:
+    case 10:
+        break;
+    case 2:
+    case 8:
+        switch ((s8) arg0[0x112]) {
+        case 0:
+            return 0x41;
+        case 1:
+            return 0x43;
+        case 3:
+            return 0x42;
+        }
+        return 0x40;
+    }
+    return 0x40;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800424D4);
 
