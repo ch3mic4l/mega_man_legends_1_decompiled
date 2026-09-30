@@ -52,6 +52,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CE0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068D64);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068DA4);
+void func_80068DA4(void) {
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068DAC);
