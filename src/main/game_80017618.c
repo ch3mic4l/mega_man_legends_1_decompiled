@@ -205,8 +205,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
 
 extern u8 *D_800989A4;
 extern u8 D_800A3A40[];
+extern s32 D_800989C4;
+extern s32 D_800989C8;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CAAC);
+void func_8001CAAC(void) {
+    s32 *p = (s32 *)D_800A3A40;
+    u8 *tail;
+
+    while (p[0] != 0) {
+        p[0] = p[4];
+        p[1] = p[5];
+        p[2] = p[6];
+        p[3] = p[7];
+        p += 4;
+    }
+    tail = D_800989A4;
+    p[0] = 0;
+    D_800989C8 = 0;
+    D_800989C4 = 0;
+    D_800989A4 = tail - 0x10;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CB30);
 
@@ -275,7 +293,14 @@ void func_8001D394(u8 arg0) {
     CdMix((CdlATV *)(base + 0x14));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D414);
+void func_8001D414(s32 arg0, s32 arg1) {
+    s32 *p = (s32 *)D_800989A4;
+
+    p[0] = 4;
+    p[1] = arg0;
+    p[2] = arg1;
+    D_800989A4 = (u8 *)(p + 4);
+}
 
 void func_8001D440(s32 arg0) {
     s32 *p = (s32 *)D_800989A4;
@@ -285,7 +310,14 @@ void func_8001D440(s32 arg0) {
     D_800989A4 = (u8 *)(p + 4);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D468);
+void func_8001D468(s32 arg0, s32 arg1) {
+    s32 *p = (s32 *)D_800989A4;
+
+    p[0] = 1;
+    p[1] = arg0;
+    p[2] = arg1;
+    D_800989A4 = (u8 *)(p + 4);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D494);
 
@@ -297,7 +329,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D6D8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D7AC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D7E4);
+void func_80012E98(s32 arg0);
+
+void func_8001D7E4(void) {
+    while (D_800989A4 != D_800A3A40) {
+        func_80012E98(1);
+    }
+}
 
 s32 func_8001D838(void) {
     return D_800989A4 != D_800A3A40;
