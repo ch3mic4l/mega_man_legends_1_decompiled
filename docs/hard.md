@@ -209,3 +209,21 @@ the load into the stack pointer match, but cc1 emits no filler slot after the lo
 pinning the pointer, cc1 loads through the stack pointer itself (4 differing lines). None of the forms tried matched. An
 undiscovered form or original translation-unit configuration remains possible (the original may be hand-written
 assembly). Keep as `INCLUDE_ASM`.
+
+### func_800354E0 (`src/main/game_800320B8.c`, 0x28 bytes)
+
+Clears one bit of a global word: the argument selects a bit counted from the top (the top bit shifted right by the
+argument), and the word is read, masked with the inverse of that bit and written back. The original builds the global's
+address (`D_80098798`) separately for the read and for the write-back, and the read's address build comes after the
+shift. `tools/diff.py func_800354E0 -G 0`: MATCH with `extern u32 D_80098798;` (plain scalar) and
+`D_80098798 &= ~(0x80000000 >> n);`. At `-G32` and `-G64` that scalar gives 4 differing lines (32 bytes against 40; the
+word is small-data-relative, since the maspsx extern patch makes a small scalar extern small-data-relative). The
+incomplete-array form (`extern u32 D_80098798[]`, accessed as element 0) stays absolute but cc1 builds the address once
+and reuses it for read and write (11 differing lines, 36 bytes against 40); a temporary for the mask, a temporary for the
+loaded value, a volatile-declared array, a plain pointer variable and an aggregate declaration (a struct with an array
+member, not evidenced) gave 7 to 11 differing lines. The best form (read through the array, write through a
+constant-address cast) matches the code but not the relocation of the write (2 differing lines; the write uses the
+numeric address instead of the symbol), so it is not a match. None of the declaration and expression forms tried matched
+at `-G32`; the permuter was not run (no form was near enough on the relocation). An undiscovered declaration form or
+original translation-unit configuration remains possible. Same cause and same status as `func_8001A008`; keep as
+`INCLUDE_ASM`. (3 callers.)
