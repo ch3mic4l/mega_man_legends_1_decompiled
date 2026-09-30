@@ -11,7 +11,7 @@ typedef struct {
     s16 y;
     s16 w;
     s16 h;
-} LogoRect;
+} RECT;
 
 /* DRAWENV and DISPENV are not declared yet: callers pass them as raw buffers */
 void ResetGraph(s32 mode);
@@ -23,8 +23,8 @@ void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
 void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
 void ClearOTag(u32 *ot, s32 n);
 void DrawOTag(u32 *ot);
-void ClearImage(LogoRect *rect, u8 r, u8 g, u8 b);
-void LoadImage(LogoRect *rect, u8 *p);
-void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, LogoRect *tw);
+void ClearImage(RECT *rect, u8 r, u8 g, u8 b);
+void LoadImage(RECT *rect, u8 *p);
+void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, RECT *tw);
 
 #endif /* PSYQ_LIBGPU_H */

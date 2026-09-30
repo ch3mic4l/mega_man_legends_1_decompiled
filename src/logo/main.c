@@ -90,7 +90,7 @@ typedef union {
 
 extern LogoPadBuf D_8005B570;
 extern LogoPadBuf D_8005B6C8;
-extern LogoRect D_80059B1C;
+extern RECT D_80059B1C;
 extern s32 D_80059BBC;
 
 void func_80011004(void);
@@ -301,7 +301,7 @@ void func_8001115C(void) {
 extern u32 D_80059BA0;
 extern u8 *D_80059BB8;
 extern volatile s32 D_80059C2C;
-extern LogoRect D_8005AC30[];
+extern RECT D_8005AC30[];
 extern s32 D_80059C3C;
 extern s32 D_80059BB0;
 extern s32 D_80059BA4;
@@ -315,7 +315,7 @@ s32 func_800110EC(s32 *a, s32 **b);
 void func_8001115C(void);
 
 void func_80011194(void) {
-    LogoRect r;
+    RECT r;
     s32 sp18;
     s32 *sp1C;
     s32 i;
@@ -323,8 +323,8 @@ void func_80011194(void) {
     s32 ok;
     s32 ff;
     u32 lim;
-    LogoRect *a;
-    LogoRect *b;
+    RECT *a;
+    RECT *b;
 
     switch (D_80059C20) {
     case 0:
@@ -453,7 +453,7 @@ void func_80011680(void) {
     u32 src;
     s32 i;
     s32 one;
-    LogoRect *rect;
+    RECT *rect;
 
     if (D_80059BD8 != 0) {
         i = 0;
@@ -754,7 +754,7 @@ extern LogoDrMode D_80059B40[2];
 extern LogoDrMode D_80059B4C;
 
 void func_80012300(void) {
-    LogoRect rect;
+    RECT rect;
     u8 *img;
     s32 idx;
 
