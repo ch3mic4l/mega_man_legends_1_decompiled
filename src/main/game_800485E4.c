@@ -297,7 +297,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800555F4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005563C);
+s32 func_8005563C(u32 *arg0) {
+    arg0[0] |= 0x20000000;
+    arg0[0x6C / 4]++;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055660);
 
@@ -511,7 +515,11 @@ void func_8005C230(s32 arg0) {
     D_800989E0 = arg0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C23C);
+extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_8005C23C(s32 arg0) {
+    D_800989EC[0] = arg0;
+}
 
 extern s8 D_800989D4;
 
@@ -562,7 +570,9 @@ void func_8005D4C0(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4E8);
+void func_8005D4E8(void) {
+    D_800BBD84[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4F8);
 
