@@ -6,7 +6,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037594);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800375D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037604);
+extern s16 *D_80089EAC[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+s16 func_80037604(u8 *arg0, s32 arg1) {
+    return D_80089EAC[arg1][*((s8 *)arg0 + (arg1 << 3) + 0x4F5) * 4 + 1];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037634);
 
