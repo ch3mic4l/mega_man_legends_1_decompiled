@@ -60,7 +60,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013418);
+void func_80013418(void) {
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
 
