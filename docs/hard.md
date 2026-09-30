@@ -272,3 +272,39 @@ construct found that makes cc1 emit it. An inline-asm statement with the instruc
 maspsx (it rejects the two-operand form); a raw instruction word in an inline-asm statement matches byte-for-byte, but
 that is not decompiled code (the PC build cannot use it), so it was not kept. Keep as `INCLUDE_ASM`; a proper
 translation needs the origin of this trap (an abort-style stub) identified.
+
+### func_8001A050 (`src/main/game_80017618.c`, 0x58 bytes)
+
+Near-copy of `func_8001A008` (same file; see that entry for the shared cause): appends a record to the same fixed-size table,
+through the cursor global `D_80098938` compared with the table end `D_800BE6D8`. It differs only in what it stores: the
+first byte is set to 1 (not cleared), the halfword argument goes to +2, and the two words at +4 and +8 are copied from the
+two words its second argument points to (not passed as word arguments). `tools/diff.py func_8001A050 -G 0`: MATCH with
+`extern u8 *D_80098938;`, `extern u8 D_800BE6D8[];` and the record fields through `*(s16 *)(p + 2)` and `*(s32 *)(p + 4)`
+casts. At `-G32` and at `-G64` that form gives 6 differing lines (76 bytes against 88; the cursor is small-data-relative),
+and the incomplete-array cursor (`extern u8 *D_80098938[];`, element 0) gives 18 differing lines (124 bytes) at both. None
+of the declaration and expression forms tried matched at `-G32` or `-G64`. Same status as `func_8001A008`; keep as
+`INCLUDE_ASM`.
+
+### func_800176A4 (`src/main/game_80017618.c`, 0x38 bytes)
+
+Copies `count` blocks of 4 words (16 bytes) from the first argument's pointer to the second's, looping with a do-while (count is
+not tested before the first pass). The original loads the four words of a block into four temporaries straight from the
+source pointer (no copy of either pointer), stores them, then advances the source pointer, decrements the count and
+branches, advancing the destination pointer in the branch's delay slot (the same tail as the matched word-copy loop
+`func_80017684`). Tried, all do-while unless noted: a 16-byte struct assignment through `Block16 *` (`*dst++ = *src++`, also
+with `s32 *` pointers cast at the use, with separate `src++`/`dst++`, a `while` loop and a never-used fourth argument): best
+13 differing lines (score 285, 64 bytes against 56): cc1 first copies both pointers into fresh registers for the block
+move and loads into different temporaries. Four explicit local temporaries with `src[0..3]` indexing or `*src++`, with
+`src->w[i]` members, and with the pointers advanced as byte offsets: 15 to 23 differing lines (72 to 104 bytes), because the
+loop optimizer then builds derived pointers for the later elements. The permuter (25 min, `-j3`, about 75k iterations on the
+struct-assignment form) reported a best of 255 that just deleted the loop body, so it is not a match. None of the
+forms tried matched. The original may be hand-written assembly or use a form not found.
+
+### func_800176DC (`src/main/game_80017618.c`, 0x58 bytes)
+
+Counterpart of `func_800176A4` (same file; see that entry) for blocks of 8 words (32 bytes). The original loads all 8 words
+into 8 temporaries, stores all 8, then advances the pointers and the count like `func_800176A4`. A 32-byte struct
+assignment (`Block32 *`, `*dst++ = *src++`) gives two groups of four loads and stores with pointer copies in front (22
+differing lines, 96 bytes against 88), so a single group of eight is not what cc1's block move produces; eight explicit
+local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
+function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
