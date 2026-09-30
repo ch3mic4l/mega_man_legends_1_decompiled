@@ -21,6 +21,15 @@ splat `.s` (`migrate_rodata_to_functions`: its jump tables and strings sit in it
   the blob and the string, in the original order). At `-G0` (LOGO, overlays) rodata is in source order and this
   never applies.
 
+## Hard functions (excluded unless --all)
+
+`docs/hard.md` logs the functions that already spent their time box without matching (CLAUDE.md, "Per-function
+loop"), one `### func_XXXXXXXX (`src/<unit>.c`, ...)` heading each, under a `##` section per segment. A function with
+such a heading is left out of the ranking, marked `HARD` under `--all` (and `hard` in `--json`). Only headings are read
+(outside code fences), never free text that mentions a function. The C file named in backticks in the heading's
+parentheses scopes the entry to that unit; a heading with no path matches the name in every unit (overlays share
+names across units, so give the path). Remove the heading when the function matches or is worth another attempt.
+
 Overlays keep their jump tables in the unit's data `.s`, not in the function's; a function that uses one
 (`jtbl_*` it does not define) is not blocked but pays the `foreign_jtbl` penalty (docs/rodata.md, decompile.py).
 
@@ -50,7 +59,7 @@ Options:
   -n N            how many to list (default 10)
   --explain       one more line per function: every factor as value*weight
   --json          machine-readable output
-  --all           also list the blocked functions (after the others, marked BLOCKED with the reason)
+  --all           also list the blocked and hard functions (after the others, marked BLOCKED with the reason / HARD)
   --roadmap FILE  another roadmap config (default config/roadmap.us.yaml)
   --no-dupes, --refresh-dupes
 """
@@ -80,6 +89,7 @@ CALLERS_SAT = 4             # this many callers = factor 0.5
 DUPES_SAT = 4               # this many other copies = factor 0.5
 ROADMAP_NEUTRAL = 0.5       # no rule for the function
 DEFAULT_ROADMAP = "config/roadmap.us.yaml"
+HARD_DOC = "docs/hard.md"
 DUPES_CACHE = "build/us/next/dupes.json"
 DUPES_VERSION = 1           # bump when the cached format changes
 DONE_TIERS = ("matching", "functional")
@@ -200,6 +210,7 @@ class Cand:
     size: int                       # bytes, from the expected object's symbol
     asm: AsmInfo
     blocked: list = dataclasses.field(default_factory=list)     # reasons; empty = matchable now
+    hard: str = ""                  # the docs/hard.md heading that logs it; empty = not logged
     callers: int = 0
     callee_frac: float = 1.0
     game_callees: int = 0
@@ -288,6 +299,49 @@ def block_reasons(cand, unit, rodata_start, first_tu_end):
             if first_tu_end is None or addr is None or addr >= first_tu_end:
                 reasons.append(f"{sym} (string/const data) past the first TU of a -G{unit.g} unit: needs the T8 TU split")
     return reasons
+
+
+HARD_HEADING_RE = re.compile(r"^###\s+`?([A-Za-z_]\w*)`?(?:\s*\((.*)\))?\s*$")
+HARD_SOURCE_RE = re.compile(r"`([^`\s]+\.c)`")
+FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+FENCE_CLOSE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*$")
+
+
+def parse_hard(text):
+    """[(function, C file or None, heading)] for the `### func (`file.c`, ...)` headings of docs/hard.md's text.
+    Headings inside a fenced code block are not headings (CommonMark fences: up to 3 spaces of indent; the closing
+    fence has the opening one's character, at least its length and nothing but whitespace after it)."""
+    entries, fence = [], None
+    for line in text.splitlines():
+        if fence:
+            m = FENCE_CLOSE_RE.match(line)
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]:
+                fence = None
+            continue
+        m = FENCE_OPEN_RE.match(line)
+        if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+            fence = (m.group(1)[0], len(m.group(1)))
+            continue
+        m = HARD_HEADING_RE.match(line.rstrip())
+        if m:
+            src = HARD_SOURCE_RE.search(m.group(2) or "")
+            entries.append((m.group(1), src.group(1) if src else None, line[4:].strip()))
+    return entries
+
+
+def load_hard(project):
+    """The parsed docs/hard.md of a checkout ([] if there is none)."""
+    path = Path(project) / HARD_DOC
+    return parse_hard(path.read_text(errors="surrogateescape")) if path.is_file() else []
+
+
+def apply_hard(cands, entries):
+    """Set `hard` on the candidates that a docs/hard.md heading names (in its C file, if it gives one)."""
+    for c in cands:
+        for name, source, heading in entries:
+            if name == c.name and source in (None, c.source):
+                c.hard = f"logged in {HARD_DOC}: {heading}"
+                break
 
 
 def build_candidates(units, external_tiers=None, only=None):
@@ -540,10 +594,10 @@ def score(cand, tiers=7, weights=None):
 
 
 def rank(cands, include_blocked=False):
-    """Candidates best first: matchable now, then (with `include_blocked`) blocked ones; each by score, then
-    fewer instructions, then name."""
-    pool = [c for c in cands if include_blocked or not c.blocked]
-    return sorted(pool, key=lambda c: (bool(c.blocked), -c.score, c.insns, c.unit, c.name))
+    """Candidates best first: matchable now, then (with `include_blocked`) the blocked and hard ones; each by
+    score, then fewer instructions, then name."""
+    pool = [c for c in cands if include_blocked or not (c.blocked or c.hard)]
+    return sorted(pool, key=lambda c: (bool(c.blocked or c.hard), -c.score, c.insns, c.unit, c.name))
 
 
 # --- output --------------------------------------------------------------------------------------------
@@ -559,7 +613,7 @@ def as_dict(c):
             "factors": {k: round(v, 4) for k, v in c.factors.items()}, "callers": c.callers,
             "callees_done": round(c.callee_frac, 4), "game_callees": c.game_callees, "dupes": c.dupes,
             "roadmap_tier": c.roadmap_tier, "tu_left": c.tu_left, "leaf": c.asm.leaf,
-            "blocked": c.blocked}
+            "blocked": c.blocked, "hard": c.hard or None}
 
 
 def format_table(cands, explain=False):
@@ -574,6 +628,8 @@ def format_table(cands, explain=False):
             notes.append(f"{c.dupes} dupe{'s' * (c.dupes != 1)}")
         if c.blocked:
             notes.append("BLOCKED: " + "; ".join(c.blocked))
+        if c.hard:
+            notes.append("HARD: " + c.hard)
         lines.append(f"{i:>3} {c.score:6.2f}  {c.name:<16} {c.unit:<14} {c.size:6d} {c.insns:5d}  {', '.join(notes)}")
         if explain:
             lines.append(explain_line(c))
@@ -599,11 +655,12 @@ def run(project, segment, n, include_blocked=False, roadmap=None, use_dupes=True
             if u["category"] == "main":
                 external.update({k: t for k, (t, _) in progress.measure_unit(project, u).items()})
     cands = build_candidates(data, external, {u["name"] for u in chosen})
+    apply_hard(cands, load_hard(project))
     tiers, rules = load_roadmap(roadmap or project / DEFAULT_ROADMAP)
     for c in cands:
         c.roadmap_tier = roadmap_tier(rules, c)
     info = {"segment": segment, "candidates": len(cands), "blocked": sum(1 for c in cands if c.blocked),
-            "dupes": None, "dupes_hit": 0}
+            "hard": sum(1 for c in cands if c.hard), "dupes": None, "dupes_hit": 0}
     if use_dupes:
         copies = load_dupes(project, refresh_dupes, log)
         if copies is not None:
@@ -645,7 +702,8 @@ def main(argv=None, project=ROOT):
         print(json.dumps({"info": info, "functions": [as_dict(c) for c in top]}, indent=1))
         return 0
     print(f"segment {info['segment']}: {info['candidates']} functions still INCLUDE_ASM, "
-          f"{info['blocked']} blocked" + (f" (--all lists them)" if info["blocked"] and not args.all else ""))
+          f"{info['blocked']} blocked, {info['hard']} hard"
+          + (" (--all lists them)" if (info["blocked"] or info["hard"]) and not args.all else ""))
     if args.explain:
         if info["dupes"] is None:
             print("dupes: factor off")

@@ -420,6 +420,110 @@ def test_a_corrupt_dupes_cache_is_ignored(tmp_path):
     assert nxt.load_dupes(tmp_path) is None
 
 
+# --- docs/hard.md ---------------------------------------------------------------------------------------------------
+
+HARD_MD = """# Hard functions
+
+Free text may mention func_80011000 or ### func_80011001 in the middle of a line.
+
+## LOGO
+
+### func_80011010 (`src/main/game.c`, 0x70 bytes)
+
+Best: 1 differing line.
+
+```c
+### func_80011020 (`src/main/game.c`)
+```
+
+### func_80011030
+### `func_80011040` (`src/ovl/st05/text.c`, the fade)
+#### func_80011050 (`src/main/game.c`)
+"""
+
+
+def test_parse_hard_reads_headings_only():
+    got = nxt.parse_hard(HARD_MD)
+    assert [(n, src) for n, src, _ in got] == [("func_80011010", "src/main/game.c"), ("func_80011030", None),
+                                               ("func_80011040", "src/ovl/st05/text.c")]
+    assert got[0][2] == "func_80011010 (`src/main/game.c`, 0x70 bytes)"
+
+
+def test_parse_hard_survives_an_unclosed_fence_and_empty_text():
+    assert nxt.parse_hard("") == []
+    assert nxt.parse_hard("### func_80011010 (`a.c`)\n```\n### func_80011020\n") == [
+        ("func_80011010", "a.c", "func_80011010 (`a.c`)")]
+
+
+def _hard_names(text):
+    return [n for n, _, _ in nxt.parse_hard(text)]
+
+
+def test_parse_hard_fence_needs_the_full_opening_run_to_close():
+    # a four-backtick example containing a triple-backtick block: the inner ``` does not close it
+    text = ("````md\n```c\n### func_FAKE1 (`a.c`)\n```\n### func_FAKE2 (`a.c`)\n````\n\n### func_REAL (`a.c`)\n")
+    assert _hard_names(text) == ["func_REAL"]
+    # a longer closing run closes it
+    assert _hard_names("```\n### func_FAKE\n`````\n### func_REAL\n") == ["func_REAL"]
+
+
+def test_parse_hard_closing_fence_takes_no_trailing_text():
+    text = "```c\n```text\n### func_FAKE\n```\n### func_REAL\n"
+    assert _hard_names(text) == ["func_REAL"]
+    assert _hard_names("```c\n``` \t\n### func_REAL\n") == ["func_REAL"]     # trailing whitespace is fine
+
+
+def test_parse_hard_tilde_fences_and_mixed_characters():
+    assert _hard_names("~~~~\n~~~\n### func_FAKE\n~~~~\n### func_REAL\n") == ["func_REAL"]
+    assert _hard_names("~~~\n```\n### func_FAKE\n```\n~~~ x\n### func_FAKE2\n~~~\n### func_REAL\n") == ["func_REAL"]
+    assert _hard_names("```\n~~~\n### func_FAKE\n```\n### func_REAL\n") == ["func_REAL"]
+
+
+def test_parse_hard_fence_indentation_and_info_strings():
+    assert _hard_names("   ```\n### func_FAKE\n   ```\n### func_REAL\n") == ["func_REAL"]
+    # four spaces of indent is an indented code block, not a fence: the heading line after it still counts
+    assert _hard_names("    ```\n### func_REAL\n") == ["func_REAL"]
+    # an indented closing line (4 spaces) does not close
+    assert _hard_names("```\n### func_FAKE\n    ```\n### func_FAKE2\n```\n### func_REAL\n") == ["func_REAL"]
+    # a backtick fence's info string cannot contain a backtick: this is inline code, not a fence
+    assert _hard_names("``` a`b\n### func_REAL\n") == ["func_REAL"]
+
+
+def test_apply_hard_matches_the_name_and_the_c_file():
+    entries = nxt.parse_hard(HARD_MD)
+    here, other_unit, unscoped, plain = (cand("func_80011010"), cand("func_80011010", source="src/ovl/st05/text.c"),
+                                         cand("func_80011030", source="src/ovl/st05/text.c"), cand("func_80011000"))
+    nxt.apply_hard([here, other_unit, unscoped, plain], entries)
+    assert "docs/hard.md" in here.hard and "0x70 bytes" in here.hard
+    assert not other_unit.hard                      # same name, a C file the heading does not name
+    assert unscoped.hard                            # no path in the heading: every unit
+    assert not plain.hard                           # only mentioned in free text
+
+
+def test_rank_excludes_hard_by_default_and_marks_it_with_all():
+    good, hard = cand("func_G", insns=10), cand("func_H", insns=2, hard="logged in docs/hard.md: func_H")
+    for c in (good, hard):
+        nxt.score(c)
+    assert hard.score > good.score
+    assert [c.name for c in nxt.rank([good, hard])] == ["func_G"]
+    assert [c.name for c in nxt.rank([hard, good], include_blocked=True)] == ["func_G", "func_H"]
+    both = cand("func_B", insns=2, blocked=["needs T8"], hard="logged")
+    nxt.score(both)
+    assert nxt.rank([both]) == [] and nxt.rank([both], include_blocked=True) == [both]
+
+
+def write_project_hard(tmp_path, text):
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / "docs/hard.md").write_text(text)
+    return tmp_path
+
+
+def test_load_hard_reads_the_project_file_and_tolerates_its_absence(tmp_path):
+    assert nxt.load_hard(tmp_path) == []
+    assert [e[0] for e in nxt.load_hard(write_project_hard(tmp_path, HARD_MD))] == [
+        "func_80011010", "func_80011030", "func_80011040"]
+
+
 # --- output -----------------------------------------------------------------------------------------------------
 
 def test_table_and_json_carry_names_sizes_scores_and_blocked_marks():
@@ -432,7 +536,16 @@ def test_table_and_json_carry_names_sizes_scores_and_blocked_marks():
     assert "BLOCKED: jtbl_80010C54" in table and "size " in table
     d = nxt.as_dict(c)
     assert d["function"] == "func_A" and d["bytes"] == 24 and d["address"] == "0x80011000"
+    assert d["hard"] is None
     json.dumps(d)
+
+
+def test_table_and_json_mark_hard_functions():
+    h = cand("func_H", hard="logged in docs/hard.md: func_H (`src/main/game.c`)")
+    nxt.score(h)
+    assert "HARD: logged in docs/hard.md: func_H" in nxt.format_table([h])
+    d = nxt.as_dict(h)
+    assert d["hard"].startswith("logged in docs/hard.md") and d["blocked"] == []
 
 
 # --- real data -----------------------------------------------------------------------------------------------------
@@ -476,7 +589,7 @@ def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
 
 
 def test_real_logo_and_a_link_unit_run():
-    top, info = nxt.run(ROOT, "logo", 3, use_dupes=False)
+    top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # what is left of LOGO is hard
     assert top and info["blocked"] == 0
     top, _ = nxt.run(ROOT, "support", 3, use_dupes=False)
     assert top and all(c.unit == "support/text" for c in top)
@@ -485,6 +598,17 @@ def test_real_logo_and_a_link_unit_run():
 @needs_project
 def test_cli_exit_codes_and_json(capsys):
     assert nxt.main(["--segment", "nope", "--no-dupes"]) == 2
-    assert nxt.main(["--segment", "logo", "-n", "2", "--json", "--no-dupes"]) == 0
+    assert nxt.main(["--segment", "logo", "-n", "2", "--all", "--json", "--no-dupes"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert len(out["functions"]) == 2 and out["info"]["segment"] == "logo"
+
+
+@needs_project
+def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
+    logged = {n for n, _, _ in nxt.load_hard(ROOT) if n.startswith("func_800")}
+    assert {"func_800110EC", "func_80011940", "func_80011DA8"} <= logged
+    top, info = nxt.run(ROOT, "logo", 50, use_dupes=False)
+    assert not logged & {c.name for c in top}
+    every, info = nxt.run(ROOT, "logo", 50, include_blocked=True, use_dupes=False)
+    hard = {c.name for c in every if c.hard}
+    assert {"func_800110EC", "func_80011940", "func_80011DA8"} <= hard and info["hard"] == len(hard)
