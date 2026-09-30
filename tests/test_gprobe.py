@@ -241,6 +241,19 @@ def main_comp():
 
 
 @needs_pipeline
+def test_a_files_own_opt_is_compiled_in(tmp_path):
+    """`opt` is a string of several cc1 flags: compile_c must pass them as separate words (a per-file override)."""
+    src = tmp_path / "t.c"
+    src.write_text("int f(void);\nint g(void) { return f() + f(); }\n")
+    comp = {**main_comp(), "opt": "-O2 -fno-expensive-optimizations"}
+    out = tmp_path / "noexp.o"
+    gprobe.compile_c(ROOT, src, comp, 32, out)
+    assert out.stat().st_size > 0
+    with pytest.raises(gprobe.ProbeError):
+        gprobe.compile_c(ROOT, src, {**comp, "opt": "-O2 -fno-such-flag"}, 32, tmp_path / "bad.o")
+
+
+@needs_pipeline
 def test_tripwire_fires_on_a_40_byte_object_defined_in_a_main_style_file(tmp_path):
     src = tmp_path / "t.c"
     src.write_text(FORTY)

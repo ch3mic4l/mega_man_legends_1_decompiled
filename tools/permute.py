@@ -25,7 +25,7 @@ What it builds, in `build/us/permute/<func>/` (gitignored, like all of build/; n
   nonmatchings/<func>[-N]/  import.py's directory, one per run (a fresh one each time so the current C is imported):
       base.c        the function's C and the unit's context, preprocessed by import.py (`-DPERMUTER -DNON_MATCHING`)
       target.o      target-src.s assembled with the unit's `as` flags: the original code of this one function
-      compile.sh    the unit's pipeline (cpp | cc1 | maspsx | as) with the unit's -G, from configure.cc_stages: the
+      compile.sh    the unit's pipeline (cpp | cc1 | maspsx | as) with the file's -G and opt (`files:` of compilers.yaml), from configure.cc_stages: the
                     same list ninja's rule is built from, so they cannot drift apart
       settings.toml func_name, compiler_type = "gcc"
       output-<score>-<n>/{source.c,score.txt,diff.txt}   written by the permuter for each improvement

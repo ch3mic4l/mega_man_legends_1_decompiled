@@ -13,11 +13,14 @@
 #
 # `default` holds everything the units share. A unit block overrides any key it names; `cc1`,
 # `char` and `aspsx` are the same for all three units today, so only `g` differs. A unit may also carry `files:`,
-# {repo-relative C file: {g: N}}: that file is compiled (cc1 and maspsx, and the INCLUDE_ASM hack define) at its own
-# -G instead of the unit's. Only `g` may be overridden. A file with its own `g` is fixed, not provisional: the -G
-# tripwire below skips it. Resolve a file's settings with configure.unit_compiler(compilers, unit, source).
+# {repo-relative C file: {g: N, opt: "<cc1 flags>"}} (one or both keys): that file is compiled at its own -G (cc1 and
+# maspsx, and the INCLUDE_ASM hack define) and/or with its own optimisation flags `opt` (the `-O` level included,
+# e.g. "-O2 -fno-expensive-optimizations"; a string of cc1 flags that replaces the unit's) instead of the unit's.
+# Only `g` and `opt` may be overridden. A file with its own `g` is fixed, not provisional: the -G tripwire below skips
+# it; a file with only its own `opt` is still probed, at -G64 with that `opt`. Resolve a file's settings with
+# configure.unit_compiler(compilers, unit, source).
 #
-# PROVISIONAL: main's `g` is 32 (every file but the ones under `files:`), the smallest value consistent with every observation. 64 is not
+# PROVISIONAL: main's `g` is 32 (every file but the ones under `files:` that set `g`), the smallest value consistent with every observation. 64 is not
 # ruled out (docs/compiler.md, "-G for the main EXE"). Confirm or change it once decompiled code
 # gives a size-bounded object outside the gp window.
 #

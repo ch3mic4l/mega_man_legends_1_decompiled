@@ -418,18 +418,21 @@ def test_plain_ninja_reruns_configure_when_the_disc_config_changes(tmp_path):
     assert "CONFIGURE" in plan()
 
 
-# --- per-file -G (compilers.yaml `files:`) in build.ninja -----------------------------------------
+# --- per-file -G and opt (compilers.yaml `files:`) in build.ninja -----------------------------------------
 
 LOADER = "src/main/game_80017618.c"
 
 
-def main_edges(monkeypatch):
-    """The ninja text of main's objects for a fixed two-file object list: the loader file and an ordinary one."""
+def main_edges(monkeypatch, files=None):
+    """The ninja text of main's objects for a fixed two-file object list: the loader file and an ordinary one.
+    `files`: a `files:` mapping to use instead of compilers.yaml's."""
     import io
     import ninja_syntax
     buf = io.StringIO()
     n = ninja_syntax.Writer(buf, width=1000)
-    comp = configure.unit_compiler(COMPILERS, "main")
+    compilers = COMPILERS if files is None else {
+        **COMPILERS, "units": {**COMPILERS["units"], "main": {**COMPILERS["units"]["main"], "files": files}}}
+    comp = configure.unit_compiler(compilers, "main")
     configure.write_compiler_rules(n, "main", comp)
     monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "")
     monkeypatch.setattr(configure, "parse_ld_objects", lambda text, build: [
@@ -472,3 +475,88 @@ def test_cc_rule_names():
     assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0"
     assert configure.cc_rule("main", comp, "src/main/game.c") == "cc_main"
     assert configure.cc_rule("logo", configure.unit_compiler(COMPILERS, "logo"), "src/logo/main.c") == "cc_logo"
+
+
+NOEXP = "-O2 -fno-expensive-optimizations"
+
+
+def rule_commands(text):
+    commands, cur = {}, None
+    for l in text.replace("$\n", "").splitlines():
+        if l.startswith("rule "):
+            cur = l.split()[1]
+        elif cur and l.startswith("  command ="):
+            commands[cur] = l
+    return commands
+
+
+def test_file_with_g_and_opt_gets_one_rule_named_after_both(monkeypatch):
+    text, probes = main_edges(monkeypatch, {LOADER: {"g": 0, "opt": NOEXP}})
+    rule = "cc_main_g0_o2_fno_expensive_optimizations"
+    assert f"build build/us/main/src/main/game_80017618.c.o: {rule} {LOADER}" in text.replace("$\n", "")
+    commands = rule_commands(text)
+    assert "-fno-expensive-optimizations" in commands[rule] and "-G0" in commands[rule]
+    assert "-fno-expensive-optimizations" not in commands["cc_main"] and "-G32" in commands["cc_main"]
+    assert probes == ["build/us/main/src/main/game.c.o"]                 # it has its own -G: no probe
+
+
+def test_file_with_only_opt_keeps_the_unit_g_and_is_probed_with_that_opt(monkeypatch):
+    text, probes = main_edges(monkeypatch, {LOADER: {"opt": NOEXP}})
+    flat = text.replace("$\n", "")
+    assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_o2_fno_expensive_optimizations {LOADER}" in flat
+    assert probes == ["build/us/main/src/main/game_80017618.c.o", "build/us/main/src/main/game.c.o"]
+    assert ("build build/us/gprobe/main/src/main/game_80017618.c.o: "
+            f"cc_main_gprobe_o2_fno_expensive_optimizations {LOADER}") in flat
+    assert "build build/us/gprobe/main/src/main/game.c.o: cc_main_gprobe src/main/game.c" in flat
+    commands = rule_commands(text)
+    own, probe = commands["cc_main_o2_fno_expensive_optimizations"], commands["cc_main_gprobe_o2_fno_expensive_optimizations"]
+    assert "-G32" in own and "-fno-expensive-optimizations" in own and configure.INCLUDE_ASM_HACK_DEFINE in own
+    assert "-G64" in probe and "-fno-expensive-optimizations" in probe
+    assert "-fno-expensive-optimizations" not in commands["cc_main_gprobe"]
+
+
+def test_cc_rule_names_with_opt():
+    comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
+        **COMPILERS["units"]["main"], "files": {LOADER: {"g": 0, "opt": NOEXP}}}}}, "main")
+    assert configure.cc_rule("main", comp, LOADER) == "cc_main_g0_o2_fno_expensive_optimizations"
+    assert configure.cc_rule("main", comp, "src/main/game.c") == "cc_main"
+    assert configure.file_settings(comp, LOADER) == (0, ("-O2", "-fno-expensive-optimizations"))
+    assert configure.file_settings(comp, "src/main/game.c") == (32, ("-O2",))
+
+
+GAME = "src/main/game.c"
+
+
+def rule_names(text):
+    return [l.split()[1] for l in text.splitlines() if l.startswith("rule ")]
+
+
+def test_opts_differing_only_in_spacing_or_quoting_share_one_rule(monkeypatch):
+    files = {LOADER: {"opt": NOEXP}, GAME: {"opt": "-O2   '-fno-expensive-optimizations'"}}
+    text, probes = main_edges(monkeypatch, files)
+    names = rule_names(text)
+    assert len(names) == len(set(names))                                 # ninja rejects a rule defined twice
+    rule = "cc_main_o2_fno_expensive_optimizations"
+    assert names.count(rule) == 1 and names.count("cc_main_gprobe_o2_fno_expensive_optimizations") == 1
+    flat = text.replace("$\n", "")
+    assert f"build build/us/main/src/main/game_80017618.c.o: {rule} {LOADER}" in flat
+    assert f"build build/us/main/src/main/game.c.o: {rule} {GAME}" in flat
+    comp = configure.unit_compiler({**COMPILERS, "units": {**COMPILERS["units"], "main": {
+        **COMPILERS["units"]["main"], "files": files}}}, "main")
+    assert configure.file_settings(comp, LOADER) == configure.file_settings(comp, GAME)
+
+
+def test_opt_spelled_like_the_units_own_adds_no_rule(monkeypatch):
+    text, _ = main_edges(monkeypatch, {LOADER: {"opt": "  -O2 "}, GAME: {"g": 0}})
+    assert sorted(rule_names(text)) == ["as_main", "cc_main", "cc_main_g0", "cc_main_gprobe"]
+
+
+def test_distinct_opts_with_colliding_slugs_are_refused_naming_both_files(monkeypatch):
+    a, b = "-O2 -fa-b", "-O2 -fa -b"                                      # one slug (o2_fa_b), two argument tuples
+    assert configure.opt_slug(tuple(a.split())) == configure.opt_slug(tuple(b.split()))
+    with pytest.raises(SystemExit) as e:
+        main_edges(monkeypatch, {LOADER: {"opt": a}, GAME: {"opt": b}})
+    msg = str(e.value)
+    assert LOADER in msg and GAME in msg and "'-O2 -fa-b'" in msg and "'-O2 -fa -b'" in msg
+    assert "cc_main_o2_fa_b" in msg
+

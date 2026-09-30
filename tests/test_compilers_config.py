@@ -1,5 +1,5 @@
 """config/compilers.yaml must agree with the gate D1 decision (docs/compiler.md) and with the
-constants the M2 harness (tools/compiler_matrix.py) used to reach it. The per-file `-G` overrides
+constants the M2 harness (tools/compiler_matrix.py) used to reach it. The per-file `-G` and `opt` overrides
 (`files:` of a unit) are resolved by configure.unit_compiler; see the tests at the end."""
 import sys
 from pathlib import Path
@@ -78,7 +78,7 @@ def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
     assert "-G0" in CONFIG["default"]["as"]["flags"]
 
 
-# --- per-file -G overrides (`files:` of a unit; D1 amendment 2026-09-30) ---------------------------------
+# --- per-file -G and opt overrides (`files:` of a unit; D1 amendments 2026-09-30) ---------------------------------
 
 LOADER = "src/main/game_80017618.c"
 
@@ -112,9 +112,9 @@ def test_file_override_reaches_every_stage_of_the_pipeline():
     assert "-G32" in cc1 and "-G32" in maspsx and configure.INCLUDE_ASM_HACK_DEFINE in cpp
 
 
-def test_file_override_may_only_set_g():
-    bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"opt": "-O1"}}}}}
-    with pytest.raises(SystemExit, match="unsupported key"):
+def test_file_override_may_only_set_g_and_opt():
+    bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"cc1": "x"}}}}}
+    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['g', 'opt'\]\)"):
         configure.unit_compiler(bad, "main", LOADER)
 
 
@@ -179,3 +179,39 @@ def test_a_tool_lookup_cannot_bypass_the_validation(monkeypatch):
     monkeypatch.setattr(configure, "load_yaml", lambda p: bad if p == "config/compilers.yaml" else real(p))
     with pytest.raises(SystemExit, match="non-negative integer"):
         m2ctx.unit_compiler("main/game_80017618", source=LOADER)
+
+
+# --- per-file opt (second D1 amendment 2026-09-30) ---------------------------------------------------------
+
+NOEXP = "-O2 -fno-expensive-optimizations"
+
+
+def test_unit_compiler_resolves_a_files_opt_and_keeps_g_provisional():
+    config = with_files({LOADER: {"opt": NOEXP}})
+    main = configure.unit_compiler(config, "main")
+    assert main["opt"] == "-O2"                                          # the unit itself: unchanged
+    over = configure.unit_compiler(config, "main", LOADER)
+    assert over["opt"] == NOEXP
+    assert over["g"] == 32 and over["g_provisional"] is True             # only `opt` set: still probed at -G64
+    assert configure.unit_compiler(config, "main", "src/main/game.c") == main
+    both = configure.unit_compiler(with_files({LOADER: {"g": 0, "opt": NOEXP}}), "main", LOADER)
+    assert both["g"] == 0 and both["opt"] == NOEXP and not both.get("g_provisional")
+
+
+def test_file_opt_reaches_cc1_as_separate_flags_before_g():
+    over = configure.unit_compiler(with_files({LOADER: {"g": 0, "opt": NOEXP}}), "main", LOADER)
+    cpp, cc1, maspsx, _ = configure.cc_stages(over, over["g"])
+    assert cc1[1:4] == ["-O2", "-fno-expensive-optimizations", "-G0"]    # one argv word per flag, not one string
+    assert "-fno-expensive-optimizations" not in maspsx + cpp
+    other = configure.unit_compiler(with_files({LOADER: {"opt": NOEXP}}), "main", "src/main/game.c")
+    assert configure.cc_stages(other, other["g"])[1][1:3] == ["-O2", "-G32"]
+
+
+@pytest.mark.parametrize("opt", ["", "  ", "O2", "-O2 fno", 5, None, False, ["-O2"]])
+def test_file_override_opt_must_be_a_string_of_flags(opt):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}': opt must be a string of cc1 flags"):
+        configure.unit_compiler(with_files({LOADER: {"opt": opt}}), "main")
+
+
+def test_file_override_opt_without_g_is_a_valid_override():
+    configure.validate_file_overrides(with_files({LOADER: {"opt": "-O1"}}), "main")

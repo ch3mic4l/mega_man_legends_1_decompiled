@@ -129,7 +129,7 @@ def load_units(version):
     return {**cfg["units"], **overlay_units(cfg, version)}
 
 
-FILE_OVERRIDE_KEYS = {"g"}  # what a unit's `files:` entry may set
+FILE_OVERRIDE_KEYS = {"g", "opt"}  # what a unit's `files:` entry may set
 
 
 @functools.cache  # parsing the units' yaml is slow and this runs on every unit_compiler call; splat has run by then
@@ -149,10 +149,11 @@ def compiler_sources(compiler, version="us"):
 
 def validate_file_overrides(compilers, name, version="us"):
     """Check the `files:` overrides of compilers.yaml unit `name` (the one validation of them; `unit_compiler` runs it
-    on every load, so no consumer can skip it). Each entry is {repo-relative C file: {g: N}} with N a plain integer
-    (not a bool, a string or null) >= 0, and the file must be a C source that a link unit of this compiler builds: a
-    typo, a stale path or a file of another unit would otherwise silently fall back to the unit's -G. Exits with a
-    diagnostic naming the unit and the file."""
+    on every load, so no consumer can skip it). Each entry is {repo-relative C file: {g: N, opt: "<cc1 flags>"}} with
+    at least one of the two: N a plain integer (not a bool, a string or null) >= 0, `opt` a non-empty string of
+    cc1 flags (every word starts with `-`, the `-O` level included), and the file must be a C source that a link unit
+    of this compiler builds: a typo, a stale path or a file of another unit would otherwise silently fall back to the
+    unit's settings. Exits with a diagnostic naming the unit and the file."""
     files = compilers["units"][name].get("files")
     if files is None:
         return
@@ -166,11 +167,18 @@ def validate_file_overrides(compilers, name, version="us"):
         if unknown:
             raise SystemExit(f"{where} file '{path}': unsupported key(s) {sorted(unknown)} "
                              f"(only {sorted(FILE_OVERRIDE_KEYS)})")
-        if "g" not in over:
-            raise SystemExit(f"{where} file '{path}': the override sets nothing (expected g: N)")
-        g = over["g"]
-        if type(g) is not int or g < 0:  # bool is an int subclass; a string is truthy; both break the pipeline
-            raise SystemExit(f"{where} file '{path}': g must be a non-negative integer, got {g!r}")
+        if not over:
+            raise SystemExit(f"{where} file '{path}': the override sets nothing (expected g: N and/or opt: \"...\")")
+        if "g" in over:
+            g = over["g"]
+            if type(g) is not int or g < 0:  # bool is an int subclass; a string is truthy; both break the pipeline
+                raise SystemExit(f"{where} file '{path}': g must be a non-negative integer, got {g!r}")
+        if "opt" in over:
+            opt = over["opt"]
+            words = shlex.split(opt) if isinstance(opt, str) else []
+            if not words or not all(w.startswith("-") for w in words):
+                raise SystemExit(f"{where} file '{path}': opt must be a string of cc1 flags like "
+                                 f"'-O2 -fno-expensive-optimizations', got {opt!r}")
     sources = compiler_sources(name, version)
     for path in files:
         if path not in sources:
@@ -192,7 +200,8 @@ def unit_compiler(compilers, name, source=None, version="us"):
     over = (comp.get("files") or {}).get(file_key(source)) if source is not None else None
     if over:
         comp = {**comp, **over}
-        comp.pop("g_provisional", None)
+        if "g" in over:
+            comp.pop("g_provisional", None)
     return comp
 
 
@@ -208,8 +217,32 @@ def file_key(source):
 
 
 def file_overrides(comp):
-    """{source: g} of a unit's per-file `-G` overrides (`files:` in compilers.yaml)."""
+    """{source: g} of a unit's per-file `-G` overrides (`files:` in compilers.yaml). Such a file is fixed, not
+    provisional: the -G tripwire skips it."""
     return {k: v["g"] for k, v in (comp.get("files") or {}).items() if "g" in v}
+
+
+def opt_words(opt):
+    """A cc1 flag string as its argument tuple: what identifies an `opt` (spacing and quoting do not)."""
+    return tuple(shlex.split(opt))
+
+
+def file_settings(comp, source):
+    """(g, opt words) a C file of the unit compiles with: its `files:` override on top of the unit's."""
+    over = (comp.get("files") or {}).get(file_key(source), {})
+    return over.get("g", comp["g"]), opt_words(over.get("opt", comp["opt"]))
+
+
+def opt_slug(opt):
+    """cc1 flags (a word tuple) as a ninja rule name part: `-O2 -fno-expensive-optimizations` ->
+    `o2_fno_expensive_optimizations`."""
+    return re.sub(r"[^a-z0-9]+", "_", " ".join(opt).lower()).strip("_")
+
+
+def rule_suffix(comp, g, opt):
+    """What a file's settings (`g`, `opt` as a word tuple) add to a rule name (`""` when they are the unit's): `_g<N>`
+    for its own -G, then the slug of its own `opt`. The slug is lossy: `compiler_rules` refuses a collision."""
+    return "".join([f"_g{g}" if g != comp["g"] else "", f"_{opt_slug(opt)}" if opt != opt_words(comp["opt"]) else ""])
 
 
 def splat_inputs(splat_yaml):
@@ -307,7 +340,7 @@ def cc_stages(comp, g):
     the input file, the output file or the depfile options: cpp reads its file and `as` writes its object where the
     caller adds them. The build (`cc_command`) and tools/permute.py (its compile.sh) both take the pipeline from
     here, so the permuter compiles exactly what ninja does."""
-    cc1 = [comp["cc1"]["path"], comp["opt"], f"-G{g}",
+    cc1 = [comp["cc1"]["path"], *shlex.split(comp["opt"]), f"-G{g}",
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
     return [
@@ -365,24 +398,53 @@ def write_shared_rules(n):
 
 
 def cc_rule(compiler, comp, source):
-    """Name of the ninja compile rule of a C file: the unit's `cc_<compiler>`, or `cc_<compiler>_g<N>` for a file with
-    its own -G (`files:` in compilers.yaml)."""
-    g = file_overrides(comp).get(file_key(source), comp["g"])
-    return f"cc_{compiler}" if g == comp["g"] else f"cc_{compiler}_g{g}"
+    """Name of the ninja compile rule of a C file: the unit's `cc_<compiler>`, or `cc_<compiler>_g<N>` /
+    `cc_<compiler>_<opt slug>` / both for a file with its own -G and/or `opt` (`files:` in compilers.yaml)."""
+    return f"cc_{compiler}{rule_suffix(comp, *file_settings(comp, source))}"
+
+
+def probe_rule(compiler, comp, source):
+    """The -G tripwire's rule for a provisional file: `cc_<compiler>_gprobe`, with the `opt` slug of a file that has
+    its own `opt` (its probe object is compiled with that `opt` too)."""
+    _, opt = file_settings(comp, source)
+    return f"cc_{compiler}_gprobe{rule_suffix(comp, comp['g'], opt)}"
+
+
+def compiler_rules(compiler, comp):
+    """{rule name: (g, opt words, file)} of the compile rules of a unit beyond its `as_` rule: `cc_<compiler>`, one per
+    distinct (-G, `opt`) of the `files:` overrides, the -G tripwire's `cc_<compiler>_gprobe` (a `g_provisional` unit)
+    and one per distinct `opt` of a provisional file (compiled at `PROBE_G`). Variants are keyed by their parsed
+    settings, so `opt`s that differ only in spacing or quoting share a rule. Names with a lossy slug can collide: two
+    different settings under one name are a `SystemExit` naming both files (`file` is `<unit>` for the unit's own)."""
+    rules = {}
+
+    def add(name, g, opt, file):
+        old = rules.setdefault(name, (g, opt, file))
+        if old[:2] != (g, opt):
+            raise SystemExit(f"config/compilers.yaml: unit '{compiler}': rule {name} would be shared by {old[2]} "
+                             f"(-G{old[0]}, opt {shlex.join(old[1])!r}) and {file} (-G{g}, opt {shlex.join(opt)!r}): "
+                             f"their settings differ but their rule names collide; change one `opt`")
+
+    base = (comp["g"], opt_words(comp["opt"]))
+    add(f"cc_{compiler}", *base, "<unit>")
+    if comp.get("g_provisional"):
+        add(f"cc_{compiler}_gprobe", PROBE_G, base[1], "<unit>")
+    for src in sorted(comp.get("files") or {}):
+        g, opt = file_settings(comp, src)
+        add(f"cc_{compiler}{rule_suffix(comp, g, opt)}", g, opt, src)
+        if comp.get("g_provisional") and "g" not in comp["files"][src]:
+            add(f"cc_{compiler}_gprobe{rule_suffix(comp, comp['g'], opt)}", PROBE_G, opt, src)
+    return rules
 
 
 def write_compiler_rules(n, compiler, comp):
     """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override)."""
-    n.rule(f"cc_{compiler}", command=cc_command(comp, comp["g"]), description=f"CC[{compiler}] $in",
-           depfile="$out.d", deps="gcc")
-    for g in sorted({g for g in file_overrides(comp).values() if g != comp["g"]}):  # per-file -G
-        n.rule(f"cc_{compiler}_g{g}", command=cc_command(comp, g), description=f"CC[{compiler} -G{g}] $in",
-               depfile="$out.d", deps="gcc")
+    for name, (g, opt, _) in compiler_rules(compiler, comp).items():
+        what = " ".join([f"-G{g}" if g != comp["g"] else "", shlex.join(opt) if opt != opt_words(comp["opt"]) else ""]).strip()
+        n.rule(name, command=cc_command({**comp, "opt": shlex.join(opt)}, g),
+               description=f"CC[{compiler}{' ' + what if what else ''}] $in", depfile="$out.d", deps="gcc")
     n.rule(f"as_{compiler}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
            description=f"AS[{compiler}] $in")
-    if comp.get("g_provisional"):  # the -G tripwire's second compile (tools/gprobe.py)
-        n.rule(f"cc_{compiler}_gprobe", command=cc_command(comp, PROBE_G), description=f"CC[{compiler} -G{PROBE_G}] $in",
-               depfile="$out.d", deps="gcc")
 
 
 def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None):
@@ -397,7 +459,7 @@ def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, versio
             n.build(obj, cc_rule(unit["compiler"], comp, src), src, implicit=[stamp.as_posix(), MERGEDEPS])
             if probes is not None and file_key(src) not in file_overrides(comp):
                 probes.append(obj)
-                n.build(probe_path(obj, version), f"cc_{unit['compiler']}_gprobe", src,
+                n.build(probe_path(obj, version), probe_rule(unit["compiler"], comp, src), src,
                         implicit=[stamp.as_posix(), MERGEDEPS])
         elif src.endswith(".s"):
             n.build(obj, f"as_{unit['compiler']}", src, implicit=[stamp.as_posix(), *macros])
