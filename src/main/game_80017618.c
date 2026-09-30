@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq/libcd.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
@@ -221,13 +222,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D078);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D254);
+void func_8001D254(u8 cmd, u8 *param, u8 *result) {
+    while (CdSync(1, result) == 0) {
+    }
+    while (CdControl(cmd, param, result) == 0) {
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D2BC);
+void func_8001D2BC(u8 cmd, u8 *param, u8 *result) {
+    while (CdSync(1, result) == 0) {
+    }
+    while (CdControlB(cmd, param, result) == 0) {
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D324);
+extern s32 D_80098828;
+extern u8 D_800988EC;
+extern u8 D_80098A98[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D394);
+void func_8001D324(u8 arg0) {
+    D_80098828 = 0;
+    if (D_800988EC != arg0) {
+        if ((D_800988EC & 0x80) != (arg0 & 0x80)) {
+            D_80098828 = 2;
+        }
+        D_800988EC = arg0;
+        func_8001D2BC(0xE, &D_800988EC, D_80098A98);
+    }
+}
+
+extern u8 D_800AD140[];
+extern u16 D_800AD142;
+extern u8 D_800AD154;
+extern u8 D_800AD155;
+extern u8 D_800AD156;
+extern u8 D_800AD157;
+
+void func_8001D394(u8 arg0) {
+    u8 *base = D_800AD140;
+
+    if (D_800AD142 & 1) {
+        D_800AD154 = arg0;
+        D_800AD155 = arg0;
+        D_800AD156 = arg0;
+        D_800AD157 = arg0;
+    } else {
+        D_800AD154 = arg0;
+        D_800AD155 = 0;
+        D_800AD156 = arg0;
+        D_800AD157 = 0;
+    }
+    CdMix((CdlATV *)(base + 0x14));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D414);
 
