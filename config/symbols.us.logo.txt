@@ -2,3 +2,14 @@
 // Psy-Q library symbols live in symbols.us.logo.psyq.txt (generated; do not hand-edit).
 D_80059C51 = 0x80059C51; // size:0x1
 D_80059C55 = 0x80059C55; // size:0x1
+// The game's RAM objects past the image (0x8005A000; splat.us.logo.yaml `global_vram_end`), sized as the C
+// declares them, so splat prints `D_8005B570+0x34` for a reference into one rather than inventing a symbol
+// per accessed address (the expected objects then relocate against the same symbol as ours).
+D_8005A970 = 0x8005A970; // size:0x28 (LogoPoly[2])
+D_8005B570 = 0x8005B570; // size:0x38 (pad buffer 0)
+D_8005B5A8 = 0x8005B5A8; // size:0x120 (LogoBuf[2])
+D_8005B6C8 = 0x8005B6C8; // size:0x38 (pad buffer 1)
+// Fixed buffers the C addresses by constant (LOGO_SECTOR_BUF, LOGO_FRAME_BUF): `ignore` makes splat print the
+// address as an immediate, the same as our object, instead of a relocation against D_<address>.
+D_800F0000 = 0x800F0000; // size:0x800 ignore:True
+D_80141E00 = 0x80141E00; // ignore:True

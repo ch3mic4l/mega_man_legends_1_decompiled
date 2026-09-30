@@ -358,7 +358,6 @@ extern LogoRect D_8005AC30[];
 extern s32 D_80059C3C;
 extern s32 D_80059BB0;
 extern s32 D_80059BA4;
-extern u16 D_8005B59A;
 s32 CdReset(s32 mode);
 void func_80011614(void);
 void func_80011860(void);
@@ -466,8 +465,8 @@ fail:
             D_80059C20 = 0;
             return;
 found2:
-            if ((((LogoCmd *)D_80059C38)->unkC & D_8005B59A) || sp1C[2] == D_80059BB0 ||
-                (D_80059BDC | D_80059BA4) != 0) {
+            if ((((LogoCmd *)D_80059C38)->unkC & D_8005B570.pad.unk28.half[1]) ||
+                sp1C[2] == D_80059BB0 || (D_80059BDC | D_80059BA4) != 0) {
                 D_80059C20 += 1;
             }
             D_80059C2C = 1;

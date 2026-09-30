@@ -8,6 +8,7 @@ options:
   platform: psx
   compiler: GCC
   gp_value: 0x80059B14
+  global_vram_end: 0x80200000       # RAM end: the game's buffers past the image (0x8005A000) are named as symbols with sizes
   asm_path: asm/us/logo
   src_path: src/logo
   build_path: build/us/logo
