@@ -1,6 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 
+#include "version.h"
 #include "include_asm.h"
 
 /* Capcom-style fixed-width types (docs/naming.md); s8..u32 are short aliases.
@@ -18,5 +19,15 @@ typedef sint16 s16;
 typedef uint16 u16;
 typedef sint32 s32;
 typedef uint32 u32;
+
+#ifndef NULL
+#define NULL ((void *)0)
+#endif
+
+/* Compile-time check: the array typedef has a negative size (a compile error) when cond is false. gcc 2.7.2
+ * has no _Static_assert. name must be unique in the file and is only there to make the error readable. */
+#define STATIC_ASSERT(cond, name) typedef char static_assert_##name[(cond) ? 1 : -1]
+
+STATIC_ASSERT(sizeof(u32) == 4 && sizeof(u16) == 2 && sizeof(void *) == 4, common_type_sizes);
 
 #endif /* COMMON_H */

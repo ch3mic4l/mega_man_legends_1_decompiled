@@ -1,4 +1,5 @@
 #include "common.h"
+#include "memmap.h"
 
 typedef struct {
     s32 unk0;
@@ -16,17 +17,6 @@ extern u8 D_8005B348[];
 s32 CdControl(u8 cmd, u8 *param, u8 *result);
 s32 CdControlB(u8 cmd, u8 *param, u8 *result);
 s32 CdSync(s32 mode, u8 *result);
-
-#define NULL ((void *)0)
-#define SCRATCHPAD(off) (0x1F800000 + (off))
-/* two banks of 0x25800 bytes (a 320x240 16bpp frame each), loaded in 20 strips of 0x1E00 */
-#define LOGO_FRAME_BUF 0x80140000
-/* two run-length buffers of 0x10000 bytes (bitstream for DecDCTvlc, input of DecDCTin), alternating */
-#define LOGO_MDEC_BUF 0x80120000
-/* four banks of 0x8000 bytes: the sectors of one frame are gathered here */
-#define LOGO_STRIP_BUF 0x80100000
-/* one CD sector (2048 bytes) is read here: a 32-byte header, then 2016 bytes of data */
-#define LOGO_SECTOR_BUF 0x800F0000
 
 typedef void (*CdlCB)(u8 intr, u8 *result);
 
@@ -159,7 +149,7 @@ void func_800107E8(void) {
     SetDispMask(1);
     func_80011DA8();
     while (1) {
-        while ((u32)D_80059BC0 < *(u8 *)SCRATCHPAD(1)) {
+        while ((u32)D_80059BC0 < *(u8 *)MEMMAP_PTR(SCRATCHPAD(1))) {
         }
         D_80059BC0 = 0;
         PutDispEnv(D_80059BCC);
@@ -167,8 +157,8 @@ void func_800107E8(void) {
         func_80011680();
         DrawOTag(D_80059BCC->unk70);
         func_80010BE0();
-        *(u8 *)SCRATCHPAD(0) ^= 1;
-        D_80059BCC = &D_8005B5A8[*(u8 *)SCRATCHPAD(0)];
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^= 1;
+        D_80059BCC = &D_8005B5A8[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
         ClearOTag(D_80059BCC->unk70, 8);
         func_800125E8();
         func_80011730();
@@ -193,8 +183,8 @@ void func_800108EC(void) {
     ClearImage(&D_80059B1C, 0, 0, 0);
     func_800109F8(1);
     D_80059BCC = D_8005B5A8;
-    *(u8 *)SCRATCHPAD(0) = 0;
-    *(u8 *)SCRATCHPAD(1) = 2;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     VSyncCallback(func_80010C18);
     D_80059BBC = 0;
     SsSetSerialAttr(0, 0, 1);
@@ -427,7 +417,7 @@ void func_80011194(void) {
             D_80059BC9 = 3;
             D_80059BD8 = 1;
             D_80059C04 = 0;
-            *(u8 *)SCRATCHPAD(1) = 1;
+            *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 1;
             D_80059BB0 = ((LogoCmd *)D_80059C38)->unk8;
             do {
                 func_80011830(i & 0xFF);
@@ -443,7 +433,7 @@ void func_80011194(void) {
             } while (n <= 0x3FFFFF);
             goto fail;
 found1:
-            DecDCTvlc((s32 *)sp18, (u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            DecDCTvlc((s32 *)sp18, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
             func_8001115C();
             D_80059C20 += 1;
     case 3:
@@ -473,11 +463,11 @@ found2:
             DecDCTReset(1);
             DecDCToutCallback(func_80011614);
             D_80059BA0 = 0;
-            D_80059BB8 = (u8 *)(D_80059C3C * 0x25800 + LOGO_FRAME_BUF);
-            DecDCTin((u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)), 0);
+            D_80059BB8 = (u8 *)MEMMAP_PTR(D_80059C3C * 0x25800 + LOGO_FRAME_BUF);
+            DecDCTin((u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)), 0);
             DecDCTout(D_80059BB8, 0x780);
             D_80059C3C ^= 1;
-            DecDCTvlc((s32 *)sp18, (u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            DecDCTvlc((s32 *)sp18, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
             func_8001115C();
             while (D_80059C2C != 0) {
             }
@@ -491,7 +481,7 @@ found2:
     case 5:
         D_80059BD8 = 0;
         func_800117AC();
-        *(u8 *)SCRATCHPAD(1) = 2;
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         break;
     }
 }
@@ -521,10 +511,10 @@ void func_80011680(void) {
     if (D_80059BD8 != 0) {
         i = 0;
         one = 1;
-        rect = D_8005AC30 + *(u8 *)SCRATCHPAD(0) * 20;
+        rect = D_8005AC30 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 20;
         src = LOGO_FRAME_BUF;
         do {
-            LoadImage(rect++, (u8 *)((one - D_80059C3C) * 0x25800 + src));
+            LoadImage(rect++, (u8 *)MEMMAP_PTR((one - D_80059C3C) * 0x25800 + src));
             i++;
             src += 0x1E00;
         } while (i < 20);
@@ -615,8 +605,8 @@ void func_80011A64(u8 intr, u8 *result) {
 
     D_80059BB4 = 0x80;
     if (intr == 1) {
-        CdGetSector((void *)LOGO_SECTOR_BUF, 0x200);
-        hdr = (u16 *)LOGO_SECTOR_BUF;
+        CdGetSector(MEMMAP_PTR(LOGO_SECTOR_BUF), 0x200);
+        hdr = (u16 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
         if (D_80059B90 != 0) {
             if (hdr[2] != 0) {
                 return;
@@ -627,13 +617,13 @@ void func_80011A64(u8 intr, u8 *result) {
             D_80059B90 = intr;
             return;
         }
-        src = (u32 *)LOGO_SECTOR_BUF;
-        dst = (u32 *)(D_80059BA8 + (hdr[2] << 5));
+        src = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
+        dst = (u32 *)MEMMAP_PTR(D_80059BA8 + (hdr[2] << 5));
         for (i = 0; i < 8; i++) {
             *dst++ = *src++;
         }
-        src = (u32 *)(LOGO_SECTOR_BUF + 0x20);
-        dst = (u32 *)(D_80059BA8 + (hdr[3] << 5) + hdr[2] * 0x7E0);
+        src = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF + 0x20);
+        dst = (u32 *)MEMMAP_PTR(D_80059BA8 + (hdr[3] << 5) + hdr[2] * 0x7E0);
         for (i = 0; i < 0x1F8; i++) {
             *dst++ = *src++;
         }
@@ -725,8 +715,8 @@ void func_80011F88(u8 val) {
     s32 i;
     s32 j;
 
-    a = D_80059C78 + *(u8 *)SCRATCHPAD(0) * 80;
-    b = D_8005A8F8 + *(u8 *)SCRATCHPAD(0) * 0x3C;
+    a = D_80059C78 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 80;
+    b = D_8005A8F8 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 0x3C;
     for (i = 0; i < 5; i++) {
         for (j = 0; j < 16; j++) {
             a->b0 = val;
@@ -883,7 +873,7 @@ void func_80012300(void) {
         LoadExec(D_80059B24, 0x801FFF00, 0);
         break;
     }
-    idx = *(u8 *)SCRATCHPAD(0);
+    idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     addPrim(D_80059BCC->unk70, &D_8005A970[idx]);
     addPrim(D_80059BCC->unk70, &D_80059B40[idx]);
 }
