@@ -96,7 +96,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019F94);
+extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 *D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80019F94(s32 arg0) {
+    D_800AD15C[0] = &D_800821F8[arg0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019FB4);
 
@@ -227,7 +232,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D8C0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D928);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D974);
+extern u8 D_800C1B63[]; /* inside Game_work (+0x53) */ /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_8001D974(void) {
+    D_800C1B63[0] += 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D990);
 
