@@ -178,14 +178,54 @@ main, unsigned char) and vary one axis.
     file and are read-modify-write on those globals, which the incomplete-array extern trick cannot match at `-G32`.
     The M4 exit needs the loader MATCHING.
   - Mechanism: `config/compilers.yaml`, `units.main.files: {src/main/game_80017618.c: {g: 0}}`. One resolver,
-    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (only `g` may be overridden); the
+    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (`g` and `opt` may be overridden; only `g` is used today, see "-fno-expensive-optimizations, observed and not adopted"); the
     build rules (cc1 and maspsx both `-G0`, no `-DMASPSX_INCLUDE_ASM_HACK`), `tools/diff.py` (`-G N` still
     overrides), `tools/decompile.py`, `tools/m2ctx.py`, `tools/permute.py`, `tools/next.py`, `tools/progress.py` and
     `tools/gprobe.py` all take the file's `-G` from it. A file with its own `-G` is fixed, not provisional: the `-G`
-    tripwire does not probe it (its summary line names it).
+    tripwire does not probe it (its summary line names it). `opt` (a string of cc1 flags, the `-O` level included, e.g.
+    `"-O2 -fno-expensive-optimizations"`) replaces the unit's in the same way: `configure.cc_stages` splits it into words,
+    the ninja rule is named after the file's settings, and a file with only `opt` is still provisional (its `-G64` twin
+    is probed with that `opt`). No file sets `opt` today.
   - Open: the file probably ends with a different original `-G32` file (the two `$gp` users are at its end). Not split
     now; those functions stay `INCLUDE_ASM` (an explicit `%gp_rel` in assembler is fine at `-G0`). Revisit when the
     tail is decompiled.
+
+### -fno-expensive-optimizations, observed and not adopted
+
+Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the
+mechanism (below) and to enable the flag on no file; the loader file stays at the unit's `-O2`.
+
+- *Observed.* At the unit's `-O2` cc1 keeps the address of a global that a function uses several times in a saved
+  register across calls. The original rebuilds the address before each use (the loader's `func_8001C95C`,
+  `func_8001CC7C`, `func_8001CF98`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
+  -fno-expensive-optimizations` (the rest of the pipeline unchanged, `-G0`):
+  - `func_8001C95C`: exact match (83 differing words and 8 bytes too large at `-O2`). The two variables it compares must be
+    `u32`: a signed type gives a signed comparison. The C is in `docs/hard.md`.
+  - `func_8001CC7C`, `func_8001CF98`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
+    56, 53 and 57 words at `-O2`).
+  - `func_8001CD60` (MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
+    address in a saved register, the opposite of the four above.
+  - `func_8001D494` (MATCHING at `-O2`): 2 words, one branch delay slot filled with the other of two moves.
+  - `func_8001D648`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
+  - Every other MATCHING C function of the file (34 more, `func_80017684` included) keeps its bytes.
+- *Other settings tried,* on those functions, through the same kind of scratch compile: `-O1`, `-fno-rerun-cse-after-loop`,
+  `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`, `-fno-strength-reduce`, `-fno-thread-jumps`, `-fno-caller-saves`,
+  `-fno-force-mem`, `-fno-gcse`, `-fno-defer-pop`, `-fno-schedule-insns`, `-fno-schedule-insns2`, `-fno-delayed-branch`
+  (and `-fno-regmove`, `-fno-peephole2`, `-fno-rerun-loop-opt`, which this cc1 does not know). None of them brought the four
+  functions closer; `-O1`, the two scheduling flags and the delayed-branch one each change the code of many matching
+  functions. Only `-fno-expensive-optimizations` moved them.
+- *Why no split.* `CD60` sits between `CC7C` and `CF98`, the two halves of one reader pair that want the flag, and it
+  matches only at plain `-O2` in its natural form, so there is no contiguous range of the file to give the flag to. The
+  file's original translation units are not visible in the code bytes (no padding between functions, the four jump
+  tables are contiguous, the small-data globals of the loader and of the file's other code overlap in address).
+- *Whole-file variant.* Enabling the flag for the whole file did make every MATCHING function match again, but only after
+  `CD60` and `D494` were rewritten into forms the permuter found (`CD60`: the ring address assigned to a local inside
+  the first call's argument and reused by the second `CdGetSector`; `D494`: the inner copy loop wrapped in `do { } while
+  (0)`). Those forms are permuter-shaped, not natural C, which is why the variant was not kept. With it `C95C` matched
+  and `CC7C`, `CF98`, `B89C` stayed at 7, 16 and 8 lines.
+- *Decision.* 2026-09-30, user: tooling only. The per-file `opt` mechanism and its tests stay; no file uses it; `CD60`
+  and `D494` keep their natural C; `C95C` stays `INCLUDE_ASM` (its C is kept in `docs/hard.md`). Revisit if a later
+  function of this file, or a new file split from it, matches only with the flag.
 
 ### -G for overlays
 

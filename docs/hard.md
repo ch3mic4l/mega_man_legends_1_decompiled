@@ -280,6 +280,11 @@ the function gets closer, but it still does not match (21 lines), and that flag 
 forms tried matched. Not a global-addressing failure (the file is `-G0`; the externs are scalar and array as in the
 other functions).
 
+With `-O2 -fno-expensive-optimizations` (a scratch compile of the whole file, not enabled for it; see `docs/compiler.md`,
+"-fno-expensive-optimizations, observed and not adopted") the function reaches 8 differing lines (score 162): the second
+file-table index goes in a named local (`bidx = b * 3`, found by the permuter), the 8-byte frame difference and one branch
+delay slot remain.
+
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
 The per-frame CD supervisor: on an error flag it resets the drive, in the "reading" state it polls the status and, when
@@ -294,6 +299,55 @@ call. The C in `.team/ldr-b2-r1-noexp.c` **matches exactly** when the file is co
 above did. This is a compiler-settings question (D1 territory), not a global-addressing failure. Options: a per-file
 flag override for a split-out file, or leave as `INCLUDE_ASM`.
 
+Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabled for it; `docs/compiler.md`,
+"-fno-expensive-optimizations, observed and not adopted") this C **matches exactly**, the two compared variables being `u32`
+(a signed type gives a signed comparison). It needs these externs next to the ones the file already declares (`D_8009896C`,
+`D_80098964`, `D_800988EC`, `D_800989C8`, `D_800989C4`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `D_80098A84`,
+`func_8001D2BC`, `CdReset` and the Cd callbacks):
+
+```c
+extern u32 D_800989D8;
+extern u8 D_80098A9D[];
+extern u32 D_800989B0;
+extern u32 D_800989C0;
+extern s32 D_800989B8;
+extern void (*D_80087680[])(void);
+void func_8001D58C(u32 id);
+
+void func_8001C95C(void) {
+    if (D_8009896C != 0) {
+        D_80098964 = 0;
+        D_800988EC = 0;
+        D_8009896C = 0;
+        D_800989C8 = 0;
+        D_800989C4 = 0;
+        CdSyncCallback(NULL);
+        CdReadyCallback(NULL);
+        while (CdReset(0) == 0) {
+        }
+    }
+    if (D_800988D0 == 2) {
+        func_8001D2BC(1, NULL, &D_80098A98);
+        D_80098AB8[0] = D_80098A98;
+        if (D_80098A98 & 0x20) {
+            func_8001D2BC(0x11, NULL, &D_80098A98);
+            D_800989D8 = CdPosToInt(D_80098A9D);
+            if (D_800989D8 >= D_800989B0) {
+                if (D_800989C0 & 0x40000000) {
+                    func_8001D58C(D_800989B8);
+                } else {
+                    func_8001CB7C();
+                }
+            }
+        }
+    }
+    D_80087680[*(s32 *)D_80098A84]();
+}
+```
+
+The flag is not enabled for the file: it breaks `func_8001CD60` (64 differing words) and `func_8001D494` (2) in their
+natural form, and `CD60` lies between `CC7C` and `CF98`, which want the flag, so no contiguous split exists.
+
 ### func_8001CC7C (`src/main/game_80017618.c`, 0xE4 bytes)
 
 Starts a sector-by-sector read of file `arg0` (file table entry at `D_80082CD0`, 12 bytes each) into the buffer `arg1`:
@@ -306,6 +360,12 @@ local, the assignment folded into the call argument, a different order for the t
 `-j3`, with `-fno-expensive-optimizations` to mirror the earlier finding) reached 120 of 340 (score) and was stopped.
 None of the forms tried matched. Not a global-addressing failure.
 
+Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
+"-fno-expensive-optimizations, observed and not adopted") it reaches 7 differing lines (score 330): the original builds the
+address of `D_80098814` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
+the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
+permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
+
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
 
 Same as `func_8001CC7C` for the ring-buffer reader: it first clears the ten ring flags `D_80098B38` (filled from the
@@ -314,6 +374,10 @@ top with a byte pointer), resets the write index `D_80098998`, then sets up the 
 The clearing loop's induction values are allocated in the opposite order to the original's, and the file-table lookup has
 the same scratch-value problem as `func_8001CC7C`. None of the forms tried matched (a pointer or an index for the loop,
 the lookup before or after the loop, the assignment folded into the call). Not a global-addressing failure.
+
+Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
+"-fno-expensive-optimizations, observed and not adopted") it reaches 16 differing lines (score 725); the permuter (about
+20 minutes, `-j3`) got to 185 of 725.
 
 ### func_8001D648 (`src/main/game_80017618.c`, 0x90 bytes)
 
