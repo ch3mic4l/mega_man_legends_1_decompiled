@@ -338,3 +338,27 @@ the lookup before or after the loop, the assignment folded into the call). Not a
 Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the file; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") it reaches 16 differing lines (score 725); the permuter (about
 20 minutes, `-j3`) got to 185 of 725.
+
+### func_8001BB4C (`src/main/game_80017618.c`, 0xCA4 bytes)
+
+The loader's chunk dispatcher: an outer switch on `D_800989C4` (states 0 to 3: start the first read, wait, forward the
+request, then the record reader), whose last state loops while the current sector's flag in `D_80098B38` is 1, and
+runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `D_800B5DB0`,
+copy its fields into the work block at `D_800C5604` per record type, upload image and sound data in chunks through
+`LoadImage`, `func_800176A4`, `func_800176DC` and the `SsVab*` calls, and count down `D_800C5608`). Three jump tables
+(`jtbl_80010244`, `jtbl_8001025C`, `jtbl_80010284`) match in their own file now, so this is not a rodata block. First
+attempt: a full transcription of the function compiles to 3232 bytes against 3236 and reaches 238 differing lines (of
+about 810 words); the best form is kept outside the repository (`.team/ldr-b3-r1-bb4c-best.c`, local). What that form
+established, each step reducing the count (392, 308, 277, 267, 258, 238): the loop-invariant pointers (the work block and
+the two derived pointers at +8 and +0x1C) and the constant 1 are hoisted as in the original once the work block is
+reached through a pointer variable assigned at the top of the loop body (not before the loop); the `D_800C1CC8`-family
+byte tables need to be 2-D arrays of 8-byte rows (separate elements of one extern array, not byte offsets) or cc1 hoists
+their addresses too; the record pointer needs two variables, one used up to the first switch and for the `+ 0x100` data
+addresses, a copy for the field reads inside the per-type cases (the original keeps both, in different registers);
+the texture-page arithmetic (`y + ((y & 0x100) >> 4) - 0xF0 - (y & 0x100)`) matches only as three statements on an
+unsigned variable (a single expression is re-associated by cc1); the `D_8009BE48` rectangle goes through a local pointer
+assigned in each case; `D_800C5608` is decremented through a pointer (that makes cc1 share the tail between cases as
+the original does). Still off in that form: the record pointer and the first index in different registers than the
+original in every per-type case (one cascade of register assignment), the order of a few stores around the delay slot
+of the first comparison in type 1, and the copy loops of the two data-upload states (branch sense and loop rotation).
+None of the forms tried matched; the permuter was not run (a function of this size is beyond what it can search).
