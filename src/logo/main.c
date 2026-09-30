@@ -97,11 +97,13 @@ typedef struct {
     u8 unk36;
 } LogoPad;
 
+extern LogoBuf *D_80059BCC;
 extern LogoBuf D_8005B5A8[2];
 
 extern LogoPad D_8005B570;
 extern LogoPad D_8005B6C8;
 void func_800109F8(s32 idx);
+void func_80011DA8(void);
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
@@ -377,15 +379,6 @@ s32 func_80011D8C(void) {
 }
 
 typedef struct {
-    u8 pad0[0x70];
-    u32 *ot;
-} LogoDB;
-
-extern LogoDB *D_80059BCC;
-extern u8 D_80059C78[];
-extern u8 D_8005A8F8[];
-
-typedef struct {
     u32 addr : 24;
     u32 len : 8;
 } P_TAG;
@@ -400,13 +393,22 @@ typedef struct {
     u8 g0;
     u8 b0;
     u8 code;
-    u8 pad8[0xC];
+    s16 x0;
+    s16 y0;
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    s16 w;
+    s16 h;
 } LogoPoly;
 
 extern u8 D_80059C50;
 extern u8 D_80059C51;
 extern u8 D_80059C54;
 extern u8 D_80059C55;
+extern LogoPoly D_80059C78[];
+extern u8 D_8005A8F8[];
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
 
 void func_80011F88(u8 val) {
@@ -415,17 +417,17 @@ void func_80011F88(u8 val) {
     s32 i;
     s32 j;
 
-    a = (LogoPoly *)D_80059C78 + *(u8 *)SCRATCHPAD(0) * 80;
+    a = D_80059C78 + *(u8 *)SCRATCHPAD(0) * 80;
     b = D_8005A8F8 + *(u8 *)SCRATCHPAD(0) * 0x3C;
     for (i = 0; i < 5; i++) {
         for (j = 0; j < 16; j++) {
             a->b0 = val;
             a->g0 = val;
             a->r0 = val;
-            addPrim(D_80059BCC->ot, a);
+            addPrim((u32 *)D_80059BCC->unk70[0], a);
             a++;
         }
-        addPrim(D_80059BCC->ot, b);
+        addPrim((u32 *)D_80059BCC->unk70[0], b);
         b += 0xC;
     }
 }
