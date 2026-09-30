@@ -23,6 +23,10 @@ s32 CdSync(s32 mode, u8 *result);
 #define LOGO_FRAME_BUF 0x80140000
 /* two run-length buffers of 0x10000 bytes (bitstream for DecDCTvlc, input of DecDCTin), alternating */
 #define LOGO_MDEC_BUF 0x80120000
+/* four banks of 0x8000 bytes: the sectors of one frame are gathered here */
+#define LOGO_STRIP_BUF 0x80100000
+/* one CD sector (2048 bytes) is read here: a 32-byte header, then 2016 bytes of data */
+#define LOGO_SECTOR_BUF 0x800F0000
 
 typedef void (*CdlCB)(u8 intr, u8 *result);
 
@@ -594,9 +598,57 @@ void func_800118CC(u8 intr, u8 *result) {
     D_80059BDC |= 8;
 }
 
+extern s32 D_80059B90;
+extern u32 D_80059BA8;
+extern s32 D_80059C58;
+
+void func_80011A64(u8 intr, u8 *result);
+
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011940);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011A64);
+void CdGetSector(void *madr, s32 size);
+
+void func_80011A64(u8 intr, u8 *result) {
+    u32 *src;
+    u32 *dst;
+    u16 *hdr;
+    s32 i;
+
+    D_80059BB4 = 0x80;
+    if (intr == 1) {
+        CdGetSector((void *)LOGO_SECTOR_BUF, 0x200);
+        hdr = (u16 *)LOGO_SECTOR_BUF;
+        if (D_80059B90 != 0) {
+            if (hdr[2] != 0) {
+                return;
+            }
+            D_80059B90 = 0;
+        }
+        if (D_80059BD0[D_80059C58] != 0) {
+            D_80059B90 = intr;
+            return;
+        }
+        src = (u32 *)LOGO_SECTOR_BUF;
+        dst = (u32 *)(D_80059BA8 + (hdr[2] << 5));
+        for (i = 0; i < 8; i++) {
+            *dst++ = *src++;
+        }
+        src = (u32 *)(LOGO_SECTOR_BUF + 0x20);
+        dst = (u32 *)(D_80059BA8 + (hdr[3] << 5) + hdr[2] * 0x7E0);
+        for (i = 0; i < 0x1F8; i++) {
+            *dst++ = *src++;
+        }
+        if ((hdr[3] & 0xFFFF) == hdr[2] + 1) {
+            D_80059BD0[D_80059C58] = 1;
+            D_80059C58 = (D_80059C58 + 1) & 3;
+            D_80059BA8 = LOGO_STRIP_BUF + (D_80059C58 << 15);
+        }
+    } else {
+        D_80059BC8 = 0x80;
+        D_80059BDC |= 4;
+        CdReadyCallback(NULL);
+    }
+}
 
 void func_80011C1C(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
