@@ -122,11 +122,44 @@ void SsSetSerialVol(s32 s_num, s32 l_vol, s32 r_vol);
 void func_80011004(void);
 void func_800109F8(s32 idx);
 s32 func_80010C18(void);
+void __main(void);
 void VSync(s32 mode);
+void SetDispMask(s32 mask);
+void PutDispEnv(void *env);
+void PutDrawEnv(void *env);
+void DrawOTag(u32 *ot);
 s32 DrawSync(s32 mode);
 void func_800108EC(void);
+void func_80010BE0(void);
+void func_80011680(void);
+void func_80011730(void);
 void func_80011DA8(void);
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
+void func_800125E8(void);
+
+void func_800107E8(void) {
+    __main();
+    func_800108EC();
+    VSync(0);
+    SetDispMask(1);
+    func_80011DA8();
+    while (1) {
+        while ((u32)D_80059BC0 < *(u8 *)SCRATCHPAD(1)) {
+        }
+        D_80059BC0 = 0;
+        PutDispEnv(D_80059BCC);
+        PutDrawEnv((u8 *)D_80059BCC + 0x14);
+        func_80011680();
+        DrawOTag(D_80059BCC->unk70);
+        func_80010BE0();
+        *(u8 *)SCRATCHPAD(0) ^= 1;
+        D_80059BCC = &D_8005B5A8[*(u8 *)SCRATCHPAD(0)];
+        ClearOTag(D_80059BCC->unk70, 8);
+        func_800125E8();
+        func_80011730();
+        DrawSync(0);
+    }
+}
+
 
 void func_800108EC(void) {
     ResetCallback();
