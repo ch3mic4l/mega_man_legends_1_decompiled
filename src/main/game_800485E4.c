@@ -112,11 +112,40 @@ s32 func_80050B68(s16 *arg0) {
     return arg0[1] != 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050B74);
+void func_80050B74(s16 *arg0) {
+    u8 *p = MEMMAP_PTR(SCRATCHPAD(0xFF));
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050BB4);
+    if (*p & 0x3) {
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x106)) = 0;
+    }
+    if (*arg0 > 0) {
+        *p = 1;
+    } else {
+        *p = 2;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050BF4);
+void func_80050BB4(s16 *arg0) {
+    u8 *p = MEMMAP_PTR(SCRATCHPAD(0xFF));
+
+    if (*p & 0xC) {
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10A)) = 0;
+    }
+    if (arg0[2] > 0) {
+        *p = 4;
+    } else {
+        *p = 8;
+    }
+}
+
+s32 func_80050BF4(s16 *arg0) {
+    if (arg0[1] > 0) {
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x10;
+        return 0;
+    }
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
 
@@ -198,7 +227,9 @@ s32 func_80054410(u8 *arg0) {
     return arg0[0] | (arg0[1] << 8);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054424);
+u32 func_80054424(u8 *arg0) {
+    return (u32)arg0[0] + ((u32)arg0[1] << 8) + ((u32)arg0[2] << 16) + ((u32)arg0[3] << 24);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054450);
 
@@ -234,7 +265,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054ADC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054B4C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054B88);
+s32 func_80054B88(u32 *arg0) {
+    arg0[0] |= 0x08000000;
+    arg0[0x6C / 4]++;
+    return 1;
+}
 
 int func_80054BAC(void) {
     return 0;
