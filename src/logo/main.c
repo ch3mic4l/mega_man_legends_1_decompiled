@@ -77,6 +77,9 @@ typedef struct {
 void ClearOTag(u32 *ot, s32 n);
 void func_80010AC4(LogoBuf *buf);
 
+extern LogoBuf *D_80059BCC;
+extern LogoBuf D_8005B5A8[2];
+
 typedef struct {
     u8 unk0;
     u8 unk1;
@@ -93,21 +96,61 @@ typedef struct {
     u16 unk2C;
     u8 pad2E[2];
     u32 unk30;
-    u8 pad34[2];
-    u8 unk36;
+    union {
+        s32 word;
+        u8 byte[4];
+    } unk34;
 } LogoPad;
-
-extern LogoBuf *D_80059BCC;
-extern LogoBuf D_8005B5A8[2];
 
 extern LogoPad D_8005B570;
 extern LogoPad D_8005B6C8;
+extern LogoRect D_80059B1C;
+extern s32 D_80059BBC;
+
+void ResetCallback(void);
+void SsInit(void);
+void ResetGraph(s32 mode);
+void DecDCTReset(s32 mode);
+void SetVideoMode(s32 mode);
+void InitPAD(void *buf0, s32 len0, void *buf1, s32 len1);
+void StartPAD(void);
+void ChangeClearPAD(s32 mode);
+void ClearImage(LogoRect *rect, u8 r, u8 g, u8 b);
+void VSyncCallback(s32 (*func)(void));
+void SsSetSerialAttr(s32 s_num, s32 attr, s32 mode);
+void SsSetSerialVol(s32 s_num, s32 l_vol, s32 r_vol);
+void func_80011004(void);
 void func_800109F8(s32 idx);
+s32 func_80010C18(void);
+void VSync(s32 mode);
 s32 DrawSync(s32 mode);
+void func_800108EC(void);
 void func_80011DA8(void);
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
+void func_800108EC(void) {
+    ResetCallback();
+    func_80011004();
+    SsInit();
+    VSync(0);
+    ResetGraph(0);
+    DecDCTReset(0);
+    SetVideoMode(0);
+    InitPAD(&D_8005B570, 8, &D_8005B6C8, 8);
+    D_8005B570.unk34.word = 0x4001;
+    D_8005B6C8.unk34.word = 0x4001;
+    StartPAD();
+    ChangeClearPAD(0);
+    ClearImage(&D_80059B1C, 0, 0, 0);
+    func_800109F8(1);
+    D_80059BCC = D_8005B5A8;
+    *(u8 *)SCRATCHPAD(0) = 0;
+    *(u8 *)SCRATCHPAD(1) = 2;
+    VSyncCallback(func_80010C18);
+    D_80059BBC = 0;
+    SsSetSerialAttr(0, 0, 1);
+    SsSetSerialVol(0, 0x7F, 0x7F);
+}
 
 extern s16 D_8001D3D8[];
 void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
@@ -154,10 +197,10 @@ void func_80010B14(LogoPad *p) {
     p->unk28.half[1] = p->unk26 & ~p->unk28.half[0];
     p->unk2C = p->unk28.half[0] & ~p->unk26;
     if ((p->unk25 & 3) == 1) {
-        p->unk36 = 1;
+        p->unk34.byte[2] = 1;
     }
     if ((p->unk25 & 3) == 2) {
-        p->unk36 = 0;
+        p->unk34.byte[2] = 0;
     }
     {
         u32 t = (p->unk25 & 1) << 1;
