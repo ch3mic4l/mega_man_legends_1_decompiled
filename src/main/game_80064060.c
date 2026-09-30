@@ -46,7 +46,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800664BC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800665E8);
+extern s16 D_80098910;
+extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_800665E8(void) {
+    D_80098910 = 0;
+    D_80098914[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800665FC);
 
