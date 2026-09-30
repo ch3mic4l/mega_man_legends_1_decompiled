@@ -30,10 +30,10 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
 | `make redux` | build PCSX-Redux + OpenBIOS from source into `bin/` (30–60 min, needs apt packages; `tools/build_redux.sh`, pins in `tools/redux.lock`; see `docs/emulator.md`) |
 | `make hygiene` | run the hygiene check over every tracked file |
-| `tools/diff.py <func>` | per-function diff, built vs expected object (asm-differ on unlinked objects, unit found from the name; `ninja` first or `-m`; a stale object per `ninja -n` is exit 2; trailing nops and symbol size count): plain listing of the differing lines, last line `diff: <func> (<unit>): MATCH` or `N differing lines`; exit 0 match, 1 difference, 2 error; `--unit` if the name is in several units, `--full`, `--watch` |
-| `tools/next.py [--segment main\|logo\|ovl-stage\|ovl-shl\|ovl-sup\|<unit>] [-n N] [--explain] [--json] [--all]` | the N best still-`INCLUDE_ASM` functions to decompile next (default `main`, 10): score = size (leaf favoured) + callees already C + callers + `tools/dupes.py` copies (cached in `build/us/next/dupes.json`) + `config/roadmap.us.yaml` tier + finishing a TU; weights at the top of the script. Functions that cannot match yet (jump table at 4 mod 8, string past the first TU: `docs/rodata.md`, need the T8 split) are left out, and so are the functions logged as `### func_X` headings in `docs/hard.md`; `--all` lists both marked (`BLOCKED`, `HARD`). `--explain` shows every factor |
-| `tools/decompile.py <func> [--unit NAME] [--write] [m2c opts]` | m2c for one function (unit found like `tools/diff.py`; `--target mipsel-gcc-c`, the unit's context, any `INCLUDE_RODATA`/`*.rodata.s` file it needs and, in overlays, the data `.s` with its `jtbl_*`; LOGO/main tables are already in the function's `.s`): prints the C. `--write` replaces exactly that function's `INCLUDE_ASM` line with it plus the `extern`s m2c reports (made valid C, none repeated); refuses if the function isn't `INCLUDE_ASM`'d in its file, is inside `NON_MATCHING`, or is there twice. Warns on `M2C_*`, `?` types and jump tables. Raw m2c: expect to add structs and fix types by hand |
-| `tools/m2ctx.py <c file>` | the m2c/permuter context: the C file through the unit's own `cpp` flags plus `-DM2CTX`, cleaned (no linemarkers, function bodies → prototypes) → `build/us/ctx/<unit>.ctx.c` (`decompile.py` builds it itself) |
+| `.venv/bin/python tools/diff.py <func>` | per-function diff, built vs expected object (asm-differ on unlinked objects, unit found from the name; `ninja` first or `-m`; a stale object per `ninja -n` is exit 2; trailing nops and symbol size count): plain listing of the differing lines, last line `diff: <func> (<unit>): MATCH` or `N differing lines`; exit 0 match, 1 difference, 2 error; `--unit` if the name is in several units, `--full`, `--watch` |
+| `.venv/bin/python tools/next.py [--segment main\|logo\|ovl-stage\|ovl-shl\|ovl-sup\|<unit>] [-n N] [--explain] [--json] [--all]` | the N best still-`INCLUDE_ASM` functions to decompile next (default `main`, 10): score = size (leaf favoured) + callees already C + callers + `tools/dupes.py` copies (cached in `build/us/next/dupes.json`) + `config/roadmap.us.yaml` tier + finishing a TU; weights at the top of the script. Functions that cannot match yet (jump table at 4 mod 8, string past the first TU: `docs/rodata.md`, need the T8 split) are left out, and so are the functions logged as `### func_X` headings in `docs/hard.md`; `--all` lists both marked (`BLOCKED`, `HARD`). `--explain` shows every factor |
+| `.venv/bin/python tools/decompile.py <func> [--unit NAME] [--write] [m2c opts]` | m2c for one function (unit found like `tools/diff.py`; `--target mipsel-gcc-c`, the unit's context, any `INCLUDE_RODATA`/`*.rodata.s` file it needs and, in overlays, the data `.s` with its `jtbl_*`; LOGO/main tables are already in the function's `.s`): prints the C. `--write` replaces exactly that function's `INCLUDE_ASM` line with it plus the `extern`s m2c reports (made valid C, none repeated); refuses if the function isn't `INCLUDE_ASM`'d in its file, is inside `NON_MATCHING`, or is there twice. Warns on `M2C_*`, `?` types and jump tables. Raw m2c: expect to add structs and fix types by hand |
+| `.venv/bin/python tools/m2ctx.py <c file>` | the m2c/permuter context: the C file through the unit's own `cpp` flags plus `-DM2CTX`, cleaned (no linemarkers, function bodies → prototypes) → `build/us/ctx/<unit>.ctx.c` (`decompile.py` builds it itself) |
 | `tools/permute.sh <func> [--unit NAME] [--time 30m] [--prepare] [permuter opts]` | decomp-permuter for a near-match C function (unit found like `tools/diff.py`; refuses a still-`INCLUDE_ASM` function): `import.py` builds `build/us/permute/<func>/nonmatchings/<func>[-N]/` (`base.c` = the function's C + context, `target.o` = its splat `.s` assembled and checked against the expected object, `compile.sh` = the unit's own pipeline from `configure.cc_stages`) and runs `permuter.py` with **`-j3` under `nice -n 10`** unless `-j N` is given (`--stop-on-zero`, `--time` etc. pass through). Best result: `output-<score>-<n>/source.c`; the run ends by naming it. A function that already MATCHes starts at score 0. `-J` (permuter@home) is refused: it uploads game code. Docs in `tools/permute.py` |
 | `tools/team.sh` | (re)start the Herdr coder/reviewer panes; `--background` to detach (used by the `SessionStart` hook) |
 | `tools/await.sh <file> <regex> [agent]` | orchestrator: wait (in the background) for a worker's `.team/` report file (see `docs/team.md`) |
@@ -41,7 +41,8 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 Planned (see `docs/PLAN.md` §2.2): `shift` / `nonmatching`.
 
 ## Environment
-- Run project Python as `.venv/bin/python`. System Python is not used.
+- Run project Python as `.venv/bin/python`, the `tools/*.py` commands too (`.venv/bin/python tools/next.py`):
+  their `env python3` shebang would start system Python, which is not used and lacks the dependencies.
 - MIPS tools: `mipsel-linux-gnu-{cpp,as,ld,objdump}` from apt. Do **not** install `gcc-mipsel-linux-gnu`:
   it conflicts with `gcc-multilib`, which the 32-bit PC build needs in M6.
 - PS1 compilers: `bin/gcc-<ver>/cc1` (old-gcc 0.17: 2.7.2-psx, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx).
@@ -102,9 +103,10 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 - **Portability (from M4):** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed
   addresses only via `include/memmap.h`; ordering tables/primitives only via classic libgpu macros;
   `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
-- **Per-function loop (from M4):** `tools/next.py` → `tools/decompile.py` → `ninja && tools/diff.py` →
-  `tools/permute.sh` (near-matches only) → `make check` → commit. Time box: 45 min plus 30 min permuter,
-  then make it FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md` and move on.
+- **Per-function loop (from M4):** `.venv/bin/python tools/next.py` → `.venv/bin/python tools/decompile.py` →
+  `ninja && .venv/bin/python tools/diff.py` → `tools/permute.sh` (near-matches only) → `make check` → commit.
+  Time box: 45 min plus 30 min permuter, then make it FUNCTIONAL (if the PC build needs it now)
+  or log it in `docs/hard.md` and move on.
   `tools/diff.py` can't see `.rodata` layout drift (per-function, unlinked objects): after any function that
   carries rodata (jump table, string, const data) becomes C, `make check` must pass before the commit.
 

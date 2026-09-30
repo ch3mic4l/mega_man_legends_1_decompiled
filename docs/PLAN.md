@@ -330,25 +330,25 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
 
 **Per-function loop:**
 ```
-tools/next.py --segment main -n 5 [--explain]      # score: roadmap priority, duplicate count, callees
-                                                   # already in C, callers, size, finishing a TU
-tools/decompile.py func_X --write                  # m2ctx + m2c → replaces INCLUDE_ASM
-ninja && tools/diff.py func_X                      # iterate to zero diff
-tools/permute.sh func_X --time 30m                 # near-matches only; -j3 nice 10 by default, -j N for more
+.venv/bin/python tools/next.py --segment main -n 5 [--explain] # score: roadmap priority, duplicate count, callees
+                                                               # already in C, callers, size, finishing a TU
+.venv/bin/python tools/decompile.py func_X --write             # m2ctx + m2c → replaces INCLUDE_ASM
+ninja && .venv/bin/python tools/diff.py func_X                 # iterate to zero diff
+tools/permute.sh func_X --time 30m                             # near-matches only; -j3 nice 10 by default, -j N for more
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
 - **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.
-- **`tools/diff.py func_X`.**
+- **`.venv/bin/python tools/diff.py func_X`.**
   - Finds the unit from the name (`--unit` if several have it) and diffs that one function with asm-differ, built object against expected object.
   - Relocations are compared by symbol, so a wrong symbol differs and an address-only change does not.
   - Prints the differing lines with context and ends with `diff: func_X (main/game): MATCH` or `N differing lines`. Trailing `nop`s inside the function count, and a different function symbol size is a difference. Exit 0 match, 1 difference, 2 error, including a built object that `ninja -n` says is out of date (edited C file, header, `.inc` or `.s`: run `ninja`, or pass `-m`) or an expected object that is (`make expected`).
-- **`tools/next.py [--segment main|logo|ovl-stage|ovl-shl|ovl-sup|<unit>] [-n N] [--explain] [--json] [--all]`.**
+- **`.venv/bin/python tools/next.py [--segment main|logo|ovl-stage|ovl-shl|ovl-sup|<unit>] [-n N] [--explain] [--json] [--all]`.**
   - Lists the N best functions that are still `INCLUDE_ASM` (tier ASM of `tools/progress.py`) in a segment: a progress category, one unit (`main/game`, `st05/text`) or a link unit (`st05`). Default `main`, 10.
   - **Blocked functions are left out** (`--all` lists them, last, marked with the reason). It is read from the function's own splat `.s` (`docs/rodata.md`): a jump table at 4 mod 8 of the unit's `.rodata`, or a string past the first TU in a `-G` unit, cannot match in the single `game.c` until the T8 split. Overlay functions that use a jump table of the data `.s` are only penalised.
   - **Hard functions are left out too**: a `### func_X (`src/<unit>.c`, ...)` heading in `docs/hard.md` (the log of functions that spent their time box) removes that function from the ranking; `--all` lists it marked `HARD`. Only headings outside code fences count, and the C file in the heading scopes it to one unit.
   - **Score** = sum of `weight * factor`, every factor 0..1, weights in one dict at the top of the script: size (instructions, smaller first), leaf, fraction of its game callees already C (own unit, and main for an overlay), callers among the still-ASM functions of the segment, other copies from `tools/dupes.py` (mapped to the function by start address, cached in `build/us/next/dupes.json`, off with a note if the disc is not extracted), the tier from `config/roadmap.us.yaml` (format in the file; no rule = neutral), and finishing a TU (1 / functions still ASM in its file).
   - `--explain` prints every factor as `value*weight`; `--json` is the same data for scripts. The main segment takes about a second once dupes is cached.
-- **`tools/m2ctx.py` and `tools/decompile.py func_X [--write]`.**
+- **`.venv/bin/python tools/m2ctx.py` and `.venv/bin/python tools/decompile.py func_X [--write]`.**
   - `m2ctx.py` runs the real `mipsel-linux-gnu-cpp` on the unit's C file with the unit's own flags (`configure.cpp_flags`, the same source `tools/progress.py` uses) plus `-DM2CTX`, and cleans the result for m2c's parser: no linemarkers or `#` lines, every function definition reduced to its prototype, no stray `;`. It writes `build/us/ctx/<unit>.ctx.c`. `INCLUDE_ASM` is empty under `M2CTX` (`include/include_asm.h`).
   - `decompile.py` finds the unit as `diff.py` does, reads the `INCLUDE_ASM("<folder>", func_X);` line for the function's `.s` and the unit's data directory, and runs m2c (`--target mipsel-gcc-c --context <ctx>`) on that `.s` plus every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`) the function uses but does not define itself: the `INCLUDE_RODATA` files next to it, the unit's `*.rodata.s`, and for a `jtbl_*` any data `.s` (overlays keep their tables in `data`). In LOGO and main the tables and single-use strings are already in the function's own `.s`. `%gp_rel(sym)($gp)` needs no extra input.
   - `--write` replaces that one line with m2c's C and the externs m2c reports, turned into C the compiler takes (unknown return type `void`, unknown parameter types `()`, unknown data type `s32`) and not repeated if the file has them. In a unit with a small-data limit (main) it comments the data symbols the asm reaches through `%hi/%lo` instead of `$gp`: a scalar `extern` is addressed through `$gp` (our maspsx patch), so those must be declared larger than `-G` or unsized. It refuses when the line is not there (already C), is there twice, or is inside `#ifdef NON_MATCHING`, and warns about `M2C_*` macros, `?` types and jump tables.
