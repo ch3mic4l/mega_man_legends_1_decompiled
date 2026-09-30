@@ -36,8 +36,12 @@ def asm_text(name, addr, body=(), jtbls=(), data=(), extra_text=""):
     return out + extra_text
 
 
-def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", category="main"):
-    """UnitData with the given {function: (addr, body, jtbls, data)} written as .s files under tmp_path."""
+def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", category="main", source=None):
+    """UnitData with the given {function: (addr, body, jtbls, data)} written as .s files under tmp_path, and a C
+    file (`source`, default one `INCLUDE_RODATA` line per blob) that the real preprocessor reads with the
+    project's include/ (so it needs `mipsel-linux-gnu-cpp`: skipped without)."""
+    if shutil.which(f"{progress.configure.TOOLS}cpp") is None:
+        pytest.skip("needs mipsel-linux-gnu-cpp")
     folder = f"asm/us/{name.split('/')[0]}/nonmatchings/{name.split('/')[1]}"
     d = tmp_path / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -46,6 +50,13 @@ def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", cat
         (d / f"{fn}.s").write_text(asm_text(fn, addr, body, jt, data))
         folders[fn] = folder
         measured[fn] = ("asm", 4 * len(body or [0, 0]))
+    if not (tmp_path / "include").exists():
+        (tmp_path / "include").symlink_to(ROOT / "include")
+    if source is None:
+        source = "".join(f'INCLUDE_RODATA("{folder}", D_{b:08X});\n' for b in blobs)
+    src = tmp_path / f"src/{name}.c"
+    src.parent.mkdir(parents=True, exist_ok=True)
+    src.write_text('#include "include_asm.h"\n' + source)
     for b in blobs:
         (d / f"D_{b:08X}.s").write_text("blob")
     return nxt.UnitData(name, category, f"src/{name}.c", g, measured, folders, tmp_path)
@@ -110,18 +121,93 @@ def test_alignment_is_relative_to_the_unit_rodata_start(tmp_path):
     assert blocked["func_A"] == []
 
 
-def test_strings_block_only_past_the_first_tu_of_a_g_unit(tmp_path):
+def test_strings_block_only_behind_a_blob_of_their_file_in_a_g_unit(tmp_path):
     funcs = {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)]),
              "func_B": (0x80011100, None, (), [("D_80010500", 0x80010500)])}
-    blocked = blocked_of(tmp_path / "g32", funcs, blobs=[0x80010000, 0x800102B0])
-    assert blocked["func_A"] == [] and "first TU" in blocked["func_B"][0]
+    # a blob below both strings: cc1 would emit the C strings ahead of it
+    blocked = blocked_of(tmp_path / "below", funcs, blobs=[0x80010000, 0x800102B0])
+    assert "INCLUDE_RODATA blob" in blocked["func_A"][0] and "INCLUDE_RODATA blob" in blocked["func_B"][0]
+    # the only blob is above the strings: nothing of the file's rodata precedes them
+    assert blocked_of(tmp_path / "above", funcs, blobs=[0x80010800]) == {"func_A": [], "func_B": []}
+    # a string between two blobs is behind the lower one
+    assert blocked_of(tmp_path / "between", {"func_A": funcs["func_A"]}, blobs=[0x80010000, 0x80010100])["func_A"] != []
+    # no blob in the file: never blocked (the split files without a blob)
+    assert blocked_of(tmp_path / "none", funcs, blobs=[]) == {"func_A": [], "func_B": []}
+    # -G0 (LOGO, overlays): rodata is in source order
     assert blocked_of(tmp_path / "g0", funcs, g=0, blobs=[0x80010000, 0x800102B0]) == {"func_A": [], "func_B": []}
 
 
-def test_a_g_unit_without_a_second_blob_blocks_every_string(tmp_path):
-    blocked = blocked_of(tmp_path, {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)])},
-                         blobs=[0x80010000])
-    assert blocked["func_A"] != []
+def test_a_string_of_unknown_address_is_blocked_only_when_a_blob_exists():
+    unit = nxt.UnitData("main/game", "main", "src/main/game.c", 32, {}, {})
+    c = nxt.Cand("func_A", "main/game", "main", "src/main/game.c", 8, nxt.AsmInfo(data=(("D_name", None),)))
+    assert nxt.block_reasons(c, unit, None, [0x80010000]) != []
+    assert nxt.block_reasons(c, unit, None, []) == []
+
+
+def test_blobs_are_those_of_the_units_own_source(tmp_path):
+    a = make_unit(tmp_path, {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)])}, name="main/one",
+                  blobs=[0x80010000])
+    b = make_unit(tmp_path, {"func_B": (0x80021000, None, (), [("D_80020040", 0x80020040)])}, name="main/two",
+                  blobs=[0x80020800])
+    assert nxt.blob_addresses(a) == [0x80010000] and nxt.blob_addresses(b) == [0x80020800]
+    blocked = {c.name: c.blocked for c in nxt.build_candidates([a, b])}
+    assert blocked["func_A"] != [] and blocked["func_B"] == []          # one's blob is below its string, two's is above
+    # a stale D_*.s in the folder (no INCLUDE_RODATA line for it in the source) is not a blob
+    (tmp_path / f"asm/us/main/nonmatchings/two/D_80010000.s").write_text("stale")
+    assert nxt.blob_addresses(b) == [0x80020800]
+    assert blocked_of(tmp_path / "x", {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)])}) == {"func_A": []}
+
+
+def test_a_unit_without_a_source_file_has_no_blobs(tmp_path):
+    u = make_unit(tmp_path, {"func_A": (0x80011000, None, (), ())}, blobs=[0x80010000])
+    (tmp_path / u.source).unlink()
+    assert nxt.blob_addresses(u) == []
+
+
+def blobs_of_source(tmp_path, source, **kw):
+    u = make_unit(tmp_path, {"func_A": (0x80011000, None, (), ())}, source=source, **kw)
+    return nxt.blob_addresses(u)
+
+
+def test_only_live_include_rodata_invocations_are_blobs(tmp_path):
+    inc = lambda a: f'INCLUDE_RODATA("{FOLDER}", D_{a:08X});'
+    live = blobs_of_source(tmp_path / "live", inc(0x80010000) + "\n" + inc(0x800102B0) + "\n")
+    assert live == [0x80010000, 0x800102B0]
+    # a multiline comment, a line comment and `#if 0` hide an invocation
+    src = f"/* the blob was converted to C:\n{inc(0x80010000)}\n*/\n// {inc(0x80010100)}\n#if 0\n{inc(0x80010200)}\n#endif\n{inc(0x800102B0)}\n"
+    assert blobs_of_source(tmp_path / "hidden", src) == [0x800102B0]
+    # a disabled branch of #ifdef / #else counts by the build's own defines (VERSION_US is set, NON_MATCHING is not)
+    src = f"#ifdef NON_MATCHING\n{inc(0x80010300)}\n#else\n{inc(0x80010400)}\n#endif\n"
+    assert blobs_of_source(tmp_path / "ifdef", src) == [0x80010400]
+
+
+def test_include_rodata_spelling_does_not_matter(tmp_path):
+    src = (f'INCLUDE_RODATA ("{FOLDER}", D_80010000);\n'                           # space before the paren
+           f'INCLUDE_RODATA\n(\n    "{FOLDER}",\n    D_80010100\n);\n'              # split over lines
+           f'    INCLUDE_RODATA("{FOLDER}",D_80010200) ;\n'                           # indented, no space, space before ;
+           f'void f(void) {{ INCLUDE_RODATA("{FOLDER}", D_80010300); }}\n')          # not at the start of a line
+    assert blobs_of_source(tmp_path, src) == [0x80010000, 0x80010100, 0x80010200, 0x80010300]
+
+
+def test_blobs_of_a_g0_unit_are_read_too(tmp_path):
+    # LOGO and the overlays are -G0: INCLUDE_RODATA expands to a plain file-scope __asm__ without the hack marker
+    src = f'INCLUDE_RODATA("{FOLDER}", D_80010000);\n/* INCLUDE_RODATA("{FOLDER}", D_80010100); */\n'
+    assert blobs_of_source(tmp_path / "logo", src, g=0, name="logo/game", category="logo") == [0x80010000]
+    assert blobs_of_source(tmp_path / "none", "int x;\n", g=0, name="logo/game", category="logo") == []
+
+
+def test_a_commented_out_blob_no_longer_blocks_a_string(tmp_path):
+    funcs = {"func_A": (0x80011000, None, (), [("D_80010040", 0x80010040)])}
+    live = f'INCLUDE_RODATA("{FOLDER}", D_80010000);\n'
+    assert blocked_of(tmp_path / "live", funcs, source=live)["func_A"] != []
+    assert blocked_of(tmp_path / "commented", funcs, source=f"/*\n{live}*/\n")["func_A"] == []
+    assert blocked_of(tmp_path / "spaced", funcs, source=live.replace("INCLUDE_RODATA(", "INCLUDE_RODATA ("))["func_A"] != []
+
+
+def test_a_failing_preprocess_is_an_error_not_a_silent_no_blob(tmp_path):
+    u = make_unit(tmp_path, {"func_A": (0x80011000, None, (), ())}, source='#include "missing_header.h"\n')
+    with pytest.raises(nxt.NextError):
+        nxt.blob_addresses(u)
 
 
 # --- callers, callees, TU ------------------------------------------------------------------------------------
@@ -560,19 +646,19 @@ needs_project = pytest.mark.skipif(
 def test_real_main_top_is_asm_small_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
     assert len(top) == 10 and info["blocked"] > 0
-    tiers = progress.measure_unit(ROOT, next(u for u in progress.load_units(ROOT) if u["name"] == "main/game"))
+    units = {u["name"]: u for u in progress.load_units(ROOT)}
     for c in top:
-        assert not c.blocked and tiers[c.name][0] == "asm"
+        assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
     assert "func_8001FCE4" not in [c.name for c in top]                     # already C
     assert top[0].insns <= 16 and top[0].score >= top[-1].score
 
 
 @needs_project
-def test_real_main_blocked_functions_are_the_4_mod_8_tables():
+def test_real_main_blocked_functions_are_the_4_mod_8_tables_and_strings_behind_a_blob():
     top, info = nxt.run(ROOT, "main", 5000, include_blocked=True, use_dupes=False)
     blocked = [c for c in top if c.blocked]
     assert len(blocked) == info["blocked"] and blocked
-    assert all("T8" in r for c in blocked for r in c.blocked)
+    assert all("T8" in r or "INCLUDE_RODATA blob" in r for c in blocked for r in c.blocked)
     assert [c.name for c in top][: len(top) - len(blocked)] == [c.name for c in top if not c.blocked]   # blocked last
     assert "func_8001FCE4" not in [c.name for c in top]
 

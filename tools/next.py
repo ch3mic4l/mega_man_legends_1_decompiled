@@ -15,11 +15,14 @@ splat `.s` (`migrate_rodata_to_functions`: its jump tables and strings sit in it
 
 - **a jump table at 4 mod 8** relative to the start of the unit's `.rodata`: cc1's `.align 3` puts the table of the
   C function at 0 mod 8 of `game.c.o`, so it needs the real translation unit as its own file (task T8, the split);
-- **a string or const blob in its own `.s`, in a `-G` unit** (main, -G32): cc1 emits strings before the first
-  function, ahead of every jump table, while the original has them before their own TU's tables. Allowed below
-  the end of the first TU, the address of the second `INCLUDE_RODATA` blob of the unit (the first TU's rodata is
-  the blob and the string, in the original order). At `-G0` (LOGO, overlays) rodata is in source order and this
-  never applies.
+- **a string or const blob in its own `.s`, in a `-G` unit** (main, -G32): cc1 emits a C function's strings before
+  everything else of the file's `.rodata`, ahead of every `INCLUDE_RODATA` blob and jump table, while the original has
+  them behind the data that precedes them. So it is blocked when an `INCLUDE_RODATA` blob **of the same C file** sits
+  at a lower address (the string would land ahead of it); with no blob below, it is allowed. The blobs are the
+  live `INCLUDE_RODATA("folder", D_<addr>);` invocations of the unit's own source (read from the preprocessor's
+  output: not a commented-out one), so each file sees only its own. Define the
+  blob in C as well (or split the file) to lift the block. At `-G0` (LOGO, overlays) rodata is in source order and
+  this never applies.
 
 ## Hard functions (excluded unless --all)
 
@@ -272,32 +275,44 @@ def read_asm(unit, name):
     return parse_asm(path.read_text(errors="surrogateescape"), name)
 
 
-def blob_addresses(unit):
-    """Sorted vram addresses of the unit's `INCLUDE_RODATA` blobs (`D_<addr>.s` next to the function files)."""
-    folder = None
-    for f in unit.folders.values():
-        folder = f
-        break
-    if folder is None:
+# What `INCLUDE_RODATA(FOLDER, NAME)` expands to (include/include_asm.h), adjacent string literals already joined:
+# in a -G unit the hack wrapper's `# mml-include-rodata NAME` marker, in a -G0 unit a file-scope `__asm__` that is
+# `.section .rodata`, then `.include "<FOLDER>/NAME.s"` (the `\\n`s are the source's own backslash-n).
+RODATA_MARKER_RE = re.compile(r"# mml-include-rodata (\w+)")
+RODATA_PLAIN_RE = re.compile(r'\.section \.rodata\\n\s*\.include \\"[^"\\]*?(\w+)\.s\\"')
+
+
+def blob_addresses(unit, flags=None):
+    """Sorted vram addresses of the `INCLUDE_RODATA` blobs (`D_<addr>`) that are live in the unit's own C file:
+    read from the real preprocessor's output for the unit's build flags (`flags`, default the unit's own), so a
+    commented-out or `#if 0`'d invocation does not count and any spelling of a live one does. Not the `D_*.s` files
+    of the folder: a stale one, or another file's, would mislead. No source file: no blobs."""
+    path = Path(unit.root) / unit.source
+    if not path.is_file():
         return []
-    out = []
-    for p in (Path(unit.root) / folder).glob("D_*.s"):
-        m = HEX_TAIL_RE.search(p.stem)
-        if m:
-            out.append(int(m.group(1), 16))
-    return sorted(out)
+    try:
+        if flags is None:
+            flags = progress.unit_cpp_flags(unit.name)
+        text = progress.c_source_text(progress.preprocess(unit.source, flags, unit.root))
+    except progress.ScanError as e:
+        raise NextError(str(e)) from None
+    text = progress.ADJACENT_STRINGS_RE.sub("", text)
+    names = {*RODATA_MARKER_RE.findall(text), *RODATA_PLAIN_RE.findall(text)}
+    return sorted(int(m.group(1), 16) for m in map(HEX_TAIL_RE.search, names) if m)
 
 
-def block_reasons(cand, unit, rodata_start, first_tu_end):
-    """Why the function cannot become C in its file yet (docs/rodata.md), from what its own `.s` defines."""
+def block_reasons(cand, unit, rodata_start, blobs):
+    """Why the function cannot become C in its file yet (docs/rodata.md), from what its own `.s` defines and the
+    `INCLUDE_RODATA` blobs (`blobs`, sorted vram addresses) of the same file."""
     reasons = []
     for sym, addr in cand.asm.jtbls:
         if rodata_start is not None and addr is not None and (addr - rodata_start) % 8:
             reasons.append(f"{sym} at 4 mod 8 in the unit's rodata: needs the T8 TU split")
-    if unit.g:
+    if unit.g and blobs:
         for sym, addr in cand.asm.data:
-            if first_tu_end is None or addr is None or addr >= first_tu_end:
-                reasons.append(f"{sym} (string/const data) past the first TU of a -G{unit.g} unit: needs the T8 TU split")
+            if addr is None or blobs[0] < addr:
+                reasons.append(f"{sym} (string/const data) behind an INCLUDE_RODATA blob of its -G{unit.g} file: "
+                               f"cc1 would put it ahead of the blob (docs/rodata.md)")
     return reasons
 
 
@@ -357,11 +372,10 @@ def build_candidates(units, external_tiers=None, only=None):
         addrs = [a for i in infos.values() for _, a in (*i.jtbls, *i.data) if a is not None]
         blobs = blob_addresses(u)
         rodata_start = min([*addrs, *blobs]) if (addrs or blobs) else None
-        first_tu_end = blobs[1] if len(blobs) > 1 else None
         tu_left[u.name] = len(infos)
         for n, info in infos.items():
             c = Cand(n, u.name, u.category, u.source, u.tiers[n][1], info)
-            c.blocked = block_reasons(c, u, rodata_start, first_tu_end)
+            c.blocked = block_reasons(c, u, rodata_start, blobs)
             c.tu_left = len(infos)
             cands.append(c)
             by_key[(u.name, n)] = c
