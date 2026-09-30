@@ -210,7 +210,10 @@ s32 func_8001D838(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D854);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D878);
+extern u8 D_80098AB8[]; /* extent unknown; incomplete array preserves absolute addressing */
+s32 func_8001D878(void) {
+    return D_80098AB8[0] & 0x20;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D888);
 

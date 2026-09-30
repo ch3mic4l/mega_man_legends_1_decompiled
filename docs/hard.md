@@ -103,6 +103,27 @@ pointer variable and a `register` pointer (all 24-40 bytes). The permuter (6 min
 never got below 105. Probably the original is a different construct (an inline or macro with a count or end
 pointer) that avoids the post-increment copy.
 
+### func_8001A008 (`src/main/game_80017618.c`, 0x48 bytes)
+
+Appends a record to a fixed-size table: reads a cursor pointer from a global (`D_80098938`), returns if it equals the
+table's end address (`D_800BE6D8`); otherwise clears the first byte of the record, stores the halfword argument at +2
+and the two word arguments at +4 and +8, and advances the cursor by 0x14. Accesses to the cursor global in the original,
+in order: one read for the end comparison and the byte clear; a second read right after the byte clear, whose value
+serves the halfword store, both word stores and the increment; and the final write-back, which builds the global's
+address again. Record-field accesses go through the loaded pointer and build no address. `tools/diff.py func_8001A008
+-G 0`: MATCH with `extern u8 *D_80098938;` and `extern u8 D_800BE6D8[];` (record fields through `*(s16 *)(p + 2)` and
+`*(s32 *)(p + 4)` casts). At `-G32` and `-G64` that declaration gives 6 differing lines (60 bytes against 72; the cursor
+is small-data-relative, since the maspsx extern patch makes a small scalar extern small-data-relative), and the
+incomplete-array form tried (`extern u8 *D_80098938[];`, which keeps the cursor absolute) gives 17 differing lines
+(116 bytes): cc1 builds the array's address once and reuses it for all reads and the write-back, where the original
+builds it again for the second read and for the write-back. Same cause as `func_8001D854` and `func_8001D440`: among the
+forms tested, only a scalar reaches a small pointer global with a per-access address build, and the patched pipeline
+makes that scalar small-data-relative at `-G` above 0. None of the declaration and expression forms tried matched at
+-G32 or -G64; the scalar candidate matched at -G0. An undiscovered declaration form or original translation-unit
+configuration remains possible. Pending declaration or original translation-unit evidence; keep as `INCLUDE_ASM`. The
+52 callers make it worth revisiting once the `-G` question (T7) is settled. (Record layout: byte, pad, halfword, word,
+word, 0x14 bytes.)
+
 ### func_8001D440 (`src/main/game_80017618.c`, 0x28 bytes)
 
 Appends a selector-6 command to the CD request queue (`docs/boot-flow.md`): reads the queue tail pointer from a
@@ -141,3 +162,14 @@ void func_8001D440(s32 arg0) {
 
 The batch-1 function `func_8001D838` (same global, one read, compared against `D_800A3A40`) keeps its array
 declaration, which matches at both `-G` values.
+
+### func_8001D854 (`src/main/game_80017618.c`, 0x24 bytes)
+
+Sets a byte global (`D_80098788`) to its argument only if it is currently zero. `tools/diff.py func_8001D854 -G 0`:
+MATCH with `extern u8 D_80098788;`. At `-G32` and `-G64` the scalar is small-data-relative (4 differing lines, 28 bytes
+against 36); the incomplete array `extern u8 D_80098788[];` (also tried sized 64, a local temporary for the read, and
+`*p` forms) stays absolute but cc1 builds the address once and shares it between the read and the write (5 differing
+lines), where the original builds it separately for each. None of the declaration and expression forms tried matched at
+-G32 or -G64; the scalar candidate matched at -G0. An undiscovered declaration form or original translation-unit
+configuration remains possible. A single-access function (`func_8001D878`, same file) matches with the array. Same
+cause and same status as `func_8001A008`.
