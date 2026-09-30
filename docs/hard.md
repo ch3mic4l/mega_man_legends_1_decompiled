@@ -265,3 +265,62 @@ negative offsets from `q`: 26 to 33 differing lines), a do-while outer loop (18)
 declaration order permutations (no change), a value copy of the argument, and a `register` copy (no change). The
 permuter (10 min, `-j3`) reached 205 from 225. None of the forms tried matched; the remaining difference is register
 allocation, not addressing (the file is compiled at `-G0`).
+
+### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
+
+The CD state handler for a seek/read request (states 0..3 of `D_800989C4`, fall-through between them; it waits for the
+ready status, then builds a filter and a position from the request record behind `D_80098A84` and issues three commands).
+The dispatcher only matches as an if-chain with gotos (tests in the order 1, 0, 2, 3; a `switch` gives another tree), and
+the front half matches that way. Not matching, best 21 to 31 differing lines. It needs the request-record reads
+(word at +4 used twice, the 24-bit offsets at +8 and +12) to stay as separate loads in a fixed order, so the record
+pointer is `volatile` and each field is read in its own statement; that form compiles to the right order but then (a) the
+frame is 8 bytes larger than the original's (two more words of locals) and (b) the two file-table lookups use different
+scratch values than the original. With the compiler flag `-fno-expensive-optimizations` the address-rebuilding half of
+the function gets closer, but it still does not match (21 lines), and that flag is not enabled for the file. None of the
+forms tried matched. Not a global-addressing failure (the file is `-G0`; the externs are scalar and array as in the
+other functions).
+
+### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
+
+The per-frame CD supervisor: on an error flag it resets the drive, in the "reading" state it polls the status and, when
+the sector position passes `D_800989B0`, either queues the next chunk (`func_8001D58C`) or ends the request
+(`func_8001CB7C`); then it calls through the state table `D_80087680` with the current request's first word. Not matching
+at the file's flags: 11 differing lines and 8 bytes too large (344 against 336). cc1 at `-O2` keeps the address of the
+repeatedly used status byte `D_80098A98` in a saved register across the calls, where the original rebuilds it before each
+call. The C in `.team/ldr-b2-r1-noexp.c` **matches exactly** when the file is compiled with `-O2 -fno-expensive-optimizations`
+(same `-G0`, the rest of the pipeline unchanged). The same flag makes `func_8001D494` (2 lines) and `func_80017684`
+(1 line) fail, so the flag cannot simply be turned on for the whole file. Things that did not stop the hoisting at plain
+`-O2`: `do { } while (0)` wrappers, `goto` forms, `for (;;) break`, `volatile` on the status byte. Only `-O1` or the flag
+above did. This is a compiler-settings question (D1 territory), not a global-addressing failure. Options: a per-file
+flag override for a split-out file, or leave as `INCLUDE_ASM`.
+
+### func_8001CC7C (`src/main/game_80017618.c`, 0xE4 bytes)
+
+Starts a sector-by-sector read of file `arg0` (file table entry at `D_80082CD0`, 12 bytes each) into the buffer `arg1`:
+sets the state bytes, converts the file's start address to a position, sets the remaining-size word from the entry,
+installs `func_8001CD60` as the ready callback and issues the seek and read commands. The position conversion has to
+take the table load directly as its argument while the same value is stored to `D_80098A7C`; the original keeps it in a
+scratch value across the store and the call, where cc1 keeps it in a saved register and moves it into the argument later
+(best 7 differing lines under `-fno-expensive-optimizations`, 18 lines and 232 against 228 bytes at the file's flags). Tried: a `lba`
+local, the assignment folded into the call argument, a different order for the two file-table reads. The permuter (10 min,
+`-j3`, with `-fno-expensive-optimizations` to mirror the earlier finding) reached 120 of 340 (score) and was stopped.
+None of the forms tried matched. Not a global-addressing failure.
+
+### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
+
+Same as `func_8001CC7C` for the ring-buffer reader: it first clears the ten ring flags `D_80098B38` (filled from the
+top with a byte pointer), resets the write index `D_80098998`, then sets up the position and size exactly like
+`func_8001CC7C` and installs `func_8001D078` as the ready callback. Not matching: 21 differing lines, 8 bytes too large.
+The clearing loop's induction values are allocated in the opposite order to the original's, and the file-table lookup has
+the same scratch-value problem as `func_8001CC7C`. None of the forms tried matched (a pointer or an index for the loop,
+the lookup before or after the loop, the assignment folded into the call). Not a global-addressing failure.
+
+### func_8001D648 (`src/main/game_80017618.c`, 0x90 bytes)
+
+Starts a read from a packed id: bits 28-31 choose one of the pointer tables (`D_80088F9C` for file indices,
+`D_80088EF8` for record tables), bits 16-27 index it, and the low 16 bits (times 8) index the record whose first word
+(24 bits) is added to the file's start from `D_80082CD0`; the sum goes to `func_8001D6D8`. Same shape problem as
+`func_8001D58C`: cc1 folds the shift, mask and scale of the two indices into one expression each, where the original keeps
+them as separate steps. Best 18 differing lines (140 against 144 bytes) with the index computed once into a local. Also
+tried: `(id >> 16) & 0xFFF`, the shift pair, the scale written as `* 4`, both table reads before or after the record
+index, and the record pointer as `s32 *` or `u32 *`. None of the forms tried matched. Not a global-addressing failure.
