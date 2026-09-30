@@ -4,7 +4,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017668);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017684);
+void func_80017684(s32 *src, s32 *dst, s32 count) {
+    do {
+        *dst++ = *src++;
+    } while (--count != 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
 
