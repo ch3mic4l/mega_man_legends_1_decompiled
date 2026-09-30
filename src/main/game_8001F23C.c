@@ -79,7 +79,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800203A8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800207F8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A40);
+extern s32 D_80097C3C;
+
+void func_80020A40(void) {
+    D_80097C3C = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A4C);
 
