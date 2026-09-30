@@ -239,3 +239,36 @@ or 0, through a copy of the register variable, and a volatile-declared register 
 20 bytes, 2 differing lines). None of the forms tried matched; the permuter was not run (the difference is delay-slot
 scheduling, which no tried expression form changed). An undiscovered form or original translation-unit configuration
 remains possible (the original may be hand-written assembly). Keep as `INCLUDE_ASM`.
+
+### func_800319F4 (`src/main/game_8001F23C.c`, 0x58 bytes)
+
+Same routine as `func_80031930` (same file) for a table of 0x24-byte records: the slot index (argument minus the table base
+`D_800A2D08`, divided by 0x24, unsigned) selects a bit from the top of a word; the bit is set in a status word
+(`D_80098818`), the word is masked with a second word (`D_800987EC`), and the record's first byte is cleared. Same findings
+as that entry. `tools/diff.py func_800319F4 -G 0`: MATCH with the two words as plain scalars (`extern u32`), the table
+base as an incomplete array, and `(u32)((u8 *)arg0 - (u8 *)D_800A2D08) / 36`. At `-G32` the scalars are
+small-data-relative (8 differing lines, 72 bytes against 88; `-G64` identical), the incomplete-array form (element 0) builds
+the status word's address once (13 differing lines, 84 bytes against 88), and a volatile-declared status array gave 17
+differing lines (92 bytes). A pointer subtraction on the record type instead of the byte-difference cast produces a signed
+division sequence (27 differing lines). None of the declaration and expression forms tried matched at `-G32`. Keep as
+`INCLUDE_ASM`.
+
+### func_800175D8 (`src/main/game_800155A4.c`, 0x20 bytes)
+
+Counterpart of `func_800175FC` (same file): stores the stack pointer to the word at 0x80098B44, then loads the
+stack pointer with 0x1F800400 (scratchpad top), and returns. The original builds the store address in the first argument
+register with a separate high and low half, has a filler slot after the store, and builds the new stack pointer value in
+two steps. Tried: the stack pointer as a local register variable, stored through a constant-address cast and through
+`MEMMAP_PTR`, then assigned `SCRATCHPAD(0x400)`, with and without an empty volatile statement that reads the variable. Best
+result: 6 differing lines (score 380, 20 bytes against 32): cc1 folds the constant into the store (small-data-style split
+high half), emits no filler slot, and moves the last half of the new value into the return's delay slot. None of the forms
+tried matched; the permuter was not run (the differences are address-build and scheduling, not expression shape). The
+original may be hand-written assembly. Keep as `INCLUDE_ASM`.
+
+### func_80017860 (`src/main/game_80017618.c`, 0xC bytes)
+
+A single trap instruction, then the return with its filler slot: no arguments, no data. No C
+construct found that makes cc1 emit it. An inline-asm statement with the instruction spelled out does not get through
+maspsx (it rejects the two-operand form); a raw instruction word in an inline-asm statement matches byte-for-byte, but
+that is not decompiled code (the PC build cannot use it), so it was not kept. Keep as `INCLUDE_ASM`; a proper
+translation needs the origin of this trap (an abort-style stub) identified.
