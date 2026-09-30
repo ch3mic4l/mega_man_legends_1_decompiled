@@ -84,6 +84,8 @@ AS_EXTRA_FLAGS = ["-Iinclude"]
 # With a non-zero -G, cc1 moves functions after the data, which breaks include_asm.h's plain
 # `__asm__` INCLUDE_ASM; it switches to maspsx's wrapper-function form when this is defined.
 INCLUDE_ASM_HACK_DEFINE = "-DMASPSX_INCLUDE_ASM_HACK"
+# the -G tripwire (tools/gprobe.py): units marked `g_provisional` in compilers.yaml are compiled a second time at this -G
+PROBE_G = 64
 
 OBJ_RE = re.compile(r"^\s*(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 
@@ -256,6 +258,14 @@ def cc_command(comp, g):
     return f"bash -o pipefail -c {shlex.quote(pipeline + ' && ' + merge)}"
 
 
+def probe_path(obj, version):
+    """Where the -G tripwire's second object of `obj` goes: build/<version>/gprobe/<the rest of the path>."""
+    prefix = f"build/{version}/"
+    if not obj.startswith(prefix):
+        raise ValueError(f"object outside {prefix}: {obj}")
+    return f"{prefix}gprobe/{obj[len(prefix):]}"
+
+
 def write_shared_rules(n):
     n.rule("ld", command=f"{TOOLS}ld -nostdlib --no-check-sections $ldflags -o $out",
            description="LD $out")
@@ -283,16 +293,25 @@ def write_compiler_rules(n, compiler, comp):
            depfile="$out.d", deps="gcc")
     n.rule(f"as_{compiler}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
            description=f"AS[{compiler}] $in")
+    if comp.get("g_provisional"):  # the -G tripwire's second compile (tools/gprobe.py)
+        n.rule(f"cc_{compiler}_gprobe", command=cc_command(comp, PROBE_G), description=f"CC[{compiler} -G{PROBE_G}] $in",
+               depfile="$out.d", deps="gcc")
 
 
-def build_objects(n, name, unit, opts, stamp, ld_path):
-    """Edges for every object of a unit's linker script; returns the object paths."""
+def build_objects(n, name, unit, opts, stamp, ld_path, probes=None, version=None):
+    """Edges for every object of a unit's linker script; returns the object paths. A unit whose compiler is
+    `g_provisional` gets a second edge per C object at -G`PROBE_G` (`probes` collects the normal objects'
+    paths)."""
     macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
     obj_paths = []
     for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
         obj_paths.append(obj)
         if src.endswith(".c"):
             n.build(obj, f"cc_{unit['compiler']}", src, implicit=[stamp.as_posix(), MERGEDEPS])
+            if probes is not None:
+                probes.append(obj)
+                n.build(probe_path(obj, version), f"cc_{unit['compiler']}_gprobe", src,
+                        implicit=[stamp.as_posix(), MERGEDEPS])
         elif src.endswith(".s"):
             n.build(obj, f"as_{unit['compiler']}", src, implicit=[stamp.as_posix(), *macros])
         else:
@@ -300,12 +319,12 @@ def build_objects(n, name, unit, opts, stamp, ld_path):
     return obj_paths
 
 
-def build_unit(n, name, unit, version):
+def build_unit(n, name, unit, version, probes=None):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path."""
     stamp, ld_path, extras, opts = splat_paths(unit["splat"])
     stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path)
+    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, probes, version)
     out_dir = f"build/{version}"
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
@@ -503,7 +522,7 @@ def main(argv=None):
         write_shared_rules(n)
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
-        outputs, declared, exes, arcs, diff_units = [], set(), [], [], []
+        outputs, declared, exes, arcs, diff_units, probes = [], set(), [], [], [], []
         for name in names:
             unit = units[name]
             if unit.get("overlay"):
@@ -514,7 +533,8 @@ def main(argv=None):
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version))
             else:
-                exes.append(build_unit(n, name, unit, args.version))
+                g_probe = unit_compiler(compilers, unit["compiler"]).get("g_provisional")
+                exes.append(build_unit(n, name, unit, args.version, probes if g_probe else None))
                 outputs.append(exes[-1])
         for archive in archives:
             arcs.append(build_archive(n, archive, units, args.version))
@@ -524,6 +544,8 @@ def main(argv=None):
         for name in names:
             diff_units += build_expected(n, name, units[name])
         n.build("expected", "phony", [u["target"] for u in diff_units])
+        # the tripwire compares each of these objects with its -G64 twin (tools/gprobe.py); not part of `all`
+        n.build("gprobe", "phony", [*probes, *(probe_path(o, args.version) for o in probes)])
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")

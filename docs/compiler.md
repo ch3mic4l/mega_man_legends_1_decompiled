@@ -143,6 +143,21 @@ main, unsigned char) and vary one axis.
   should confirm the value. One observation settles it: a 33–64-byte object whose extent is provably
   bounded (a whole-object copy of known length, a typed API length, or a complete index walk) either
   in small data (then G >= its size) or outside it (then G < its size).
+- *How it will be settled, and the tool that watches.* The value stays at 32 (the smallest consistent one) until
+  decompiled code separates 32 from 64. `tools/gprobe.py` is the tripwire: every main C file is compiled a second
+  time at `-G64` (cc1 and maspsx, the unit's own pipeline; ninja target `gprobe`, objects in
+  `build/us/gprobe/`) and compared with the `-G32` object, for each MATCHING function (code bytes, relocations)
+  each data symbol the file defines (the section it lands in, its size: a 33-64-byte initialized object moves
+  `.data` to `.sdata` at `-G64` even when no code changes) and each allocated data section of the object (size,
+  contents, relocations: this sees data that has no symbol, e.g. a 40-byte string literal that is `.rodata` at
+  `-G32` and `.sdata` at `-G64` while the function using it is identical). `make check` runs it, and a
+  difference **fails** it: a
+  function that matches at `-G32` while its `-G64` compile differs proves the true `-G` is below 64, and the
+  object it touches bounds it. Whoever settles it records the evidence here, changes `g` in
+  `config/compilers.yaml` if needed and lists the function, symbol or section (`<unit>:<section>`, e.g. `main/game:.sdata`; a moved symbol
+  also moves its sections, so both) under `g_probe_acknowledged` there (name and a one-line note) so `make check` passes again. The other direction: `.venv/bin/python tools/diff.py <func> -G 64`
+  compiles the function's file at another `-G` into a scratch object (no build touched) and diffs it against the
+  original, for a main function that will not match at 32.
 
 ### -G for overlays
 

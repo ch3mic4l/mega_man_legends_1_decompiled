@@ -16,6 +16,15 @@
 # PROVISIONAL: main's `g` is 32, the smallest value consistent with every observation. 64 is not
 # ruled out (docs/compiler.md, "-G for the main EXE"). Confirm or change it once decompiled code
 # gives a size-bounded object outside the gp window.
+#
+# The tripwire for that (tools/gprobe.py, run by `make check`): every C file of a `g_provisional` unit is also
+# compiled at -G64, and a MATCHING function, a defined data symbol or an allocated data section (size, contents,
+# relocations: unnamed data such as a string literal) that differs from the -G32 object fails `make check`.
+# Once the difference has been settled in docs/compiler.md, list it under the unit's `g_probe_acknowledged` as
+# `{name: <function, symbol or section>, note: <one line>}` to silence it. A function or symbol is named as
+# is (`func_8001FCE4`, `tbl`); a section per file as `<objdiff unit>:<section>` (`main/game:.sdata`). While a
+# symbol's finding touches a section the section's own line is not printed; once the symbol is acknowledged the
+# section's stands, so acknowledge both.
 
 default:
   cc1:
@@ -49,6 +58,7 @@ units:
   main:
     g: 32
     g_provisional: true
+    g_probe_acknowledged: []
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

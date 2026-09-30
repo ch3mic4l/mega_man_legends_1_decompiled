@@ -27,8 +27,15 @@ object that `make expected` would rebuild) is an error, so a forgotten `ninja` c
 Every instruction inside the function's symbol extent counts, trailing `nop`s too, and a size difference of
 the two function symbols is a difference in its own right.
 
-Usage: diff.py FUNC [--unit NAME] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
+`-G N` (or `--g N`) compiles the function's C file at that -G instead (the unit's own pipeline, `configure.cc_stages`,
+in a scratch directory: the build is neither read nor touched) and diffs that object against the expected one. It is
+for a main function that will not match at the provisional -G32: `diff.py func_X -G 64` (docs/compiler.md, "-G for the
+main EXE"). The verdict names it: `diff: func_X (main/game) at -G64: MATCH`. The whole file is compiled, so the file
+must build; not with --watch or -m.
+
+Usage: diff.py FUNC [--unit NAME] [-G N] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
   --unit NAME   choose the unit when several have FUNC (NAME as in objdiff.json, e.g. main/game)
+  -G N, --g N   compile at -G N instead of the unit's own (one command, no build)
   -m            run `ninja <built object>` first
   -v            also print the listing when the function matches (implies --full)
   --full        print every line of the function, not just the differences
@@ -43,6 +50,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
@@ -156,8 +164,9 @@ def ninja_dirty(root, target):
     return "no work to do" not in r.stdout
 
 
-def check_objects(root, unit, make):
-    """Paths of (built, expected). Builds the built one first with `make`; refuses a missing or stale one."""
+def check_objects(root, unit, make, built=True):
+    """Paths of (built, expected). Builds the built one first with `make`; refuses a missing or stale one.
+    `built=False` (diff.py -G: the object comes from a scratch compile) checks the expected one only."""
     root = Path(root)
     base, target = root / unit["base"], root / unit["target"]
     if not (root / "build.ninja").is_file():
@@ -168,6 +177,10 @@ def check_objects(root, unit, make):
             raise DiffError(f"ninja {unit['base']} failed")
     if not target.is_file():
         raise DiffError(f"{unit['target']} is missing: run `make expected`")
+    if not built:
+        if ninja_dirty(root, unit["target"]):
+            raise DiffError(f"{unit['target']} is out of date: run `make expected`")
+        return base, target
     if not base.is_file():
         raise DiffError(f"{unit['base']} is missing: run `ninja` (or pass -m)")
     if ninja_dirty(root, unit["base"]):
@@ -252,13 +265,27 @@ def diff_function(root, func, base, target, context=3, width=None, color=False):
     return diff.score, n, listing, size
 
 
-def verdict(func, unit, score, n, size=None):
+def verdict(func, unit, score, n, size=None, g=None):
+    at = f" at -G{g}" if g is not None else ""
     if not score and not n and not size:
-        return MATCH, f"diff: {func} ({unit['name']}): MATCH"
+        return MATCH, f"diff: {func} ({unit['name']}){at}: MATCH"
     lines = f"{n} differing line{'s' if n != 1 else ''}" if n else "no differing line"
     if size:
         lines += f", size {size[0]} vs {size[1]} bytes"
-    return DIFFERENT, f"diff: {func} ({unit['name']}): {lines} (score {score})"
+    return DIFFERENT, f"diff: {func} ({unit['name']}){at}: {lines} (score {score})"
+
+
+def compile_at_g(root, unit, g, out):
+    """The unit's C file compiled at -G`g` into `out`, through the unit's own pipeline (tools/gprobe.py's compile_c)."""
+    import gprobe
+    import m2ctx
+    if not unit["source"]:
+        raise DiffError(f"{unit['name']} has no source path in objdiff.json")
+    try:
+        comp = m2ctx.unit_compiler(unit["name"])
+        gprobe.compile_c(root, unit["source"], comp, g, out)
+    except (gprobe.ProbeError, m2ctx.CtxError) as e:
+        raise DiffError(str(e)) from e
 
 
 def watch(root, func, unit):
@@ -272,6 +299,7 @@ def main(argv=None, root=ROOT):
     ap = argparse.ArgumentParser(description="Diff one function, built vs expected object.")
     ap.add_argument("func")
     ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
+    ap.add_argument("-G", "--g", type=int, metavar="N", help="compile the file at -G N (scratch object, no build) and diff that")
     ap.add_argument("-m", "--make", action="store_true", help="run ninja on the built object first")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the listing on a match too")
     ap.add_argument("--full", action="store_true", help="list every line, not just the differences")
@@ -282,18 +310,25 @@ def main(argv=None, root=ROOT):
     args = ap.parse_args(argv)
     try:
         unit = resolve(root, args.func, args.unit)
+        if args.g is not None and (args.watch or args.make):
+            raise DiffError("-G compiles a scratch object itself: not with --watch or -m")
         if args.watch:
             return watch(root, args.func, unit)
-        base, target = check_objects(root, unit, args.make)
-        if args.func not in function_symbols(base):
-            raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
-                            f"{unit['source']}?")
-        score, n, listing, size = diff_function(root, args.func, base, target,
-                                        None if args.full or args.verbose else args.context, args.width, args.color)
+        with tempfile.TemporaryDirectory(prefix="diff-g-") as scratch:
+            if args.g is None:
+                base, target = check_objects(root, unit, args.make)
+            else:
+                base, target = Path(scratch) / "g.o", check_objects(root, unit, False, built=False)[1]
+                compile_at_g(root, unit, args.g, base)
+            if args.func not in function_symbols(base):
+                raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
+                                f"{unit['source']}?")
+            score, n, listing, size = diff_function(root, args.func, base, target,
+                                            None if args.full or args.verbose else args.context, args.width, args.color)
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR
-    status, line = verdict(args.func, unit, score, n, size)
+    status, line = verdict(args.func, unit, score, n, size, args.g)
     if status == DIFFERENT or args.verbose:
         print(listing)
     print(line)
