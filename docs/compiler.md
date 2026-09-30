@@ -12,7 +12,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out) |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c` alone **0** (amendment 2026-09-30, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -144,7 +144,7 @@ main, unsigned char) and vary one axis.
   bounded (a whole-object copy of known length, a typed API length, or a complete index walk) either
   in small data (then G >= its size) or outside it (then G < its size).
 - *How it will be settled, and the tool that watches.* The value stays at 32 (the smallest consistent one) until
-  decompiled code separates 32 from 64. `tools/gprobe.py` is the tripwire: every main C file is compiled a second
+  decompiled code separates 32 from 64. `tools/gprobe.py` is the tripwire: every main C file (but `game_80017618.c`, which has its own `-G`) is compiled a second
   time at `-G64` (cc1 and maspsx, the unit's own pipeline; ninja target `gprobe`, objects in
   `build/us/gprobe/`) and compared with the `-G32` object, for each MATCHING function (code bytes, relocations)
   each data symbol the file defines (the section it lands in, its size: a 33-64-byte initialized object moves
@@ -158,6 +158,33 @@ main, unsigned char) and vary one axis.
   also moves its sections, so both) under `g_probe_acknowledged` there (name and a one-line note) so `make check` passes again. The other direction: `.venv/bin/python tools/diff.py <func> -G 64`
   compiles the function's file at another `-G` into a scratch object (no build touched) and diffs it against the
   original, for a main function that will not match at 32.
+
+- *D1 amendment, 2026-09-30: `src/main/game_80017618.c` is compiled at `-G0`, the rest of main stays `-G32`
+  (provisional).* Decided by the user. Evidence, all measured on the binary and the current C:
+  - Of the file's 139 functions only 2 (`func_8001DD88`, `func_8001DDC0`) use `$gp` at all; 71 of the other 137 reach
+    globals inside the small-data window (0x80097864 up to about 0x80098B70, where `$gp`-relative accesses elsewhere
+    land) by absolute `%hi/%lo` address. Objects that small are `$gp`-relative at `-G32`, so a file whose code reaches
+    them absolutely was compiled with a smaller limit (or declares them in a way that keeps them out of small data,
+    which the incomplete-array form does only for a single access, below).
+  - Four entries of `docs/hard.md` in this file match only at `-G0`: `func_8001A008`, `func_8001A050`,
+    `func_8001D440` and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
+    `-G64` the same C makes the scalar globals `$gp`-relative, and the incomplete-array workaround builds the
+    address once where the original builds it per access).
+  - The file's existing MATCHING C still matches at `-G0` (`tools/diff.py` for each function; `func_80017684` shows
+    one line of branch-target display, a local label against a relocation in the unlinked objects, and its linked
+    bytes are identical: `make check`).
+  - The CD request queue, the readers and the chunk dispatcher (`docs/boot-flow.md` sections 3 and 4) live in this
+    file and are read-modify-write on those globals, which the incomplete-array extern trick cannot match at `-G32`.
+    The M4 exit needs the loader MATCHING.
+  - Mechanism: `config/compilers.yaml`, `units.main.files: {src/main/game_80017618.c: {g: 0}}`. One resolver,
+    `configure.unit_compiler(compilers, unit, source)`, returns the file's settings (only `g` may be overridden); the
+    build rules (cc1 and maspsx both `-G0`, no `-DMASPSX_INCLUDE_ASM_HACK`), `tools/diff.py` (`-G N` still
+    overrides), `tools/decompile.py`, `tools/m2ctx.py`, `tools/permute.py`, `tools/next.py`, `tools/progress.py` and
+    `tools/gprobe.py` all take the file's `-G` from it. A file with its own `-G` is fixed, not provisional: the `-G`
+    tripwire does not probe it (its summary line names it).
+  - Open: the file probably ends with a different original `-G32` file (the two `$gp` users are at its end). Not split
+    now; those functions stay `INCLUDE_ASM` (an explicit `%gp_rel` in assembler is fine at `-G0`). Revisit when the
+    tail is decompiled.
 
 ### -G for overlays
 

@@ -105,6 +105,8 @@ pointer) that avoids the post-increment copy.
 
 ### func_8001A008 (`src/main/game_80017618.c`, 0x48 bytes)
 
+*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
+
 Appends a record to a fixed-size table: reads a cursor pointer from a global (`D_80098938`), returns if it equals the
 table's end address (`D_800BE6D8`); otherwise clears the first byte of the record, stores the halfword argument at +2
 and the two word arguments at +4 and +8, and advances the cursor by 0x14. Accesses to the cursor global in the original,
@@ -125,6 +127,8 @@ configuration remains possible. Pending declaration or original translation-unit
 word, 0x14 bytes.)
 
 ### func_8001D440 (`src/main/game_80017618.c`, 0x28 bytes)
+
+*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
 
 Appends a selector-6 command to the CD request queue (`docs/boot-flow.md`): reads the queue tail pointer from a
 global (`D_800989A4`, initialised to the request buffer at 0x800A3A40), stores the constant 6 and its argument in the
@@ -164,6 +168,8 @@ The batch-1 function `func_8001D838` (same global, one read, compared against `D
 declaration, which matches at both `-G` values.
 
 ### func_8001D854 (`src/main/game_80017618.c`, 0x24 bytes)
+
+*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
 
 Sets a byte global (`D_80098788`) to its argument only if it is currently zero. `tools/diff.py func_8001D854 -G 0`:
 MATCH with `extern u8 D_80098788;`. At `-G32` and `-G64` the scalar is small-data-relative (4 differing lines, 28 bytes
@@ -274,6 +280,8 @@ that is not decompiled code (the PC build cannot use it), so it was not kept. Ke
 translation needs the origin of this trap (an abort-style stub) identified.
 
 ### func_8001A050 (`src/main/game_80017618.c`, 0x58 bytes)
+
+*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
 
 Near-copy of `func_8001A008` (same file; see that entry for the shared cause): appends a record to the same fixed-size table,
 through the cursor global `D_80098938` compared with the table end `D_800BE6D8`. It differs only in what it stores: the

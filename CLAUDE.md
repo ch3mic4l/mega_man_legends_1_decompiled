@@ -81,7 +81,9 @@ These come from exploration. M1 scripts must re-derive them; fix this list when 
   `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48.
 
 ## Compiler (gate D1 decided 2026-09-28; evidence in `docs/compiler.md`, values in `config/compilers.yaml`)
-Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**;
+Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
+`src/main/game_80017618.c`, a per-file **`-G0`** override (`files:` in `config/compilers.yaml`, D1 amendment
+2026-09-30; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
 `make setup` also applies our maspsx patch (`tools/maspsx-patches/`; small `.extern` objects go
