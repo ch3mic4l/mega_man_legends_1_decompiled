@@ -405,6 +405,8 @@ typedef struct {
 
 extern u8 D_80059C50;
 extern u8 D_80059C51;
+extern u8 D_80059C54;
+extern u8 D_80059C55;
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
 
 void func_80011F88(u8 val) {
@@ -428,7 +430,38 @@ void func_80011F88(u8 val) {
     }
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012094);
+void func_80012094(void) {
+    switch (D_80059C51) {
+    case 0:
+        D_80059C54 += 4;
+        if (D_80059C54 >= 0x80) {
+            D_80059C51 += 1;
+            D_80059C54 = 0x80;
+        }
+        func_80011F88(D_80059C54);
+        break;
+    case 1:
+        D_80059C55 += 1;
+        if (D_80059C55 == 0x64) {
+            u8 n = D_80059C51 + 1;
+            D_80059C54 = 0x80;
+            D_80059C55 = 0;
+            D_80059C51 = n;
+        }
+        func_80011F88(0x80);
+        break;
+    case 2:
+        D_80059C54 -= 4;
+        if (D_80059C54 >= 0x80) {
+            D_80059C51 = 0;
+            D_80059C54 = 0;
+            D_80059C50 += 1;
+        }
+        func_80011F88(D_80059C54);
+        break;
+    }
+}
+
 
 void func_800121D8(void) {
     s32 pad[2];
