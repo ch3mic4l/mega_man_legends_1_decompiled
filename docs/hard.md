@@ -26,3 +26,68 @@ relocation). Tried without effect on that one line: `off + &sym`, `&sym + off`, 
 indexing, a `u16 *` temporary, the sum in the other association orders (they change the register allocation and
 score 300 or more worse). What made the rest match: the early `return 0` (branch shape), the shared
 `0x80100000` constant and `(idx << 15)` computed twice, once before and once after the store through `arg1`.
+
+### func_80011940 (`src/logo/main.c`, 0x120 bytes)
+
+Best: **18 differing lines, 4 bytes short** (`tools/diff.py` score 840; 288 bytes built against 292), permuter best
+750 after two runs (the r1 run reached 785 on an older base, the r2 run of 20 min at `-j3` on the final base
+reached 750; neither found 0). The function resets the CD read state, converts a file-table entry to a CD position,
+installs the ready callback and queues the three commands (set filter, seek, read) through the command helper.
+Almost everything lines up: the order of the constant stores (moving the `D_80059BC8 = 1` store to right after the
+`D_80059BD0` clears made the load of the constant 1 hoist the way the original does, with `D_80059BC8` declared
+`volatile` as in `func_80011A64`), the `CdlLOC` / `CdlFILTER` stack layout and the `D_8001D3DC` index scaling.
+What is still off: the original forms the address of `D_80059C40` again for each of the three command calls (a fresh
+high/low address pair before each call), while cc1 forms it once and keeps it in a saved register across all three,
+which is where the 4 missing bytes and the shifted register use come from. In toy tests cc1 shared a repeated
+address argument across calls in every loop-free shape tried; only a genuine loop made it recompute, which this
+function does not have. The C that gets there:
+
+```c
+typedef struct { u8 minute; u8 second; u8 sector; u8 track; } CdlLOC;
+typedef struct { u8 file; u8 chan; u16 pad; } CdlFILTER;
+typedef struct { s32 unk0; s32 unk4; u32 unk8; } LogoFile;
+extern LogoFile D_8001D3DC[];
+CdlLOC *CdIntToPos(s32 i, CdlLOC *p);
+
+void func_80011940(s32 idx) {
+    CdlLOC loc;
+    CdlFILTER filter;
+
+    D_80059BD0[0] = D_80059BD0[1] = D_80059BD0[2] = D_80059BD0[3] = 0;
+    D_80059BC8 = 1;
+    D_80059C74 = 7;
+    D_80059BDC = 0;
+    D_80059BD4 = 0;
+    D_80059B90 = 0;
+    D_80059BA4 = 0;
+    D_80059C3C = 0;
+    D_80059C58 = 0;
+    D_80059BA8 = LOGO_STRIP_BUF;
+    CdIntToPos(D_8001D3DC[idx].unk0, &loc);
+    D_80059BB0 = D_8001D3DC[idx].unk4;
+    filter.chan = 1;
+    filter.file = 1;
+    CdReadyCallback(func_80011A64);
+    func_80011C84(0xD, (u8 *)&filter, D_80059C40);
+    func_80011C84(2, (u8 *)&loc, D_80059C40);
+    func_80011C84(0x1B, NULL, D_80059C40);
+}
+```
+
+with `D_80059BD0` declared as a 4-byte array and `D_80059BC8` volatile.
+
+### func_80011DA8 (`src/logo/main.c`, the fade-in setup)
+
+Matches byte for byte (permuter score 0) as C, but only with a type pun, so it stays `INCLUDE_ASM`. The function
+starts the intro state machine by setting the state words at 0x80059C50 and 0x80059C54 (two word stores of 2 and 0),
+then loads two images and builds the 160 quad primitives and the 10 draw-mode primitives. The word stores cover
+four bytes each, while the other state handlers (`func_80012094`, `func_800121D8`, `func_80012264`,
+`func_80012300`, `func_800125E8`) read and write single bytes at offsets 0 and 1 of both words. Declaring each word as
+a union of a word and four bytes (the valid-C model) breaks those handlers: cc1 keeps the address of a nonzero
+interior offset in a saved register and shares it across uses, where the original forms a fresh high/low address
+pair for every access (the original bytes behave like separate variables). Toy tests with a struct, a byte array, a
+`volatile` union and an array-of-struct base all shared it; a lone access is not shared, two or more are. So the
+byte handlers only match with separate byte globals, and the word stores then overwrite parts of other objects.
+Fix later, together with the symbol pass: it needs either the real layout of this state (the original source of these
+bytes) or a way to stop cc1 sharing the interior address. Not FUNCTIONAL either: the pun is exactly what the rule
+against overlapping accesses rejects.
