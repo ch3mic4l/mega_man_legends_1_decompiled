@@ -499,7 +499,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4C0);
+extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_8005D4C0(void) {
+    D_800BBD84[0] = 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4D4);
 
