@@ -310,7 +310,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FFC4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030058);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030150);
+void func_80030150(s32 *arg0, s16 *arg1) {
+    s32 v;
+
+    v = arg0[0];
+    arg1[0] = (v >> 16) + ((v >> 15) & 1);
+    v = arg0[1];
+    arg1[1] = (v >> 16) + ((v >> 15) & 1);
+    v = arg0[2];
+    arg1[2] = (v >> 16) + ((v >> 15) & 1);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800301A8);
 
@@ -378,7 +387,24 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800318D8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031930);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031988);
+extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+void func_80031988(u8 *arg0) {
+    s32 off;
+    s32 *p;
+    s32 v;
+    u32 bit;
+
+    bit = (u32)(arg0 - D_800A3B40) / 72;
+    off = ((u32)(arg0 - D_800A3B40) / 2304) * 4;
+    p = (s32 *)((u8 *)D_800988C8 + off);
+    v = *p | (0x80000000U >> (bit & 0x1F));
+    *p = v;
+    *p = v & *(s32 *)((u8 *)D_80098838 + off);
+    *arg0 = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800319F4);
 
