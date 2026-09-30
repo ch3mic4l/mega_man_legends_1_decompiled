@@ -103,6 +103,7 @@ extern LogoBuf D_8005B5A8[2];
 extern LogoPad D_8005B570;
 extern LogoPad D_8005B6C8;
 void func_800109F8(s32 idx);
+s32 DrawSync(s32 mode);
 void func_80011DA8(void);
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
@@ -500,7 +501,85 @@ void func_80012264(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012300);
+typedef struct {
+    P_TAG tag;
+    u32 code[2];
+} LogoDrMode;
+
+extern u8 D_800461C4[];
+extern char D_80059B24[];
+extern LogoPoly D_8005A970[2];
+extern LogoDrMode D_80059B40[2];
+extern LogoDrMode D_80059B4C;
+
+void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, LogoRect *tw);
+void SendPAD(void);
+void StopPAD(void);
+void _96_init(void);
+void LoadExec(char *path, u32 stack, u32 argc);
+
+void func_80012300(void) {
+    LogoRect rect;
+    u8 *img;
+    s32 idx;
+
+    switch (D_80059C51) {
+    case 0:
+        func_800109F8(0);
+        img = D_800461C4;
+        rect.x = 0;
+        rect.y = 0xF1;
+        rect.w = 0x10;
+        rect.h = 1;
+        LoadImage(&rect, img + 0x14);
+        rect.x = 0x280;
+        rect.y = 0x100;
+        rect.w = 0x24;
+        rect.h = 0x20;
+        LoadImage(&rect, img + 0x40);
+        D_8005A970[0].tag.len = 4;
+        D_8005A970[0].code = 0x64;
+        D_8005A970[1].tag.len = 4;
+        D_8005A970[1].code = 0x64;
+        D_8005A970[1].r0 = 0x80;
+        D_8005A970[0].r0 = 0x80;
+        D_8005A970[1].g0 = 0x80;
+        D_8005A970[0].g0 = 0x80;
+        D_8005A970[1].b0 = 0x80;
+        D_8005A970[0].b0 = 0x80;
+        D_8005A970[1].x0 = 0xA0;
+        D_8005A970[0].x0 = 0xA0;
+        D_8005A970[1].y0 = 0xC8;
+        D_8005A970[0].y0 = 0xC8;
+        D_8005A970[1].w = 0x90;
+        D_8005A970[0].w = 0x90;
+        D_8005A970[1].h = 0x20;
+        D_8005A970[0].h = 0x20;
+        D_8005A970[1].clut = 0x3C40;
+        D_8005A970[0].clut = 0x3C40;
+        D_8005A970[1].u0 = 0;
+        D_8005A970[0].u0 = 0;
+        D_8005A970[1].v0 = 0;
+        D_8005A970[0].v0 = 0;
+        SetDrawMode(&D_80059B40[0], 0, 0, 0x1A, NULL);
+        SetDrawMode(&D_80059B4C, 0, 0, 0x1A, NULL);
+        D_80059C51 += 1;
+        break;
+    case 1:
+        D_80059C51 += 1;
+        break;
+    case 2:
+        DrawSync(0);
+        SendPAD();
+        StopPAD();
+        _96_init();
+        LoadExec(D_80059B24, 0x801FFF00, 0);
+        break;
+    }
+    idx = *(u8 *)SCRATCHPAD(0);
+    addPrim(D_80059BCC->unk70, &D_8005A970[idx]);
+    addPrim(D_80059BCC->unk70, &D_80059B40[idx]);
+}
 
 extern void (*D_8001DF94[])(void);
 void func_800125E8(void) {
