@@ -1,2 +1,3 @@
 // Game symbols for SLUS_006.03 (LOGO). Format: name = 0x8XXXXXXX; // type:func size:0x..
 // Psy-Q library symbols live in symbols.us.logo.psyq.txt (generated; do not hand-edit).
+D_80059C51 = 0x80059C51; // size:0x1

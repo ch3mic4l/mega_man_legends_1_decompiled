@@ -4,11 +4,11 @@ typedef struct {
     s32 unk0;
     s32 unk4;
     s32 unk8;
-    s16 unkC;
+    u16 unkC;
 } LogoCmd;
 
 extern volatile s32 D_80059BC0;
-extern u8 D_80059BD0[];
+extern u8 D_80059BD0[4];
 extern s32 D_80059C04;
 extern LogoCmd *D_80059C08;
 extern u8 D_8005B348[];
@@ -27,7 +27,7 @@ typedef void (*CdlCB)(u8 intr, u8 *result);
 CdlCB CdSyncCallback(CdlCB func);
 CdlCB CdReadyCallback(CdlCB func);
 
-extern u8 D_80059BC8;
+extern volatile u8 D_80059BC8;
 extern u8 D_80059BD4;
 extern u8 D_80059BDC;
 
@@ -67,6 +67,13 @@ typedef struct {
     u32 unk70[8];
 } LogoBuf;
 
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
+} LogoRect;
+
 void ClearOTag(u32 *ot, s32 n);
 void func_80010AC4(LogoBuf *buf);
 
@@ -90,13 +97,16 @@ typedef struct {
     u8 unk36;
 } LogoPad;
 
+extern LogoBuf D_8005B5A8[2];
+
+extern LogoPad D_8005B570;
+extern LogoPad D_8005B6C8;
+void func_800109F8(s32 idx);
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800107E8);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800108EC);
 
 extern s16 D_8001D3D8[];
-extern LogoBuf D_8005B5A8[2];
-
 void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
 void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
 
@@ -152,9 +162,6 @@ void func_80010B14(LogoPad *p) {
         p->unk25 = (p->unk25 & 0xFD) | t;
     }
 }
-
-extern LogoPad D_8005B570;
-extern LogoPad D_8005B6C8;
 
 void func_80010BE0(void) {
     func_80010B14(&D_8005B570);
@@ -212,14 +219,23 @@ void func_8001115C(void) {
     D_80059C04 = (D_80059C04 + 1) & 3;
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011194);
-
+extern u32 D_80059BA0;
+extern u8 *D_80059BB8;
+extern volatile s32 D_80059C2C;
+extern LogoRect D_8005AC30[];
+extern s32 D_80059C3C;
+s32 CdReset(s32 mode);
+void func_80011830(u8 vol);
+void func_800117AC(void);
 void DecDCTout(u8 *buf, s32 len);
 void DecDCToutCallback(void (*func)(void));
 
-extern u32 D_80059BA0;
-extern u8 *D_80059BB8;
 extern s32 D_80059C2C;
+
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011194);
+
+void DecDCTout(u8 *buf, s32 len);
+
 
 void func_80011614(void) {
     D_80059BA0 += 1;
@@ -232,17 +248,7 @@ void func_80011614(void) {
     }
 }
 
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 w;
-    s16 h;
-} LogoRect;
-
 void LoadImage(LogoRect *rect, u8 *p);
-
-extern s32 D_80059C3C;
-extern LogoRect D_8005AC30[];
 
 void func_80011680(void) {
     u32 src;
@@ -262,9 +268,6 @@ void func_80011680(void) {
         } while (i < 20);
     }
 }
-
-s32 CdReset(s32 mode);
-void func_800117AC(void);
 
 extern void (*D_8001DF7C[])(void);
 
@@ -373,8 +376,6 @@ s32 func_80011D8C(void) {
     return D_80059C08 != (LogoCmd *)D_8005B348;
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
-
 typedef struct {
     u8 pad0[0x70];
     u32 *ot;
@@ -402,6 +403,10 @@ typedef struct {
     u8 pad8[0xC];
 } LogoPoly;
 
+extern u8 D_80059C50;
+extern u8 D_80059C51;
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
+
 void func_80011F88(u8 val) {
     LogoPoly *a;
     u8 *b;
@@ -425,15 +430,44 @@ void func_80011F88(u8 val) {
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012094);
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800121D8);
+void func_800121D8(void) {
+    s32 pad[2];
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012264);
+    switch (D_80059C51) {
+    case 0:
+        func_800109F8(0);
+        D_80059C51 += 1;
+        break;
+    case 1:
+        if (func_80011D8C() == 0) {
+            D_80059C51 = 0;
+            D_80059C50 += 1;
+        }
+        break;
+    }
+}
+
+void func_80012264(void) {
+    s32 pad[2];
+
+    switch (D_80059C51) {
+    case 0:
+        func_800109F8(0);
+        func_80011D5C(0xD0, 0x91, 0x2008);
+        D_80059C51 += 1;
+        break;
+    case 1:
+        if (func_80011D8C() == 0) {
+            D_80059C51 = 0;
+            D_80059C50 += 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80012300);
 
 extern void (*D_8001DF94[])(void);
-extern u8 D_80059C50;
-
 void func_800125E8(void) {
     D_8001DF94[D_80059C50]();
 }
