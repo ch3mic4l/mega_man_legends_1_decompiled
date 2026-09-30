@@ -169,7 +169,8 @@ main, unsigned char) and vary one axis.
   - Four entries of `docs/hard.md` in this file match only at `-G0`: `func_8001A008`, `func_8001A050`,
     `func_8001D440` and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
     `-G64` the same C makes the scalar globals `$gp`-relative, and the incomplete-array workaround builds the
-    address once where the original builds it per access).
+    address once where the original builds it per access). These four were later removed from `docs/hard.md`: they
+    are recovered at `-G0` (MATCHING), and their C is now in `src/main/game_80017618.c`.
   - The file's existing MATCHING C still matches at `-G0` (`tools/diff.py` for each function; `func_80017684` shows
     one line of branch-target display, a local label against a relocation in the unlinked objects, and its linked
     bytes are identical: `make check`).

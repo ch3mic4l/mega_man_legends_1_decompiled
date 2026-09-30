@@ -103,83 +103,6 @@ pointer variable and a `register` pointer (all 24-40 bytes). The permuter (6 min
 never got below 105. Probably the original is a different construct (an inline or macro with a count or end
 pointer) that avoids the post-increment copy.
 
-### func_8001A008 (`src/main/game_80017618.c`, 0x48 bytes)
-
-*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
-
-Appends a record to a fixed-size table: reads a cursor pointer from a global (`D_80098938`), returns if it equals the
-table's end address (`D_800BE6D8`); otherwise clears the first byte of the record, stores the halfword argument at +2
-and the two word arguments at +4 and +8, and advances the cursor by 0x14. Accesses to the cursor global in the original,
-in order: one read for the end comparison and the byte clear; a second read right after the byte clear, whose value
-serves the halfword store, both word stores and the increment; and the final write-back, which builds the global's
-address again. Record-field accesses go through the loaded pointer and build no address. `tools/diff.py func_8001A008
--G 0`: MATCH with `extern u8 *D_80098938;` and `extern u8 D_800BE6D8[];` (record fields through `*(s16 *)(p + 2)` and
-`*(s32 *)(p + 4)` casts). At `-G32` and `-G64` that declaration gives 6 differing lines (60 bytes against 72; the cursor
-is small-data-relative, since the maspsx extern patch makes a small scalar extern small-data-relative), and the
-incomplete-array form tried (`extern u8 *D_80098938[];`, which keeps the cursor absolute) gives 17 differing lines
-(116 bytes): cc1 builds the array's address once and reuses it for all reads and the write-back, where the original
-builds it again for the second read and for the write-back. Same cause as `func_8001D854` and `func_8001D440`: among the
-forms tested, only a scalar reaches a small pointer global with a per-access address build, and the patched pipeline
-makes that scalar small-data-relative at `-G` above 0. None of the declaration and expression forms tried matched at
--G32 or -G64; the scalar candidate matched at -G0. An undiscovered declaration form or original translation-unit
-configuration remains possible. Pending declaration or original translation-unit evidence; keep as `INCLUDE_ASM`. The
-52 callers make it worth revisiting once the `-G` question (T7) is settled. (Record layout: byte, pad, halfword, word,
-word, 0x14 bytes.)
-
-### func_8001D440 (`src/main/game_80017618.c`, 0x28 bytes)
-
-*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
-
-Appends a selector-6 command to the CD request queue (`docs/boot-flow.md`): reads the queue tail pointer from a
-global (`D_800989A4`, initialised to the request buffer at 0x800A3A40), stores the constant 6 and its argument in the
-first two words of the node, then advances the tail by 0x10 and writes it back to the global. The scalar-pointer
-candidate below matched at `-G0` (`tools/diff.py func_8001D440 -G 0`: MATCH); the forms tried did not match at `-G32`
-or `-G64`, where the best is 4 differing lines (score 220). The original accesses the global by absolute address, a
-full address for the load and another for the store (nothing is small-data-relative, and the address is not kept
-in a register between the two accesses). With the global declared as a plain `extern u8 *D_800989A4;` cc1 treats the
-object (4 bytes, under the small-data limit) as small data and uses small-data-relative addressing, at both `-G32`
-and `-G64`. Every other way tried to make the object non-small changes the shape instead: an unsized or sized array
-(`u8 *D_800989A4[]`, indexed `[0]`) and a struct over 32 bytes with the pointer as first member both make cc1 form
-the address once and keep it in a register (36 bytes against 40; score 415, and also not a match at `-G0` for the
-array). `D_800989A4` is reached only by absolute address in main (a scan found 26 absolute accesses in 10 functions,
-none small-data-relative). A member of a larger aggregate at a nonzero offset was not tried: no shared base or extent
-is evidenced (0x8009899C and 0x800989A8 are small-data-relative on their own).
-
-Of the declaration forms tried, only the scalar-pointer candidate matched, at `-G0`. This is consistent with an
-original translation unit compiled at `-G0`, or with an original declaration shape not yet recovered. It is not
-evidence against main's provisional `-G32` setting and does not distinguish `-G32` from `-G64`, the open T7
-question. Keep this function as `INCLUDE_ASM` pending declaration or original translation-unit evidence.
-
-The C that matches at `-G0`:
-
-```c
-extern u8 *D_800989A4;
-
-void func_8001D440(s32 arg0) {
-    s32 *p = (s32 *)D_800989A4;
-
-    p[0] = 6;
-    p[1] = arg0;
-    D_800989A4 = (u8 *)(p + 4);
-}
-```
-
-The batch-1 function `func_8001D838` (same global, one read, compared against `D_800A3A40`) keeps its array
-declaration, which matches at both `-G` values.
-
-### func_8001D854 (`src/main/game_80017618.c`, 0x24 bytes)
-
-*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
-
-Sets a byte global (`D_80098788`) to its argument only if it is currently zero. `tools/diff.py func_8001D854 -G 0`:
-MATCH with `extern u8 D_80098788;`. At `-G32` and `-G64` the scalar is small-data-relative (4 differing lines, 28 bytes
-against 36); the incomplete array `extern u8 D_80098788[];` (also tried sized 64, a local temporary for the read, and
-`*p` forms) stays absolute but cc1 builds the address once and shares it between the read and the write (5 differing
-lines), where the original builds it separately for each. None of the declaration and expression forms tried matched at
--G32 or -G64; the scalar candidate matched at -G0. An undiscovered declaration form or original translation-unit
-configuration remains possible. A single-access function (`func_8001D878`, same file) matches with the array. Same
-cause and same status as `func_8001A008`.
-
 ### func_80031930 (`src/main/game_8001F23C.c`, 0x58 bytes)
 
 Both free one slot of a table of 0x10C-byte records and update a bitmask: the slot's index (argument minus the table base,
@@ -195,7 +118,7 @@ the status word's address once and reuses it for the read and both writes (13 di
 tried at `-G32` on `func_80031930`: volatile words, a constant-address cast expression instead of a declaration, a
 temporary for the intermediate value, and reading the mask into a local first (11 to 17 differing lines). None of the
 declaration and expression forms tried matched at `-G32`; `-G64` was not run. An undiscovered declaration form or original
-translation-unit configuration remains possible. Same cause and same status as `func_8001A008`; keep both as
+translation-unit configuration remains possible. Same cause as the other `-G32` entries here; keep both as
 `INCLUDE_ASM`.
 
 ### func_800318D8 (`src/main/game_8001F23C.c`, 0x58 bytes)
@@ -231,7 +154,7 @@ member, not evidenced) gave 7 to 11 differing lines. The best form (read through
 constant-address cast) matches the code but not the relocation of the write (2 differing lines; the write uses the
 numeric address instead of the symbol), so it is not a match. None of the declaration and expression forms tried matched
 at `-G32`; the permuter was not run (no form was near enough on the relocation). An undiscovered declaration form or
-original translation-unit configuration remains possible. Same cause and same status as `func_8001A008`; keep as
+original translation-unit configuration remains possible. Same cause as `func_80031930`; keep as
 `INCLUDE_ASM`. (3 callers.)
 
 ### func_80017820 (`src/main/game_80017618.c`, 0xC bytes)
@@ -279,20 +202,6 @@ maspsx (it rejects the two-operand form); a raw instruction word in an inline-as
 that is not decompiled code (the PC build cannot use it), so it was not kept. Keep as `INCLUDE_ASM`; a proper
 translation needs the origin of this trap (an abort-style stub) identified.
 
-### func_8001A050 (`src/main/game_80017618.c`, 0x58 bytes)
-
-*Update 2026-09-30: `src/main/game_80017618.c` is now compiled at `-G0` (docs/compiler.md, "-G for the main EXE"), so the `-G0` candidate below is the default build; to be recovered in a later batch.*
-
-Near-copy of `func_8001A008` (same file; see that entry for the shared cause): appends a record to the same fixed-size table,
-through the cursor global `D_80098938` compared with the table end `D_800BE6D8`. It differs only in what it stores: the
-first byte is set to 1 (not cleared), the halfword argument goes to +2, and the two words at +4 and +8 are copied from the
-two words its second argument points to (not passed as word arguments). `tools/diff.py func_8001A050 -G 0`: MATCH with
-`extern u8 *D_80098938;`, `extern u8 D_800BE6D8[];` and the record fields through `*(s16 *)(p + 2)` and `*(s32 *)(p + 4)`
-casts. At `-G32` and at `-G64` that form gives 6 differing lines (76 bytes against 88; the cursor is small-data-relative),
-and the incomplete-array cursor (`extern u8 *D_80098938[];`, element 0) gives 18 differing lines (124 bytes) at both. None
-of the declaration and expression forms tried matched at `-G32` or `-G64`. Same status as `func_8001A008`; keep as
-`INCLUDE_ASM`.
-
 ### func_800176A4 (`src/main/game_80017618.c`, 0x38 bytes)
 
 Copies `count` blocks of 4 words (16 bytes) from the first argument's pointer to the second's, looping with a do-while (count is
@@ -316,3 +225,4 @@ assignment (`Block32 *`, `*dst++ = *src++`) gives two groups of four loads and s
 differing lines, 96 bytes against 88), so a single group of eight is not what cc1's block move produces; eight explicit
 local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
 function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
+
