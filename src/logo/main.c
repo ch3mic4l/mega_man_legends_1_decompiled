@@ -21,6 +21,8 @@ s32 CdSync(s32 mode, u8 *result);
 #define SCRATCHPAD(off) (0x1F800000 + (off))
 /* two banks of 0x25800 bytes (a 320x240 16bpp frame each), loaded in 20 strips of 0x1E00 */
 #define LOGO_FRAME_BUF 0x80140000
+/* two run-length buffers of 0x10000 bytes (bitstream for DecDCTvlc, input of DecDCTin), alternating */
+#define LOGO_MDEC_BUF 0x80120000
 
 typedef void (*CdlCB)(u8 intr, u8 *result);
 
@@ -350,15 +352,146 @@ extern u8 *D_80059BB8;
 extern volatile s32 D_80059C2C;
 extern LogoRect D_8005AC30[];
 extern s32 D_80059C3C;
+extern s32 D_80059BB0;
+extern s32 D_80059BA4;
+extern u16 D_8005B59A;
 s32 CdReset(s32 mode);
+void func_80011614(void);
+void func_80011860(void);
 void func_80011830(u8 vol);
+void func_80011940(s32 idx);
+void func_80011CEC(u8 arg0);
 void func_800117AC(void);
+s32 func_800110EC(s32 *a, s32 **b);
+void func_8001115C(void);
+void DecDCTin(u32 *buf, s32 mode);
+void DecDCTvlc(s32 *in, u32 *out);
 void DecDCTout(u8 *buf, s32 len);
 void DecDCToutCallback(void (*func)(void));
 
-extern s32 D_80059C2C;
+void func_80011194(void) {
+    LogoRect r;
+    s32 sp18;
+    s32 *sp1C;
+    s32 i;
+    u32 n;
+    s32 ok;
+    s32 ff;
+    u32 lim;
+    LogoRect *a;
+    LogoRect *b;
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011194);
+    switch (D_80059C20) {
+    case 0:
+        if (D_80059BD4 == 0) {
+            func_80011860();
+        }
+        r.w = 0x140;
+        r.x = 0;
+        r.y = 0;
+        r.h = 0x1E0;
+        D_80059C20 += 1;
+        ClearImage(&r, 0, 0, 0);
+        DrawSync(0);
+        a = D_8005AC30;
+        b = D_8005AC30 + 20;
+        for (i = 0; i < 20; i++) {
+            b->x = i * 16;
+            a->x = i * 16;
+            a->y = 0;
+            b->y = 0x100;
+            b->w = 0x10;
+            a->w = 0x10;
+            b->h = 0xF0;
+            a->h = 0xF0;
+            a++;
+            b++;
+        }
+    case 1:
+        if (D_80059BD4 != 0) {
+            func_80011CEC(0xC8);
+            D_80059C20 += 1;
+    case 2:
+            if (D_80059BB4 != 0) {
+                D_80059BB4 -= 1;
+                return;
+            }
+            D_80059BB4 = 0xFF;
+            DecDCTReset(1);
+            n = 0;
+            i = 0;
+            func_80011940(((LogoCmd *)D_80059C38)->unk4);
+            D_80059BC9 = 3;
+            D_80059BD8 = 1;
+            D_80059C04 = 0;
+            *(u8 *)SCRATCHPAD(1) = 1;
+            D_80059BB0 = ((LogoCmd *)D_80059C38)->unk8;
+            do {
+                func_80011830(i & 0xFF);
+                i++;
+            } while (i < 0x7F);
+            ff = 0xFF;
+            do {
+                ok = func_800110EC(&sp18, &sp1C);
+                n++;
+                if (ok != 0) {
+                    goto found1;
+                }
+            } while (n <= 0x3FFFFF);
+            goto fail;
+found1:
+            DecDCTvlc((s32 *)sp18, (u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            func_8001115C();
+            D_80059C20 += 1;
+    case 3:
+            n = 0;
+            lim = 0x3FFFFF;
+            ff = 0xFF;
+            do {
+                ok = func_800110EC(&sp18, &sp1C);
+                n++;
+                if (ok != 0) {
+                    goto found2;
+                }
+            } while (n <= lim);
+fail:
+            D_80059BDC |= 0x10;
+            CdReadyCallback(NULL);
+            CdReset(0);
+            D_80059BCB = ff;
+            D_80059C20 = 0;
+            return;
+found2:
+            if ((((LogoCmd *)D_80059C38)->unkC & D_8005B59A) || sp1C[2] == D_80059BB0 ||
+                (D_80059BDC | D_80059BA4) != 0) {
+                D_80059C20 += 1;
+            }
+            D_80059C2C = 1;
+            DecDCTReset(1);
+            DecDCToutCallback(func_80011614);
+            D_80059BA0 = 0;
+            D_80059BB8 = (u8 *)(D_80059C3C * 0x25800 + LOGO_FRAME_BUF);
+            DecDCTin((u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)), 0);
+            DecDCTout(D_80059BB8, 0x780);
+            D_80059C3C ^= 1;
+            DecDCTvlc((s32 *)sp18, (u32 *)(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            func_8001115C();
+            while (D_80059C2C != 0) {
+            }
+        }
+        break;
+    case 4:
+        DecDCToutCallback(NULL);
+        func_80011860();
+        D_80059C20 += 1;
+        break;
+    case 5:
+        D_80059BD8 = 0;
+        func_800117AC();
+        *(u8 *)SCRATCHPAD(1) = 2;
+        break;
+    }
+}
 
 void DecDCTout(u8 *buf, s32 len);
 
