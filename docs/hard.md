@@ -91,3 +91,14 @@ byte handlers only match with separate byte globals, and the word stores then ov
 Fix later, together with the symbol pass: it needs either the real layout of this state (the original source of these
 bytes) or a way to stop cc1 sharing the interior address. Not FUNCTIONAL either: the pun is exactly what the rule
 against overlapping accesses rejects.
+
+### func_800177CC (`src/main/game.c`, 0x14 bytes)
+
+Clears memory a word at a time from a start pointer up to and including an end pointer: a word store of zero, then a
+branch that compares the end pointer with the start pointer's old value, with the pointer increment in the branch delay
+slot. The closest C is `do { *first = 0; } while (last != first++);` (`u32 *first, *last`), which cc1 compiles with an
+extra copy of the pre-increment pointer (24 bytes against 20; score 105-110). Also tried: `while (first++ != last)`,
+`for (;;) { *p = 0; if (p == last) break; p++; }`, `first <= last` and `first != last + 1` loops, a separate
+pointer variable and a `register` pointer (all 24-40 bytes). The permuter (6 minutes, about 9000 iterations, `-j3`)
+never got below 105. Probably the original is a different construct (an inline or macro with a count or end
+pointer) that avoids the post-increment copy.
