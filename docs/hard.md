@@ -227,3 +227,15 @@ numeric address instead of the symbol), so it is not a match. None of the declar
 at `-G32`; the permuter was not run (no form was near enough on the relocation). An undiscovered declaration form or
 original translation-unit configuration remains possible. Same cause and same status as `func_8001A008`; keep as
 `INCLUDE_ASM`. (3 callers.)
+
+### func_80017820 (`src/main/game_80017618.c`, 0xC bytes)
+
+Returns whether the stack pointer is below the first argument (an unsigned compare of the stack-pointer register against the
+argument, result in the return register), with a filler slot after the return. With the stack pointer as a local register
+variable, the code is the right compare, but cc1 moves it into the return's delay slot (8 bytes against 12, 2 differing
+lines) where the original keeps the compare before the return and a filler slot after it. Tried: the stack pointer compared
+below the limit directly, and the same compare with the operands reversed, each returned directly, through a `u32`-returning signature, through an `int` temporary, through an `if` returning 1
+or 0, through a copy of the register variable, and a volatile-declared register variable (which adds a frame adjustment,
+20 bytes, 2 differing lines). None of the forms tried matched; the permuter was not run (the difference is delay-slot
+scheduling, which no tried expression form changed). An undiscovered form or original translation-unit configuration
+remains possible (the original may be hand-written assembly). Keep as `INCLUDE_ASM`.
