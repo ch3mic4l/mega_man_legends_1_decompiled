@@ -1,5 +1,11 @@
 #include "common.h"
 #include "memmap.h"
+#include "psyq/libapi.h"
+#include "psyq/libcd.h"
+#include "psyq/libetc.h"
+#include "psyq/libgpu.h"
+#include "psyq/libpress.h"
+#include "psyq/libsnd.h"
 
 typedef struct {
     s32 unk0;
@@ -13,15 +19,6 @@ extern u8 D_80059BD0[4];
 extern s32 D_80059C04;
 extern LogoCmd *D_80059C08;
 extern u8 D_8005B348[];
-
-s32 CdControl(u8 cmd, u8 *param, u8 *result);
-s32 CdControlB(u8 cmd, u8 *param, u8 *result);
-s32 CdSync(s32 mode, u8 *result);
-
-typedef void (*CdlCB)(u8 intr, u8 *result);
-
-CdlCB CdSyncCallback(CdlCB func);
-CdlCB CdReadyCallback(CdlCB func);
 
 extern volatile u8 D_80059BC8;
 extern u8 D_80059BD4;
@@ -41,15 +38,6 @@ extern s32 D_80059C20;
 extern s32 D_80059C24;
 
 typedef struct {
-    u8 val0;
-    u8 val1;
-    u8 val2;
-    u8 val3;
-} CdlATV;
-
-void CdMix(CdlATV *vol);
-
-typedef struct {
     u8 pad0[0xA];
     u16 unkA;
     u8 padC[0x1E];
@@ -63,14 +51,6 @@ typedef struct {
     u32 unk70[8];
 } LogoBuf;
 
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 w;
-    s16 h;
-} LogoRect;
-
-void ClearOTag(u32 *ot, s32 n);
 void func_80010AC4(LogoBuf *buf);
 
 extern LogoBuf *D_80059BCC;
@@ -113,28 +93,10 @@ extern LogoPadBuf D_8005B6C8;
 extern LogoRect D_80059B1C;
 extern s32 D_80059BBC;
 
-void ResetCallback(void);
-void SsInit(void);
-void ResetGraph(s32 mode);
-void DecDCTReset(s32 mode);
-void SetVideoMode(s32 mode);
-void InitPAD(void *buf0, s32 len0, void *buf1, s32 len1);
-void StartPAD(void);
-void ChangeClearPAD(s32 mode);
-void ClearImage(LogoRect *rect, u8 r, u8 g, u8 b);
-void VSyncCallback(s32 (*func)(void));
-void SsSetSerialAttr(s32 s_num, s32 attr, s32 mode);
-void SsSetSerialVol(s32 s_num, s32 l_vol, s32 r_vol);
 void func_80011004(void);
 void func_800109F8(s32 idx);
 s32 func_80010C18(void);
 void __main(void);
-void VSync(s32 mode);
-void SetDispMask(s32 mask);
-void PutDispEnv(void *env);
-void PutDrawEnv(void *env);
-void DrawOTag(u32 *ot);
-s32 DrawSync(s32 mode);
 void func_800108EC(void);
 void func_80010BE0(void);
 void func_80011680(void);
@@ -166,7 +128,6 @@ void func_800107E8(void) {
     }
 }
 
-
 void func_800108EC(void) {
     ResetCallback();
     func_80011004();
@@ -192,8 +153,6 @@ void func_800108EC(void) {
 }
 
 extern s16 D_8001D3D8[];
-void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
-void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
 
 void func_800109F8(s32 idx) {
     LogoBuf *disp0;
@@ -297,8 +256,6 @@ void func_80010C40(void) {
     D_8005B6C8.raw = b;
 }
 
-s32 CdInit(void);
-
 extern u8 D_80059BC9;
 extern u8 D_80059BCA;
 extern s32 D_80059C00;
@@ -348,7 +305,6 @@ extern LogoRect D_8005AC30[];
 extern s32 D_80059C3C;
 extern s32 D_80059BB0;
 extern s32 D_80059BA4;
-s32 CdReset(s32 mode);
 void func_80011614(void);
 void func_80011860(void);
 void func_80011830(u8 vol);
@@ -357,10 +313,6 @@ void func_80011CEC(u8 arg0);
 void func_800117AC(void);
 s32 func_800110EC(s32 *a, s32 **b);
 void func_8001115C(void);
-void DecDCTin(u32 *buf, s32 mode);
-void DecDCTvlc(s32 *in, u32 *out);
-void DecDCTout(u8 *buf, s32 len);
-void DecDCToutCallback(void (*func)(void));
 
 void func_80011194(void) {
     LogoRect r;
@@ -486,9 +438,6 @@ found2:
     }
 }
 
-void DecDCTout(u8 *buf, s32 len);
-
-
 void func_80011614(void) {
     D_80059BA0 += 1;
     D_80059BB8 += 0x1E00;
@@ -499,8 +448,6 @@ void func_80011614(void) {
         DecDCToutCallback(0);
     }
 }
-
-void LoadImage(LogoRect *rect, u8 *p);
 
 void func_80011680(void) {
     u32 src;
@@ -594,8 +541,6 @@ extern s32 D_80059C58;
 void func_80011A64(u8 intr, u8 *result);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011940);
-
-void CdGetSector(void *madr, s32 size);
 
 void func_80011A64(u8 intr, u8 *result) {
     u32 *src;
@@ -762,7 +707,6 @@ void func_80012094(void) {
     }
 }
 
-
 void func_800121D8(void) {
     s32 pad[2];
 
@@ -808,12 +752,6 @@ extern char D_80059B24[];
 extern LogoPoly D_8005A970[2];
 extern LogoDrMode D_80059B40[2];
 extern LogoDrMode D_80059B4C;
-
-void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, LogoRect *tw);
-void SendPAD(void);
-void StopPAD(void);
-void _96_init(void);
-void LoadExec(char *path, u32 stack, u32 argc);
 
 void func_80012300(void) {
     LogoRect rect;
