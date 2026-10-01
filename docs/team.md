@@ -106,16 +106,33 @@ closes whatever it created this run instead of leaving it for the next run to fi
 won't exist if the agent start itself is what failed) — it re-checks each pane's `pane_id` and
 `terminal_id` against a fresh `herdr pane get` immediately before closing (never our own pane, and
 never on a failed or ambiguous lookup: an identity check that can't be confirmed is left alone, not
-closed). Starting or renaming `mml-reviewer` shares one bounded, narrow-retry helper
-(`REVIEWER_START_ATTEMPTS` total attempts). It retries only in two cases, restarting the agent in the
-same pane: Codex exited from a self-update in between (`agent_not_running`), or the restart is refused
-with `agent_name_taken` because the dead Codex's registration still holds `mml-reviewer` on the very
-pane this run created. For the second case the script first checks `herdr agent list`: the name must
-have exactly one holder, with `pane_id` *and* `terminal_id` equal to the reviewer pane it created, and
-only then frees it with `herdr agent rename <pane_id> --clear` (addressed by pane id; the narrowest
-mechanism, as `pane release-agent` releases the whole pane's agent authority). A name held by any
-other pane, a failed lookup, or any other error, from either the start itself or a restart triggered
-during `/rename` recovery, still dies immediately. Each retry is logged.
+closed). Starting, renaming and briefing `mml-reviewer` share one bounded, narrow-retry helper
+(`REVIEWER_START_ATTEMPTS` total attempts per step; the brief gets its own count of that many). The start and
+`/rename` retry only in two cases, restarting the agent in the same pane: Codex exited from a self-update in
+between (`agent_not_running`), or the restart is refused with `agent_name_taken` because the dead Codex's
+registration still holds `mml-reviewer` on the very pane this run created. For the second case the script
+first checks `herdr agent list`: the name must have exactly one holder, with `pane_id` *and* `terminal_id`
+equal to the reviewer pane it created, and only then frees it with `herdr agent rename <pane_id> --clear`
+(addressed by pane id; the narrowest mechanism, as `pane release-agent` releases the whole pane's agent
+authority). A name held by any other pane, a failed lookup, or any other error, from either the start itself
+or a restart triggered during `/rename` recovery, still dies immediately.
+
+The reviewer brief (step 6) is retried the same way, because Codex can exit *after* `/rename` (seen on
+2026-10-01: the brief got `agent_not_found` and the run closed both workers). A failed brief is retried only
+for `agent_not_running` (our reviewer pane must still exist with the `pane_id` and `terminal_id` this run
+recorded) or `agent_not_found`, and the latter only when the registration is truly gone: our pane is intact
+(same `pane_id` and `terminal_id` per `herdr pane get`) **and** `herdr agent list` shows nobody holding
+`mml-reviewer` and no agent at all on our pane. A name held by another pane, an agent on our pane, our pane
+gone or changed, or a failed or unparseable lookup dies at once. Both lookups are validated strictly: every
+`agents` entry must be an object with a nonempty string `pane_id` and a `name` that is a string or absent
+(herdr omits it for an unnamed agent), and `pane get` must return string `pane_id` and `terminal_id`; one
+malformed entry or field makes the lookup ambiguous (not vacant, no restart), while a well-formed empty
+array stays vacant. A qualifying failure redoes the whole
+reviewer bring-up in the same pane (start, with the usual stale-name handling, then `/rename`) and briefs
+again; if the brief keeps failing, the run dies after the bound and the cleanup trap closes only the panes it
+created. The coder start and brief have no such retry: nothing observed shows Claude Code exiting under us
+(the 2026-10-01 coder started and was briefed normally), so there is no evidence of a herdr error code
+that would tell such an exit from a real failure. Add one only if it is ever seen. Each retry is logged.
 
 Only one `tools/team.sh` may build the team at a time: right after the `--background` fork (or
 immediately, for a direct foreground run), it takes a non-blocking `flock` on

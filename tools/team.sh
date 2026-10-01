@@ -397,8 +397,8 @@ run_herdr herdr agent start mml-coder --kind claude --pane "$coder_pane" --timeo
 log "mml-coder ready"
 
 # Codex can self-update at startup ("Update ran successfully! Please restart Codex.") and exit
-# right after, before or during our own agent start / rename calls. start_reviewer_agent() is
-# reused by both step 4 and step 5's retry so a self-update caught at either point is handled the
+# right after, before or during our own agent start / rename / brief calls. start_reviewer_agent() is
+# reused by every retry (start, /rename, brief) so a self-update caught at any point is handled the
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
   herdr agent start mml-reviewer --kind codex --pane "$reviewer_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
@@ -451,8 +451,9 @@ clear_stale_reviewer_name() {
 # REVIEWER_START_ATTEMPTS total attempts, but only when the failure is agent_not_running (a Codex
 # self-update) or agent_name_taken held by our own reviewer pane (its stale registration, cleared
 # first); any other error, a name held by any other pane, or exhausting the attempts, dies
-# immediately (per review finding P2, this must never be reduced to a warning). Shared by step 4
-# (initial start) and step 5's /rename recovery, since mml-reviewer can also die between the two.
+# immediately (per review finding P2, this must never be reduced to a warning). Shared by the
+# initial start, the /rename recovery and the brief recovery (bring_up_reviewer), since mml-reviewer
+# can die between any two of them.
 ensure_reviewer_started() {
   local attempt err err_file
   for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
@@ -477,48 +478,146 @@ ensure_reviewer_started() {
   done
 }
 
-log "starting mml-reviewer agent"
-ensure_reviewer_started
-log "mml-reviewer ready"
-
-# Step 5: codex has no --name flag, so rename it via a slash command. Slash commands don't enter
-# the "working" state, so --wait reports agent_prompt_stalled here; that specific error is expected,
-# not a failure, but any other error (missing agent, timeout, connection) must still be fatal.
+# Codex has no --name flag, so it is renamed via a slash command. Slash commands don't enter the
+# "working" state, so --wait reports agent_prompt_stalled here; that specific error is expected, not a
+# failure, but any other error (missing agent, timeout, connection) must still be fatal.
 is_stalled_error() {
   local code
   code="$(printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
   [[ "$code" == "agent_prompt_stalled" ]]
 }
 
-log "renaming mml-reviewer via /rename"
-rename_ok=0
-rename_err=""
-for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
-  rename_err_file="$(mktemp)"
-  if herdr agent prompt mml-reviewer "/rename MML Reviewer" --wait --timeout "$PROMPT_TIMEOUT_MS" \
-      >/dev/null 2>"$rename_err_file"; then
-    rename_ok=1
+# agent_not_found from `agent prompt mml-reviewer`: nothing is registered under that name (the dead
+# Codex's registration is already gone). Only ever retried after reviewer_pane_is_vacant().
+is_agent_not_found_error() {
+  local code
+  code="$(printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+  [[ "$code" == "agent_not_found" ]]
+}
+
+# Succeeds only if reviewer_pane still exists with the terminal_id this run recorded for it (a pane_id
+# alone could denote a different pane after a Herdr restart). A failed or unparseable lookup is "no".
+reviewer_pane_is_ours() {
+  local out ids
+  out="$(herdr pane get "$reviewer_pane" 2>/dev/null)" || return 1
+  ids="$(printf '%s' "$out" | jq -er '.result.pane
+    | if type == "object" and (.pane_id | type) == "string" and .pane_id != ""
+        and (.terminal_id | type) == "string" and .terminal_id != ""
+      then "\(.pane_id) \(.terminal_id)" else error("malformed pane") end' 2>/dev/null)" || return 1
+  [[ "$ids" == "$reviewer_pane $reviewer_terminal" ]]
+}
+
+# Succeeds only if our reviewer pane is intact AND `herdr agent list` positively shows no live agent
+# at all: nobody holds the name mml-reviewer (anywhere) and nothing is registered on our pane. That is
+# the one state in which agent_not_found means "the Codex we started has gone" and a restart in the same
+# pane cannot collide with anything. Any other state (the name held by another pane, an agent on our
+# pane, our pane gone, a failed lookup) is ambiguous: it blocks, it never defaults through.
+reviewer_pane_is_vacant() {
+  local list n
+  reviewer_pane_is_ours || return 1
+  list="$(herdr agent list 2>/dev/null)" || return 1
+  # Every entry must be an object with a nonempty string pane_id and a name that is absent (herdr omits
+  # it for an unnamed agent) or a string; anything else makes the whole lookup ambiguous (jq treats
+  # missing fields and fields of null as null, which would silently read as "not ours").
+  n="$(printf '%s' "$list" | jq -er --arg p "$reviewer_pane" '
+    .result.agents
+    | if type == "array"
+          and all(.[]; type == "object"
+                       and (.pane_id | type) == "string" and .pane_id != ""
+                       and (if has("name") then (.name | type) == "string" else true end))
+      then [.[] | select(.name == "mml-reviewer" or .pane_id == $p)] | length
+      else error("malformed agents") end' 2>/dev/null)" || return 1
+  [[ "$n" == "0" ]]
+}
+
+# Whether a failed reviewer brief may be retried by restarting Codex in our own pane:
+#  * agent_not_running -- the process is gone but its registration lingers; our pane must be intact
+#    (the restart itself deals with a lingering name via ensure_reviewer_started).
+#  * agent_not_found -- the registration is gone too; our pane must be intact and vacant, and the name
+#    unheld (the incident of 2026-10-01: Codex self-updated and exited between /rename and the brief).
+# Anything else is not retried.
+reviewer_brief_failure_is_recoverable() {
+  if is_agent_not_running_error "$1"; then
+    reviewer_pane_is_ours && return 0
+    log "mml-reviewer brief: agent_not_running but pane $reviewer_pane is not confirmed to be ours; not retrying"
+    return 1
+  fi
+  if is_agent_not_found_error "$1"; then
+    reviewer_pane_is_vacant && return 0
+    log "mml-reviewer brief: agent_not_found but the name or pane $reviewer_pane is not confirmed unheld and ours; not retrying"
+    return 1
+  fi
+  return 1
+}
+
+# Renames the (already started) reviewer via /rename. A self-update can still kill Codex before the
+# rename runs; retry through ensure_reviewer_started (bounded, narrow). Dies if it cannot be done.
+rename_reviewer() {
+  local attempt rename_ok=0 rename_err="" rename_err_file
+  log "renaming mml-reviewer via /rename"
+  for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
+    rename_err_file="$(mktemp)"
+    if herdr agent prompt mml-reviewer "/rename MML Reviewer" --wait --timeout "$PROMPT_TIMEOUT_MS" \
+        >/dev/null 2>"$rename_err_file"; then
+      rename_ok=1
+      rm -f "$rename_err_file"
+      break
+    fi
+    rename_err="$(cat "$rename_err_file")"
     rm -f "$rename_err_file"
+    if is_stalled_error "$rename_err"; then
+      log "note: /rename stalled as expected for a slash command"
+      rename_ok=1
+      break
+    fi
+    if is_agent_not_running_error "$rename_err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
+      log "mml-reviewer process exited before /rename could run (likely a Codex self-update); restarting and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      # Per review finding P2: reuse the same bounded, narrow helper as step 4 -- it retries only on
+      # agent_not_running and dies immediately on any other error, so a restart failure here (e.g.
+      # permission or connection errors) can no longer be swallowed into a warning and retried anyway.
+      ensure_reviewer_started
+      continue
+    fi
     break
-  fi
-  rename_err="$(cat "$rename_err_file")"
-  rm -f "$rename_err_file"
-  if is_stalled_error "$rename_err"; then
-    log "note: /rename stalled as expected for a slash command"
-    rename_ok=1
-    break
-  fi
-  if is_agent_not_running_error "$rename_err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
-    log "mml-reviewer process exited before /rename could run (likely a Codex self-update); restarting and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
-    # Per review finding P2: reuse the same bounded, narrow helper as step 4 -- it retries only on
-    # agent_not_running and dies immediately on any other error, so a restart failure here (e.g.
-    # permission or connection errors) can no longer be swallowed into a warning and retried anyway.
-    ensure_reviewer_started
-    continue
-  fi
-  break
-done
-[[ "$rename_ok" == "1" ]] || die "herdr agent prompt mml-reviewer (/rename): $rename_err"
+  done
+  [[ "$rename_ok" == "1" ]] || die "herdr agent prompt mml-reviewer (/rename): $rename_err"
+}
+
+# Steps 4 + 5 for the reviewer: start Codex in our pane, then rename it. Run once at setup and again
+# by brief_reviewer() when Codex exits between the rename and the brief.
+bring_up_reviewer() {
+  log "starting mml-reviewer agent"
+  ensure_reviewer_started
+  log "mml-reviewer ready"
+  rename_reviewer
+}
+
+# Step 6, reviewer half: the brief shares the bounded retry (REVIEWER_START_ATTEMPTS total brief
+# attempts). On a recoverable failure the whole start + /rename is redone in the same pane, then the
+# brief is sent again; any other error, or running out of attempts, dies.
+brief_reviewer() {
+  local attempt err err_file
+  for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
+    log "sending brief to mml-reviewer"
+    err_file="$(mktemp)"
+    if herdr agent prompt mml-reviewer "Read docs/team.md, section 'Reviewer brief', and follow it; reply 'ready'." \
+        --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null 2>"$err_file"; then
+      rm -f "$err_file"
+      return 0
+    fi
+    err="$(cat "$err_file")"
+    rm -f "$err_file"
+    log "herdr error (herdr agent prompt mml-reviewer (brief)): $err"
+    if [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]] && reviewer_brief_failure_is_recoverable "$err"; then
+      log "mml-reviewer exited before its brief (likely a Codex self-update); restarting it in pane $reviewer_pane and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      bring_up_reviewer
+      continue
+    fi
+    die "herdr agent prompt mml-reviewer (brief): $err"
+  done
+}
+
+bring_up_reviewer
 
 # Step 6: brief both workers.
 log "sending brief to mml-coder"
@@ -527,10 +626,7 @@ run_herdr herdr agent prompt mml-coder "Read docs/team.md, section 'Coder brief'
   || die "herdr agent prompt mml-coder (brief)"
 log "mml-coder briefed"
 
-log "sending brief to mml-reviewer"
-run_herdr herdr agent prompt mml-reviewer "Read docs/team.md, section 'Reviewer brief', and follow it; reply 'ready'." \
-  --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null \
-  || die "herdr agent prompt mml-reviewer (brief)"
+brief_reviewer
 log "mml-reviewer briefed"
 
 # Step 7: re-apply our own rename in case step 1's rename raced Herdr's own SessionStart session
