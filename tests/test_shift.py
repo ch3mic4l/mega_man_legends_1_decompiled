@@ -1,6 +1,7 @@
 """tools/shift.py ld: the shifted link script of main, the trimmed bss source and the manifest."""
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -1224,3 +1225,471 @@ def test_the_predicted_counts_of_the_small_yaml_are_the_ones_splat_writes(tmp_pa
     text = splat_yaml_text(next_vram=0x80012160, opts=SPLAT_OPTS + option)
     script, yaml_path = splat_script(tmp_path, text)
     assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
+
+
+# --- tools/shift.py fixup: patching the census sites of a payload ----------------------------------------------------
+
+LOAD = 0x80010000
+SIZE = 0x2160
+OP = {"addiu": 0x09, "ori": 0x0D, "lw": 0x23, "sw": 0x2B, "lh": 0x21}
+
+
+def lui_w(rt, imm):
+    return (0x0F << 26) | (rt << 16) | (imm & 0xFFFF)
+
+
+def itype(op, rs, rt, imm):
+    return (OP[op] << 26) | (rs << 21) | (rt << 16) | (imm & 0xFFFF)
+
+
+def jump_w(op, target):
+    return ((2 if op == "j" else 3) << 26) | ((target >> 2) & 0x3FFFFFF)
+
+
+class Fx:
+    """A payload and the objects its sites came from: `place` writes the words into both (the link leaves an unrelocated
+    word as it is), `word`/`lui`/`jump` return the census site for them."""
+
+    def __init__(self, size=SIZE, load=LOAD):
+        self.payload, self.objs, self.load = bytearray(size), {}, load
+
+    def place(self, section, base, offset, *words):
+        data = self.objs.setdefault(("o/a.o", section), bytearray(0x400))
+        for i, w in enumerate(words):
+            data[offset + 4 * i:offset + 4 * i + 4] = w.to_bytes(4, "little")
+            at = base + offset + 4 * i - self.load
+            self.payload[at:at + 4] = w.to_bytes(4, "little")
+
+    def object_bytes(self, path, section):
+        return bytes(self.objs[path, section])
+
+    def site(self, kind, section, base, offset, target, cls, **extra):
+        return {"unit": "main", "segment": "main", "object": "a.o", "path": "o/a.o", "section": section, "offset": offset,
+                "kind": kind, "target": target, "class": cls, "main": True, "vaddr": base + offset, "refs": 1, **extra}
+
+    def word(self, target, cls, base=0x80010000, offset=0, section=".data"):
+        self.place(section, base, offset, target)
+        return self.site("word", section, base, offset, target, cls)
+
+    def lui(self, imm, partners, cls, base=0x80010000, offset=0, section=".text"):
+        """`partners`: [(op, low half)] right after the lui, each into the same register (a0)."""
+        words = [lui_w(4, imm), *(itype(op, 4, 5, lo) for op, lo in partners)]
+        self.place(section, base, offset, *words)
+        ps = [{"offset": offset + 4 * (k + 1), "op": op, "reloc": False, "class": cls, "main": True,
+               "target": ((imm << 16) | lo) & 0xFFFFFFFF if op == "ori" else ((imm << 16) + (lo - 0x10000 if lo & 0x8000 else lo)) & 0xFFFFFFFF}
+              for k, (op, lo) in enumerate(partners)]
+        return self.site("lui", section, base, offset, ps[0]["target"], cls, partners=ps, refs=len(ps))
+
+    def jump(self, op, target, base=0x80010050, offset=0, section=".text", cls="text"):
+        self.place(section, base, offset, jump_w(op, target))
+        return self.site("jump", section, base, offset, target, cls)
+
+    def run(self, sites, lay=None, load=None):
+        return shift.apply_fixup(bytes(self.payload), sites, lay or layout(), load or self.load, self.object_bytes)
+
+
+def word_at(data, addr, load=LOAD):
+    return int.from_bytes(data[addr - load:addr - load + 4], "little")
+
+
+@pytest.mark.parametrize("old,cls", [(0x80010004, "rodata"), (0x8001003C, "rodata"), (0x80010044, "text"), (0x800100FC, "text"),
+                                     (0x80010104, "data"), (0x8001013C, "data"), (0x80010144, "sdata"), (0x8001015C, "sdata"),
+                                     (0x80010164, "bss"), (0x80011000, "bss"), (0x8001206C, "bss")])
+def test_fixup_word_moves_by_the_delta_of_its_section_the_tail_too(old, cls):
+    fx = Fx()
+    out, stats = fx.run([fx.word(old, cls)])
+    new = old + DELTAS[cls]
+    assert word_at(out, 0x80010000) == new and stats["patched"] == {"word": 1} and stats["checked"] == 1
+    assert stats["bytes_changed"] == sum(a != b for a, b in zip(old.to_bytes(4, "little"), new.to_bytes(4, "little")))
+    assert out[4:] == bytes(fx.payload)[4:]
+
+
+def test_fixup_word_in_the_tail_that_would_leave_the_image_is_an_error_naming_the_site():
+    fx = Fx()
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.data \+0x0 \(word\): 0x80012070: .*D_TAIL.*past the end of \.main"):
+        fx.run([fx.word(0x80012070, "bss")])
+
+
+def test_fixup_zero_deltas_are_byte_identical_and_report_what_was_located():
+    fx = Fx()
+    lay = layout(dict.fromkeys(shift.SECTIONS, 0))
+    sites = [fx.word(0x80010004, "rodata", offset=0), fx.word(0x80010164, "bss", offset=4),
+             fx.lui(0x8001, [("addiu", 0x0164), ("lw", 0x0170)], "bss", base=0x80010050, offset=0),
+             fx.jump("jal", 0x80010080, offset=0x10)]
+    out, stats = fx.run(sites, lay)
+    assert out == bytes(fx.payload) and stats["bytes_changed"] == 0
+    assert stats["patched"] == {"word": 2, "lui": 1, "jump": 1} and stats["checked"] == 4 and stats["refs"] == 2
+
+
+@pytest.mark.parametrize("partners", [[("addiu", 0x0164)], [("ori", 0x0164)], [("lw", 0x0164)], [("sw", 0x0164), ("lh", 0x0170)],
+                                      [("addiu", 0x0164), ("ori", 0x0180), ("lw", 0x0200)]])
+def test_fixup_lui_group_rebases_every_partner_and_the_one_high_half(partners):
+    fx = Fx()
+    site = fx.lui(0x8001, partners, "bss")
+    out, stats = fx.run([site])
+    assert word_at(out, 0x80010000) >> 16 == 0x3C04 and word_at(out, 0x80010000) & 0xFFFF == 0x8001
+    for k, p in enumerate(site["partners"]):
+        w = word_at(out, 0x80010000 + 4 * (k + 1))
+        hi = word_at(out, 0x80010000) & 0xFFFF
+        lo = w & 0xFFFF
+        formed = ((hi << 16) | lo) if p["op"] == "ori" else (hi << 16) + (lo - 0x10000 if lo & 0x8000 else lo)
+        assert formed == p["target"] + DELTAS["bss"] and (w >> 16) == (itype(p["op"], 4, 5, 0) >> 16)
+    assert stats["patched"] == {"lui": 1} and stats["refs"] == len(partners)
+
+
+BIG = {k: v for k, v in MARKERS.items()}
+BIG.update({"main_BSS_END": 0x80030000})
+
+
+def big():
+    return layout(markers=BIG, tail=0x80020000, size=0x20000)
+
+
+@pytest.mark.parametrize("op,old_lo,new_hi,new_lo", [("addiu", 0x7FF0, 0x8002, 0x80E0), ("lw", 0x7FF0, 0x8002, 0x80E0),
+                                                      ("ori", 0x7FF0, 0x8001, 0x80E0), ("addiu", 0x7F00, 0x8001, 0x7FF0)])
+def test_fixup_lui_high_half_carries_the_way_the_partner_extends_its_low_half(op, old_lo, new_hi, new_lo):
+    fx = Fx(0x20000)
+    out, _ = fx.run([fx.lui(0x8001, [(op, old_lo)], "bss", base=0x80010050)], big())
+    assert (word_at(out, 0x80010050) & 0xFFFF, word_at(out, 0x80010054) & 0xFFFF) == (new_hi, new_lo)
+
+
+def test_fixup_lui_partners_that_need_different_high_halves_are_an_error_naming_the_site():
+    fx = Fx(0x20000)
+    site = fx.lui(0x8001, [("addiu", 0x7F00), ("lw", 0x7FF0)], "bss", base=0x80010050, offset=8)
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.text \+0x8 \(lui\): the partners share one lui but need different "
+                                              r"high halves after the shift \(addiu -> 0x80017ff0, lw -> 0x800180e0\)"):
+        fx.run([site], big())
+
+
+def test_fixup_jump_index_follows_the_target_and_keeps_the_opcode():
+    fx = Fx()
+    out, stats = fx.run([fx.jump("jal", 0x80010080), fx.jump("j", 0x800100F0, offset=4)])
+    assert word_at(out, 0x80010050) == jump_w("jal", 0x800100B0) and word_at(out, 0x80010054) == jump_w("j", 0x80010120)
+    assert stats["patched"] == {"jump": 2}
+
+
+def test_fixup_jump_leaving_its_256mb_region_is_an_error():
+    base = 0x8FFFFF80 - 0x80010000
+    markers = {k: v + base for k, v in MARKERS.items()}
+    fx = Fx(0x2160, 0x8FFFFF80)
+    site = fx.jump("j", 0x8FFFFFF0, base=0x8FFFFFC8)
+    with pytest.raises(shift.ShiftError, match=r"0x8ffffff0 moved to 0x90000020 leaves the 256 MB region"):
+        fx.run([site], layout(markers=markers, tail=0x8FFFFF80 + 0x1000))
+
+
+@pytest.mark.parametrize("kind", ["abs-sym-cross", "lui-conflict", "lui-only", "lui-mixed", "lo-literal", "gp-literal", "mystery"])
+def test_fixup_refuses_every_other_kind_naming_the_site(kind):
+    fx = Fx()
+    site = fx.word(0x80010004, "rodata")
+    site.update(kind=kind, offset=0x10, object="b.o")
+    with pytest.raises(shift.ShiftError, match=rf"main b\.o \.data \+0x10 \({kind}\): "):
+        fx.run([site])
+
+
+@pytest.mark.parametrize("edit", [{"class": "unresolved"}, {"class": "bss+text"}, {"class": "other"}, {"vaddr": None}])
+def test_fixup_refuses_a_target_that_is_not_one_main_section_and_a_site_without_an_address(edit):
+    fx = Fx()
+    site = fx.word(0x80010004, "rodata")
+    site.update(edit)
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.data \+0x0 \(word\)"):
+        fx.run([site])
+
+
+@pytest.mark.parametrize("edit", [{"reloc": True}, {"class": "text"}, {"target": None}, {"main": False}])
+def test_fixup_refuses_a_lui_group_with_a_relocated_unresolved_or_foreign_partner(edit):
+    fx = Fx()
+    site = fx.lui(0x8001, [("addiu", 0x0164)], "bss")
+    site["partners"][0].update(edit)
+    with pytest.raises(shift.ShiftError, match=r"partner at \+0x4 \(addiu\) is relocated, unresolved or not in the group's section"):
+        fx.run([site])
+
+
+def test_fixup_locator_mismatch_is_an_error_at_zero_delta_too():
+    fx = Fx()
+    site = fx.word(0x80010004, "rodata")
+    fx.payload[0] ^= 1                         # the payload is not where the census says the object is
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.data \+0x0 \(word\): the payload at 0x80010000 is not the object's word"):
+        fx.run([site], layout(dict.fromkeys(shift.SECTIONS, 0)))
+
+
+@pytest.mark.parametrize("which", ["lui", "partner"])
+def test_fixup_locator_checks_the_lui_and_every_partner(which):
+    fx = Fx()
+    site = fx.lui(0x8001, [("addiu", 0x0164), ("lw", 0x0170)], "bss")
+    fx.payload[0 if which == "lui" else 8] ^= 0x10
+    with pytest.raises(shift.ShiftError, match="the site was located wrong"):
+        fx.run([site], layout(dict.fromkeys(shift.SECTIONS, 0)))
+
+
+def test_fixup_census_target_that_the_bytes_do_not_form_is_an_error():
+    fx = Fx()
+    site = fx.lui(0x8001, [("addiu", 0x0164)], "bss")
+    site["partners"][0]["target"] += 4
+    with pytest.raises(shift.ShiftError, match=r"partner at \+0x4 forms 0x80010164 with its lui but the census says 0x80010168"):
+        fx.run([site])
+    fx = Fx()
+    word = fx.word(0x80010004, "rodata")
+    word["target"] = 0x80010008
+    with pytest.raises(shift.ShiftError, match="the word is 0x80010004 but the census says its target is 0x80010008"):
+        fx.run([word])
+    jump = fx.jump("j", 0x80010080)
+    jump["target"] = 0x80010090
+    with pytest.raises(shift.ShiftError, match="the jump goes to 0x80010080 but the census says"):
+        fx.run([jump])
+
+
+def test_fixup_site_outside_the_payload_is_an_error_naming_it():
+    fx = Fx()
+    site = fx.word(0x80010004, "rodata")
+    site["vaddr"] = LOAD + SIZE
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.data \+0x0 \(word\): linked at 0x80012160, outside the payload"):
+        fx.run([site])
+    site["vaddr"] = LOAD - 4
+    with pytest.raises(shift.ShiftError, match="outside the payload"):
+        fx.run([site])
+    lui = fx.lui(0x8001, [("addiu", 0x0164)], "bss", base=LOAD + SIZE - 8)
+    del fx.payload[SIZE - 4:]                  # the lui is inside, its partner is not
+    with pytest.raises(shift.ShiftError, match="outside the payload"):
+        fx.run([lui])
+
+
+def test_fixup_boundary_and_gap_addresses_are_errors_naming_both_candidates():
+    fx = Fx()
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.data \+0x0 \(word\): 0x80010040: on the boundary between rodata"):
+        fx.run([fx.word(0x80010040, "rodata")])
+    # the same boundary address as a lui group's target: still the strict refusal
+    lui = fx.lui(0x8001, [("addiu", 0x0040)], "text")
+    with pytest.raises(shift.ShiftError, match=r"main a\.o \.text \+0x0 \(lui\): 0x80010040: on the boundary between rodata"):
+        fx.run([lui])
+
+
+@pytest.mark.parametrize("cls", ["text", "rodata"])
+def test_fixup_jump_to_main_text_start_is_text_even_when_rodata_ends_there(cls):
+    fx = Fx()
+    assert DELTAS["rodata"] != DELTAS["text"]
+    out, stats = fx.run([fx.jump("jal", 0x80010040, cls=cls)])
+    assert word_at(out, 0x80010050) == jump_w("jal", 0x80010040 + DELTAS["text"]) and stats["patched"] == {"jump": 1}
+
+
+@pytest.mark.parametrize("target,where", [(0x80010004, "rodata"), (0x8001003C, "rodata"), (0x80010104, "data"),
+                                          (0x80010144, "sdata"), (0x80010164, "bss"), (0x80011004, "bss"),
+                                          (0x80010100, "data"), (0x80010160, "bss")])
+def test_fixup_jump_outside_text_is_an_error_naming_the_site(target, where):
+    fx = Fx()
+    with pytest.raises(shift.ShiftError, match=rf"main a\.o \.text \+0x0 \(jump\): {target:#x}: a jump target must lie in \.text .*it is in {where}"):
+        fx.run([fx.jump("j", target)])
+
+
+def test_fixup_jump_to_the_last_text_word_moves_and_main_text_end_is_an_error():
+    fx = Fx()
+    out, _ = fx.run([fx.jump("j", 0x800100FC)])
+    assert word_at(out, 0x80010050) == jump_w("j", 0x800100FC + DELTAS["text"])
+    with pytest.raises(shift.ShiftError, match=r"0x80010100: a jump target must lie in \.text"):
+        fx.run([fx.jump("j", 0x80010100)])
+
+
+def test_rebase_code_address_gap_is_an_error():
+    markers = dict(MARKERS, main_TEXT_END=0x800100F0)
+    lay = layout(markers=markers)
+    assert shift.rebase_code_address(lay, 0x800100EC) == 0x800100EC + DELTAS["text"]
+    with pytest.raises(shift.ShiftError, match=r"a jump target must lie in \.text .*gap"):
+        shift.rebase_code_address(lay, 0x800100F4)
+    with pytest.raises(shift.ShiftError, match="outside main's image"):
+        shift.rebase_code_address(lay, 0x80000000)
+
+
+def test_fixup_all_the_errors_are_reported_at_once_and_nothing_is_patched():
+    fx = Fx()
+    a, b = fx.word(0x80010040, "rodata", offset=0), fx.word(0x80010004, "rodata", offset=4)
+    c = fx.word(0x80010004, "rodata", offset=8)
+    c["kind"] = "lo-literal"
+    with pytest.raises(shift.ShiftError) as e:
+        fx.run([a, b, c])
+    assert "+0x0 (word)" in str(e.value) and "+0x8 (lo-literal)" in str(e.value) and "+0x4" not in str(e.value)
+
+
+def test_fixup_two_patches_on_the_same_bytes_are_an_error():
+    fx = Fx()
+    a = fx.word(0x80010004, "rodata")
+    b = dict(a, object="b.o", path="o/b.o")
+    fx.objs["o/b.o", ".data"] = fx.objs["o/a.o", ".data"]
+    with pytest.raises(shift.ShiftError, match=r"patches bytes that main a\.o \.data \+0x0 \(word\) patches too"):
+        fx.run([a, b])
+
+
+def test_fixup_leaves_alone_what_the_lists_or_the_review_or_another_unit_own():
+    fx = Fx()
+    sym = fx.word(0x80010004, "rodata", offset=0)
+    sym["kind"] = "abs-sym"
+    windows = fx.word(0x80100004, "ram-other", offset=4)
+    windows["main"] = False
+    reviewed = fx.word(0x80010004, "rodata", offset=8)
+    reviewed["excluded"] = "a multiplier"
+    out, stats = fx.run([sym, windows, reviewed])
+    assert out == bytes(fx.payload) and stats["patched"] == {} and stats["checked"] == 0
+    assert stats["left_alone"] == {"abs-sym (rebased lists)": 1, "outside main": 1, "not_address": 1}
+
+
+def test_fixup_summary_line():
+    fx = Fx()
+    _, stats = fx.run([fx.word(0x80010004, "rodata"), fx.lui(0x8001, [("addiu", 0x0164), ("lw", 0x0170)], "bss", base=0x80010050)])
+    assert shift.fixup_line("main", stats) == ("shift fixup: main: patched 1 word, 1 lui, 0 jump (2 lui partner references); "
+                                               "2 sites located; left alone: none; 5 bytes changed")
+
+
+# the command, with real objects (assembled here) and files
+
+def fixup_files(tmp_path, pads=PADS, sites=None, word=0x80010004):
+    """A census, a manifest, a yaml and one object `o/a.o` with a word, a lui pair and a j, and the payload carrying them."""
+    src = tmp_path / "a.s"
+    src.write_text(f".data\n .word {word:#x}\n.text\n.set noreorder\n lui $a0,0x8001\n addiu $a1,$a0,0x0164\n j 0x80010080\n nop\n")
+    (tmp_path / "o").mkdir()
+    subprocess.run([ASM[1], "-march=r3000", "-o", str(tmp_path / "o/a.o"), str(src)], check=True)
+    payload = bytearray(SIZE)
+    data = [word, lui_w(4, 0x8001), itype("addiu", 4, 5, 0x0164), jump_w("j", 0x80010080)]
+    for at, w in ((0x80010000, data[0]), (0x80010050, data[1]), (0x80010054, data[2]), (0x80010058, data[3])):
+        payload[at - LOAD:at - LOAD + 4] = w.to_bytes(4, "little")
+    fx = Fx()
+    census_sites = [
+        fx.site("word", ".data", 0x80010000, 0, 0x80010004, "rodata"),
+        fx.site("lui", ".text", 0x80010050, 0, 0x80010164, "bss", refs=1,
+                partners=[{"offset": 4, "op": "addiu", "reloc": False, "target": 0x80010164, "class": "bss", "main": True}]),
+        fx.site("jump", ".text", 0x80010050, 8, 0x80010080, "text")]
+    census = {"abs_symbols": {"main": {}, "st00": {}},
+              "main": {"ranges": [{"section": n, "lo": lo, "hi": hi} for n, lo, hi in layout().sections]},
+              "sites": sites if sites is not None else census_sites}
+    (tmp_path / "census.json").write_text(json.dumps(census))
+    (tmp_path / "man.json").write_text(json.dumps(manifest(pads)))
+    (tmp_path / "in.bin").write_bytes(payload)
+    yaml_path = write_yaml(tmp_path, next_vram=0x80012160)
+    return ["fixup", "--census", str(tmp_path / "census.json"), "--manifest", str(tmp_path / "man.json"), "--splat", str(yaml_path),
+            "--unit", "main", "--root", str(tmp_path), "--in", str(tmp_path / "in.bin"), "--out", str(tmp_path / "t/out.bin")]
+
+
+@needs_mips
+def test_the_fixup_command_patches_a_copy_and_prints_the_summary(tmp_path, capsys):
+    args = fixup_files(tmp_path)
+    assert shift.main(args) == 0
+    out = (tmp_path / "t/out.bin").read_bytes()
+    assert word_at(out, 0x80010000) == 0x80010014 and word_at(out, 0x80010058) == jump_w("j", 0x800100B0)
+    assert word_at(out, 0x80010054) & 0xFFFF == 0x0254
+    assert (tmp_path / "in.bin").read_bytes() != out and len(out) == SIZE
+    assert capsys.readouterr().out == ("shift fixup: main: patched 1 word, 1 lui, 1 jump (1 lui partner references); "
+                                       "3 sites located; left alone: none; 4 bytes changed\n")
+
+
+@needs_mips
+def test_the_fixup_command_with_zero_pads_writes_the_same_bytes(tmp_path):
+    assert shift.main(fixup_files(tmp_path, dict.fromkeys(shift.SECTIONS, 0))) == 0
+    assert (tmp_path / "t/out.bin").read_bytes() == (tmp_path / "in.bin").read_bytes()
+
+
+@needs_mips
+def test_the_fixup_command_never_patches_in_place(tmp_path, capsys):
+    args = fixup_files(tmp_path)
+    args[-1] = args[-3]
+    assert shift.main(args) == 1 and "is the input" in capsys.readouterr().err
+
+
+@needs_mips
+def test_the_fixup_command_refuses_and_writes_nothing(tmp_path, capsys):
+    fx = Fx()
+    bad = fx.site("word", ".data", 0x80010000, 0, 0x80010040, "rodata")          # a boundary: refused
+    args = fixup_files(tmp_path, sites=[bad], word=0x80010040)
+    assert shift.main(args) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("shift fixup: ") and "on the boundary" in err and not (tmp_path / "t").exists()
+
+
+@needs_mips
+def test_the_fixup_command_checks_the_unit_the_census_and_the_load_address(tmp_path, capsys):
+    args = fixup_files(tmp_path)
+    assert shift.main([*args[:args.index("--unit")], "--unit", "st09", *args[args.index("--unit") + 2:]]) == 1
+    assert "no unit 'st09'" in capsys.readouterr().err
+    assert shift.main([*args[:args.index("--unit")], "--unit", "st00", *args[args.index("--unit") + 2:]]) == 1
+    assert "--load-address is needed for unit 'st00'" in capsys.readouterr().err
+    assert shift.main([*args[:args.index("--unit")], "--unit", "st00", "--load-address", "0x80010000",
+                       *args[args.index("--unit") + 2:]]) == 0          # no site of its own: nothing to patch
+    assert (tmp_path / "t/out.bin").read_bytes() == (tmp_path / "in.bin").read_bytes()
+    census = json.loads((tmp_path / "census.json").read_text())
+    census["main"]["ranges"][0]["hi"] += 4
+    (tmp_path / "census.json").write_text(json.dumps(census))
+    assert shift.main(args) == 1 and "the census was taken on another build" in capsys.readouterr().err
+    (tmp_path / "census.json").write_text("{")
+    assert shift.main(args) == 1 and "not a census" in capsys.readouterr().err
+
+
+@needs_mips
+def test_the_fixup_command_names_an_object_it_cannot_read(tmp_path, capsys):
+    args = fixup_files(tmp_path)
+    (tmp_path / "o/a.o").write_bytes(b"not an elf")
+    assert shift.main(args) == 1 and "o/a.o" in capsys.readouterr().err
+
+
+
+# --- the independent oracle: the same label + offset in the shifted ELF -----------------------------------------------
+
+ORACLE_TREE = ROOT / os.environ.get("MML_SHIFT_TREE", "build/us-poc")
+
+
+def nm_table(elf):
+    """{name: address} of the global symbols of an ELF that are unique by name, and the sorted [(address, name)]."""
+    out = subprocess.run(["mipsel-linux-gnu-nm", str(elf)], check=True, capture_output=True, text=True).stdout
+    seen, dup = {}, set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] in "TDBRAS" and not parts[2].endswith(".NON_MATCHING"):
+            if parts[2] in seen and seen[parts[2]] != int(parts[0], 16):
+                dup.add(parts[2])
+            seen[parts[2]] = int(parts[0], 16)
+    names = {n: a for n, a in seen.items() if n not in dup}
+    return names, sorted((a, n) for n, a in names.items())
+
+
+@pytest.mark.skipif(not all((ORACLE_TREE / f).exists() for f in ("main.bin", "main.elf", "absrefs.json", "main.shift.json"))
+                    or not (ROOT / "build/us/main.elf").exists() or not shutil.which("mipsel-linux-gnu-nm"),
+                    reason="no built shifted tree (MML_SHIFT_TREE, default build/us-poc) or no build/us/main.elf")
+def test_every_patched_site_of_a_shifted_tree_is_the_same_label_plus_offset_as_in_the_original_elf():
+    """The oracle does not use the address rule: the old value is a label (the nearest unique global symbol at or before
+    it in build/us/main.elf) plus an offset, and the patched word must be that label plus that offset in the shifted ELF."""
+    import bisect
+    import absrefs
+    old_names, old_sorted = nm_table(ROOT / "build/us/main.elf")
+    new_names, _ = nm_table(ORACLE_TREE / "main.elf")
+    addrs = [a for a, _ in old_sorted]
+    census = json.loads((ORACLE_TREE / "absrefs.json").read_text())
+
+    def expected(old):
+        # the nearest preceding label in the same section: the section markers are symbols too, so there always is one
+        i = bisect.bisect_right(addrs, old) - 1
+        label = old_sorted[i][1]
+        assert label in new_names, f"{label} (before {old:#x}) is not in the shifted ELF"
+        return new_names[label] + (old - old_sorted[i][0])
+
+    payloads = {"main": (ORACLE_TREE / "main.bin").read_bytes()}
+    loads = {"main": census["main"]["ranges"][0]["lo"]}
+    checked = {"word": 0, "lui": 0, "jump": 0}
+    for s in census["sites"]:
+        if s["kind"] not in checked or not s["main"] or s.get("excluded"):
+            continue
+        if s["unit"] not in payloads:
+            import yaml
+            inv = {u["id"]: u for u in yaml.safe_load((ROOT / "config/overlays.us.yaml").read_text())["units"]}[s["unit"]]
+            payloads[s["unit"]] = (ORACLE_TREE / "ovl" / f"{s['unit']}.bin").read_bytes()
+            loads[s["unit"]] = int(inv["vram"], 16)
+        data, at = payloads[s["unit"]], s["vaddr"] - loads[s["unit"]]
+        w = int.from_bytes(data[at:at + 4], "little")
+        if s["kind"] == "word":
+            got = w
+        elif s["kind"] == "jump":
+            got = ((s["vaddr"] + 4) & 0xF0000000) | ((w & 0x3FFFFFF) << 2)
+        else:
+            got = [absrefs.partner_target(w & 0xFFFF, int.from_bytes(data[at + p["offset"] - s["offset"]:][:4], "little"))
+                   for p in s["partners"]]
+            for p, g in zip(s["partners"], got):
+                assert g == expected(p["target"]), f"{s['unit']} {s['object']} {s['section']} +{s['offset']:#x} partner {p['offset']:#x}"
+            checked["lui"] += 1
+            continue
+        assert got == expected(s["target"]), f"{s['unit']} {s['object']} {s['section']} +{s['offset']:#x} ({s['kind']}): {got:#x}"
+        checked[s["kind"]] += 1
+    assert all(checked.values()), checked

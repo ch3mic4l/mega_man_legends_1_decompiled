@@ -5,6 +5,8 @@
               --trim-source DIR/main/shift/88958.bss.trim.s --trim-object build/us/main/shift/88958.bss.trim.s.o
               (--pads RO,TEXT,DATA,SDATA,BSS | --seed N) [--manifest DIR/main.shift.json]
   shift.py syms --manifest DIR/main.shift.json --splat config/splat.us.main.yaml --out DIR/main.undefined_syms_auto.txt LIST...
+  shift.py fixup --census DIR/absrefs.json --manifest DIR/main.shift.json --splat config/splat.us.main.yaml
+                 --unit main|<id> [--load-address ADDR] --in PAYLOAD --out PATCHED [--root DIR]
 
 `ld` derives the link script of a shifted main from splat's (`build/us/main.ld`) and the source of its last bss object:
 
@@ -61,19 +63,49 @@ own line ends (CRLF, CR, LF are bytes, never translated); several lists are conc
 give a byte-identical file.
 `syms` prints one line with the counts (symbols rebased per section, in the tail, outside main).
 
-Only main moves, and only its own link. What is left for the overlays and the disc of a shifted tree to work with
-non-zero pads are the references that are not symbols (`shift.py fixup`, later): numeric words, `lui` pairs, `j`, literal
-low halves, and absolute symbols whose use crosses sections (`tools/absrefs.py`; docs/shift.md). Zero pads give a link
-byte-identical to the normal one.
+`fixup` patches what is left: the references of the census (`tools/absrefs.py --build-dir DIR --shift-manifest ...`, `DIR/absrefs.json`)
+that are not symbols and so did not follow the shifted link. It reads one payload (main's `main.bin`, or an overlay's `<id>.bin`,
+as objcopy wrote it) and writes a patched copy (`--out`, never the input itself); `--unit` names the census unit whose sites
+apply (`main` or an overlay id) and `--load-address` the address the payload is loaded at (the overlay's `vram`; for `main`
+the original `.main` address, `main_RODATA_START`, when omitted). Per kind, with `rebase_address` of `syms` (the one address
+rule: the section of the ORIGINAL layout, derived from the splat yaml and the manifest, never from a build output; a gap, a
+boundary the two sections move differently across, or a tail address past the end of `.main` is an error naming the site):
+
+  * `word`: the word becomes `rebase_address(old)`;
+  * `lui` (a group: the `lui` and its unrelocated partners, one class): every partner's target is rebased, then the one
+    shared high half is recomputed for each (sign-extended low half for `addiu` and loads/stores: carry when bit 15 is set;
+    zero-extended for `ori`); every partner must need the SAME high half or the site is an error. The `lui` and each
+    partner's low half are patched;
+  * `jump`: the 26-bit index of the `j`/`jal` becomes the rebased target's (`rebase_code_address`: the target is code, so it
+    must lie in `.text` and moves by text's delta, even at `main_TEXT_START`), which must stay in the same 256 MB region;
+  * a site whose target is outside main's image (a window, hardware: `main` false), an `abs-sym` site (its symbol list is
+    rebased by `syms`) and a `not_address` site (`excluded`) are left alone.
+
+Refused, as an error naming unit, object, section, offset and kind (the tripwire keeps them at zero): `abs-sym-cross`,
+`lui-conflict`, `lui-only`, `lui-mixed`, `lo-literal`, `gp-literal`, a target or partner that is `unresolved` or not in one
+main section, and any kind not listed here. **Every patched site is located first**, also at zero delta: the bytes at the
+site's place in the payload (its linked address in the tree's own link minus the load address) must be the bytes of the
+object at the site (the `word`, the `lui`, every partner, the `j`; none carries a relocation, so the link leaves them
+alone) and must form the census's target; a mismatch means the site was located wrong. Two patches may not touch the same
+bytes. Zero deltas leave the output byte-identical to the input. One line is printed: sites patched per kind, sites
+located, bytes changed. Nothing is written on an error.
+
+Only main moves, and only its own link (overlays are relinked against the shifted main, not shifted themselves).
+Zero pads give a link byte-identical to the normal one.
 """
 import argparse
+import collections
 import hashlib
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import absrefs  # noqa: E402  (instruction helpers and the object reader; absrefs imports this module only inside functions)
 
 SECTIONS = ("RODATA", "TEXT", "DATA", "SDATA", "BSS")
 PAD_STEP = 0x10
@@ -637,6 +669,35 @@ def container_delta(layout, container, addr):
     return layout.deltas[container]
 
 
+def rebase_code_address(layout, addr):
+    """The new address of `addr`, the target of a `j`/`jal`. ShiftError unless it lies in `.text` of the original layout.
+
+    The container choice for code: a jump target is fetched as an instruction, so it is code, and `.text` is the only
+    section that holds any. The test is `[main_TEXT_START, main_TEXT_END)`: `main_TEXT_START` is text even when it is
+    also one past the end of `.rodata` (the boundary refusal of `find_container` does not apply), and `main_TEXT_END`
+    itself is not. A target in any other section, a gap or the bss tail is an error: it is data, or nothing, and the
+    jump is wrong or the layout is not understood. `word` and `lui` sites keep `find_container`'s rule.
+    (Item 9, per-object pads: the per-object version needs the same code-side choice for a jump at an object boundary,
+    i.e. the object whose first byte is `addr`, never the one that ends there.)"""
+    for name, lo, hi in layout.sections:
+        if name == "text":
+            if lo <= addr < hi:
+                return addr + container_delta(layout, "text", addr)
+            break
+    raise ShiftError(f"a jump target must lie in .text ({lo:#x} to {hi:#x}): "
+                     f"{describe_address(layout, addr)}")
+
+
+def describe_address(layout, addr):
+    """Where `addr` is in the original layout, for a message."""
+    for name, lo, hi in layout.sections:
+        if lo <= addr < hi:
+            return f"it is in {name}"
+    if not layout.lo <= addr < layout.hi:
+        return "it is outside main's image"
+    return "it is in a gap between sections (or one past the end of a section)"
+
+
 def rebase_address(layout, addr):
     """(new address, container, in the tail) of one address. ShiftError for what find_container refuses and for a
     tail address that would move past the end of the image."""
@@ -744,6 +805,248 @@ def count_line(counts):
             f"outside main {counts['outside']}; {counts['moved']} addresses changed")
 
 
+# --- the fixup: patching the census sites of a payload -----------------------------------------------------------
+
+# kinds the fixup patches, and the ones it refuses (the census and its tripwire keep the refused at zero)
+PATCHED_KINDS = ("word", "lui", "jump")
+REFUSED_KINDS = ("abs-sym-cross", "lui-conflict", "lui-only", "lui-mixed", "lo-literal", "gp-literal")
+LEFT_ALONE = "abs-sym"       # a relocation against a fixed-address symbol: the rebased list moves it, not a patch
+
+
+def hexed(v):
+    return f"{v:#x}" if isinstance(v, int) else repr(v)
+
+
+def site_text(s):
+    return f"{s.get('unit')} {s.get('object')} {s.get('section')} +{s.get('offset', 0):#x} ({s.get('kind')})"
+
+
+def split_high_low(op, target):
+    """(high half, low half) a `lui` + partner `op` pair needs to form `target`: the low half is the target's own and the
+    high half is carried up by one when `op` sign-extends it (everything but `ori`) and bit 15 is set."""
+    high = (target >> 16) if op == "ori" else ((target + 0x8000) >> 16)
+    return high & 0xFFFF, target & 0xFFFF
+
+
+class ObjectSections:
+    """The bytes of an object's sections, by (repo-relative path, section name), read from `root` and cached. A name that
+    two allocated sections share is ambiguous (the map keys by name) and refused."""
+
+    def __init__(self, root="."):
+        self.root, self._cache = Path(root), {}
+
+    def __call__(self, path, section):
+        key = (path, section)
+        if key not in self._cache:
+            try:
+                sections = absrefs.read_object(self.root / path)[0]
+            except (OSError, absrefs.AbsrefsError) as e:
+                raise ShiftError(f"object {path}: {e}") from None
+            hits = [data for _, name, _, data in sections if name == section]
+            if len(hits) != 1:
+                raise ShiftError(f"object {path}: {len(hits)} allocated sections named {section}, expected one")
+            self._cache[key] = hits[0]
+        return self._cache[key]
+
+
+def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main"):
+    """(patched payload bytes, stats) for `payload`, the unit's census `sites` (dicts as `absrefs.py --json` gives them)
+    and the ORIGINAL `layout`; `object_bytes(path, section)` gives an object's section bytes (`ObjectSections`).
+    ShiftError, listing every problem (up to MAX_ERRORS_SHOWN) and patching nothing, for a refused kind, a site that is not
+    where the census says (locator check), an address `rebase_address` refuses, a `lui` group whose partners need
+    different high halves, a site outside the payload or two patches on the same bytes. `stats`: {"patched": {kind: n},
+    "refs": lui partner references, "checked": sites located, "left_alone": {why: n}, "bytes_changed"}."""
+    out = bytearray(payload)
+    errors = []
+    patched = collections.Counter()
+    left = collections.Counter()
+    touched = {}     # byte offset -> the site that patches it
+    checked = refs = 0
+
+    def fail(s, what):
+        errors.append(f"{site_text(s)}: {what}")
+
+    def place(s, addr, n=4):
+        """Offset in the payload of the `n` bytes at linked address `addr`, None (and an error) when outside it."""
+        pos = addr - load_address
+        if pos < 0 or pos + n > len(payload):
+            fail(s, f"linked at {addr:#x}, outside the payload ({load_address:#x} + {len(payload):#x} bytes)")
+            return None
+        return pos
+
+    def located(s, pos, section_offset):
+        """The word at `pos` of the payload, after checking it is the object's word at `section_offset` (the link leaves
+        an unrelocated word as it is). None, and an error, when it is not."""
+        try:
+            data = object_bytes(s["path"], s["section"])
+        except (ShiftError, KeyError) as e:
+            fail(s, f"cannot read the object: {e}")
+            return None
+        if section_offset < 0 or section_offset + 4 > len(data):
+            fail(s, f"offset {section_offset:#x} is outside the object's {s['section']} ({len(data):#x} bytes)")
+            return None
+        got = struct.unpack_from("<I", payload, pos)[0]
+        want = struct.unpack_from("<I", data, section_offset)[0]
+        if got != want:
+            fail(s, f"the payload at {load_address + pos:#x} is not the object's word at {s['section']} "
+                    f"+{section_offset:#x}: the site was located wrong")
+            return None
+        return got
+
+    def rebase(s, addr):
+        try:
+            return rebase_address(layout, addr)[0]
+        except ShiftError as e:
+            fail(s, f"{addr:#x}: {e}")
+            return None
+
+    def write(s, pos, word):
+        for b in range(pos, pos + 4):
+            if b in touched and touched[b] is not s:
+                fail(s, f"patches bytes that {site_text(touched[b])} patches too")
+                return
+        for b in range(pos, pos + 4):
+            touched[b] = s
+        struct.pack_into("<I", out, pos, word)
+
+    for s in sites:
+        kind = s.get("kind")
+        if s.get("excluded") is not None:
+            left["not_address"] += 1
+            continue
+        if not s.get("main"):
+            left["outside main"] += 1
+            continue
+        if kind == LEFT_ALONE:
+            left["abs-sym (rebased lists)"] += 1
+            continue
+        if kind in REFUSED_KINDS:
+            fail(s, "the fixup does not repair this kind (the census tripwire keeps it at zero): symbolize it or write the "
+                    "repair")
+            continue
+        if kind not in PATCHED_KINDS:
+            fail(s, f"unknown kind {kind!r}: refused")
+            continue
+        if s.get("class") not in layout_names(layout):
+            fail(s, f"class {s.get('class')!r} is not one section of main: refused")
+            continue
+        if s.get("vaddr") is None:
+            fail(s, "no linked address (the tree's map does not place its object)")
+            continue
+        base = s["vaddr"]
+        pos = place(s, base)
+        if pos is None:
+            continue
+        if kind == "word":
+            old = located(s, pos, s["offset"])
+            if old is None:
+                continue
+            checked += 1
+            if old != s.get("target"):
+                fail(s, f"the word is {old:#x} but the census says its target is {hexed(s.get('target'))}")
+                continue
+            new = rebase(s, old)
+            if new is not None:
+                write(s, pos, new)
+                patched["word"] += 1
+        elif kind == "jump":
+            w = located(s, pos, s["offset"])
+            if w is None:
+                continue
+            checked += 1
+            if w >> 26 not in (absrefs.OP_J, absrefs.OP_JAL):
+                fail(s, "the instruction is not a j/jal")
+                continue
+            old = (((base + 4) & 0xF0000000) | ((w & 0x3FFFFFF) << 2))
+            if old != s.get("target"):
+                fail(s, f"the jump goes to {old:#x} but the census says {hexed(s.get('target'))}")
+                continue
+            try:
+                new = rebase_code_address(layout, old)
+            except ShiftError as e:
+                fail(s, f"{old:#x}: {e}")
+                continue
+            if (new ^ old) & 0xF0000000 or new & 3:
+                fail(s, f"{old:#x} moved to {new:#x} leaves the 256 MB region of the jump or is not word-aligned")
+                continue
+            write(s, pos, (w & 0xFC000000) | ((new >> 2) & 0x3FFFFFF))
+            patched["jump"] += 1
+        else:
+            partners = s.get("partners") or []
+            lui = located(s, pos, s["offset"])
+            if lui is None:
+                continue
+            checked += 1
+            if lui >> 26 != absrefs.OP_LUI:
+                fail(s, "the instruction is not a lui")
+                continue
+            if not partners:
+                fail(s, "a lui group without partners")
+                continue
+            imm = lui & 0xFFFF
+            plan = []     # (payload position, instruction word, op, new target)
+            for p in partners:
+                if p.get("reloc") is not False or p.get("target") is None or p.get("class") != s["class"] \
+                        or not p.get("main"):
+                    fail(s, f"partner at +{p.get('offset', 0):#x} ({p.get('op')}) is relocated, unresolved or not in the "
+                            f"group's section: refused")
+                    plan = None
+                    break
+                ppos = place(s, base + p["offset"] - s["offset"])
+                if ppos is None:
+                    plan = None
+                    break
+                pw = located(s, ppos, p["offset"])
+                if pw is None:
+                    plan = None
+                    break
+                if absrefs.MNEMONICS.get(pw >> 26) != p.get("op"):
+                    fail(s, f"partner at +{p['offset']:#x} is not a {p.get('op')}")
+                    plan = None
+                    break
+                if absrefs.partner_target(imm, pw) != p["target"]:
+                    fail(s, f"partner at +{p['offset']:#x} forms {absrefs.partner_target(imm, pw):#x} with its lui but the "
+                            f"census says {p['target']:#x}")
+                    plan = None
+                    break
+                new = rebase(s, p["target"])
+                if new is None:
+                    plan = None
+                    break
+                plan.append((ppos, pw, p["op"], new))
+            if plan is None:
+                continue
+            highs = {split_high_low(op, new)[0] for _, _, op, new in plan}
+            if len(highs) != 1:
+                fail(s, "the partners share one lui but need different high halves after the shift ("
+                        + ", ".join(f"{op} -> {new:#x}" for _, _, op, new in plan) + ")")
+                continue
+            write(s, pos, (lui & 0xFFFF0000) | highs.pop())
+            for ppos, pw, op, new in plan:
+                write(s, ppos, (pw & 0xFFFF0000) | split_high_low(op, new)[1])
+            patched["lui"] += 1
+            refs += len(plan)
+    if errors:
+        shown = errors[:MAX_ERRORS_SHOWN]
+        if len(errors) > len(shown):
+            shown.append(f"... and {len(errors) - len(shown)} more")
+        raise ShiftError("\n".join(shown))
+    changed = sum(1 for a, b in zip(payload, out) if a != b)
+    return bytes(out), {"patched": dict(patched), "refs": refs, "checked": checked, "left_alone": dict(left),
+                        "bytes_changed": changed}
+
+
+def layout_names(layout):
+    return {name for name, _, _ in layout.sections}
+
+
+def fixup_line(unit, stats):
+    done = ", ".join(f"{stats['patched'].get(k, 0)} {k}" for k in PATCHED_KINDS)
+    left = ", ".join(f"{n} {why}" for why, n in sorted(stats["left_alone"].items())) or "none"
+    return (f"shift fixup: {unit}: patched {done} ({stats['refs']} lui partner references); {stats['checked']} sites "
+            f"located; left alone: {left}; {stats['bytes_changed']} bytes changed")
+
+
 # --- command line -------------------------------------------------------------------------------------------------
 
 def cmd_ld(args):
@@ -765,18 +1068,30 @@ def cmd_ld(args):
     return 0
 
 
-def cmd_syms(args):
-    manifest_path = Path(args.manifest)
+def read_manifest(path):
+    """The manifest `shift.py ld` wrote (JSON). ShiftError when it is not."""
     try:
-        manifest = json.loads(manifest_path.read_text())
+        return json.loads(Path(path).read_text())
     except json.JSONDecodeError as e:
-        raise ShiftError(f"--manifest {manifest_path}: not JSON ({e})") from None
+        raise ShiftError(f"--manifest {path}: not JSON ({e})") from None
+
+
+def original_layout(manifest_path, splat_yaml):
+    """(Layout of the ORIGINAL image, manifest) for the manifest file and the splat yaml that links main: the markers come
+    from the yaml, the deltas from the manifest, and the number of inputs per section of splat's script (the manifest)
+    must be the yaml's (the backstop of `syms`). ShiftError on anything that does not fit together."""
+    manifest = read_manifest(manifest_path)
     try:
         main_size = int(manifest["main_size"])
     except (KeyError, TypeError, ValueError) as e:
         raise ShiftError(f"{manifest_path}: not a shift manifest ({type(e).__name__}: {e})") from None
-    layout = Layout(yaml_markers(args.splat, main_size), manifest, source=str(manifest_path))
-    check_input_counts(manifest, yaml_input_counts(args.splat), str(manifest_path))
+    layout = Layout(yaml_markers(splat_yaml, main_size), manifest, source=str(manifest_path))
+    check_input_counts(manifest, yaml_input_counts(splat_yaml), str(manifest_path))
+    return layout, manifest
+
+
+def cmd_syms(args):
+    layout, _ = original_layout(args.manifest, args.splat)
     texts, total = [], None
     for path in map(Path, args.lists):
         # bytes in, bytes out: line ends and every byte of an unchanged line stay as they are (latin-1 maps 1:1)
@@ -787,6 +1102,37 @@ def cmd_syms(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes("".join(texts).encode("latin-1"))
     print(f"shift syms: {out.name}: {count_line(total)}")
+    return 0
+
+
+def cmd_fixup(args):
+    layout, manifest = original_layout(args.manifest, args.splat)
+    src, dst = Path(args.in_), Path(args.out)
+    if src.resolve() == dst.resolve():
+        raise ShiftError(f"--out {dst} is the input: the patched copy must be a new file")
+    try:
+        census = json.loads(Path(args.census).read_text())
+        units = census["abs_symbols"]
+        ranges = [(r["section"], r["lo"], r["hi"]) for r in census["main"]["ranges"]]
+        sites = census["sites"]
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise ShiftError(f"--census {args.census}: not a census (`absrefs.py --json`): {type(e).__name__}: {e}") from None
+    if args.unit not in units:
+        raise ShiftError(f"--census {args.census}: no unit {args.unit!r} (it has {', '.join(sorted(units))})")
+    if ranges != layout.sections:
+        raise ShiftError(f"--census {args.census}: its main ranges are not the original layout of {args.splat} and the "
+                         f"manifest: the census was taken on another build")
+    if args.load_address is not None:
+        load = args.load_address
+    elif args.unit == "main":
+        load = layout.lo
+    else:
+        raise ShiftError(f"--load-address is needed for unit {args.unit!r} (only main's is the layout's)")
+    patched, stats = apply_fixup(src.read_bytes(), [s for s in sites if s.get("unit") == args.unit], layout, load,
+                                 ObjectSections(args.root), args.unit)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(patched)
+    print(fixup_line(args.unit, stats))
     return 0
 
 
@@ -814,12 +1160,24 @@ def main(argv=None):
                            "are derived from its subsegments; no build output is read")
     syms.add_argument("--out", required=True, help="the rebased list to write (the lists given, rebased and concatenated)")
     syms.add_argument("lists", nargs="+", metavar="LIST", help="a list of `name = 0xADDR;` lines")
+    fix = sub.add_parser("fixup", help="patch the census sites (numeric words, lui pairs, j) of one payload of a shifted tree")
+    fix.add_argument("--census", required=True, help="the census of the tree: `absrefs.py --build-dir DIR --shift-manifest ... --json`")
+    fix.add_argument("--manifest", required=True, help="the manifest `shift.py ld` wrote (DIR/main.shift.json)")
+    fix.add_argument("--splat", required=True, help="the splat yaml that links main (config/splat.us.main.yaml): the original layout")
+    fix.add_argument("--unit", required=True, help="the census unit this payload is: main, or an overlay id")
+    fix.add_argument("--load-address", type=number, help="the address the payload is loaded at (needed for an overlay; main: the "
+                                                         "original `.main` address)")
+    fix.add_argument("--root", default=".", help="the directory the census's object paths are relative to (default: .)")
+    fix.add_argument("--in", dest="in_", required=True, help="the payload as objcopy wrote it")
+    fix.add_argument("--out", required=True, help="the patched copy to write (a new file, never the input)")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "ld":
             return cmd_ld(args)
         if args.cmd == "syms":
             return cmd_syms(args)
+        if args.cmd == "fixup":
+            return cmd_fixup(args)
     except (ShiftError, OSError) as e:
         print(f"shift {args.cmd}: {e}", file=sys.stderr)
         return 1

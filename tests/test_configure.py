@@ -944,7 +944,7 @@ def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
     assert f"build {ALT}/main.ld: rebase_ld {ALT}/main.shift.ld | tools/ld_rebase.py" in flat
     # the trimmed source is assembled by the normal asm rule, and replaces the blob's object in the link
     assert f"build {trim}.o: as_main {trim} | " in flat
-    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf: ld "))
+    ld = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf | {ALT}/main.map: ld ")).split())
     assert f" {trim}.o " in ld and "88958.bss.s.o" not in ld and "| " + f"{ALT}/main.ld" in ld
     assert f"-T {ALT}/main.ld" in flat
 
@@ -962,8 +962,8 @@ def test_a_shifted_mains_absolute_symbol_lists_are_rebased_into_the_tree_and_lin
         assert f"-T {ALT}/main.undefined_{kind}_auto.txt" in " ".join(flat.split())
     assert "-T build/us/main.undefined" not in " ".join(flat.split())
     assert "-T config/../build/us/main.undefined" not in " ".join(flat.split())
-    assert text.count("manifest = " + ALT + "/main.shift.json\n") == 3 and "splat = config/splat.us.main.yaml\n" in text
-    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf: ld "))
+    assert text.count("manifest = " + ALT + "/main.shift.json\n") == 4 and "splat = config/splat.us.main.yaml\n" in text
+    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf | {ALT}/main.map: ld "))
     assert f"| {ALT}/main.ld {ALT}/main.undefined_syms_auto.txt {ALT}/main.undefined_funcs_auto.txt" in " ".join(ld.split())
     # the rebased lists depend on the manifest (the shift_ld edge), not on the shifted main.elf: no cycle
     assert not any(l.startswith(f"build {ALT}/main.undefined") and f" {ALT}/main.elf" in l for l in lines)
@@ -983,7 +983,7 @@ def test_a_shifted_overlay_links_its_rebased_filtered_list():
     assert (f"build {ALT}/ovl/st05.undefined.shift.ld: shift_syms {ALT}/ovl/st05.undefined.ld | "
             f"tools/shift.py {ALT}/main.shift.json config/splat.us.main.yaml") in lines
     assert f"manifest = {ALT}/main.shift.json\n" in text and "splat = config/splat.us.main.yaml\n" in text
-    ld = next(l for l in lines if l.startswith(f"build {ALT}/ovl/st05.elf: ld "))
+    ld = next(l for l in lines if l.startswith(f"build {ALT}/ovl/st05.elf | {ALT}/ovl/st05.map: ld "))
     assert f"| {ALT}/ovl/st05.ld {ALT}/ovl/st05.undefined.shift.ld {ALT}/main.symbols.ld" in ld
     assert f"-T {ALT}/ovl/st05.undefined.shift.ld" in flat and f"-T {ALT}/ovl/st05.undefined.ld" not in flat
     assert f"-T {ALT}/main.symbols.ld" in flat
@@ -994,6 +994,83 @@ def test_an_overlay_of_an_unshifted_tree_has_no_rebase_edge():
     ovl = configure.unit_compiler(COMPILERS, "overlays")
     assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT))
     assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl))
+
+
+def test_the_census_and_fixup_rules_exist_only_in_a_shifted_tree():
+    plain = _graph(configure.write_shared_rules, ALT)
+    shifted = _graph(configure.write_shared_rules, ALT, True)
+    for rule in ("shift_census", "shift_fixup"):
+        assert rule not in plain and rule not in _graph(configure.write_shared_rules) and f"rule {rule}" in shifted
+    flat = " ".join(shifted.replace("$\n", " ").split())
+    assert ("tools/absrefs.py --version $version --build-dir $build_dir --shift-manifest $manifest --splat $splat $units "
+            "--json -o $out") in flat
+    assert "tools/shift.py fixup --census $census --manifest $manifest --splat $splat --unit $unit $load --in $in --out $out" in flat
+
+
+@needs_splat
+def test_a_shifted_main_is_patched_between_objcopy_and_psxexe_and_feeds_the_census():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    tree = configure.ShiftTree("us", ALT)
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, f"--pads {PADS_ARG}", tree))
+    flat = text.replace("$\n", "")
+    lines = [" ".join(l.split()) for l in flat.splitlines()]
+    assert any(l.startswith(f"build {ALT}/main.unfixed.bin: objcopy {ALT}/main.elf") for l in lines)
+    fix = next(l for l in lines if l.startswith(f"build {ALT}/main.bin: shift_fixup {ALT}/main.unfixed.bin | "))
+    for dep in ("tools/shift.py", "tools/absrefs.py", f"{ALT}/main.shift.json", "config/splat.us.main.yaml", f"{ALT}/absrefs.json"):
+        assert dep in fix
+    assert "unit = main\n" in text and f"census = {ALT}/absrefs.json\n" in text
+    assert "--load-address" not in text                                   # main's is its splat yaml's
+    assert next(l for l in lines if ": psxexe " in l).split(": psxexe ")[1].startswith(f"{ALT}/main.bin")
+    # the map is an output of the link, so the census can read it; the census edge is not made until every unit said what it scans
+    assert f"{ALT}/main.map" in _edge_outputs(text) and tree.units == ["main"]
+    census = _graph(tree.census_edge)
+    assert f"build {ALT}/absrefs.json: shift_census | " in " ".join(census.replace("$\n", " ").split())
+    assert f"{ALT}/main.map" in census and "--unit main" in census and f"{ALT}/main.elf" not in census   # no ELF is read
+    assert "build/us/main.elf" not in census and "build/us/main/" not in census
+
+
+@needs_splat
+def test_a_shifted_overlay_is_patched_with_its_load_address_and_scanned_with_its_unrebased_list():
+    ovl = configure.unit_compiler(COMPILERS, "overlays")
+    tree = configure.ShiftTree("us", ALT)
+    text = _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT, True, tree))
+    lines = [" ".join(l.replace("$\n", "").split()) for l in text.splitlines()]
+    assert any(l.startswith(f"build {ALT}/ovl/st05.unfixed.bin: objcopy ") for l in lines)
+    assert any(l.startswith(f"build {ALT}/ovl/st05.bin: shift_fixup {ALT}/ovl/st05.unfixed.bin | ") for l in lines)
+    assert "unit = st05\n" in text and f"load = --load-address 0x{OVERLAYS['st05']['vram']:08x}\n" in text
+    assert tree.units == ["st05"] and f"{ALT}/ovl/st05.undefined.ld" in tree.inputs
+    assert f"{ALT}/ovl/st05.undefined.shift.ld" not in tree.inputs
+
+
+@needs_splat
+def test_the_unshifted_trees_have_no_census_and_no_fixup_edge():
+    comp, ovl = configure.unit_compiler(COMPILERS, "main"), configure.unit_compiler(COMPILERS, "overlays")
+    for build in (None, ALT):
+        text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, build))
+        text += _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, build))
+        assert "fixup" not in text and "census" not in text and "unfixed" not in text and ".map" not in "".join(_edge_outputs(text))
+
+
+@needs_splat
+@pytest.mark.skipif(not (ROOT / "build.ninja").exists() or not (ROOT / "objdiff.json").exists(), reason="make has not run")
+def test_a_shifted_trees_graph_has_one_census_one_fixup_per_payload_and_no_cycle():
+    import shutil
+    import subprocess
+    tree = ROOT / "build/us-pytest-fix"
+    rel = tree.relative_to(ROOT).as_posix()
+    assert not tree.exists()
+    try:
+        assert configure.main(["--build-dir", rel, "--shift-pads", PADS_ARG]) == 0
+        flat = (tree / "build.ninja").read_text().replace("$\n", "")
+        assert flat.count(": shift_census ") == 1 and flat.count(": shift_fixup ") == 45
+        assert flat.count(f"build {rel}/absrefs.json:") == 1
+        assert [l.split(":")[0] for l in flat.splitlines() if ": shift_fixup " in l and l.startswith("build ")][:1] != []
+        cycle = subprocess.run(["ninja", "-f", f"{rel}/build.ninja", "-n", "-d", "explain", f"{rel}/absrefs.json"], cwd=ROOT,
+                               capture_output=True, text=True)
+        assert cycle.returncode == 0 and "dependency cycle" not in cycle.stdout + cycle.stderr
+        assert not [o for o in _edge_outputs(flat) if not o.startswith(f"{rel}/") and o not in ("disc", "all")]
+    finally:
+        shutil.rmtree(tree, ignore_errors=True)
 
 
 @needs_splat

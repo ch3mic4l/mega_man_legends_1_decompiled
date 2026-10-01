@@ -43,9 +43,12 @@ Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-di
   (tools/shift.py syms: `DIR/main.undefined_*_auto.txt`, `DIR/ovl/<id>.undefined.shift.ld`). The sections' original
   addresses come from main's splat yaml (`config/splat.us.main.yaml`, an input of those edges), not from a build output, so
   the shifted tree reads no ELF of the default tree. Only main shifts. What keeps the overlays and the disc of that tree
-  from working with non-zero pads is the rest of the census (numeric words, `lui` pairs, `j`, literal low halves,
-  absolute symbols that cross sections: `shift.py fixup`, later; tools/absrefs.py), not the lists. Zero pads
-  (`--shift-pads 0,0,0,0,0`) give main and the lists byte-identical to the normal build.
+  from working with the lists alone is the rest of the census (numeric words, `lui` pairs, `j`: tools/absrefs.py), which
+  the tree patches itself: one census edge (`DIR/absrefs.json`: `absrefs.py --build-dir DIR --shift-manifest ...`, the
+  targets classified on the original layout) and, between each payload's objcopy and the step that packs it (psxexe for
+  main, arc_pack for an overlay), one `shift_fixup` edge (tools/shift.py fixup; objcopy writes `<payload>.unfixed.bin`).
+  The references the fixup refuses (`abs-sym-cross`, `lui-conflict`, ...) fail that edge. Zero pads
+  (`--shift-pads 0,0,0,0,0`) give main and the lists byte-identical to the normal build, and the fixup changes no byte.
 Then run `ninja`, or just `make`.
 """
 import argparse
@@ -78,6 +81,7 @@ OVL_SYMBOLS = "tools/ovl_symbols.py"
 BUILD_ARC = "tools/build_arc.py"
 LD_REBASE = "tools/ld_rebase.py"
 SHIFT = "tools/shift.py"
+ABSREFS = "tools/absrefs.py"
 SHIFT_UNIT = "main"  # the one unit a shift moves
 PATCH_IMAGE = "tools/disc/patch_image.py"
 EXPECTED = "tools/expected.py"
@@ -487,6 +491,12 @@ def write_shared_rules(n, build_dir=None, shifted=False):
                    description="SHIFTLD $out")
             n.rule("shift_syms", command=f"{PYTHON} {SHIFT} syms --manifest $manifest --splat $splat --out $out $in",
                    description="SHIFTSYMS $out")
+            n.rule("shift_census", command=f"{PYTHON} {ABSREFS} --version $version --build-dir $build_dir "
+                                           f"--shift-manifest $manifest --splat $splat $units --json -o $out",
+                   description="CENSUS $out")
+            n.rule("shift_fixup", command=f"{PYTHON} {SHIFT} fixup --census $census --manifest $manifest --splat $splat "
+                                          f"--unit $unit $load --in $in --out $out",
+                   description="SHIFTFIX $out")
 
 
 def cc_rule(compiler, comp, source):
@@ -624,6 +634,44 @@ class ShiftSyms:
         return out
 
 
+class ShiftTree:
+    """The census and the fixups of a shifted tree (tools/absrefs.py --build-dir, tools/shift.py fixup). The census reads the
+    tree's objects and maps (so it comes after every link, and the fixups after it); each payload's objcopy writes
+    `<payload>.unfixed.bin` and its `shift_fixup` edge writes the payload itself, which psxexe / arc_pack take. The edges
+    that make the census are declared by `census_edge`, once, when every unit has said what it scans (`scan`)."""
+
+    def __init__(self, version, build_dir):
+        self.version, self.build_dir = version, build_dir
+        self.census = f"{build_dir}/absrefs.json"
+        self.manifest = f"{build_dir}/{SHIFT_UNIT}.shift.json"
+        self.splat = load_units(version)[SHIFT_UNIT]["splat"]
+        self.units, self.inputs = [], []
+
+    def scan(self, name, objects, linked, lists):
+        """Unit `name` is scanned by the census: its `objects`, the link outputs `linked` (map, ELF) and the unrebased
+        absolute-symbol `lists` it reads."""
+        self.units.append(name)
+        self.inputs += [*objects, *linked, *lists]
+
+    def fixup(self, n, name, raw, out, load_address=None):
+        """One `shift_fixup` edge: the payload `raw` (objcopy's) patched into `out`."""
+        n.build(out, "shift_fixup", raw, implicit=[SHIFT, ABSREFS, self.manifest, self.splat, self.census],
+                variables={"census": self.census, "manifest": self.manifest, "splat": self.splat, "unit": name,
+                           "load": f"--load-address 0x{load_address:08x}" if load_address is not None else ""})
+        return out
+
+    def census_edge(self, n):
+        """The one census edge. Inputs: everything it reads (objects, maps, ELFs, the lists, the acknowledged list's
+        `not_address` entries, the overlay inventory, the manifest and the splat yaml) and the tools; none is a build output
+        of the default tree except splat's own lists."""
+        read = [SHIFT, ABSREFS, OVL_SYMBOLS, self.manifest, self.splat, f"config/overlays.{self.version}.yaml",
+                f"config/units.{self.version}.yaml", f"config/shift_acknowledged.{self.version}.yaml"]
+        n.build(self.census, "shift_census", None, implicit=[*read, *dict.fromkeys(self.inputs)],
+                variables={"version": self.version, "build_dir": self.build_dir, "manifest": self.manifest,
+                           "splat": self.splat, "units": " ".join(f"--unit {u}" for u in self.units)})
+        return self.census
+
+
 def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     """The linker script unit `name` links with (`ld_path`: splat's, repo-relative). In the default tree that is
     splat's own; in another tree it is a copy in that tree with the object paths moved there (one `rebase_ld`
@@ -645,16 +693,18 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     return out
 
 
-def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None):
+def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None, tree=None):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path. `shift_args` (a shifted tree: see
     `shift_cli`) links the unit with the shifted script of tools/shift.py ld and its trimmed bss object instead of the
-    blob's, and with its absolute-symbol lists rebased (tools/shift.py syms) into the tree."""
+    blob's, with its absolute-symbol lists rebased (tools/shift.py syms) into the tree, and patches its payload between
+    objcopy and psxexe (tools/shift.py fixup: one edge, the census of `tree`, a ShiftTree, made here when not given)."""
     build_dir = build_dir or default_build_dir(version)
     stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
     obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, probes, version, build_dir)
     cfg = ShiftLink(name, splat_ld, opts, build_dir, version, shift_args) if shift_args else None
+    original_lists = [os.path.normpath(e) for e in extras]
     if cfg:
         obj_paths = [o for o in obj_paths if o != tree_path(cfg.blob_object, version, build_dir)] + [cfg.trim_tree_object]
         n.build(cfg.trim_tree_object, f"as_{unit['compiler']}", cfg.trim_source, implicit=macro_includes())
@@ -664,21 +714,29 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     ld_path = link_script(n, name, splat_ld, version, build_dir, cfg)
     out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
-    ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
-                        f"-Map {out_dir}/{name}.map"])
+    map_path = f"{out_dir}/{name}.map"
+    ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}", f"-Map {map_path}"])
     n.build(elf, "ld", obj_paths, implicit=[ld_path, *(e.as_posix() for e in extras)],
-            variables={"ldflags": ldflags})
-    n.build(binf, "objcopy", elf)
+            implicit_outputs=[map_path] if cfg else None, variables={"ldflags": ldflags})
+    if cfg:
+        tree = tree or ShiftTree(version, build_dir)
+        tree.scan(name, obj_paths, [map_path], original_lists)
+        raw = f"{out_dir}/{name}.unfixed.bin"
+        n.build(raw, "objcopy", elf)
+        tree.fixup(n, name, raw, binf)
+    else:
+        n.build(binf, "objcopy", elf)
     hdr = unit["header"]
     n.build(exe, "psxexe", binf, implicit=[elf, PSXEXE],
             variables={"elf": elf, "region": hdr["region"], "sp": f"0x{hdr['sp']:08x}"})
     return exe
 
 
-def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False):
+def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False, tree=None):
     """An overlay payload: ld against main's symbols -> objcopy -> <build dir>/ovl/<id>.bin. `shifted` (the tree shifts
     main: `shift_cli`) links it against its filtered undefined-symbol list rebased (tools/shift.py syms) into
-    <build dir>/ovl/<id>.undefined.shift.ld.
+    <build dir>/ovl/<id>.undefined.shift.ld, and patches the payload (objcopy writes <id>.unfixed.bin; tools/shift.py
+    fixup writes <id>.bin: the census of `tree`, a ShiftTree, made here when not given).
 
     `main_symbols_script` is the resident EXE's symbol table as a linker script. splat's own
     undefined-symbol scripts are filtered first (tools/ovl_symbols.py) so that every name main.elf
@@ -694,17 +752,26 @@ def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False):
     main_syms = main_symbols_script(version, unit["symbols_from"], build_dir)
     out_dir = f"{build_dir}/ovl"
     undef, elf = f"{out_dir}/{name}.undefined.ld", f"{out_dir}/{name}.elf"
+    map_path = f"{out_dir}/{name}.map"
     binf = tree_path(unit["output"], version, build_dir)
     baseline = unit["baseline"]  # the original layout, for filter's consistency check
     n.build(undef, "filter_undefined", extras, implicit=[main_elf, *baseline, OVL_SYMBOLS],
             variables={"elf": main_elf, "baseline": " --baseline ".join(baseline)})
+    original = undef
     if shifted:
         undef = ShiftSyms(version, build_dir).edge(n, undef, f"{out_dir}/{name}.undefined.shift.ld")
     ldflags = " ".join([f"-T {ld_path}", f"-T {undef}", f"-T {main_syms}",
-                        f"-e 0x{unit['vram']:08x}", f"-Map {out_dir}/{name}.map"])
+                        f"-e 0x{unit['vram']:08x}", f"-Map {map_path}"])
     n.build(elf, "ld", obj_paths, implicit=[ld_path, undef, main_syms],
-            variables={"ldflags": ldflags})
-    n.build(binf, "objcopy", elf)
+            implicit_outputs=[map_path] if shifted else None, variables={"ldflags": ldflags})
+    if shifted:
+        tree = tree or ShiftTree(version, build_dir)
+        tree.scan(name, obj_paths, [map_path], [original])
+        raw = f"{out_dir}/{name}.unfixed.bin"
+        n.build(raw, "objcopy", elf)
+        tree.fixup(n, name, raw, binf, unit["vram"])
+    else:
+        n.build(binf, "objcopy", elf)
     return binf
 
 
@@ -873,8 +940,7 @@ def main(argv=None):
     shift_group = ap.add_mutually_exclusive_group()
     shift_group.add_argument("--shift-seed", type=shift.number, metavar="N",
                              help=f"link {SHIFT_UNIT} shifted by pads derived from this seed (tools/shift.py); needs a "
-                                  "--build-dir other than the default. The overlays and disc of that tree are not "
-                                  "expected to work with non-zero pads yet")
+                                  "--build-dir other than the default")
     shift_group.add_argument("--shift-pads", metavar="RO,TEXT,DATA,SDATA,BSS",
                              help=f"link {SHIFT_UNIT} shifted by these pads (hex or decimal, multiples of 0x10); "
                                   "needs a --build-dir other than the default; 0,0,0,0,0 is the normal link")
@@ -911,6 +977,7 @@ def main(argv=None):
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
         outputs, declared, exes, arcs, diff_units, probes = [], set(), [], [], [], []
+        tree = ShiftTree(args.version, build_dir) if shift_args else None
         for name in names:
             unit = units[name]
             if unit.get("overlay"):
@@ -920,14 +987,16 @@ def main(argv=None):
                             implicit=[OVL_SYMBOLS])
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"]),
-                                             build_dir, bool(shift_args)))
+                                             build_dir, bool(shift_args), tree))
             else:
                 comp = unit_compiler(compilers, unit["compiler"])
                 # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)
                 exes.append(build_unit(n, name, unit, args.version, comp,
                                        probes if comp.get("g_provisional") and default_tree else None, build_dir,
-                                       shift_args if name == SHIFT_UNIT else None))
+                                       shift_args if name == SHIFT_UNIT else None, tree))
                 outputs.append(exes[-1])
+        if tree:
+            tree.census_edge(n)
         for archive in archives:
             arcs.append(build_archive(n, archive, units, args.version, build_dir))
             outputs.append(arcs[-1])

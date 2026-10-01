@@ -1,7 +1,7 @@
-# Shifted builds: the census of references that do not follow (stub)
+# Shifted builds: the census of references that do not follow
 
-Status: only the census and its tripwire exist (M5 task 3). The mechanism (`tools/shift.py`), the failure-reading guide
-and the full census tables are written in the last M5 task (`docs/PLAN.md`, "M5 decisions").
+Status: the census, its tripwire, `shift.py ld` / `syms` / `fixup` and the shifted-tree census exist (M5 tasks 3 to 7). The
+failure-reading guide and the full census tables are written in the last M5 task (`docs/PLAN.md`, "M5 decisions").
 
 A shifted build links main (and later the overlays) at other addresses. A reference follows the shift when the
 object carries a relocation against a symbol the linker places. `tools/absrefs.py` finds the ones that do not,
@@ -209,9 +209,47 @@ The `abs-sym` census kind is the `name = 0xADDR;` lines of splat's `*.undefined_
 * The function that finds a section's delta (`container_delta`) is separate from the one that finds the section
   (`find_container`), the seam for per-object pads (M5 item 9).
 
-`abs-sym-cross` sites are **not** repaired by this (the effective target is in another section than the symbol): they stay
-for the item-7 fixups or an acknowledgement.
+`abs-sym-cross` sites are **not** repaired by this (the effective target is in another section than the symbol): they are
+refused by `shift.py fixup` (below) until they are acknowledged or symbolized.
 
-Only main's link is shifted: nothing yet patches the other sites of the census (`word`, `lui*`, `jump`, `lo-literal`,
-`abs-sym-cross`; `shift.py fixup`, a later task), so with non-zero pads the overlays and the disc of that tree are
-not expected to work, though their symbol lists now follow main.
+## The census of a shifted tree (`absrefs.py --build-dir DIR --shift-manifest M`)
+
+`absrefs.py` reads `build/us` unless given `--build-dir DIR` (repo-relative; the default tree given by name is the default).
+With `--shift-manifest M` (a `main.shift.json`; `--splat` names the yaml, default main's from `config/units.<v>.yaml`),
+the tree is a shifted one: its objects and maps are scanned and each site's `vaddr` is its address in `DIR`'s link, but
+**targets are classified on the original layout** (splat yaml + manifest, as `syms` derives it), because a literal is an
+original address. Consequences: main's absolute symbols come from splat's `build/<v>/main.undefined_*` and an overlay's from
+`DIR/ovl/<id>.undefined.ld` (the filtered list before its rebase), both original-valued; **no ELF is read**, so a relocated
+`lui` partner or a `lo-literal` target (which the default tree takes from the link) is `unresolved`, and refused by the
+fixup. `--unit` (repeatable) scans only those units. `--update` and `--check` are for the whole default tree only.
+
+## The fixup (`shift.py fixup`)
+
+`shift.py fixup --census DIR/absrefs.json --manifest M --splat Y --unit U [--load-address A] --in RAW --out OUT` patches one
+payload (`main.bin`, `ovl/<id>.bin`) into a new file. `configure.py` (shifted trees only) adds one `shift_census` edge and one
+`shift_fixup` edge per payload between objcopy (`<payload>.unfixed.bin`) and `psxexe` / `arc_pack`; the census reads objects,
+maps and lists, the fixup only the census, so there is no cycle.
+
+* **Patched:** `word` (new = `rebase_address(old)`), `lui` groups (each partner's target is rebased; the one shared high
+  half is recomputed with the carry the partner's op needs, sign-extended low half for `addiu` and loads and stores,
+  zero-extended for `ori`; every partner must need the same high half, else an error names the site), `jump` (same 256 MB
+  region, word-aligned; the 26-bit index).
+* **Left alone and counted:** `abs-sym` (the rebased lists own them), `not_address` sites, sites outside main's image.
+* **Refused (error naming unit/object/section/offset/kind):** `abs-sym-cross`, `lui-conflict`, `lui-only`, `lui-mixed`,
+  `lo-literal`, `gp-literal`, any unresolved target or partner, any unknown kind, a gap/boundary/past-the-tail address
+  (the rule of `syms`, `rebase_address`: no escape hatch; a `jump` uses the `.text`-only rule below).
+* **Locator check, every site, also at zero delta:** the payload word at `vaddr - load address` must be the object's word at
+  that section offset (unrelocated sites are untouched by the link) and must form the census target. All errors are
+  collected; nothing is written when there is one. Zero deltas give a byte-identical file.
+* One summary line: sites patched per kind, `lui` partner references, sites located, what was left alone, bytes changed.
+
+* **The `jump` rule (`rebase_code_address`, next to `find_container`/`container_delta`):** a `j`/`jal` target is fetched as an
+  instruction, so it is code and is classified on `.text` only: it must lie in `[main_TEXT_START, main_TEXT_END)` of the
+  original layout and moves by text's delta. `main_TEXT_START` is text even when it is also one past the end of `.rodata`
+  (the one `jump` of `psyq_crt0` goes to `func_80011C90` there, so the boundary refusal would fire whenever the rodata and
+  text deltas differ). A jump target in any other section, in the gap, in the bss tail or at `main_TEXT_END` stays an error
+  naming the site. `word` and `lui` sites keep the strict boundary/gap refusal of `find_container`. For per-object pads
+  (item 9) the per-object version needs the same code-side choice for a jump at an object boundary: the object that starts
+  there, never the one that ends there.
+
+Only main's link is shifted; the overlays are relinked against the shifted main and patched, not shifted themselves.

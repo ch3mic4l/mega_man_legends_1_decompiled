@@ -56,16 +56,27 @@ there is counted normally and fails the check ("no longer matches"). Only a site
 numbers can be listed: a relocated or unresolved partner is never excluded. The list is validated whole before use.
 The linked ELFs must be ELF32 little-endian MIPS executables; anything else resolves nothing (one stderr warning).
 
+A second tree (`--build-dir DIR`, e.g. a shifted one built by `configure.py --build-dir DIR --shift-pads ...`; M5) is scanned
+the same way: its objects (`DIR/main`, `DIR/ovl/<id>`), its maps (the `vaddr` of a site is its address in THAT link) and,
+for the overlays, `DIR/ovl/<id>.undefined.ld`; main's lists are splat's own (`build/<version>/main.undefined_*`). What
+the addresses in the objects mean is the ORIGINAL layout, so a tree that shifts main (`--shift-manifest DIR/main.shift.json`)
+takes its ranges from the splat yaml and the manifest (`tools/shift.py`: no ELF, no default build; `--splat`), never from its
+own link, and `gp` is the original `.sdata` start; the linked words that `lo-literal` and `lui-mixed` read are the shifted
+link's, not the original's, so there such a relocated partner is `unresolved` (counted as main, and refused by the fixup).
+`--unit ID` (repeatable) scans only those units. The default tree is exactly what it was.
+
 Usage: absrefs.py [--version us]               table: counts per category and segment
        absrefs.py --json [-o FILE]             every site (stdout, or FILE; never written into build/ unasked)
        absrefs.py --check [--summary]          the tripwire; --summary adds one line when it passes
        absrefs.py --update                     rewrite the list from the current build
        --extra-object FILE ...                 also scan FILE as unit `extra` (ad hoc, e.g. a scratch object)
+       --build-dir DIR [--shift-manifest FILE [--splat YAML]] [--unit ID ...]   another tree (above; table, --json and --check)
 Exit status: 0 ok, 1 tripwire failure, 2 error (no build, missing or malformed list).
 """
 import argparse
 import collections
 import json
+import os
 import re
 import struct
 import sys
@@ -143,19 +154,48 @@ class Layout:
         return None
 
 
-def load_layout(root, version):
-    """Layout of the current build: main's ranges from main.elf's own `main_*` symbols, the overlay windows from
-    config/overlays.<version>.yaml. Also returns the overlay units [{id, kind, ...}]."""
-    elf_path = Path(root) / f"build/{version}/main.elf"
-    if not elf_path.is_file():
-        raise AbsrefsError(f"{elf_path.relative_to(root)} is missing: run `make`")
+def read_symbols(elf_path):
+    """{name: value} of the symbol table of the linked image `elf_path`."""
     try:
         with open(elf_path, "rb") as f:
             elf = ELFFile(f)
             symtab = elf.get_section_by_name(".symtab")
-            syms = {s.name: s["st_value"] for s in symtab.iter_symbols()} if symtab else {}
+            return {s.name: s["st_value"] for s in symtab.iter_symbols()} if symtab else {}
     except ELFError as e:
-        raise AbsrefsError(f"{elf_path.name}: not a usable ELF ({e})") from None
+        raise AbsrefsError(f"{Path(elf_path).name}: not a usable ELF ({e})") from None
+
+
+def overlay_windows(cfg):
+    """({kind: lowest vram}-ordered windows [(kind, lo, hi)], units) of the overlay inventory `cfg`."""
+    units = cfg["units"]
+    firsts = {}
+    for u in units:
+        v = int(u["vram"], 16)
+        firsts[u["kind"]] = min(firsts.get(u["kind"], v), v)
+    order = sorted(firsts.items(), key=lambda kv: kv[1])
+    return [(kind, lo, order[i + 1][1] if i + 1 < len(order) else RAM_END) for i, (kind, lo) in enumerate(order)], units
+
+
+def load_layout(root, version, build_dir=None, shift=None):
+    """Layout of the build in `build_dir` (default `build/<version>`): main's ranges from its main.elf's own `main_*`
+    symbols, the overlay windows from config/overlays.<version>.yaml. Also returns the overlay units [{id, kind, ...}].
+    `shift` (a tree that shifts main: (manifest path, splat yaml path)) takes the ranges and `gp` from the ORIGINAL layout
+    instead (tools/shift.py `original_layout`: the yaml and the manifest, no ELF), because the addresses in the objects are
+    the original's, not those of the shifted link."""
+    cfg = yaml.safe_load((Path(root) / f"config/overlays.{version}.yaml").read_text())
+    windows, units = overlay_windows(cfg)
+    if shift:
+        import shift as shift_tool
+        try:
+            original, _ = shift_tool.original_layout(*shift)
+        except (shift_tool.ShiftError, OSError) as e:
+            raise AbsrefsError(f"--shift-manifest {shift[0]}: {e}") from None
+        ranges = list(original.sections)
+        return Layout(ranges, windows, ranges[3][1]), units    # gp is the start of `.sdata`
+    elf_path = Path(root) / (build_dir or f"build/{version}") / "main.elf"
+    if not elf_path.is_file():
+        raise AbsrefsError(f"{elf_path.relative_to(root)} is missing: run `make`")
+    syms = read_symbols(elf_path)
     need = ("RODATA_START", "TEXT_START", "DATA_START", "SDATA_START", "BSS_START", "BSS_END")
     missing = [f"main_{n}" for n in need if f"main_{n}" not in syms]
     if missing:
@@ -163,14 +203,6 @@ def load_layout(root, version):
     rodata, text, data, sdata, bss, end = (syms[f"main_{n}"] for n in need)
     ranges = [("rodata", rodata, text), ("text", text, data), ("data", data, sdata), ("sdata", sdata, bss),
               ("bss", bss, end)]
-    cfg = yaml.safe_load((Path(root) / f"config/overlays.{version}.yaml").read_text())
-    units = cfg["units"]
-    firsts = {}
-    for u in units:
-        v = int(u["vram"], 16)
-        firsts[u["kind"]] = min(firsts.get(u["kind"], v), v)
-    order = sorted(firsts.items(), key=lambda kv: kv[1])
-    windows = [(kind, lo, order[i + 1][1] if i + 1 < len(order) else RAM_END) for i, (kind, lo) in enumerate(order)]
     return Layout(ranges, windows, syms.get("_gp")), units
 
 
@@ -580,24 +612,37 @@ def entry_identity(entry):
     return entry["kind"], entry["insns"], entry["partner_offsets"], entry["targets"]
 
 
-def scan_build(root, version, extra=(), not_address=None):
+def scan_build(root, version, extra=(), not_address=None, build_dir=None, shift=None, only=None):
     """The census of the build: {"layout", "sites", "abs": {unit: (defined, referenced)}}. A site also carries
     unit, segment, object (relative to the unit's build directory), path, vaddr (None without the link map; a `lo-literal`
     is then `unresolved`, see `relocated_hi`), and
     `excluded` (the note) on a site that a `not_address` entry marks as a number that merely looks like an address:
     only when the site at the entry's coordinate still has the reviewed content (`identity`). A site at the
     coordinate that does not is NOT excluded (it counts normally) and its entry is in `mismatched_not_address`
-    ({coordinate: [kind, ...]}); an entry with no site at its coordinate is in `stale_not_address`."""
+    ({coordinate: [kind, ...]}); an entry with no site at its coordinate is in `stale_not_address`.
+
+    `build_dir` (repo-relative; default `build/<version>`) is the tree to scan; `vaddr` is the address in that tree's link.
+    `shift` = (manifest, splat yaml) marks a tree that shifts main: the layout is the ORIGINAL one (`load_layout`), the
+    abs-sym lists are the unrebased ones (main's are splat's own in `build/<version>`, an overlay's `<id>.undefined.ld`
+    is the filtered list before its rebase) and the linked words are not read (they are the shifted link's: a relocated
+    partner is `unresolved`). `only` is a collection of unit ids to scan (default all)."""
     not_address = not_address or {}
     root = Path(root)
-    layout, ovl_units = load_layout(root, version)
-    build = root / "build" / version
+    layout, ovl_units = load_layout(root, version, build_dir, shift)
+    splat_out = root / "build" / version                 # where splat writes the main lists, whatever the tree
+    build = root / (build_dir or f"build/{version}")
     jobs = [("main", "main", build / "main",
-             [build / "main.undefined_syms_auto.txt", build / "main.undefined_funcs_auto.txt"], build / "main.map",
+             [splat_out / "main.undefined_syms_auto.txt", splat_out / "main.undefined_funcs_auto.txt"], build / "main.map",
              build / "main.elf")]
     for u in ovl_units:
         jobs.append((u["id"], u["kind"], build / "ovl" / u["id"], [build / "ovl" / f"{u['id']}.undefined.ld"],
                      build / "ovl" / f"{u['id']}.map", build / "ovl" / f"{u['id']}.elf"))
+    if only is not None:
+        known = {j[0] for j in jobs}
+        unknown = sorted(set(only) - known)
+        if unknown:
+            raise AbsrefsError(f"no such unit: {', '.join(unknown)}")
+        jobs = [j for j in jobs if j[0] in only]
     sites, abs_counts, matched, seen = [], {}, set(), collections.defaultdict(list)
     for unit, segment, directory, abs_files, map_path, elf_path in jobs:
         objs = objects_of(root, directory)
@@ -605,11 +650,11 @@ def scan_build(root, version, extra=(), not_address=None):
             raise AbsrefsError(f"no objects under {directory.relative_to(root)}: run `make`")
         abs_syms = read_abs_syms(abs_files)
         placed = parse_map(map_path) if map_path.is_file() else {}
-        linked = Linked(elf_path, placed)
+        linked = None if shift else Linked(elf_path, placed)
         used = set()
         for obj in objs:
             rel = str(obj.relative_to(root))
-            for s in scan_object(obj, layout, segment, abs_syms, linked.word_resolver(rel)):
+            for s in scan_object(obj, layout, segment, abs_syms, linked.word_resolver(rel) if linked else None):
                 base = placed.get((rel, s["section"]))
                 s.update(unit=unit, segment=segment, object=str(obj.relative_to(directory)), path=rel,
                          vaddr=None if base is None else base + s["offset"])
@@ -922,11 +967,39 @@ def main(argv=None, root=ROOT, out=sys.stdout):
     ap.add_argument("--summary", action="store_true", help="with --check: one line when it passes")
     ap.add_argument("--extra-object", action="append", default=[], metavar="FILE",
                     help="also scan this object as unit `extra` (ad hoc)")
+    ap.add_argument("--build-dir", metavar="DIR",
+                    help="scan this tree (a repo-relative directory made by `configure.py --build-dir DIR`) instead of "
+                         "build/<version>; `vaddr` is the address in its link")
+    ap.add_argument("--shift-manifest", metavar="FILE",
+                    help="the tree shifts main (DIR/main.shift.json, `shift.py ld`): classify the targets on the ORIGINAL "
+                         "layout, derived from --splat and the manifest, not from the tree's own link")
+    ap.add_argument("--splat", metavar="YAML",
+                    help="with --shift-manifest: the splat yaml that links main (default: the `main` unit's in "
+                         "config/units.<version>.yaml)")
+    ap.add_argument("--unit", action="append", default=None, metavar="ID",
+                    help="scan only this unit (main or an overlay id); repeatable. Not with --check or --update")
     args = ap.parse_args(argv)
     try:
+        default_dir = f"build/{args.version}"
+        build_dir = None if args.build_dir is None else Path(os.path.normpath(args.build_dir)).as_posix()
+        if build_dir is not None and (os.path.isabs(build_dir) or build_dir.startswith("..") or build_dir == "."):
+            raise AbsrefsError(f"--build-dir {args.build_dir}: must be a directory inside the repository")
+        if build_dir == default_dir:
+            build_dir = None
+        if args.splat and not args.shift_manifest:
+            raise AbsrefsError("--splat is only for --shift-manifest")
+        if args.update and (build_dir or args.unit or args.shift_manifest):
+            raise AbsrefsError("--update rewrites the committed list: run it on the default tree, without --build-dir, "
+                               "--shift-manifest or --unit")
+        shift = None
+        if args.shift_manifest:
+            splat = args.splat or yaml.safe_load((Path(root) / f"config/units.{args.version}.yaml").read_text())["units"]["main"]["splat"]
+            shift = (Path(root) / args.shift_manifest, Path(root) / splat)
+        if args.check and args.unit:
+            raise AbsrefsError("--unit with --check would report every other unit as fallen: scan the whole tree")
         path = ack_path(root, args.version)
         not_address = load_ack(root, args.version)[1] if path.is_file() else {}
-        census = scan_build(root, args.version, args.extra_object, not_address)
+        census = scan_build(root, args.version, args.extra_object, not_address, build_dir, shift, args.unit)
         counts = tally(census["sites"])
         mismatched = census["mismatched_not_address"]
         if args.json:

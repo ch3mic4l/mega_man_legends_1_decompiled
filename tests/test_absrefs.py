@@ -1319,3 +1319,145 @@ def test_cli_a_corrupt_overlay_image_is_unresolved_with_one_warning_and_a_corrup
     rc, text = run(tree, "--check")
     err = capsys.readouterr().err
     assert rc == absrefs.ERROR and text == "" and err.startswith("absrefs: error: main.elf: ") and err.count("\n") == 1
+
+
+# --- another tree: --build-dir, and a tree that shifts main (--shift-manifest) ------------------------------------
+
+import shutil as _shutil  # noqa: E402
+
+SHIFT_YAML = """\
+options:
+  basename: main
+  section_order: [.rodata, .text, .data, .sdata, .sbss, .bss]
+segments:
+  - name: main
+    type: code
+    start: 0x0
+    vram: 0x80010000
+    subsegments:
+      - [0x0, .rodata, a]
+      - [0x1000, c, a]
+      - [0x10000, data, d]
+      - [0x20000, sdata, s]
+      - { start: 0x21000, type: bss, vram: 0x80031000 }
+  - name: shl_slot
+    type: code
+    start: 0x30000
+    vram: 0x80040000
+    subsegments:
+      - [0x30000, data, shl_slot]
+  - [0x30004]
+"""
+SHIFT_PADS = {"rodata": 0x10, "text": 0x20, "data": 0x30, "sdata": 0x40, "bss": 0x50}
+
+
+def shift_files(tree, copy=True):
+    """`build/us-alt` beside the miniature tree: the same objects, a manifest whose pads move main, the splat yaml and
+    units file the layout is derived from. No main.elf in it (the default tree's is removed by the tests)."""
+    import shift
+    (tree / "config/splat.us.main.yaml").write_text(SHIFT_YAML)
+    (tree / "config/units.us.yaml").write_text("units:\n  main:\n    splat: config/splat.us.main.yaml\n")
+    if copy:
+        _shutil.copytree(tree / "build/us/main", tree / "build/us-alt/main")
+        _shutil.copytree(tree / "build/us/ovl", tree / "build/us-alt/ovl")
+    # the tree's own lists are the shifted ones: they must not be what the census classifies
+    (tree / "build/us-alt/main.undefined_syms_auto.txt").write_text("D_80020010 = 0x80020110;\n")
+    deltas, total = {}, 0
+    for sec in ("rodata", "text", "data", "sdata", "bss"):
+        total += SHIFT_PADS[sec]
+        deltas[sec] = total
+    counts = shift.yaml_input_counts(tree / "config/splat.us.main.yaml")
+    (tree / "build/us-alt/main.shift.json").write_text(json.dumps(
+        {"version": shift.MANIFEST_VERSION, "input_counts": counts, "section_deltas": deltas, "tail_symbol": "D_TAIL",
+         "tail_address": 0x80038000, "main_size": 0x30000}))
+
+
+def census_keys(text):
+    return sorted((s["unit"], s["object"], s["section"], s["offset"], s["kind"], s["target"], s["class"], s["main"], s["refs"])
+                  for s in json.loads(text)["sites"])
+
+
+def test_cli_build_dir_scans_that_trees_objects_and_maps(tree):
+    base = census_keys(run(tree, "--json")[1])
+    (tree / "build/us-alt").mkdir()
+    _shutil.copytree(tree / "build/us/main", tree / "build/us-alt/main")
+    _shutil.copytree(tree / "build/us/ovl", tree / "build/us-alt/ovl")
+    _shutil.copy(tree / "build/us/main.elf", tree / "build/us-alt/main.elf")
+    # a different object only the alt tree has, and a map that places an object of the alt tree
+    extra = assemble(tree / "build/us-alt/main/src", "extra", ".data\n .word 0x80021004\n")
+    (tree / "build/us-alt/main.map").write_text(
+        " .data          0x0000000080021000        0x4 build/us-alt/main/src/extra.o\n")
+    rc, text = run(tree, "--build-dir", "./build/us-alt/", "--json")
+    assert rc == 0
+    got = json.loads(text)
+    new = [s for s in got["sites"] if s["object"] == "src/extra.o"]
+    assert len(new) == 1 and new[0]["vaddr"] == 0x80021000 and new[0]["path"] == "build/us-alt/main/src/extra.o"
+    assert census_keys(text) == sorted(base + [("main", "src/extra.o", ".data", 0, "word", 0x80021004, "data", True, 1)])
+    assert extra.name == "extra.o"
+
+
+def test_cli_a_shifted_tree_is_classified_on_the_original_layout_and_reads_no_elf(tree):
+    base = run(tree, "--json")[1]
+    (tree / "build/us-alt").mkdir()
+    shift_files(tree)
+    (tree / "build/us/main.elf").unlink()                  # nothing of the default tree's links is read
+    rc, text = run(tree, "--build-dir", "build/us-alt", "--shift-manifest", "build/us-alt/main.shift.json", "--json")
+    assert rc == 0
+    assert census_keys(text) == census_keys(base)           # the same sites, the same classes, the original targets
+    got = json.loads(text)
+    assert [(r["section"], r["lo"], r["hi"]) for r in got["main"]["ranges"]] == [
+        ("rodata", 0x80010000, 0x80011000), ("text", 0x80011000, 0x80020000), ("data", 0x80020000, 0x80030000),
+        ("sdata", 0x80030000, 0x80031000), ("bss", 0x80031000, 0x80040000)]
+    abs_sym = [s for s in got["sites"] if s["kind"] == "abs-sym" and s["unit"] == "main"]
+    assert abs_sym and all(s["symbol"] == "D_80020010" and s["target"] == 0x80020010 for s in abs_sym)   # splat's list, not the rebased one
+
+
+def test_cli_a_shifted_trees_relocated_partners_are_unresolved_because_its_link_is_not_the_originals(tree):
+    (tree / "build/us-alt").mkdir()
+    shift_files(tree)
+    obj = assemble(tree / "build/us-alt/main/src", "rel", ".text\n lui $a0,%hi(sym)\n lw $v0,%lo(sym)($a0)\n.data\n.word 0\n")
+    obj.unlink()
+    assemble(tree / "build/us-alt/main/src", "rel", ".set noreorder\n.text\n lui $a0,%hi(sym)\n lw $v0,0x10($a0)\n")
+    rc, text = run(tree, "--build-dir", "build/us-alt", "--shift-manifest", "build/us-alt/main.shift.json", "--json")
+    assert rc == 0
+    found = [s for s in json.loads(text)["sites"] if s["object"] == "src/rel.o"]
+    assert [(s["kind"], s["class"], s["main"], s["target"]) for s in found] == [("lo-literal", "unresolved", True, None)]
+
+
+def test_cli_the_unit_option_scans_only_those_units_and_names_a_wrong_one(tree):
+    rc, text = run(tree, "--json", "--unit", "main")
+    assert rc == 0 and {s["unit"] for s in json.loads(text)["sites"]} == {"main"}
+    rc, text = run(tree, "--json", "--unit", "st00", "--unit", "shl_02")
+    assert rc == 0 and {s["unit"] for s in json.loads(text)["sites"]} == {"st00", "shl_02"}
+    assert run(tree, "--json", "--unit", "st99")[0] == absrefs.ERROR
+
+
+@pytest.mark.parametrize("extra", [["--unit", "main"], ["--build-dir", "build/us-alt"], ["--shift-manifest", "m.json"]])
+def test_cli_update_rewrites_the_committed_list_only_for_the_default_tree_as_a_whole(tree, extra, capsys):
+    assert run(tree, "--update", *extra)[0] == absrefs.ERROR
+    assert "--update rewrites the committed list" in capsys.readouterr().err
+    assert not (tree / "config/shift_acknowledged.us.yaml").exists()
+
+
+def test_cli_check_refuses_a_partial_scan_and_a_bad_tree_option(tree, capsys):
+    assert run(tree, "--check", "--unit", "main")[0] == absrefs.ERROR
+    assert "scan the whole tree" in capsys.readouterr().err
+    for bad in (["--build-dir", "/tmp/x"], ["--build-dir", "../x"], ["--build-dir", "."], ["--splat", "y.yaml"]):
+        assert run(tree, *bad)[0] == absrefs.ERROR
+        assert "absrefs: error: " in capsys.readouterr().err
+    assert run(tree, "--build-dir", "build/missing")[0] == absrefs.ERROR            # no main.elf there
+
+
+def test_cli_a_shift_manifest_that_does_not_fit_the_yaml_is_an_error(tree, capsys):
+    (tree / "build/us-alt").mkdir()
+    shift_files(tree)
+    man = tree / "build/us-alt/main.shift.json"
+    data = json.loads(man.read_text())
+    man.write_text(json.dumps(dict(data, main_size=0x30010)))
+    assert run(tree, "--build-dir", "build/us-alt", "--shift-manifest", "build/us-alt/main.shift.json")[0] == absrefs.ERROR
+    assert "--shift-manifest" in capsys.readouterr().err
+    assert run(tree, "--build-dir", "build/us-alt", "--shift-manifest", "build/us-alt/nope.json")[0] == absrefs.ERROR
+
+
+def test_cli_the_default_tree_given_as_build_dir_is_the_default(tree):
+    assert run(tree, "--build-dir", "build/us/", "--json") == run(tree, "--json")
