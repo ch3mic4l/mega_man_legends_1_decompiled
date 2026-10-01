@@ -131,7 +131,7 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 ## Agent team (Herdr)
 Inside Herdr, three roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), and **mml-reviewer** (Codex
-`gpt-6-astra`, medium effort — reviews, never edits or commits). A `SessionStart` hook runs
+`gpt-6-sol`, high effort — reviews, never edits or commits). A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/reviewer panes
 automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
