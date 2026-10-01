@@ -439,6 +439,19 @@ is at 88 differing lines after two attempts. They stay `INCLUDE_ASM` as ordinary
 blockers. Revisit them if functions in other files also match only with that flag (evidence about the
 original build), or if a per-function compiler-option mechanism is ever adopted.
 
+**M5 decisions (2026-10-01)** (user decisions, each the recommended option of the M5 study):
+- **D7:** `ROCK_NEO.EXE` keeps its 825,344 bytes. A shifted build pays for its padding with the zero fill after `.bss`
+  (budget 0x13178 bytes), and the disc is still patched in place. A full mkpsxiso rebuild is needed only if a build ever
+  exceeds the budget.
+- **Absolute references:** a post-link fixup tool plus a committed census and acknowledgement list; a new unrelocated
+  main-range literal fails `make check`. Symbolize gradually, as functions become C; no hand symbolization now.
+- **Scope:** `make shift` shifts main only. Overlays are relinked against the shifted main but not shifted; shifting
+  them is an optional later pass.
+- **Smoke:** title, then the New Game menu, then the first stage, then alive for 300–600 frames with no CPU exception and
+  a non-blank frame, on the interpreter (not the dynarec). Screenshots are never committed (`build/` only).
+
+The mechanism, the census and how to read a failure will be in `docs/shift.md` (written in the last M5 task).
+
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
 - about 2–3 months to the first native build (M7, still partly interpreted);
@@ -472,7 +485,7 @@ Parallel worktrees on overlays shorten the long tail.
 | D4 | Hybrid go/no-go. If it can't reach the title in about 5 sessions, fall back to pure native. Then the port waits for main-EXE subsystems 1–6 plus the first stages in C. | Early M7 |
 | D5 | Windows fixed-address placement | M11 |
 | D6 | Project license | Before publishing |
-| D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow |
+| D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow (**decided 2026-10-01**: keep `ROCK_NEO.EXE` at 825,344 bytes by giving up zero fill after `.bss`, budget 0x13178 bytes; in-place patching stays; mkpsxiso only if a build exceeds the budget) |
 
 ---
 
