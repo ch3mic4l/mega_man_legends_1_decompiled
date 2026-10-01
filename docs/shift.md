@@ -138,3 +138,18 @@ address, kind, relocation or instruction pair, target and class: the input of `s
 `--extra-object FILE` (scan a scratch object as unit `extra`). In `--json` each site also has `refs` and, for a
 `lui` group, `partners` (offset, instruction, whether relocated, target, class, main); a `lo-literal` has `hi_offset`,
 `symbol` and `op`.
+
+## The shifted link of main (`shift.py ld`)
+
+`configure.py --build-dir DIR --shift-pads RO,TEXT,DATA,SDATA,BSS` (or `--shift-seed N`; never for `build/us`) links main
+shifted in its own tree: `tools/shift.py ld` derives `DIR/main.shift.ld` from splat's `build/us/main.ld` (a pad `. += N;`
+before each `main_*_START`, `_gp = main_SDATA_START;`, the bss blob replaced by a copy cut before its zero tail, the tail's
+label defined by ld after the real bss and a section-relative `. = <size of .main>;`), writes the cut copy
+(`DIR/main/shift/88958.bss.trim.s`, assembled by the normal rule) and a manifest (`DIR/main.shift.json`: seed, pads, the
+sections' cumulative moves, tail symbol/address/size). Pads are multiples of 0x10 and their sum is limited to the tail
+(0x13178 bytes); the EXE keeps its size, so the disc tooling is untouched (gate D7, option 3). `--shift-pads 0,0,0,0,0`
+links main byte-identical to `build/us`. Seeded pads: see the docstring of `tools/shift.py`.
+
+Only main's link is shifted so far: the overlays of that tree still link against its `main.symbols.ld` with the original
+`undefined_*` address lists and nothing patches the sites of the census, so with non-zero pads they and the disc of that
+tree are not expected to work (`shift.py syms` / `fixup`, later tasks).

@@ -828,3 +828,139 @@ def test_configuring_another_tree_writes_its_own_ninja_file_and_leaves_the_share
         assert flat.count(" arc_pack ") == 205
     finally:
         shutil.rmtree(tree, ignore_errors=True)
+
+
+# --- --shift-seed / --shift-pads: main linked shifted in another tree (M5 E.1 item 5) --------------------------
+
+PADS_ARG = "0x10,0x20,0x30,0x40,0x50"
+NAMES = ["main", "logo"]
+
+
+def test_shift_cli_without_an_option_is_nothing():
+    assert configure.shift_cli(None, None, False, NAMES) == (None, ())
+    assert configure.shift_cli(None, None, True, NAMES) == (None, ())
+
+
+def test_shift_cli_normalizes_the_options():
+    assert configure.shift_cli(None, "16, 0x20,48,0X40,80", False, NAMES) == (
+        f"--pads {PADS_ARG}", ("--shift-pads", PADS_ARG))
+    assert configure.shift_cli(None, "0,0,0,0,0", False, NAMES) == (
+        "--pads 0x0,0x0,0x0,0x0,0x0", ("--shift-pads", "0x0,0x0,0x0,0x0,0x0"))
+    assert configure.shift_cli(7, None, False, NAMES) == ("--seed 7", ("--shift-seed", "7"))
+    assert configure.shift_cli(0x10, None, False, NAMES) == ("--seed 16", ("--shift-seed", "16"))
+
+
+@pytest.mark.parametrize("seed,pads", [(1, None), (None, PADS_ARG)])
+def test_shift_cli_refuses_the_default_tree(seed, pads):
+    with pytest.raises(SystemExit, match="only with a --build-dir other than the default"):
+        configure.shift_cli(seed, pads, True, NAMES)
+
+
+@pytest.mark.parametrize("pads,msg", [("1,2", "expected 5"), ("0,0,0,0,0x18", "multiple of 0x10"), ("a,b,c,d,e", "not a number")])
+def test_shift_cli_refuses_bad_pads(pads, msg):
+    with pytest.raises(SystemExit, match=msg):
+        configure.shift_cli(None, pads, False, NAMES)
+
+
+def test_shift_cli_refuses_a_negative_seed_and_a_build_without_main():
+    with pytest.raises(SystemExit, match="negative"):
+        configure.shift_cli(-1, None, False, NAMES)
+    with pytest.raises(SystemExit, match="only main shifts"):
+        configure.shift_cli(1, None, False, ["logo"])
+
+
+def test_the_default_tree_refuses_a_shift_option_however_it_is_spelled(monkeypatch):
+    # the check happens before configure.py writes or extracts anything
+    for build in ([], ["--build-dir", "build/us"], ["--build-dir", "./build//us/"], ["--build-dir", str(ROOT / "build/us")]):
+        for shift in (["--shift-seed", "3"], ["--shift-pads", "0,0,0,0,0"]):
+            with pytest.raises(SystemExit, match="other than the default"):
+                configure.main([*build, *shift])
+
+
+def test_the_shift_options_are_exclusive():
+    with pytest.raises(SystemExit):
+        configure.main(["--build-dir", ALT, "--shift-seed", "3", "--shift-pads", "0,0,0,0,0"])
+
+
+@pytest.mark.parametrize("argv", [
+    ["--build-dir", "./build//us-alt/", "--shift-pads", "16,0x20,48,0X40,80"],
+    ["--shift-pads=16,0x20,48,0X40,80", "--build-dir=./build//us-alt/"],
+    ["--build", "./build//us-alt/", "--shift-p", "16,0x20,48,0X40,80"]])
+def test_the_regeneration_command_carries_the_normalized_shift_pads(argv):
+    _, shift_argv = configure.shift_cli(None, "16,0x20,48,0X40,80", False, NAMES)
+    regen = configure.regeneration_argv(["--version", "us", *argv, "--force-splat"], ALT, shift_argv)
+    assert regen[:2] == ["--version", "us"] and regen[-1] == "--force-splat"
+    assert sorted(regen[2:-1]) == sorted(["--build-dir", ALT, "--shift-pads", PADS_ARG])
+
+
+@pytest.mark.parametrize("argv", [["--shift-seed", "0x7"], ["--shift-seed=0x7"], ["--shift-s", "0x7"]])
+def test_the_regeneration_command_carries_the_normalized_shift_seed(argv):
+    _, shift_argv = configure.shift_cli(7, None, False, NAMES)
+    assert configure.regeneration_argv(["--build-dir", ALT, *argv], ALT, shift_argv) == \
+        ["--build-dir", ALT, "--shift-seed", "7"]
+
+
+def test_the_regeneration_command_without_a_shift_option_is_what_it_was():
+    assert configure.regeneration_argv(["--build-dir=x/y", "--unit", "main"], ALT) == \
+        ["--build-dir", ALT, "--unit", "main"]
+
+
+def test_the_shift_rule_exists_only_when_a_shifted_tree_asks_for_it():
+    plain = _graph(configure.write_shared_rules, ALT)
+    shifted = _graph(configure.write_shared_rules, ALT, True)
+    assert "shift_ld" not in plain and "shift_ld" not in _graph(configure.write_shared_rules)
+    assert shifted.startswith(plain) and "rule shift_ld" in shifted
+    assert "tools/shift.py ld --script $in --bss-source $bss_source --out $out" in shifted
+    assert "$shift_args" in shifted
+
+
+@needs_splat
+def test_an_unshifted_main_in_another_tree_has_no_shift_edge():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT))
+    flat = text.replace("$\n", "")
+    assert "shift" not in flat and f"build {ALT}/main.ld: rebase_ld config/../build/us/main.ld |" in flat
+    assert "asm/us/main/data/88958.bss.s.o" in flat
+
+
+@needs_splat
+def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, f"--pads {PADS_ARG}"))
+    flat = text.replace("$\n", "")
+    outs = _edge_outputs(text)
+    assert all(o.startswith(f"{ALT}/") for o in outs), [o for o in outs if not o.startswith(f"{ALT}/")]
+    trim = f"{ALT}/main/shift/88958.bss.trim.s"
+    # one shift edge (script + trimmed source + manifest), whose result is rebased into the tree like any script
+    edge = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.shift.ld ")).split())
+    assert edge.startswith(f"build {ALT}/main.shift.ld | {trim} {ALT}/main.shift.json: shift_ld config/../build/us/main.ld | ")
+    assert "tools/shift.py" in edge and "asm/us/main/data/88958.bss.s" in edge
+    assert f"bss_source = asm/us/main/data/88958.bss.s\n" in text and f"trim_source = {trim}\n" in text
+    assert "trim_object = build/us/main/shift/88958.bss.trim.s.o\n" in text and f"manifest = {ALT}/main.shift.json\n" in text
+    assert f"shift_args = --pads {PADS_ARG}\n" in text
+    assert f"build {ALT}/main.ld: rebase_ld {ALT}/main.shift.ld | tools/ld_rebase.py" in flat
+    # the trimmed source is assembled by the normal asm rule, and replaces the blob's object in the link
+    assert f"build {trim}.o: as_main {trim} | " in flat
+    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf: ld "))
+    assert f" {trim}.o " in ld and "88958.bss.s.o" not in ld and "| " + f"{ALT}/main.ld" in ld
+    assert f"-T {ALT}/main.ld" in flat
+
+
+@needs_splat
+@pytest.mark.skipif(not (ROOT / "build.ninja").exists() or not (ROOT / "objdiff.json").exists(), reason="make has not run")
+def test_configuring_a_shifted_tree_writes_only_there_and_regenerates_with_the_options():
+    import shutil
+    shared = {p: (ROOT / p).read_bytes() for p in ("build.ninja", "objdiff.json")}
+    tree = ROOT / "build/us-pytest-shift"
+    rel = tree.relative_to(ROOT).as_posix()
+    assert not tree.exists()
+    try:
+        assert configure.main(["--build-dir", f"./{rel}/", "--shift-pads", "16,0x20,48,0X40,80"]) == 0
+        assert {p: (ROOT / p).read_bytes() for p in shared} == shared
+        text = (tree / "build.ninja").read_text()
+        flat = text.replace("$\n", "")
+        assert f"args = --build-dir {rel} --shift-pads {PADS_ARG}" in text
+        assert flat.count(": shift_ld ") == 1 and flat.count(": rebase_ld ") == 46
+        assert not [o for o in _edge_outputs(text) if not o.startswith(f"{rel}/") and o not in ("disc", "all")]
+    finally:
+        shutil.rmtree(tree, ignore_errors=True)

@@ -28,6 +28,7 @@ For each unit this script:
      = the built object, target = the expected one, with the progress category of PLAN section 2.2.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-dir DIR]
+                    [--shift-seed N | --shift-pads RO,TEXT,DATA,SDATA,BSS]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
   pulls in the unit that provides its symbols (main).
   --build-dir DIR (default build/<version>) puts every output of the graph under DIR: a second tree next to the
@@ -36,6 +37,11 @@ Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-di
   tree; each link uses a copy of its script with the object paths moved into DIR (tools/ld_rebase.py). Only the
   default tree writes build.ninja, objdiff.json and the `expected` / `gprobe` targets; another tree writes
   DIR/build.ninja, which sets ninja's `builddir` to DIR.
+  --shift-seed N / --shift-pads LIST (M5; only with a --build-dir other than the default) links main shifted: pads
+  before its five sections, `_gp` at `.sdata`, the EXE keeping its size (tools/shift.py ld). Only main shifts: the
+  overlays of that tree still link against its main.symbols.ld, whose absolute-address lists are not rebased yet, so with
+  non-zero pads they and the disc of that tree are not expected to work. Zero pads (`--shift-pads 0,0,0,0,0`) give main
+  byte-identical to the normal build.
 Then run `ninja`, or just `make`.
 """
 import argparse
@@ -56,6 +62,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 import build_arc  # noqa: E402
 import expected  # noqa: E402
 import extract_ovl  # noqa: E402
+import shift  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 PYTHON = ".venv/bin/python"
@@ -66,6 +73,8 @@ MERGEDEPS = "tools/mergedeps.py"
 OVL_SYMBOLS = "tools/ovl_symbols.py"
 BUILD_ARC = "tools/build_arc.py"
 LD_REBASE = "tools/ld_rebase.py"
+SHIFT = "tools/shift.py"
+SHIFT_UNIT = "main"  # the one unit a shift moves
 PATCH_IMAGE = "tools/disc/patch_image.py"
 EXPECTED = "tools/expected.py"
 CDSECTOR = "tools/disc/cdsector.py"
@@ -440,9 +449,9 @@ def probe_path(obj, version, build_dir=None):
     return f"{prefix}gprobe/{obj[len(prefix):]}"
 
 
-def write_shared_rules(n, build_dir=None):
+def write_shared_rules(n, build_dir=None, shifted=False):
     """The rules every graph needs. A tree other than the default (`build_dir` given) adds the ones that only it
-    uses; the default's text is what it was before `--build-dir` existed."""
+    uses (`shifted`: the shift's); the default's text is what it was before `--build-dir` existed."""
     n.rule("ld", command=f"{TOOLS}ld -nostdlib --no-check-sections $ldflags -o $out",
            description="LD $out")
     n.rule("objcopy", command=f"{TOOLS}objcopy -O binary $in $out", description="OBJCOPY $out")
@@ -467,6 +476,11 @@ def write_shared_rules(n, build_dir=None):
         n.rule("disc_image_tree",
                command=f"{PYTHON} {PATCH_IMAGE} --version $version --build-dir $build_dir -o $out @$out.rsp",
                description="DISC $out", rspfile="$out.rsp", rspfile_content="$in_newline")
+        if shifted:
+            n.rule("shift_ld", command=f"{PYTHON} {SHIFT} ld --script $in --bss-source $bss_source --out $out "
+                                       f"--trim-source $trim_source --trim-object $trim_object --manifest $manifest "
+                                       f"$shift_args",
+                   description="SHIFTLD $out")
 
 
 def cc_rule(compiler, comp, source):
@@ -519,12 +533,17 @@ def write_compiler_rules(n, compiler, comp):
            description=f"AS[{compiler}] $in")
 
 
+def macro_includes():
+    """include/*.inc: what every assembled .s depends on (`.include "macro.inc"`)."""
+    return sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
+
+
 def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None, build_dir=None):
     """Edges for every object of a unit's linker script (splat's: `ld_path`); returns the object paths in the
     build tree `build_dir`. `comp` is the unit's compiler settings: a C file with its own -G (`files:`) compiles
     under that rule. A `g_provisional` file gets a second edge at -G`PROBE_G` (`probes` collects the normal
     objects' paths); a file with a fixed -G has none."""
-    macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
+    macros = macro_includes()
     build_dir = build_dir or (default_build_dir(version) if version else None)
     obj_paths = []
     for splat_obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
@@ -543,27 +562,80 @@ def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, versio
     return obj_paths
 
 
-def link_script(n, name, ld_path, version, build_dir):
+class ShiftLink:
+    """What a shifted link of unit `name` needs, derived from splat's script (tools/shift.py ld): the blob (the source of
+    the script's last bss object) it cuts, the cut copy it writes into the tree and the object the script names for it
+    (in splat's tree: `link_script` rebases the whole script into the build tree afterwards), the manifest, and the
+    arguments of the pads (`--pads LIST` or `--seed N`, normalized)."""
+
+    def __init__(self, name, ld_path, opts, build_dir, version, args):
+        blob_obj, _ = shift.last_bss_object(ld_path.read_text())
+        self.blob_object = blob_obj
+        self.bss_source = dict(parse_ld_objects(ld_path.read_text(), opts["build_path"]))[blob_obj]
+        stem = Path(self.bss_source).name[:-len(".s")] + ".trim.s"
+        self.trim_object = f"{opts['build_path']}/shift/{stem}.o"
+        self.trim_source = f"{build_dir}/{name}/shift/{stem}"
+        self.trim_tree_object = tree_path(self.trim_object, version, build_dir)
+        self.manifest = f"{build_dir}/{name}.shift.json"
+        self.args = args
+
+
+def shift_cli(seed, pads, default_tree, names):
+    """The validated `--shift-seed` / `--shift-pads` as (arguments for tools/shift.py ld, the same as configure options
+    in their normal spelling), or (None, ()) when neither was given. SystemExit on an option that cannot apply."""
+    if seed is None and pads is None:
+        return None, ()
+    flag = "--shift-seed" if seed is not None else "--shift-pads"
+    if default_tree:
+        raise SystemExit(f"{flag}: only with a --build-dir other than the default tree (the matching build must "
+                         f"stay unshifted)")
+    if SHIFT_UNIT not in names:
+        raise SystemExit(f"{flag}: only {SHIFT_UNIT} shifts, and it is not among the units to build")
+    try:
+        if seed is not None:
+            shift.seed_pads(seed)
+            return f"--seed {seed}", (flag, str(seed))
+        value = ",".join(f"{v:#x}" for v in shift.parse_pads(pads).values())
+    except shift.ShiftError as e:
+        raise SystemExit(f"{flag}: {e}") from None
+    return f"--pads {value}", (flag, value)
+
+
+def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     """The linker script unit `name` links with (`ld_path`: splat's, repo-relative). In the default tree that is
     splat's own; in another tree it is a copy in that tree with the object paths moved there (one `rebase_ld`
-    edge). This is the one place that decides which script a unit links with: a derived script (the shift's pad,
-    `_gp`, trimmed bss tail) replaces `ld_path` here, before the copy for the tree."""
+    edge). This is the one place that decides which script a unit links with: with `shift_cfg` (a ShiftLink from
+    `shift_link`) the copy is made from the shifted script (one `shift_ld` edge, tools/shift.py) instead of splat's."""
     if build_dir == default_build_dir(version):
         return ld_path.as_posix()
     out = tree_path(os.path.normpath(ld_path), version, build_dir)  # splat's path is config/../build/..: unfold it
-    n.build(out, "rebase_ld", ld_path.as_posix(), implicit=[LD_REBASE],
+    src = ld_path.as_posix()
+    if shift_cfg:
+        src = f"{build_dir}/{name}.shift.ld"
+        n.build(src, "shift_ld", ld_path.as_posix(), implicit=[SHIFT, shift_cfg.bss_source],
+                implicit_outputs=[shift_cfg.trim_source, shift_cfg.manifest],
+                variables={"bss_source": shift_cfg.bss_source, "trim_source": shift_cfg.trim_source,
+                           "trim_object": shift_cfg.trim_object, "manifest": shift_cfg.manifest,
+                           "shift_args": shift_cfg.args})
+    n.build(out, "rebase_ld", src, implicit=[LD_REBASE],
             variables={"from_dir": default_build_dir(version), "to_dir": build_dir})
     return out
 
 
-def build_unit(n, name, unit, version, comp, probes=None, build_dir=None):
-    """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path."""
+def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None):
+    """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path. `shift_args` (a shifted tree: see
+    `shift_cli`) links the unit with the shifted script of tools/shift.py ld and its trimmed bss object instead of the
+    blob's."""
     build_dir = build_dir or default_build_dir(version)
     stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
     obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, probes, version, build_dir)
-    ld_path = link_script(n, name, splat_ld, version, build_dir)
+    cfg = ShiftLink(name, splat_ld, opts, build_dir, version, shift_args) if shift_args else None
+    if cfg:
+        obj_paths = [o for o in obj_paths if o != tree_path(cfg.blob_object, version, build_dir)] + [cfg.trim_tree_object]
+        n.build(cfg.trim_tree_object, f"as_{unit['compiler']}", cfg.trim_source, implicit=macro_includes())
+    ld_path = link_script(n, name, splat_ld, version, build_dir, cfg)
     out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
@@ -727,15 +799,19 @@ def write_regeneration_edge(n, inputs, argv, ninja_file="build.ninja"):
     n.build(ninja_file, "configure", implicit=inputs, variables={"args": " ".join(argv)})
 
 
-def regeneration_argv(argv, build_dir):
+def regeneration_argv(argv, build_dir, shift_argv=()):
     """`argv` with the `--build-dir` argument (any spelling argparse accepts: `--build-dir D`, `--build-dir=D`, an
-    abbreviation) replaced by the validated, normalized `build_dir`, so the regeneration command never carries the raw
-    spelling."""
+    abbreviation) replaced by the validated, normalized `build_dir`, and the shift option, if any, by `shift_argv` (its
+    normalized `[flag, value]`), so the regeneration command never carries the raw spelling."""
+    replace = {"--build-dir": ["--build-dir", build_dir]}
+    if shift_argv:
+        replace[shift_argv[0]] = list(shift_argv)
     out, i = [], 0
     while i < len(argv):
         flag, eq, _ = argv[i].partition("=")
-        if len(flag) >= 3 and "--build-dir".startswith(flag) and flag.startswith("--"):
-            out += ["--build-dir", build_dir]
+        name = next((o for o in replace if len(flag) >= 3 and flag.startswith("--") and o.startswith(flag)), None)
+        if name:
+            out += replace[name]
             i += 1 if eq else 2
         else:
             out.append(argv[i])
@@ -764,6 +840,14 @@ def main(argv=None):
     ap.add_argument("--force-splat", action="store_true", help="re-run splat even if its output is current")
     ap.add_argument("--build-dir", help="put every output under this directory (default build/<version>); "
                                         "writes <dir>/build.ninja instead of build.ninja")
+    shift_group = ap.add_mutually_exclusive_group()
+    shift_group.add_argument("--shift-seed", type=shift.number, metavar="N",
+                             help=f"link {SHIFT_UNIT} shifted by pads derived from this seed (tools/shift.py); needs a "
+                                  "--build-dir other than the default. The overlays and disc of that tree are not "
+                                  "expected to work with non-zero pads yet")
+    shift_group.add_argument("--shift-pads", metavar="RO,TEXT,DATA,SDATA,BSS",
+                             help=f"link {SHIFT_UNIT} shifted by these pads (hex or decimal, multiples of 0x10); "
+                                  "needs a --build-dir other than the default; 0,0,0,0,0 is the normal link")
     args = ap.parse_args(argv)
     build_dir = resolve_build_dir(args.build_dir, args.version)
     default_tree = build_dir == default_build_dir(args.version)
@@ -772,6 +856,7 @@ def main(argv=None):
     units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
     names = select_units(units, args.unit)
+    shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names)
 
     overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]
     if overlays:
@@ -792,7 +877,7 @@ def main(argv=None):
         n.variable("ninja_required_version", "1.10")
         if not default_tree:  # .ninja_log and .ninja_deps live in the tree, not next to the default graph's
             n.variable("builddir", build_dir)
-        write_shared_rules(n, None if default_tree else build_dir)
+        write_shared_rules(n, None if default_tree else build_dir, bool(shift_args))
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
         outputs, declared, exes, arcs, diff_units, probes = [], set(), [], [], [], []
@@ -810,7 +895,8 @@ def main(argv=None):
                 comp = unit_compiler(compilers, unit["compiler"])
                 # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)
                 exes.append(build_unit(n, name, unit, args.version, comp,
-                                       probes if comp.get("g_provisional") and default_tree else None, build_dir))
+                                       probes if comp.get("g_provisional") and default_tree else None, build_dir,
+                                       shift_args if name == SHIFT_UNIT else None))
                 outputs.append(exes[-1])
         for archive in archives:
             arcs.append(build_archive(n, archive, units, args.version, build_dir))
@@ -830,7 +916,7 @@ def main(argv=None):
         regen_inputs = regeneration_inputs(units, names, args.version, archives, disc_image=not args.unit)
         regen_argv = sys.argv[1:] if argv is None else list(argv)
         if not default_tree:
-            regen_argv = regeneration_argv(regen_argv, build_dir)
+            regen_argv = regeneration_argv(regen_argv, build_dir, shift_argv)
         write_regeneration_edge(n, regen_inputs, regen_argv, ninja_file)
     if default_tree and not args.unit:  # a partial build would leave objdiff.json (and the progress report) with a few units
         (ROOT / "objdiff.json").write_text(json.dumps(objdiff_config(diff_units), indent=2) + "\n")
