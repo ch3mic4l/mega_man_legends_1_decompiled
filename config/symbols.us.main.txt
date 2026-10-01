@@ -39,3 +39,4 @@ Cd_sector_ring = 0x800B5DB0; // 10 slots of 0x800 bytes
 // Game state read by the boot smoke test (docs/naming.md)
 Sound_voice_priority = 0x80098B48; // size:0x18 // one byte per SPU voice, priority of the sound playing on it
 Game_stage = 0x800C1B60; // Game_work+0x50, signed byte, the current stage index
+Frame_vsync_count = 0x80098888; // vsyncs since the main loop last ended a frame (VSync callback adds 1, main loop zeroes)
