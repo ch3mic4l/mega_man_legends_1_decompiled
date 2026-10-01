@@ -361,4 +361,46 @@ assigned in each case; `D_800C5608` is decremented through a pointer (that makes
 the original does). Still off in that form: the record pointer and the first index in different registers than the
 original in every per-type case (one cascade of register assignment), the order of a few stores around the delay slot
 of the first comparison in type 1, and the copy loops of the two data-upload states (branch sense and loop rotation).
-None of the forms tried matched; the permuter was not run (a function of this size is beyond what it can search).
+None of the forms tried matched in the first attempt.
+
+Second attempt (bb4c-r1): 244 differing lines in this build for the first form, 88 for the best (3244 bytes against
+3236); the best form is kept outside the repository (`.team/bb4c-r1-best.c`, local). Steps that reduced the count (244,
+243, 237, 146, 135, 128, 121, 113, 97, 95, 88): the sector buffer `D_800B5DB0` reached through a function-level pointer
+assigned at the top of the loop body, next to the work-block pointers (the hoisted loads then come out in the original
+order); in type 1, the store of the field at +40 before the two stores of zero (a store to a scalar global is not moved
+past a store through an in-struct pointer, so source order decides); the three inner conditions written as
+`(u32)w[0] >= 0x800` with the large-chunk branch first and the copy loop in the else branch (the biggest single step,
+244 to 146 together with the previous one); every sector address written as `(u8 *)((D_800987A8 << 11) + (s32)buf)`
+(operand order of the sum follows the cast form); in type 3, the field at +24 stored before the zero stores and the
+rectangle size stores; the tail of inner case 1 decrementing `D_800C5608` through a pointer and testing the same
+pointer; `D_80098AD4` declared as a flat `s32` array and indexed through a byte-offset cast (`* 8`), with cases 7 and 8
+written as chained assignments (`D_800C5614 = table[...] = value`, the table store second in source order): cases 7 and
+8 then match completely; in type 5, the store of the flag byte after the store of the VAB address; in types 4/9/10, the
+computation of the second half before the constant store. `D_80098AD4` was retyped from a two-dimensional to a flat
+array (it has no other user).
+
+Tried without gain (each either no change or worse): separate variables for the second texture-page computation (153);
+the global words `D_800C5618`/`D_800C561C` as array or union members (127; cc1 then shares one address register
+across their uses); the rectangle pointer typed as `s16 *` for the whole function (124) or only in case 2 (98, 111);
+a local for the VAB base constant (a variable assigned once is folded away; assigned in two places it stays a register
+but the call argument is still rebuilt; 91); `for` loops for the copy loops, goto-rotated loops, declaration order of
+the source and destination pointers, `u32 x` at case scope, a separate pointer for the field at +16, moving the
+rectangle size stores around the counter pointer assignment: all same count.
+
+Permuter (three runs, always `-j3` under `nice`, whole function scored, only wrapped regions mutated): run 1, case 0
+declarations through the record pointer copy, case 1 body, and the types 4/9/10 index and page arithmetic, about 4 min
+(stopped by hand to restructure; best score 1200); run 2, the same three regions after the
+restructure, 30 min, best 905 against a base of 1145; run 3, the three copy loops, 30 min, best 1135 against 1145. The
+low-scoring outputs of runs 2 and 3 are not usable: they move the rectangle width or height store into the
+`v != -1` branch, or make a copy loop test a stale copy of the count, which changes behaviour; the behaviour-preserving
+mutations did not change the differing-line count.
+
+What remains at 88 lines, by cause: (1) about 45 lines, one register-assignment cascade in the types 4/9/10 and 1 paths:
+the record pointer and the first index (the field at +12) sit in swapped registers relative to the original, and it
+carries into the second texture-page computation (different registers for the page value and the shift amount);
+(2) about 18 lines, the three copy loops (inner cases 1, 8, 9): the count and the destination pointer are in swapped
+registers; (3) about 6 lines, in the types 4/9/10 `D_80098A54 == 10` path the constant store lands before the
+multiplication result is read instead of after; (4) 4 lines, case 5: the VAB base address is rebuilt before the call
+where the original keeps it in a register; (5) 2 lines, case 2: the original stores the rectangle x before loading the
+next global, ours after; (6) the rest, branch-target and size consequences of the above (8 bytes of size difference).
+None of the forms tried matched.
