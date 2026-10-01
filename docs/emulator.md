@@ -175,3 +175,89 @@ currently matters.
   after 20 `DecDCTout` slices of 1920 words, and that callback stops firing. With `-interpreter` the
   movie plays and `ROCK_NEO.EXE` is running by frame 1200 (`gp = 0x80097864`). Seen at PCSX-Redux
   `6a5223a1` with OpenBIOS, headless. Not yet reported upstream.
+
+## Boot smoke (`make smoke`)
+
+`tools/smoke.py` boots a built disc image in PCSX-Redux, headless, and checks the game gets to its first stage and stays
+alive. It is the coarse "does it still run" test that shifted and non-matching builds (M5) have to pass; the original image
+and `build/us/MML.cue` (byte-identical to it) must pass too. Not part of `make check` (about a minute of wall time).
+
+```
+make smoke                                     # make disc, then the line below on build/us/MML.cue
+.venv/bin/python tools/smoke.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--timeout 240]
+                                [--frames 450] [--screenshots build/smoke] [--log build/smoke/redux.log]
+```
+
+It prints one line and exits 0 (pass), 1 (fail), 2 (setup error: no Redux binary, cue or ELF, a symbol missing from the ELF,
+a `--log` file that cannot be opened, a `--screenshots` directory outside `build/` and the system temp directory) or
+128+N (the wrapper itself was stopped by signal N):
+
+```
+smoke: PASS build/us/MML.cue (title @f1805, menu @f2316, stage @f2368, live 450 frames, longest gap between game frames 14) [56 s]
+smoke: FAIL <cue>: <state> pc=<symbol+off> ra=<symbol+off> frame=N (<reason>) [N s]
+```
+
+`--elf` is the ELF of the build being tested (a shifted build has its own; the symbol addresses it reads move with it).
+`--screenshots DIR` keeps two PNGs of the LIVE state (`live-mid`, `live-end`); they are game frames, so `DIR` must resolve
+(symlinks followed) to somewhere under the repo's `build/` or the system temp directory, else exit 2 before anything runs,
+and they are never committed. An `MML_SMOKE_SHOTS` in the caller's environment is dropped, not passed on.
+
+### What it does
+
+`tools/smoke.py` writes `smoke_syms.lua` next to the ELF (the addresses of the symbols in `SMOKE_SYMBOLS`, today
+`Game_stage`, a signed byte at `Game_work+0x50`, and `Frame_vsync_count`; plus `Main_loop_lo`/`Main_loop_hi`, the extent of
+the function in `SMOKE_RANGES`, today `func_80011C90`) and starts `bin/pcsx-redux/pcsx-redux -no-ui -lua_stdout -interpreter
+-debugger -iso <cue> -run -dofile redux/boot_smoke.lua` under `nice -n 10`, in a process group of its own, in a scratch
+directory with fresh memory cards (the real cards under `bin/pcsx-redux/` are never touched; the directory is deleted
+afterwards). `-interpreter` because of the dynarec hang (Known issues above); `-debugger` so CPU exceptions are reported.
+The script ends with `PCSX.quit(0|1)`, so Redux exits by itself once the result is written, and the wrapper only stops it
+(SIGINT to the group, SIGKILL 5 s later; never `pkill`) at the wall-clock `--timeout`, or two seconds after the first
+CPU-exception line on stdout (`First chance exception`, `Encountered reserved opcode`, `... unknown address`,
+`Segmentation`: the strings are in `EXCEPTION_PATTERNS`). A `PASS` in the result file counts only if Redux then exited with
+status 0 on its own: a hang until the timeout or a crash after it is `FAIL ... PASS was written but Redux did not exit ...`.
+SIGINT, SIGTERM or SIGHUP sent to the wrapper stop the group and delete the scratch directory too (exit 128+N).
+
+`redux/boot_smoke.lua` is a state machine on the `GPU::Vsync` event; every predicate is on RAM, none on a frame number, and
+each state has a deadline in frames spent in it. A FAIL names the state whose step never happened:
+
+| state | waits for | pad | deadline (frames) |
+|---|---|---|---|
+| `LOGO` | the stage-window word at `0x80100000` becomes `0x14`: LOGO.EXE's movie is over, `ROCK_NEO.EXE` runs and has loaded the title overlay | none | 4,000 |
+| `TITLE` | `Game_stage == 1` and the window word `0x14` (title screen, "PRESS START") | none | 2,000 |
+| `MENU` | `Game_stage == 0`, window word `0x14` (New Game menu) | START every 120 frames | 1,500 |
+| `STAGE` | window word `0x13` (the first stage overlay) | CROSS every 120 frames | 1,500 |
+| `LIVE` | `--frames` (450) more frames: window word unchanged, the main loop's heartbeat in every window of 60 vsyncs (below), a screenshot that is not (nearly) one colour | none | n/a |
+
+The heartbeat is the main loop's frame-end store to `Frame_vsync_count` (`0x80098888`): the VSync callback adds 1 per vsync
+(an interrupt), the main loop (`func_80011C90`) stores 0 once per game frame. The word's value cannot tell them apart (a hang
+with interrupts disabled leaves it constant, a hang with interrupts on keeps it rising by 1, and at 60 fps a repeated value is
+legitimate), so the script puts a Write breakpoint (`PCSX.addBreakpoint(addr, "Write", 4, ...)`) on the word and counts the
+stores whose `pc` lies inside the main loop's function (`Main_loop_lo` < pc <= `Main_loop_hi`, from the ELF; Redux calls the
+invoker just before the store, with `pc` at the store). Such a store executes only when main-loop code runs, so a frozen guest
+cannot produce one. At each vsync the count is compared with the last sample: more is a beat, and `LIVE` fails with `main loop
+stopped` if 60 vsyncs pass without one. The invoker returns `true` (a `false` deletes the breakpoint; only the default invoker
+pauses, so nothing pauses Redux or prints), runs under `pcall`, and the breakpoint object lives in `MML_SMOKE` (its finalizer
+removes the breakpoint). Not the RAM checksum or the vsync counter: the emulator delivers vsyncs, and interrupt handlers (the
+same callback, BIOS and library counters, stacks) keep changing RAM, while the guest's main loop is hung. Measured on the
+original disc: a beat every 1-2 vsyncs in the first stage, worst gap 14 vsyncs in 300 LIVE frames (stage opening); a guest
+looped on `j .` in the pacing wait, or with interrupts disabled, gives no beat. Blind spots: a hang that begins in the last 60
+frames of `LIVE`; and the check assumes the frame-end store stays in `func_80011C90` (if a decompilation moves it into a
+helper the smoke fails with `main loop stopped` from the first frame, and `SMOKE_RANGES` in `tools/smoke.py` is the one place
+to point at the new function; a rename of `func_80011C90` is a setup error, not a silent pass).
+
+On the original disc (interpreter): title at about frame 1,800 from boot, menu about 500 frames later, stage 50 after that.
+The window word is a property of the overlay loaded at `0x80100000`, which does not move in a shifted build; `Game_stage`
+lives in main and does, hence `smoke_syms.lua`.
+
+### Reading a FAIL
+
+- `<state>` is where it was waiting. `LOGO` with `pc` in `VSync`, `CD_sync` or the CD functions: the boot stalls on the disc;
+  `MENU`/`STAGE` with `pc` in an idle loop: the game runs but never got the predicate (a wrong button, a changed predicate).
+- `pc`/`ra` are the guest registers at the last vsync (or at the exception), resolved to `symbol+offset` against `--elf`
+  when they fall inside one of its functions or objects; a plain hex address is the BIOS (`0xbfc...`), an overlay
+  (`0x8010...`), or a build whose ELF is not the one given. After a CPU exception, `ra` names the caller of the bad jump.
+- `(CPU exception: ...)`: the line Redux printed, e.g. `32-bit read from unknown address: 8ffffff0` (a jump into nowhere).
+- `(deadline of N frames missed)`, `(wall-clock timeout of N s)` (the machine was slow, or the game hung; the last state and
+  registers are from the last 60-frame report), `no result` (Redux crashed or never started the script; the last output
+  lines are shown, `--log FILE` keeps all of them).
+- `smoke: setup error: ...` (exit 2) means nothing was run.

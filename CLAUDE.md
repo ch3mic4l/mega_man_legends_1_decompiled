@@ -29,6 +29,7 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 | `make extract` | CHD → `disks/us/MML.{bin,cue}`, verify, dumpsxiso → `extract/us/disc/` (+ `disc.xml` with LBAs) |
 | `make verify` | re-check the BIN and extracted EXEs against `config/disc.us.yaml` |
 | `make redux` | build PCSX-Redux + OpenBIOS from source into `bin/` (30–60 min, needs apt packages; `tools/build_redux.sh`, pins in `tools/redux.lock`; see `docs/emulator.md`) |
+| `make smoke` | `make disc`, then `tools/smoke.py` boots `build/us/MML.cue` headless in PCSX-Redux (interpreter, `redux/boot_smoke.lua`): title → New Game menu → first stage → 450 live frames, no CPU exception, non-blank frame; prints one `smoke: PASS`/`FAIL <state> pc=sym+off ra=sym+off` line (exit 0/1, 2 = setup error). ~1–2 min, needs `make redux`, not part of `make check`; options (`--cue`, `--elf`, `--timeout`, `--screenshots DIR`, `--frames`): `docs/emulator.md`, "Boot smoke" |
 | `make hygiene` | run the hygiene check over every tracked file |
 | `.venv/bin/python tools/diff.py <func>` | per-function diff, built vs expected object (asm-differ on unlinked objects, unit found from the name; `ninja` first or `-m`; a stale object per `ninja -n` is exit 2; trailing nops and symbol size count): plain listing of the differing lines, last line `diff: <func> (<unit>): MATCH` or `N differing lines`; exit 0 match, 1 difference, 2 error; `--unit` if the name is in several units, `--full`, `--watch`; `-G N` compiles the file at that `-G` into a scratch object and diffs that (`diff.py func_X -G 64`, no build touched; verdict `diff: func_X (main/game) at -G64: MATCH`) |
 | `.venv/bin/python tools/gprobe.py [--summary] [--source FILE [--unit main]]` | the `-G` tripwire (`docs/compiler.md`, "-G for the main EXE"): compares each main C file's normal `-G32` object with its `-G64` twin (`ninja gprobe` builds them into `build/us/gprobe/`), per MATCHING function (code bytes, relocations), per defined data symbol (section, size) and per allocated data section (size, contents, relocations: catches unnamed data such as a string literal). Silent when all agree; else one line per difference (functions, symbols, sections), exit 1. `make check` runs it; acknowledge a settled finding under `g_probe_acknowledged` in `config/compilers.yaml` (name + one-line note; a section is `<unit>:<section>`, e.g. `main/game:.sdata`). `--source FILE` compiles a scratch file at both `-G` values and compares (ad hoc) |
@@ -53,8 +54,8 @@ Planned (see `docs/PLAN.md` §2.2): `shift` / `nonmatching`.
 
 ## Directory map
 `config/` versioned configs and hashes · `docs/` plan, findings, formats · `include/`, `src/` C code
-(from M3) · `tools/` scripts and pinned submodules · `tests/` · gitignored: `disks/ extract/ bin/ asm/
-assets/ build/ expected/ .venv/`
+(from M3) · `tools/` scripts and pinned submodules · `redux/` PCSX-Redux Lua scripts (boot smoke) · `tests/` ·
+gitignored: `disks/ extract/ bin/ asm/ assets/ build/ expected/ .venv/`
 
 ## Key facts (US)
 These come from exploration. M1 scripts must re-derive them; fix this list when one is disproved.

@@ -12,7 +12,7 @@ EXTRACT  := extract/$(VERSION)
 JOBS     ?= 8
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -34,6 +34,9 @@ help:
 	@echo "make extract   CHD -> BIN/CUE, verify hashes, extract the disc's files into $(EXTRACT)/disc"
 	@echo "make verify    re-check the disc image and extracted files"
 	@echo "make hygiene   check every tracked file against docs/legal.md"
+	@echo "make smoke     make disc, then boot build/$(VERSION)/MML.cue headless in PCSX-Redux (interpreter) and check it reaches the title,"
+	@echo "               the New Game menu and the first stage, then stays alive 450 frames with no CPU exception (tools/smoke.py,"
+	@echo "               redux/boot_smoke.lua; ~1-2 min, needs make redux; not part of make check; see docs/emulator.md)"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
@@ -113,3 +116,7 @@ hygiene:
 
 redux:
 	tools/build_redux.sh
+
+# boot smoke test (tools/smoke.py): the rebuilt image must boot to the first stage in PCSX-Redux. Too slow for make check.
+smoke: disc
+	$(PYTHON) tools/smoke.py --cue build/$(VERSION)/MML.cue --elf build/$(VERSION)/main.elf
