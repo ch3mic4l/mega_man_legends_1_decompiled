@@ -226,6 +226,9 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
 - *Decision.* 2026-09-30, user: tooling only. The per-file `opt` mechanism and its tests stay; no file uses it; `CD60`
   and `D494` keep their natural C; `C95C` stays `INCLUDE_ASM` (its C is kept in `docs/hard.md`). Revisit if a later
   function of this file, or a new file split from it, matches only with the flag.
+  Confirmed 2026-09-30, user, when closing M4: the four functions stay `INCLUDE_ASM` as documented hard
+  (`docs/hard.md`) and M4 closes without them (`docs/PLAN.md`, Part 3). Also revisit if functions in other files match
+  only with the flag.
 
 ### -G for overlays
 

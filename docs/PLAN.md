@@ -421,7 +421,7 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M1 Recon** | • `exeinfo`, `psyq_detect`/`psyq_sigs`<br>• `mmlarc` round-trip<br>• `overlays.us.yaml`<br>• `memory-map.md`, draft `boot-flow.md`, `psyq.md` | • **205/205** archives round-trip<br>• 44 units correctly deduplicated<br>• Every byte of library `.text` classified with evidence (library / different build / game code), named where the evidence allows (US: ROCK_NEO 84.8%, LOGO 90.6% function-named)<br>• libgs/libpress usage known | 3–6 | M0 |
 | **M2 Compiler pin** | • `compiler_matrix.py` + corpus<br>• `docs/compiler.md`, `compilers.yaml` | At least 90% of the corpus matches exactly | 2–4 | M0 (parallel with M1) |
 | **M3 Matching skeleton** | • All splat configs, full `configure.py`<br>• `psxexe.py`, `pack`, `patch_image.py`<br>• `check.us.sha1`, objdiff, `progress.py` v0 | • Clean clone → `make && make check` is **green** for 2 EXEs, 44 payloads, 205 archives and track 1<br>• Build takes under 2 minutes | 5–10 | M1, M2 |
-| **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven | 6–12 | M3 |
+| **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven<br>• **Closed 2026-09-30** (see below) | 6–12 | M3 |
 | **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux | 2–4 | M3 (can slip past M7) |
 | **M6 PC runtime spike** (gates D2/D3) | • i686 toolchain, psyz + SDL3 (32-bit)<br>• RAM window, `gpu_classic`, GTE glue, CD/pad | A test program:<br>• renders a TIM-textured polygon from a 24-bit ordering table in the window<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA with the correct SHA-1<br>• plays an XA file<br>• reads the pad | 3–6 | M3, M1 |
 | **M7 Hybrid bring-up** (gate D4) | • Interpreter + Unicorn differential tests, bridge, stubs<br>• Overlay hook with fingerprint fallback, crt0<br>• Memory-card saves<br>• `MML_FORCE_INTERP=<func>`, interpreter profile | `make pc run-pc` boots to the title, starts a new game, reaches the first controllable area, saves and loads; your play-test checklist passes. **First natively running build.** | 8–15 | M6, M3, M1 |
@@ -429,6 +429,15 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M9 Overlays → 100% C** | Order below | Per overlay: SHA-1 green, 100% C, no interpreted calls on the play-test path, play-test passes | 150–300 | M3 (easier after M8) |
 | **M10 Native polish** | • `MML_INTERP=OFF`<br>• Only data (not code) copied from the EXE<br>• CHD input<br>• Options menu<br>• Build-from-your-own-disc documentation | Full playthrough on Linux with the interpreter compiled out | 10–20 | M8, M9 |
 | **M11 Windows** | MinGW i686, large-address-aware, D5 spike | Runs on Windows 10/11 x64 | 5–10 | M10 |
+
+**M4 closed 2026-09-30** (user decision): 132 main functions MATCHING across 13 main units (plus 31 in LOGO); the loader
+(0x8001B3E4–0x8001D7E4) is MATCHING except five functions logged in `docs/hard.md`. Four of them
+(`func_8001B89C`, `func_8001C95C`, `func_8001CC7C`, `func_8001CF98`) match or come close only with
+`-fno-expensive-optimizations`, which the file does not get (`docs/compiler.md`,
+"-fno-expensive-optimizations, observed and not adopted"); the fifth, the chunk dispatcher `func_8001BB4C`,
+is at 88 differing lines after two attempts. They stay `INCLUDE_ASM` as ordinary hard-list items, not M4
+blockers. Revisit them if functions in other files also match only with that flag (evidence about the
+original build), or if a per-function compiler-option mechanism is ever adopted.
 
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
