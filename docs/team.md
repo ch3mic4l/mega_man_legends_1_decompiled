@@ -1,15 +1,34 @@
 # Agent team (Herdr)
 
-Three Herdr panes share this repo and this CLAUDE.md:
+Three Herdr panes (plus an optional fourth, below) share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coder, and routes every diff to the reviewer before it's committed.
 - **mml-coder** — Claude Sonnet 5.5, high effort. Implements one task at a time in its own pane.
 - **mml-reviewer** — Codex (`gpt-6-astra`, medium effort). Reviews diffs; never edits or commits.
 
+- **mml-automater** (optional) — a Claude session the user launches by hand (`MML_ROLE=automater
+  MML_TEAM=0`). `tools/team.sh` never creates, briefs or closes it.
+
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
 briefs the coder and reviewer panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
 wired up.
+
+**Layout.** When `mml-automater` resolves to a live pane in the orchestrator's tab, the script builds an
+equal 2×2 grid: the coder is split right of the orchestrator and the reviewer right of the automater
+(both `--ratio 0.5`), then it reads `herdr pane layout` and fixes any split whose stored ratio is off
+0.5 (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal.
+
+```
+orchestrator | coder
+-------------+---------
+automater    | reviewer
+```
+
+With no automater, one in another tab, or a failed or ambiguous lookup, it falls back to the 3-pane
+layout (coder right of the orchestrator, reviewer down from the coder). The automater is never closed:
+the name-based close names only coder/reviewer, and the orphan pass and the `EXIT` trap refuse any
+pane whose current agent name is `mml-automater`, even if a recorded `pane_id`/`terminal_id` matches.
 
 ## Report files and `tools/await.sh`
 
@@ -62,13 +81,13 @@ would tell the orchestrator the worker is done when it may still be editing.
 ## Herdr restarts
 
 Herdr restarts its server occasionally and restores every pane via `claude --resume` / `codex
-resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-reviewer`) survive a restart; per-pane env
+resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-reviewer`, `mml-automater`) survive a restart; per-pane env
 set with `pane split --env` (`MML_ROLE`) does not. Inside Codex this is worse than a simple loss: the
 env a worker sees belongs to whichever Codex process started the shared `app-server` daemon, which
 may be a pane from a different project entirely. So `MML_ROLE` is only ever a fast-path hint, never
 load-bearing: `tools/team.sh`'s `should_run()` checks our own pane's Herdr agent name
 (`herdr agent get "$HERDR_PANE_ID"` → `.result.agent.name`) and refuses to act as orchestrator from a
-pane named `mml-coder` or `mml-reviewer`, or if that lookup itself fails — ambiguity must block, not
+pane named `mml-coder`, `mml-reviewer` or `mml-automater` (the automater's `MML_TEAM=0` is lost the same way), or if that lookup itself fails — ambiguity must block, not
 default through, since acting as orchestrator from a worker pane is destructive (it closes and
 recreates the whole team).
 
