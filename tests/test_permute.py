@@ -511,6 +511,46 @@ def test_check_target_a_far_branch_keeps_its_addend_and_range(tmp_path):
             permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "func_80100008")
 
 
+@needs_as
+def test_check_target_places_a_named_function_by_the_symbol_files(tmp_path):
+    """A function with a real name carries no address: `syms` ({name: address}, from the symbol files) gives it, so a
+    branch to a label of a neighbouring function resolves as for `func_80100008`. Without `syms` it stays unplaced."""
+    body = "j {0}\nnop\nbeqz $v0, {0}\nnop\njr $ra\nnop"
+    exp = (func("other", "jr $ra\nnop") + func("Zz_made_up", body.format(".L80100024"))
+           + func("g", "nop\n.L80100024:\nnop\njr $ra\nnop"))
+    assemble(tmp_path / "exp.o", exp)
+    assemble(tmp_path / "tgt.o", func("Zz_made_up", body.format(".L80100024")))
+    syms = {"Zz_made_up": 0x80100008}
+    permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "Zz_made_up", syms)
+    with pytest.raises(permute.PermuteError, match="disagrees"):
+        permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "Zz_made_up")
+    for wrong in (".L80100028", ".L80100020", ".L80100024+4"):
+        assemble(tmp_path / "tgt.o", func("Zz_made_up", body.format(wrong)))
+        with pytest.raises(permute.PermuteError, match="disagrees"):
+            permute.check_target(tmp_path / "tgt.o", tmp_path / "exp.o", "Zz_made_up", syms)
+
+
+def test_text_base_and_named_address_take_a_named_function_from_the_symbol_files():
+    syms = {"Zz_made_up": 0x80100008, "Zz_next": 0x80100024}
+    assert permute.text_base("func_80100008", 8) == 0x80100000                    # a func_ name needs no table
+    assert permute.text_base("Zz_made_up", 8) is None                             # a named one does
+    assert permute.text_base("Zz_made_up", 8, syms) == 0x80100000
+    assert permute.text_base("Zz_other", 8, syms) is None
+    assert permute.named_address("func_80100024") == permute.named_address(".L80100024") == 0x80100024
+    assert permute.named_address("Zz_next") is None and permute.named_address("Zz_next", syms) == 0x80100024
+    assert permute.named_address("Zz_unknown", syms) is None
+
+
+def test_text_namer_finds_a_named_neighbour_by_its_address_when_the_object_keeps_no_symbol():
+    """The expected object has no symbol at `.text` + 0x24 (text_syms is empty); `wanted` names `Zz_next` and the symbol
+    files put it at 0x80100024, the function (`Zz_made_up`, 0x80100008, at offset 8 of the object) at 0x80100008."""
+    syms = {"Zz_made_up": 0x80100008, "Zz_next": 0x80100024}
+    at = permute.text_namer("Zz_made_up", 8, {}, {"Zz_next", "Zz_made_up"}, syms)
+    assert at(0x24) == "Zz_next" and at(0x28) is None
+    assert permute.text_namer("Zz_made_up", 8, {}, {"Zz_next"})(0x24) is None           # no table: skipped as before
+    assert permute.text_namer("Zz_made_up", 8, {0x24: ["Zz_other"]}, {"Zz_next"}, syms)(0x24) == "Zz_other"
+
+
 def test_branch_word_rejects_an_unaligned_or_out_of_range_displacement_instead_of_wrapping():
     def word(dest):
         return int.from_bytes(permute.branch_word(0x10400000, dest, 0x1000, "x"), "little")
@@ -610,6 +650,9 @@ def prepare_project(root, monkeypatch, stale_asm_s=True):
     calls = {}
     monkeypatch.setattr(permute.diff, "resolve", lambda r, f, u=None: unit)
     monkeypatch.setattr(permute, "splat_input_paths", lambda link, version="us": [])
+    monkeypatch.setattr(permute.symfile, "for_unit",
+                        lambda link, version="us": {"Zz_fn": (0x80100008, True), "Zz_data": (0x80100100, False)}
+                        if link == "main" else {})
 
     def fake_import(r, workdir, settings, c_file, target_src):
         calls.update(workdir=workdir, settings=settings, c_file=c_file, target_src=target_src)
@@ -634,7 +677,7 @@ def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
     assert (work / "prelude.inc").read_text() == permute.PRELUDE
     s = toml.loads((work / "permuter_settings.toml").read_text())
     assert "-G32" in s["compiler_command"] and s["asm_prelude_file"] == str(work / "prelude.inc")
-    assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1")
+    assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1", {"Zz_fn": 0x80100008})
 
 
 def test_prepare_takes_the_target_from_expected_not_from_a_stale_asm_s(tmp_path, monkeypatch):
@@ -680,13 +723,24 @@ needs_game = pytest.mark.skipif(not all(p.exists() for p in REAL) or shutil.whic
                                 reason="needs the built game (make, make expected)")
 
 
+def prepare_real(func, workdir):
+    """permute.prepare on the real game; a stale `expected/` (any edit of a symbols file or splat yaml makes it so) is
+    a failure that says what to do, not an obscure PermuteError."""
+    try:
+        return permute.prepare(ROOT, func, workdir=workdir)
+    except permute.PermuteError as e:
+        if "older than" in str(e):
+            pytest.fail(f"expected/ is stale ({e}): run `make expected`, then rerun this test", pytrace=False)
+        raise
+
+
 @needs_game
 def test_real_matching_function_starts_at_score_zero(tmp_path):
     """func_8001FCE4 (main, -G32, a `switch` with a jump table) is C and matches: the permuter's own starting score
     must be 0. That is the check of compile.sh and target.o together. Runs in a directory of its own (tmp_path), never
     in build/us/permute/, where the user's results are."""
     work = tmp_path / "func_8001FCE4"
-    unit, d = permute.prepare(ROOT, "func_8001FCE4", workdir=work)
+    unit, d = prepare_real("func_8001FCE4", workdir=work)
     assert unit["name"] == "main/game_8001F23C" and d.parent.parent == work
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
@@ -700,7 +754,7 @@ def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
     comes from `make expected`, and prepare()'s own target.o-vs-expected check passes."""
     if not (ROOT / "expected/us/logo/src/logo/main.c.o").is_file():
         pytest.skip("needs make expected for LOGO")
-    unit, d = permute.prepare(ROOT, func, workdir=tmp_path / func)
+    unit, d = prepare_real(func, workdir=tmp_path / func)
     assert unit["name"] == "logo/main" and (d / "target.o").is_file()
 
 

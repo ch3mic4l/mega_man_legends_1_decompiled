@@ -177,6 +177,19 @@ def test_fix_declaration(raw, fixed):
     assert decompile.fix_declaration(raw) == fixed
 
 
+def test_fix_declaration_takes_a_function_the_symbol_files_name_for_one():
+    """An address-taken symbol of unknown type is a function if its name is `func_*` or the unit's symbol files say
+    `type:func` (`funcs`), else data."""
+    funcs = {"Zz_made_up"}
+    assert decompile.fix_declaration("extern ? Zz_made_up;", funcs) == "void Zz_made_up();"
+    assert decompile.fix_declaration("extern ? Zz_made_up;") == "extern s32 Zz_made_up;"
+    assert decompile.fix_declaration("extern ? Zz_data;", funcs) == "extern s32 Zz_data;"
+    assert decompile.fix_declaration("extern ? func_80012F78;", funcs) == "void func_80012F78();"
+    assert decompile.fix_declaration("extern ? Zz_made_up[4];", funcs) == "void Zz_made_up();"   # as `func_*` always did
+    assert decompile.new_declarations([["extern ? Zz_made_up;"], ["extern ? Zz_data;"]], set(), funcs) == [
+        "void Zz_made_up();", "extern s32 Zz_data;"]
+
+
 def test_fix_declaration_leaves_other_lines_alone():
     assert decompile.fix_declaration("typedef int foo;") == "typedef int foo;"
 

@@ -21,7 +21,8 @@ an `INCLUDE_RODATA` file. `%gp_rel(sym)($gp)` accesses in main need nothing extr
 `--write` replaces exactly that function's `INCLUDE_ASM(...)` line with m2c's output. m2c's list of undeclared
 functions and globals goes above the function, made C that the compiler takes: an unknown return type is
 `void` (also inside a pointer type), a prototype with an unknown parameter type is `()`, a data symbol of
-unknown type is `extern s32`, an unknown-type symbol named `func_*` is a function (`void f();`). A declaration the file already has is not
+unknown type is `extern s32`, an unknown-type symbol named `func_*` or marked `type:func` in the unit's symbol files
+(tools/symfile.py) is a function (`void f();`). A declaration the file already has is not
 repeated: m2c leaves out what the context declares, and a one-declarator declaration whose identifier the context
 declares, or that an earlier one declares, is dropped (an inferred struct definition stays whole). In a unit with a small-data
 limit (main, -G32) a data symbol the function's asm reaches with %hi/%lo, not `%gp_rel`, gets a comment: as a
@@ -54,6 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import diff  # noqa: E402  (unit lookup)
 import m2ctx  # noqa: E402
+import symfile  # noqa: E402  (which names are functions)
 
 M2C_TARGET = "mipsel-gcc-c"
 DIRECTIVE = re.compile(r"\s*#\s*(ifdef|ifndef|if|elifdef|elifndef|elif|else|endif)\b")
@@ -292,8 +294,9 @@ def split_output(out):
     raise DecompError("could not find the function in m2c's output:\n" + out)
 
 
-def fix_declaration(line):
-    """One of m2c's declaration lines as C the compiler takes (see the module docstring)."""
+def fix_declaration(line, funcs=frozenset()):
+    """One of m2c's declaration lines as C the compiler takes (see the module docstring). `funcs`: the names the
+    unit's symbol files mark `type:func`; an unknown-type symbol of that name, like one named `func_*`, is a function."""
     m = FUNC_EXTERN.match(line)
     if m:
         ret, name, params = m["ret"].strip(), m["name"], m["params"].strip()
@@ -302,7 +305,7 @@ def fix_declaration(line):
     if m:
         typ, name, arr = m["type"].strip(), m["name"], m["arr"] or ""
         if typ == "?":
-            return f"void {name}();" if name.startswith("func_") else f"extern s32 {name}{arr};"
+            return f"void {name}();" if name.startswith("func_") or name in funcs else f"extern s32 {name}{arr};"
         return f"extern {typ.replace('?', 'void')} {name}{arr};"
     return line
 
@@ -339,13 +342,13 @@ def context_identifiers(ctx_text):
     return ids
 
 
-def new_declarations(groups, declared):
-    """m2c's declarations (`split_output`), fixed up, as lines: a one-declarator declaration whose identifier is in
-    `declared` (the context's, `context_identifiers`) or came earlier is left out; anything else (a struct
-    definition) is kept whole."""
+def new_declarations(groups, declared, funcs=frozenset()):
+    """m2c's declarations (`split_output`), fixed up (`fix_declaration`, with `funcs`), as lines: a one-declarator
+    declaration whose identifier is in `declared` (the context's, `context_identifiers`) or came earlier is left out;
+    anything else (a struct definition) is kept whole."""
     seen, out = set(declared), []
     for g in groups:
-        g = [fix_declaration(g[0])] if len(g) == 1 else g
+        g = [fix_declaration(g[0], funcs)] if len(g) == 1 else g
         name = declared_identifier(" ".join(g)) if len(g) == 1 else None
         if name:
             if name in seen:
@@ -417,7 +420,8 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
         raise DecompError(str(e)) from e
     out = run_m2c(root, func, files, ctx, extra)
     decls, body = split_output(out)
-    decls = new_declarations(decls, context_identifiers(ctx.read_text()))
+    funcs = set(symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version)))
+    decls = new_declarations(decls, context_identifiers(ctx.read_text()), funcs)
     try:
         g = m2ctx.unit_compiler(unit["name"], version, unit["source"])["g"]
     except m2ctx.CtxError as e:

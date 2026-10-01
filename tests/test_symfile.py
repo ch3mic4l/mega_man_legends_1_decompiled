@@ -1,0 +1,39 @@
+"""tools/symfile.py: splat symbol files as the tools read them (made-up names and addresses, files in tmp_path)."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import symfile  # noqa: E402
+
+TEXT = """\
+// Zz test symbols. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Zz_made_up = 0x80100008; // type:func size:0x18
+Zz_data = 0x80100100; // size:0x4
+Zz_wide    =   0X80100200 ;type:func
+Zz_note = 0x80100300; // positional, not a type:funcs match
+// Zz_commented = 0x80100400; // type:func
+"""
+
+
+def test_parse_reads_address_and_the_func_attribute():
+    assert symfile.parse(TEXT) == {"Zz_made_up": (0x80100008, True), "Zz_data": (0x80100100, False),
+                                   "Zz_wide": (0x80100200, True), "Zz_note": (0x80100300, False)}
+
+
+def test_load_merges_files_in_order_and_skips_a_missing_one(tmp_path):
+    (tmp_path / "a.txt").write_text("Zz_a = 0x80100000; // type:func\nZz_b = 0x80100004;\n")
+    (tmp_path / "b.txt").write_text("Zz_b = 0x80100008; // type:func\n")
+    syms = symfile.load([tmp_path / "a.txt", tmp_path / "missing.txt", tmp_path / "b.txt"])
+    assert syms == {"Zz_a": (0x80100000, True), "Zz_b": (0x80100008, True)}
+    assert symfile.functions(syms) == {"Zz_a": 0x80100000, "Zz_b": 0x80100008}
+
+
+def test_for_unit_of_an_unknown_link_unit_is_empty():
+    assert symfile.for_unit("no_such_unit") == {}
+
+
+def test_for_unit_reads_the_real_unit_files():
+    """main's splat yaml lists the Psy-Q file and the game file: both a Psy-Q name and a game name are functions."""
+    syms = symfile.functions(symfile.for_unit("main"))
+    assert syms.get("__SN_ENTRY_POINT") == 0x80068000

@@ -84,6 +84,7 @@ import configure  # noqa: E402
 import decompile  # noqa: E402  (INCLUDE_ASM lines, the jump tables an overlay keeps in its data .s)
 import diff  # noqa: E402  (unit lookup, function symbols)
 import m2ctx  # noqa: E402  (unit -> effective compiler settings)
+import symfile  # noqa: E402  (the address of a named function)
 
 PERMUTER_DIR = Path("tools/decomp-permuter")
 DEFAULT_JOBS = 3
@@ -393,26 +394,32 @@ def identities(relocs, rodata, own, text_at=None):
     return sorted(out)
 
 
-def text_base(func, start):
-    """The address the expected object's `.text` begins at, from the function's own address (`func_8010D984`) and its
-    offset there; None if the name carries no address."""
+def text_base(func, start, syms=None):
+    """The address the expected object's `.text` begins at, from the function's own address and its offset there: a
+    `func_8010D984` name carries it, a named function (`Cd_set_mode`) has it in `syms`, {name: address} of the unit's
+    symbol files (`symfile.functions`); None if neither knows it."""
     m = re.fullmatch(r"func_([0-9A-Fa-f]{8})", func)
-    return int(m.group(1), 16) - start if m else None
+    if m:
+        return int(m.group(1), 16) - start
+    return syms[func] - start if syms and func in syms else None
 
 
-def named_address(name):
-    """The address a `.L8010DA20` or `func_8010D9F8` name carries, or None."""
+def named_address(name, syms=None):
+    """The address a `.L8010DA20` or `func_8010D9F8` name carries, or that `syms` gives a named function; None if
+    neither."""
     m = re.fullmatch(r"(?:\.L|func_)([0-9A-Fa-f]{8})", name)
-    return int(m.group(1), 16) if m else None
+    if m:
+        return int(m.group(1), 16)
+    return syms.get(name) if syms else None
 
 
-def text_namer(func, start, text_syms, wanted):
+def text_namer(func, start, text_syms, wanted, syms=None):
     """place in the expected object's `.text` -> the name target.o uses for it, or None: a symbol the expected
     object defines there (the one in `wanted`, the symbols target.o's relocations use, if several share the place), or,
     when the object keeps no symbol for a local label, a `wanted` name that carries its own address (`.L8010DA20`,
-    `func_8010D9F8`) and lands exactly there: the function's own address (from its name) minus `start` is where the
-    object's `.text` begins."""
-    base = text_base(func, start)
+    `func_8010D9F8`, or a named function of `syms`) and lands exactly there: the function's own address (from its
+    name, or `syms`) minus `start` is where the object's `.text` begins."""
+    base = text_base(func, start, syms)
 
     def text_at(at):
         names = sorted(text_syms.get(at, ()))
@@ -420,25 +427,26 @@ def text_namer(func, start, text_syms, wanted):
             return next((n for n in names if n in wanted), names[0])
         if base is not None:
             for n in sorted(wanted):
-                if named_address(n) is not None and named_address(n) - base == at:
+                if named_address(n, syms) is not None and named_address(n, syms) - base == at:
                     return n
         return None
     return text_at
 
 
-def resolve_far_branches(data, relocs, expected_sites, base, start):
+def resolve_far_branches(data, relocs, expected_sites, base, start, syms=None):
     """The other way round of a branch to a label in a neighbouring function: the expected object resolved it (no
     relocation at that site: the whole file has the label), target.o names it as an undefined `.L8010D9FC`. With
     the label's own address plus the branch's addend (and `base`, `start`: where the expected object's `.text` and
     this function begin) the branch is resolved into the instruction, so the bytes are compared with the expected
-    object's; an unaligned or out-of-range destination is an error (`branch_word`). Returns
+    object's; an unaligned or out-of-range destination is an error (`branch_word`); `syms` names functions' addresses
+    like `named_address`. Returns
     (data, relocations without those)."""
     if base is None:
         return data, relocs
     data, kept = bytearray(data), []
     for r in relocs:
         off, kind, name, sec, value, is_sec, add = r
-        addr = named_address(name)
+        addr = named_address(name, syms)
         if kind == "R_MIPS_PC16" and sec is None and addr is not None and off not in expected_sites:
             dest = addr + add + 4                       # the addend has the -4 of the pc: the symbol plus add + 4
             data[off:off + 4] = branch_word(word_at(data, off), dest - base, start + off + 4, f"{name}{add + 4:+d}")
@@ -447,10 +455,12 @@ def resolve_far_branches(data, relocs, expected_sites, base, start):
     return bytes(data), kept
 
 
-def check_target(target_o, expected_o, func):
+def check_target(target_o, expected_o, func, syms=None):
     """target.o must be the expected object's function: same size; same relocations (offset, type, the symbol and the
     addend it points at; the function's own `.rodata` labels compared by place: `identities`); same instruction bits
-    everywhere, except the bits a relocation fills in (an addend that differs between a whole file and one function)."""
+    everywhere, except the bits a relocation fills in (an addend that differs between a whole file and one function).
+    `syms`: {name: address} of the unit's named functions (`symfile.functions`), for a function or a neighbour that
+    has a real name instead of `func_<address>`."""
     try:
         diff.function_table(target_o)[func]
     except KeyError:
@@ -461,9 +471,10 @@ def check_target(target_o, expected_o, func):
         raise PermuteError(f"target.o disagrees with the expected object: {func} is {len(got)} bytes, expected "
                            f"{len(want)}")
     start = diff.function_table(expected_o)[func][0]
-    text_at = text_namer(func, start, want_text, {r[2] for r in got_relocs})
+    text_at = text_namer(func, start, want_text, {r[2] for r in got_relocs}, syms)
     want_rel = identities(want_relocs, want_rodata, own, text_at)
-    got, got_relocs = resolve_far_branches(got, got_relocs, {o for o, _, _ in want_rel}, text_base(func, start), start)
+    sites = {o for o, _, _ in want_rel}
+    got, got_relocs = resolve_far_branches(got, got_relocs, sites, text_base(func, start, syms), start, syms)
     got_rel = identities(got_relocs, own, own)
     if got_rel != want_rel:
         diffs = sorted(set(got_rel) ^ set(want_rel), key=repr)
@@ -517,7 +528,8 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     settings = workdir / "permuter_settings.toml"
     settings.write_text(settings_toml(workdir / "prelude.inc", stages))
     d = run_import(root, workdir, settings, c_file, workdir / "target-src.s")
-    check_target(d / "target.o", root / unit["target"], func)
+    syms = symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version))
+    check_target(d / "target.o", root / unit["target"], func, syms)
     return unit, d
 
 

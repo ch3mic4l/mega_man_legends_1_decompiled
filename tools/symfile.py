@@ -1,0 +1,57 @@
+"""splat symbol files (`config/symbols.<ver>.*.txt`) as the tools read them.
+
+A line is `name = 0x8XXXXXXX; // type:func size:0x..`; a line that starts with `//` is a comment. The names a link
+unit knows are the files its splat yaml lists under `symbol_addrs_path` (the Psy-Q file, then the game's own; an
+overlay's yaml lists main's two as well), so one lookup per link unit (`main`, `logo`, `st05`, ...) answers for a
+function of any of its C files. tools/decompile.py (a name of unknown type that is a function) and
+tools/permute.py (the address of a named function) use it.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))            # configure.py
+
+LINE = re.compile(r"^\s*(?P<name>\w+)\s*=\s*(?P<addr>0[xX][0-9A-Fa-f]+)\s*;(?P<rest>.*)$")
+
+
+def parse(text):
+    """{name: (address, is_function)} of one symbol file's text; a later line for a name wins."""
+    out = {}
+    for line in text.splitlines():
+        m = LINE.match(line)
+        if m:
+            out[m["name"]] = (int(m["addr"], 16), re.search(r"\btype:func\b", m["rest"]) is not None)
+    return out
+
+
+def load(paths):
+    """`parse` of each existing file in `paths`, merged in order (a later file wins)."""
+    out = {}
+    for p in paths:
+        p = Path(p)
+        if p.is_file():
+            out.update(parse(p.read_text()))
+    return out
+
+
+def unit_files(link, version="us"):
+    """The symbol files of link unit `link`, in splat's order; [] if the unit is not in config/units.<version>.yaml."""
+    import configure
+    units = configure.load_units(version)
+    if link not in units:
+        return []
+    _, base, opts = configure.splat_inputs(units[link]["splat"])
+    syms = opts.get("symbol_addrs_path", [])
+    return [base / s for s in ([syms] if isinstance(syms, str) else syms)]
+
+
+def for_unit(link, version="us"):
+    """{name: (address, is_function)} of everything link unit `link` names."""
+    return load(unit_files(link, version))
+
+
+def functions(syms):
+    """{name: address} of the `type:func` entries of `load`'s result."""
+    return {n: a for n, (a, is_func) in syms.items() if is_func}
