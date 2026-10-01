@@ -45,6 +45,14 @@ parallel builds before, so raise it deliberately). Never `-J`: that sends the so
 (docs/legal.md), and is refused in every spelling (`-JJ`, `-Jj3`, `--pah`, `--prio=2`): the options are read by the
 permuter's own argument parser, so cluster and abbreviation rules are its. `--time` stops the run after that long (`90s`, `30m`, `2h`); `--prepare` builds the
 directory and prints how to run the permuter, without running it. Ctrl-C ends a run; the best result so far stays on disk.
+The permuter runs in a process group of its own, led by tools/permute_guard.py, a small supervisor that stays
+responsible for the whole group until its last member is gone (the permuter's workers can outlive its parent). It
+SIGINTs the group, so the workers stop too, and SIGKILLs what is left after 15 s, on `--time`, on Ctrl-C / SIGTERM /
+SIGHUP to this wrapper, and when the wrapper itself dies (SIGKILL, the OOM killer): the guard notices its parent
+changed within a fraction of a second and a wrapper that was already gone at start-up means nothing is started. The
+guard's own deadline is `--time` plus 5 s, for a wrapper that hangs. Linux only (/proc). Each run imports into a new
+`nonmatchings/<func>[-N]/`; the earlier ones stay (delete `build/us/permute/<func>` to clean up), so a `-2`, `-3`
+means "run again", not an error.
 
 Reading a result: the run ends by printing the lowest-scoring `output-*` directory. `source.c` is the whole file the
 permuter wrote (`--no-context-output` drops the context above the function); copy the function back into
@@ -60,7 +68,6 @@ import json
 import os
 import re
 import shlex
-import shutil
 import signal
 import subprocess
 import sys
@@ -607,45 +614,44 @@ def _interrupt(signum, frame):
 def run_permuter(root, directory, extra, seconds=None, grace=15):
     """Run permuter.py in its own process group and return 0, or 2 if the group had to be force-killed.
 
-    The permuter's worker processes expect SIGINT to reach each of them, so the whole group gets the
-    SIGINT (on --time, on Ctrl-C to this wrapper, or on SIGTERM/SIGHUP to it), then SIGKILL if anything is
-    still alive after `grace` seconds. Workers left over after the parent exited count as force-killed."""
+    permute_guard.py leads the group and runs the permuter in it. It is the one that SIGINTs the whole group (the
+    permuter's workers expect the SIGINT to reach each of them) and, after `grace` seconds, SIGKILLs what is left;
+    it does so on --time, on Ctrl-C / SIGTERM / SIGHUP to this wrapper, and, being a separate process, also when this
+    wrapper is gone. Workers left over after the parent exited count as force-killed."""
     cmd = [sys.executable, str(Path(root) / PERMUTER_DIR / "permuter.py"), str(directory), *permuter_args(extra)]
-    # cwd is the function's build directory: --debug drops debug_source.c and debug_compiled_object.o in the cwd
-    # own session: the terminal's Ctrl-C then reaches only this wrapper, which stops the group itself
-    proc = subprocess.Popen(cmd, cwd=Path(directory).parent.parent, start_new_session=True)
+    # backstop deadline a few seconds after our own --time (ours fires first); cwd is the function's build
+    # directory: --debug drops debug_source.c and debug_compiled_object.o in the cwd
+    guard = [sys.executable, str(Path(__file__).with_name("permute_guard.py")), str(os.getpid()),
+             str(int(seconds) + 5 if seconds else 0), str(grace), "--", *cmd]
+    # own session: the terminal's Ctrl-C then reaches only this wrapper, which stops the group through the guard
+    proc = subprocess.Popen(guard, cwd=Path(directory).parent.parent, start_new_session=True)
     pgid = proc.pid
     old = {s: signal.signal(s, _interrupt) for s in (signal.SIGTERM, signal.SIGHUP)}
-    rc, clean = 0, False
     try:
         try:
-            rc = proc.wait(timeout=seconds)
+            proc.wait(timeout=seconds)
         except subprocess.TimeoutExpired:
             print("\npermute: --time reached, stopping the permuter", flush=True)
         except KeyboardInterrupt:
             pass
-        if _group_gone(pgid, 0):
-            clean = True
-        else:
-            # SIGINT to the group, even when the parent already exited: its workers may still be up
+        if proc.poll() is None:
             try:
-                os.killpg(pgid, signal.SIGINT)
+                proc.send_signal(signal.SIGINT)                     # the guard only: it sends the group's one SIGINT
             except ProcessLookupError:
                 pass
             try:
-                proc.wait(timeout=grace)
+                proc.wait(timeout=grace + 5)                        # the guard's own grace comes first
             except subprocess.TimeoutExpired:
                 pass
-            clean = proc.poll() is not None and _group_gone(pgid, grace)
-            rc = 0
     except KeyboardInterrupt:
         pass                                                        # a second Ctrl-C: stop waiting, kill the group
     finally:
         for s, h in old.items():
             signal.signal(s, h)
-    if clean:
+    rc = proc.poll()
+    if rc is not None and rc != -signal.SIGKILL and _group_gone(pgid, 5):
         return rc
-    # the group did not shut down by itself
+    # the group did not shut down by itself (or the guard had to SIGKILL it)
     try:
         os.killpg(pgid, signal.SIGKILL)
     except ProcessLookupError:
