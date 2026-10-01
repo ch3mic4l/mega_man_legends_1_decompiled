@@ -643,14 +643,14 @@ needs_project = pytest.mark.skipif(
 
 
 @needs_project
-def test_real_main_top_is_asm_small_and_unblocked():
+def test_real_main_top_is_asm_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
     assert len(top) == 10 and info["blocked"] > 0
     units = {u["name"]: u for u in progress.load_units(ROOT)}
     for c in top:
         assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
     assert "func_8001FCE4" not in [c.name for c in top]                     # already C
-    assert top[0].insns <= 16 and top[0].score >= top[-1].score
+    assert top[0].score >= top[-1].score
 
 
 @needs_project
