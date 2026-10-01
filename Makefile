@@ -22,7 +22,8 @@ help:
 	@echo "               (EDC/ECC regenerated; ~10 s, writes ~0.5 GB, so it is not part of plain make)"
 	@echo "make check     make disc, then sha1sum -c config/check.$(VERSION).sha1 and the rebuilt image's BIN + track 1 SHA-1"
 	@echo "               against config/disc.$(VERSION).yaml (byte-identical rebuild; prints failures only), plus the -G tripwire:"
-	@echo "               main's C compiled at -G64 too must not differ from -G32 (tools/gprobe.py)"
+	@echo "               main's C compiled at -G64 too must not differ from -G32 (tools/gprobe.py), and the shift census (tools/absrefs.py):"
+	@echo "               no more unrelocated addresses / fixed-address symbols than config/shift_acknowledged.$(VERSION).yaml lists"
 	@echo "make expected  build the objdiff targets: expected/$(VERSION)/**.o (original code per C file) + objdiff.json"
 	@echo "make report    objdiff-cli progress report over objdiff.json -> build/$(VERSION)/report.json"
 	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING); prints only"
@@ -69,7 +70,9 @@ progress-record: expected
 # The image check hashes the rebuilt BIN and its first track_sectors sectors; a mismatch names the
 # differing sectors and the files holding them. The -G tripwire (tools/gprobe.py) compiles main's C files a second time
 # at -G64 and fails on any function or data symbol that differs from the -G32 object, until it is acknowledged
-# in config/compilers.yaml (docs/compiler.md, "-G for the main EXE").
+# in config/compilers.yaml (docs/compiler.md, "-G for the main EXE"). The shift tripwire (tools/absrefs.py) fails when a
+# reference that would not follow a shift of main (a numeric address in code or data, a symbol with a fixed address)
+# is more numerous than config/shift_acknowledged.<version>.yaml lists (docs/shift.md).
 check: disc
 	@rc=0; \
 	sha1sum -c --quiet config/check.$(VERSION).sha1 \
@@ -77,6 +80,7 @@ check: disc
 	$(PYTHON) tools/disc/verify.py --version $(VERSION) --bin build/$(VERSION)/MML.bin --quiet || rc=1; \
 	if out=$$(ninja -j$(JOBS) gprobe 2>&1); then $(PYTHON) tools/gprobe.py --version $(VERSION) --summary || rc=1; \
 	else echo "$$out"; rc=1; fi; \
+	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	exit $$rc
 
 clean:

@@ -450,7 +450,10 @@ original build), or if a per-function compiler-option mechanism is ever adopted.
 - **Smoke:** title, then the New Game menu, then the first stage, then alive for 300–600 frames with no CPU exception and
   a non-blank frame, on the interpreter (not the dynarec). Screenshots are never committed (`build/` only).
 
-The mechanism, the census and how to read a failure will be in `docs/shift.md` (written in the last M5 task).
+The census and its tripwire exist: `tools/absrefs.py` counts the references that do not follow a shift, the committed
+`config/shift_acknowledged.us.yaml` lists them (counts per unit, object and category), and `make check` fails when one
+grows or a new one appears (`docs/shift.md`). The mechanism and how to read a failure will be written up there in the last
+M5 task.
 
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
