@@ -20,7 +20,8 @@ output directory is created from the resolved path so `..` cannot make directori
 outputs are staged in exclusively created temporary files next to them and then `os.replace`d, so an
 existing symlink or hard link at the destination is replaced as a directory entry, never written through.
 
-A built file is matched to the disc by its path under build/<v>/: `disc/CDDATA/DAT/X.BIN` is the
+A built file is matched to the disc by its path under build/<v>/ (or --build-dir, for a build tree made by
+`configure.py --build-dir`): `disc/CDDATA/DAT/X.BIN` is the
 file `disc/CDDATA/DAT/X.BIN` of extract/<v>/disc.xml, and a top-level path (`SLUS_006.03`) is
 `disc/SLUS_006.03`. LBAs come from disc.xml; the size of the extent comes from the ISO9660
 directory of the base image, which must agree with disc.xml on the LBA.
@@ -307,12 +308,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  fromfile_prefix_chars="@")
     ap.add_argument("--version", default="us")
-    ap.add_argument("-o", "--output", help="output BIN (default build/<v>/MML.bin)")
+    ap.add_argument("--build-dir", help="the build tree the built files are matched under (default build/<v>)")
+    ap.add_argument("-o", "--output", help="output BIN (default <build dir>/MML.bin)")
     ap.add_argument("files", nargs="+", help="built files to write (or @response-file, one path per line)")
     args = ap.parse_args(argv)
 
     cfg = yaml.safe_load((ROOT / "config" / f"disc.{args.version}.yaml").read_text())
-    build_dir = ROOT / "build" / args.version
+    build_dir = ROOT / (args.build_dir or f"build/{args.version}")
     out = Path(args.output) if args.output else build_dir / "MML.bin"
     xml_path = ROOT / cfg["extract_dir"]
     xml_path = xml_path.with_name("disc.xml")

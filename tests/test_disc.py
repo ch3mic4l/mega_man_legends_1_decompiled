@@ -568,3 +568,17 @@ def test_check_bin_hashes_track_1_and_the_whole_image_in_one_pass(tmp_path, monk
     path.write_bytes(image[:80 * 6 - 1] + b"\xff" + bytes(160))
     ok = [ok for ok, _ in verify.check_bin(cfg)]
     assert ok == [True, False, False, True]
+
+
+def test_patch_image_matches_built_files_under_the_build_dir_option(tmp_path, monkeypatch):
+    """`--build-dir` (a second build tree) is what the built files' paths are taken relative to, and the default
+    output goes into it; without the option it is build/<version> as before."""
+    seen = []
+    monkeypatch.setattr(patch_image, "patch",
+                        lambda cfg, files, out, xml, build_dir, **kw: seen.append((files, out, build_dir)) or (1, 1))
+    assert patch_image.main(["--version", "us", "x"]) == 0
+    assert patch_image.main(["--version", "us", "--build-dir", "build/us-alt", "x"]) == 0
+    assert patch_image.main(["--version", "us", "--build-dir", "build/us-alt", "-o", str(tmp_path / "o.bin"), "x"]) == 0
+    assert seen[0][1:] == (patch_image.ROOT / "build/us/MML.bin", patch_image.ROOT / "build/us")
+    assert seen[1][1:] == (patch_image.ROOT / "build/us-alt/MML.bin", patch_image.ROOT / "build/us-alt")
+    assert seen[2][1:] == (tmp_path / "o.bin", patch_image.ROOT / "build/us-alt")

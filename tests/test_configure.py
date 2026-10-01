@@ -1,5 +1,6 @@
 """configure.py: linker-script parsing, pipeline command construction, and config consistency."""
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -560,3 +561,270 @@ def test_distinct_opts_with_colliding_slugs_are_refused_naming_both_files(monkey
     assert LOADER in msg and GAME in msg and "'-O2 -fa-b'" in msg and "'-O2 -fa -b'" in msg
     assert "cc_main_o2_fa_b" in msg
 
+
+
+# --- --build-dir: a second build tree (M5 E.1 item 4) --------------------------------------------
+
+ALT = "build/us-alt"
+HAVE_SPLAT = (ROOT / "build/us/logo.ld").exists() and (ROOT / "build/us/ovl/st05.ld").exists()
+needs_splat = pytest.mark.skipif(not HAVE_SPLAT, reason="splat has not run (make)")
+
+
+def _edge_outputs(text):
+    """Every output (explicit and implicit) of the `build` edges of a ninja text."""
+    outs = []
+    for line in text.replace("$\n", "").splitlines():
+        if line.startswith("build "):
+            outs += [t for t in line[len("build "):].split(": ", 1)[0].split() if t != "|"]
+    return outs
+
+
+def _graph(build, *args):
+    import io
+    import ninja_syntax
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=120)
+    build(n, *args)
+    return buf.getvalue()
+
+
+def test_resolve_build_dir_normalizes_and_defaults():
+    assert configure.resolve_build_dir(None, "us") == "build/us"
+    assert configure.resolve_build_dir("build/us", "us") == "build/us"
+    assert configure.resolve_build_dir("./build//us/", "us") == "build/us"
+    assert configure.resolve_build_dir("build/us-alt", "us") == ALT
+    assert configure.resolve_build_dir("build/us-alt/", "us") == ALT
+    assert configure.resolve_build_dir(str(ROOT / "build/us-alt"), "us") == ALT
+    assert configure.resolve_build_dir("scratch/shifted", "us") == "scratch/shifted"
+
+
+@pytest.mark.parametrize("bad", [".", "..", "../out", "/tmp/elsewhere", "build", "build/us/alt", "build/us/ovl"])
+def test_resolve_build_dir_refuses_places_that_would_clash_with_splat_or_the_repo(bad):
+    with pytest.raises(SystemExit, match="--build-dir"):
+        configure.resolve_build_dir(bad, "us")
+
+
+@pytest.fixture
+def scratch_repo(tmp_path, monkeypatch):
+    """A repository root of its own (the symlink cases need links inside it), with an empty default tree."""
+    root = tmp_path.resolve() / "repo"
+    (root / "build/us/ovl").mkdir(parents=True)
+    (tmp_path / "outside").mkdir()
+    monkeypatch.setattr(configure, "ROOT", root)
+    return root
+
+
+def test_resolve_build_dir_follows_symlinks_before_the_checks(scratch_repo):
+    (scratch_repo / "build/alias").symlink_to("us")
+    (scratch_repo / "build/subalias").symlink_to("us/ovl")
+    (scratch_repo / "build/out").symlink_to("../../outside")
+    (scratch_repo / "build/parent").symlink_to(".")
+    for bad in ("build/alias", "build/subalias", "build/out", "build/parent", str(scratch_repo / "build/alias")):
+        with pytest.raises(SystemExit, match="--build-dir"):
+            configure.resolve_build_dir(bad, "us")
+    assert configure.resolve_build_dir("build/us", "us") == "build/us"
+    assert configure.resolve_build_dir("build/fresh", "us") == "build/fresh"
+    (scratch_repo / "build/fine").mkdir()
+    assert configure.resolve_build_dir("build/fine", "us") == "build/fine"
+
+
+@pytest.mark.parametrize("bad", ["build/us alt", "build/$x", "build/a:b", "build/a'b", "build/a$(x)", "build/ä", "build/a\tb"])
+def test_resolve_build_dir_refuses_characters_ninja_the_shell_or_ld_would_mangle(bad, scratch_repo):
+    with pytest.raises(SystemExit, match="only letters, digits"):
+        configure.resolve_build_dir(bad, "us")
+
+
+@pytest.mark.parametrize("bad", ["build/a b/../us-alt", "build/$x/../us-alt", "build/a:b/../us-alt", "build/a'b/../us-alt"])
+def test_resolve_build_dir_checks_the_characters_of_what_was_typed_not_only_its_normal_form(bad, scratch_repo):
+    with pytest.raises(SystemExit, match="only letters, digits"):
+        configure.resolve_build_dir(bad, "us")
+
+
+@pytest.mark.parametrize("bad", ["./-alt", "-alt", "build/-x", "build/-x/us", "./build/-x/../-y"])
+def test_resolve_build_dir_refuses_a_component_starting_with_a_hyphen(bad, scratch_repo):
+    with pytest.raises(SystemExit, match="start with `-`"):
+        configure.resolve_build_dir(bad, "us")
+
+
+def test_a_hyphen_that_does_not_lead_a_component_is_fine(scratch_repo):
+    assert configure.resolve_build_dir("build/us-alt", "us") == ALT
+    assert configure.resolve_build_dir("build/a-b/c-", "us") == "build/a-b/c-"
+
+
+@pytest.mark.parametrize("arg", ["--build-dir=./-alt", "--build-dir=-alt", "--build-dir=build/-x"])
+def test_a_build_dir_with_a_leading_hyphen_writes_nothing(arg, scratch_repo, monkeypatch):
+    monkeypatch.chdir(scratch_repo)
+    with pytest.raises(SystemExit):
+        configure.main([arg])
+    assert sorted(p.name for p in scratch_repo.iterdir()) == ["build"]
+    assert sorted(p.name for p in (scratch_repo / "build").iterdir()) == ["us"]
+
+
+@pytest.mark.parametrize("bad", ["build/a b/../us-alt", "build/$x/../us-alt"])
+def test_a_build_dir_with_a_bad_character_in_a_folded_component_writes_nothing(bad, scratch_repo, monkeypatch):
+    monkeypatch.chdir(scratch_repo)
+    with pytest.raises(SystemExit):
+        configure.main(["--build-dir", bad])
+    assert sorted(p.name for p in scratch_repo.iterdir()) == ["build"]
+    assert sorted(p.name for p in (scratch_repo / "build").iterdir()) == ["us"]
+
+
+@pytest.mark.parametrize("argv", [
+    ["--build-dir", "./build//us-alt/"], ["--build-dir=./build//us-alt/"], ["--build", "./build//us-alt/"],
+    ["--build-dir", "build/x/../us-alt"]])
+def test_the_regeneration_command_carries_the_normalized_build_dir(argv, scratch_repo):
+    build_dir = configure.resolve_build_dir(argv[1] if len(argv) == 2 else argv[0].split("=", 1)[1], "us")
+    assert build_dir == ALT
+    regen = configure.regeneration_argv(["--version", "us", *argv, "--force-splat"], build_dir)
+    assert regen == ["--version", "us", "--build-dir", ALT, "--force-splat"]
+    text = _graph(lambda n: configure.write_regeneration_edge(n, ["configure.py"], regen, f"{ALT}/build.ninja"))
+    assert f"args = --version us --build-dir {ALT} --force-splat" in text and "//" not in text.split("args =")[1]
+
+
+def test_a_refused_build_dir_writes_nothing(scratch_repo, monkeypatch):
+    monkeypatch.chdir(scratch_repo)
+    with pytest.raises(SystemExit):
+        configure.main(["--build-dir", "build/us alt"])
+    assert not (scratch_repo / "build/us alt").exists()
+    assert not (scratch_repo / "build.ninja").exists()
+    assert not (scratch_repo / "build/us alt/build.ninja").exists()
+
+
+def test_tree_path_moves_default_tree_paths_and_refuses_others():
+    assert configure.tree_path("build/us/ovl/st00.bin", "us", "build/us") == "build/us/ovl/st00.bin"
+    assert configure.tree_path("build/us/ovl/st00.bin", "us", ALT) == f"{ALT}/ovl/st00.bin"
+    assert configure.tree_path("build/us/main/src/main/game.c.o", "us", ALT) == f"{ALT}/main/src/main/game.c.o"
+    with pytest.raises(ValueError, match="outside"):
+        configure.tree_path("expected/us/x.o", "us", ALT)
+    with pytest.raises(ValueError, match="outside"):
+        configure.tree_path("build/usx/x.o", "us", ALT)
+
+
+def test_probe_path_follows_the_build_dir():
+    obj = f"{ALT}/main/src/main/game.c.o"
+    assert configure.probe_path(obj, "us", ALT) == f"{ALT}/gprobe/main/src/main/game.c.o"
+    with pytest.raises(ValueError, match="outside"):
+        configure.probe_path("build/us/main/game.c.o", "us", ALT)
+
+
+def test_the_extra_rules_exist_only_in_a_tree_other_than_the_default():
+    default = _graph(configure.write_shared_rules)
+    assert default == _graph(configure.write_shared_rules, None)
+    assert "rebase_ld" not in default and "disc_image_tree" not in default
+    alt = _graph(configure.write_shared_rules, ALT)
+    assert alt.startswith(default)  # the shared rules are the default's, byte for byte
+    assert "rule rebase_ld" in alt and "ld_rebase.py --from $from_dir --to $to_dir -o $out $in" in alt
+    assert "rule disc_image_tree" in alt and "--build-dir $build_dir" in alt
+    assert "--build-dir" not in default
+
+
+@needs_splat
+def test_the_default_tree_graph_is_the_same_with_and_without_the_build_dir_argument():
+    logo = configure.unit_compiler(COMPILERS, "logo")
+    ovl = configure.unit_compiler(COMPILERS, "overlays")
+    plain = _graph(lambda n: (configure.build_unit(n, "logo", UNITS["logo"], "us", logo),
+                              configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl)))
+    named = _graph(lambda n: (configure.build_unit(n, "logo", UNITS["logo"], "us", logo, None, "build/us"),
+                              configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, "build/us")))
+    assert plain == named
+    assert "rebase_ld" not in plain and "-T config/../build/us/logo.ld" in plain  # splat's own script, as before
+    assert "build/us-alt" not in plain
+
+
+@needs_splat
+def test_an_exe_in_another_tree_links_a_rebased_script_and_writes_only_there():
+    logo = configure.unit_compiler(COMPILERS, "logo")
+    text = _graph(lambda n: configure.build_unit(n, "logo", UNITS["logo"], "us", logo, None, ALT))
+    flat = text.replace("$\n", "")
+    outs = _edge_outputs(text)
+    assert outs and all(o.startswith(f"{ALT}/") for o in outs), [o for o in outs if not o.startswith(f"{ALT}/")]
+    # the link script copy is made by one rebase edge from splat's script, and the link reads the copy
+    assert f"build {ALT}/logo.ld: rebase_ld config/../build/us/logo.ld | tools/ld_rebase.py" in flat
+    assert f"from_dir = build/us\n  to_dir = {ALT}\n" in text
+    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/logo.elf: ld "))
+    assert f"| {ALT}/logo.ld " in ld and "build/us/logo/" not in ld and f"{ALT}/logo/" in ld
+    assert f"-T {ALT}/logo.ld" in flat and f"-Map {ALT}/logo.map" in flat
+    # splat's undefined-symbol lists are inputs shared by every tree: they stay in build/us
+    assert "-T config/../build/us/logo.undefined_syms_auto.txt" in flat or "build/us/logo.undefined" in flat
+    assert f"build {ALT}/SLUS_006.03: psxexe {ALT}/logo.bin" in flat
+
+
+@needs_splat
+def test_an_overlay_in_another_tree_links_against_that_trees_main_and_makes_its_payload_there():
+    ovl = configure.unit_compiler(COMPILERS, "overlays")
+    text = _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT))
+    flat = text.replace("$\n", "")
+    assert all(o.startswith(f"{ALT}/") for o in _edge_outputs(text))
+    assert f"build {ALT}/ovl/st05.ld: rebase_ld" in flat
+    assert f"-T {ALT}/ovl/st05.ld" in flat and f"-T {ALT}/main.symbols.ld" in flat
+    assert f"build {ALT}/ovl/st05.undefined.ld: filter_undefined" in flat and f"elf = {ALT}/main.elf" in text
+    assert f"build {ALT}/ovl/st05.bin: objcopy {ALT}/ovl/st05.elf" in flat
+    assert "-T build/us/main.symbols.ld" not in flat
+
+
+@needs_splat
+def test_an_archive_in_another_tree_takes_that_trees_payloads():
+    name = next(a for a, slots in configure.build_arc.code_chunks("us").items() if slots)
+    text = _graph(lambda n: configure.build_archive(n, name, ALL_UNITS, "us", ALT))
+    flat = text.replace("$\n", "")
+    assert _edge_outputs(text) == [f"{ALT}/disc/CDDATA/DAT/{name}"]
+    payloads = re.findall(r"--payload \d+=(\S+)", flat)
+    assert payloads and all(p.startswith(f"{ALT}/ovl/") and p.endswith(".bin") for p in payloads)
+    assert "build/us/" not in flat
+
+
+def test_the_image_in_another_tree_is_patched_with_that_trees_build_dir(tmp_path, monkeypatch):
+    import io
+    import ninja_syntax
+    monkeypatch.setattr(configure, "ROOT", tmp_path)
+    monkeypatch.setattr(configure, "load_yaml", lambda path: DISC_CFG)
+    for rel in (DISC_CFG["bin"], DISC_CFG["cue"], "extract/us/disc.xml"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x")
+    buf = io.StringIO()
+    n = ninja_syntax.Writer(buf, width=10000)
+    out = configure.build_disc_image(n, [f"{ALT}/ROCK_NEO.EXE"], "us", ALT)
+    text = buf.getvalue()
+    assert out == f"{ALT}/MML.bin"
+    assert f"build {ALT}/MML.bin | {ALT}/MML.cue: disc_image_tree {ALT}/ROCK_NEO.EXE" in text
+    assert f"build_dir = {ALT}" in text and "build build/us/MML.bin" not in text
+    assert "build disc: phony " + out in text
+    plain = io.StringIO()
+    configure.build_disc_image(ninja_syntax.Writer(plain, width=10000), ["build/us/ROCK_NEO.EXE"], "us")
+    assert "build build/us/MML.bin | build/us/MML.cue: disc_image build/us/ROCK_NEO.EXE" in plain.getvalue()
+    assert "build_dir" not in plain.getvalue()
+
+
+def test_the_regeneration_edge_names_the_ninja_file_it_regenerates():
+    text = _graph(lambda n: configure.write_regeneration_edge(n, ["configure.py"], ["--build-dir", ALT], f"{ALT}/build.ninja"))
+    assert f"build {ALT}/build.ninja: configure configure.py" not in text  # `|` before the implicit inputs
+    assert f"build {ALT}/build.ninja: configure | configure.py" in text and f"args = --build-dir {ALT}" in text
+    assert "build build.ninja: configure | configure.py" in _graph(
+        lambda n: configure.write_regeneration_edge(n, ["configure.py"], []))
+
+
+@needs_splat
+@pytest.mark.skipif(not (ROOT / "build.ninja").exists() or not (ROOT / "objdiff.json").exists(), reason="make has not run")
+def test_configuring_another_tree_writes_its_own_ninja_file_and_leaves_the_shared_files_alone():
+    import shutil
+    shared = {p: (ROOT / p).read_bytes() for p in ("build.ninja", "objdiff.json")}
+    tree = ROOT / "build/us-pytest-builddir"
+    rel = tree.relative_to(ROOT).as_posix()
+    assert not tree.exists()
+    try:
+        assert configure.main(["--build-dir", f"./build/x/..//{tree.name}/"]) == 0  # not the normal spelling
+        assert {p: (ROOT / p).read_bytes() for p in shared} == shared
+        text = (tree / "build.ninja").read_text()
+        flat = text.replace("$\n", "")
+        assert text.splitlines()[2] == f"builddir = {rel}"
+        assert f"build {rel}/build.ninja: configure | configure.py" in flat and f"args = --build-dir {rel}" in text
+        outs = _edge_outputs(text)
+        assert not [o for o in outs if not o.startswith(f"{rel}/") and o not in ("disc", "all")], outs[:5]
+        assert not any(o.startswith(("build/us/", "expected/")) for o in outs)
+        # no objdiff targets and no -G probe objects (the unused `cc_*_gprobe` rule text is harmless)
+        assert "build expected:" not in flat and "build gprobe:" not in flat and "/gprobe/" not in flat
+        assert flat.count(": rebase_ld ") == 46            # one script per unit: 2 EXEs, 44 overlay payloads
+        assert f"build {rel}/MML.bin | {rel}/MML.cue: disc_image_tree " in flat
+        assert flat.count(" arc_pack ") == 205
+    finally:
+        shutil.rmtree(tree, ignore_errors=True)

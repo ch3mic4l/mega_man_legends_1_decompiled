@@ -27,9 +27,15 @@ For each unit this script:
      (tools/expected.py), and writes `objdiff.json` (gitignored): one objdiff unit per C object, base
      = the built object, target = the expected one, with the progress category of PLAN section 2.2.
 
-Usage: configure.py [--version us] [--unit NAME ...] [--force-splat]
+Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-dir DIR]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
   pulls in the unit that provides its symbols (main).
+  --build-dir DIR (default build/<version>) puts every output of the graph under DIR: a second tree next to the
+  normal one, e.g. `configure.py --build-dir build/us-alt` then `ninja -f build/us-alt/build.ninja`. Splat's outputs
+  (build/<version>: link scripts, undefined-symbol lists) stay where splat writes them and are the inputs of every
+  tree; each link uses a copy of its script with the object paths moved into DIR (tools/ld_rebase.py). Only the
+  default tree writes build.ninja, objdiff.json and the `expected` / `gprobe` targets; another tree writes
+  DIR/build.ninja, which sets ninja's `builddir` to DIR.
 Then run `ninja`, or just `make`.
 """
 import argparse
@@ -59,6 +65,7 @@ PSXEXE = "tools/psxexe.py"
 MERGEDEPS = "tools/mergedeps.py"
 OVL_SYMBOLS = "tools/ovl_symbols.py"
 BUILD_ARC = "tools/build_arc.py"
+LD_REBASE = "tools/ld_rebase.py"
 PATCH_IMAGE = "tools/disc/patch_image.py"
 EXPECTED = "tools/expected.py"
 CDSECTOR = "tools/disc/cdsector.py"
@@ -89,6 +96,63 @@ INCLUDE_ASM_HACK_DEFINE = "-DMASPSX_INCLUDE_ASM_HACK"
 PROBE_G = 64
 
 OBJ_RE = re.compile(r"^\s*(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
+
+
+def default_build_dir(version):
+    """The build tree of a plain `make`: also where splat writes its outputs (the splat yamls hardcode it)."""
+    return f"build/{version}"
+
+
+# characters a build dir may use: anything else (space, `$`, `:`, quotes, ...) would need escaping in ninja, the shell
+# (the regeneration edge's arguments) and the linker scripts, so it is refused instead
+BUILD_DIR_RE = re.compile(r"[A-Za-z0-9._/-]+")
+
+
+def resolve_build_dir(build_dir, version):
+    """`--build-dir` as a normalized repo-relative posix path (None: the default). Symlinks are followed before the
+    checks: a directory that resolves to, contains or lies inside the default tree is refused (splat's outputs live
+    there, and two graphs must not share outputs), as is one that resolves outside the repository."""
+    default = default_build_dir(version)
+    if build_dir is None:
+        return default
+    root = ROOT  # resolved
+    if not BUILD_DIR_RE.fullmatch(build_dir):  # what was typed, not just what is left of it after `..` is folded
+        raise SystemExit(f"--build-dir {build_dir}: only letters, digits and . _ - / are supported in a build directory")
+    p = Path(os.path.normpath(build_dir))
+    if p.is_absolute():
+        try:
+            p = p.relative_to(root)  # lexically, so an alias of the default tree is not mistaken for it
+        except ValueError:
+            try:
+                p = p.resolve().relative_to(root)
+            except ValueError:
+                raise SystemExit(f"--build-dir {build_dir}: outside the repository") from None
+    posix = p.as_posix()
+    if posix == "." or posix.startswith("../") or posix == "..":
+        raise SystemExit(f"--build-dir {build_dir}: must be a directory inside the repository")
+    if any(part.startswith("-") for part in posix.split("/")):  # `-alt` would be read as an option by argparse and the tools
+        raise SystemExit(f"--build-dir {build_dir}: no path component of a build directory may start with `-`")
+    if posix == default:
+        return default
+    real = (root / p).resolve()
+    try:
+        real.relative_to(root)
+    except ValueError:
+        raise SystemExit(f"--build-dir {build_dir}: resolves outside the repository ({real})") from None
+    real_default = (root / default).resolve()
+    if real == real_default or real_default in real.parents or real in real_default.parents:
+        raise SystemExit(f"--build-dir {build_dir}: overlaps {default}, where splat writes its outputs")
+    return posix
+
+
+def tree_path(path, version, build_dir):
+    """`path` (under the default tree: an object, a payload, ...) in the build tree `build_dir`."""
+    default = default_build_dir(version)
+    if build_dir == default:
+        return path
+    if not path.startswith(default + "/"):
+        raise ValueError(f"path outside {default}/: {path}")
+    return f"{build_dir}/{path[len(default) + 1:]}"
 
 
 def load_yaml(path):
@@ -368,15 +432,17 @@ def cc_command(comp, g):
     return f"bash -o pipefail -c {shlex.quote(pipeline + ' && ' + merge)}"
 
 
-def probe_path(obj, version):
-    """Where the -G tripwire's second object of `obj` goes: build/<version>/gprobe/<the rest of the path>."""
-    prefix = f"build/{version}/"
+def probe_path(obj, version, build_dir=None):
+    """Where the -G tripwire's second object of `obj` goes: <build dir>/gprobe/<the rest of the path>."""
+    prefix = f"{build_dir or default_build_dir(version)}/"
     if not obj.startswith(prefix):
         raise ValueError(f"object outside {prefix}: {obj}")
     return f"{prefix}gprobe/{obj[len(prefix):]}"
 
 
-def write_shared_rules(n):
+def write_shared_rules(n, build_dir=None):
+    """The rules every graph needs. A tree other than the default (`build_dir` given) adds the ones that only it
+    uses; the default's text is what it was before `--build-dir` existed."""
     n.rule("ld", command=f"{TOOLS}ld -nostdlib --no-check-sections $ldflags -o $out",
            description="LD $out")
     n.rule("objcopy", command=f"{TOOLS}objcopy -O binary $in $out", description="OBJCOPY $out")
@@ -395,6 +461,12 @@ def write_shared_rules(n):
     n.rule("splat_full", command=f"{PYTHON} {EXPECTED} split --yaml $yaml --out $out_dir",
            description="SPLAT-FULL $out_dir", pool="splat_full")
     n.rule("configure", command=f"{PYTHON} configure.py $args", description="CONFIGURE", generator=True)
+    if build_dir:
+        n.rule("rebase_ld", command=f"{PYTHON} {LD_REBASE} --from $from_dir --to $to_dir -o $out $in",
+               description="LDREBASE $out")
+        n.rule("disc_image_tree",
+               command=f"{PYTHON} {PATCH_IMAGE} --version $version --build-dir $build_dir -o $out @$out.rsp",
+               description="DISC $out", rspfile="$out.rsp", rspfile_content="$in_newline")
 
 
 def cc_rule(compiler, comp, source):
@@ -447,19 +519,22 @@ def write_compiler_rules(n, compiler, comp):
            description=f"AS[{compiler}] $in")
 
 
-def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None):
-    """Edges for every object of a unit's linker script; returns the object paths. `comp` is the unit's compiler
-    settings: a C file with its own -G (`files:`) compiles under that rule. A `g_provisional` file gets a second
-    edge at -G`PROBE_G` (`probes` collects the normal objects' paths); a file with a fixed -G has none."""
+def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None, build_dir=None):
+    """Edges for every object of a unit's linker script (splat's: `ld_path`); returns the object paths in the
+    build tree `build_dir`. `comp` is the unit's compiler settings: a C file with its own -G (`files:`) compiles
+    under that rule. A `g_provisional` file gets a second edge at -G`PROBE_G` (`probes` collects the normal
+    objects' paths); a file with a fixed -G has none."""
     macros = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
+    build_dir = build_dir or (default_build_dir(version) if version else None)
     obj_paths = []
-    for obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
+    for splat_obj, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
+        obj = tree_path(splat_obj, version, build_dir) if version else splat_obj
         obj_paths.append(obj)
         if src.endswith(".c"):
             n.build(obj, cc_rule(unit["compiler"], comp, src), src, implicit=[stamp.as_posix(), MERGEDEPS])
             if probes is not None and file_key(src) not in file_overrides(comp):
                 probes.append(obj)
-                n.build(probe_path(obj, version), probe_rule(unit["compiler"], comp, src), src,
+                n.build(probe_path(obj, version, build_dir), probe_rule(unit["compiler"], comp, src), src,
                         implicit=[stamp.as_posix(), MERGEDEPS])
         elif src.endswith(".s"):
             n.build(obj, f"as_{unit['compiler']}", src, implicit=[stamp.as_posix(), *macros])
@@ -468,17 +543,32 @@ def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, versio
     return obj_paths
 
 
-def build_unit(n, name, unit, version, comp, probes=None):
+def link_script(n, name, ld_path, version, build_dir):
+    """The linker script unit `name` links with (`ld_path`: splat's, repo-relative). In the default tree that is
+    splat's own; in another tree it is a copy in that tree with the object paths moved there (one `rebase_ld`
+    edge). This is the one place that decides which script a unit links with: a derived script (the shift's pad,
+    `_gp`, trimmed bss tail) replaces `ld_path` here, before the copy for the tree."""
+    if build_dir == default_build_dir(version):
+        return ld_path.as_posix()
+    out = tree_path(os.path.normpath(ld_path), version, build_dir)  # splat's path is config/../build/..: unfold it
+    n.build(out, "rebase_ld", ld_path.as_posix(), implicit=[LD_REBASE],
+            variables={"from_dir": default_build_dir(version), "to_dir": build_dir})
+    return out
+
+
+def build_unit(n, name, unit, version, comp, probes=None, build_dir=None):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path."""
-    stamp, ld_path, extras, opts = splat_paths(unit["splat"])
-    stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
+    build_dir = build_dir or default_build_dir(version)
+    stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
+    stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, comp, probes, version)
-    out_dir = f"build/{version}"
+    obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, probes, version, build_dir)
+    ld_path = link_script(n, name, splat_ld, version, build_dir)
+    out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     ldflags = " ".join([f"-T {ld_path}", *(f"-T {e}" for e in extras), f"-e {unit['entry']}",
                         f"-Map {out_dir}/{name}.map"])
-    n.build(elf, "ld", obj_paths, implicit=[ld_path.as_posix(), *(e.as_posix() for e in extras)],
+    n.build(elf, "ld", obj_paths, implicit=[ld_path, *(e.as_posix() for e in extras)],
             variables={"ldflags": ldflags})
     n.build(binf, "objcopy", elf)
     hdr = unit["header"]
@@ -487,27 +577,30 @@ def build_unit(n, name, unit, version, comp, probes=None):
     return exe
 
 
-def build_overlay(n, name, unit, version, comp):
-    """An overlay payload: ld against main's symbols -> objcopy -> build/<version>/ovl/<id>.bin.
+def build_overlay(n, name, unit, version, comp, build_dir=None):
+    """An overlay payload: ld against main's symbols -> objcopy -> <build dir>/ovl/<id>.bin.
 
     `main_symbols_script` is the resident EXE's symbol table as a linker script. splat's own
     undefined-symbol scripts are filtered first (tools/ovl_symbols.py) so that every name main.elf
     defines comes from there, not from an absolute in the overlay's link.
     """
-    stamp, ld_path, extras, opts = splat_paths(unit["splat"])
-    stamp, ld_path = stamp.relative_to(ROOT), ld_path.relative_to(ROOT)
+    build_dir = build_dir or default_build_dir(version)
+    stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
+    stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT).as_posix() for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, ld_path, comp)
-    main_elf = f"build/{version}/{unit['symbols_from']}.elf"
-    main_syms = main_symbols_script(version, unit["symbols_from"])
-    out_dir = f"build/{version}/ovl"
-    undef, elf, binf = f"{out_dir}/{name}.undefined.ld", f"{out_dir}/{name}.elf", unit["output"]
+    obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, version=version, build_dir=build_dir)
+    ld_path = link_script(n, name, splat_ld, version, build_dir)
+    main_elf = f"{build_dir}/{unit['symbols_from']}.elf"
+    main_syms = main_symbols_script(version, unit["symbols_from"], build_dir)
+    out_dir = f"{build_dir}/ovl"
+    undef, elf = f"{out_dir}/{name}.undefined.ld", f"{out_dir}/{name}.elf"
+    binf = tree_path(unit["output"], version, build_dir)
     baseline = unit["baseline"]  # the original layout, for filter's consistency check
     n.build(undef, "filter_undefined", extras, implicit=[main_elf, *baseline, OVL_SYMBOLS],
             variables={"elf": main_elf, "baseline": " --baseline ".join(baseline)})
     ldflags = " ".join([f"-T {ld_path}", f"-T {undef}", f"-T {main_syms}",
                         f"-e 0x{unit['vram']:08x}", f"-Map {out_dir}/{name}.map"])
-    n.build(elf, "ld", obj_paths, implicit=[ld_path.as_posix(), undef, main_syms],
+    n.build(elf, "ld", obj_paths, implicit=[ld_path, undef, main_syms],
             variables={"ldflags": ldflags})
     n.build(binf, "objcopy", elf)
     return binf
@@ -523,12 +616,14 @@ def archive_names(units, names, version, requested):
     return sorted(a for a, slots in chunks.items() if all(u["id"] in selected for u in slots.values()))
 
 
-def build_archive(n, name, unit_by_id, version):
+def build_archive(n, name, unit_by_id, version, build_dir=None):
     """One archive: the unpacked manifest and data files plus the built payload of each code chunk.
-    Returns the output path (build/<version>/disc/CDDATA/DAT/<NAME>)."""
-    out = build_arc.out_path(version, name)
+    Returns the output path (<build dir>/disc/CDDATA/DAT/<NAME>)."""
+    build_dir = build_dir or default_build_dir(version)
+    out = tree_path(build_arc.out_path(version, name), version, build_dir)
     slots = build_arc.code_chunks(version).get(name, {})
-    payloads = {index: unit_by_id[u["id"]]["output"] for index, u in sorted(slots.items())}
+    payloads = {index: tree_path(unit_by_id[u["id"]]["output"], version, build_dir)
+                for index, u in sorted(slots.items())}
     data = build_arc.data_inputs(version, name)
     n.build(out, "arc_pack", data[0], implicit=[*data[1:], *payloads.values(), BUILD_ARC, "tools/mmlarc.py"],
             variables={"version": version, "name": name,
@@ -536,17 +631,22 @@ def build_archive(n, name, unit_by_id, version):
     return out
 
 
-def build_disc_image(n, built, version):
+def build_disc_image(n, built, version, build_dir=None):
     """The rebuilt disc image: every built file written into a copy of the user's BIN. Returns its path."""
+    build_dir = build_dir or default_build_dir(version)
     cfg = load_yaml(f"config/disc.{version}.yaml")
     base, cue = cfg["bin"], cfg["cue"]  # the image and the cue the command reads (patch_image.patch)
     xml = (Path(cfg["extract_dir"]).with_name("disc.xml")).as_posix()
     for needed in (base, cue, xml):
         if not (ROOT / needed).exists():
             raise SystemExit(f"{needed} is missing (run `make extract`)")
-    out = f"build/{version}/MML.bin"
-    n.build(out, "disc_image", built, implicit=[xml, base, cue, PATCH_IMAGE, CDSECTOR, f"config/disc.{version}.yaml"],
-            implicit_outputs=[f"build/{version}/MML.cue"], variables={"version": version})
+    out = f"{build_dir}/MML.bin"
+    variables = {"version": version}
+    if build_dir != default_build_dir(version):  # patch_image matches the built files by their path under the tree
+        variables["build_dir"] = build_dir
+    n.build(out, "disc_image" if build_dir == default_build_dir(version) else "disc_image_tree", built,
+            implicit=[xml, base, cue, PATCH_IMAGE, CDSECTOR, f"config/disc.{version}.yaml"],
+            implicit_outputs=[f"{build_dir}/MML.cue"], variables=variables)
     n.build("disc", "phony", out)
     return out
 
@@ -599,8 +699,8 @@ def objdiff_config(units):
     }
 
 
-def main_symbols_script(version, unit):
-    return f"build/{version}/{unit}.symbols.ld"
+def main_symbols_script(version, unit, build_dir=None):
+    return f"{build_dir or default_build_dir(version)}/{unit}.symbols.ld"
 
 
 def regeneration_inputs(units, names, version, archives=(), disc_image=False):
@@ -622,9 +722,25 @@ def regeneration_inputs(units, names, version, archives=(), disc_image=False):
     return list(dict.fromkeys(found))
 
 
-def write_regeneration_edge(n, inputs, argv):
-    """build.ninja depends on `inputs`, so plain `ninja` re-runs configure.py (extraction, splat) first."""
-    n.build("build.ninja", "configure", implicit=inputs, variables={"args": " ".join(argv)})
+def write_regeneration_edge(n, inputs, argv, ninja_file="build.ninja"):
+    """The ninja file depends on `inputs`, so plain `ninja` re-runs configure.py (extraction, splat) first."""
+    n.build(ninja_file, "configure", implicit=inputs, variables={"args": " ".join(argv)})
+
+
+def regeneration_argv(argv, build_dir):
+    """`argv` with the `--build-dir` argument (any spelling argparse accepts: `--build-dir D`, `--build-dir=D`, an
+    abbreviation) replaced by the validated, normalized `build_dir`, so the regeneration command never carries the raw
+    spelling."""
+    out, i = [], 0
+    while i < len(argv):
+        flag, eq, _ = argv[i].partition("=")
+        if len(flag) >= 3 and "--build-dir".startswith(flag) and flag.startswith("--"):
+            out += ["--build-dir", build_dir]
+            i += 1 if eq else 2
+        else:
+            out.append(argv[i])
+            i += 1
+    return out
 
 
 def select_units(units, requested):
@@ -646,7 +762,12 @@ def main(argv=None):
     ap.add_argument("--version", default="us")
     ap.add_argument("--unit", action="append", help="link unit(s) to configure (default: all)")
     ap.add_argument("--force-splat", action="store_true", help="re-run splat even if its output is current")
+    ap.add_argument("--build-dir", help="put every output under this directory (default build/<version>); "
+                                        "writes <dir>/build.ninja instead of build.ninja")
     args = ap.parse_args(argv)
+    build_dir = resolve_build_dir(args.build_dir, args.version)
+    default_tree = build_dir == default_build_dir(args.version)
+    ninja_file = "build.ninja" if default_tree else f"{build_dir}/build.ninja"
 
     units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
@@ -664,45 +785,54 @@ def main(argv=None):
     if unpacked:
         print(f"configure: unpacked {len(unpacked)} archive(s) into extract/{args.version}/arc", file=sys.stderr)
 
-    with open(ROOT / "build.ninja", "w") as f:
+    (ROOT / ninja_file).parent.mkdir(parents=True, exist_ok=True)
+    with open(ROOT / ninja_file, "w") as f:
         n = ninja_syntax.Writer(f, width=120)
         n.comment("Generated by configure.py -- do not edit.")
         n.variable("ninja_required_version", "1.10")
-        write_shared_rules(n)
+        if not default_tree:  # .ninja_log and .ninja_deps live in the tree, not next to the default graph's
+            n.variable("builddir", build_dir)
+        write_shared_rules(n, None if default_tree else build_dir)
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
             write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
         outputs, declared, exes, arcs, diff_units, probes = [], set(), [], [], [], []
         for name in names:
             unit = units[name]
             if unit.get("overlay"):
-                syms = main_symbols_script(args.version, unit["symbols_from"])
+                syms = main_symbols_script(args.version, unit["symbols_from"], build_dir)
                 if syms not in declared:
-                    n.build(syms, "export_symbols", f"build/{args.version}/{unit['symbols_from']}.elf",
+                    n.build(syms, "export_symbols", f"{build_dir}/{unit['symbols_from']}.elf",
                             implicit=[OVL_SYMBOLS])
                     declared.add(syms)
-                outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"])))
+                outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"]),
+                                             build_dir))
             else:
                 comp = unit_compiler(compilers, unit["compiler"])
+                # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)
                 exes.append(build_unit(n, name, unit, args.version, comp,
-                                       probes if comp.get("g_provisional") else None))
+                                       probes if comp.get("g_provisional") and default_tree else None, build_dir))
                 outputs.append(exes[-1])
         for archive in archives:
-            arcs.append(build_archive(n, archive, units, args.version))
+            arcs.append(build_archive(n, archive, units, args.version, build_dir))
             outputs.append(arcs[-1])
         if not args.unit:  # the image needs every file; a partial build has none to offer
-            build_disc_image(n, [*exes, *arcs], args.version)
-        for name in names:
-            diff_units += build_expected(n, name, units[name])
-        n.build("expected", "phony", [u["target"] for u in diff_units])
-        # the tripwire compares each of these objects with its -G64 twin (tools/gprobe.py); not part of `all`
-        n.build("gprobe", "phony", [*probes, *(probe_path(o, args.version) for o in probes)])
+            build_disc_image(n, [*exes, *arcs], args.version, build_dir)
+        if default_tree:  # the expected objects and objdiff.json belong to the one tree objdiff compares
+            for name in names:
+                diff_units += build_expected(n, name, units[name])
+            n.build("expected", "phony", [u["target"] for u in diff_units])
+            # the tripwire compares each of these objects with its -G64 twin (tools/gprobe.py); not part of `all`
+            n.build("gprobe", "phony", [*probes, *(probe_path(o, args.version) for o in probes)])
         n.newline()
         n.build("all", "phony", outputs)
         n.default("all")
         n.newline()
         regen_inputs = regeneration_inputs(units, names, args.version, archives, disc_image=not args.unit)
-        write_regeneration_edge(n, regen_inputs, sys.argv[1:])
-    if not args.unit:  # a partial build would leave objdiff.json (and the progress report) with a few units
+        regen_argv = sys.argv[1:] if argv is None else list(argv)
+        if not default_tree:
+            regen_argv = regeneration_argv(regen_argv, build_dir)
+        write_regeneration_edge(n, regen_inputs, regen_argv, ninja_file)
+    if default_tree and not args.unit:  # a partial build would leave objdiff.json (and the progress report) with a few units
         (ROOT / "objdiff.json").write_text(json.dumps(objdiff_config(diff_units), indent=2) + "\n")
     return 0
 
