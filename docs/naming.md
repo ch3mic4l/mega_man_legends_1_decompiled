@@ -36,8 +36,10 @@ What happens elsewhere (measured on the loader rename):
   `INCLUDE_ASM` of that name). The old `func_XXXXXXXX.s` stays on disk, stale and gitignored; nothing reads it.
   `expected/` (objdiff's full disassembly) and the asm callers get the new name.
 - **Data:** splat splits `.data` at every address something references, so a table indexed from an interior address has
-  its own symbol (`Cd_file_table_first4`, 8 bytes into `Cd_file_table`); name that symbol too, or the C can no longer
-  link to it. A named symbol keeps its place; no size is needed.
+  its own auto symbol (`D_80082CD8`, 8 bytes into `Cd_file_table`, `D_800A3A50` in `Cd_request_queue`). Either name it
+  (the C then uses that name, no size needed) or give the containing symbol a `size:` in the symbols file: splat then
+  writes `Cd_file_table + 0x8` and the C can say `Cd_file_table[i].first4` with the relocation matching (done for
+  `Cd_file_table` 0xBA0 and `Cd_request_queue` 0x100; `Cd_file_table_first4` was removed).
 - **`INCLUDE_ASM` function:** splat decides whether to write `<name>.s` by finding `INCLUDE_ASM("<dir>", <name>)` in the C
   file. Rename only the symbols line and splat leaves `func_X.s` (old label) in place while callers `jal <name>`: an
   undefined symbol at link (reasoned from the files, not built). Rename the `INCLUDE_ASM` line to the new name **and** touch/edit the symbols file so splat re-runs
@@ -71,14 +73,13 @@ What happens elsewhere (measured on the loader rename):
 | `0x8001D414` | `Cd_enqueue_4` | func | behaviour: appends the record {4, a, b} at `Cd_request_tail`; code 4 is a read of file `a`, no semantics claimed beyond the code |
 | `0x8001D440` | `Cd_enqueue_6` | func | behaviour: appends the record {6, a}; named by its code |
 | `0x8001D468` | `Cd_enqueue_1` | func | behaviour: appends the record {1, a, b}; named by its code |
-| `0x8001D494` | `Cd_enqueue_2` | func | behaviour: appends {2, a, b, c}; if b is 1 it first scans the pending records from the second one (`D_800A3A50`, the head is not looked at) up to `Cd_request_tail` and removes each code-2 record whose third word is 1, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested |
+| `0x8001D494` | `Cd_enqueue_2` | func | behaviour: appends {2, a, b, c}; if b is 1 it first scans the pending records from the second one (`Cd_request_queue[1]`, the head is not looked at) up to `Cd_request_tail` and removes each code-2 record whose third word is 1, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested |
 | `0x8001D58C` | `Cd_enqueue_4_id` | func | behaviour: appends a code-4 record built from a packed id (bits 28-29 table, 16-27 index, 0-15 record; tables `D_80088F9C`, `D_80088EF8`), saves the id and the current request's words 2 and 3 |
-| `0x8001D6D8` | `Cd_enqueue_7` | func | behaviour: appends {7, -, a}; first scans the pending records from the second one (`D_800A3A50`, the head is not looked at) up to `Cd_request_tail` and removes each code-7 record found, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested (adjacent code-7 records can survive) |
+| `0x8001D6D8` | `Cd_enqueue_7` | func | behaviour: appends {7, -, a}; first scans the pending records from the second one (`Cd_request_queue[1]`, the head is not looked at) up to `Cd_request_tail` and removes each code-7 record found, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested (adjacent code-7 records can survive) |
 | `0x8001D7AC` | `Cd_enqueue_7_file` | func | behaviour: `Cd_enqueue_7` with the lba of file table entry `a` |
 | `0x8001D7E4` | `Cd_wait_idle` | func | behaviour: calls `func_80012E98(1)` until `Cd_request_tail` reaches the start of the queue |
 | `0x8001D838` | `Cd_is_busy` | func | behaviour: nonzero while the queue holds a record (`Cd_request_tail` != queue start) |
-| `0x80082CD0` | `Cd_file_table` | data | behaviour: 248 entries of {lba, size, first4} (12 bytes), indexed by file id; CLAUDE.md "Key facts" and the loader's reads of `[idx * 3]` |
-| `0x80082CD8` | `Cd_file_table_first4` | data | behaviour: the `first4` word of entry 0; the loader indexes it with stride 3 to check a sector's first word |
+| `0x80082CD0` | `Cd_file_table` | data | behaviour: 248 entries of {lba, size, first4} (12 bytes), indexed by file id; CLAUDE.md "Key facts" and the loader's reads (`Cd_file_table[idx].lba`, `.first4`; the `first4` column once had its own symbol) |
 | `0x800988EC` | `Cd_mode` | data | behaviour: the CdlSetmode byte the loader last sent (`Cd_set_mode`, `Cd_loader_init` pass its address as the parameter) |
 | `0x8009896C` | `Cd_error_flags` | data | behaviour: bits OR-ed in by the sync/ready callbacks when a command or read goes wrong (1, 2, 4, 8, 0x20, 0x40), cleared when a request starts |
 | `0x80098998` | `Cd_ring_write_idx` | data | behaviour: slot index into `Cd_sector_ring`, advanced and wrapped at 10 by `Cd_ready_cb_ring` |

@@ -26,8 +26,7 @@ Cd_enqueue_7 = 0x8001D6D8; // type:func
 Cd_enqueue_7_file = 0x8001D7AC; // type:func
 Cd_wait_idle = 0x8001D7E4; // type:func
 Cd_is_busy = 0x8001D838; // type:func
-Cd_file_table = 0x80082CD0; // 248 x {lba, size, first4}, 12 bytes per entry
-Cd_file_table_first4 = 0x80082CD8; // entry 0's first4 word - the base of the first4 column
+Cd_file_table = 0x80082CD0; // size:0xBA0 // 248 x {lba, size, first4}, 12 bytes per entry
 Cd_mode = 0x800988EC; // current CdlSetmode byte
 Cd_error_flags = 0x8009896C; // bits set by the callbacks when a read goes wrong
 Cd_ring_write_idx = 0x80098998; // next slot of Cd_sector_ring
@@ -35,5 +34,5 @@ Cd_request_tail = 0x800989A4; // end of Cd_request_queue (next free record)
 Cd_state = 0x800989C4; // step of the current request's state handler
 Cd_cur_request = 0x80098A84; // the request record being served (head of the queue)
 Cd_ring_flags = 0x80098B38; // one byte per ring slot - 1 = filled
-Cd_request_queue = 0x800A3A40; // 16-byte request records, zero word ends the list
+Cd_request_queue = 0x800A3A40; // size:0x100 // 16 x 16-byte request records, zero word ends the list
 Cd_sector_ring = 0x800B5DB0; // 10 slots of 0x800 bytes
