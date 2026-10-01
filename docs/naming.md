@@ -1,0 +1,99 @@
+# Naming
+
+Conventions are in `CLAUDE.md` ("Conventions → Names"); this file says where names live, how a rename flows through the
+repo, and records the source of every name. No name goes into the symbol files without a row here.
+
+## Rules
+- **A name needs a source.** Either an attested Capcom name (cite the TCRF page or excerpt in the table: a fact, never pasted
+  text; `docs/legal.md`) or `behaviour: <one line>` from reading our own C or asm. A wrong name is worse than none: when the
+  one line is not honest, keep `func_` / `D_`.
+- Capcom style `Subsys_verb_noun` for functions (`Cd_` for the CD loader), `Subsys_noun` for data. A name that only spells a
+  code the code uses (`Cd_enqueue_4`) is allowed while the meaning is open; rename it when the meaning is known and say so in
+  the row.
+- Only a **plain-C (MATCHING) function** gets a name for now. An `INCLUDE_ASM` function keeps `func_XXXXXXXX` until it is C
+  (see "Renaming an `INCLUDE_ASM` function" below if one has to be named earlier). Data may be named as soon as its meaning is
+  certain, without changing its C type or access shape.
+- Struct and type work is a separate step; a rename changes no type.
+
+## Where names live
+`config/symbols.us.main.txt` (splat's `symbol_addrs_path` for the main EXE; `symbols.us.logo.txt` for LOGO), one line
+`name = 0x8XXXXXXX; // type:func` (data: no attribute). The overlay splat configs list the main file too, so overlay asm
+that calls a named main function uses the name and links. Do not write `word:` or any other `key:` in a comment: splat
+parses it as an attribute and stops (`Missing attribute value in 'word:'`).
+
+## Renaming a symbol (what the build does)
+1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
+   (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.
+   Splat does **not** re-run for a change in a C file alone.
+2. Replace the name in every C file (`src/`, a word-boundary replace of `func_XXXXXXXX` / `D_XXXXXXXX`; asm callers need
+   nothing: they are regenerated) and in the docs that name it (`docs/hard.md` bodies; its `###` headings are
+   `INCLUDE_ASM` functions, which keep their `func_` names).
+3. `make check`. The names change no byte: the object code, the EXE, the overlay payloads and the disc come out identical.
+   Also `make expected`: `tools/permute.py` (and `tests/test_permute.py`) refuse an `expected/` older than the symbols file.
+
+What happens elsewhere (measured on the loader rename):
+- **Plain-C function:** splat writes no `nonmatchings/<unit>/<name>.s` for a function the C file defines (it looks for an
+  `INCLUDE_ASM` of that name). The old `func_XXXXXXXX.s` stays on disk, stale and gitignored; nothing reads it.
+  `expected/` (objdiff's full disassembly) and the asm callers get the new name.
+- **Data:** splat splits `.data` at every address something references, so a table indexed from an interior address has
+  its own symbol (`Cd_file_table_first4`, 8 bytes into `Cd_file_table`); name that symbol too, or the C can no longer
+  link to it. A named symbol keeps its place; no size is needed.
+- **`INCLUDE_ASM` function:** splat decides whether to write `<name>.s` by finding `INCLUDE_ASM("<dir>", <name>)` in the C
+  file. Rename only the symbols line and splat leaves `func_X.s` (old label) in place while callers `jal <name>`: an
+  undefined symbol at link (reasoned from the files, not built). Rename the `INCLUDE_ASM` line to the new name **and** touch/edit the symbols file so splat re-runs
+  (verified: `<name>.s` appears with `glabel <name>`). The old `.s` is stale again.
+- Tools: `tools/diff.py`, `tools/next.py` (same scores and the same HARD/BLOCKED lists before and after the loader renames,
+  main and ovl-stage), `tools/progress.py`, `tools/gprobe.py`, `make report`, `tools/permute.sh --prepare` all work with a named
+  function. Known soft spots, not blocking: `tools/decompile.py` types an unknown name `func_*` as a function and any other
+  unknown address-taken name as `extern s32` (`fix_declaration`); `tools/permute.py` derives a function's address from its
+  `func_XXXXXXXX` name only to resolve branches to labels in a neighbouring function (`text_base`), so a named function with
+  such a branch may fail its target check (not exercised).
+
+## Names
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8001B3E4` | `Cd_loader_init` | func | behaviour: `CdInit` retry loop, resets the loader's state and zeroes the request queue, sends CdlSetmode (0xE) |
+| `0x8001B4CC` | `Cd_state_read_buffer` | func | behaviour: four-step state handler: wait for the drive, `Cd_set_mode(0xA0)`, start the buffered read of file `[req+4]` into `[req+8]` (installs `Cd_ready_cb_buffer`), wait up to 0x96 frames (error bit 2), finish |
+| `0x8001B858` | `Cd_state_dispatch` | func | behaviour: calls the handler `D_80087670[<request word at +8>]` |
+| `0x8001C7F0` | `Cd_sync_cb_advance` | func | behaviour: sync callback `Cd_state_seek` installs: advances `Cd_state` and clears the sync callback |
+| `0x8001C824` | `Cd_state_seek` | func | behaviour: four-step state handler: converts the sector number at `[req+8]` with `CdIntToPos`, issues command 0x16 (CdlSeekL), waits for the sync callback (0x96-frame timeout, error bit 2), then finishes the request |
+| `0x8001CAAC` | `Cd_request_finish` | func | behaviour: removes the head record of `Cd_request_queue` (shifts the rest down 0x10, steps `Cd_request_tail` back), resets `Cd_state` and the sub-state |
+| `0x8001CB30` | `Cd_pause_plain` | func | behaviour: clears `Cd_error_flags`, the ready callback, installs `Cd_sync_cb`, issues command 9 (CdlPause); unlike `Cd_pause_drive` it has no volume loop, no bit-0x8000 update at 0x800AD142 and does not clear `D_800988D0` or `D_80098AB8[0]` |
+| `0x8001CB7C` | `Cd_pause_drive` | func | behaviour: runs `Cd_set_mix_volume` for 0x7F down to 1, sets bit 0x8000 of the word at 0x800AD142, clears `Cd_error_flags` and the ready callback, installs `Cd_sync_cb`, issues command 9 (CdlPause); does not touch the queue (`Cd_request_finish` does). The task brief proposed `Cd_request_finish` for this address; the code pauses the drive and leaves the request alone |
+| `0x8001CC08` | `Cd_sync_cb` | func | behaviour: CdSync callback: clears itself; result 2 (CdlComplete) sets the ready word at 0x80098964 and clears the busy byte, any other result sets busy 0x80 and error bit 8 |
+| `0x8001CD60` | `Cd_ready_cb_buffer` | func | behaviour: CdReady callback (result 1 = CdlDataReady) that copies sectors into the caller's buffer, checking the sector position and the first word against the file table; errors set `Cd_error_flags` |
+| `0x8001D078` | `Cd_ready_cb_ring` | func | behaviour: CdReady callback that reads each sector into `Cd_sector_ring[Cd_ring_write_idx]`, checks its position, marks the slot in `Cd_ring_flags`; a slot still full sets error bit 1 |
+| `0x8001D254` | `Cd_control_retry` | func | behaviour: spins on `CdSync(1)`, then on `CdControl(cmd, param, result)` until the command is accepted |
+| `0x8001D2BC` | `Cd_control_b_retry` | func | behaviour: as `Cd_control_retry` with `CdControlB` |
+| `0x8001D324` | `Cd_set_mode` | func | behaviour: if the byte differs from `Cd_mode`, stores it and sends CdlSetmode (0xE); sets the loader's wait counter to 2 when bit 0x80 changes |
+| `0x8001D394` | `Cd_set_mix_volume` | func | behaviour: fills the four CdlATV bytes (0x800AD154..57) from the argument, all four when bit 0 of the word at 0x800AD142 is set, else bytes 0 and 2 only, then `CdMix` |
+| `0x8001D414` | `Cd_enqueue_4` | func | behaviour: appends the record {4, a, b} at `Cd_request_tail`; code 4 is a read of file `a`, no semantics claimed beyond the code |
+| `0x8001D440` | `Cd_enqueue_6` | func | behaviour: appends the record {6, a}; named by its code |
+| `0x8001D468` | `Cd_enqueue_1` | func | behaviour: appends the record {1, a, b}; named by its code |
+| `0x8001D494` | `Cd_enqueue_2` | func | behaviour: appends {2, a, b, c}; if b is 1 it first scans the pending records from the second one (`D_800A3A50`, the head is not looked at) up to `Cd_request_tail` and removes each code-2 record whose third word is 1, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested |
+| `0x8001D58C` | `Cd_enqueue_4_id` | func | behaviour: appends a code-4 record built from a packed id (bits 28-29 table, 16-27 index, 0-15 record; tables `D_80088F9C`, `D_80088EF8`), saves the id and the current request's words 2 and 3 |
+| `0x8001D6D8` | `Cd_enqueue_7` | func | behaviour: appends {7, -, a}; first scans the pending records from the second one (`D_800A3A50`, the head is not looked at) up to `Cd_request_tail` and removes each code-7 record found, shifting the later records down by 0x10; the scan steps on after a removal, so the record that moved into the removed slot is not tested (adjacent code-7 records can survive) |
+| `0x8001D7AC` | `Cd_enqueue_7_file` | func | behaviour: `Cd_enqueue_7` with the lba of file table entry `a` |
+| `0x8001D7E4` | `Cd_wait_idle` | func | behaviour: calls `func_80012E98(1)` until `Cd_request_tail` reaches the start of the queue |
+| `0x8001D838` | `Cd_is_busy` | func | behaviour: nonzero while the queue holds a record (`Cd_request_tail` != queue start) |
+| `0x80082CD0` | `Cd_file_table` | data | behaviour: 248 entries of {lba, size, first4} (12 bytes), indexed by file id; CLAUDE.md "Key facts" and the loader's reads of `[idx * 3]` |
+| `0x80082CD8` | `Cd_file_table_first4` | data | behaviour: the `first4` word of entry 0; the loader indexes it with stride 3 to check a sector's first word |
+| `0x800988EC` | `Cd_mode` | data | behaviour: the CdlSetmode byte the loader last sent (`Cd_set_mode`, `Cd_loader_init` pass its address as the parameter) |
+| `0x8009896C` | `Cd_error_flags` | data | behaviour: bits OR-ed in by the sync/ready callbacks when a command or read goes wrong (1, 2, 4, 8, 0x20, 0x40), cleared when a request starts |
+| `0x80098998` | `Cd_ring_write_idx` | data | behaviour: slot index into `Cd_sector_ring`, advanced and wrapped at 10 by `Cd_ready_cb_ring` |
+| `0x800989A4` | `Cd_request_tail` | data | behaviour: the `Cd_enqueue_*` functions write a record here and advance it by 0x10; `Cd_request_finish` steps it back |
+| `0x800989C4` | `Cd_state` | data | behaviour: step counter of the running state handler (0..3), advanced by the handlers, reset by `Cd_request_finish` |
+| `0x80098A84` | `Cd_cur_request` | data | behaviour: pointer to the request record being served, the head of `Cd_request_queue` |
+| `0x80098B38` | `Cd_ring_flags` | data | behaviour: one byte per ring slot, set to 1 by `Cd_ready_cb_ring` once the slot holds a sector |
+| `0x800A3A40` | `Cd_request_queue` | data | behaviour: array of 16-byte records, `Cd_loader_init` zeroes it, a zero first word ends the list |
+| `0x800B5DB0` | `Cd_sector_ring` | data | behaviour: ten 0x800-byte slots filled by `Cd_ready_cb_ring` (the buffer reader uses the first as header scratch) |
+
+All the rows above are in `src/main/game_80017618.c` (the CD loader, M4). Their addresses are the original ones; the unit's
+own `INCLUDE_ASM` functions (`func_8001B89C`, `func_8001BB4C`, `func_8001C95C`, `func_8001CC7C`, `func_8001CF98`)
+keep `func_` names: they are not C yet. Left unnamed on purpose, although they are C: `func_8001D648` (builds the argument of
+`Cd_enqueue_7` from a packed id; its name is kept), `func_8001B4C4` and
+`func_8001B63C` (empty), `func_8001B644` and `func_8001B6FC` (the same state machine with the stored value 1 and 2 into
+`D_80098B42`, whose meaning is open), `func_8001B7B4` (a toggle of two saved words), `func_8001D854`, `func_8001D878`,
+`func_8001D974`, and the globals `D_80098964`, `D_800988C0`, `D_80098828`, `D_800989C8`, `D_80098B42`, `D_80098A98` (meaning
+not certain from the C).

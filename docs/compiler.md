@@ -167,7 +167,7 @@ main, unsigned char) and vary one axis.
     them absolutely was compiled with a smaller limit (or declares them in a way that keeps them out of small data,
     which the incomplete-array form does only for a single access, below).
   - Four entries of `docs/hard.md` in this file match only at `-G0`: `func_8001A008`, `func_8001A050`,
-    `func_8001D440` and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
+    `func_8001D440` (now `Cd_enqueue_6`) and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
     `-G64` the same C makes the scalar globals `$gp`-relative, and the incomplete-array workaround builds the
     address once where the original builds it per access). These four were later removed from `docs/hard.md`: they
     are recovered at `-G0` (MATCHING), and their C is now in `src/main/game_80017618.c`.
@@ -203,9 +203,9 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
     `u32`: a signed type gives a signed comparison. The C is in `docs/hard.md`.
   - `func_8001CC7C`, `func_8001CF98`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
     56, 53 and 57 words at `-O2`).
-  - `func_8001CD60` (MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
+  - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.
-  - `func_8001D494` (MATCHING at `-O2`): 2 words, one branch delay slot filled with the other of two moves.
+  - `func_8001D494` (now `Cd_enqueue_2`; MATCHING at `-O2`): 2 words, one branch delay slot filled with the other of two moves.
   - `func_8001D648`: 34 words at `-O2`, 35 with the flag (its index folding is not a flag matter).
   - Every other MATCHING C function of the file (34 more, `func_80017684` included) keeps its bytes.
 - *Other settings tried,* on those functions, through the same kind of scratch compile: `-O1`, `-fno-rerun-cse-after-loop`,

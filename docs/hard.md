@@ -228,8 +228,8 @@ function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
-The CD state handler for a seek/read request (states 0..3 of `D_800989C4`, fall-through between them; it waits for the
-ready status, then builds a filter and a position from the request record behind `D_80098A84` and issues three commands).
+The CD state handler for a seek/read request (states 0..3 of `Cd_state`, fall-through between them; it waits for the
+ready status, then builds a filter and a position from the request record behind `Cd_cur_request` and issues three commands).
 The dispatcher only matches as an if-chain with gotos (tests in the order 1, 0, 2, 3; a `switch` gives another tree), and
 the front half matches that way. Not matching, best 21 to 31 differing lines. It needs the request-record reads
 (word at +4 used twice, the 24-bit offsets at +8 and +12) to stay as separate loads in a fixed order, so the record
@@ -248,12 +248,12 @@ delay slot remain.
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
 The per-frame CD supervisor: on an error flag it resets the drive, in the "reading" state it polls the status and, when
-the sector position passes `D_800989B0`, either queues the next chunk (`func_8001D58C`) or ends the request
-(`func_8001CB7C`); then it calls through the state table `D_80087680` with the current request's first word. Not matching
+the sector position passes `D_800989B0`, either queues the next chunk (`Cd_enqueue_4_id`) or pauses the drive
+(`Cd_pause_drive`); then it calls through the state table `D_80087680` with the current request's first word. Not matching
 at the file's flags: 11 differing lines and 8 bytes too large (344 against 336). cc1 at `-O2` keeps the address of the
 repeatedly used status byte `D_80098A98` in a saved register across the calls, where the original rebuilds it before each
 call. The C in `.team/ldr-b2-r1-noexp.c` **matches exactly** when the file is compiled with `-O2 -fno-expensive-optimizations`
-(same `-G0`, the rest of the pipeline unchanged). The same flag makes `func_8001D494` (2 lines) and `func_80017684`
+(same `-G0`, the rest of the pipeline unchanged). The same flag makes `Cd_enqueue_2` (2 lines) and `func_80017684`
 (1 line) fail, so the flag cannot simply be turned on for the whole file. Things that did not stop the hoisting at plain
 `-O2`: `do { } while (0)` wrappers, `goto` forms, `for (;;) break`, `volatile` on the status byte. Only `-O1` or the flag
 above did. This is a compiler-settings question (D1 territory), not a global-addressing failure. Options: a per-file
@@ -261,9 +261,9 @@ flag override for a split-out file, or leave as `INCLUDE_ASM`.
 
 Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabled for it; `docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted") this C **matches exactly**, the two compared variables being `u32`
-(a signed type gives a signed comparison). It needs these externs next to the ones the file already declares (`D_8009896C`,
-`D_80098964`, `D_800988EC`, `D_800989C8`, `D_800989C4`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `D_80098A84`,
-`func_8001D2BC`, `CdReset` and the Cd callbacks):
+(a signed type gives a signed comparison). It needs these externs next to the ones the file already declares (`Cd_error_flags`,
+`D_80098964`, `Cd_mode`, `D_800989C8`, `Cd_state`, `D_800988D0`, `D_80098A98`, `D_80098AB8`, `Cd_cur_request`,
+`Cd_control_b_retry`, `CdReset` and the Cd callbacks):
 
 ```c
 extern u32 D_800989D8;
@@ -272,47 +272,47 @@ extern u32 D_800989B0;
 extern u32 D_800989C0;
 extern s32 D_800989B8;
 extern void (*D_80087680[])(void);
-void func_8001D58C(u32 id);
+void Cd_enqueue_4_id(u32 id);
 
 void func_8001C95C(void) {
-    if (D_8009896C != 0) {
+    if (Cd_error_flags != 0) {
         D_80098964 = 0;
-        D_800988EC = 0;
-        D_8009896C = 0;
+        Cd_mode = 0;
+        Cd_error_flags = 0;
         D_800989C8 = 0;
-        D_800989C4 = 0;
+        Cd_state = 0;
         CdSyncCallback(NULL);
         CdReadyCallback(NULL);
         while (CdReset(0) == 0) {
         }
     }
     if (D_800988D0 == 2) {
-        func_8001D2BC(1, NULL, &D_80098A98);
+        Cd_control_b_retry(1, NULL, &D_80098A98);
         D_80098AB8[0] = D_80098A98;
         if (D_80098A98 & 0x20) {
-            func_8001D2BC(0x11, NULL, &D_80098A98);
+            Cd_control_b_retry(0x11, NULL, &D_80098A98);
             D_800989D8 = CdPosToInt(D_80098A9D);
             if (D_800989D8 >= D_800989B0) {
                 if (D_800989C0 & 0x40000000) {
-                    func_8001D58C(D_800989B8);
+                    Cd_enqueue_4_id(D_800989B8);
                 } else {
-                    func_8001CB7C();
+                    Cd_pause_drive();
                 }
             }
         }
     }
-    D_80087680[*(s32 *)D_80098A84]();
+    D_80087680[*(s32 *)Cd_cur_request]();
 }
 ```
 
-The flag is not enabled for the file: it breaks `func_8001CD60` (64 differing words) and `func_8001D494` (2) in their
+The flag is not enabled for the file: it breaks `Cd_ready_cb_buffer` (64 differing words) and `Cd_enqueue_2` (2) in their
 natural form, and `CD60` lies between `CC7C` and `CF98`, which want the flag, so no contiguous split exists.
 
 ### func_8001CC7C (`src/main/game_80017618.c`, 0xE4 bytes)
 
-Starts a sector-by-sector read of file `arg0` (file table entry at `D_80082CD0`, 12 bytes each) into the buffer `arg1`:
+Starts a sector-by-sector read of file `arg0` (file table entry at `Cd_file_table`, 12 bytes each) into the buffer `arg1`:
 sets the state bytes, converts the file's start address to a position, sets the remaining-size word from the entry,
-installs `func_8001CD60` as the ready callback and issues the seek and read commands. The position conversion has to
+installs `Cd_ready_cb_buffer` as the ready callback and issues the seek and read commands. The position conversion has to
 take the table load directly as its argument while the same value is stored to `D_80098A7C`; the original keeps it in a
 scratch value across the store and the call, where cc1 keeps it in a saved register and moves it into the argument later
 (best 7 differing lines under `-fno-expensive-optimizations`, 18 lines and 232 against 228 bytes at the file's flags). Tried: a `lba`
@@ -328,9 +328,9 @@ permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with vali
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
 
-Same as `func_8001CC7C` for the ring-buffer reader: it first clears the ten ring flags `D_80098B38` (filled from the
-top with a byte pointer), resets the write index `D_80098998`, then sets up the position and size exactly like
-`func_8001CC7C` and installs `func_8001D078` as the ready callback. Not matching: 21 differing lines, 8 bytes too large.
+Same as `func_8001CC7C` for the ring-buffer reader: it first clears the ten ring flags `Cd_ring_flags` (filled from the
+top with a byte pointer), resets the write index `Cd_ring_write_idx`, then sets up the position and size exactly like
+`func_8001CC7C` and installs `Cd_ready_cb_ring` as the ready callback. Not matching: 21 differing lines, 8 bytes too large.
 The clearing loop's induction values are allocated in the opposite order to the original's, and the file-table lookup has
 the same scratch-value problem as `func_8001CC7C`. None of the forms tried matched (a pointer or an index for the loop,
 the lookup before or after the loop, the assignment folded into the call). Not a global-addressing failure.
@@ -341,9 +341,9 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the f
 
 ### func_8001BB4C (`src/main/game_80017618.c`, 0xCA4 bytes)
 
-The loader's chunk dispatcher: an outer switch on `D_800989C4` (states 0 to 3: start the first read, wait, forward the
-request, then the record reader), whose last state loops while the current sector's flag in `D_80098B38` is 1, and
-runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `D_800B5DB0`,
+The loader's chunk dispatcher: an outer switch on `Cd_state` (states 0 to 3: start the first read, wait, forward the
+request, then the record reader), whose last state loops while the current sector's flag in `Cd_ring_flags` is 1, and
+runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
 copy its fields into the work block at `D_800C5604` per record type, upload image and sound data in chunks through
 `LoadImage`, `func_800176A4`, `func_800176DC` and the `SsVab*` calls, and count down `D_800C5608`). Three jump tables
 (`jtbl_80010244`, `jtbl_8001025C`, `jtbl_80010284`) match in their own file now, so this is not a rodata block. First
@@ -365,7 +365,7 @@ None of the forms tried matched in the first attempt.
 
 Second attempt (bb4c-r1): 244 differing lines in this build for the first form, 88 for the best (3244 bytes against
 3236); the best form is kept outside the repository (`.team/bb4c-r1-best.c`, local). Steps that reduced the count (244,
-243, 237, 146, 135, 128, 121, 113, 97, 95, 88): the sector buffer `D_800B5DB0` reached through a function-level pointer
+243, 237, 146, 135, 128, 121, 113, 97, 95, 88): the sector buffer `Cd_sector_ring` reached through a function-level pointer
 assigned at the top of the loop body, next to the work-block pointers (the hoisted loads then come out in the original
 order); in type 1, the store of the field at +40 before the two stores of zero (a store to a scalar global is not moved
 past a store through an in-struct pointer, so source order decides); the three inner conditions written as

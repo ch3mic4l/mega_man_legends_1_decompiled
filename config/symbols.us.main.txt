@@ -1,2 +1,39 @@
 // Game symbols for ROCK_NEO.EXE (main). Format: name = 0x8XXXXXXX; // type:func size:0x..
 // Psy-Q library symbols live in symbols.us.main.psyq.txt (generated; do not hand-edit).
+// Names: docs/naming.md (every name needs a source there). A function is named once it is plain C.
+// CD loader (src/main/game_80017618.c), by address
+Cd_loader_init = 0x8001B3E4; // type:func
+Cd_state_read_buffer = 0x8001B4CC; // type:func
+Cd_state_dispatch = 0x8001B858; // type:func
+Cd_sync_cb_advance = 0x8001C7F0; // type:func
+Cd_state_seek = 0x8001C824; // type:func
+Cd_request_finish = 0x8001CAAC; // type:func
+Cd_pause_plain = 0x8001CB30; // type:func
+Cd_pause_drive = 0x8001CB7C; // type:func
+Cd_sync_cb = 0x8001CC08; // type:func
+Cd_ready_cb_buffer = 0x8001CD60; // type:func
+Cd_ready_cb_ring = 0x8001D078; // type:func
+Cd_control_retry = 0x8001D254; // type:func
+Cd_control_b_retry = 0x8001D2BC; // type:func
+Cd_set_mode = 0x8001D324; // type:func
+Cd_set_mix_volume = 0x8001D394; // type:func
+Cd_enqueue_4 = 0x8001D414; // type:func
+Cd_enqueue_6 = 0x8001D440; // type:func
+Cd_enqueue_1 = 0x8001D468; // type:func
+Cd_enqueue_2 = 0x8001D494; // type:func
+Cd_enqueue_4_id = 0x8001D58C; // type:func
+Cd_enqueue_7 = 0x8001D6D8; // type:func
+Cd_enqueue_7_file = 0x8001D7AC; // type:func
+Cd_wait_idle = 0x8001D7E4; // type:func
+Cd_is_busy = 0x8001D838; // type:func
+Cd_file_table = 0x80082CD0; // 248 x {lba, size, first4}, 12 bytes per entry
+Cd_file_table_first4 = 0x80082CD8; // entry 0's first4 word - the base of the first4 column
+Cd_mode = 0x800988EC; // current CdlSetmode byte
+Cd_error_flags = 0x8009896C; // bits set by the callbacks when a read goes wrong
+Cd_ring_write_idx = 0x80098998; // next slot of Cd_sector_ring
+Cd_request_tail = 0x800989A4; // end of Cd_request_queue (next free record)
+Cd_state = 0x800989C4; // step of the current request's state handler
+Cd_cur_request = 0x80098A84; // the request record being served (head of the queue)
+Cd_ring_flags = 0x80098B38; // one byte per ring slot - 1 = filled
+Cd_request_queue = 0x800A3A40; // 16-byte request records, zero word ends the list
+Cd_sector_ring = 0x800B5DB0; // 10 slots of 0x800 bytes

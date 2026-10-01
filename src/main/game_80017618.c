@@ -177,57 +177,57 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
 
 extern u16 D_800AD142[];
 extern u8 D_800988DC;
-extern s32 D_80098998;
+extern s32 Cd_ring_write_idx;
 extern volatile u8 D_800988C0;
 extern u8 D_80098B42;
-extern u8 D_800988EC;
+extern u8 Cd_mode;
 extern u8 D_80098AA0;
 extern u8 D_80098964;
-extern u8 D_800A3A40[];
-extern u8 *D_80098A84;
-extern u8 *D_800989A4;
+extern u8 Cd_request_queue[];
+extern u8 *Cd_cur_request;
+extern u8 *Cd_request_tail;
 extern s32 D_80098828;
 extern s32 D_80098968;
 extern s32 D_800989C8;
-extern s32 D_800989C4;
+extern s32 Cd_state;
 extern u8 D_800988D0;
-extern u8 D_8009896C;
+extern u8 Cd_error_flags;
 extern u8 D_80098A98;
 extern u8 D_80098AB8[];
-extern s32 D_80082CD0[];
+extern s32 Cd_file_table[];
 
-void func_8001CAAC(void);
-void func_8001CB7C(void);
-void func_8001CC08(u8 intr, u8 *result);
+void Cd_request_finish(void);
+void Cd_pause_drive(void);
+void Cd_sync_cb(u8 intr, u8 *result);
 void func_8001CC7C(s32 arg0, u8 *arg1);
-void func_8001D254(u8 cmd, u8 *param, u8 *result);
-void func_8001D2BC(u8 cmd, u8 *param, u8 *result);
-void func_8001D324(u8 arg0);
-void func_8001D394(u8 arg0);
+void Cd_control_retry(u8 cmd, u8 *param, u8 *result);
+void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
+void Cd_set_mode(u8 arg0);
+void Cd_set_mix_volume(u8 arg0);
 
-void func_8001B3E4(void) {
+void Cd_loader_init(void) {
     s32 i;
 
     while (CdInit() == 0) {
     }
     D_800988DC = 0;
-    D_80098998 = 0;
+    Cd_ring_write_idx = 0;
     D_800988C0 = 0;
     D_80098B42 = 7;
-    D_800988EC = 0;
+    Cd_mode = 0;
     D_80098AA0 = 0;
     D_800988DC = 0;
-    func_8001D2BC(0xE, &D_800988EC, &D_80098A98);
+    Cd_control_b_retry(0xE, &Cd_mode, &D_80098A98);
     D_80098964 = 1;
     for (i = 0xF0; i >= 0; i -= 0x10) {
-        *(s32 *)(D_800A3A40 + i) = 0;
+        *(s32 *)(Cd_request_queue + i) = 0;
     }
-    D_80098A84 = D_800A3A40;
-    D_800989A4 = D_800A3A40;
+    Cd_cur_request = Cd_request_queue;
+    Cd_request_tail = Cd_request_queue;
     D_80098828 = 0;
     D_80098968 = 0;
     D_800989C8 = 0;
-    D_800989C4 = 0;
+    Cd_state = 0;
     D_800988D0 = 0;
 }
 
@@ -236,8 +236,8 @@ void func_8001B4C4(void) {
 
 
 
-void func_8001B4CC(void) {
-    s32 state = D_800989C4;
+void Cd_state_read_buffer(void) {
+    s32 state = Cd_state;
 
     if (state == 1) {
         goto c1;
@@ -254,30 +254,30 @@ void func_8001B4CC(void) {
     return;
 c0:
     if (D_80098964 == 0) {
-        func_8001CB7C();
+        Cd_pause_drive();
     }
-    D_800989C4 += 1;
+    Cd_state += 1;
 c1:
     if (D_80098964 == 0) {
         return;
     }
-    func_8001D324(0xA0);
-    D_800989C4 += 1;
+    Cd_set_mode(0xA0);
+    Cd_state += 1;
 c2:
     if (D_80098828 != 0) {
         D_80098828 -= 1;
         return;
     }
-    func_8001CC7C(*(s32 *)(D_80098A84 + 4), (u8 *)*(s32 *)(D_80098A84 + 8));
+    func_8001CC7C(*(s32 *)(Cd_cur_request + 4), (u8 *)*(s32 *)(Cd_cur_request + 8));
     D_800988D0 = 0;
     D_80098828 = 0;
-    D_800989C4 += 1;
+    Cd_state += 1;
 c3:
     D_80098828 += 1;
     if (D_80098828 == 0x96) {
-        D_8009896C |= 2;
+        Cd_error_flags |= 2;
     } else if (D_800988C0 == 0) {
-        func_8001CAAC();
+        Cd_request_finish();
     }
 }
 
@@ -287,21 +287,21 @@ void func_8001B63C(void) {
 void func_8001B644(void) {
     s32 i;
 
-    switch (D_800989C4) {
+    switch (Cd_state) {
     case 0:
         i = 0x7F;
         do {
-            func_8001D394(i);
+            Cd_set_mix_volume(i);
             i--;
         } while (i > 0);
         D_800AD142[0] |= 0x8000;
-        func_8001CB7C();
+        Cd_pause_drive();
         D_800988D0 = 1;
-        D_800989C4 += 1;
+        Cd_state += 1;
     case 1:
         if (D_80098964 != 0) {
             D_80098B42 = 1;
-            func_8001CAAC();
+            Cd_request_finish();
         }
     }
 }
@@ -309,21 +309,21 @@ void func_8001B644(void) {
 void func_8001B6FC(void) {
     s32 i;
 
-    switch (D_800989C4) {
+    switch (Cd_state) {
     case 0:
         i = 0x7F;
         do {
-            func_8001D394(i);
+            Cd_set_mix_volume(i);
             i--;
         } while (i > 0);
         D_800AD142[0] |= 0x8000;
-        func_8001CB7C();
+        Cd_pause_drive();
         D_800988D0 = 1;
-        D_800989C4 += 1;
+        Cd_state += 1;
     case 1:
         if (D_80098964 != 0) {
             D_80098B42 = 2;
-            func_8001CAAC();
+            Cd_request_finish();
         }
     }
 }
@@ -335,7 +335,7 @@ void func_8001B7B4(void) {
     s32 i = 0x7F;
 
     do {
-        func_8001D394(i);
+        Cd_set_mix_volume(i);
         i--;
     } while (i > 0);
     D_800AD142[0] |= 0x8000;
@@ -349,13 +349,13 @@ void func_8001B7B4(void) {
         D_800988DC = 1;
         D_80098994 = tmp;
     }
-    func_8001CAAC();
+    Cd_request_finish();
 }
 
 extern void (*D_80087670[])(void);
 
-void func_8001B858(void) {
-    D_80087670[*(s32 *)(D_80098A84 + 8)]();
+void Cd_state_dispatch(void) {
+    D_80087670[*(s32 *)(Cd_cur_request + 8)]();
 }
 
 
@@ -364,15 +364,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
 
 
-void func_8001C7F0(void) {
-    D_800989C4 += 1;
+void Cd_sync_cb_advance(void) {
+    Cd_state += 1;
     CdSyncCallback(NULL);
 }
 
 
-void func_8001C824(void) {
+void Cd_state_seek(void) {
     u8 pos[8];
-    s32 state = D_800989C4;
+    s32 state = Cd_state;
 
     if (state == 1) {
         goto c1;
@@ -389,27 +389,27 @@ void func_8001C824(void) {
     return;
 c0:
     if (D_80098964 == 0) {
-        func_8001CB7C();
+        Cd_pause_drive();
     }
-    D_800989C4 += 1;
+    Cd_state += 1;
 c1:
     if (D_80098964 == 0) {
         return;
     }
     D_800988D0 = 0;
-    CdSyncCallback((CdlCB)func_8001C7F0);
-    CdIntToPos(*(s32 *)(D_80098A84 + 8), pos);
-    func_8001D254(0x16, pos, &D_80098A98);
+    CdSyncCallback((CdlCB)Cd_sync_cb_advance);
+    CdIntToPos(*(s32 *)(Cd_cur_request + 8), pos);
+    Cd_control_retry(0x16, pos, &D_80098A98);
     D_80098828 = 0;
-    D_800989C4 += 1;
+    Cd_state += 1;
 c2:
     D_80098828 += 1;
     if (D_80098828 == 0x96) {
-        D_8009896C |= 2;
+        Cd_error_flags |= 2;
     }
     return;
 c3:
-    func_8001CAAC();
+    Cd_request_finish();
 }
 
 
@@ -417,8 +417,8 @@ c3:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
 
 
-void func_8001CAAC(void) {
-    s32 *p = (s32 *)D_800A3A40;
+void Cd_request_finish(void) {
+    s32 *p = (s32 *)Cd_request_queue;
     u8 *tail;
 
     while (p[0] != 0) {
@@ -428,49 +428,49 @@ void func_8001CAAC(void) {
         p[3] = p[7];
         p += 4;
     }
-    tail = D_800989A4;
+    tail = Cd_request_tail;
     p[0] = 0;
     D_800989C8 = 0;
-    D_800989C4 = 0;
-    D_800989A4 = tail - 0x10;
+    Cd_state = 0;
+    Cd_request_tail = tail - 0x10;
 }
 
 
 
 
-void func_8001CB30(void) {
-    D_8009896C = 0;
+void Cd_pause_plain(void) {
+    Cd_error_flags = 0;
     CdReadyCallback(NULL);
-    CdSyncCallback(func_8001CC08);
-    func_8001D254(9, NULL, &D_80098A98);
+    CdSyncCallback(Cd_sync_cb);
+    Cd_control_retry(9, NULL, &D_80098A98);
 }
 
 
-void func_8001CB7C(void) {
+void Cd_pause_drive(void) {
     s32 i = 0x7F;
 
     do {
-        func_8001D394(i);
+        Cd_set_mix_volume(i);
         i--;
     } while (i > 0);
-    D_8009896C = 0;
+    Cd_error_flags = 0;
     D_800AD142[0] |= 0x8000;
     CdReadyCallback(NULL);
-    CdSyncCallback(func_8001CC08);
-    func_8001D254(9, NULL, &D_80098A98);
+    CdSyncCallback(Cd_sync_cb);
+    Cd_control_retry(9, NULL, &D_80098A98);
     D_800988D0 = 0;
     D_80098AB8[0] = 0;
 }
 
 
-void func_8001CC08(u8 intr, u8 *result) {
+void Cd_sync_cb(u8 intr, u8 *result) {
     CdSyncCallback(NULL);
     if (intr == 2) {
         D_80098964 = 1;
         D_800988C0 = 0;
     } else {
         D_800988C0 = 0x80;
-        D_8009896C |= 8;
+        Cd_error_flags |= 8;
     }
 }
 
@@ -481,10 +481,10 @@ extern u8 *D_800987A4;
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
 
-extern u8 D_800B5DB0[];
-extern s32 D_80082CD8[];
+extern u8 Cd_sector_ring[];
+extern s32 Cd_file_table_first4[];
 
-void func_8001CD60(u8 intr, u8 *result) {
+void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
     s32 n;
     u8 *src;
@@ -492,18 +492,18 @@ void func_8001CD60(u8 intr, u8 *result) {
 
     D_80098828 = 0;
     if (intr == 1) {
-        CdGetSector(D_800B5DB0, 3);
-        pos = CdPosToInt(D_800B5DB0);
+        CdGetSector(Cd_sector_ring, 3);
+        pos = CdPosToInt(Cd_sector_ring);
         if (pos != D_80098A7C) {
-            flags = D_8009896C | 0x40;
+            flags = Cd_error_flags | 0x40;
             goto fail;
         }
         D_80098A7C = pos + 1;
         if (D_8009881C >= 0x800) {
             CdGetSector(D_800987A4, 0x200);
             if (D_800989C8 == 0) {
-                if (D_80082CD8[*(s32 *)(D_80098A84 + 4) * 3] != *(s32 *)D_800987A4) {
-                    flags = D_8009896C | 0x20;
+                if (Cd_file_table_first4[*(s32 *)(Cd_cur_request + 4) * 3] != *(s32 *)D_800987A4) {
+                    flags = Cd_error_flags | 0x20;
                     goto fail;
                 }
                 D_800989C8 = intr;
@@ -511,26 +511,26 @@ void func_8001CD60(u8 intr, u8 *result) {
             D_8009881C -= 0x800;
             if (D_8009881C == 0) {
                 CdReadyCallback(NULL);
-                CdSyncCallback(func_8001CC08);
-                func_8001D254(9, NULL, &D_80098A98);
+                CdSyncCallback(Cd_sync_cb);
+                Cd_control_retry(9, NULL, &D_80098A98);
             } else {
                 D_800987A4 += 0x800;
             }
         } else {
-            CdGetSector(D_800B5DB0, 0x200);
-            src = D_800B5DB0;
+            CdGetSector(Cd_sector_ring, 0x200);
+            src = Cd_sector_ring;
             for (n = D_8009881C; n != 0; n--) {
                 *D_800987A4 = *src++;
                 D_800987A4 += 1;
             }
-            CdSyncCallback(func_8001CC08);
-            func_8001D254(9, NULL, &D_80098A98);
+            CdSyncCallback(Cd_sync_cb);
+            Cd_control_retry(9, NULL, &D_80098A98);
             goto ready;
         }
     } else {
-        flags = D_8009896C | 4;
+        flags = Cd_error_flags | 4;
     fail:
-        D_8009896C = flags;
+        Cd_error_flags = flags;
         D_800988C0 = 0x80;
     ready:
         CdReadyCallback(NULL);
@@ -541,73 +541,73 @@ void func_8001CD60(u8 intr, u8 *result) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
 
-extern u8 D_80098B38[];
+extern u8 Cd_ring_flags[];
 
-void func_8001D078(u8 intr, u8 *result) {
+void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
     u8 flags;
 
     D_80098828 = 0;
     if (intr == 1) {
-        if (D_80098B38[D_80098998] == 0) {
-            CdGetSector(D_800B5DB0 + D_80098998 * 0x800, 3);
-            pos = CdPosToInt(D_800B5DB0 + D_80098998 * 0x800);
+        if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
+            CdGetSector(Cd_sector_ring + Cd_ring_write_idx * 0x800, 3);
+            pos = CdPosToInt(Cd_sector_ring + Cd_ring_write_idx * 0x800);
             if (pos != D_80098A7C) {
-                flags = D_8009896C | 0x40;
+                flags = Cd_error_flags | 0x40;
                 goto fail;
             }
             D_80098A7C = pos + 1;
-            CdGetSector(D_800B5DB0 + D_80098998 * 0x800, 0x200);
-            D_80098B38[D_80098998] = 1;
-            D_80098998 += 1;
-            if (D_80098998 == 10) {
-                D_80098998 = 0;
+            CdGetSector(Cd_sector_ring + Cd_ring_write_idx * 0x800, 0x200);
+            Cd_ring_flags[Cd_ring_write_idx] = 1;
+            Cd_ring_write_idx += 1;
+            if (Cd_ring_write_idx == 10) {
+                Cd_ring_write_idx = 0;
             }
             D_8009881C -= 0x800;
             if (D_8009881C <= 0) {
                 CdReadyCallback(NULL);
-                func_8001D254(9, NULL, &D_80098A98);
-                CdSyncCallback(func_8001CC08);
+                Cd_control_retry(9, NULL, &D_80098A98);
+                CdSyncCallback(Cd_sync_cb);
             }
         } else {
             D_800988C0 = 0x80;
-            D_8009896C |= 1;
+            Cd_error_flags |= 1;
             goto done;
         }
     } else {
-        flags = D_8009896C | 4;
+        flags = Cd_error_flags | 4;
     fail:
-        D_8009896C = flags;
+        Cd_error_flags = flags;
         D_800988C0 = 0x80;
     done:
         CdReadyCallback(NULL);
-        CdSyncCallback(func_8001CC08);
-        func_8001D254(9, NULL, &D_80098A98);
+        CdSyncCallback(Cd_sync_cb);
+        Cd_control_retry(9, NULL, &D_80098A98);
     }
 }
 
-void func_8001D254(u8 cmd, u8 *param, u8 *result) {
+void Cd_control_retry(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
     while (CdControl(cmd, param, result) == 0) {
     }
 }
 
-void func_8001D2BC(u8 cmd, u8 *param, u8 *result) {
+void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
     while (CdControlB(cmd, param, result) == 0) {
     }
 }
 
-void func_8001D324(u8 arg0) {
+void Cd_set_mode(u8 arg0) {
     D_80098828 = 0;
-    if (D_800988EC != arg0) {
-        if ((D_800988EC & 0x80) != (arg0 & 0x80)) {
+    if (Cd_mode != arg0) {
+        if ((Cd_mode & 0x80) != (arg0 & 0x80)) {
             D_80098828 = 2;
         }
-        D_800988EC = arg0;
-        func_8001D2BC(0xE, &D_800988EC, &D_80098A98);
+        Cd_mode = arg0;
+        Cd_control_b_retry(0xE, &Cd_mode, &D_80098A98);
     }
 }
 
@@ -617,7 +617,7 @@ extern u8 D_800AD155;
 extern u8 D_800AD156;
 extern u8 D_800AD157;
 
-void func_8001D394(u8 arg0) {
+void Cd_set_mix_volume(u8 arg0) {
     u8 *base = D_800AD140;
 
     if (D_800AD142[0] & 1) {
@@ -634,60 +634,60 @@ void func_8001D394(u8 arg0) {
     CdMix((CdlATV *)(base + 0x14));
 }
 
-void func_8001D414(s32 arg0, s32 arg1) {
-    s32 *p = (s32 *)D_800989A4;
+void Cd_enqueue_4(s32 arg0, s32 arg1) {
+    s32 *p = (s32 *)Cd_request_tail;
 
     p[0] = 4;
     p[1] = arg0;
     p[2] = arg1;
-    D_800989A4 = (u8 *)(p + 4);
+    Cd_request_tail = (u8 *)(p + 4);
 }
 
-void func_8001D440(s32 arg0) {
-    s32 *p = (s32 *)D_800989A4;
+void Cd_enqueue_6(s32 arg0) {
+    s32 *p = (s32 *)Cd_request_tail;
 
     p[0] = 6;
     p[1] = arg0;
-    D_800989A4 = (u8 *)(p + 4);
+    Cd_request_tail = (u8 *)(p + 4);
 }
 
-void func_8001D468(s32 arg0, s32 arg1) {
-    s32 *p = (s32 *)D_800989A4;
+void Cd_enqueue_1(s32 arg0, s32 arg1) {
+    s32 *p = (s32 *)Cd_request_tail;
 
     p[0] = 1;
     p[1] = arg0;
     p[2] = arg1;
-    D_800989A4 = (u8 *)(p + 4);
+    Cd_request_tail = (u8 *)(p + 4);
 }
 
 extern s32 D_800A3A50[];
 
-void func_8001D494(s32 arg0, s32 arg1, s32 arg2) {
+void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
     s32 *p;
     s32 *dst;
     s32 *end;
     s32 *tail;
 
     if (arg1 == 1) {
-        for (p = D_800A3A50; p < (s32 *)D_800989A4; p += 4) {
+        for (p = D_800A3A50; p < (s32 *)Cd_request_tail; p += 4) {
             if (p[0] == 2 && p[2] == 1) {
-                end = (s32 *)D_800989A4;
+                end = (s32 *)Cd_request_tail;
                 for (dst = p; dst + 4 < end; dst += 4) {
                     dst[0] = dst[4];
                     dst[1] = dst[5];
                     dst[2] = dst[6];
                     dst[3] = dst[7];
                 }
-                D_800989A4 -= 0x10;
+                Cd_request_tail -= 0x10;
             }
         }
     }
-    tail = (s32 *)D_800989A4;
+    tail = (s32 *)Cd_request_tail;
     tail[0] = 2;
     tail[1] = arg0;
     tail[2] = arg1;
     tail[3] = arg2;
-    D_800989A4 = (u8 *)(tail + 4);
+    Cd_request_tail = (u8 *)(tail + 4);
 }
 
 extern u32 *D_80088F9C[];
@@ -696,8 +696,8 @@ extern u32 D_800989B8;
 extern u32 D_800989BC;
 extern u32 D_800989C0;
 
-void func_8001D58C(u32 arg0) {
-    u32 *node = (u32 *)D_800989A4;
+void Cd_enqueue_4_id(u32 arg0) {
+    u32 *node = (u32 *)Cd_request_tail;
     u32 sel = (arg0 >> 28) & 3;
     u32 idx = (arg0 << 4) >> 20;
     u32 flag = arg0 & 0x40000000;
@@ -713,15 +713,15 @@ void func_8001D58C(u32 arg0) {
     p = D_80088EF8[sel][idx];
     node[2] = p[arg0 * 2];
     node[3] = p[arg0 * 2 + 1] | flag;
-    a = *(u32 *)(D_80098A84 + 8);
+    a = *(u32 *)(Cd_cur_request + 8);
     D_800989BC = a;
-    b = *(u32 *)(D_80098A84 + 12);
-    D_800989A4 = (u8 *)(node + 4);
+    b = *(u32 *)(Cd_cur_request + 12);
+    Cd_request_tail = (u8 *)(node + 4);
     D_800989C0 = b;
 }
 
 
-void func_8001D6D8(s32 arg0);
+void Cd_enqueue_7(s32 arg0);
 
 void func_8001D648(u32 arg0) {
     u32 sel = arg0 >> 28;
@@ -733,47 +733,47 @@ void func_8001D648(u32 arg0) {
     arg0 &= 0xFFFF;
     file = p[idx];
     p = recs[idx];
-    func_8001D6D8(D_80082CD0[file * 3] + (p[arg0 * 2] & 0xFFFFFF));
+    Cd_enqueue_7(Cd_file_table[file * 3] + (p[arg0 * 2] & 0xFFFFFF));
 }
 
-void func_8001D6D8(s32 arg0) {
+void Cd_enqueue_7(s32 arg0) {
     s32 *p;
     s32 *dst;
     s32 *tail;
     s32 zero;
 
-    for (p = D_800A3A50; p < (s32 *)D_800989A4; p += 4) {
+    for (p = D_800A3A50; p < (s32 *)Cd_request_tail; p += 4) {
         if (p[0] == 7) {
-            for (dst = p; dst + 4 < (s32 *)D_800989A4; dst += 4) {
+            for (dst = p; dst + 4 < (s32 *)Cd_request_tail; dst += 4) {
                 zero = 0;
                 dst[zero] = dst[4];
                 dst[1] = dst[5];
                 dst[2] = dst[6];
                 dst[3] = dst[7];
             }
-            D_800989A4 -= 0x10;
+            Cd_request_tail -= 0x10;
         }
     }
-    tail = (s32 *)D_800989A4;
+    tail = (s32 *)Cd_request_tail;
     tail[0] = 7;
     tail[2] = arg0;
-    D_800989A4 = (u8 *)(tail + 4);
+    Cd_request_tail = (u8 *)(tail + 4);
 }
 
-void func_8001D7AC(s32 arg0) {
-    func_8001D6D8(D_80082CD0[arg0 * 3]);
+void Cd_enqueue_7_file(s32 arg0) {
+    Cd_enqueue_7(Cd_file_table[arg0 * 3]);
 }
 
 void func_80012E98(s32 arg0);
 
-void func_8001D7E4(void) {
-    while (D_800989A4 != D_800A3A40) {
+void Cd_wait_idle(void) {
+    while (Cd_request_tail != Cd_request_queue) {
         func_80012E98(1);
     }
 }
 
-s32 func_8001D838(void) {
-    return D_800989A4 != D_800A3A40;
+s32 Cd_is_busy(void) {
+    return Cd_request_tail != Cd_request_queue;
 }
 
 extern u8 D_80098788;
