@@ -28,7 +28,7 @@ For each unit this script:
      = the built object, target = the expected one, with the progress category of PLAN section 2.2.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-dir DIR]
-                    [--shift-seed N | --shift-pads RO,TEXT,DATA,SDATA,BSS] [--shift-mode section|object]
+                    [--shift-seed N | --shift-pads RO,TEXT,DATA,SDATA,BSS] [--shift-mode section|object] [--nonmatching]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
   pulls in the unit that provides its symbols (main).
   --build-dir DIR (default build/<version>) puts every output of the graph under DIR: a second tree next to the
@@ -50,6 +50,16 @@ Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-di
   The references the fixup refuses (`abs-sym-cross`, `lui-conflict`, ...) fail that edge; each also writes its counts to
   `<payload>.fixup.json` (an implicit output; `tools/shift.py check`, `make shift-check`, compares them with the census). Zero pads
   (`--shift-pads 0,0,0,0,0`) give main and the lists byte-identical to the normal build, and the fixup changes no byte.
+  --nonmatching (M5; the same --build-dir condition; `make nonmatching`) builds main with -DNON_MATCHING, so every FUNCTIONAL
+  function (`#ifdef NON_MATCHING` C, INCLUDE_ASM in its `#else`) is C, and lays it out by what that makes of the code
+  sizes instead of by chosen pads: each C file of main is compiled twice into the tree (with the define, and without it
+  into `DIR/orig/...`, the original side's objects) and `tools/shift.py ld --nonmatching` replays the layout from both
+  (`DIR/main.shift.json`: per-input sizes, the symbols of every input that changed). Everything after that is the shift's:
+  rebased lists, the census and fixups, the placement check (which now also checks the changed inputs' symbols), the size-
+  preserving tail (growth is paid out of it, like pads, and checked before the link). Alone it means zero pads; with
+  --shift-seed / --shift-pads (and `--shift-mode object`, the only mode it takes) the pads add to the size changes. LOGO and
+  the overlays are built as the matching build builds them; one line names any FUNCTIONAL function in their sources. With no
+  FUNCTIONAL function the tree's bytes are the matching build's.
 Then run `ninja`, or just `make`.
 """
 import argparse
@@ -110,6 +120,9 @@ AS_EXTRA_FLAGS = ["-Iinclude"]
 # With a non-zero -G, cc1 moves functions after the data, which breaks include_asm.h's plain
 # `__asm__` INCLUDE_ASM; it switches to maspsx's wrapper-function form when this is defined.
 INCLUDE_ASM_HACK_DEFINE = "-DMASPSX_INCLUDE_ASM_HACK"
+# the non-matching tree (`make nonmatching`; docs/shift.md): main's C compiled with this defined, so the FUNCTIONAL functions
+# (`#ifdef NON_MATCHING` C, INCLUDE_ASM in its `#else`) are C
+NON_MATCHING_DEFINE = "-DNON_MATCHING"
 # the -G tripwire (tools/gprobe.py): units marked `g_provisional` in compilers.yaml are compiled a second time at this -G
 PROBE_G = 64
 
@@ -411,13 +424,14 @@ def parse_ld_objects(ld_text, build_path):
     return [(obj, src) for obj, src in seen.items()]
 
 
-def cpp_flags(comp, g):
+def cpp_flags(comp, g, extra=()):
     """The preprocessor flags of a unit (before -MD and the input): compilers.yaml's, plus the
-    INCLUDE_ASM hack define when -G is non-zero. tools/progress.py runs cpp with exactly these."""
-    return [*comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else [])]
+    INCLUDE_ASM hack define when -G is non-zero and `extra` (the non-matching tree's `-DNON_MATCHING`).
+    tools/progress.py runs cpp with exactly these."""
+    return [*comp["cpp"]["flags"], *([INCLUDE_ASM_HACK_DEFINE] if g else []), *extra]
 
 
-def cc_stages(comp, g):
+def cc_stages(comp, g, extra=()):
     """The four stages of the C pipeline of CLAUDE.md "Compiler" as argument lists (cpp, cc1, maspsx, as), without
     the input file, the output file or the depfile options: cpp reads its file and `as` writes its object where the
     caller adds them. The build (`cc_command`) and tools/permute.py (its compile.sh) both take the pipeline from
@@ -426,16 +440,17 @@ def cc_stages(comp, g):
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
     return [
-        [f"{TOOLS}cpp", *cpp_flags(comp, g)],
+        [f"{TOOLS}cpp", *cpp_flags(comp, g, extra)],
         cc1,
         maspsx,
         [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS],
     ]
 
 
-def cc_command(comp, g):
-    """The C pipeline of CLAUDE.md "Compiler", as one bash pipeline. `$in`/`$out` are ninja's."""
-    cpp, cc1, maspsx, assembler = cc_stages(comp, g)
+def cc_command(comp, g, extra=()):
+    """The C pipeline of CLAUDE.md "Compiler", as one bash pipeline. `$in`/`$out` are ninja's. `extra`: more preprocessor
+    flags (`cpp_flags`)."""
+    cpp, cc1, maspsx, assembler = cc_stages(comp, g, extra)
     stages = [
         [*cpp, "-MD", "-MF", "$out.cpp.d", "-MT", "$out", "$in"],
         cc1,
@@ -448,6 +463,20 @@ def cc_command(comp, g):
     # files, macro.inc), so its depfile is merged into the one ninja reads.
     merge = f"{PYTHON} {MERGEDEPS} $out.d $out.cpp.d $out.as.d"
     return f"bash -o pipefail -c {shlex.quote(pipeline + ' && ' + merge)}"
+
+
+def orig_rule(rule):
+    """The twin of a compile rule that does not define NON_MATCHING (`write_compiler_rules`, `nonmatching`)."""
+    return f"{rule}_orig"
+
+
+def orig_path(obj, build_dir):
+    """Where the non-matching tree's original-side object of `obj` (an object of the tree `build_dir`) goes:
+    <build dir>/orig/<the rest of the path>."""
+    prefix = f"{build_dir}/"
+    if not obj.startswith(prefix):
+        raise ValueError(f"object outside {prefix}: {obj}")
+    return f"{prefix}orig/{obj[len(prefix):]}"
 
 
 def probe_path(obj, version, build_dir=None):
@@ -543,12 +572,18 @@ def compiler_rules(compiler, comp):
     return rules
 
 
-def write_compiler_rules(n, compiler, comp):
-    """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override)."""
+def write_compiler_rules(n, compiler, comp, nonmatching=False):
+    """Compile/assemble rules for one compilers.yaml unit; they differ in -G (and any override). `nonmatching` (the
+    non-matching tree's main): every compile rule defines NON_MATCHING, and each has a twin `<name>_orig` without it, for the
+    objects of the same sources the original layout is measured on (`orig_rule`)."""
     for name, (g, opt, _) in compiler_rules(compiler, comp).items():
         what = " ".join([f"-G{g}" if g != comp["g"] else "", shlex.join(opt) if opt != opt_words(comp["opt"]) else ""]).strip()
-        n.rule(name, command=cc_command({**comp, "opt": shlex.join(opt)}, g),
+        full = {**comp, "opt": shlex.join(opt)}
+        n.rule(name, command=cc_command(full, g, (NON_MATCHING_DEFINE,) if nonmatching else ()),
                description=f"CC[{compiler}{' ' + what if what else ''}] $in", depfile="$out.d", deps="gcc")
+        if nonmatching:
+            n.rule(orig_rule(name), command=cc_command(full, g),
+                   description=f"CC[{compiler}{' ' + what if what else ''} orig] $in", depfile="$out.d", deps="gcc")
     n.rule(f"as_{compiler}", command=" ".join([f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS, "-o", "$out", "$in"]),
            description=f"AS[{compiler}] $in")
 
@@ -558,11 +593,12 @@ def macro_includes():
     return sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "include").glob("*.inc"))
 
 
-def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None, build_dir=None):
+def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, version=None, build_dir=None, origs=None):
     """Edges for every object of a unit's linker script (splat's: `ld_path`); returns the object paths in the
     build tree `build_dir`. `comp` is the unit's compiler settings: a C file with its own -G (`files:`) compiles
     under that rule. A `g_provisional` file gets a second edge at -G`PROBE_G` (`probes` collects the normal
-    objects' paths); a file with a fixed -G has none."""
+    objects' paths); a file with a fixed -G has none. `origs` (a list: the non-matching tree's) gets, for each C file, a
+    second object built without NON_MATCHING under `orig_path` (its paths are appended)."""
     macros = macro_includes()
     build_dir = build_dir or (default_build_dir(version) if version else None)
     obj_paths = []
@@ -575,6 +611,9 @@ def build_objects(n, name, unit, opts, stamp, ld_path, comp, probes=None, versio
                 probes.append(obj)
                 n.build(probe_path(obj, version, build_dir), probe_rule(unit["compiler"], comp, src), src,
                         implicit=[stamp.as_posix(), MERGEDEPS])
+            if origs is not None:
+                origs.append(orig_path(obj, build_dir))
+                n.build(origs[-1], orig_rule(cc_rule(unit["compiler"], comp, src)), src, implicit=[stamp.as_posix(), MERGEDEPS])
         elif src.endswith(".s"):
             n.build(obj, f"as_{unit['compiler']}", src, implicit=[stamp.as_posix(), *macros])
         else:
@@ -598,34 +637,48 @@ class ShiftLink:
         self.trim_tree_object = tree_path(self.trim_object, version, build_dir)
         self.manifest = f"{build_dir}/{name}.shift.json"
         self.per_object = "--per-object" in args.split()
+        self.nonmatching = "--nonmatching" in args.split()
         self.splat = load_units(version)[name]["splat"]
-        # per-object mode derives each input's original address range from the splat yaml (an input of the edge)
-        self.args = f"{args} --splat {self.splat}" if self.per_object else args
+        # per-object mode derives each input's original address range from the splat yaml (an input of the edge); a
+        # non-matching tree also says which objects to measure: this tree's (built with NON_MATCHING) and the ones built without
+        extra = [f"--splat {self.splat}"] if self.per_object else []
+        if self.nonmatching:
+            extra.append(f"--from-dir {default_build_dir(version)} --to-dir {build_dir} --orig-dir {build_dir}/orig")
+        self.args = " ".join([args, *extra])
 
 
-def shift_cli(seed, pads, default_tree, names, mode=None):
-    """The validated `--shift-seed` / `--shift-pads` (and `--shift-mode`, default `section`) as (arguments for
-    tools/shift.py ld, the same as configure options in their normal spelling), or (None, ()) when neither was given.
+def shift_cli(seed, pads, default_tree, names, mode=None, nonmatching=False):
+    """The validated `--shift-seed` / `--shift-pads` (and `--shift-mode`, default `section`) and `--nonmatching` as (arguments
+    for tools/shift.py ld, the same as configure options in their normal spelling), or (None, ()) when none was given.
+    `--nonmatching` (the tree's main is built with NON_MATCHING and laid out by what that makes of its objects) is per-input:
+    the pads, if any, are per-object ones (`--shift-mode object`, the only one it takes), and none means zero pads.
     SystemExit on an option that cannot apply."""
-    if seed is None and pads is None:
+    if seed is None and pads is None and not nonmatching:
         if mode is not None:
             raise SystemExit("--shift-mode: needs --shift-seed or --shift-pads")
         return None, ()
-    flag = "--shift-seed" if seed is not None else "--shift-pads"
+    flag = "--shift-seed" if seed is not None else "--shift-pads" if pads is not None else "--nonmatching"
     if default_tree:
         raise SystemExit(f"{flag}: only with a --build-dir other than the default tree (the matching build must "
                          f"stay unshifted)")
     if SHIFT_UNIT not in names:
         raise SystemExit(f"{flag}: only {SHIFT_UNIT} shifts, and it is not among the units to build")
-    per_object = "--per-object " if (mode or "section") == "object" else ""
+    if nonmatching and (mode or "object") != "object":
+        raise SystemExit(f"--shift-mode {mode} with --nonmatching: a non-matching build moves the inputs of a section "
+                         f"differently (a changed function moves what follows it in its object only), which only the "
+                         f"per-input layout (`--shift-mode object`) can say")
+    per_object = "--per-object " if nonmatching or (mode or "section") == "object" else ""
+    marker = " --nonmatching" if nonmatching else ""
     try:
         if seed is not None:
             shift.seed_pads(seed)
-            return f"{per_object}--seed {seed}", (flag, str(seed))
+            return f"{per_object}--seed {seed}{marker}", (flag, str(seed))
+        if pads is None:
+            return f"{per_object}--pads {','.join(['0x0'] * len(shift.SECTIONS))}{marker}", ()
         value = ",".join(f"{v:#x}" for v in shift.parse_pads(pads).values())
     except shift.ShiftError as e:
         raise SystemExit(f"{flag}: {e}") from None
-    return f"{per_object}--pads {value}", (flag, value)
+    return f"{per_object}--pads {value}{marker}", (flag, value)
 
 
 class ShiftSyms:
@@ -696,11 +749,12 @@ class ShiftTree:
         return self.census
 
 
-def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
+def link_script(n, name, ld_path, version, build_dir, shift_cfg=None, measured=()):
     """The linker script unit `name` links with (`ld_path`: splat's, repo-relative). In the default tree that is
     splat's own; in another tree it is a copy in that tree with the object paths moved there (one `rebase_ld`
     edge). This is the one place that decides which script a unit links with: with `shift_cfg` (a ShiftLink from
-    `shift_link`) the copy is made from the shifted script (one `shift_ld` edge, tools/shift.py) instead of splat's."""
+    `shift_link`) the copy is made from the shifted script (one `shift_ld` edge, tools/shift.py) instead of splat's;
+    `measured` are the objects that edge reads (a non-matching tree's: every object of the unit, built before the layout)."""
     if build_dir == default_build_dir(version):
         return ld_path.as_posix()
     out = tree_path(os.path.normpath(ld_path), version, build_dir)  # splat's path is config/../build/..: unfold it
@@ -708,7 +762,7 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     if shift_cfg:
         src = f"{build_dir}/{name}.shift.ld"
         n.build(src, "shift_ld", ld_path.as_posix(),
-                implicit=[SHIFT, shift_cfg.bss_source, *([shift_cfg.splat] if shift_cfg.per_object else [])],
+                implicit=[SHIFT, shift_cfg.bss_source, *([shift_cfg.splat] if shift_cfg.per_object else []), *measured],
                 implicit_outputs=[shift_cfg.trim_source, shift_cfg.manifest],
                 variables={"bss_source": shift_cfg.bss_source, "trim_source": shift_cfg.trim_source,
                            "trim_object": shift_cfg.trim_object, "manifest": shift_cfg.manifest,
@@ -727,8 +781,9 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
     extras = [e.relative_to(ROOT) for e in extras]
-    obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, probes, version, build_dir)
     cfg = ShiftLink(name, splat_ld, opts, build_dir, version, shift_args) if shift_args else None
+    origs = [] if cfg and cfg.nonmatching else None
+    obj_paths = build_objects(n, name, unit, opts, stamp, splat_ld, comp, probes, version, build_dir, origs)
     original_lists = [os.path.normpath(e) for e in extras]
     if cfg:
         obj_paths = [o for o in obj_paths if o != tree_path(cfg.blob_object, version, build_dir)] + [cfg.trim_tree_object]
@@ -736,7 +791,10 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
         rebase = ShiftSyms(version, build_dir)
         extras = [Path(rebase.edge(n, os.path.normpath(e), tree_path(os.path.normpath(e), version, build_dir)))
                   for e in extras]
-    ld_path = link_script(n, name, splat_ld, version, build_dir, cfg)
+    # the layout of a non-matching tree comes from its objects (this tree's, and the matching ones next to them), so they are
+    # built before the shift_ld edge; the trimmed blob's object is the edge's own output
+    measured = [o for o in obj_paths if o != cfg.trim_tree_object] + origs if origs is not None else ()
+    ld_path = link_script(n, name, splat_ld, version, build_dir, cfg, measured)
     out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
     map_path = f"{out_dir}/{name}.map"
@@ -942,6 +1000,30 @@ def regeneration_argv(argv, build_dir, shift_argv=()):
     return out
 
 
+def functional_elsewhere(units, compilers, names, version):
+    """{unit: [FUNCTIONAL function names]} of the C sources of the units a non-matching tree builds as the matching build does
+    (every unit but `SHIFT_UNIT`: LOGO and the overlays, whose INCLUDE_ASM stays): what tools/progress.py reads from the real
+    preprocessor with and without NON_MATCHING. A source it cannot read is a warning, not a failure."""
+    import progress  # imports this module: only when a non-matching tree is configured
+    found = {}
+    for name in names:
+        if name == SHIFT_UNIT:
+            continue
+        unit = units[name]
+        _, ld_path, _, opts = splat_paths(unit["splat"])
+        for _, src in parse_ld_objects(ld_path.read_text(), opts["build_path"]):
+            if not src.endswith(".c"):
+                continue
+            comp = unit_compiler(compilers, unit["compiler"], src, version)
+            try:
+                tiers = progress.classify_source(src, cpp_flags(comp, file_settings(comp, src)[0]), ROOT)
+            except progress.ScanError as e:
+                print(f"configure: --nonmatching: cannot read {src} for FUNCTIONAL functions: {e}", file=sys.stderr)
+                continue
+            found.setdefault(name, []).extend(sorted(f for f, t in tiers.items() if t == "functional"))
+    return {u: fns for u, fns in found.items() if fns}
+
+
 def select_units(units, requested):
     """Unit names to build: the request (default: all), plus the unit each overlay takes symbols from."""
     names = list(requested) if requested else list(units)
@@ -970,6 +1052,10 @@ def main(argv=None):
     shift_group.add_argument("--shift-pads", metavar="RO,TEXT,DATA,SDATA,BSS",
                              help=f"link {SHIFT_UNIT} shifted by these pads (hex or decimal, multiples of 0x10); "
                                   "needs a --build-dir other than the default; 0,0,0,0,0 is the normal link")
+    ap.add_argument("--nonmatching", action="store_true",
+                    help=f"build {SHIFT_UNIT} with -DNON_MATCHING (the FUNCTIONAL functions are C) and lay it out by what that makes of "
+                         "its objects (tools/shift.py ld --nonmatching), on top of --shift-seed / --shift-pads if given; needs a "
+                         "--build-dir other than the default")
     ap.add_argument("--shift-mode", choices=shift.MODES, metavar="{section,object}",
                     help="with --shift-seed / --shift-pads: `section` (default; a pad before each of main's five sections) or "
                          "`object` (a pad before every input statement of main's link script, per object and section; "
@@ -982,7 +1068,7 @@ def main(argv=None):
     units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
     names = select_units(units, args.unit)
-    shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names, args.shift_mode)
+    shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names, args.shift_mode, args.nonmatching)
 
     overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]
     if overlays:
@@ -996,6 +1082,12 @@ def main(argv=None):
     if unpacked:
         print(f"configure: unpacked {len(unpacked)} archive(s) into extract/{args.version}/arc", file=sys.stderr)
 
+    if args.nonmatching:
+        elsewhere = functional_elsewhere(units, compilers, names, args.version)
+        print("configure: --nonmatching: " + ("FUNCTIONAL functions in other units are not built as C in this tree (their "
+              "INCLUDE_ASM stays): " + "; ".join(f"{u}: {', '.join(fns)}" for u, fns in elsewhere.items())
+              if elsewhere else "no FUNCTIONAL function in LOGO or an overlay (those stay as in the matching build)"),
+              file=sys.stderr)
     (ROOT / ninja_file).parent.mkdir(parents=True, exist_ok=True)
     with open(ROOT / ninja_file, "w") as f:
         n = ninja_syntax.Writer(f, width=120)
@@ -1005,7 +1097,8 @@ def main(argv=None):
             n.variable("builddir", build_dir)
         write_shared_rules(n, None if default_tree else build_dir, bool(shift_args))
         for compiler in dict.fromkeys(units[u]["compiler"] for u in names):
-            write_compiler_rules(n, compiler, unit_compiler(compilers, compiler))
+            write_compiler_rules(n, compiler, unit_compiler(compilers, compiler),
+                                 args.nonmatching and compiler == units[SHIFT_UNIT]["compiler"])
         outputs, declared, exes, arcs, diff_units, probes = [], set(), [], [], [], []
         tree = ShiftTree(args.version, build_dir) if shift_args else None
         for name in names:

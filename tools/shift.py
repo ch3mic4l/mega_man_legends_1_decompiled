@@ -4,7 +4,8 @@
   shift.py ld --script build/us/main.ld --bss-source asm/us/main/data/88958.bss.s --out DIR/main.shift.ld
               --trim-source DIR/main/shift/88958.bss.trim.s --trim-object build/us/main/shift/88958.bss.trim.s.o
               (--pads RO,TEXT,DATA,SDATA,BSS | --seed N) [--manifest DIR/main.shift.json]
-              [--per-object --splat config/splat.us.main.yaml]
+              [--per-object --splat config/splat.us.main.yaml
+               [--nonmatching --from-dir build/us --to-dir DIR --orig-dir DIR/orig]]
   shift.py syms --manifest DIR/main.shift.json --splat config/splat.us.main.yaml --out DIR/main.undefined_syms_auto.txt LIST...
   shift.py fixup --census DIR/absrefs.json --manifest DIR/main.shift.json --splat config/splat.us.main.yaml
                  --unit main|<id> [--load-address ADDR] [--stats FILE] --in PAYLOAD --out PATCHED [--root DIR]
@@ -55,7 +56,7 @@ five section pads (each on its section's first input: the script of section mode
     pad = 0 if k < 16 else 0x10 * (k - 15)
 
 (`index`: the earlier inputs of the same object in the same section), 0..0x200, a third of them zero, at most 0x8C00 in all.
-The manifest (version 3) adds `mode`, `input_pads` and `inputs` (a record per input: pad, cumulative delta). The rule for an
+The manifest (version 4) adds `mode`, `input_pads` and `inputs` (a record per input: pad, cumulative delta). The rule for an
 address is per input: strictly inside one, that input's delta; at the first byte of an input B that another input A ends
 at, B's (counted, listed by `boundaries`); on a section boundary the two sections move differently across, an error; a
 reference whose symbol and target are in different inputs (an `abs-sym` addend) is an error in `fixup`. `place` asserts from the
@@ -125,6 +126,22 @@ not exactly what the census holds of that kind in main; a census kind the fixup 
 acknowledged list (`config/shift_acknowledged.<version>.yaml`, or `--ack FILE`, for tests): higher or lower, since a shifted
 tree sees exactly the default tree's sites. One summary line on a pass, exit 0; 1 on any difference.
 
+`ld --nonmatching` (docs/shift.md, "Non-matching build"; per-object only; `make nonmatching`) lays main out by what the code
+sizes make of it instead of only by chosen pads. configure.py builds every C file of main twice: into the tree with
+`-DNON_MATCHING` (each FUNCTIONAL function is C) and into `--orig-dir` without (the original side: the matching build's
+objects). Before the link, `ld` reads both sets (`read_object_info`, `measure_objects`): an assembled input must keep its size,
+a C input is measured against the yaml's original size and, when it changed (its size, the offset of a symbol both objects define,
+or an old symbol with no counterpart), split at the symbols both objects define (`symbol_points`); `replay_records` then places every input as ld will (in script
+order, a pad before it, each input with bytes at the next multiple of 4: SUBALIGN) and writes each input's `delta`, `size`,
+`points` and `lost` into the manifest (version 4, plus a `nonmatching` record: the FUNCTIONAL names, the code's growth, the
+fill left). The sum of the pads and the growth is checked against the zero fill here, before any link. Inside a changed input an
+address follows the finer rule of `container_delta` / `boundary_at` (one interval's delta where the interval kept its length, a
+point's delta at a symbol's start, a refusal strictly inside an interval that did not, and first of all a refusal of an address
+that needs a lost symbol: one the new build lacks or whose aliases diverged), which `syms`, `fixup`, `boundaries` and
+`check` share. `place` also checks each point's symbol against the linked image; `check` takes a census below the list as a
+note and asserts that every overlay payload and the EXE kept their sizes. With no FUNCTIONAL function everything is the
+matching build's bytes.
+
 Only main moves, and only its own link (overlays are relinked against the shifted main, not shifted themselves).
 Zero pads give a link byte-identical to the normal one.
 """
@@ -150,8 +167,10 @@ SEED_TAG = "mml-shift-v1"
 OBJECT_SEED_TAG = "mml-shift-obj-v1"
 OBJECT_SEED_STEPS = 48
 OBJECT_SEED_ZEROS = 16
-MANIFEST_VERSION = 3
+MANIFEST_VERSION = 4
 MODES = ("section", "object")
+# the non-matching build (docs/shift.md, "Non-matching build"): ld places every input at the next multiple of this (SUBALIGN)
+INPUT_ALIGN = 4
 
 OBJ_RE = re.compile(r"^(?P<indent>\s*)(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 GP_RE = re.compile(r"^\s*_gp\s*=\s*0[xX][0-9A-Fa-f]+\s*;\s*$")
@@ -466,7 +485,7 @@ def last_content_inputs(scan, objects):
     return out
 
 
-def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
+def shift_script(ld_text, blob_text, pads, trim_object, objects=None, measure=None):
     """(shifted script, trimmed blob source, manifest dict) for splat's `ld_text`, the source of its last bss object
     `blob_text` and the pads. `trim_object` is the object path the script names instead of the blob's.
 
@@ -477,7 +496,15 @@ def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
     which go before the marker, summed (`. += N;`, written even when 0, as a per-section shift does); the pads of the
     empty inputs at the END of a section (`last_content_inputs`) go before the NEXT section's marker, merged into its pad,
     so no END marker points past padding either. ShiftError on any shape it cannot shift, on a pad of an empty trailing
-    input of the last section (nothing follows it) and when the pads' sum is more than the tail."""
+    input of the last section (nothing follows it) and when the pads' sum is more than the tail.
+
+    `measure` (a non-matching build, per-object pads and `objects` only; `measure_objects` makes one): a function of the
+    size of the blob's part before its zero tail that returns ([Measure] one per input statement, [FUNCTIONAL function
+    names]). The layout is then REPLAYED from the sizes the objects have (`place_inputs`: the pads, then each non-empty input
+    at the next multiple of 4, what `.main`'s SUBALIGN makes ld do): an input's delta is where the replay puts it minus its
+    original address, the pads are in it, and the sum of pads and size changes is checked against the tail instead of the
+    pads alone. An input that is empty in the original layout stays empty, and so does a section end that is not a multiple of
+    4 (an error: the next marker would point at padding)."""
     lines = ld_text.splitlines()
     scan = scan_main(lines)
     lo, hi, main_addr, next_addr = scan.lo, scan.hi, scan.main_addr, scan.next_addr
@@ -504,9 +531,11 @@ def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
         raise ShiftError(f"expected the bss blob object {obj} exactly once in `.main`")
     tail, tail_addr, tail_size, cut = analyze_tail(blob_text, next_addr)
     total = sum(input_pads)
-    if total > tail_size:
+    if measure is None and total > tail_size:
         raise ShiftError(f"the pads add up to {total:#x} bytes, more than the {tail_size:#x} bytes of zero fill "
                          f"({tail} to {next_addr:#x}) they are taken from")
+    if measure is not None and mode != "object":
+        raise ShiftError("a non-matching shift needs per-object pads (the layout is per input)")
     gp = [i for i in range(len(lines)) if GP_RE.match(lines[i])]
     if len(gp) != 1:
         raise ShiftError(f"expected exactly one `_gp = 0x...;` line in the link script, found {len(gp)}")
@@ -546,6 +575,10 @@ def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
         records.append({"section": pair.lower(), "object": o, "input": secs, "index": index[pair], "pad": pad,
                         "delta": delta})
         index[pair] += 1
+    tail_delta, nonmatching = total, None
+    if measure is not None:
+        tail_delta, nonmatching = replay_records(records, scan, objects, input_pads, measure, main_addr, tail_addr,
+                                                 tail_size, tail, next_addr, lead, content)
     marker_delta = {}
     for sec in SECTIONS:
         recs = [r for r in records if r["section"] == sec.lower()]
@@ -559,13 +592,269 @@ def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
         "tail_symbol": tail,
         "tail_address": tail_addr,
         "tail_size": tail_size,
-        "tail_symbol_delta": total,
+        "tail_symbol_delta": tail_delta,
         "main_size": next_addr - main_addr,
         "input_counts": scan.counts,
         "input_pads": input_pads,
         "inputs": records,
     }
+    if nonmatching is not None:
+        manifest["nonmatching"] = nonmatching
     return script, trimmed, manifest
+
+
+# --- the non-matching build: what the objects say ---------------------------------------------------------------------
+
+SHT_PROGBITS, SHT_SYMTAB, SHT_NOBITS = 1, 2, 8
+SHF_ALLOC = 2
+SHN_COMMON = 0xFFF2
+STT_SECTION, STT_FILE = 3, 4
+MARKER_SUFFIX = ".NON_MATCHING"
+# symbols of an object that are not code or data of the program: the assembler's line labels (`LM12`), gcc's markers, local
+# labels (`.L...`, `$...`) and the macro file's include guard
+SKIPPED_SYMBOL_RE = re.compile(r"^(?:LM\d+|gcc2_compiled\.|__gnu_compiled_c|_MACRO_INC_GUARD|\$.*|\.L.*)$")
+
+
+class ObjectInfo:
+    """What a relocatable MIPS object says about its layout: `sections` {name: (index, size, type, flags)} of the allocated
+    PROGBITS / NOBITS sections (empty ones too) and `symbols` [(name, value, type, section index)]."""
+
+    def __init__(self, path, sections, symbols):
+        self.path, self.sections, self.symbols = path, sections, symbols
+
+    def size(self, name):
+        return self.sections[name][1] if name in self.sections else 0
+
+    def section_symbols(self, name):
+        """{symbol name: offset in section `name`} of the program's own symbols defined there (`SKIPPED_SYMBOL_RE`, the
+        `.NON_MATCHING` markers, section and file symbols left out)."""
+        if name not in self.sections:
+            return {}
+        idx = self.sections[name][0]
+        return {n: v for n, v, t, sh in self.symbols
+                if sh == idx and t not in (STT_SECTION, STT_FILE) and n and not n.endswith(MARKER_SUFFIX)
+                and not SKIPPED_SYMBOL_RE.match(n)}
+
+    def markers(self):
+        """The names of the functions still `INCLUDE_ASM`'d in this object: those with a `<name>.NON_MATCHING` symbol in
+        `.text` (include/macro.inc, `nonmatching`)."""
+        if ".text" not in self.sections:
+            return set()
+        idx = self.sections[".text"][0]
+        return {n[:-len(MARKER_SUFFIX)] for n, _, _, sh in self.symbols if sh == idx and n.endswith(MARKER_SUFFIX)}
+
+    def commons(self):
+        return {n for n, _, _, sh in self.symbols if sh == SHN_COMMON}
+
+
+def read_object_info(path, symbols=True):
+    """ObjectInfo of the ELF32 little-endian object `path` (the symbol table only with `symbols`). The records are unpacked
+    directly, as `absrefs.read_object` does. ShiftError on a file that is not such an object."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError as e:
+        raise ShiftError(f"object {path}: {e.strerror or e}") from None
+    if len(data) < 0x34 or data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
+        raise ShiftError(f"object {path}: not an ELF32 little-endian object")
+    try:
+        shoff, = struct.unpack_from("<I", data, 0x20)
+        entsize, count, strndx = struct.unpack_from("<HHH", data, 0x2E)
+        heads = [struct.unpack_from("<10I", data, shoff + k * entsize) for k in range(count)]
+
+        def name_at(table, off):
+            return data[table + off:data.index(b"\0", table + off)].decode("ascii", "replace")
+
+        sections, symtab = {}, None
+        for idx, (nm, typ, flags, _, off, size, link, _, _, _) in enumerate(heads):
+            name = name_at(heads[strndx][4], nm)
+            if typ == SHT_SYMTAB:
+                symtab = (off, size, link)
+            if flags & SHF_ALLOC and typ in (SHT_PROGBITS, SHT_NOBITS):
+                if name in sections:
+                    raise ShiftError(f"object {path}: two allocated sections named {name}")
+                sections[name] = (idx, size, typ, flags)
+        syms = []
+        if symbols and symtab:
+            off, size, link = symtab
+            table = heads[link][4]
+            for k in range(size // 16):
+                name_off, value, _, info, _, shndx = struct.unpack_from("<IIIBBH", data, off + 16 * k)
+                syms.append((name_at(table, name_off), value, info & 0xF, shndx))
+    except (struct.error, ValueError, IndexError):
+        raise ShiftError(f"object {path}: truncated or malformed ELF object") from None
+    return ObjectInfo(str(path), sections, syms)
+
+
+class Measure:
+    """What the objects say about one input statement: `size` (bytes in the new build); `points` [(name, old offset, new
+    offset)], the symbols both objects define, kept when the input CHANGED (its size or the offset of a symbol differs; None
+    when it did not), the offsets from the input's start and the anchors (offset 0, the end) left out; `lost` [(name, old
+    offset)] the symbols the new object does not define."""
+
+    def __init__(self, size, points=None, lost=()):
+        self.size, self.points, self.lost = size, points, list(lost)
+
+
+def symbol_points(old, new, old_size, new_size, label):
+    """(changed, points, lost) of one input section: `old` / `new` are {symbol: offset} (`ObjectInfo.section_symbols`) of the
+    matching build's object and of the new one, with the sizes of the section in each.
+
+    A point is an old offset at which every symbol the new object also defines moved to the same new offset. An old offset
+    that no point (and no anchor at an end of the input) covers is `lost`, with every symbol the old object had there: all of
+    them missing from the new object, or the survivors disagreeing about where they went (diverging aliases: the offset is
+    ambiguous, and stays listed so that no address at it is mapped); a missing alias at an offset a point covers is not lost
+    (the survivor says where the address went). A symbol at old offset 0 (or the old end) must stay at the new start (end): a
+    symbol that moved there would need a point before the input's own start. The points must keep their order (a reordered
+    object is refused). `changed`: the size differs, any symbol both objects define moved (before the aliases are grouped),
+    or an offset is lost: the input then maps through its intervals (`Input.pieces`), which refuse what a lost offset
+    would need."""
+    by_offset = collections.defaultdict(list)
+    missing = collections.defaultdict(list)
+    for name, off in sorted(old.items(), key=lambda kv: (kv[1], kv[0])):
+        (by_offset if name in new else missing)[off].append(name)
+    moved = any(new[n] != off for off, names in by_offset.items() for n in names)
+    points, lost = [], []
+    for off in sorted(set(by_offset) | set(missing)):
+        names = by_offset.get(off, [])
+        targets = {new[n] for n in names}
+        if len(targets) != 1:
+            lost += [(n, off) for n in sorted(names + missing.get(off, []))]
+            continue
+        target = targets.pop()
+        if off in (0, old_size) or target in (0, new_size):
+            if (off, target) not in ((0, 0), (old_size, new_size)):
+                raise ShiftError(f"{label}: {names[0]} is at offset {off:#x} of {old_size:#x} bytes in the matching build and "
+                                 f"at {target:#x} of {new_size:#x} now: a symbol at an end of an input must stay there")
+            continue
+        if off > old_size or target > new_size:
+            raise ShiftError(f"{label}: {names[0]} is outside its section ({off:#x} of {old_size:#x}, {target:#x} of {new_size:#x})")
+        points.append((names[0], off, target))
+    for (a, _, ta), (b, _, tb) in zip(points, points[1:]):
+        if tb < ta:
+            raise ShiftError(f"{label}: {a} and {b} changed places ({a} at {ta:#x}, {b} at {tb:#x} now): a reordered input "
+                             f"cannot be mapped")
+    changed = new_size != old_size or moved or bool(lost)
+    return changed, points, sorted(lost, key=lambda t: (t[1], t[0]))
+
+
+def check_unplaced(new, old, placed):
+    """ShiftError for what the link script would drop (`/DISCARD/ { *(*); }`) from the new object of a C file though the
+    matching build's did not: an allocated section of the object that no input statement names (`placed`: the section names of
+    its statements), with bytes, other than the old object's; a COMMON symbol the old object did not have."""
+    for name, (_, size, _, _) in new.sections.items():
+        if size and name not in placed and old.size(name) != size:
+            raise ShiftError(f"{new.path}: section {name} ({size:#x} bytes) is not placed by splat's link script (`/DISCARD/` "
+                             f"would drop it) and the matching build's object does not have it: a new variable in a section the "
+                             f"script has no input for")
+    extra = sorted(new.commons() - old.commons())
+    if extra:
+        raise ShiftError(f"{new.path}: COMMON symbol {extra[0]} (-fcommon) is not placed by splat's link script and the matching "
+                         f"build's object does not have it: define it in a section the script places")
+
+
+def measure_objects(scripted, objects, blob_object, new_path, orig_path):
+    """The `measure` function of `shift_script` for the objects of a tree: `scripted` [(SECTION, object, input section)] and
+    `objects` (`original_inputs`) in script order; `new_path(object)` / `orig_path(object)` give the path of the object built
+    for this tree (with `-DNON_MATCHING`) and of the one built without (the matching build's: the original side's symbols and
+    sizes). The blob (`blob_object`) is not read: it is the trimmed copy, the size of its part before the zero tail.
+
+    An input of an assembled object keeps its size (an error otherwise); an input of a C object is measured against the
+    original layout (the matching object must have the yaml's size: it is the original) and, when it changed, split at its symbols
+    (`symbol_points`). An input that is empty in the original layout stays empty (an error naming it). The result is
+    ([Measure per input], [the FUNCTIONAL functions: INCLUDE_ASM'd in the matching object, not in this tree's])."""
+    placed = collections.defaultdict(set)
+    for _, obj, secname in scripted:
+        placed[obj].add(secname)
+
+    def measure(blob_core):
+        infos, functional, checked, out = {}, set(), set(), []
+
+        def info(path, symbols):
+            if path not in infos:
+                infos[path] = read_object_info(path, symbols)
+            return infos[path]
+
+        for (_, obj, secname), orig in zip(scripted, objects):
+            core = orig.hi - orig.lo
+            if obj == blob_object and secname == ".bss":
+                out.append(Measure(blob_core))
+                continue
+            is_c = obj.endswith(".c.o")
+            new = info(new_path(obj), is_c)
+            size = new.size(secname)
+            if not is_c:
+                if size != core:
+                    raise ShiftError(f"{orig.name}: {new_path(obj)} has {size:#x} bytes, the original layout {core:#x}: an "
+                                     f"assembled input does not change in a non-matching build")
+                out.append(Measure(core))
+                continue
+            old = info(orig_path(obj), True)
+            if old.size(secname) != core:
+                raise ShiftError(f"{orig.name}: the matching build's object {orig_path(obj)} has {old.size(secname):#x} bytes, the "
+                                 f"original layout {core:#x}: it is not the matching build's")
+            if not core and size:
+                raise ShiftError(f"{orig.name}: empty in the original layout but {size:#x} bytes in {new_path(obj)}: new "
+                                 f"{secname} content in an object that has none cannot be placed (the section's other inputs "
+                                 f"and its marker have no original address to follow)")
+            if obj not in checked:
+                checked.add(obj)
+                check_unplaced(new, old, placed[obj])
+                functional |= old.markers() - new.markers()
+            changed, points, lost = symbol_points(old.section_symbols(secname), new.section_symbols(secname), core, size,
+                                                  orig.name)
+            out.append(Measure(size, points, lost) if changed else Measure(size))
+        return out, sorted(functional)
+    return measure
+
+
+def place_inputs(sizes, pads, main_addr):
+    """([address of each input], the cursor after the last) of the layout ld makes of `.main`: the inputs in script order,
+    `pads[i]` bytes of pad before input i, each input with bytes at the next multiple of INPUT_ALIGN (SUBALIGN), an empty one
+    at the cursor."""
+    cursor, at = main_addr, []
+    for size, pad in zip(sizes, pads):
+        cursor += pad
+        if size:
+            cursor = -(-cursor // INPUT_ALIGN) * INPUT_ALIGN
+        at.append(cursor)
+        cursor += size
+    return at, cursor
+
+
+def replay_records(records, scan, objects, pads, measure, main_addr, tail_addr, tail_size, tail_name, next_addr, lead, content):
+    """Rewrite the `records` (the manifest's `inputs`, with the pads' cumulative deltas) for the layout the measured objects
+    make (`shift_script`, `measure`): each input's `delta` is its replayed address minus its original one, `size` is set where
+    it differs from the original, `points` / `lost` where the input changed. Returns (the tail symbol's move, the manifest's
+    `nonmatching` record). ShiftError when pads and size changes together move the tail past the end of `.main`, or a section would
+    end at an address that is not a multiple of INPUT_ALIGN."""
+    last = len(objects) - 1
+    blob_core = tail_addr - objects[last].lo
+    measured, functional = measure(blob_core)
+    if len(measured) != len(objects):
+        raise ShiftError(f"the measure gave {len(measured)} inputs for {len(objects)} input statements")
+    sizes = [m.size for m in measured]
+    at, end = place_inputs(sizes, pads, main_addr)
+    tail_delta, pad_total = end - tail_addr, sum(pads)
+    if tail_delta > tail_size:
+        raise ShiftError(f"the pads ({pad_total:#x} bytes) and the size change of the code ({tail_delta - pad_total:+#x}) move "
+                         f"{tail_name} by {tail_delta:#x} bytes, more than the {tail_size:#x} bytes of zero fill ({tail_name} "
+                         f"to {next_addr:#x}) they are taken from")
+    for i, (rec, orig, m) in enumerate(zip(records, objects, measured)):
+        rec["delta"] = at[i] - orig.lo
+        if m.size != (blob_core if i == last else orig.hi - orig.lo):
+            rec["size"] = m.size
+        if m.points is not None:
+            rec["points"] = [list(p) for p in m.points]
+            rec["lost"] = [list(p) for p in m.lost]
+    firsts = {}
+    for i, (_, pair, _, _) in enumerate(scan.inputs):
+        firsts.setdefault(pair, []).append(i)
+    for sec in SECTIONS[:-1]:
+        i = firsts[sec][content[sec] - 1]
+        if (at[i] + sizes[i]) % INPUT_ALIGN:
+            raise ShiftError(f"the {sec.lower()} section would end at {at[i] + sizes[i]:#x}, not a multiple of {INPUT_ALIGN}: the "
+                             f"next section's marker would point at the padding before its first input")
+    return tail_delta, {"functional": functional, "growth": tail_delta - pad_total, "tail_left": tail_size - tail_delta}
 
 
 # --- absolute-symbol lists ----------------------------------------------------------------------------------------
@@ -867,12 +1156,40 @@ def original_inputs(splat_yaml, main_size, scripted):
     return out
 
 
-class Input:
-    """An `OrigInput` with how far it moves (`delta`: the sum of the pads up to and including its own, in script order)."""
+class Piece:
+    """One interval of a changed input between two of its points (`Input.pieces`): the original addresses `lo` .. `hi`, the
+    `delta` of its first byte (the point at `lo`), the `end_delta` of its end, and the names of the symbols at its two ends
+    (`first`, `last`; `<start>` / `<end>` for the input's own ends). It is `kept` when it has the length it had, so one delta
+    holds all through it; `lost`: [(name, original address)] the symbols of the old object that have no counterpart in the new
+    build (or whose counterparts disagree: `symbol_points`) from `lo` up to, not including, `hi`. `lost_from`: the first such
+    address; from there to `hi` the original content is a symbol the new build lacks, and no address in it is mapped."""
 
-    def __init__(self, orig, delta):
+    def __init__(self, inp, lo, hi, delta, end_delta, first, last, lost):
+        self.input, self.lo, self.hi, self.delta, self.end_delta = inp, lo, hi, delta, end_delta
+        self.first, self.last, self.lost = first, last, lost
+        self.kept = delta == end_delta
+        self.lost_from = min((a for _, a in lost), default=None)
+
+    @property
+    def name(self):
+        return f"{self.input.name} {self.first}..{self.last}"
+
+
+class Input:
+    """An `OrigInput` with how far it moves (`delta`: how far its first byte moves: the pads, the size changes and the alignment
+    of the inputs before it, up to and including its own pad), its `new_size` (the bytes it has in this build; the original size
+    unless a non-matching build changed it) and, when it changed inside, its `pieces` (None: it moves as one). `grow` is the
+    size change; `end_delta` how far its end moves."""
+
+    def __init__(self, orig, delta, new_size=None, pieces=None, core=None):
         self.orig, self.delta = orig, delta
         self.section, self.object, self.lo, self.hi = orig.section.lower(), orig.object, orig.lo, orig.hi
+        self.core = orig.hi - orig.lo if core is None else core      # the original size of what is linked (the blob: before its tail)
+        self.new_size = self.core if new_size is None else new_size
+        self.grow = self.new_size - self.core
+        self.end_delta = delta + self.grow
+        self.pieces = pieces
+        self.end_lost = []      # [name] the symbols of the old object at the input's end (one past its last byte) with no counterpart
 
     @property
     def name(self):
@@ -886,7 +1203,9 @@ class Layout:
     {name: bytes} how far the section's marker moves; `tail`: (symbol, address) of the zero tail, which lies inside bss and
     runs to the image's end; `inputs`: [Input] in script order, one per input statement (empty ones too) with its original
     range and its own delta; `by_section`: {name: [the non-empty Inputs in address order]}; `start_delta` / `end_delta`:
-    {name: delta of the section's first / last non-empty input}; `mode`: `section` or `object` (the manifest's).
+    {name: delta of the section's first non-empty input / how far the end of its last one moves}; `mode`: `section` or `object`
+    (the manifest's); `per_input`: whether inputs of a section may move differently (a per-object shift, or a non-matching
+    build: `manifest["nonmatching"]`).
 
     `orig_inputs` (`original_inputs`) and the manifest's `inputs` records give the per-input layout; without them (a
     hand-written manifest) each section is one input that moves by the section's delta."""
@@ -899,6 +1218,7 @@ class Layout:
         except (KeyError, TypeError, ValueError) as e:
             raise ShiftError(f"{source}: not a shift manifest ({type(e).__name__}: {e})") from None
         self.mode = manifest.get("mode", "section")
+        self.per_input = self.mode == "object" or manifest.get("nonmatching") is not None
         self.sections = [(sec.lower(), markers[f"main_{sec}_START"], markers[f"main_{sec}_END"]) for sec in SECTIONS]
         for name, lo, hi in self.sections:
             if hi < lo:
@@ -918,7 +1238,7 @@ class Layout:
         self.by_section = {name: sorted((i for i in self.inputs if i.section == name and i.hi > i.lo), key=lambda i: i.lo)
                            for name, _, _ in self.sections}
         self.start_delta = {n: (v[0].delta if v else self.deltas[n]) for n, v in self.by_section.items()}
-        self.end_delta = {n: (v[-1].delta if v else self.deltas[n]) for n, v in self.by_section.items()}
+        self.end_delta = {n: (v[-1].end_delta if v else self.deltas[n]) for n, v in self.by_section.items()}
         for name, _, _ in self.sections:
             if self.start_delta[name] != self.deltas[name]:
                 raise ShiftError(f"{source}: the {name} marker moves by {self.deltas[name]:#x} but the section's first input "
@@ -937,15 +1257,56 @@ class Layout:
             raise ShiftError(f"{source}: not a shift manifest: its `inputs` ({type(e).__name__}: {e})") from None
         if where != [(o.section.lower(), o.object, o.secname) for o in orig_inputs] or len(records) != len(orig_inputs):
             raise ShiftError(f"{source}: its `inputs` are not the script's inputs of the layout")
-        total = 0
-        for r, pad, delta in zip(records, pads, deltas):
-            total += pad
-            if total != delta:
-                raise ShiftError(f"{source}: input {r['section']} #{r['index']} {Path(r['object']).name}: its delta "
-                                 f"{delta:#x} is not the sum of the pads up to it ({total:#x})")
+        nonmatching = manifest.get("nonmatching") is not None
+        blob, trim = manifest.get("bss_object"), manifest.get("trim_object")
+        out, prev_end = [], 0
+        for o, r, pad, delta in zip(orig_inputs, records, pads, deltas):
+            label = f"input {r['section']} #{r['index']} {Path(r['object']).name}"
+            core = o.hi - o.lo
+            if o.object == blob and o.secname == ".bss" and trim:
+                core = self.tail[1] - o.lo
+            try:
+                size = int(r["size"]) if "size" in r else core
+                points = [(str(n), int(a), int(b)) for n, a, b in r["points"]] if "points" in r else None
+                lost = [(str(n), int(a)) for n, a in r.get("lost", [])]
+            except (TypeError, ValueError) as e:
+                raise ShiftError(f"{source}: {label}: `size` / `points` / `lost` are not numbers ({e})") from None
+            if size < 0 or (size and not nonmatching and size != core):
+                raise ShiftError(f"{source}: {label}: size {size:#x} is not the original's {core:#x}")
+            gap = delta - (prev_end + pad)
+            if gap < 0 or gap >= INPUT_ALIGN or (gap and (not nonmatching or not size)):
+                raise ShiftError(f"{source}: {label}: its delta {delta:#x} is not the sum of the pads "
+                                 f"{'and size changes ' if nonmatching else ''}up to it ({prev_end + pad:#x})")
+            if size and nonmatching and (o.lo + delta) % INPUT_ALIGN:
+                raise ShiftError(f"{source}: {label}: it would be at {o.lo + delta:#x}, not a multiple of {INPUT_ALIGN}")
+            inp = Input(o, delta, size, None, core)
+            inp.pieces = self._pieces(inp, points, lost, source, label) if points is not None else None
+            inp.end_lost = [n for n, off in lost if off == core] if points is not None else []
+            prev_end = inp.end_delta
+            out.append(inp)
         if manifest.get("input_pads", pads) != pads:
             raise ShiftError(f"{source}: `input_pads` differs from the pads of `inputs`")
-        return [Input(o, d) for o, d in zip(orig_inputs, deltas)]
+        return out
+
+    @staticmethod
+    def _pieces(inp, points, lost, source, label):
+        """The pieces of a changed input: its points (`[(name, old offset, new offset)]`, from the manifest) between the anchors
+        at its start and its end. `lost` ([(name, old offset)], from the manifest) goes to the piece that holds the offset (one
+        at the input's end is `Input.end_lost`: no piece holds it); an offset outside the input is an error."""
+        for n, off in lost:
+            if not 0 <= off <= inp.core:
+                raise ShiftError(f"{source}: {label}: the lost symbol {n} is at offset {off:#x}, outside the input "
+                                 f"({inp.core:#x} bytes)")
+        anchors = [("<start>", 0, 0), *points, ("<end>", inp.core, inp.new_size)]
+        for (a, ao, an), (b, bo, bn) in zip(anchors, anchors[1:]):
+            if not (ao < bo and an <= bn and an >= 0 and bn <= inp.new_size):
+                raise ShiftError(f"{source}: {label}: its points are not ascending and inside the input ({a} {ao:#x}->{an:#x}, "
+                                 f"{b} {bo:#x}->{bn:#x})")
+        pieces = []
+        for (a, ao, an), (b, bo, bn) in zip(anchors, anchors[1:]):
+            pieces.append(Piece(inp, inp.lo + ao, inp.lo + bo, inp.delta + an - ao, inp.delta + bn - bo, a, b,
+                                [(n, inp.lo + off) for n, off in lost if ao <= off < bo]))
+        return pieces
 
 
 def find_container(layout, addr):
@@ -982,24 +1343,60 @@ def input_at(layout, container, addr):
     raise ShiftError(f"no input of {container} holds it")
 
 
+def last_delta(inp):
+    """The delta of the last interval of an input: its own when it moves as one, the last piece's when it changed inside."""
+    return inp.pieces[-1].delta if inp.pieces else inp.delta
+
+
 def boundary_at(layout, container, addr, any_delta=False):
     """(A, B) when `addr` is the first byte of input B of section `container` and the input A before it in the same section
-    ends there and moves by another amount than B (the reading `input_at` takes, B, is a guess a pointer one past the end
-    of A would contradict); None otherwise. `any_delta`: whether or not the two move differently (the candidates of any
-    seed). A section's first byte is not such a boundary (`find_container`'s refusal)."""
+    ends there and its last interval (`last_delta`) moves by another amount than B (the reading `input_at` takes, B, is a guess a pointer one past the end
+    of A would contradict); None otherwise. Inside a changed input the same rule one level finer: `addr` is the first byte
+    of one of its pieces B (a symbol's start) and the piece A before it has another delta (the piece's own, at its start:
+    only a changed piece has an end that moves differently). `any_delta`: whether or not the two move differently (the
+    candidates of any seed). A section's first byte is not such a boundary (`find_container`'s refusal)."""
     inputs = layout.by_section[container]
     for k, inp in enumerate(inputs):
         if inp.lo <= addr < inp.hi:
-            if addr == inp.lo and k and inputs[k - 1].hi == addr and (any_delta or inputs[k - 1].delta != inp.delta):
+            if addr == inp.lo and k and inputs[k - 1].hi == addr and (any_delta or last_delta(inputs[k - 1]) != inp.delta):
                 return inputs[k - 1], inp
+            for a, b in zip(inp.pieces or (), (inp.pieces or ())[1:]):
+                if b.lo == addr and (any_delta or a.delta != b.delta):
+                    return a, b
             return None
     return None
 
 
 def container_delta(layout, container, addr):
     """How far `addr`, held by `container` (a name from find_container), moves: the delta of the input that holds it
-    (`input_at`; the section's delta with per-section pads, where every input of a section moves alike)."""
-    return input_at(layout, container, addr).delta
+    (`input_at`; the section's delta with per-section pads, where every input of a section moves alike). In an input that
+    changed inside (a non-matching build) the piece decides: at a piece's first byte (a symbol's start) that point's delta,
+    strictly inside a piece that kept its length that piece's, strictly inside one that did not an error naming the
+    interval, never a guess.
+
+    One rule comes first, whatever the intervals do: an address that needs a symbol the new build lacks is an error. That is
+    an address from the first lost symbol of a piece (`Piece.lost_from`: a symbol of the old object with no counterpart, or
+    whose aliases diverged) to the piece's end, however the piece moves, and the start of an input whose predecessor's end
+    symbol is lost (`Input.end_lost`)."""
+    inp = input_at(layout, container, addr)
+    if addr == inp.lo:
+        for before in layout.inputs:
+            if before.end_lost and before.hi == addr and before.hi > before.lo:
+                raise ShiftError(f"it is the end of {before.name}, where the matching build has {', '.join(before.end_lost)} "
+                                 f"and the new build has no counterpart: the address needs a symbol that is not there")
+    if inp.pieces is None:
+        return inp.delta
+    piece = next(p for p in inp.pieces if p.lo <= addr < p.hi)
+    if piece.lost_from is not None and addr >= piece.lost_from:
+        names = ", ".join(f"{n} at {a:#x}" for n, a in piece.lost)
+        raise ShiftError(f"it is in the interval {piece.name} ({piece.lo:#x} to {piece.hi:#x}) at or after {names}, which the new "
+                         f"build has no counterpart for (no such symbol, or its aliases do not agree where they went): the "
+                         f"address needs a symbol that is not there")
+    if piece.kept or addr == piece.lo:
+        return piece.delta
+    raise ShiftError(f"strictly inside the interval {piece.name} ({piece.lo:#x} to {piece.hi:#x}, {piece.hi - piece.lo:#x} bytes "
+                     f"in the original layout) whose length changed (its end moves by {piece.end_delta:#x}, its start by "
+                     f"{piece.delta:#x}): no one delta holds inside it")
 
 
 def rebase_code_address(layout, addr, notes=None):
@@ -1254,23 +1651,29 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
         struct.pack_into("<I", out, pos, word)
 
     def cross_input(s, fail):
-        """In a per-object shift a relocation against a fixed-address symbol must stay inside the symbol's input: the
-        rebased list moves the symbol by its input's delta, and `symbol + addend` follows it only when the addend does not
-        take it into an input that moves differently (an error, never a guess; docs/shift.md, "Interior addresses")."""
+        """In a per-input shift (per-object pads, a non-matching build) a relocation against a fixed-address symbol must stay
+        inside the symbol's input and, in an input that changed inside, in a piece that moves as the symbol does: the rebased
+        list moves the symbol by its own delta, and `symbol + addend` follows it only when the addend does not take it
+        into an input or an interval that moves differently (an error, never a guess; docs/shift.md, "Interior addresses")."""
         sym = s.get("target")
         addend = s.get("addend")
         if sym is None or addend is None:
-            fail(s, "a per-object shift needs the symbol's address and the relocation's addend in the census "
+            fail(s, "a per-input shift needs the symbol's address and the relocation's addend in the census "
                     "(`absrefs.py --json`): rerun the census")
             return
         eff = (sym + addend) & 0xFFFFFFFF
         try:
-            a_in = input_at(layout, find_container(layout, sym), sym)
+            a_sec = find_container(layout, sym)
+            a_in = input_at(layout, a_sec, sym)
             b_sec = find_container(layout, eff)
             if b_sec is None:
                 fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x} leaves main's image")
                 return
             b_in = input_at(layout, b_sec, eff)
+            if a_in is b_in:
+                # the shared rule for both addresses, pieces or not: it also refuses a target that needs a lost symbol
+                # (the first byte past a predecessor whose end symbol is lost), and the two deltas must agree
+                moved = container_delta(layout, a_sec, sym), container_delta(layout, b_sec, eff)
         except (ShiftError, TypeError) as e:
             fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x}: {e}")
             return
@@ -1278,6 +1681,10 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
             fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x}: the symbol is in {a_in.name} and the "
                     f"target in {b_in.name}: an interior address across two inputs that move differently cannot be "
                     f"rebased by either delta (symbolize it, or acknowledge it as one input)")
+        elif moved[0] != moved[1]:
+            fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x}: the symbol moves by {moved[0]:#x} and the target "
+                    f"(in the same input, {a_in.name}) by {moved[1]:#x}: an interior address across two intervals that move "
+                    f"differently cannot be rebased by either delta (symbolize it)")
         elif b := boundary_at(layout, b_sec, eff):
             notes.append((eff, *b))     # the symbol (+ addend) is the first byte of its input: the list moves it as B's
 
@@ -1291,7 +1698,7 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
             continue
         if kind == LEFT_ALONE:
             left["abs-sym (rebased lists)"] += 1
-            if layout.mode == "object":
+            if layout.per_input:
                 cross_input(s, fail)
             continue
         if kind in REFUSED_KINDS:
@@ -1430,17 +1837,20 @@ def tree_object(path, from_dir, to_dir):
     return to_dir.rstrip("/") + "/" + path[len(prefix):] if path.startswith(prefix) else path
 
 
-def check_placement(layout, manifest, entries, symbols, from_dir, to_dir):
+def check_placement(layout, manifest, entries, symbols, from_dir, to_dir, ambiguous=()):
     """[problems] of the shifted link against the manifest's prediction: every input statement of the script must have
     landed where the original layout and the manifest's pad say (`entries`: `absrefs.parse_map_entries` of the tree's
     own map; `symbols`: `absrefs.read_symbols` of its ELF):
 
-      * a non-empty input at its original address + its delta, with its original size (the bss blob: the trimmed copy,
-        cut before the zero tail, `manifest["trim_object"]`);
+      * a non-empty input at its original address + its delta, with its size in this build (the original's unless a
+        non-matching build changed it; the bss blob: the trimmed copy, cut before the zero tail, `manifest["trim_object"]`);
       * an input that is empty in the original layout empty (absent from the map, or of size 0);
       * the ten `main_<SECTION>_START` / `_END` markers: START at the section's first non-empty input, END after its last
         (bss: at the end of the image), `_gp` = `main_SDATA_START`, the tail symbol at its original address + the blob's
-        delta.
+        delta;
+      * in an input that changed inside (a non-matching build; `Input.pieces`) each symbol of its points at the address the
+        manifest gives it (names in `ambiguous`, which more than one symbol of the image has, are skipped: the image cannot
+        say which is meant). An input of size 0 in this build may be absent from the map; the sizes are `Input.new_size`.
 
     A mismatch (ld added alignment, an input moved in a way the manifest does not predict, an input that the yaml says is
     empty and is not) is one line naming the input."""
@@ -1448,7 +1858,7 @@ def check_placement(layout, manifest, entries, symbols, from_dir, to_dir):
     blob, trim = manifest.get("bss_object"), manifest.get("trim_object")
     tail_address = layout.tail[1]
     for inp in layout.inputs:
-        obj, size = inp.object, inp.hi - inp.lo
+        obj, size = inp.object, inp.new_size
         if obj == blob and inp.orig.secname == ".bss" and trim:
             obj, size = trim, tail_address - inp.lo
         got = entries.get((tree_object(obj, from_dir, to_dir), inp.orig.secname))
@@ -1459,19 +1869,21 @@ def check_placement(layout, manifest, entries, symbols, from_dir, to_dir):
                                 f"of it at {got[0]:#x}")
             continue
         want = inp.lo + inp.delta
+        if got is None and not size:
+            continue
         if got is None:
             problems.append(f"input {label} is not in the link map (predicted {want:#x}, {size:#x} bytes)")
             continue
-        if got[0] != want:
-            problems.append(f"input {label} was linked at {got[0]:#x}, predicted {want:#x} (original {inp.lo:#x} + "
-                            f"delta {inp.delta:#x})")
         if got[1] != size:
             problems.append(f"input {label} has {got[1]:#x} bytes in the link, predicted {size:#x}")
+        if size and got[0] != want:
+            problems.append(f"input {label} was linked at {got[0]:#x}, predicted {want:#x} (original {inp.lo:#x} + "
+                            f"delta {inp.delta:#x})")
     for sec in SECTIONS:
         name = sec.lower()
         inputs = layout.by_section[name]
         start = inputs[0].lo + inputs[0].delta
-        end = layout.hi if sec == "BSS" else inputs[-1].hi + inputs[-1].delta
+        end = layout.hi if sec == "BSS" else inputs[-1].hi + inputs[-1].end_delta
         for marker, want in ((f"main_{sec}_START", start), (f"main_{sec}_END", end)):
             if symbols.get(marker) != want:
                 got = symbols.get(marker)
@@ -1483,7 +1895,24 @@ def check_placement(layout, manifest, entries, symbols, from_dir, to_dir):
     tail, want_tail = layout.tail[0], tail_address + int(manifest.get("tail_symbol_delta", 0))
     if symbols.get(tail) != want_tail:
         problems.append(f"{tail} is {symbols.get(tail)!r}, predicted {want_tail:#x}")
+    # the symbols of a changed input: where the replay put them (an input's start moved by its delta, a point by its own)
+    for inp in layout.inputs:
+        for piece in inp.pieces or ():
+            if piece.first.startswith("<") or piece.first in ambiguous:
+                continue
+            want = piece.lo + piece.delta
+            got = symbols.get(piece.first)
+            if got != want:
+                problems.append(f"symbol {piece.first} of input {inp.name} is {'missing' if got is None else f'{got:#x}'} in the "
+                                f"linked image, predicted {want:#x}")
     return problems
+
+
+def duplicated_symbols(elf_path):
+    """The names that two symbols of the linked image `elf_path` share (statics of different objects): the image cannot say
+    which one a name means."""
+    counts = collections.Counter(name for name, _, _, _ in read_object_info(elf_path).symbols)
+    return {name for name, n in counts.items() if n > 1}
 
 
 def cmd_place(args):
@@ -1492,7 +1921,9 @@ def cmd_place(args):
         raise ShiftError(f"--manifest {args.manifest}: no per-input layout (`inputs`) to check the link against")
     entries = absrefs.parse_map_entries(args.map)
     symbols = absrefs.read_symbols(args.elf)
-    problems = check_placement(layout, manifest, entries, symbols, args.from_dir, args.to_dir)
+    changed = [i for i in layout.inputs if i.pieces]
+    ambiguous = duplicated_symbols(args.elf) if changed else ()
+    problems = check_placement(layout, manifest, entries, symbols, args.from_dir, args.to_dir, ambiguous)
     if problems:
         shown = problems[:MAX_ERRORS_SHOWN]
         for line in shown:
@@ -1505,6 +1936,9 @@ def cmd_place(args):
     n = sum(1 for i in layout.inputs if i.hi > i.lo)
     line = (f"shift place: {len(layout.inputs)} inputs ({n} non-empty) at their original address + their delta, "
             f"{len(SECTIONS) * 2} markers, _gp and {layout.tail[0]} where predicted")
+    if changed:
+        points = sum(len(i.pieces) - 1 for i in changed)
+        line += f"; {points} symbols of {len(changed)} changed inputs at their predicted addresses"
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(line + "\n")
@@ -1593,6 +2027,10 @@ def cmd_ld(args):
     obj, _ = last_bss_object(ld_text)
     if not obj.endswith(f"/{blob_path.as_posix()}.o"):
         raise ShiftError(f"--bss-source {blob_path}: the link script's last bss object is {obj}, which is not built from it")
+    if args.nonmatching and not args.per_object:
+        raise ShiftError("--nonmatching needs --per-object (a non-matching build lays main out per input)")
+    if args.nonmatching and not (args.from_dir and args.to_dir and args.orig_dir):
+        raise ShiftError("--nonmatching needs --from-dir, --to-dir and --orig-dir (the object trees to measure)")
     if args.per_object:
         if not args.splat:
             raise ShiftError("--per-object needs --splat (the yaml that gives each input its original address range)")
@@ -1601,7 +2039,12 @@ def cmd_ld(args):
                                   [(pair, o, secs) for _, pair, o, secs in scan.inputs])
         pads = (section_input_pads(scan, parse_pads(args.pads)) if args.pads is not None
                 else object_seed_pads(args.seed, input_identities(scan)))
-        script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object, objects)
+        measure = None
+        if args.nonmatching:
+            measure = measure_objects([(pair, o, secs) for _, pair, o, secs in scan.inputs], objects, obj,
+                                      lambda o: tree_object(o, args.from_dir, args.to_dir),
+                                      lambda o: tree_object(o, args.from_dir, args.orig_dir))
+        script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object, objects, measure)
     else:
         pads = parse_pads(args.pads) if args.pads is not None else seed_pads(args.seed)
         script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object)
@@ -1613,6 +2056,15 @@ def cmd_ld(args):
                        (manifest_path, json.dumps(manifest, indent=2) + "\n")):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+    if args.nonmatching:
+        nm = manifest["nonmatching"]
+        names = nm["functional"]
+        shown = ", ".join(names[:MAX_FUNCTIONAL_SHOWN]) + (f", ... and {len(names) - MAX_FUNCTIONAL_SHOWN} more"
+                                                          if len(names) > MAX_FUNCTIONAL_SHOWN else "")
+        changed = sum(1 for r in manifest["inputs"] if "points" in r or "size" in r)
+        print(f"shift ld: non-matching: {len(names)} FUNCTIONAL functions compiled as C{': ' + shown if names else ''}; "
+              f"{changed} inputs changed; the code moves {manifest['tail_symbol']} by {nm['growth']:+#x} bytes beyond the pads "
+              f"({manifest['total_pad']:#x}), {nm['tail_left']:#x} bytes of zero fill left")
     return 0
 
 
@@ -1703,6 +2155,8 @@ def cmd_fixup(args):
 
 
 SIDECAR_VERSION = 1
+MAX_FUNCTIONAL_SHOWN = 12
+SIZE_UNIT = "main"      # the EXE whose size a non-matching tree keeps (`check_sizes`)
 
 
 def stats_sidecar(unit, manifest, stats):
@@ -1744,10 +2198,14 @@ def read_ack(root, version, path=None):
         raise ShiftError(f"--ack {path}: not valid YAML: {' '.join(str(e).split())}") from None
 
 
-def check_tree(manifest, census, sidecars, acked):
+def check_tree(manifest, census, sidecars, acked, notes=None):
     """([problems], summary line) of the count assertion: `sidecars` {unit: (path, data)} against the census dict
-    (`absrefs.py --json`) and the acknowledged counts, as the module docstring says."""
+    (`absrefs.py --json`) and the acknowledged counts, as the module docstring says. In a non-matching tree
+    (`manifest["nonmatching"]`) a category with FEWER sites than the list is no problem (asm replaced by C has fewer
+    unrelocated references): it is a line in `notes` (a list, when given); more sites, or a category the list does not have, still fail."""
     problems = []
+    nonmatching = manifest.get("nonmatching") is not None
+    lower = 0
     sites = [s for s in census["sites"] if s.get("main") and "excluded" not in s]
     units = set(census["abs_symbols"])
     for unit in sorted(units - set(sidecars)):
@@ -1779,14 +2237,27 @@ def check_tree(manifest, census, sidecars, acked):
     counts = absrefs.tally(sites)
     for key in sorted(set(counts) | set(acked)):
         have, listed = counts.get(key, 0), acked.get(key, 0)
-        if have != listed:
+        if have < listed and nonmatching:
+            lower += 1
+            if notes is not None:
+                notes.append(f"census {key[0]} {key[1]}: {key[2]} has {have} site(s), acknowledged {listed} (lower: code that was "
+                             f"assembly is C in this tree)")
+        elif have != listed:
             problems.append(f"census {key[0]} {key[1]}: {key[2]} has {have} site(s), acknowledged {listed} "
-                            f"({'higher' if have > listed else 'lower'}: a shifted tree must see exactly the default tree's sites)")
+                            f"({'higher' if have > listed else 'lower'}: a shifted tree must see exactly the default tree's "
+                            f"sites{'; a non-matching tree may see fewer, never more' if nonmatching else ''})")
     pads = manifest.get("pads") or {}
     abs_syms = sum(n for (_, _, cat), n in counts.items() if cat.startswith("abs-sym."))
     objects = len({(u, o) for u, o, _ in counts})
     seed = f"seed {manifest['seed']}, " if manifest.get("seed") is not None else ""
-    if manifest.get("mode") == "object":
+    if nonmatching:
+        ip = manifest.get("input_pads") or []
+        nm = manifest["nonmatching"]
+        shape = (f"non-matching: {len(nm.get('functional', []))} FUNCTIONAL functions compiled as C, tail moved by "
+                 f"{manifest.get('tail_symbol_delta', 0):+#x} (pads {sum(ip):#x}, code {nm.get('growth', 0):+#x}, "
+                 f"{nm.get('tail_left', 0):#x} bytes of fill left)")
+        tail = f"; {sum(d.get('boundary', 0) for _, d in sidecars.values())} fixup targets on a boundary"
+    elif manifest.get("mode") == "object":
         ip = manifest.get("input_pads") or []
         shape = (f"per-object pads {sum(1 for p in ip if p)} of {len(ip)} non-zero, total {sum(ip):#x}")
         tail = f"; {sum(d.get('boundary', 0) for _, d in sidecars.values())} fixup targets on an object boundary"
@@ -1797,8 +2268,39 @@ def check_tree(manifest, census, sidecars, acked):
                f"fixups patched {totals['word']} word, {totals['lui']} lui ({totals['lui refs']} partner references), "
                f"{totals['jump']} jump in {len(sidecars)} payloads, all as the census says; the census's "
                f"{sum(counts.values()):,} sites in {objects} objects ({abs_syms:,} abs-sym, left to the rebased lists) are "
-               f"those of the acknowledged list{tail}")
+               f"{'at most those of' if nonmatching else 'those of'} the acknowledged list"
+               f"{f' ({lower} categories lower)' if lower else ''}{tail}")
     return problems, summary
+
+
+def check_sizes(tree, root, version):
+    """([problems], number of files) of the sizes a non-matching tree must keep (gate D7): every overlay payload
+    `DIR/ovl/<id>.bin` the size the inventory (`config/overlays.<version>.yaml`) gives it, and the main EXE the size of the
+    original's (the extracted disc's), each problem one line naming the file."""
+    problems, n = [], 0
+    root = Path(root)
+    try:
+        inventory = yaml.safe_load((root / f"config/overlays.{version}.yaml").read_text())["units"]
+        units = yaml.safe_load((root / f"config/units.{version}.yaml").read_text())["units"]
+        disc = yaml.safe_load((root / f"config/disc.{version}.yaml").read_text())
+        exe = units[SIZE_UNIT]["exe"]
+        want_exe = (root / disc["extract_dir"] / exe).stat().st_size
+    except (OSError, yaml.YAMLError, KeyError, TypeError) as e:
+        raise ShiftError(f"cannot read the original sizes of the files ({type(e).__name__}: {e})") from None
+    for u in inventory:
+        path = tree / "ovl" / f"{u['id']}.bin"
+        n += 1
+        if not path.is_file():
+            problems.append(f"overlay payload {u['id']}: {path} is missing")
+        elif path.stat().st_size != int(u["size"]):
+            problems.append(f"overlay payload {u['id']} is {path.stat().st_size:#x} bytes, the original {int(u['size']):#x} ({path})")
+    path = tree / exe
+    n += 1
+    if not path.is_file():
+        problems.append(f"{exe}: {path} is missing")
+    elif path.stat().st_size != want_exe:
+        problems.append(f"{exe} is {path.stat().st_size:#x} bytes, the original {want_exe:#x} ({path})")
+    return problems, n
 
 
 def cmd_check(args):
@@ -1813,8 +2315,17 @@ def cmd_check(args):
     except (json.JSONDecodeError, KeyError, TypeError) as e:
         raise ShiftError(f"{census_path}: not a census (`absrefs.py --json`): {type(e).__name__}: {e}") from None
     sidecars, problems = read_sidecars(tree)
-    more, summary = check_tree(manifest, census, sidecars, read_ack(root, args.version, args.ack))
+    notes = []
+    more, summary = check_tree(manifest, census, sidecars, read_ack(root, args.version, args.ack), notes)
     problems += more
+    if manifest.get("nonmatching") is not None:
+        sized, n_files = check_sizes(tree, root, args.version)
+        problems += sized
+        summary += f"; {n_files} payloads and EXEs keep their original sizes"
+    for line in notes[:MAX_ERRORS_SHOWN]:
+        print(f"shift check: note: {line}")
+    if len(notes) > MAX_ERRORS_SHOWN:
+        print(f"shift check: note: ... and {len(notes) - MAX_ERRORS_SHOWN} more")
     if problems:
         shown = problems[:MAX_ERRORS_SHOWN]
         for line in shown:
@@ -1845,6 +2356,12 @@ def main(argv=None):
                     help="a pad before every input statement (per-object mode): --seed derives one per input, --pads puts the "
                          "five section pads before each section's first input; needs --splat")
     ld.add_argument("--splat", help="with --per-object: the splat yaml that links main (config/splat.us.main.yaml)")
+    ld.add_argument("--nonmatching", action="store_true",
+                    help="a non-matching build (needs --per-object, --splat, --from-dir, --to-dir, --orig-dir): lay the inputs out "
+                         "as the objects built with -DNON_MATCHING have them (sizes, symbols), on top of the pads")
+    ld.add_argument("--from-dir", help="with --nonmatching: the build directory of splat's script (build/us)")
+    ld.add_argument("--to-dir", help="with --nonmatching: this tree (DIR): its objects are the ones built with -DNON_MATCHING")
+    ld.add_argument("--orig-dir", help="with --nonmatching: the objects of the same sources built without it (DIR/orig): the original side")
     group = ld.add_mutually_exclusive_group(required=True)
     group.add_argument("--pads", help=f"explicit pads, {','.join(SECTIONS)} (hex or decimal, multiples of {PAD_STEP:#x})")
     group.add_argument("--seed", type=number, help="derive the pads from this seed (see the module docstring)")

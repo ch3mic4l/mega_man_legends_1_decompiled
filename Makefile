@@ -13,9 +13,11 @@ JOBS     ?= 8
 # shifted build (docs/shift.md, "Running a shifted build"): its own tree, pads from SEED (default 1) or given as PADS
 SHIFT_DIR ?= build/$(VERSION)-shift
 SHIFT_DEFAULT_SEED := 1
+# non-matching build (docs/shift.md, "Non-matching build"): its own tree; SEED / PADS are optional and add pads on top
+NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke shift shift-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -34,6 +36,11 @@ help:
 	@echo "make shift-check  make shift, then (stopping at the first failure): the count assertion (what the fixups patched = the tree's census"
 	@echo "               = config/shift_acknowledged.$(VERSION).yaml), the tree's disc, and tools/smoke.py on it. make exits 2 on any failure; the last"
 	@echo "               line names the step and its status (smoke: setup error = exit 2, failure = exit 1)"
+	@echo "make nonmatching  build a tree whose main is compiled with -DNON_MATCHING (every FUNCTIONAL function is C) in NONMATCHING_DIR=$(NONMATCHING_DIR):"
+	@echo "               the layout comes from the code sizes that change (tools/shift.py ld --nonmatching), on top of SEED=N / PADS=... if given"
+	@echo "               (per-object pads only: MODE=section is refused); LOGO and the overlays are built as the matching build does"
+	@echo "make nonmatching-check  make nonmatching, then the three steps of shift-check (count assertion with the overlay and EXE size checks,"
+	@echo "               disc, smoke); same exit codes and one summary line"
 	@echo "make expected  build the objdiff targets: expected/$(VERSION)/**.o (original code per C file) + objdiff.json"
 	@echo "make report    objdiff-cli progress report over objdiff.json -> build/$(VERSION)/report.json"
 	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING); prints only"
@@ -125,6 +132,29 @@ shift-check: shift
 	if [ $$rc -eq 2 ]; then echo "make shift-check: $(shift_desc): FAIL (smoke setup error, exit 2)"; exit 2; \
 	elif [ $$rc -ne 0 ]; then echo "make shift-check: $(shift_desc): FAIL (smoke, exit $$rc)"; exit $$rc; fi
 	@echo "make shift-check: $(shift_desc): PASS (count assertion, disc, smoke)"
+
+# the non-matching tree: --nonmatching with the per-object pads of SEED / PADS when one is given (none: zero pads)
+nm_mode = $(if $(filter-out object,$(MODE)),$(if $(MODE),$(error MODE=$(MODE): a non-matching build is laid out per input; only MODE=object applies),),)
+nm_opt = $(nm_mode)--nonmatching $(if $(PADS),$(if $(SEED),$(error SEED and PADS are mutually exclusive: give one),--shift-pads '$(PADS)' --shift-mode object),$(if $(SEED),--shift-seed $(SEED) --shift-mode object))
+nm_desc = non-matching$(if $(PADS), + pads $(PADS),$(if $(SEED), + seed $(SEED)))
+
+nonmatching:
+	$(PYTHON) configure.py --version $(VERSION) --build-dir $(NONMATCHING_DIR) $(nm_opt)
+	ninja -f $(NONMATCHING_DIR)/build.ninja -j$(JOBS)
+
+NONMATCHING_CHECK_CMD ?= $(PYTHON) tools/shift.py check --version $(VERSION) --build-dir $(NONMATCHING_DIR) $(SHIFT_CHECK_ARGS)
+NONMATCHING_DISC_CMD  ?= ninja -f $(NONMATCHING_DIR)/build.ninja -j$(JOBS) disc
+NONMATCHING_SMOKE_CMD ?= $(PYTHON) tools/smoke.py --cue $(NONMATCHING_DIR)/MML.cue --elf $(NONMATCHING_DIR)/main.elf
+
+nonmatching-check: nonmatching
+	@$(NONMATCHING_CHECK_CMD); rc=$$?; \
+	if [ $$rc -ne 0 ]; then echo "make nonmatching-check: $(nm_desc): FAIL (count assertion, exit $$rc)"; exit $$rc; fi
+	@$(NONMATCHING_DISC_CMD); rc=$$?; \
+	if [ $$rc -ne 0 ]; then echo "make nonmatching-check: $(nm_desc): FAIL (disc, exit $$rc)"; exit $$rc; fi
+	@$(NONMATCHING_SMOKE_CMD); rc=$$?; \
+	if [ $$rc -eq 2 ]; then echo "make nonmatching-check: $(nm_desc): FAIL (smoke setup error, exit 2)"; exit 2; \
+	elif [ $$rc -ne 0 ]; then echo "make nonmatching-check: $(nm_desc): FAIL (smoke, exit $$rc)"; exit $$rc; fi
+	@echo "make nonmatching-check: $(nm_desc): PASS (count assertion, disc, smoke)"
 
 clean:
 	rm -rf build/$(VERSION) expected build.ninja objdiff.json .ninja_log .ninja_deps

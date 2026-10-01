@@ -158,7 +158,7 @@ pad before **every input statement** of `.main` (70 in the US build: rodata 17, 
 bytes, the rest are empty inputs splat adds for every text file, so the pad before an empty input just moves what follows it).
 `configure.py --shift-mode object` (the default of `make shift SEED=N`; `MODE=section` is the old form, and the default of
 `PADS=`) passes `--per-object --splat config/splat.us.main.yaml` to `shift.py ld`. Section mode is unchanged: the same seed or
-`--pads` gives the same pads and the same tree bytes as before (the manifest is version 3, the script is the same).
+`--pads` gives the same pads and the same tree bytes as before (the manifest is version 4, the script is the same).
 
 **Where the pads go.** A pad goes immediately before its input statement (`. += N;`), with two exceptions so that no marker
 points at padding. The pads of a section's *leading* inputs (the empty inputs up to and including the first one with bytes)
@@ -183,7 +183,7 @@ a subsegment *holds* the input whose object is named after it (the file name up 
 `psyq_rodata.rodata.s.o`, `88958.bss.s.o`) in its section, from its vram to the next subsegment of that section (the last: to
 the section's end); every other input of the script is one splat added itself and is empty, at the end of the input before it.
 The shapes that do not fit (a subsegment that no input holds, inputs out of the yaml's order, an input section that is not its
-section's own, a dot in a subsegment name) are an error naming the input. The manifest (version 3) records `mode`, `input_pads`
+section's own, a dot in a subsegment name) are an error naming the input. The manifest (version 4) records `mode`, `input_pads`
 (script order) and `inputs` (one record per input statement: section, object, input section, index, pad, cumulative delta); `syms`,
 `fixup`, `check` and `absrefs.py --shift-manifest` read it, and an old manifest is refused.
 
@@ -370,3 +370,106 @@ What `make shift-check` checks, in order:
 
 `tools/disc/verify.py` and `config/check.us.sha1` are for the default tree only: a shifted image is meant to differ (with
 `PADS=0,0,0,0,0` it does not, and the tree's files can be checked against `config/check.us.sha1` with their paths mapped).
+
+## Non-matching build (`make nonmatching`)
+
+A function is FUNCTIONAL while it has C under `#ifdef NON_MATCHING` and its `INCLUDE_ASM` in the `#else` (`docs/PLAN.md`, REQ-5; `tools/progress.py`
+reads the tier with the real cpp). The PC build will compile that C; `make nonmatching` is the early test of what that costs the layout: a tree
+whose main is compiled with `-DNON_MATCHING`, so every FUNCTIONAL function is C, and whose code sizes (not chosen pads) move everything after them.
+It reuses the whole shift pipeline: the rebased lists, the census and fixups, the placement check, the size-preserving tail, the disc and the smoke.
+There are no FUNCTIONAL functions today, so the tree it builds today is the matching build's bytes (all 251 entries of `config/check.us.sha1`, paths
+mapped; fixups change 0 bytes); the machinery is exercised by a throwaway probe (below).
+
+**What it builds.** `configure.py --build-dir DIR --nonmatching` (only with a non-default `--build-dir`, like `--shift-*`; `make nonmatching`,
+`NONMATCHING_DIR`, default `build/$(VERSION)-nonmatching`):
+
+* every C file of **main** is compiled twice: into the tree with `-DNON_MATCHING` (the rules of main's compiler get the define; the pipeline and
+  every other flag are the matching build's), and without it into `DIR/orig/...` (the **original side**: the matching build's objects, built from
+  the same sources, so the tree needs no output of the default tree);
+* **LOGO and the overlays are built as in the matching build** (their INCLUDE_ASM stays). `configure.py` reads their C sources with the same cpp
+  as `make progress` and prints one line naming any FUNCTIONAL function in them (not built as C here; never a failure). Every overlay payload
+  must keep its original size: `shift.py check` asserts it per payload (`overlay payload st01 is 0x41 bytes, the original 0x40`), and the EXE too;
+* the **layout** edge (`shift.py ld --nonmatching`) waits for every object of both sets;
+* **pads** compose with it: `make nonmatching SEED=N` or `PADS=...` (per-object pads, `--shift-mode object`; `MODE=section` is refused with a
+  message: a section shift moves every input of a section alike, a non-matching build does not). A pad goes before its input as always, a size
+  change moves the inputs after it: `delta(i) = delta(i-1) + growth(i-1) + pad(i) (+ the alignment gap)`, one delta model for both. Without
+  either, the pads are zero.
+
+**Layout from the build, not predicted: objects before the link.** The deltas come from the objects, before ld runs: `ld --nonmatching` reads the
+section sizes and the symbols (`read_object_info`: the ELF section and symbol tables, by hand like `absrefs.read_object`) of main's objects built
+with the define and of `DIR/orig`, against the **original layout** (the splat yaml's input ranges, as always; the `orig` object of each input must
+have exactly the size the yaml gives it, or the tree is not the matching build's and `ld` says so). It then places the inputs as ld does (`place_inputs`:
+script order, each input with bytes at the next multiple of 4, `SUBALIGN(4)`) and writes the result into the manifest. Why not a first link: the
+rebased lists are inputs of the link, they need the deltas, and the deltas would come from a link that needs the lists; a first link would be a throwaway
+one (and would read the tree's own output for the original side). The cost of the replay is the model: that ld places inputs as the model says. It is
+checked, not assumed: **`shift.py place`** compares the real map and ELF with the manifest (every input's address and size, the markers, `_gp`, the
+tail, and now **every point's symbol** of a changed input) and fails loudly, naming the input or the symbol. (`place` skips symbols whose name two
+symbols of the image share: it cannot say which one it means.) Things the replay refuses before the link, each naming the input: an assembled input
+that changed size; a section of a C object that splat's script does not place (`/DISCARD/` would drop it) or a new COMMON symbol; an input that is
+empty in the original layout and has bytes now (there is no original address to follow); a section that would end off a multiple of 4; two symbols
+that changed places.
+
+**Inside a changed input.** An input whose size and symbol offsets are unchanged moves as one (its delta, as in per-object mode). A **changed** input
+(its size changed, a symbol it defines moved, or an old symbol has no counterpart: see below) is split at its symbols: every old offset at which all
+the symbols the new object also defines moved to one new offset is a **point** (old offset, new offset) in the manifest's record of the input
+(`points`; a symbol only the new object has is ignored), the anchors being its start and its end. Whether the input changed is decided from every
+symbol both objects define *before* aliases at one offset are grouped, so two names that shared an offset and parted (one moved, the other did not)
+make it a changed input even when its size is the same. An old offset that no point or anchor covers is **lost** (`lost` in the record: name and
+offset): every name at it is missing from the new object, or the surviving names disagree about where they went (the offset is ambiguous). A missing
+alias at an offset a surviving symbol covers is not lost: the survivor says where the address went. An interval from a point to the next either **kept its length** (one delta holds all through it) or
+did not (its start moves by one amount and its end by another). `container_delta` (shared by `syms`, `fixup`, `boundaries` and `check`; `Piece`/`Input`
+in `shift.py`):
+
+* strictly inside an interval that kept its length: that interval's delta;
+* at a point (a symbol's start): that point's delta. When the previous interval's delta differs, the address is a **boundary site** (listed by
+  `shift.py boundaries --any`, counted by `fixup`/`check` as `N fixup targets on a boundary`; for an input boundary the previous interval is the
+  last one of the input before: a pointer one past a grown function's end is the suspect, though both readings give the same result here, since the
+  end of an interval moves by the next point's delta);
+* strictly inside an interval whose length changed (inside a FUNCTIONAL function, or data whose layout changed): **refused**, naming the site and the
+  interval:
+  `shift fixup: st00 asm/us/ovl/st00/data/data.data.s.o .data +0x32b8 (word): 0x80041120: strictly inside the interval text #7 game_8003BE40.c.o(.text) func_800410d4..func_80041158 (0x800410d4 to 0x80041158, 0x84 bytes in the original layout) whose length changed (its end moves by -0x7c, its start by 0x0): no one delta holds inside it`;
+* **a lost offset is refused first, whatever the interval does**: an address from a lost symbol's offset to the end of its interval (the next point or
+  anchor: the body of the symbol the new build lacks) is refused with the names and addresses in the message, even when that interval kept its length
+  (so the delta would be "valid") and even at an input's start (`<start>..first point`); so is the first byte of the input after one whose *end* symbol
+  is lost (an end pointer's suspect). Without this a reference to a deleted or ambiguous symbol would silently follow the code that took its place.
+  `shift fixup: ...: it is in the interval text #1 a.c.o(.text) f1..f3 (0x80010018 to 0x80010028) at or after f2 at 0x80010020, which the new build has no counterpart for (no such symbol, or its aliases do not agree where they went): the address needs a symbol that is not there`;
+* an `abs-sym` (a relocation against a fixed-address symbol) whose symbol + addend leaves the symbol's input, or lands in another interval of it
+  that moves differently, is refused (the rebased list moves the symbol by its own delta only). Both the symbol and symbol + addend go through
+  the same rule as any other address, in an unchanged input too: an addend that reaches a refused address (the first byte past a predecessor
+  whose end symbol is lost) from inside the unchanged successor is refused like the direct word or list entry.
+
+**The tail.** The EXE stays 825,344 bytes (gate D7): the zero fill after the real bss pays for growth exactly as for pads, and shrinkage grows it. `ld`
+refuses before the link, as the first thing it does with the sizes (so before any disc step):
+`the pads (0x13170 bytes) and the size change of the code (+0xc) move D_800C5688 by 0x1317c bytes, more than the 0x13178 bytes of zero fill (D_800C5688 to 0x800d8800) they are taken from`.
+
+**`shift.py check` for this tree.** Fixups = the tree's census, as always. The census may be **lower** than `config/shift_acknowledged.us.yaml` (C where
+there was assembly has fewer unrelocated references): per category that is a `shift check: note: ...` line and the summary says `(N categories lower)`.
+Higher fails, and so does a category the list does not have. `make check` and the default tree's tripwire are untouched.
+
+**The manifest** (version 4): the shift modes' fields, plus, per input record, `size` (when it differs from the original), `points` and `lost` (for a
+changed input) and a `nonmatching` record: `functional` (the names of the FUNCTIONAL functions compiled as C: those the matching object has a
+`<name>.NON_MATCHING` marker for and this tree's object has not), `growth` (the code's size change in bytes) and `tail_left` (fill left). The mode is
+`object` (`input_pads` are the pads, all zero without `SEED`/`PADS`); `nonmatching` is what marks the tree. A section or object shift's manifest only
+differs in the version number.
+
+**Running it.** `make nonmatching` builds; `make nonmatching-check` is `make shift-check`'s three steps on this tree, with its exit conventions and
+one summary line: the count assertion (`shift.py check`, with the size assertion), `ninja -f DIR/build.ninja disc`, the smoke. `NONMATCHING_CHECK_CMD`,
+`NONMATCHING_DISC_CMD` and `NONMATCHING_SMOKE_CMD` replace the steps in tests. The tree is about 0.5 GB with its disc.
+
+**Reading a failure.**
+
+* `shift ld: ... move X by N bytes, more than the M bytes of zero fill`: the code grew past the budget; shrink something or drop pads.
+* `shift ld: <input>: ... has N bytes, the original layout M`: an assembled input changed, or `DIR/orig` is not the matching build (rebuild it: `ninja`).
+* `strictly inside the interval ...`: a reference points into the middle of a function (or data) whose size changed. It is the expected refusal: make the
+  reference a symbol (symbolize it), or keep that function the size it was.
+* `shift place: symbol f of input ... is X, predicted Y`: the link put a symbol somewhere the replay did not (alignment inside an object that the
+  symbol table does not show, or a symbol the replay matched wrongly).
+* a smoke failure is a finding, as for per-object pads: symbolize `pc`/`ra` in `DIR/main.elf`, look at `shift.py boundaries --any` and at the changed
+  interval's neighbours.
+
+**Verified on a probe** (never committed, in the working tree and reverted with `git checkout`): a MATCHING function in `game_800426F8.c`
+(`func_8004324C`, not last in its file; two census `word` sites, function-table entries, point at functions after it) turned FUNCTIONAL with extra
+`volatile` reads: +4 bytes (one instruction) moved everything after it by 4 (the rest of the file, the next inputs, data, bss, the tail symbol),
+`place` checked 22 symbols of the changed input, fixups patched the 810 words / 9 lui / 1 jump of the plain tree, the census equalled the list, the EXE
+stayed 825,344 bytes and the smoke passed; a rewritten body 0x18 bytes smaller moved it back by 0x18 and passed too; with `SEED=1` pads on top, the same.
+An address inside a changed function (a jump-table word into `func_800410D4`, with a throwaway body) is the refusal shown above.

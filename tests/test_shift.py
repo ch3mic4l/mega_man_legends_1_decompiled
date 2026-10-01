@@ -1,5 +1,6 @@
 """tools/shift.py ld: the shifted link script of main, the trimmed bss source and the manifest."""
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -2423,3 +2424,674 @@ def test_section_mode_pads_of_a_seed_are_the_old_ones():
     assert shift.seed_pads(2) == {"RODATA": 1472, "TEXT": 80, "DATA": 1760, "SDATA": 1808, "BSS": 1472}
     assert shift.seed_pads(3) == {"RODATA": 336, "TEXT": 848, "DATA": 1696, "SDATA": 1952, "BSS": 1296}
     assert shift.seed_pads(12345) == {"RODATA": 1440, "TEXT": 1536, "DATA": 1120, "SDATA": 1856, "BSS": 864}
+
+
+# --- the non-matching build (`ld --nonmatching`): the layout replayed from measured objects --------------------------------
+
+# the original layout of the toy script PO_LD with the blob first at 0x80010040 (blob()'s own first label): rodata a (0x10),
+# text a (0x20 bytes: f0 @0, f1 @8, f2 @0x10, f3 @0x18), data a (8), sdata s (8), the empty ones, and the blob up to TAIL_END
+NM_MARKERS = {"main_RODATA_START": 0x80010000, "main_RODATA_END": 0x80010010,
+              "main_TEXT_START": 0x80010010, "main_TEXT_END": 0x80010030,
+              "main_DATA_START": 0x80010030, "main_DATA_END": 0x80010038,
+              "main_SDATA_START": 0x80010038, "main_SDATA_END": 0x80010040,
+              "main_BSS_START": 0x80010040, "main_BSS_END": TAIL_END}
+NM_A = "build/us/main/src/main/a.c.o"
+NM_TEXT = 3                                                    # the index of text a among the 9 statements
+NM_SIZES = [0x10, 0, 0, 0x20, 8, 8, 0, 0, 0x40]                # the blob's core: before its zero tail (0x80010080)
+
+
+def nm_orig_inputs():
+    def o(sec, k, name, secname, lo, hi):
+        return shift.OrigInput(sec, k, name, secname, lo, hi, hi > lo)
+    e = "build/us/main/src/main/e.c.o"
+    return [o("RODATA", 0, NM_A, ".rodata", 0x80010000, 0x80010010), o("RODATA", 1, e, ".rodata", 0x80010010, 0x80010010),
+            o("TEXT", 0, e, ".text", 0x80010010, 0x80010010), o("TEXT", 1, NM_A, ".text", 0x80010010, 0x80010030),
+            o("DATA", 0, NM_A, ".data", 0x80010030, 0x80010038),
+            o("SDATA", 0, "build/us/main/asm/us/main/data/s.sdata.s.o", ".sdata", 0x80010038, 0x80010040),
+            o("BSS", 0, NM_A, ".bss", 0x80010040, 0x80010040), o("BSS", 1, e, ".bss", 0x80010040, 0x80010040),
+            o("BSS", 2, BLOB_OBJ, ".bss", 0x80010040, TAIL_END)]
+
+
+def nm_measure(text=None, functional=("f1",), others=None):
+    """A `measure` callback: every input as it was except text a (`text`: a Measure) and `others` {index: Measure}."""
+    def measure(blob_core):
+        out = [shift.Measure(size) for size in NM_SIZES[:-1]] + [shift.Measure(blob_core)]
+        if text is not None:
+            out[NM_TEXT] = text
+        for k, m in (others or {}).items():
+            out[k] = m
+        return out, list(functional)
+    return measure
+
+
+def nm_build(text=None, pads=None, **kw):
+    """(Layout, manifest) of the toy script with text a replaced by `text`, `pads` per input (default none)."""
+    pads = pads or [0] * 9
+    man = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, nm_orig_inputs(), nm_measure(text, **kw))[2]
+    man.update(bss_object=BLOB_OBJ, trim_object=TRIM_OBJ)                              # what `ld` adds (cmd_ld)
+    return shift.Layout(NM_MARKERS, man, orig_inputs=nm_orig_inputs()), man
+
+
+# the grown f1 (8 -> 0x10 bytes): f2 and f3 move by 8
+GROWN = shift.Measure(0x28, [("f1", 8, 8), ("f2", 0x10, 0x18), ("f3", 0x18, 0x20)])
+T = 0x80010010
+
+
+def nm_at(lay, addr):
+    sec = shift.find_container(lay, addr)
+    return shift.container_delta(lay, sec, addr)
+
+
+def test_an_unchanged_measure_gives_the_per_object_layout_of_the_same_pads():
+    pads = [0x10, 0, 0, 0x20, 0, 0x10, 0, 0, 0x10]
+    plain = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, nm_orig_inputs())
+    meas = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, nm_orig_inputs(), nm_measure())
+    assert meas[0] == plain[0] and meas[1] == plain[1]
+    assert [r["delta"] for r in meas[2]["inputs"]] == [r["delta"] for r in plain[2]["inputs"]]
+    assert all("size" not in r and "points" not in r for r in meas[2]["inputs"])
+    assert meas[2]["tail_symbol_delta"] == plain[2]["tail_symbol_delta"] == sum(pads)
+    assert meas[2]["nonmatching"] == {"functional": ["f1"], "growth": 0, "tail_left": 0x2000 - sum(pads)}
+    assert "nonmatching" not in plain[2] and plain[2]["version"] == shift.MANIFEST_VERSION == 4
+
+
+def test_a_non_matching_shift_needs_per_object_pads():
+    with pytest.raises(shift.ShiftError, match="needs per-object pads"):
+        shift.shift_script(LD, blob(), PADS, TRIM_OBJ, None, nm_measure())
+
+
+def test_an_unchanged_input_moves_as_one_and_the_ones_after_a_grown_function_by_its_growth():
+    lay, man = nm_build(GROWN)
+    assert man["nonmatching"]["growth"] == 8 and man["tail_symbol_delta"] == 8
+    assert [r["delta"] for r in man["inputs"]] == [0, 0, 0, 0, 8, 8, 8, 8, 8]
+    rec = man["inputs"][NM_TEXT]
+    assert rec["size"] == 0x28 and rec["points"] == [["f1", 8, 8], ["f2", 0x10, 0x18], ["f3", 0x18, 0x20]] and rec["lost"] == []
+    assert nm_at(lay, 0x80010000) == 0 and nm_at(lay, 0x80010008) == 0                      # rodata: before it
+    assert nm_at(lay, 0x80010030) == 8 and nm_at(lay, 0x80010044) == 8                        # data, bss: after it
+    assert lay.end_delta["text"] == 8 and lay.start_delta["text"] == 0
+
+
+@pytest.mark.parametrize("addr,delta", [(T, 0), (T + 4, 0),                             # f0: the input's start and inside it
+                                        (T + 8, 0),                                      # f1's start (a point, delta 0)
+                                        (T + 0x10, 8), (T + 0x14, 8),                    # f2's start, inside f2 (kept)
+                                        (T + 0x18, 8), (T + 0x1C, 8)])                   # f3's start, inside f3
+def test_the_finer_rule_before_at_and_after_the_grown_function(addr, delta):
+    lay, _ = nm_build(GROWN)
+    assert nm_at(lay, addr) == delta
+
+
+def test_an_address_strictly_inside_the_grown_function_is_refused_naming_the_interval():
+    lay, _ = nm_build(GROWN)
+    with pytest.raises(shift.ShiftError, match=r"strictly inside the interval text #1 a\.c\.o\(\.text\) f1\.\.f2 "
+                                               r"\(0x80010018 to 0x80010020, 0x8 bytes .* \(its end moves by 0x8, its start by 0x0\)"):
+        nm_at(lay, T + 0xC)
+
+
+def test_the_symbol_after_a_grown_function_is_a_boundary_and_one_after_a_kept_one_is_not():
+    lay, _ = nm_build(GROWN)
+    a, b = shift.boundary_at(lay, "text", T + 0x10)
+    assert (a.first, a.last, b.first, b.last) == ("f1", "f2", "f2", "f3")
+    assert shift.boundary_at(lay, "text", T + 0x18) is None                           # f2 kept its length: delta 8 on both sides
+    a, b = shift.boundary_at(lay, "text", T + 0x18, any_delta=True)
+    assert (a.first, b.first) == ("f2", "f3")
+    assert shift.boundary_at(lay, "text", T + 0x14) is None and shift.boundary_at(lay, "text", T) is None
+
+
+def test_the_end_of_a_grown_last_function_moves_as_the_next_section_does():
+    grown_last = shift.Measure(0x28, [("f1", 8, 8), ("f2", 0x10, 0x10), ("f3", 0x18, 0x18)])
+    lay, _ = nm_build(grown_last)
+    text = lay.by_section["text"][0]
+    assert text.pieces[-1].delta == 0 and text.end_delta == 8 and shift.last_delta(text) == 0
+    assert shift.find_container(lay, 0x80010030) == "data" and nm_at(lay, 0x80010030) == 8      # one past text a = data a's start
+    kept, _ = nm_build(GROWN)
+    assert shift.last_delta(kept.by_section["text"][0]) == 8 == kept.by_section["data"][0].delta
+
+
+def test_a_shrunk_function_moves_what_follows_it_back_and_the_tail_forward():
+    shrunk = shift.Measure(0x1C, [("f1", 8, 8), ("f2", 0x10, 0xC), ("f3", 0x18, 0x14)])
+    lay, man = nm_build(shrunk)
+    assert man["tail_symbol_delta"] == -4 and man["nonmatching"]["growth"] == -4 and man["nonmatching"]["tail_left"] == 0x2004
+    assert nm_at(lay, T + 0x10) == -4 and nm_at(lay, 0x80010030) == -4 and nm_at(lay, 0x80010044) == -4
+    with pytest.raises(shift.ShiftError, match="strictly inside the interval"):
+        nm_at(lay, T + 0xC)
+
+
+def test_pads_add_on_top_of_the_size_changes():
+    pads = [0, 0, 0, 0x10, 0, 0x20, 0, 0, 0]
+    lay, man = nm_build(GROWN, pads)
+    assert [r["delta"] for r in man["inputs"]] == [0, 0, 0, 0x10, 0x18, 0x38, 0x38, 0x38, 0x38]
+    assert man["tail_symbol_delta"] == 0x38 and man["nonmatching"]["growth"] == 8 and man["total_pad"] == 0x30
+    assert nm_at(lay, T + 0x4) == 0x10 and nm_at(lay, T + 0x10) == 0x18 and nm_at(lay, 0x80010030) == 0x18
+
+
+def test_symbols_added_or_removed_inside_a_changed_input_leave_no_point():
+    lost_f2 = shift.Measure(0x28, [("f1", 8, 8), ("f3", 0x18, 0x20)], lost=[("f2", 0x10)])
+    lay, _ = nm_build(lost_f2)
+    assert nm_at(lay, T + 8) == 0 and nm_at(lay, T + 0x18) == 8
+    for addr in (T + 0x10, T + 0x14):                                                  # f2's start needs the missing symbol
+        with pytest.raises(shift.ShiftError, match=r"interval text #1 a\.c\.o\(\.text\) f1\.\.f3 .* at or after f2 at 0x80010020, which the "
+                                                   r"new build has no counterpart for"):
+            nm_at(lay, addr)
+
+
+def lost_measure(old, new, old_size, new_size):
+    """The Measure `measure_objects` makes of text a from the symbol maps `old` and `new` (functions' offsets)."""
+    changed, points, lost = shift.symbol_points(old, new, old_size, new_size, "text #1 a.c.o(.text)")
+    assert changed
+    return shift.Measure(new_size, points, lost)
+
+
+# the review's case: f2 is gone, the size grew 0x20 -> 0x28 after it, so the interval f1..f3 keeps its length (0) and would map
+# f2's address silently to the code that took its place
+LOST_IN_KEPT = ({"f0": 0, "f1": 8, "f2": 0x10, "f3": 0x18}, {"f0": 0, "f1": 8, "f3": 0x18})
+
+
+def test_a_lost_symbol_in_an_interval_that_kept_its_length_is_refused_through_the_rule_syms_and_fixup():
+    lay, _ = nm_build(lost_measure(*LOST_IN_KEPT, 0x20, 0x28))
+    piece = next(p for p in lay.by_section["text"][0].pieces if p.first == "f1")
+    assert piece.kept and piece.delta == 0 and piece.lost == [("f2", T + 0x10)]
+    assert nm_at(lay, T + 8) == 0 and nm_at(lay, T + 0xC) == 0 and nm_at(lay, T + 0x18) == 0     # f1 itself, and f3 after
+    for addr in (T + 0x10, T + 0x14):                                                  # f2, and inside it
+        with pytest.raises(shift.ShiftError, match=r"f1\.\.f3 .* at or after f2 at 0x80010020, which the new build has no counterpart"):
+            nm_at(lay, addr)
+        with pytest.raises(shift.ShiftError, match=r"f2 = 0x8001002[04]: .*at or after f2"):    # a rebased symbol list
+            shift.rebase_list(f"f2 = {addr:#x};\n", lay)
+    shift.rebase_list(f"f1 = {T + 8:#x};\nf3 = {T + 0x18:#x};\n", lay)
+    fx = po_fx()
+    word = fx.word(T + 0x10, "text", offset=0)                                         # a function-table word at f2
+    with pytest.raises(shift.ShiftError, match=r"\(word\): 0x80010020: .*at or after f2"):
+        fx.run([word], lay)
+    ok = fx.site("abs-sym", ".text", 0x80010050, 0, T + 8, "text", symbol="D_f1", addend=4)
+    assert fx.run([ok], lay)[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+    into = fx.site("abs-sym", ".text", 0x80010050, 4, T + 8, "text", symbol="D_f1", addend=0xC)      # f1 + 0xC is inside f2
+    with pytest.raises(shift.ShiftError, match=r"D_f1 = 0x80010018 \+ 0xc = 0x80010024: .*at or after f2"):
+        fx.run([into], lay)
+
+
+def test_a_lost_symbol_at_the_start_of_an_input_refuses_up_to_the_first_point():
+    lay, _ = nm_build(lost_measure({"f0": 0, "f1": 8, "f2": 0x10, "f3": 0x18}, {"f1": 8, "f2": 0x10, "f3": 0x18}, 0x20, 0x20))
+    piece = lay.by_section["text"][0].pieces[0]
+    assert piece.first == "<start>" and piece.kept and piece.lost == [("f0", T)]
+    for addr in (T, T + 4):
+        with pytest.raises(shift.ShiftError, match=r"<start>\.\.f1 .* at or after f0 at 0x80010010"):
+            nm_at(lay, addr)
+    with pytest.raises(shift.ShiftError, match="at or after f0"):
+        shift.rebase_list(f"main_TEXT_START_alias = {T:#x};\n", lay)
+    assert nm_at(lay, T + 8) == 0 and nm_at(lay, T + 0x1C) == 0
+
+
+def test_a_lost_symbol_at_the_end_of_an_input_refuses_the_address_one_past_it():
+    lay, _ = nm_build(lost_measure({"f0": 0, "f1": 8, "f2": 0x10, "f3": 0x18, "f_end": 0x20},
+                                   {"f0": 0, "f1": 8, "f2": 0x10, "f3": 0x18}, 0x20, 0x20))
+    assert lay.by_section["text"][0].end_lost == ["f_end"]
+    assert nm_at(lay, T + 0x1C) == 0
+    with pytest.raises(shift.ShiftError, match=r"it is the end of text #1 a\.c\.o\(\.text\), where the matching build has f_end"):
+        nm_at(lay, 0x80010030)                                                         # data a's first byte = text a's end
+    with pytest.raises(shift.ShiftError, match=r"it is the end of text #1 a\.c\.o\(\.text\)"):
+        shift.rebase_list("D_data_a = 0x80010030;\n", lay)                             # the direct list refusal
+    fx = po_fx()
+    word = fx.word(0x80010030, "data", offset=0)
+    with pytest.raises(shift.ShiftError, match=r"\(word\): 0x80010030: it is the end of text #1"):
+        fx.run([word], lay)
+    # the same forbidden address reached by an addend from inside the unchanged successor (data a has no pieces):
+    # the symbol is fine, the target is not
+    via = fx.site("abs-sym", ".text", 0x80010050, 0, 0x80010034, "data", symbol="D_data_plus4", addend=-4)
+    with pytest.raises(shift.ShiftError, match=r"D_data_plus4 = 0x80010034 \+ -?0x[0-9a-f]+ = 0x80010030: it is the end of text #1"):
+        fx.run([via], lay)
+    fine = fx.site("abs-sym", ".text", 0x80010050, 0, 0x80010034, "data", symbol="D_data_plus4", addend=0)
+    assert fx.run([fine], lay)[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+
+
+def test_a_lost_alias_next_to_a_surviving_symbol_is_covered_by_it():
+    changed, points, lost = shift.symbol_points({"a": 8, "a_alias": 8, "b": 0x10}, {"a": 8, "b": 0x10}, 0x20, 0x20, "x")
+    assert not changed and points == [("a", 8, 8), ("b", 0x10, 0x10)] and lost == []
+
+
+def test_the_manifest_keeps_the_lost_offsets_and_refuses_one_outside_the_input():
+    _, man = nm_build(lost_measure(*LOST_IN_KEPT, 0x20, 0x28))
+    assert man["inputs"][NM_TEXT]["lost"] == [["f2", 0x10]]
+    bad = json.loads(json.dumps(man))
+    bad["inputs"][NM_TEXT]["lost"] = [["f9", 0x30]]
+    with pytest.raises(shift.ShiftError, match="the lost symbol f9 is at offset 0x30, outside the input"):
+        shift.Layout(NM_MARKERS, bad, orig_inputs=nm_orig_inputs())
+
+
+@pytest.mark.parametrize("old,new,sizes,msg", [
+    ({"a": 8, "b": 0x10}, {"a": 8, "b": 0x10, "c": 0x14}, (0x20, 0x20), None),            # a symbol only the new one has: ignored
+    ({"a": 8, "b": 0x10}, {"a": 8}, (0x20, 0x20), None),                                  # one only the old one has: lost
+    ({"a": 8, "b": 0x10}, {"a": 0x10, "b": 8}, (0x20, 0x20), "changed places"),
+    ({"a": 0}, {"a": 4}, (0x20, 0x24), "must stay there"),
+    ({"a": 0x20}, {"a": 0x20}, (0x20, 0x28), "must stay there"),
+])
+def test_symbol_points_keeps_the_common_symbols_and_refuses_what_cannot_be_mapped(old, new, sizes, msg):
+    if msg:
+        with pytest.raises(shift.ShiftError, match=msg):
+            shift.symbol_points(old, new, sizes[0], sizes[1], "text #1 a.c.o(.text)")
+        return
+    changed, points, lost = shift.symbol_points(old, new, *sizes, "x")
+    assert changed == ("b" not in new)                                                 # a lost symbol makes the input a changed one
+    assert points == [("a", 8, 8)] + ([("b", 0x10, 0x10)] if "b" in new else [])
+    assert lost == ([("b", 0x10)] if "b" not in new else [])
+
+
+def test_symbol_points_two_names_at_one_offset_agree_or_the_offset_is_lost():
+    changed, points, lost = shift.symbol_points({"a": 8, "b": 8}, {"a": 0xC, "b": 0xC}, 0x20, 0x24, "x")
+    assert changed and points == [("a", 8, 0xC)] and lost == []
+    _, points, lost = shift.symbol_points({"a": 8, "b": 8}, {"a": 0xC, "b": 0x10}, 0x20, 0x24, "x")
+    assert points == [] and lost == [("a", 8), ("b", 8)]
+
+
+def test_diverging_aliases_in_an_input_of_the_same_size_are_a_change_and_an_ambiguous_offset():
+    # the review's case: b moved by 4 while a stayed, the section kept its size; the movement must not be lost with the point
+    changed, points, lost = shift.symbol_points({"a": 8, "b": 8}, {"a": 8, "b": 12}, 0x20, 0x20, "x")
+    assert changed and points == [] and lost == [("a", 8), ("b", 8)]
+    # an offset every alias agrees on stays a point; a second ambiguous one is listed beside it
+    changed, points, lost = shift.symbol_points({"a": 8, "b": 8, "c": 0x10, "d": 0x10}, {"a": 8, "b": 8, "c": 0x10, "d": 0x14},
+                                                0x20, 0x20, "x")
+    assert changed and points == [("a", 8, 8)] and lost == [("c", 0x10), ("d", 0x10)]
+    # ... and one alias that is missing, the other surviving, does not make the offset ambiguous
+    assert shift.symbol_points({"a": 8, "b": 8}, {"a": 8}, 0x20, 0x20, "x") == (False, [("a", 8, 8)], [])
+
+
+def test_the_ambiguous_offset_of_diverging_aliases_is_refused_even_when_the_interval_keeps_its_length():
+    lay, man = nm_build(lost_measure({"f0": 0, "f1": 8, "f1b": 8, "f2": 0x10, "f3": 0x18},
+                                     {"f0": 0, "f1": 8, "f1b": 0xC, "f2": 0x10, "f3": 0x18}, 0x20, 0x20))
+    assert man["inputs"][NM_TEXT]["size"] if "size" in man["inputs"][NM_TEXT] else True
+    assert man["inputs"][NM_TEXT]["lost"] == [["f1", 8], ["f1b", 8]]
+    assert nm_at(lay, T + 4) == 0 and nm_at(lay, T + 0x10) == 0                        # f0 and f2 are fine
+    for addr in (T + 8, T + 0xC):
+        with pytest.raises(shift.ShiftError, match=r"at or after f1 at 0x80010018, f1b at 0x80010018"):
+            nm_at(lay, addr)
+    with pytest.raises(shift.ShiftError, match=r"f1 = 0x80010018: .*at or after f1"):
+        shift.rebase_list(f"f1 = {T + 8:#x};\n", lay)
+
+
+@needs_mips
+def test_measure_objects_sees_diverging_aliases_of_an_input_whose_size_did_not_change(tmp_path):
+    def text(a_words, b_words):
+        return nm_fn("f0") + ".globl a\na:\n" + "nop\n" * a_words + ".globl b\nb:\n" + "nop\n" * b_words + nm_fn("f3")
+    # a and b share offset 8 in the matching build; in the new one b is 4 bytes after a, and the section kept its 0x20 bytes
+    measured, _ = nm_measure_setup(tmp_path, text(1, 3), old_text=text(0, 4))(0x40)
+    assert measured[0].size == 0x20 and measured[0].points == [("f3", 0x18, 0x18)]
+    assert measured[0].lost == [("a", 8), ("b", 8)]                                      # not Measure(0x20, None): the input changed
+    lay, _ = nm_build(measured[0])
+    with pytest.raises(shift.ShiftError, match=r"at or after a at 0x80010018, b at 0x80010018"):
+        nm_at(lay, T + 0xC)
+    assert nm_at(lay, T + 0x18) == 0
+
+
+def test_the_tail_budget_is_checked_before_the_link_with_the_pads_and_the_growth_named():
+    big = shift.Measure(0x20 + 0x2000 + 8, [])
+    with pytest.raises(shift.ShiftError, match=r"the pads \(0x0 bytes\) and the size change of the code \(\+0x2008\) move "
+                                               r"D_80010080 by 0x2008 bytes, more than the 0x2000 bytes of zero fill"):
+        nm_build(big)
+    with pytest.raises(shift.ShiftError, match=r"the pads \(0x1ff0 bytes\) and the size change of the code \(\+0x20\) move"):
+        nm_build(shift.Measure(0x40), [0, 0, 0, 0x1FF0, 0, 0, 0, 0, 0])
+    nm_build(shift.Measure(0x40), [0, 0, 0, 0x1FE0, 0, 0, 0, 0, 0])                    # exactly the fill: allowed
+
+
+def test_a_section_that_would_end_off_the_alignment_is_refused():
+    with pytest.raises(shift.ShiftError, match="text section would end at 0x80010037, not a multiple of 4"):
+        nm_build(shift.Measure(0x27, [("f1", 8, 8)]))
+
+
+def test_a_measure_that_does_not_cover_every_input_is_refused():
+    with pytest.raises(shift.ShiftError, match="the measure gave 2 inputs for 9 input statements"):
+        shift.shift_script(PO_LD, blob(), [0] * 9, TRIM_OBJ, nm_orig_inputs(), lambda core: ([shift.Measure(0)] * 2, []))
+
+
+def test_the_manifest_of_a_non_matching_layout_is_validated_when_read_back():
+    lay, man = nm_build(GROWN)
+    bad = json.loads(json.dumps(man))
+    bad["inputs"][NM_TEXT]["points"][1][2] = 0x40                                      # f2 beyond the input
+    with pytest.raises(shift.ShiftError, match="its points are not ascending and inside the input"):
+        shift.Layout(NM_MARKERS, bad, orig_inputs=nm_orig_inputs())
+    bad = json.loads(json.dumps(man))
+    bad["inputs"][4]["delta"] += 4                                                     # data a at 0x80010034, not what the sizes say
+    with pytest.raises(shift.ShiftError, match="not the sum of the pads and size changes up to it"):
+        shift.Layout(NM_MARKERS, bad, orig_inputs=nm_orig_inputs())
+    bad = json.loads(json.dumps(man))
+    del bad["nonmatching"]                                                             # sizes only a non-matching manifest may have
+    with pytest.raises(shift.ShiftError, match="is not the original's"):
+        shift.Layout(NM_MARKERS, bad, orig_inputs=nm_orig_inputs())
+
+
+def po_placed_nm(lay, man):
+    """The link map and symbols the manifest of the NM_* layout predicts, one input at its replayed place and size."""
+    entries = {}
+    for inp in lay.inputs:
+        obj, size = inp.object, inp.new_size
+        if obj == man["bss_object"] and inp.orig.secname == ".bss":
+            obj, size = man["trim_object"], man["tail_address"] - inp.lo
+        if inp.hi > inp.lo:
+            entries[(obj, inp.orig.secname)] = (inp.lo + inp.delta, size)
+    syms = {}
+    for sec in shift.SECTIONS:
+        ins = lay.by_section[sec.lower()]
+        syms[f"main_{sec}_START"] = ins[0].lo + ins[0].delta
+        syms[f"main_{sec}_END"] = lay.hi if sec == "BSS" else ins[-1].hi + ins[-1].end_delta
+    syms["_gp"] = syms["main_SDATA_START"]
+    syms[man["tail_symbol"]] = man["tail_address"] + man["tail_symbol_delta"]
+    for inp in lay.inputs:
+        for piece in inp.pieces or ():
+            if not piece.first.startswith("<"):
+                syms[piece.first] = piece.lo + piece.delta
+    return entries, syms
+
+
+def test_a_word_into_a_changed_input_follows_the_point_and_is_refused_inside_the_grown_function(tmp_path):
+    lay, _ = nm_build(GROWN)
+    fx = po_fx()
+    f2, f3_inside = fx.word(T + 0x10, "text", offset=0), fx.word(T + 0x1C, "text", offset=4)
+    out, stats = fx.run([f2, f3_inside], lay)
+    assert word_at(out, 0x80010000) == T + 0x10 + 8 and word_at(out, 0x80010004) == T + 0x1C + 8
+    assert stats["patched"] == {"word": 2} and stats["boundary"] == 1                  # f2's start follows the grown f1
+    inside = fx.word(T + 0xC, "text", offset=8)
+    with pytest.raises(shift.ShiftError, match=r"data.* \(word\): 0x8001001c: strictly inside the interval text #1 a\.c\.o\(\.text\) "
+                                                r"f1\.\.f2 .*no one delta holds inside it"):
+        fx.run([inside], lay)
+
+
+def test_an_abs_sym_addend_stays_in_the_interval_of_its_symbol_in_a_changed_input(tmp_path):
+    lay, _ = nm_build(GROWN)
+    fx = po_fx()
+    ok = fx.site("abs-sym", ".text", 0x80010050, 0, T + 0x10, "text", symbol="D_f2", addend=4)
+    assert fx.run([ok], lay)[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+    across = fx.site("abs-sym", ".text", 0x80010050, 4, T, "text", symbol="D_f0", addend=0x14)         # f0 + 0x14 is inside f2
+    with pytest.raises(shift.ShiftError, match=r"D_f0 = 0x80010010 \+ 0x14 = 0x80010024: the symbol moves by 0x0 and the target "
+                                               r"\(in the same input, text #1 a\.c\.o\(\.text\)\) by 0x8"):
+        fx.run([across], lay)
+    into_grown = fx.site("abs-sym", ".text", 0x80010050, 8, T, "text", symbol="D_f0", addend=0xC)     # f0 + 0xC is inside f1
+    with pytest.raises(shift.ShiftError, match="strictly inside the interval"):
+        fx.run([into_grown], lay)
+
+
+def test_census_boundaries_lists_the_sites_at_an_interval_start_whose_previous_interval_moves_differently(tmp_path):
+    lay, _ = nm_build(GROWN)
+    sites = [{"main": True, "kind": "word", "target": T + 0x10, "unit": "main", "object": "x.o", "section": ".data", "offset": 4},
+             {"main": True, "kind": "word", "target": T + 0x18, "unit": "main", "object": "x.o", "section": ".data", "offset": 8}]
+    assert [(r[1], r[2].first, r[3].first) for r in shift.census_boundaries(sites, lay)] == [(T + 0x10, "f1", "f2")]
+    assert len(shift.census_boundaries(sites, lay, True)) == 2
+
+
+def test_the_placement_check_also_checks_the_symbols_of_a_changed_input(tmp_path):
+    lay, man = nm_build(GROWN)
+    entries, symbols = po_placed_nm(lay, man)
+    assert shift.check_placement(lay, man, entries, symbols, "build/us", "build/us") == []
+    symbols = dict(symbols, f2=symbols["f2"] + 4)
+    problems = shift.check_placement(lay, man, entries, symbols, "build/us", "build/us")
+    assert len(problems) == 1 and problems[0] == ("symbol f2 of input text #1 a.c.o(.text) is 0x8001002c in the linked image, "
+                                                  "predicted 0x80010028")
+    assert shift.check_placement(lay, man, entries, symbols, "build/us", "build/us", ambiguous={"f2"}) == []
+    symbols.pop("f2")
+    assert "symbol f2 of input text #1 a.c.o(.text) is missing" in shift.check_placement(lay, man, entries, symbols, "build/us", "build/us")[0]
+
+
+# measure_objects on real (assembled) objects: sizes, symbols, markers
+
+def nm_obj(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    src = path.with_suffix(".s")
+    src.write_text(".set noreorder\n" + text)
+    subprocess.run(["mipsel-linux-gnu-as", "-march=r3000", "-no-pad-sections", "-o", str(path), str(src)], check=True)
+
+
+NM_LABELS = itertools.count(1)
+
+
+def nm_fn(name, words=2, marker=False):
+    """A global function of `words` nops (and its `.NON_MATCHING` marker), followed by a local line label like cc1's."""
+    return (f".globl {name}\n{name}:\n" + (f".globl {name}.NON_MATCHING\n{name}.NON_MATCHING:\n" if marker else "")
+            + "nop\n" * words + f"LM{next(NM_LABELS)}:\n")
+
+
+def nm_measure_setup(tmp_path, new_text, old_text=None, asm_new=None, c_orig_core=0x20):
+    """(measure function, orig inputs) for a script of one C text input (0x20 bytes originally), one assembled text input
+    (8 bytes) and the blob, with objects under tmp_path/new and tmp_path/orig."""
+    a, b = "build/us/main/src/main/a.c.o", "build/us/main/asm/us/main/b.s.o"
+    old_text = old_text or (nm_fn("f0") + nm_fn("f1", marker=True) + nm_fn("f2") + nm_fn("f3"))
+    for tree, text in (("orig", old_text), ("new", new_text)):
+        nm_obj(tmp_path / tree / a[len("build/us/"):], ".text\n" + text)
+    nm_obj(tmp_path / "orig" / b[len("build/us/"):], ".text\nnop\nnop\n")
+    nm_obj(tmp_path / "new" / b[len("build/us/"):], ".text\n" + (asm_new or "nop\nnop\n"))
+    o = lambda k, name, lo, hi: shift.OrigInput("TEXT", k, name, ".text", lo, hi, hi > lo)
+    objs = [o(0, a, 0x80010000, 0x80010000 + c_orig_core), o(1, b, 0x80010000 + c_orig_core, 0x80010008 + c_orig_core),
+            shift.OrigInput("BSS", 0, BLOB_OBJ, ".bss", 0x80010100, 0x80012100, True)]
+    scripted = [("TEXT", a, ".text"), ("TEXT", b, ".text"), ("BSS", BLOB_OBJ, ".bss")]
+    fn = shift.measure_objects(scripted, objs, BLOB_OBJ, lambda p: str(tmp_path / "new" / p[len("build/us/"):]),
+                               lambda p: str(tmp_path / "orig" / p[len("build/us/"):]))
+    return fn
+
+
+@needs_mips
+def test_measure_objects_reads_sizes_symbols_and_the_functional_functions_of_real_objects(tmp_path):
+    new = nm_fn("f0") + nm_fn("f1", words=3) + nm_fn("f2") + nm_fn("f3") + nm_fn("g", 0)
+    measured, functional = nm_measure_setup(tmp_path, new)(0x40)
+    assert [m.size for m in measured] == [0x24, 8, 0x40]
+    assert measured[0].points == [("f1", 8, 8), ("f2", 0x10, 0x14), ("f3", 0x18, 0x1C)] and measured[0].lost == []
+    assert measured[1].points is None and measured[2].points is None                        # only the changed input has points
+    assert functional == ["f1"]                                                              # the new object has no f1.NON_MATCHING
+
+
+@needs_mips
+def test_measure_objects_gives_an_unchanged_input_no_points_and_ignores_local_noise(tmp_path):
+    old = nm_fn("f0") + nm_fn("f1", marker=True) + nm_fn("f2") + nm_fn("f3")
+    measured, functional = nm_measure_setup(tmp_path, old)(0x40)
+    assert [m.size for m in measured] == [0x20, 8, 0x40] and all(m.points is None for m in measured) and functional == []
+
+
+@needs_mips
+def test_measure_objects_refuses_an_assembled_input_that_changed_size(tmp_path):
+    with pytest.raises(shift.ShiftError, match=r"b\.s\.o\(\.text\)|text #1 b\.s\.o\(\.text\): .* has 0xc bytes, the original layout 0x8: an "
+                                               r"assembled input does not change"):
+        nm_measure_setup(tmp_path, nm_fn("f0") + nm_fn("f1", marker=True) + nm_fn("f2") + nm_fn("f3"), asm_new="nop\nnop\nnop\n")(0x40)
+
+
+@needs_mips
+def test_measure_objects_refuses_a_matching_object_that_is_not_the_original_size(tmp_path):
+    with pytest.raises(shift.ShiftError, match=r"the matching build's object .* has 0x20 bytes, the original layout 0x18"):
+        nm_measure_setup(tmp_path, nm_fn("f0"), c_orig_core=0x18)(0x40)
+
+
+@needs_mips
+def test_measure_objects_refuses_a_new_section_in_an_input_the_original_has_empty(tmp_path):
+    a = "build/us/main/src/main/a.c.o"
+    fn = nm_measure_setup(tmp_path, nm_fn("f0") + nm_fn("f1", marker=True) + nm_fn("f2") + nm_fn("f3"))
+    nm_obj(tmp_path / "orig" / a[len("build/us/"):], ".text\n")                              # an original with an empty .text
+    with pytest.raises(shift.ShiftError, match="the matching build's object .* has 0x0 bytes, the original layout 0x20"):
+        fn(0x40)
+
+
+@needs_mips
+def test_measure_objects_refuses_a_section_the_script_does_not_place(tmp_path):
+    new = nm_fn("f0") + nm_fn("f1", marker=True) + nm_fn("f2") + nm_fn("f3") + ".data\n.word 1\n"
+    with pytest.raises(shift.ShiftError, match=r"section \.data \(0x4 bytes\) is not placed by splat's link script"):
+        nm_measure_setup(tmp_path, new)(0x40)
+
+
+# the overlay payload and EXE size assertion
+
+def size_root(tmp_path, ovl_sizes=(0x20, 0x40), exe=0x100):
+    (tmp_path / "root/config").mkdir(parents=True)
+    root = tmp_path / "root"
+    (root / "config/overlays.us.yaml").write_text("units:\n" + "".join(f"- id: st0{k}\n  size: {s}\n" for k, s in enumerate(ovl_sizes)))
+    (root / "config/units.us.yaml").write_text("units:\n  main:\n    exe: ROCK_NEO.EXE\n")
+    (root / "config/disc.us.yaml").write_text("extract_dir: extract/us/disc\n")
+    (root / "extract/us/disc").mkdir(parents=True)
+    (root / "extract/us/disc/ROCK_NEO.EXE").write_bytes(bytes(exe))
+    tree = tmp_path / "tree"
+    (tree / "ovl").mkdir(parents=True)
+    for k, s in enumerate(ovl_sizes):
+        (tree / f"ovl/st0{k}.bin").write_bytes(bytes(s))
+    (tree / "ROCK_NEO.EXE").write_bytes(bytes(exe))
+    return tree, root
+
+
+def test_the_size_assertion_passes_for_payloads_and_an_exe_of_the_original_sizes(tmp_path):
+    tree, root = size_root(tmp_path)
+    assert shift.check_sizes(tree, root, "us") == ([], 3)
+
+
+def test_the_size_assertion_names_a_payload_and_the_exe_that_changed_size_or_is_missing(tmp_path):
+    tree, root = size_root(tmp_path)
+    (tree / "ovl/st01.bin").write_bytes(bytes(0x44))
+    (tree / "ovl/st00.bin").unlink()
+    (tree / "ROCK_NEO.EXE").write_bytes(bytes(0x104))
+    problems, n = shift.check_sizes(tree, root, "us")
+    assert n == 3 and len(problems) == 3
+    assert f"overlay payload st00: {tree}/ovl/st00.bin is missing" in problems
+    assert any(p.startswith("overlay payload st01 is 0x44 bytes, the original 0x40") for p in problems)
+    assert any(p.startswith("ROCK_NEO.EXE is 0x104 bytes, the original 0x100") for p in problems)
+
+
+def test_the_size_assertion_refuses_a_root_without_the_original_sizes(tmp_path):
+    tree, root = size_root(tmp_path)
+    (root / "extract/us/disc/ROCK_NEO.EXE").unlink()
+    with pytest.raises(shift.ShiftError, match="cannot read the original sizes of the files"):
+        shift.check_sizes(tree, root, "us")
+
+
+def test_check_runs_the_size_assertion_for_a_non_matching_tree(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        man["nonmatching"] = {"functional": [], "growth": 0, "tail_left": 0x100}
+    args = check_tree_files(tmp_path, edit)
+    tree, root = size_root(tmp_path / "sz")
+    for f in ("main.shift.json", "absrefs.json", "main.bin.fixup.json", "ovl/st00.bin.fixup.json"):
+        (tree / f).parent.mkdir(exist_ok=True)
+        (tree / f).write_bytes((tmp_path / "tree" / f).read_bytes())
+    ack = args[args.index("--ack") + 1]
+    (tree / "ovl/st01.bin").write_bytes(bytes(0x41))
+    assert shift.main(["check", "--build-dir", str(tree), "--ack", ack, "--root", str(root)]) == 1
+    assert "overlay payload st01 is 0x41 bytes, the original 0x40" in capsys.readouterr().err
+    (tree / "ovl/st01.bin").write_bytes(bytes(0x40))
+    assert shift.main(["check", "--build-dir", str(tree), "--ack", ack, "--root", str(root)]) == 0
+    assert "3 payloads and EXEs keep their original sizes" in capsys.readouterr().out
+
+
+# the census of a non-matching tree against the acknowledged list
+
+def nm_check(tmp_path, capsys, edit):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    def wrapped(sites, side, ack, man):
+        man["nonmatching"] = {"functional": ["f"], "growth": 0, "tail_left": 0x100}
+        edit(sites, side, ack, man)
+    tree = Path(check_tree_files(tmp_path, wrapped)[2])
+    man = json.loads((tree / "main.shift.json").read_text())
+    census = json.loads((tree / "absrefs.json").read_text())
+    sidecars, problems = shift.read_sidecars(tree)
+    notes = []
+    ack = shift.read_ack(Path("."), "us", str(tmp_path / "ack.yaml"))
+    more, summary = shift.check_tree(man, census, sidecars, ack, notes)
+    return problems + more, notes, summary
+
+
+def test_a_non_matching_census_below_the_list_is_a_note_not_a_failure(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        ack[next(k for k in ack if k[2] == "word.data" or "word" in k[2])] += 2
+    problems, notes, summary = nm_check(tmp_path, capsys, edit)
+    assert problems == [] and len(notes) == 1 and "acknowledged" in notes[0] and "lower" in notes[0]
+    assert "at most those of the acknowledged list (1 categories lower)" in summary and "non-matching: 1 FUNCTIONAL" in summary
+
+
+def test_a_non_matching_census_above_the_list_or_in_an_unlisted_category_fails(tmp_path, capsys):
+    def above(sites, side, ack, man):
+        k = next(k for k in ack if "word" in k[2])
+        ack[k] -= 1
+    problems, notes, _ = nm_check(tmp_path / "a", capsys, above)
+    assert len(problems) == 1 and "higher" in problems[0] and "may see fewer, never more" in problems[0] and notes == []
+
+    def unlisted(sites, side, ack, man):
+        ack.pop(next(k for k in ack if "jump" in k[2]))
+    problems, _, _ = nm_check(tmp_path / "b", capsys, unlisted)
+    assert len(problems) == 1 and "jump" in problems[0] and "higher" in problems[0]
+
+
+def test_a_matching_shift_tree_still_fails_on_a_lower_count(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        ack[next(k for k in ack if "word" in k[2])] += 1
+    rc, _, err = check_problems(tmp_path, capsys, edit)
+    assert rc == 1 and any("lower" in l and "a shifted tree must see exactly" in l for l in err)
+
+
+# the command line: refusals
+
+def test_the_ld_command_refuses_nonmatching_without_per_object_and_without_the_object_trees(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "x.ld").write_text(LD)
+    (tmp_path / "asm/us/main/data/x.bss.s").write_text(blob())
+    base = ["ld", "--script", str(tmp_path / "x.ld"), "--bss-source", "asm/us/main/data/x.bss.s", "--out", str(tmp_path / "o.ld"),
+            "--trim-source", str(tmp_path / "t.s"), "--trim-object", TRIM_OBJ, "--seed", "1"]
+    assert shift.main([*base, "--nonmatching"]) == 1 and "--nonmatching needs --per-object" in capsys.readouterr().err
+    assert shift.main([*base, "--per-object", "--splat", str(tmp_path / "s.yaml"), "--nonmatching"]) == 1
+    assert "--nonmatching needs --from-dir, --to-dir and --orig-dir" in capsys.readouterr().err
+
+
+def test_configure_refuses_nonmatching_on_the_default_tree_and_without_main():
+    configure = pytest.importorskip("configure")
+    with pytest.raises(SystemExit, match="--nonmatching: only with a --build-dir other than the default"):
+        configure.shift_cli(None, None, True, ["main", "logo"], None, True)
+    with pytest.raises(SystemExit, match="only main shifts"):
+        configure.shift_cli(None, None, False, ["logo"], None, True)
+    with pytest.raises(SystemExit, match="only the per-input layout"):
+        configure.shift_cli(None, None, False, ["main"], "section", True)
+    assert configure.shift_cli(None, None, False, ["main"], None, True) == (
+        "--per-object --pads 0x0,0x0,0x0,0x0,0x0 --nonmatching", ())
+    assert configure.shift_cli(3, None, False, ["main"], "object", True) == ("--per-object --seed 3 --nonmatching", ("--shift-seed", "3"))
+    assert configure.shift_cli(3, None, False, ["main"], "section", False) == ("--seed 3", ("--shift-seed", "3"))
+    assert configure.shift_cli(3, None, False, ["main"], "object", False) == ("--per-object --seed 3", ("--shift-seed", "3"))
+
+
+# the non-matching Makefile targets
+
+def test_make_nonmatching_builds_its_own_tree_with_or_without_pads():
+    r = make_n("nonmatching")
+    assert r.returncode == 0
+    assert ".venv/bin/python configure.py --version us --build-dir build/us-nonmatching --nonmatching" in r.stdout
+    assert "--shift" not in r.stdout and "ninja -f build/us-nonmatching/build.ninja -j8" in r.stdout
+    assert "--nonmatching --shift-seed 5 --shift-mode object" in make_n("nonmatching", "SEED=5").stdout
+    r = make_n("nonmatching", "PADS=0,0x10,0,0,0", "NONMATCHING_DIR=build/other")
+    assert "--build-dir build/other --nonmatching --shift-pads '0,0x10,0,0,0' --shift-mode object" in r.stdout
+
+
+def test_make_nonmatching_refuses_a_section_mode_and_seed_with_pads():
+    r = make_n("nonmatching", "MODE=section")
+    assert r.returncode != 0 and "a non-matching build is laid out per input; only MODE=object applies" in r.stderr
+    assert "configure.py" not in r.stdout
+    assert "--shift-mode object" in make_n("nonmatching", "SEED=1", "MODE=object").stdout
+    r = make_n("nonmatching-check", "SEED=7", "PADS=0,0,0,0,0")
+    assert r.returncode != 0 and "SEED and PADS are mutually exclusive" in r.stderr
+
+
+def run_nonmatching_check(**cmds):
+    names = {"check": "NONMATCHING_CHECK_CMD", "disc": "NONMATCHING_DISC_CMD", "smoke": "NONMATCHING_SMOKE_CMD"}
+    args = [f"{names[k]}={cmds.get(k, f'echo ran {k}')}" for k in names]
+    return subprocess.run(["make", "-o", "nonmatching", "nonmatching-check", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def test_make_nonmatching_check_runs_the_three_steps_of_shift_check_in_order():
+    out = make_n("nonmatching-check", "SEED=3").stdout
+    steps = [out.index(t) for t in ("configure.py --version us --build-dir build/us-nonmatching --nonmatching --shift-seed 3",
+                                    "tools/shift.py check --version us --build-dir build/us-nonmatching",
+                                    "ninja -f build/us-nonmatching/build.ninja -j8 disc",
+                                    "tools/smoke.py --cue build/us-nonmatching/MML.cue --elf build/us-nonmatching/main.elf",
+                                    "make nonmatching-check: non-matching + seed 3: PASS")]
+    assert steps == sorted(steps)
+
+
+@pytest.mark.parametrize("cmds,status,stops_after,line", [
+    ({}, 0, ["ran check", "ran disc", "ran smoke"], "make nonmatching-check: non-matching: PASS (count assertion, disc, smoke)"),
+    ({"check": "(echo ran check; exit 1)"}, 2, ["ran check"], "make nonmatching-check: non-matching: FAIL (count assertion, exit 1)"),
+    ({"disc": "(echo ran disc; exit 3)"}, 2, ["ran check", "ran disc"], "make nonmatching-check: non-matching: FAIL (disc, exit 3)"),
+    ({"smoke": "(echo ran smoke; exit 2)"}, 2, ["ran check", "ran disc", "ran smoke"],
+     "make nonmatching-check: non-matching: FAIL (smoke setup error, exit 2)"),
+    ({"smoke": "(echo ran smoke; exit 1)"}, 2, ["ran check", "ran disc", "ran smoke"],
+     "make nonmatching-check: non-matching: FAIL (smoke, exit 1)"),
+])
+def test_make_nonmatching_check_has_the_exit_conventions_and_summary_line_of_shift_check(cmds, status, stops_after, line):
+    r = run_nonmatching_check(**cmds)
+    assert r.returncode == status and ran(r) == stops_after and r.stdout.splitlines()[-1] == line
+
+
+def test_make_default_targets_do_not_mention_the_non_matching_tree():
+    for target in ("all", "check", "disc"):
+        assert "nonmatching" not in make_n(target).stdout

@@ -1138,3 +1138,51 @@ def test_configuring_a_shifted_tree_writes_only_there_and_regenerates_with_the_o
         assert not [o for o in _edge_outputs(text) if not o.startswith(f"{rel}/") and o not in ("disc", "all")]
     finally:
         shutil.rmtree(tree, ignore_errors=True)
+
+
+# --- --nonmatching: main compiled with -DNON_MATCHING and laid out by what that makes of its objects -----------------------
+
+@pytest.mark.parametrize("build", [[], ["--build-dir", "build/us"], ["--build-dir", "./build//us/"]])
+def test_the_default_tree_refuses_nonmatching(build):
+    with pytest.raises(SystemExit, match="--nonmatching: only with a --build-dir other than the default"):
+        configure.main([*build, "--nonmatching"])
+
+
+def test_nonmatching_is_per_input_and_adds_pads_when_given():
+    assert configure.shift_cli(None, None, False, NAMES, None, True) == ("--per-object --pads 0x0,0x0,0x0,0x0,0x0 --nonmatching", ())
+    assert configure.shift_cli(7, None, False, NAMES, "object", True) == ("--per-object --seed 7 --nonmatching", ("--shift-seed", "7"))
+    assert configure.shift_cli(None, "16,0,0,0,0", False, NAMES, None, True)[0] == "--per-object --pads 0x10,0x0,0x0,0x0,0x0 --nonmatching"
+    with pytest.raises(SystemExit, match="only the per-input layout"):
+        configure.shift_cli(7, None, False, NAMES, "section", True)
+    with pytest.raises(SystemExit, match="--nonmatching: only main shifts"):
+        configure.shift_cli(None, None, False, ["logo"], None, True)
+
+
+def test_the_compile_rules_define_non_matching_only_for_a_non_matching_tree_and_each_has_an_orig_twin():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    plain = _graph(lambda n: configure.write_compiler_rules(n, "main", comp))
+    nm = _graph(lambda n: configure.write_compiler_rules(n, "main", comp, True))
+    assert "NON_MATCHING" not in plain and "_orig" not in plain
+    rules = [l.split()[1] for l in nm.splitlines() if l.startswith("rule ")]
+    cc = [r for r in rules if not r.endswith("_orig") and r.startswith("cc_")]
+    assert cc and all(f"{r}_orig" in rules for r in cc)
+    for block in nm.split("\nrule ")[1:]:
+        name = block.split("\n")[0].strip()
+        if name.startswith("cc_"):
+            assert ("-DNON_MATCHING" in block) == (not name.endswith("_orig")), name
+
+
+@needs_splat
+def test_a_non_matching_main_builds_each_c_file_twice_and_the_layout_edge_waits_for_every_object():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT,
+                                                   f"--per-object --pads {PADS_ARG} --nonmatching"))
+    flat = text.replace("$\n", "")
+    lines = [" ".join(l.split()) for l in flat.splitlines()]
+    c_files = [l for l in lines if l.startswith(f"build {ALT}/main/src/main/") and ": cc_" in l]
+    origs = [l for l in lines if l.startswith(f"build {ALT}/orig/main/src/main/") and ": cc_" in l and "_orig " in l]
+    assert c_files and len(origs) == len(c_files)
+    edge = next(l for l in lines if l.startswith(f"build {ALT}/main.shift.ld "))
+    assert f"{ALT}/orig/main/src/main/" in edge and f" {ALT}/main/src/main/" in edge             # both sides are inputs of the layout edge
+    assert f"--from-dir build/us --to-dir {ALT} --orig-dir {ALT}/orig" in text and "--nonmatching" in text
+    assert f"{ALT}/orig/main/asm/" not in flat                                                    # only C files have an original side
