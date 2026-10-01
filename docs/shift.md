@@ -146,10 +146,72 @@ shifted in its own tree: `tools/shift.py ld` derives `DIR/main.shift.ld` from sp
 before each `main_*_START`, `_gp = main_SDATA_START;`, the bss blob replaced by a copy cut before its zero tail, the tail's
 label defined by ld after the real bss and a section-relative `. = <size of .main>;`), writes the cut copy
 (`DIR/main/shift/88958.bss.trim.s`, assembled by the normal rule) and a manifest (`DIR/main.shift.json`: seed, pads, the
-sections' cumulative moves, tail symbol/address/size). Pads are multiples of 0x10 and their sum is limited to the tail
+sections' cumulative moves, tail symbol/address/size, input statements per section). Pads are multiples of 0x10 and their sum is limited to the tail
 (0x13178 bytes); the EXE keeps its size, so the disc tooling is untouched (gate D7, option 3). `--shift-pads 0,0,0,0,0`
 links main byte-identical to `build/us`. Seeded pads: see the docstring of `tools/shift.py`.
 
-Only main's link is shifted so far: the overlays of that tree still link against its `main.symbols.ld` with the original
-`undefined_*` address lists and nothing patches the sites of the census, so with non-zero pads they and the disc of that
-tree are not expected to work (`shift.py syms` / `fixup`, later tasks).
+## The absolute-symbol lists (`shift.py syms`)
+
+The `abs-sym` census kind is the `name = 0xADDR;` lines of splat's `*.undefined_syms_auto.txt` / `*.undefined_funcs_auto.txt`
+(main) and of each overlay's filtered `<id>.undefined.ld`. In a shifted tree `configure.py` rebases each one with
+`tools/shift.py syms --manifest DIR/main.shift.json --splat config/splat.us.main.yaml` into `DIR/main.undefined_*_auto.txt` and
+`DIR/ovl/<id>.undefined.shift.ld`, and main's and the overlays' links use those (the overlay's list is rebased after
+`filter_undefined`, so the names main defines are still dropped from it).
+
+* **Which section holds an address** is decided on the ORIGINAL layout, which `syms` derives from the splat yaml that
+  links main (`config/splat.us.main.yaml`; the same file `configure.py` hands splat), never from a build output: no ELF is
+  read, and a shifted tree needs no default build. Each section starts where its first subsegment does (a list entry at
+  the segment's vram + (its start - the segment's start), a dict entry at its own `vram`: rodata 0x80010000, text
+  0x80011c90, data 0x800806c8, sdata 0x80097864, bss 0x80098158) and ends where the next starts; bss ends where `.main` does
+  (`main_RODATA_START` + the manifest's `main_size`, from splat's link script, and it must be where the segment after main
+  starts). The type of each subsegment is mapped explicitly: `c`/`asm`/`hasm` to text, `.rodata`/`rodata` to rodata,
+  `data`/`.data` to data, `sdata`/`.sdata` to sdata, `bss`/`.bss` to bss; any other type (an `sbss`/`.sbss` subsegment too: it would need its own pad), a section missing
+  or split in two runs, sections out of order, and a manifest whose tail is outside bss are errors. So is a link order
+  other than rodata, text, data, sdata, then bss (a `.sbss` name in the order is fine while nothing is linked into it):
+  splat links by `section_order` (the main segment's own, else
+  `options.section_order`, filtered by the global list; `ld_legacy_generation` ignores it), not by the subsegment order,
+  and the cumulative deltas assume the supported one. `shift.py ld` likewise refuses a `main.ld` whose five
+  `main_*_START` markers are not in that order. The derived ten
+  markers equal the `main_*_START/_END` symbols of `build/us/main.elf` (checked by a test when `make` has run): the yaml was
+  used instead of the ELF because the link is contiguous in the yaml's order, so nothing is lost, and a stale or
+  mismatched ELF can no longer pick a wrong delta. An address in `[START, END)` of a section moves by that section's
+  cumulative delta (the manifest); one outside `[main_RODATA_START, main_BSS_END)` (overlay windows, the SHL slot,
+  hardware, scratchpad, KSEG1) stays.
+* **What decides the section of an input** (audited in splat 0.50.0, `tests/test_shift.py` drives splat's own `LinkerWriter`
+  over the real yaml and variants of it): both tools are closed over the class, not over the instances found one by one.
+  `shift.py ld` checks the *structure* of splat's `.main`: every statement is a marker, `FILL(...)`, an assignment (never to
+  `.`) or an input statement (`file(...)` / `*(...)`, whatever sections it lists); the markers form pairs, one at a time, and
+  every input lies between a supported pair (an input between `main_SBSS_START`/`_END` or any other pair, outside every
+  pair, is refused naming the line and the pair; empty extra pairs are fine). `syms` (`read_main`) refuses each yaml option
+  that moves an input: a subsegment's `linker_section_order` (segment.py:244/363/679, picks the marker pair) or
+  `linker_section` (segment.py:250/364/689, the input section named in the `file(...)` line) other than its type's own
+  (`.rdata` too: splat's `_insert_all_auto_sections` compares the raw value and adds an input), `linker_entry: false`
+  (segment.py:474/736), `auto_link_sections` entries other than the five (code.py:90-131), `ld_bss_is_noload` (a second
+  output section) and the main segment's `section_order`. `ld_legacy_generation` interleaves the pairs, which `ld`'s
+  structure check refuses. The backstop: `ld` writes into the manifest the number of input statements per supported
+  section (`input_counts`; a `c` subsegment is not 1:1, splat adds the `.data`/`.rodata`/`.bss` inputs of every text file
+  unless a subsegment of the same name holds that section) and `syms` predicts the same numbers from the yaml
+  (`yaml_input_counts`, splat's sibling rule); a mismatch is refused naming the section and both numbers.
+* **The zero tail** (the manifest's tail symbol to the end of `.main`) moves with bss, and an address in it that would move
+  past the end of `.main` is an error naming the symbol. No symbol of the real lists is there.
+* **Ambiguous is an error, never a guess:** an address in a gap between sections, or the first byte of a section that is
+  also the end of the one before when the two move by different amounts, is refused with the symbol, the address and both
+  candidates. All problems of a list are reported at once. None of the 883 main-range symbols of the real lists (421 main,
+  462 overlay) sits on a boundary.
+* **Line grammar (strict):** a line is `name = 0xADDR;`, blank, or only comments (`/* ... */`, also over several lines and
+  with no leading `*`; `//` or `#` to the end of the line). After the `;` only whitespace and a comment may follow: a second
+  assignment on the line, a decimal or non-number value, a missing `;` or any other statement is an error naming the line
+  (so a symbol can't be left unrebased unnoticed). An assignment-looking line inside a block comment is a comment (never
+  rewritten, never an error); a comment that is never closed is an error naming the line it opened on.
+* **Bytes are bytes:** lists are read and written without newline translation (`\r\n`, `\r`, `\n`, mixed, none at the end
+  all stay as they are; only those three end a line); only the number of a moved symbol changes (`0x` prefix and case
+  kept). Zero deltas write the same bytes, whatever they are.
+* The function that finds a section's delta (`container_delta`) is separate from the one that finds the section
+  (`find_container`), the seam for per-object pads (M5 item 9).
+
+`abs-sym-cross` sites are **not** repaired by this (the effective target is in another section than the symbol): they stay
+for the item-7 fixups or an acknowledgement.
+
+Only main's link is shifted: nothing yet patches the other sites of the census (`word`, `lui*`, `jump`, `lo-literal`,
+`abs-sym-cross`; `shift.py fixup`, a later task), so with non-zero pads the overlays and the disc of that tree are
+not expected to work, though their symbol lists now follow main.

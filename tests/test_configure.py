@@ -912,6 +912,9 @@ def test_the_shift_rule_exists_only_when_a_shifted_tree_asks_for_it():
     assert shifted.startswith(plain) and "rule shift_ld" in shifted
     assert "tools/shift.py ld --script $in --bss-source $bss_source --out $out" in shifted
     assert "$shift_args" in shifted
+    assert "shift_syms" not in plain and "shift_syms" not in _graph(configure.write_shared_rules)
+    assert "rule shift_syms" in shifted
+    assert "tools/shift.py syms --manifest $manifest --splat $splat --out $out $in" in shifted
 
 
 @needs_splat
@@ -947,6 +950,53 @@ def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
 
 
 @needs_splat
+def test_a_shifted_mains_absolute_symbol_lists_are_rebased_into_the_tree_and_linked_from_there():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, f"--pads {PADS_ARG}"))
+    flat = text.replace("$\n", "")
+    lines = [" ".join(l.split()) for l in flat.splitlines()]
+    for kind in ("syms", "funcs"):
+        want = (f"build {ALT}/main.undefined_{kind}_auto.txt: shift_syms build/us/main.undefined_{kind}_auto.txt | "
+                f"tools/shift.py {ALT}/main.shift.json config/splat.us.main.yaml")
+        assert want in lines
+        assert f"-T {ALT}/main.undefined_{kind}_auto.txt" in " ".join(flat.split())
+    assert "-T build/us/main.undefined" not in " ".join(flat.split())
+    assert "-T config/../build/us/main.undefined" not in " ".join(flat.split())
+    assert text.count("manifest = " + ALT + "/main.shift.json\n") == 3 and "splat = config/splat.us.main.yaml\n" in text
+    ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf: ld "))
+    assert f"| {ALT}/main.ld {ALT}/main.undefined_syms_auto.txt {ALT}/main.undefined_funcs_auto.txt" in " ".join(ld.split())
+    # the rebased lists depend on the manifest (the shift_ld edge), not on the shifted main.elf: no cycle
+    assert not any(l.startswith(f"build {ALT}/main.undefined") and f" {ALT}/main.elf" in l for l in lines)
+    # the original layout is derived from the committed splat yaml: no ELF of the default tree is an input of the lists
+    assert "build/us/main.elf" not in " ".join(l for l in lines if l.startswith(f"build {ALT}/main.undefined"))
+    assert "layout" not in text and "build/us/main.elf" not in _edge_outputs(text)
+
+
+@needs_splat
+def test_a_shifted_overlay_links_its_rebased_filtered_list():
+    ovl = configure.unit_compiler(COMPILERS, "overlays")
+    text = _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT, True))
+    flat = text.replace("$\n", "")
+    lines = [" ".join(l.split()) for l in flat.splitlines()]
+    assert all(o.startswith(f"{ALT}/") for o in _edge_outputs(text))
+    assert f"build {ALT}/ovl/st05.undefined.ld: filter_undefined" in flat
+    assert (f"build {ALT}/ovl/st05.undefined.shift.ld: shift_syms {ALT}/ovl/st05.undefined.ld | "
+            f"tools/shift.py {ALT}/main.shift.json config/splat.us.main.yaml") in lines
+    assert f"manifest = {ALT}/main.shift.json\n" in text and "splat = config/splat.us.main.yaml\n" in text
+    ld = next(l for l in lines if l.startswith(f"build {ALT}/ovl/st05.elf: ld "))
+    assert f"| {ALT}/ovl/st05.ld {ALT}/ovl/st05.undefined.shift.ld {ALT}/main.symbols.ld" in ld
+    assert f"-T {ALT}/ovl/st05.undefined.shift.ld" in flat and f"-T {ALT}/ovl/st05.undefined.ld" not in flat
+    assert f"-T {ALT}/main.symbols.ld" in flat
+
+
+@needs_splat
+def test_an_overlay_of_an_unshifted_tree_has_no_rebase_edge():
+    ovl = configure.unit_compiler(COMPILERS, "overlays")
+    assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT))
+    assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl))
+
+
+@needs_splat
 @pytest.mark.skipif(not (ROOT / "build.ninja").exists() or not (ROOT / "objdiff.json").exists(), reason="make has not run")
 def test_configuring_a_shifted_tree_writes_only_there_and_regenerates_with_the_options():
     import shutil
@@ -961,6 +1011,7 @@ def test_configuring_a_shifted_tree_writes_only_there_and_regenerates_with_the_o
         flat = text.replace("$\n", "")
         assert f"args = --build-dir {rel} --shift-pads {PADS_ARG}" in text
         assert flat.count(": shift_ld ") == 1 and flat.count(": rebase_ld ") == 46
+        assert flat.count(": shift_syms ") == 2 + 44      # main's two lists, each overlay's filtered one
         assert not [o for o in _edge_outputs(text) if not o.startswith(f"{rel}/") and o not in ("disc", "all")]
     finally:
         shutil.rmtree(tree, ignore_errors=True)

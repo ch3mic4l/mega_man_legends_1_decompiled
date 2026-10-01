@@ -38,10 +38,14 @@ Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-di
   default tree writes build.ninja, objdiff.json and the `expected` / `gprobe` targets; another tree writes
   DIR/build.ninja, which sets ninja's `builddir` to DIR.
   --shift-seed N / --shift-pads LIST (M5; only with a --build-dir other than the default) links main shifted: pads
-  before its five sections, `_gp` at `.sdata`, the EXE keeping its size (tools/shift.py ld). Only main shifts: the
-  overlays of that tree still link against its main.symbols.ld, whose absolute-address lists are not rebased yet, so with
-  non-zero pads they and the disc of that tree are not expected to work. Zero pads (`--shift-pads 0,0,0,0,0`) give main
-  byte-identical to the normal build.
+  before its five sections, `_gp` at `.sdata`, the EXE keeping its size (tools/shift.py ld), and the absolute-symbol
+  lists (main's two `*.undefined_*_auto.txt`, each overlay's filtered `<id>.undefined.ld`) rebased by the section deltas
+  (tools/shift.py syms: `DIR/main.undefined_*_auto.txt`, `DIR/ovl/<id>.undefined.shift.ld`). The sections' original
+  addresses come from main's splat yaml (`config/splat.us.main.yaml`, an input of those edges), not from a build output, so
+  the shifted tree reads no ELF of the default tree. Only main shifts. What keeps the overlays and the disc of that tree
+  from working with non-zero pads is the rest of the census (numeric words, `lui` pairs, `j`, literal low halves,
+  absolute symbols that cross sections: `shift.py fixup`, later; tools/absrefs.py), not the lists. Zero pads
+  (`--shift-pads 0,0,0,0,0`) give main and the lists byte-identical to the normal build.
 Then run `ninja`, or just `make`.
 """
 import argparse
@@ -481,6 +485,8 @@ def write_shared_rules(n, build_dir=None, shifted=False):
                                        f"--trim-source $trim_source --trim-object $trim_object --manifest $manifest "
                                        f"$shift_args",
                    description="SHIFTLD $out")
+            n.rule("shift_syms", command=f"{PYTHON} {SHIFT} syms --manifest $manifest --splat $splat --out $out $in",
+                   description="SHIFTSYMS $out")
 
 
 def cc_rule(compiler, comp, source):
@@ -601,6 +607,23 @@ def shift_cli(seed, pads, default_tree, names):
     return f"--pads {value}", (flag, value)
 
 
+class ShiftSyms:
+    """What rebasing the absolute-symbol lists of a shifted tree needs (tools/shift.py syms): the manifest of
+    `shift_ld` (written by the shift unit's link script edge, so main's lists depend only on it, not on the shifted
+    main.elf) and the ORIGINAL layout, which tools/shift.py derives from the shift unit's splat yaml (a committed file,
+    so no build output of the default tree is an input)."""
+
+    def __init__(self, version, build_dir):
+        self.manifest = f"{build_dir}/{SHIFT_UNIT}.shift.json"
+        self.splat = load_units(version)[SHIFT_UNIT]["splat"]
+
+    def edge(self, n, src, out):
+        """One `shift_syms` edge: the list `src` rebased into `out`. Returns `out`."""
+        n.build(out, "shift_syms", src, implicit=[SHIFT, self.manifest, self.splat],
+                variables={"manifest": self.manifest, "splat": self.splat})
+        return out
+
+
 def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     """The linker script unit `name` links with (`ld_path`: splat's, repo-relative). In the default tree that is
     splat's own; in another tree it is a copy in that tree with the object paths moved there (one `rebase_ld`
@@ -625,7 +648,7 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
 def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_args=None):
     """A PS-X EXE: ld -> objcopy -> psxexe.py. Returns the output path. `shift_args` (a shifted tree: see
     `shift_cli`) links the unit with the shifted script of tools/shift.py ld and its trimmed bss object instead of the
-    blob's."""
+    blob's, and with its absolute-symbol lists rebased (tools/shift.py syms) into the tree."""
     build_dir = build_dir or default_build_dir(version)
     stamp, splat_ld, extras, opts = splat_paths(unit["splat"])
     stamp, splat_ld = stamp.relative_to(ROOT), splat_ld.relative_to(ROOT)
@@ -635,6 +658,9 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     if cfg:
         obj_paths = [o for o in obj_paths if o != tree_path(cfg.blob_object, version, build_dir)] + [cfg.trim_tree_object]
         n.build(cfg.trim_tree_object, f"as_{unit['compiler']}", cfg.trim_source, implicit=macro_includes())
+        rebase = ShiftSyms(version, build_dir)
+        extras = [Path(rebase.edge(n, os.path.normpath(e), tree_path(os.path.normpath(e), version, build_dir)))
+                  for e in extras]
     ld_path = link_script(n, name, splat_ld, version, build_dir, cfg)
     out_dir = build_dir
     elf, binf, exe = f"{out_dir}/{name}.elf", f"{out_dir}/{name}.bin", f"{out_dir}/{unit['exe']}"
@@ -649,8 +675,10 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
     return exe
 
 
-def build_overlay(n, name, unit, version, comp, build_dir=None):
-    """An overlay payload: ld against main's symbols -> objcopy -> <build dir>/ovl/<id>.bin.
+def build_overlay(n, name, unit, version, comp, build_dir=None, shifted=False):
+    """An overlay payload: ld against main's symbols -> objcopy -> <build dir>/ovl/<id>.bin. `shifted` (the tree shifts
+    main: `shift_cli`) links it against its filtered undefined-symbol list rebased (tools/shift.py syms) into
+    <build dir>/ovl/<id>.undefined.shift.ld.
 
     `main_symbols_script` is the resident EXE's symbol table as a linker script. splat's own
     undefined-symbol scripts are filtered first (tools/ovl_symbols.py) so that every name main.elf
@@ -670,6 +698,8 @@ def build_overlay(n, name, unit, version, comp, build_dir=None):
     baseline = unit["baseline"]  # the original layout, for filter's consistency check
     n.build(undef, "filter_undefined", extras, implicit=[main_elf, *baseline, OVL_SYMBOLS],
             variables={"elf": main_elf, "baseline": " --baseline ".join(baseline)})
+    if shifted:
+        undef = ShiftSyms(version, build_dir).edge(n, undef, f"{out_dir}/{name}.undefined.shift.ld")
     ldflags = " ".join([f"-T {ld_path}", f"-T {undef}", f"-T {main_syms}",
                         f"-e 0x{unit['vram']:08x}", f"-Map {out_dir}/{name}.map"])
     n.build(elf, "ld", obj_paths, implicit=[ld_path, undef, main_syms],
@@ -890,7 +920,7 @@ def main(argv=None):
                             implicit=[OVL_SYMBOLS])
                     declared.add(syms)
                 outputs.append(build_overlay(n, name, unit, args.version, unit_compiler(compilers, unit["compiler"]),
-                                             build_dir))
+                                             build_dir, bool(shift_args)))
             else:
                 comp = unit_compiler(compilers, unit["compiler"])
                 # the -G tripwire probes only the default tree (it checks the sources, which no tree changes)

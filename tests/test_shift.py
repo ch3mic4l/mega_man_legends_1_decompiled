@@ -1,6 +1,9 @@
 """tools/shift.py ld: the shifted link script of main, the trimmed bss source and the manifest."""
 import hashlib
 import json
+import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -89,6 +92,64 @@ def test_each_pad_lands_immediately_before_its_marker_and_nowhere_else():
     assert dropped(lines) == dropped(LD.splitlines())
 
 
+SBSS_LINES = ["build/us/main/src/main/a.c.o(.sbss);", "*(.sbss);", "a.o(.sdata .sbss);", "a.o( .sbss );",
+              "build/us/main/src/main/a.c.o(.bss);"]  # the last: a .bss input, which is what the reviewer's case links there
+
+
+@pytest.mark.parametrize("line", SBSS_LINES)
+def test_an_input_between_the_sbss_markers_is_refused_whatever_section_it_names(line):
+    # review r4: splat's `linker_section_order: .sbss` links a `.bss` input between main_SBSS_START and main_SBSS_END
+    sbss = f"        main_SBSS_START = .;\n        {line}\n        main_SBSS_END = .;\n"
+    for before in ("        main_BSS_START = .;\n", "        main_TEXT_START = .;\n"):
+        with pytest.raises(shift.ShiftError, match=r"between `main_SBSS_START` and `main_SBSS_END`.*SBSS would need its own pad"):
+            run(ld=LD.replace(before, sbss + before))
+
+
+@pytest.mark.parametrize("line", SBSS_LINES)
+def test_an_input_outside_every_marker_pair_is_refused(line):
+    for before in ("        main_BSS_START = .;\n", "        main_TEXT_START = .;\n", "        main_RODATA_START = .;\n"):
+        with pytest.raises(shift.ShiftError, match="lies outside every `main_<SECTION>_START`"):
+            run(ld=LD.replace(before, f"        {line}\n{before}"))
+    with pytest.raises(shift.ShiftError, match="lies outside every"):
+        run(ld=LD.replace("        main_BSS_END = .;\n", f"        main_BSS_END = .;\n        {line}\n"))
+
+
+def test_empty_extra_marker_pairs_and_unused_section_names_are_accepted():
+    ld = LD.replace("        main_BSS_START = .;\n", "        main_SBSS_START = .;\n        main_SBSS_END = .;\n        main_BSS_START = .;\n")
+    assert run(ld=ld)[0].count(". += ") == 5
+    ld = LD.replace("        main_TEXT_END = .;\n", "        main_TEXT_END = .;\n        main_X_START = .;\n        main_X_END = .;\n")
+    assert run(ld=ld)[2]["input_counts"] == run()[2]["input_counts"]
+
+
+@pytest.mark.parametrize("edit,msg", [
+    # pairs are one at a time, each closed by its own END
+    (("        main_TEXT_START = .;\n", "        main_TEXT_START = .;\n        main_X_START = .;\n"), "opens a marker pair while"),
+    (("        main_TEXT_END = .;\n", "        main_X_END = .;\n        main_TEXT_END = .;\n"), "closes the pair `main_TEXT_START`"),
+])
+def test_marker_pairs_must_not_nest_or_overlap(edit, msg):
+    with pytest.raises(shift.ShiftError, match=msg):
+        run(ld=LD.replace(*edit))
+
+
+@pytest.mark.parametrize("stmt", [". = ALIGN(., 16);", ". += 0x10;", "BYTE(0);", "KEEP(*(.text));", "foo(bar baz);", "x.o(.text)",
+                                  "{"])
+def test_a_statement_in_main_that_is_neither_marker_fill_assignment_nor_input_is_refused(stmt):
+    with pytest.raises(shift.ShiftError, match="moves the location counter|unrecognized statement"):
+        run(ld=LD.replace("        main_TEXT_START = .;\n", f"        {stmt}\n        main_TEXT_START = .;\n"))
+
+
+def test_assignments_comments_and_fill_in_main_are_not_inputs():
+    extra = "        /* a comment\n           x.o(.sbss); */\n        sym = .;  // trailing\n        FILL(0x1234);\n"
+    ld = LD.replace("        main_TEXT_START = .;\n", extra + "        main_TEXT_START = .;\n")
+    assert run(ld=ld)[2]["input_counts"] == run()[2]["input_counts"]
+
+
+def test_the_manifest_counts_the_input_statements_per_supported_section():
+    assert run()[2]["input_counts"] == {"rodata": 1, "text": 1, "data": 1, "sdata": 1, "bss": 2}
+    two = LD.replace("        main_TEXT_END = .;\n", "        b.c.o(.text);\n        main_TEXT_END = .;\n")
+    assert run(ld=two)[2]["input_counts"]["text"] == 2
+
+
 def test_zero_pads_still_emit_the_five_pads():
     script, _, manifest = run(pads=dict.fromkeys(shift.SECTIONS, 0))
     assert script.count(". += 0x0;") == 5 and manifest["total_pad"] == 0
@@ -149,6 +210,17 @@ def test_a_missing_or_duplicate_marker_is_an_error(marker):
         run(ld=LD.replace(line, line + line))
 
 
+@pytest.mark.parametrize("first,second", [("TEXT", "DATA"), ("RODATA", "TEXT"), ("SDATA", "BSS"), ("RODATA", "BSS")])
+def test_the_markers_must_come_in_the_order_the_cumulative_deltas_assume(first, second):
+    swapped = LD
+    for kind in ("START", "END"):  # the pairs swap names, so each stays properly closed: only the order is wrong
+        a, b = f"        main_{first}_{kind} = .;\n", f"        main_{second}_{kind} = .;\n"
+        swapped = swapped.replace(a, "@@a@@").replace(b, a).replace("@@a@@", b)
+    assert swapped != LD
+    with pytest.raises(shift.ShiftError, match="places main's sections in the order"):
+        run(ld=swapped)
+
+
 def test_the_gp_line_must_be_there_exactly_once():
     with pytest.raises(shift.ShiftError, match="exactly one `_gp = 0x...;`.*found 0"):
         run(ld=LD.replace("    _gp = 0x80010060;\n", ""))
@@ -167,7 +239,7 @@ def test_the_blob_must_be_the_last_statement_of_the_bss():
     later = LD.replace("        main_BSS_END = .;", "        build/us/main/src/main/b.c.o(.bss);\n        main_BSS_END = .;")
     assert shift.last_bss_object(later)[0] == "build/us/main/src/main/b.c.o"  # then its source is the one to cut
     with pytest.raises(shift.ShiftError, match="last statement before `main_BSS_END = .;`"):
-        shift.last_bss_object(LD.replace(f"        {BLOB_OBJ}(.bss);\n", "        . = ALIGN(., 16);\n"))
+        shift.last_bss_object(LD.replace(f"        {BLOB_OBJ}(.bss);\n", "        foo = .;\n"))
     with pytest.raises(shift.ShiftError, match="main_BSS_END"):
         shift.last_bss_object(LD.replace("        main_BSS_END = .;\n", ""))
 
@@ -319,5 +391,836 @@ def test_the_real_main_script_shifts_with_the_documented_tail():
     script, trimmed, m = shift.shift_script(REAL_LD.read_text(), REAL_BLOB.read_text(), PADS, TRIM_OBJ)
     assert (m["tail_symbol"], m["tail_address"], m["tail_size"], m["main_size"]) == ("D_800C5688", 0x800C5688, 0x13178, 0xC8800)
     assert script.count(". += ") == 5 and "_gp = main_SDATA_START;" in script and "nonmatching D_800C5688" not in trimmed
+    assert "sbss" not in REAL_LD.read_text().lower()                       # splat emits no sbss input or marker for main
     zero = shift.shift_script(REAL_LD.read_text(), REAL_BLOB.read_text(), dict.fromkeys(shift.SECTIONS, 0), TRIM_OBJ)[0]
     assert len(zero.splitlines()) == len(REAL_LD.read_text().splitlines()) + 5 + 2
+
+
+# --- tools/shift.py syms: the absolute-symbol lists ---------------------------------------------------------------
+
+# a small original layout (rodata, text, data, sdata, bss contiguous; the bss runs to the end of .main) and its manifest
+MARKERS = {"main_RODATA_START": 0x80010000, "main_RODATA_END": 0x80010040,
+           "main_TEXT_START": 0x80010040, "main_TEXT_END": 0x80010100,
+           "main_DATA_START": 0x80010100, "main_DATA_END": 0x80010140,
+           "main_SDATA_START": 0x80010140, "main_SDATA_END": 0x80010160,
+           "main_BSS_START": 0x80010160, "main_BSS_END": 0x80012160}
+TAIL_AT = 0x80011000
+
+
+# what splat writes for splat_yaml_text(): .rodata a + c a + asm b + data d + sdata s + bss, and the inputs it adds itself
+# (.data and .bss for the base a and for b, .rodata for b: a has its .rodata)
+YAML_COUNTS = {"rodata": 2, "text": 2, "data": 3, "sdata": 1, "bss": 3}
+
+
+def manifest(pads=PADS, tail=TAIL_AT, size=0x2160, counts=YAML_COUNTS):
+    return {"version": shift.MANIFEST_VERSION, "input_counts": counts, "section_deltas": {s.lower(): d for s, d in shift.cumulative(pads).items()},
+            "tail_symbol": "D_TAIL", "tail_address": tail, "main_size": size}
+
+
+def layout(pads=PADS, markers=MARKERS, **kw):
+    return shift.Layout(markers, manifest(pads, **kw))
+
+
+def rebase(text, pads=PADS, **kw):
+    return shift.rebase_list(text, layout(pads, **kw))
+
+
+def hx(v):
+    return f"0x{v:08X}"                                 # as splat writes them
+
+
+DELTAS = {"rodata": 0x10, "text": 0x30, "data": 0x60, "sdata": 0xA0, "bss": 0xF0}
+
+
+@pytest.mark.parametrize("name,addr", [("rodata", 0x80010000), ("rodata", 0x8001003C), ("text", 0x80010044),
+                                       ("text", 0x800100FC), ("data", 0x80010104), ("data", 0x8001013C),
+                                       ("sdata", 0x80010144), ("sdata", 0x8001015C), ("bss", 0x80010164), ("bss", 0x80010FFC)])
+def test_an_address_moves_by_the_delta_of_its_section(name, addr):
+    out, counts = rebase(f"sym = {hx(addr)};\n")
+    assert out == f"sym = {hx(addr + DELTAS[name])};\n" and counts[name] == 1 and counts["moved"] == 1
+
+
+@pytest.mark.parametrize("addr", [0x00000000, 0x80000004, 0x8000FFFC, 0x80012160, 0x80012164, 0x800D8800, 0x801D8130,
+                                  0x801FFF00, 0x1F800010, 0x1F801810, 0xA0010004, 0xBFC00000, 0xFFFFFFFC])
+def test_an_address_outside_the_image_stays(addr):
+    text = f"sym = {addr:#010X};\n"
+    out, counts = rebase(text)
+    assert out == text and counts["outside"] == 1 and counts["moved"] == 0
+
+
+def test_the_tail_moves_with_bss_as_long_as_it_stays_inside_the_image():
+    first = 0x80012160 - DELTAS["bss"]            # the highest address that still fits after the move
+    out, counts = rebase(f"a = {hx(TAIL_AT)};\nb = {hx(first - 4)};\nc = {hx(TAIL_AT - 4)};\n")
+    assert out == f"a = {hx(TAIL_AT + 0xF0)};\nb = {hx(first - 4 + 0xF0)};\nc = {hx(TAIL_AT - 4 + 0xF0)};\n"
+    assert counts["tail"] == 2 and counts["bss"] == 3
+
+
+def test_a_tail_address_that_would_move_past_the_end_is_an_error_naming_the_symbol():
+    first = 0x80012160 - DELTAS["bss"]
+    with pytest.raises(shift.ShiftError, match=r"over = 0x80012070: .*D_TAIL.*moved to 0x80012160 it would be past the end of .main \(0x80012160\)") as e:
+        rebase(f"fine = {first - 4:#x};\nover = {first:#x};\n")
+    assert "list:2:" in str(e.value) and "fine" not in str(e.value)
+
+
+@pytest.mark.parametrize("addr", [0x80010040, 0x80010100, 0x80010140, 0x80010160])
+def test_a_boundary_between_sections_that_move_differently_is_an_error_with_both_candidates(addr):
+    sections = [s[0] for s in layout().sections]
+    below = sections[[s[1] for s in layout().sections].index(addr) - 1]
+    above = sections[[s[1] for s in layout().sections].index(addr)]
+    with pytest.raises(shift.ShiftError, match=rf"sym = {addr:#x}: on the boundary between {below} .*moves by .* and {above} "):
+        rebase(f"sym = {addr:#x};\n")
+
+
+def test_a_boundary_between_sections_with_the_same_delta_is_not_ambiguous():
+    pads = {"RODATA": 0x10, "TEXT": 0, "DATA": 0x20, "SDATA": 0, "BSS": 0}
+    out, _ = rebase("a = 0x80010040;\nb = 0x80010140;\nc = 0x80010160;\n", pads)
+    assert out == "a = 0x80010050;\nb = 0x80010170;\nc = 0x80010190;\n"   # rodata and text move by 0x10, data to bss by 0x30
+    with pytest.raises(shift.ShiftError, match="boundary between text"):
+        rebase("a = 0x80010100;\n", pads)                                 # text 0x10 | data 0x30
+
+
+def test_an_address_in_a_gap_between_sections_is_an_error():
+    gapped = dict(MARKERS, main_TEXT_END=0x800100C0)      # text now ends 0x40 before data starts
+    with pytest.raises(shift.ShiftError, match=r"sym = 0x800100c0: in the gap between text \(ends 0x800100c0\) and data "):
+        rebase("sym = 0x800100c0;\n", markers=gapped)
+    with pytest.raises(shift.ShiftError, match="in the gap"):
+        rebase("sym = 0x800100d0;\n", markers=gapped)
+    assert rebase("sym = 0x800100bc;\n", markers=gapped)[0] == "sym = 0x800100ec;\n"
+
+
+def test_all_the_problems_of_a_list_are_reported_at_once():
+    with pytest.raises(shift.ShiftError) as e:
+        rebase("a = 0x80010040;\nok = 0x80010004;\nb = 0x80010100;\nc = bad;\n")
+    lines = str(e.value).splitlines()
+    assert [l.split(":")[1] for l in lines] == ["1", "3", "4"]
+
+
+def test_comments_and_blank_lines_are_kept_as_they_are_and_only_the_number_of_a_moved_symbol_changes():
+    text = ("// splat's header\n\n#comment = 1\n/* block\n * x = 3\n */\n"
+            "  spaced   =   0x80010004 ;  // trailing = 0x80010004\r\n"
+            "lower = 0x8001000c;\nupper = 0X80010014;\nwide = 0x0080010004;\nno_newline = 0x80010004;")
+    out, counts = rebase(text)
+    assert out == ("// splat's header\n\n#comment = 1\n/* block\n * x = 3\n */\n"
+                   "  spaced   =   0x80010014 ;  // trailing = 0x80010004\r\n"
+                   "lower = 0x8001001c;\nupper = 0X80010024;\nwide = 0x0080010014;\nno_newline = 0x80010014;")
+    assert counts["assignments"] == 5
+
+
+@pytest.mark.parametrize("line", [
+    "a = 0x80010004; b = 0x80010104;", "a = 0x80010004;b = 0x80010104;", "a = 0x80010004; b = 123;",
+    "a = 0x80010004; b = c;", "a = 0x80010004; 0x80010104;", "a = 0x80010004; PROVIDE(b = 0x80010104);",
+    "a = 0x80010004;;", "a = 0x80010004; }", "SECTIONS {", "not an assignment", "* b = 0x80010104;",
+    "a = 0x80010004; /* c */ b = 0x80010104;", "/* c */ a = 0x80010004; b = 0x80010104;"])
+def test_anything_after_an_assignment_but_whitespace_and_a_comment_is_an_error_naming_the_line(line):
+    with pytest.raises(shift.ShiftError, match=r"list:2: not a `name = 0xADDR;` line, a comment or a blank line"):
+        rebase("ok = 0x80010004;\n" + line + "\n")
+
+
+@pytest.mark.parametrize("line,want", [
+    ("a = 0x80010004; // b = 0x80010104;", "a = 0x80010014; // b = 0x80010104;"),
+    ("a = 0x80010004; # b = 0x80010104;", "a = 0x80010014; # b = 0x80010104;"),
+    ("a = 0x80010004; /* b = 0x80010104; */", "a = 0x80010014; /* b = 0x80010104; */"),
+    ("a = 0x80010004 /* x */ ;  /* y */  /* z */\t", "a = 0x80010014 /* x */ ;  /* y */  /* z */\t"),
+    ("/* c */ a = /* d */ 0x80010004;", "/* c */ a = /* d */ 0x80010014;")])
+def test_a_recognized_comment_may_follow_an_assignment(line, want):
+    assert rebase(line + "\n")[0] == want + "\n"
+
+
+def test_an_assignment_inside_a_block_comment_is_a_comment_never_rewritten_and_never_an_error():
+    text = ("/* header\nA = 0x80010004;\nB = 0x80010040;\n   C = bad;\n  D = 0x80010004; E = 0x80010104;\nend */\n"
+            "real = 0x80010004;\n/* one */ /* two\nF = 0x80010004;\n*/ after = 0x80010004;\n")
+    out, counts = rebase(text)
+    assert out == text.replace("real = 0x80010004", "real = 0x80010014").replace("after = 0x80010004", "after = 0x80010014")
+    assert counts["assignments"] == 2
+
+
+def test_a_comment_opening_after_an_assignment_on_the_same_line_runs_to_its_close():
+    text = "a = 0x80010004; /* starts here\nb = 0x80010104;\nc = bad; */\nd = 0x80010004;\n"
+    out, counts = rebase(text)
+    assert out == "a = 0x80010014; /* starts here\nb = 0x80010104;\nc = bad; */\nd = 0x80010014;\n"
+    assert counts["assignments"] == 2
+
+
+def test_a_block_comment_that_is_never_closed_is_an_error_naming_the_line_it_opened_on():
+    with pytest.raises(shift.ShiftError, match=r"list:3: a /\* comment is never closed"):
+        rebase("a = 0x80010004;\n\nb = 0x80010004; /* open\nc = 0x80010004;\n")
+
+
+def test_a_block_comment_does_not_hide_an_error_after_its_close():
+    with pytest.raises(shift.ShiftError, match=r"list:2: not a `name = 0xADDR;` line"):
+        rebase("/* a\nb = 0x80010004; */ c = 0x80010004; d = 0x80010004;\n")
+
+
+@pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"])
+def test_each_kind_of_line_end_is_kept_on_every_line(eol):
+    text = eol.join(["// c", "A = 0x80010004;", "", "/* x", "B = 0x80010004;", "*/", "C = 0x80010104; // t"]) + eol
+    out, counts = rebase(text)
+    assert out == text.replace("A = 0x80010004", "A = 0x80010014").replace("C = 0x80010104", "C = 0x80010164")
+    assert counts["assignments"] == 2
+
+
+def test_mixed_line_ends_are_kept_and_only_cr_lf_and_crlf_end_a_line():
+    text = "A = 0x80010004;\r\n// x\rB = 0x80010004;\n\r\nC = 0x80010004;\r\r\nD = 0x80010004;\n"
+    out, counts = rebase(text)
+    assert out == text.replace("0x80010004", "0x80010014") and counts["assignments"] == 4
+    with pytest.raises(shift.ShiftError, match=r"list:1: not a `name = 0xADDR;` line"):    # a form feed is no line end
+        rebase("A = 0x80010004;\x0cB = 0x80010004;\n")
+
+
+def test_zero_deltas_leave_the_text_byte_identical():
+    zero = dict.fromkeys(shift.SECTIONS, 0)
+    text = "// c\nA = 0x80010004;\n\nB = 0X80010160;\r\nC = 0x80000010;\nD = 0x80011000;\n/* not an assignment */\n"
+    out, counts = rebase(text, zero)
+    assert out == text and counts["moved"] == 0 and counts["assignments"] == 4
+    assert rebase("", zero)[0] == ""
+
+
+@pytest.mark.parametrize("line", ["a = b;", "a = 0x80010004 + 4;", "a = 2147549188;", "a = 0x80010004", "a += 0x80010004;"])
+def test_an_assignment_that_is_not_a_hex_number_is_an_error_not_a_guess(line):
+    with pytest.raises(shift.ShiftError, match=r"list:1: not a `name = 0xADDR;` line"):
+        rebase(line + "\n")
+
+
+def test_the_counts_are_per_section_tail_and_outside():
+    _, c = rebase("a = 0x80010004;\nb = 0x80010044;\nc = 0x80010104;\nd = 0x80010144;\ne = 0x80010164;\nf = 0x80011004;\n"
+                  "g = 0x80000000;\nh = 0x801D8000;\n")
+    assert (c["rodata"], c["text"], c["data"], c["sdata"], c["bss"], c["tail"], c["outside"], c["assignments"]) == \
+        (1, 1, 1, 1, 2, 1, 2, 8)
+    assert shift.count_line(c) == ("8 symbols: in main rodata 1, text 1, data 1, sdata 1, bss 2 (bss includes 1 in the zero "
+                                   "tail), outside main 2; 6 addresses changed")
+
+
+def test_the_container_is_one_function_and_the_delta_another():
+    lay = layout()
+    assert shift.find_container(lay, 0x80010104) == "data" and shift.find_container(lay, 0x80000004) is None
+    assert shift.container_delta(lay, "data", 0x80010104) == 0x60
+
+
+@pytest.mark.parametrize("change,msg", [
+    ({"main_size": 0x2170}, "different builds"), ({"tail_address": 0x80010000}, "not inside bss"),
+    ({"tail_address": 0x80012160}, "not inside bss")])
+def test_a_manifest_that_does_not_fit_the_layout_is_refused(change, msg):
+    with pytest.raises(shift.ShiftError, match=msg):
+        shift.Layout(MARKERS, manifest() | change)
+
+
+def test_a_malformed_manifest_or_layout_is_refused():
+    with pytest.raises(shift.ShiftError, match="not a shift manifest"):
+        shift.Layout(MARKERS, {"version": 1})
+    with pytest.raises(shift.ShiftError, match="starts at"):
+        shift.Layout(dict(MARKERS, main_TEXT_START=0x80010020), manifest())
+    with pytest.raises(shift.ShiftError, match="before its START"):
+        shift.Layout(dict(MARKERS, main_DATA_END=0x800100F0), manifest())
+
+
+# --- the original layout from the splat yaml -------------------------------------------------------------------------
+
+def yaml_layout(tmp_path, markers=MARKERS, size=0x2160, pads=PADS, **kw):
+    return shift.Layout(shift.yaml_markers(write_yaml(tmp_path, markers, **kw), size), manifest(pads, size=size))
+
+
+def test_the_ten_markers_come_from_the_yaml_subsegments(tmp_path):
+    assert shift.yaml_markers(write_yaml(tmp_path), 0x2160) == MARKERS
+    assert shift.yaml_markers(write_yaml(tmp_path, next_vram=0x80012160), 0x2160) == MARKERS      # the next segment agrees
+
+
+@pytest.mark.parametrize("kind,sec", [("c", "TEXT"), ("asm", "TEXT"), ("hasm", "TEXT"), ("rodata", "RODATA"),
+                                      (".rodata", "RODATA"), ("data", "DATA"), (".data", "DATA"), ("sdata", "SDATA"),
+                                      (".sdata", "SDATA"), ("bss", "BSS"), (".bss", "BSS")])
+def test_each_subsegment_type_is_decided_explicitly(kind, sec):
+    assert shift.SECTION_OF_TYPE[kind] == sec
+
+
+def test_sbss_is_not_a_mapped_type():
+    assert "sbss" not in shift.SECTION_OF_TYPE and ".sbss" not in shift.SECTION_OF_TYPE
+
+
+@pytest.mark.parametrize("kind", ["sbss", ".sbss"])
+def test_an_sbss_subsegment_is_refused_by_syms(tmp_path, kind):
+    # review r3: the yaml's last bss split into an sbss and a bss, same order and end; the sbss would move by the SDATA
+    # cumulative delta in the script (no pad of its own) but rebase_address would use the larger BSS delta
+    split = (f"      - {{ start: 0x140, type: {kind}, vram: 0x80010140 }}\n"
+             f"      - {{ start: 0x160, type: bss, vram: 0x80010160 }}\n")
+    text = splat_yaml_text()
+    row = next(l for l in text.splitlines() if "type: bss" in l)
+    (tmp_path / "sbss.yaml").write_text(text.replace(row + "\n", split))
+    with pytest.raises(shift.ShiftError, match="supports five sections; an sbss subsegment would need its own pad"):
+        shift.yaml_markers(tmp_path / "sbss.yaml", 0x2160)
+
+
+@pytest.mark.skipif(not (ROOT / "config/splat.us.main.yaml").exists(), reason="no yaml")
+def test_the_real_yaml_split_into_sbss_and_bss_is_refused_the_real_one_accepted():
+    real = ROOT / "config" / "splat.us.main.yaml"
+    assert len(shift.yaml_markers(real, 0xC8800)) == 10
+    text = real.read_text()
+    row = next(l for l in text.splitlines() if "88958" in l and "bss" in l)
+    assert "0x88958" in row and "0x80098158" in row, row
+    cfg_row = row.replace("bss", "sbss", 1)
+    new = f"{cfg_row}\n{row.replace('0x88958', '0x88978').replace('0x80098158', '0x80098178')}"
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "m.yaml").write_text(text.replace(row, new))
+        with pytest.raises(shift.ShiftError, match="an sbss subsegment would need its own pad"):
+            shift.yaml_markers(Path(d) / "m.yaml", 0xC8800)
+
+
+def test_a_yaml_with_other_bounds_gives_other_bounds_and_so_other_rebased_addresses(tmp_path):
+    other = dict(MARKERS, main_TEXT_END=0x800100F0, main_DATA_START=0x800100F0)
+    assert rebase("a = 0x800100fc;\n")[0] == "a = 0x8001012c;\n"                          # the original: text, + 0x30
+    lay = yaml_layout(tmp_path, other)
+    assert [s[:3] for s in lay.sections][1:3] == [("text", 0x80010040, 0x800100F0), ("data", 0x800100F0, 0x80010140)]
+    assert shift.rebase_list("a = 0x800100fc;\n", lay)[0] == "a = 0x8001015c;\n"             # the other: data, + 0x60
+    assert shift.rebase_list("a = 0x800100ec;\n", lay)[0] == "a = 0x8001011c;\n"            # text now: + 0x30
+    assert rebase("a = 0x800100ec;\n")[0] == "a = 0x8001011c;\n"
+
+
+@pytest.mark.parametrize("kw,msg", [
+    ({"bss_type": "bin"}, "type 'bin' has no known section"),
+    ({"bss_type": ".text"}, "type '.text' has no known section")])
+def test_a_subsegment_type_that_is_not_mapped_is_refused(tmp_path, kw, msg):
+    with pytest.raises(shift.ShiftError, match=msg):
+        shift.yaml_markers(write_yaml(tmp_path, **kw), 0x2160)
+
+
+def test_sections_out_of_order_or_in_two_runs_or_missing_are_refused(tmp_path):
+    text = splat_yaml_text()
+    rows = [l for l in text.splitlines() if l.startswith("      - ")]
+    def refuse(new_rows, msg):
+        yaml_text = text.replace("\n".join(rows), "\n".join(new_rows))
+        (tmp_path / "bad.yaml").write_text(yaml_text)
+        with pytest.raises(shift.ShiftError, match=msg):
+            shift.yaml_markers(tmp_path / "bad.yaml", 0x2160)
+    refuse([rows[0], rows[3], rows[1], rows[2], rows[4], rows[5]], "one run per section")      # data before text
+    refuse([*rows[:3], rows[0], *rows[3:]], "one run per section")                              # rodata twice
+    refuse(rows[:5], "one run per section")                                                     # no bss
+    refuse([rows[0], rows[1], rows[2], rows[3], rows[4], rows[5].replace("0x80010160", "0x800100f0")], "not ascending")
+
+
+SWAPPED = "[.rodata, .data, .text, .sdata, .sbss, .bss]"
+
+
+@pytest.mark.parametrize("kw", [
+    {"order": SWAPPED},                                                  # the global order reorders text/data
+    {"seg_order": SWAPPED},                                             # the main segment's own does
+    {"order": None},                                                    # none: splat's default .text .data .rodata .bss
+    {"order": "[.text, .data, .rodata, .bss]"},
+    {"order": "[.rodata, .text, .data, .sdata]"},                       # no bss kind
+    {"order": "[.rodata, .text, .data, .sbss, .bss]"},                  # no sdata
+    {"order": "[.rodata, .text, .data, .sdata, .bss, .bss]"},
+    {"order": "[.rodata, .text, .data, .sdata, .bss, .rodata]"},
+    {"order": "[.bss, .rodata, .text, .data, .sdata, .sbss]"},
+    {"order": "[.rodata, .text, .data, .sdata, .sbss, .bss]", "seg_order": "[.rodata, .text, .sdata, .data, .bss]"}])
+def test_a_link_order_other_than_the_supported_one_is_refused_whatever_the_subsegments_say(tmp_path, kw):
+    with pytest.raises(shift.ShiftError, match="splat links main's sections in the order"):
+        shift.yaml_markers(write_yaml(tmp_path, **kw), 0x2160)      # same subsegments, same size, same tail
+
+
+def test_the_segment_order_overrides_the_global_one_and_the_global_one_filters_it(tmp_path):
+    ok = shift.yaml_markers(write_yaml(tmp_path), 0x2160)
+    assert shift.yaml_markers(write_yaml(tmp_path, order=SWAPPED, seg_order=GOOD_ORDER), 0x2160) == ok == MARKERS
+    assert shift.yaml_markers(write_yaml(tmp_path, order="[.rodata, .text, .data, .sdata, .bss, .sbss]"), 0x2160) == MARKERS
+    # a name only the segment has is dropped by splat (it keeps the names the global list has)
+    extra = "[.rodata, .text, .bin, .data, .sdata, .sbss, .bss]"
+    assert shift.yaml_markers(write_yaml(tmp_path, seg_order=extra), 0x2160) == MARKERS
+    with pytest.raises(shift.ShiftError, match="in the order .rodata, .text, .data, .sdata, .sbss, .bss, .x"):
+        shift.yaml_markers(write_yaml(tmp_path, order="[.rodata, .text, .data, .sdata, .sbss, .bss, .x]"), 0x2160)
+
+
+def test_legacy_link_generation_does_not_use_section_order_so_the_subsegment_order_decides(tmp_path):
+    legacy = shift.yaml_markers(write_yaml(tmp_path, order=SWAPPED, opts="  ld_legacy_generation: True\n"), 0x2160)
+    assert legacy == MARKERS
+
+
+def test_a_section_order_that_is_not_a_list_is_refused(tmp_path):
+    with pytest.raises(shift.ShiftError, match="cannot read the section order"):
+        shift.yaml_markers(write_yaml(tmp_path, order=".text"), 0x2160)
+
+
+def test_the_real_main_yaml_has_the_supported_order():
+    real = ROOT / "config" / "splat.us.main.yaml"
+    cfg = shift.yaml.safe_load(real.read_text())
+    seg = next(g for g in cfg["segments"] if isinstance(g, dict) and g.get("name") == cfg["options"]["basename"])
+    assert shift.effective_section_order(cfg, seg) == [".rodata", ".text", ".data", ".sdata", ".sbss", ".bss"]
+
+
+def test_a_bss_that_starts_outside_main_or_a_next_segment_that_disagrees_is_refused(tmp_path):
+    with pytest.raises(shift.ShiftError, match="not ascending inside .main"):
+        shift.yaml_markers(write_yaml(tmp_path), 0x160)                                       # .main ends before bss
+    with pytest.raises(shift.ShiftError, match="different builds"):
+        shift.yaml_markers(write_yaml(tmp_path, next_vram=0x80012170), 0x2160)                # the manifest says 0x2160
+    with pytest.raises(shift.ShiftError, match="different builds"):
+        shift.yaml_markers(write_yaml(tmp_path, next_vram=0x80012160), 0x2170)
+
+
+def test_a_manifest_whose_tail_is_outside_the_yamls_bss_is_refused(tmp_path):
+    assert yaml_layout(tmp_path, next_vram=0x80012160).tail == ("D_TAIL", TAIL_AT)
+    moved = dict(MARKERS, main_BSS_START=0x80011800)               # a yaml whose bss starts after the manifest's tail
+    with pytest.raises(shift.ShiftError, match="not inside bss"):
+        yaml_layout(tmp_path, moved)
+
+
+def test_a_yaml_that_is_not_a_splat_yaml_or_has_no_main_segment_is_refused(tmp_path):
+    (tmp_path / "a.yaml").write_text("- 1\n- 2\n")
+    (tmp_path / "b.yaml").write_text("options: {basename: main}\nsegments:\n  - name: other\n    start: 0\n    vram: 0\n    subsegments: []\n")
+    (tmp_path / "c.yaml").write_text("options: {basename: main}\nsegments:\n  - name: main\n    subsegments: []\n")
+    for name, msg in (("a.yaml", "not a splat yaml"), ("b.yaml", "exactly one segment named 'main'"),
+                      ("c.yaml", "lacks start/vram/subsegments"), ("missing.yaml", "not a splat yaml")):
+        with pytest.raises(shift.ShiftError, match=msg):
+            shift.yaml_markers(tmp_path / name, 0x2160)
+
+
+# --- the command --------------------------------------------------------------------------------------------------
+
+ASM = ("assembler", "mipsel-linux-gnu-as", "mipsel-linux-gnu-ld", "mipsel-linux-gnu-nm")
+needs_mips = pytest.mark.skipif(not all(shutil.which(t) for t in ASM[1:]), reason="the MIPS binutils are not installed")
+
+
+GOOD_ORDER = "[.rodata, .text, .data, .sdata, .sbss, .bss]"
+
+
+def splat_yaml_text(markers=MARKERS, next_vram=None, bss_type="bss", extra="", order=GOOD_ORDER, seg_order=None,
+                    opts=""):
+    """The splat yaml of a main whose sections start where `markers` says (file offsets = vram - the segment's)."""
+    base = markers["main_RODATA_START"]
+    off = lambda sec: markers[f"main_{sec}_START"] - base
+    rows = [f"      - [{off('RODATA'):#x}, .rodata, a]", f"      - [{off('TEXT'):#x}, c, a]",
+            f"      - [{off('TEXT') + 8:#x}, asm, b]", f"      - [{off('DATA'):#x}, data, d]",
+            f"      - [{off('SDATA'):#x}, sdata, s]",
+            f"      - {{ start: {off('BSS'):#x}, type: {bss_type}, vram: {markers['main_BSS_START']:#x} }}"]
+    tail = f"  - name: shl_slot\n    type: code\n    start: 0x9000\n    vram: {next_vram:#x}\n    subsegments:\n" \
+           f"      - [0x9000, data, shl_slot]\n" if next_vram else ""
+    top = f"options:\n  basename: main\n" + (f"  section_order: {order}\n" if order else "") + opts
+    own = f"    section_order: {seg_order}\n" if seg_order else ""
+    return (f"{top}segments:\n  - name: main\n    type: code\n    start: 0x0\n"
+            f"    vram: {base:#x}\n{own}    subsegments:\n" + "\n".join(rows) + "\n" + extra + tail + "  - [0x9004]\n")
+
+
+def write_yaml(tmp_path, markers=MARKERS, name="main.yaml", **kw):
+    (tmp_path / name).write_text(splat_yaml_text(markers, **kw))
+    return tmp_path / name
+
+
+def _files_syms(tmp_path, pads=PADS):
+    (tmp_path / "man.json").write_text(json.dumps(manifest(pads)))
+    (tmp_path / "a.txt").write_text("// one\nA = 0x80010004;\nB = 0x80000010;\n")
+    (tmp_path / "b.txt").write_text("C = 0x80010104;\n")
+    return ["syms", "--manifest", str(tmp_path / "man.json"), "--splat", str(write_yaml(tmp_path, next_vram=0x80012160)), "--out", str(tmp_path / "o/out.txt")]
+
+
+@needs_mips
+def test_the_command_rebases_and_concatenates_the_lists_and_prints_the_counts(tmp_path, capsys):
+    base = _files_syms(tmp_path)
+    assert shift.main([*base, str(tmp_path / "a.txt"), str(tmp_path / "b.txt")]) == 0
+    assert (tmp_path / "o/out.txt").read_text() == "// one\nA = 0x80010014;\nB = 0x80000010;\nC = 0x80010164;\n"
+    assert capsys.readouterr().out == (
+        "shift syms: out.txt: 3 symbols: in main rodata 1, text 0, data 1, sdata 0, bss 0 (bss includes 0 in the zero tail), "
+        "outside main 1; 2 addresses changed\n")
+
+
+ENDINGS = [b"a = 0x80010004;\r\n// comment\r\nb = 0x80000010;\r\n", b"a = 0x80010004;\r// c\rb = 0x80000010;\r",
+           b"a = 0x80010004;\r\n// c\rb = 0x80000010;\n\r\n/* x\r\ny = 1 */\nc = 0x80010104;", b"a = 0x80010004; // \xe9\xff\n",
+           b"a = 0x80010004;\n", b"", b"\r\n\r\n"]
+
+
+@needs_mips
+@pytest.mark.parametrize("content", ENDINGS)
+def test_zero_pads_write_the_same_bytes_whatever_the_line_ends(tmp_path, content):
+    base = _files_syms(tmp_path, dict.fromkeys(shift.SECTIONS, 0))
+    (tmp_path / "e.txt").write_bytes(content)
+    assert shift.main([*base, str(tmp_path / "e.txt")]) == 0
+    assert (tmp_path / "o/out.txt").read_bytes() == content
+
+
+@needs_mips
+def test_zero_pads_write_the_same_bytes(tmp_path):
+    base = _files_syms(tmp_path, dict.fromkeys(shift.SECTIONS, 0))
+    assert shift.main([*base, str(tmp_path / "a.txt")]) == 0
+    assert (tmp_path / "o/out.txt").read_bytes() == (tmp_path / "a.txt").read_bytes()
+
+
+@needs_mips
+def test_a_moved_list_keeps_its_line_ends_in_the_file_too(tmp_path):
+    base = _files_syms(tmp_path)
+    (tmp_path / "e.txt").write_bytes(b"a = 0x80010004;\r\n// c\rb = 0x80010104;\n\r\nc = 0x80000010;\r")
+    assert shift.main([*base, str(tmp_path / "e.txt")]) == 0
+    assert (tmp_path / "o/out.txt").read_bytes() == b"a = 0x80010014;\r\n// c\rb = 0x80010164;\n\r\nc = 0x80000010;\r"
+
+
+@needs_mips
+def test_a_syms_refusal_writes_nothing_and_exits_1(tmp_path, capsys):
+    base = _files_syms(tmp_path)
+    (tmp_path / "bad.txt").write_text("X = 0x80010040;\n")
+    assert shift.main([*base, str(tmp_path / "bad.txt")]) == 1
+    err = capsys.readouterr().err
+    assert "bad.txt:1: X = 0x80010040: on the boundary between rodata" in err and err.startswith("shift syms: ")
+    assert not (tmp_path / "o").exists()
+    assert shift.main([*base[:-1], str(tmp_path / "o/out.txt"), str(tmp_path / "nope.txt")]) == 1
+
+
+@needs_mips
+def test_syms_refuses_a_bad_splat_yaml_or_manifest(tmp_path, capsys):
+    base = _files_syms(tmp_path)
+    i = base.index("--splat")
+    lists = [str(tmp_path / "a.txt")]
+
+    def run(yaml_path):
+        return shift.main([*base[:i + 1], str(yaml_path), *base[i + 2:], *lists])
+
+    (tmp_path / "plain.yaml").write_text("not: a splat yaml\n")
+    assert run(tmp_path / "plain.yaml") == 1 and "not a splat yaml" in capsys.readouterr().err
+    assert run(tmp_path / "missing.yaml") == 1 and "not a splat yaml" in capsys.readouterr().err
+    assert run(write_yaml(tmp_path, name="odd.yaml", bss_type="bin")) == 1
+    assert "type 'bin' has no known section" in capsys.readouterr().err
+    (tmp_path / "man.json").write_text("{")
+    assert shift.main([*base, *lists]) == 1 and "not JSON" in capsys.readouterr().err
+    (tmp_path / "man.json").write_text(json.dumps({"version": 1}))
+    assert shift.main([*base, *lists]) == 1 and "not a shift manifest" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()
+
+
+def test_the_command_takes_the_layout_from_the_yaml_only_and_reads_no_elf(tmp_path, capsys, monkeypatch):
+    assert "elftools" not in Path(shift.__file__).read_text() and not hasattr(shift, "read_markers")
+    with pytest.raises(SystemExit):
+        shift.main(["syms", "--manifest", "m.json", "--layout", "main.elf", "--out", "o.txt", "l.txt"])
+    capsys.readouterr()
+    (tmp_path / "man.json").write_text(json.dumps(manifest()))
+    (tmp_path / "a.txt").write_text("A = 0x80010004;\n")
+    yaml_path = write_yaml(tmp_path, next_vram=0x80012160)
+    opened = []
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda f, *a, **k: (opened.append(str(f)), real_open(f, *a, **k))[1])
+    args = ["syms", "--manifest", str(tmp_path / "man.json"), "--splat", str(yaml_path), "--out", str(tmp_path / "out.txt"),
+            str(tmp_path / "a.txt")]
+    assert shift.main(args) == 0
+    assert (tmp_path / "out.txt").read_text() == "A = 0x80010014;\n"
+    assert not any(o.endswith((".elf", ".o")) for o in opened)
+
+
+# --- linking something small: the absolute symbols follow their section ---------------------------------------------
+
+MACROS = ".macro dlabel name\n.global \\name\n\\name:\n.endm\n.macro enddlabel name\n.endm\n.macro nonmatching name\n.endm\n"
+OBJECTS = {  # sizes chosen so the blob's first label lands where `blob()` says (0x80010040), as the manifest assumes
+    "build/us/main/src/main/a.c.o": '.section .rodata,"a"\n.word 1,2\n.section .text,"ax"\nnop\nnop\n'
+                                    '.section .data,"aw"\n.word 3,4\n.section .bss,"wa"\n.space 0x20\n',
+    "build/us/main/asm/us/main/data/s.sdata.s.o": '.section .sdata,"aw"\n.word 5,6\n',
+    "build/us/main/asm/us/main/data/shl_slot.data.s.o": '.section .data,"aw"\n.word 7\n',
+}
+SYMS = {"R": 0x80010004, "T": 0x8001000C, "D": 0x80010014, "S": 0x8001001C, "B1": 0x80010024, "B2": 0x80010050,
+        "TAIL": 0x80011000, "LOW": 0x80000010, "SLOT": 0x80012080, "SPAD": 0x1F800010, "K1": 0xA0010004}
+SECTION_OF = {"R": "rodata", "T": "text", "D": "data", "S": "sdata", "B1": "bss", "B2": "bss", "TAIL": "bss"}
+
+
+def _nm(path):
+    out = subprocess.run(["mipsel-linux-gnu-nm", path], capture_output=True, text=True, check=True).stdout
+    return {l.split()[2]: (int(l.split()[0], 16), l.split()[1]) for l in out.splitlines() if len(l.split()) == 3}
+
+
+def _link(tmp_path, script, objs, lst, out):
+    # the real script has `AT(...)` load addresses that need the surrounding link; irrelevant to where symbols land
+    (tmp_path / f"{out}.ld").write_text(re.sub(r" : AT\(\w+\)", " :", script))
+    subprocess.run(["mipsel-linux-gnu-ld", "-nostdlib", "--no-check-sections", "-T", f"{out}.ld", "-T", str(lst), "-o", out, *objs],
+                   check=True, cwd=tmp_path)
+    return _nm(tmp_path / out)
+
+
+@needs_mips
+@pytest.mark.parametrize("pads", [PADS, {"RODATA": 0, "TEXT": 0x20, "DATA": 0, "SDATA": 0x10, "BSS": 0x40},
+                                  dict.fromkeys(shift.SECTIONS, 0)])
+def test_every_absolute_symbol_of_a_shifted_link_is_its_original_plus_its_sections_delta(tmp_path, pads):
+    assemble = ["mipsel-linux-gnu-as", "-march=r3000", "-mtune=r3000", "-no-pad-sections", "-O1", "-G0", "-I."]
+    (tmp_path / "macro.inc").write_text(MACROS)
+    blob_text = blob()
+    (tmp_path / "x.s").write_text(blob_text)
+    script, trimmed, man = shift.shift_script(LD, blob_text, pads, TRIM_OBJ)
+    (tmp_path / "x.trim.s").write_text(trimmed)
+    for path, text in OBJECTS.items():
+        (tmp_path / "a.s").write_text(text)
+        (tmp_path / Path(path).parent).mkdir(parents=True, exist_ok=True)
+        subprocess.run([*assemble, "a.s", "-o", path], check=True, cwd=tmp_path)
+    for path, src in ((BLOB_OBJ, "x.s"), (TRIM_OBJ, "x.trim.s")):
+        (tmp_path / Path(path).parent).mkdir(parents=True, exist_ok=True)
+        subprocess.run([*assemble, src, "-o", path], check=True, cwd=tmp_path)
+    common = [p for p in OBJECTS]
+    (tmp_path / "orig.txt").write_text("".join(f"{k} = {a:#010x};\n" for k, a in SYMS.items()))
+    orig = _link(tmp_path, LD, [*common, BLOB_OBJ], tmp_path / "orig.txt", "orig.elf")
+    # the layout the shift is computed from is the splat yaml of this main; the original link's own markers must equal it
+    elf_markers = {k: v[0] for k, v in orig.items() if re.fullmatch(r"main_(RODATA|TEXT|DATA|SDATA|BSS)_(START|END)", k)}
+    yaml_path = write_yaml(tmp_path, elf_markers, next_vram=elf_markers["main_BSS_END"])
+    assert orig["main_BSS_END"][0] == 0x80012080 and orig["D_80010080"][0] == 0x80010080 == man["tail_address"]
+    lst = tmp_path / "shifted.txt"
+    man_path = tmp_path / "man.json"
+    # the toy script is not what splat would write for the toy yaml: the counts check has its own tests (below)
+    man_path.write_text(json.dumps({**man, "input_counts": shift.yaml_input_counts(yaml_path)}))
+    assert shift.yaml_markers(yaml_path, man["main_size"]) == elf_markers
+    assert shift.main(["syms", "--manifest", str(man_path), "--splat", str(yaml_path), "--out", str(lst),
+                       str(tmp_path / "orig.txt")]) == 0
+    moved = _link(tmp_path, script, [*common, TRIM_OBJ], lst, "shifted.elf")
+    deltas = man["section_deltas"]
+    for k, a in SYMS.items():
+        want = a + deltas[SECTION_OF[k]] if k in SECTION_OF else a
+        assert moved[k] == (want, "A"), (k, hex(want), moved[k])
+    assert moved["main_BSS_END"][0] == 0x80012080                     # the image keeps its size
+    if not any(pads.values()):
+        assert lst.read_bytes() == (tmp_path / "orig.txt").read_bytes()
+    else:
+        assert any(moved[k][0] != orig[k][0] for k in SECTION_OF)
+
+
+# --- the real lists -----------------------------------------------------------------------------------------------
+
+REAL_ELF = ROOT / "build/us/main.elf"
+REAL_YAML = ROOT / "config/splat.us.main.yaml"
+REAL_LISTS = [ROOT / "build/us/main.undefined_syms_auto.txt", ROOT / "build/us/main.undefined_funcs_auto.txt",
+              *sorted((ROOT / "build/us/ovl").glob("*.undefined.ld"))]
+
+
+@pytest.mark.skipif(not REAL_ELF.exists(), reason="make has not run")
+def test_the_sections_derived_from_the_real_yaml_are_the_markers_of_the_real_link():
+    from elftools.elf.elffile import ELFFile
+    with open(REAL_ELF, "rb") as f:
+        syms = {x.name: x["st_value"] for x in ELFFile(f).get_section_by_name(".symtab").iter_symbols()}
+    derived = shift.yaml_markers(REAL_YAML, 0xC8800)
+    assert len(derived) == 10 and derived == {m: syms[m] for m in derived}
+    assert derived["main_SDATA_START"] == 0x80097864 and derived["main_BSS_END"] == 0x800D8800
+
+
+@pytest.mark.skipif(not (REAL_LISTS[0].exists() and len(REAL_LISTS) == 46), reason="make has not run")
+def test_the_real_lists_rebase_without_an_ambiguous_symbol_and_zero_pads_change_nothing():
+    pads = dict(zip(shift.SECTIONS, (0x10, 0x20, 0x30, 0x40, 0x50)))
+    man = {"section_deltas": {s.lower(): d for s, d in shift.cumulative(pads).items()},
+           "tail_symbol": "D_800C5688", "tail_address": 0x800C5688, "main_size": 0xC8800}
+    markers = shift.yaml_markers(REAL_YAML, 0xC8800)
+    lay, zero = shift.Layout(markers, man), shift.Layout(markers, man | {"section_deltas": dict.fromkeys(man["section_deltas"], 0)})
+    total = {}
+    for path in REAL_LISTS:
+        text = path.read_text()
+        out, counts = shift.rebase_list(text, lay, path.name)
+        assert shift.rebase_list(text, zero, path.name)[0] == text
+        total[path.name[:3]] = total.get(path.name[:3], 0) + counts["assignments"] - counts["outside"]
+        assert len(out.splitlines()) == len(text.splitlines())
+    assert total["mai"] == 421 and total["shl"] + total["st0"] + total["st1"] + total["sup"] == 462
+
+
+# --- splat's own LinkerWriter: the yaml and the script it writes agree, or one of the two tools refuses ----------------
+# (review r4/r5: three rounds each found one more way splat places an input where the five-pad script and `syms` disagree)
+
+SPLAT_OPTS = ("  platform: psx\n  compiler: GCC\n  target_path: x.bin\n  base_path: .\n"
+              "  ld_align_section_vram_end: False\n  ld_align_segment_vram_end: False\n")
+BSS_ROW = "      - { start: 0x88958, type: bss, vram: 0x80098158 }"
+
+
+def splat_script(tmp_path, text, name="s"):
+    """(splat's link script for the yaml `text`, the yaml's path): initialize_segments + LinkerWriter, nothing read."""
+    pytest.importorskip("splat")
+    from splat.scripts import split
+    from splat.segtypes.linker_entry import LinkerWriter
+    from splat.util import conf
+    path = tmp_path / f"{name}.yaml"
+    path.write_text(text)
+    try:
+        cfg = conf.load([path], None, False, False, False)
+        writer = LinkerWriter()
+        for segment in split.initialize_segments(cfg["segments"]):
+            writer.add(segment, [])
+        writer.save_linker_script(tmp_path / f"{name}.ld")
+    except SystemExit as e:  # splat's own refusal of the yaml
+        pytest.skip(f"splat refuses this yaml ({e})")
+    return (tmp_path / f"{name}.ld").read_text(), path
+
+
+def real_yaml(edit=None, option=""):
+    text = REAL_YAML.read_text()
+    assert BSS_ROW in text
+    if edit:
+        text = text.replace(BSS_ROW, edit)
+    return text.replace("  basename: main\n", "  basename: main\n" + option, 1)
+
+
+def split_bss(extra):
+    """The real yaml's bss as two subsegments, the first with `extra` keys (the reviewer's construction)."""
+    return (f"      - {{ start: 0x88958, type: bss, vram: 0x80098158{extra} }}\n"
+            f"      - {{ start: 0x88978, type: bss, vram: 0x80098178 }}")
+
+
+def refused(fn, *args):
+    try:
+        fn(*args)
+    except shift.ShiftError as e:
+        return str(e)
+    return None
+
+
+needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
+
+
+@needs_real_yaml
+@pytest.mark.parametrize("option,counts", [
+    ("", {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}),
+    ("  auto_link_sections: [.data]\n", {"rodata": 15, "text": 16, "data": 18, "sdata": 1, "bss": 1}),
+    ("  auto_link_sections: []\n", {"rodata": 15, "text": 16, "data": 1, "sdata": 1, "bss": 1}),
+    ("  ld_bss_contains_common: True\n", {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}),
+])
+def test_the_real_yaml_through_splats_writer_is_accepted_and_its_counts_are_the_predicted_ones(tmp_path, option, counts):
+    script, yaml_path = splat_script(tmp_path, real_yaml(option=option))
+    assert shift.scan_main(script.splitlines()).counts == counts == shift.yaml_input_counts(yaml_path)
+    assert len(shift.yaml_markers(yaml_path, 0xC8800)) == 10
+
+
+@needs_real_yaml
+@pytest.mark.skipif(not (REAL_LD.exists() and REAL_BLOB.exists()), reason="splat has not run (make)")
+def test_the_script_splat_writes_for_the_real_yaml_is_the_real_main_ld_and_shifts(tmp_path):
+    script, yaml_path = splat_script(tmp_path, REAL_YAML.read_text())
+    assert [re.sub(r"\s+", " ", l) for l in script.splitlines() if "main_" in l or "_gp" in l] \
+        == [re.sub(r"\s+", " ", l) for l in REAL_LD.read_text().splitlines() if "main_" in l or "_gp" in l]
+    shifted = shift.shift_script(script, REAL_BLOB.read_text(), PADS, TRIM_OBJ)[2]
+    assert shifted["input_counts"] == shift.yaml_input_counts(yaml_path)
+
+
+@needs_real_yaml
+def test_the_reviewers_linker_section_order_sbss_case_is_refused_by_both_ld_and_syms(tmp_path):
+    # review r4: the split bss, the first with `linker_section_order: .sbss`; splat links its `.bss` input between the
+    # SBSS markers, before the BSS pad, and the old checks saw neither a `.sbss` input nor a type that was not bss
+    script, yaml_path = splat_script(tmp_path, real_yaml(split_bss(", linker_section_order: .sbss")))
+    lines = script.splitlines()
+    assert "main_SBSS_START = ." in script and any("(.bss);" in l for l in lines[lines.index(next(
+        l for l in lines if "main_SBSS_START" in l)):])
+    assert "between `main_SBSS_START` and `main_SBSS_END`" in refused(shift.scan_main, lines)
+    assert "between `main_SBSS_START` and `main_SBSS_END`" in refused(shift.shift_script, script, REAL_BLOB.read_text()
+                                                                    if REAL_BLOB.exists() else "", PADS, TRIM_OBJ)
+    assert "linker_section_order: .sbss" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+    assert "linker_section_order: .sbss" in refused(shift.yaml_input_counts, yaml_path)
+
+
+# every per-subsegment option of splat 0.50.0 that decides the marker pair or the input section of an input:
+#   linker_section_order  segtypes/segment.py:244 (parse), :363, :679-687 get_linker_section_order -> LinkerEntry.section_order
+#                         -> linker_entry.py:253/262 picks the marker pair: refused unless it is the type's own section
+#   linker_section        segtypes/segment.py:250, :364, :689-695 get_linker_section_linksection -> LinkerEntry.section_link
+#                         -> the input section named in the `file(...)` line: refused unless it is the type's own
+#   linker_entry          segtypes/segment.py:474, :736: false = no input at all: refused when false
+#   section_order         the main segment's own (segment.py:67): effective_section_order / check_section_order
+# and the global ones: auto_link_sections (code.py:90-131: extra inputs per text file; names other than the five refused),
+# ld_bss_is_noload (a second output section: refused), ld_legacy_generation (interleaved pairs: refused by ld's structure)
+@needs_real_yaml
+@pytest.mark.parametrize("keys,msg", [
+    (", linker_section_order: .sbss", "linker_section_order: .sbss"),
+    (", linker_section_order: .data", "linker_section_order: .data"),
+    (", linker_section_order: .text", "linker_section_order: .text"),
+    (", linker_section_order: .sdata", "linker_section_order: .sdata"),
+    (", linker_section_order: .rodata", "linker_section_order: .rodata"),
+    (", linker_section_order: ''", "linker_section_order: "),
+    (", linker_section: .sbss", "linker_section: .sbss"),
+    (", linker_section: .data", "linker_section: .data"),
+    (", linker_section: .rodata", "linker_section: .rodata"),
+    (", linker_entry: false", "linker_entry: false"),
+    (", linker_entry: 0", "linker_entry: false"),
+])
+def test_every_option_that_moves_an_input_is_refused_in_the_main_segment(tmp_path, keys, msg):
+    script, yaml_path = splat_script(tmp_path, real_yaml(split_bss(keys)))
+    assert msg in refused(shift.yaml_markers, yaml_path, 0xC8800)
+    assert msg in refused(shift.yaml_input_counts, yaml_path)
+    with pytest.raises(shift.ShiftError, match=re.escape(msg)):
+        shift.read_main(yaml_path)
+
+
+@needs_real_yaml
+@pytest.mark.parametrize("keys", ["", ", linker_section_order: .bss", ", linker_section: .bss",
+                                  ", linker_section_order: .bss, linker_section: .bss", ", linker_entry: true"])
+def test_an_option_that_agrees_with_the_type_is_accepted_and_the_counts_follow_splat(tmp_path, keys):
+    script, yaml_path = splat_script(tmp_path, real_yaml(split_bss(keys)))
+    assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
+    assert len(shift.yaml_markers(yaml_path, 0xC8800)) == 10
+
+
+@needs_real_yaml
+def test_a_rodata_subsegment_saying_rdata_is_refused_though_splat_links_it_as_rodata(tmp_path):
+    # splat's `section_order_type` reads .rdata as .rodata, but `_insert_all_auto_sections` compares the raw value and adds
+    # an extra .rodata input (18 inputs in the script, 17 predicted): refused, and the counts would have caught it
+    text = REAL_YAML.read_text()
+    row = "      - [0x1cb8, rodata, psyq_rodata]"
+    assert row in text
+    script, yaml_path = splat_script(tmp_path, text.replace(
+        row, "      - { start: 0x1cb8, type: rodata, name: psyq_rodata, linker_section_order: .rdata }"))
+    assert shift.scan_main(script.splitlines()).counts["rodata"] == 18
+    assert "linker_section_order: .rdata" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+
+
+@needs_real_yaml
+def test_the_auto_link_sections_option_with_a_section_the_shift_does_not_place_is_refused_by_both(tmp_path):
+    script, yaml_path = splat_script(tmp_path, real_yaml(option="  auto_link_sections: [.data, .rodata, .bss, .sbss]\n"))
+    assert "`main_SBSS_START`" in refused(shift.scan_main, script.splitlines())
+    assert "auto_link_sections" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+
+
+@needs_real_yaml
+def test_a_noload_bss_is_refused_by_syms(tmp_path):
+    yaml_path = tmp_path / "n.yaml"
+    yaml_path.write_text(real_yaml(option="  ld_bss_is_noload: True\n"))
+    assert "ld_bss_is_noload" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+
+
+@needs_real_yaml
+def test_legacy_link_generation_interleaves_the_pairs_and_ld_refuses_it(tmp_path):
+    script, yaml_path = splat_script(tmp_path, real_yaml(option="  ld_legacy_generation: True\n"))
+    assert "opens a marker pair while" in refused(shift.scan_main, script.splitlines())
+
+
+@needs_real_yaml
+@pytest.mark.parametrize("count", ["rodata", "text", "data", "sdata", "bss"])
+def test_the_counts_are_the_backstop_when_the_script_and_the_yaml_disagree(tmp_path, count):
+    # a script that places one input in another section than the yaml says: the manifest's counts (the script's) differ
+    script, yaml_path = splat_script(tmp_path, real_yaml())
+    man = {"input_counts": shift.scan_main(script.splitlines()).counts}
+    assert refused(shift.check_input_counts, man, shift.yaml_input_counts(yaml_path), "m.json") is None
+    man["input_counts"] = dict(man["input_counts"], **{count: man["input_counts"][count] + 1})
+    msg = refused(shift.check_input_counts, man, shift.yaml_input_counts(yaml_path), "m.json")
+    assert f"{count} " in msg and "in the script" in msg and "from the yaml" in msg
+
+
+@needs_real_yaml
+def test_the_counts_catch_an_input_moved_between_pairs_even_if_the_key_were_not_refused(tmp_path):
+    # `linker_section_order: .data` on the `.rodata game_envelope` row: splat links that input in the DATA pair. The script
+    # is structurally fine (every pair is there) and read_main refuses the key; the counts would show it all the same
+    text = REAL_YAML.read_text()
+    row = "      - [0x1ca0, .rodata, game_envelope]"
+    assert row in text
+    script, yaml_path = splat_script(tmp_path, text.replace(
+        row, "      - { start: 0x1ca0, type: .rodata, name: game_envelope, linker_section_order: .data }"))
+    counts = shift.scan_main(script.splitlines()).counts
+    assert (counts["rodata"], counts["data"]) == (16, 19), counts
+    assert "linker_section_order: .data" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+    plain = {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}
+    assert "rodata 16 in the script, 17 from the yaml, data 19 in the script, 18 from the yaml" in \
+        refused(shift.check_input_counts, {"input_counts": counts}, plain, "m")
+
+
+@needs_real_yaml
+def test_an_sdata_input_moved_to_the_data_pair_leaves_no_sdata_markers_and_ld_refuses(tmp_path):
+    text = REAL_YAML.read_text()
+    row = "      - [0x88064, sdata, sdata]"
+    assert row in text
+    script, yaml_path = splat_script(tmp_path, text.replace(
+        row, "      - { start: 0x88064, type: sdata, name: sdata, linker_section_order: .data }"))
+    assert "main_SDATA_START" in refused(shift.scan_main, script.splitlines())
+    assert "linker_section_order: .data" in refused(shift.yaml_markers, yaml_path, 0xC8800)
+
+
+def test_check_input_counts_refuses_a_manifest_without_counts():
+    for man in ({}, {"input_counts": {"rodata": 1}}, {"input_counts": None}):
+        assert "not a shift manifest" in refused(shift.check_input_counts, man, YAML_COUNTS, "m.json")
+
+
+@needs_mips
+def test_syms_refuses_a_manifest_whose_counts_differ_from_the_yamls(tmp_path, capsys):
+    base = _files_syms(tmp_path)
+    (tmp_path / "man.json").write_text(json.dumps(manifest(counts=dict(YAML_COUNTS, bss=YAML_COUNTS["bss"] + 1))))
+    assert shift.main([*base, str(tmp_path / "a.txt")]) == 1
+    err = capsys.readouterr().err
+    assert "bss 4 in the script, 3 from the yaml" in err and not (tmp_path / "o").exists()
+
+
+@pytest.mark.parametrize("option", ["", "  auto_link_sections: []\n", "  auto_link_sections: [.rodata]\n",
+                                    "  auto_link_sections: [.data, .sdata]\n", "  auto_link_sections: [.text, .bss]\n"])
+def test_the_predicted_counts_of_the_small_yaml_are_the_ones_splat_writes(tmp_path, option):
+    text = splat_yaml_text(next_vram=0x80012160, opts=SPLAT_OPTS + option)
+    script, yaml_path = splat_script(tmp_path, text)
+    assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
