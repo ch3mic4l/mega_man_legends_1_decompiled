@@ -962,7 +962,7 @@ def test_a_shifted_mains_absolute_symbol_lists_are_rebased_into_the_tree_and_lin
         assert f"-T {ALT}/main.undefined_{kind}_auto.txt" in " ".join(flat.split())
     assert "-T build/us/main.undefined" not in " ".join(flat.split())
     assert "-T config/../build/us/main.undefined" not in " ".join(flat.split())
-    assert text.count("manifest = " + ALT + "/main.shift.json\n") == 4 and "splat = config/splat.us.main.yaml\n" in text
+    assert text.count("manifest = " + ALT + "/main.shift.json\n") == 5 and "splat = config/splat.us.main.yaml\n" in text
     ld = next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf | {ALT}/main.map: ld "))
     assert f"| {ALT}/main.ld {ALT}/main.undefined_syms_auto.txt {ALT}/main.undefined_funcs_auto.txt" in " ".join(ld.split())
     # the rebased lists depend on the manifest (the shift_ld edge), not on the shifted main.elf: no cycle
@@ -994,6 +994,45 @@ def test_an_overlay_of_an_unshifted_tree_has_no_rebase_edge():
     ovl = configure.unit_compiler(COMPILERS, "overlays")
     assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT))
     assert "shift" not in _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl))
+
+
+def test_shift_cli_takes_a_mode_and_carries_it_into_the_shift_arguments():
+    assert configure.shift_cli(7, None, False, NAMES, "object") == ("--per-object --seed 7", ("--shift-seed", "7"))
+    assert configure.shift_cli(7, None, False, NAMES, "section") == ("--seed 7", ("--shift-seed", "7"))
+    assert configure.shift_cli(None, "0,0,0,0,0", False, NAMES, "object") == (
+        "--per-object --pads 0x0,0x0,0x0,0x0,0x0", ("--shift-pads", "0x0,0x0,0x0,0x0,0x0"))
+    with pytest.raises(SystemExit, match="--shift-mode: needs --shift-seed or --shift-pads"):
+        configure.shift_cli(None, None, False, NAMES, "object")
+
+
+@needs_splat
+def test_a_per_object_shift_gives_the_ld_edge_the_splat_yaml_and_the_placement_check_gates_the_census():
+    comp = configure.unit_compiler(COMPILERS, "main")
+    args = f"--per-object --pads {PADS_ARG}"
+    tree = configure.ShiftTree("us", ALT)
+    text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT, args, tree))
+    flat = text.replace("$\n", "")
+    edge = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.shift.ld ")).split())
+    assert "config/splat.us.main.yaml" in edge
+    assert f"shift_args = --per-object --pads {PADS_ARG} --splat config/splat.us.main.yaml\n" in text
+    # the stamp of the placement check is an input of the census edge: nothing is patched if an input is not where predicted
+    place = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.placed:")).split())
+    assert place.startswith(f"build {ALT}/main.placed: shift_place | ") and f"{ALT}/main.map" in place and f"{ALT}/main.elf" in place
+    assert f"from_dir = build/us\n" in text and f"to_dir = {ALT}\n" in text
+    assert f"{ALT}/main.placed" in " ".join(_graph(tree.census_edge).replace("$\n", " ").split())
+
+
+def test_the_placement_rule_exists_only_in_a_shifted_tree():
+    plain = _graph(configure.write_shared_rules, ALT)
+    shifted = _graph(configure.write_shared_rules, ALT, True)
+    assert "shift_place" not in plain and "rule shift_place" in shifted
+    assert "tools/shift.py place --manifest $manifest --splat $splat --map $map --elf $elf" in shifted
+
+
+def test_the_regeneration_command_carries_the_shift_mode():
+    _, shift_argv = configure.shift_cli(7, None, False, NAMES, "object")
+    argv = ["--build-dir", ALT, "--shift-seed", "7", "--shift-mode", "object"]
+    assert configure.regeneration_argv(argv, ALT, shift_argv) == argv
 
 
 def test_the_census_and_fixup_rules_exist_only_in_a_shifted_tree():

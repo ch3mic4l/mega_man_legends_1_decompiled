@@ -27,8 +27,10 @@ help:
 	@echo "               against config/disc.$(VERSION).yaml (byte-identical rebuild; prints failures only), plus the -G tripwire:"
 	@echo "               main's C compiled at -G64 too must not differ from -G32 (tools/gprobe.py), and the shift census (tools/absrefs.py):"
 	@echo "               no more unrelocated addresses / fixed-address symbols than config/shift_acknowledged.$(VERSION).yaml lists"
-	@echo "make shift     build a shifted tree (main's sections moved by pads: SEED=N, default $(SHIFT_DEFAULT_SEED), or PADS=RO,TEXT,DATA,SDATA,BSS,"
-	@echo "               not both) in SHIFT_DIR=$(SHIFT_DIR): configure.py --build-dir + ninja; the default build is untouched. ~0.5 GB with its disc"
+	@echo "make shift     build a shifted tree (main moved by pads: SEED=N, default $(SHIFT_DEFAULT_SEED), or PADS=RO,TEXT,DATA,SDATA,BSS, not both;"
+	@echo "               MODE=object (default for a seed: a pad before every input statement of main's link script, per object and section)"
+	@echo "               or MODE=section (default for PADS: a pad before each of the five sections)) in SHIFT_DIR=$(SHIFT_DIR): configure.py"
+	@echo "               --build-dir + ninja; the default build is untouched. ~0.5 GB with its disc"
 	@echo "make shift-check  make shift, then (stopping at the first failure): the count assertion (what the fixups patched = the tree's census"
 	@echo "               = config/shift_acknowledged.$(VERSION).yaml), the tree's disc, and tools/smoke.py on it. make exits 2 on any failure; the last"
 	@echo "               line names the step and its status (smoke: setup error = exit 2, failure = exit 1)"
@@ -94,8 +96,12 @@ check: disc
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
 SHIFT_CHECK_ARGS ?=
 # SEED and PADS are mutually exclusive; the options for configure.py, evaluated only by the shift targets
-shift_opt = $(if $(PADS),$(if $(SEED),$(error SEED and PADS are mutually exclusive: give one),--shift-pads '$(PADS)'),--shift-seed $(or $(SEED),$(SHIFT_DEFAULT_SEED)))
-shift_desc = $(if $(PADS),pads $(PADS),seed $(or $(SEED),$(SHIFT_DEFAULT_SEED)))
+# MODE: `object` (a pad before every input statement of main's link script: the default for a seed) or `section` (a pad before each
+# of the five sections: the default for PADS, whose five numbers are then the sections' pads; with MODE=object PADS pads each
+# section's first input)
+shift_mode = $(if $(filter-out object section,$(or $(MODE),$(if $(PADS),section,object))),$(error MODE must be object or section),$(or $(MODE),$(if $(PADS),section,object)))
+shift_opt = $(if $(PADS),$(if $(SEED),$(error SEED and PADS are mutually exclusive: give one),--shift-pads '$(PADS)'),--shift-seed $(or $(SEED),$(SHIFT_DEFAULT_SEED))) --shift-mode $(shift_mode)
+shift_desc = $(if $(PADS),pads $(PADS),seed $(or $(SEED),$(SHIFT_DEFAULT_SEED))) ($(shift_mode) mode)
 
 # another seed in the same SHIFT_DIR rebuilds what depends on the pads (the shift_ld edge's command changes, so ninja reruns
 # it and everything downstream: lists, objects' links, census, fixups, payloads); nothing else is rebuilt

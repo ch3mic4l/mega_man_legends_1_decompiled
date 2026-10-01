@@ -28,7 +28,7 @@ For each unit this script:
      = the built object, target = the expected one, with the progress category of PLAN section 2.2.
 
 Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-dir DIR]
-                    [--shift-seed N | --shift-pads RO,TEXT,DATA,SDATA,BSS]
+                    [--shift-seed N | --shift-pads RO,TEXT,DATA,SDATA,BSS] [--shift-mode section|object]
   --unit takes an EXE unit (logo, main) or an overlay id (st00, shl_02, support); an overlay
   pulls in the unit that provides its symbols (main).
   --build-dir DIR (default build/<version>) puts every output of the graph under DIR: a second tree next to the
@@ -490,6 +490,9 @@ def write_shared_rules(n, build_dir=None, shifted=False):
                                        f"--trim-source $trim_source --trim-object $trim_object --manifest $manifest "
                                        f"$shift_args",
                    description="SHIFTLD $out")
+            n.rule("shift_place", command=f"{PYTHON} {SHIFT} place --manifest $manifest --splat $splat --map $map --elf $elf "
+                                          f"--from-dir $from_dir --to-dir $to_dir --out $out",
+                   description="SHIFTPLACE $out")
             n.rule("shift_syms", command=f"{PYTHON} {SHIFT} syms --manifest $manifest --splat $splat --out $out $in",
                    description="SHIFTSYMS $out")
             n.rule("shift_census", command=f"{PYTHON} {ABSREFS} --version $version --build-dir $build_dir "
@@ -594,13 +597,19 @@ class ShiftLink:
         self.trim_source = f"{build_dir}/{name}/shift/{stem}"
         self.trim_tree_object = tree_path(self.trim_object, version, build_dir)
         self.manifest = f"{build_dir}/{name}.shift.json"
-        self.args = args
+        self.per_object = "--per-object" in args.split()
+        self.splat = load_units(version)[name]["splat"]
+        # per-object mode derives each input's original address range from the splat yaml (an input of the edge)
+        self.args = f"{args} --splat {self.splat}" if self.per_object else args
 
 
-def shift_cli(seed, pads, default_tree, names):
-    """The validated `--shift-seed` / `--shift-pads` as (arguments for tools/shift.py ld, the same as configure options
-    in their normal spelling), or (None, ()) when neither was given. SystemExit on an option that cannot apply."""
+def shift_cli(seed, pads, default_tree, names, mode=None):
+    """The validated `--shift-seed` / `--shift-pads` (and `--shift-mode`, default `section`) as (arguments for
+    tools/shift.py ld, the same as configure options in their normal spelling), or (None, ()) when neither was given.
+    SystemExit on an option that cannot apply."""
     if seed is None and pads is None:
+        if mode is not None:
+            raise SystemExit("--shift-mode: needs --shift-seed or --shift-pads")
         return None, ()
     flag = "--shift-seed" if seed is not None else "--shift-pads"
     if default_tree:
@@ -608,14 +617,15 @@ def shift_cli(seed, pads, default_tree, names):
                          f"stay unshifted)")
     if SHIFT_UNIT not in names:
         raise SystemExit(f"{flag}: only {SHIFT_UNIT} shifts, and it is not among the units to build")
+    per_object = "--per-object " if (mode or "section") == "object" else ""
     try:
         if seed is not None:
             shift.seed_pads(seed)
-            return f"--seed {seed}", (flag, str(seed))
+            return f"{per_object}--seed {seed}", (flag, str(seed))
         value = ",".join(f"{v:#x}" for v in shift.parse_pads(pads).values())
     except shift.ShiftError as e:
         raise SystemExit(f"{flag}: {e}") from None
-    return f"--pads {value}", (flag, value)
+    return f"{per_object}--pads {value}", (flag, value)
 
 
 class ShiftSyms:
@@ -647,6 +657,15 @@ class ShiftTree:
         self.manifest = f"{build_dir}/{SHIFT_UNIT}.shift.json"
         self.splat = load_units(version)[SHIFT_UNIT]["splat"]
         self.units, self.inputs = [], []
+
+    def place(self, n, name, map_path, elf_path, from_dir):
+        """The placement check of unit `name`'s link (tools/shift.py place): a stamp the census waits for, so a link that
+        did not put every input where the manifest predicts fails the build before anything is patched."""
+        stamp = f"{self.build_dir}/{name}.placed"
+        n.build(stamp, "shift_place", None, implicit=[SHIFT, ABSREFS, self.manifest, self.splat, map_path, elf_path],
+                variables={"manifest": self.manifest, "splat": self.splat, "map": map_path, "elf": elf_path,
+                           "from_dir": from_dir, "to_dir": self.build_dir})
+        self.inputs.append(stamp)
 
     def scan(self, name, objects, linked, lists):
         """Unit `name` is scanned by the census: its `objects`, the link outputs `linked` (map, ELF) and the unrebased
@@ -688,7 +707,8 @@ def link_script(n, name, ld_path, version, build_dir, shift_cfg=None):
     src = ld_path.as_posix()
     if shift_cfg:
         src = f"{build_dir}/{name}.shift.ld"
-        n.build(src, "shift_ld", ld_path.as_posix(), implicit=[SHIFT, shift_cfg.bss_source],
+        n.build(src, "shift_ld", ld_path.as_posix(),
+                implicit=[SHIFT, shift_cfg.bss_source, *([shift_cfg.splat] if shift_cfg.per_object else [])],
                 implicit_outputs=[shift_cfg.trim_source, shift_cfg.manifest],
                 variables={"bss_source": shift_cfg.bss_source, "trim_source": shift_cfg.trim_source,
                            "trim_object": shift_cfg.trim_object, "manifest": shift_cfg.manifest,
@@ -725,6 +745,7 @@ def build_unit(n, name, unit, version, comp, probes=None, build_dir=None, shift_
             implicit_outputs=[map_path] if cfg else None, variables={"ldflags": ldflags})
     if cfg:
         tree = tree or ShiftTree(version, build_dir)
+        tree.place(n, name, map_path, elf, default_build_dir(version))
         tree.scan(name, obj_paths, [map_path], original_lists)
         raw = f"{out_dir}/{name}.unfixed.bin"
         n.build(raw, "objcopy", elf)
@@ -949,6 +970,10 @@ def main(argv=None):
     shift_group.add_argument("--shift-pads", metavar="RO,TEXT,DATA,SDATA,BSS",
                              help=f"link {SHIFT_UNIT} shifted by these pads (hex or decimal, multiples of 0x10); "
                                   "needs a --build-dir other than the default; 0,0,0,0,0 is the normal link")
+    ap.add_argument("--shift-mode", choices=shift.MODES, metavar="{section,object}",
+                    help="with --shift-seed / --shift-pads: `section` (default; a pad before each of main's five sections) or "
+                         "`object` (a pad before every input statement of main's link script, per object and section; "
+                         "--shift-pads then pads each section's first input)")
     args = ap.parse_args(argv)
     build_dir = resolve_build_dir(args.build_dir, args.version)
     default_tree = build_dir == default_build_dir(args.version)
@@ -957,7 +982,7 @@ def main(argv=None):
     units = load_units(args.version)
     compilers = load_yaml("config/compilers.yaml")
     names = select_units(units, args.unit)
-    shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names)
+    shift_args, shift_argv = shift_cli(args.shift_seed, args.shift_pads, default_tree, names, args.shift_mode)
 
     overlays = [units[u] | {"id": u} for u in names if units[u].get("overlay")]
     if overlays:

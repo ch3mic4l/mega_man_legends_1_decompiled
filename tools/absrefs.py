@@ -459,7 +459,7 @@ def scan_object(path, layout, segment, abs_syms=None, word_at=None):
             eff = (abs_syms[sym] + addend) & 0xFFFFFFFF
             at_eff = layout.classify(eff, segment)
             if at_eff == at_sym:
-                add(name_of, off, "abs-sym", abs_syms[sym], symbol=sym, reloc=reloc)
+                add(name_of, off, "abs-sym", abs_syms[sym], symbol=sym, reloc=reloc, addend=addend)
             else:
                 add(name_of, off, "abs-sym-cross", eff,
                     cls=(bool(at_sym and at_sym[0] or at_eff and at_eff[0]), at_eff[1] if at_eff else "other"),
@@ -504,6 +504,12 @@ def scan_object(path, layout, segment, abs_syms=None, word_at=None):
 
 def parse_map(path):
     """{(object path, input section): address} of the allocated input sections in a GNU ld map."""
+    return {key: addr for key, (addr, size) in parse_map_entries(path).items() if size}
+
+
+def parse_map_entries(path):
+    """{(object path, input section): (address, size)} of the input sections a GNU ld map places at a RAM address
+    (0x80000000 and up), the empty ones too (`parse_map` keeps only the non-empty)."""
     placed = {}
     pending = None
     one = re.compile(r"^ (\S+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S.*)$")
@@ -524,8 +530,9 @@ def parse_map(path):
                 continue
         pending = None
         addr = int(addr, 16)
-        if addr >= 0x80000000 and int(size, 16):
-            placed[(obj.strip(), sec)] = addr
+        key, size = (obj.strip(), sec), int(size, 16)
+        if addr >= 0x80000000 and (size or not placed.get(key, (0, 0))[1]):   # an empty one never hides a non-empty
+            placed[key] = (addr, size)
     return placed
 
 

@@ -4,9 +4,13 @@
   shift.py ld --script build/us/main.ld --bss-source asm/us/main/data/88958.bss.s --out DIR/main.shift.ld
               --trim-source DIR/main/shift/88958.bss.trim.s --trim-object build/us/main/shift/88958.bss.trim.s.o
               (--pads RO,TEXT,DATA,SDATA,BSS | --seed N) [--manifest DIR/main.shift.json]
+              [--per-object --splat config/splat.us.main.yaml]
   shift.py syms --manifest DIR/main.shift.json --splat config/splat.us.main.yaml --out DIR/main.undefined_syms_auto.txt LIST...
   shift.py fixup --census DIR/absrefs.json --manifest DIR/main.shift.json --splat config/splat.us.main.yaml
                  --unit main|<id> [--load-address ADDR] [--stats FILE] --in PAYLOAD --out PATCHED [--root DIR]
+  shift.py place --manifest DIR/main.shift.json --splat config/splat.us.main.yaml --map DIR/main.map --elf DIR/main.elf
+                 --from-dir build/us --to-dir DIR --out DIR/main.placed
+  shift.py boundaries --manifest DIR/main.shift.json --splat config/splat.us.main.yaml [--census DIR/absrefs.json] [--any] LIST...
   shift.py check --build-dir DIR [--version us] [--root DIR] [--ack FILE]
 
 `ld` derives the link script of a shifted main from splat's (`build/us/main.ld`) and the source of its last bss object:
@@ -39,6 +43,23 @@ for SECTION in RODATA TEXT DATA SDATA BSS, so each is 0..0x800 in steps of 0x10 
 same seed on every machine. A manifest (JSON, `--manifest`, default: `--out` with `.json` instead of `.ld`) records seed,
 pads, the sections' cumulative moves, the tail symbol, address and size, `.main`'s size and the input statements per
 section, for the later steps.
+
+`ld --per-object` (docs/shift.md, "Per-object mode") shifts finer: a pad before every input statement of `.main`, so objects
+move relative to each other inside a section. `--splat` gives each input its ORIGINAL address range (the yaml's subsegments
+hold the inputs named after them; every other input of splat's script is empty). A pad goes right before its statement, except
+that the pads of a section's leading inputs (up to and including its first one with bytes) are summed before the section's
+marker and those of its trailing empty inputs go before the next marker, so no marker points at padding. `--pads` then gives the
+five section pads (each on its section's first input: the script of section mode), `--seed N` one pad per input:
+
+    k   = int.from_bytes(sha256(f"mml-shift-obj-v1:{N}:{SECTION}:{object}:{index}".encode()).digest()[:4], "big") % 48
+    pad = 0 if k < 16 else 0x10 * (k - 15)
+
+(`index`: the earlier inputs of the same object in the same section), 0..0x200, a third of them zero, at most 0x8C00 in all.
+The manifest (version 3) adds `mode`, `input_pads` and `inputs` (a record per input: pad, cumulative delta). The rule for an
+address is per input: strictly inside one, that input's delta; at the first byte of an input B that another input A ends
+at, B's (counted, listed by `boundaries`); on a section boundary the two sections move differently across, an error; a
+reference whose symbol and target are in different inputs (an `abs-sym` addend) is an error in `fixup`. `place` asserts from the
+shifted tree's own map and ELF that every input, marker, `_gp` and the tail landed at original + predicted delta.
 
 `syms` rebases the absolute-symbol lists (`name = 0xADDR;`: splat's `*.undefined_syms_auto.txt` / `*.undefined_funcs_auto.txt`
 and the filtered `<id>.undefined.ld` of an overlay) so the symbols follow the shift: an address inside main's image
@@ -125,7 +146,12 @@ SECTIONS = ("RODATA", "TEXT", "DATA", "SDATA", "BSS")
 PAD_STEP = 0x10
 SEED_STEPS = 0x81  # 0..0x80 steps of PAD_STEP: pads of 0..0x800
 SEED_TAG = "mml-shift-v1"
-MANIFEST_VERSION = 2
+# per-object mode (item 9): the pad of each input statement; 0 for a third of them, else 0x10..0x200 (`object_seed_pads`)
+OBJECT_SEED_TAG = "mml-shift-obj-v1"
+OBJECT_SEED_STEPS = 48
+OBJECT_SEED_ZEROS = 16
+MANIFEST_VERSION = 3
+MODES = ("section", "object")
 
 OBJ_RE = re.compile(r"^(?P<indent>\s*)(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 GP_RE = re.compile(r"^\s*_gp\s*=\s*0[xX][0-9A-Fa-f]+\s*;\s*$")
@@ -195,6 +221,35 @@ def cumulative(pads):
         total += pads[sec]
         out[sec] = total
     return out
+
+
+def object_seed_pads(seed, identities):
+    """The per-input pads of `--per-object --seed`, one per `(SECTION, object path, index)` of `identities` (the input
+    statements of splat's script in order; `index` counts the earlier inputs of the same object in the same section):
+
+        k   = int.from_bytes(sha256(f"mml-shift-obj-v1:{seed}:{SECTION}:{object}:{index}".encode()).digest()[:4], "big") % 48
+        pad = 0 if k < 16 else 0x10 * (k - 15)
+
+    so a third of the pads are zero and the others are 0x10..0x200 in steps of 0x10 (at most 0x8C00 for the 70 inputs of
+    the real script). Stable across machines; the tag differs from the section seeds' so those keep their values."""
+    if seed < 0:
+        raise ShiftError(f"--seed {seed}: must not be negative")
+    out = []
+    for sec, obj, index in identities:
+        digest = hashlib.sha256(f"{OBJECT_SEED_TAG}:{seed}:{sec}:{obj}:{index}".encode()).digest()
+        k = int.from_bytes(digest[:4], "big") % OBJECT_SEED_STEPS
+        out.append(0 if k < OBJECT_SEED_ZEROS else PAD_STEP * (k - OBJECT_SEED_ZEROS + 1))
+    return out
+
+
+def check_input_pads(pads, count):
+    """`pads` (a list: one per input statement, `count` of them) after checking each is a multiple of PAD_STEP, not negative."""
+    if len(pads) != count:
+        raise ShiftError(f"expected {count} per-input pads (one per input statement of the script), got {len(pads)}")
+    for i, v in enumerate(pads):
+        if type(v) is not int or v < 0 or v % PAD_STEP:
+            raise ShiftError(f"pad of input {i} = {v!r}: must be a multiple of {PAD_STEP:#x} and not negative")
+    return list(pads)
 
 
 # --- the splat link script ----------------------------------------------------------------------------------------
@@ -358,14 +413,86 @@ def analyze_tail(blob_text, tail_end):
     return name, start, size, nm[0]
 
 
-def shift_script(ld_text, blob_text, pads, trim_object):
+def input_identities(scan):
+    """[(SECTION, object, index)] of the input statements of a MainScan in script order: `index` counts the earlier
+    inputs of the same object in the same section (0 for the first, which is every input of the real script)."""
+    seen, out = collections.Counter(), []
+    for _, pair, obj, _ in scan.inputs:
+        out.append((pair, obj, seen[pair, obj]))
+        seen[pair, obj] += 1
+    return out
+
+
+def section_input_pads(scan, pads):
+    """The per-input pads (script order) of a per-section shift: a section's pad is its first input's. ShiftError for a
+    section with no input statement (its pad would have no input to hold it)."""
+    out, first = [0] * len(scan.inputs), {}
+    for i, (_, pair, _, _) in enumerate(scan.inputs):
+        first.setdefault(pair, i)
+    for sec in SECTIONS:
+        if sec not in first:
+            raise ShiftError(f"the link script's `main_{sec}_START` ... `_END` pair has no input statement: its pad has "
+                             f"nothing to be taken before")
+        out[first[sec]] = pads[sec]
+    return out
+
+
+def leading_inputs(scan, objects):
+    """{SECTION: number of the section's first inputs that come before its first byte of content}: the empty inputs
+    of `objects` (the original per-input layout, `original_inputs`, in script order) up to the first non-empty one,
+    and that one too. Their pads go before the section's marker, so the marker is the first byte of the section's first
+    non-empty input and no marker points at padding. ShiftError for a section with no non-empty input."""
+    out, seen = {}, collections.Counter()
+    for (_, pair, _, _), inp in zip(scan.inputs, objects):
+        seen[pair] += 1
+        if pair not in out and inp.hi > inp.lo:
+            out[pair] = seen[pair]
+    for sec in SECTIONS:
+        if sec not in out:
+            raise ShiftError(f"every input of the {sec} section is empty in the original layout: nothing to place its "
+                             f"marker at")
+    return out
+
+
+def last_content_inputs(scan, objects):
+    """{SECTION: number of the section's inputs up to and including its last non-empty one}: what follows are the empty
+    inputs at the end of the section, whose pads go after the section's END marker (merged into the next section's
+    pad before its marker), so that END stays one past the last byte of the section's last object."""
+    out, seen = {}, collections.Counter()
+    for (_, pair, _, _), inp in zip(scan.inputs, objects):
+        seen[pair] += 1
+        if inp.hi > inp.lo:
+            out[pair] = seen[pair]
+    return out
+
+
+def shift_script(ld_text, blob_text, pads, trim_object, objects=None):
     """(shifted script, trimmed blob source, manifest dict) for splat's `ld_text`, the source of its last bss object
-    `blob_text` and `pads` ({SECTION: bytes}). `trim_object` is the object path the script names instead of the blob's.
-    ShiftError on any shape it cannot shift and when the pads' sum is more than the tail."""
-    pads = check_pads(pads)
+    `blob_text` and the pads. `trim_object` is the object path the script names instead of the blob's.
+
+    `pads` is a dict {SECTION: bytes} (a per-section shift: the section's pad goes before its marker) or a list, one pad
+    per input statement of the script in order (a per-object shift: needs `objects`, the original per-input layout of
+    `original_inputs`, one entry per statement). In a per-object shift the pad of an input goes immediately before its
+    statement, except the pads of a section's first inputs up to and including the first non-empty one (`leading_inputs`),
+    which go before the marker, summed (`. += N;`, written even when 0, as a per-section shift does); the pads of the
+    empty inputs at the END of a section (`last_content_inputs`) go before the NEXT section's marker, merged into its pad,
+    so no END marker points past padding either. ShiftError on any shape it cannot shift, on a pad of an empty trailing
+    input of the last section (nothing follows it) and when the pads' sum is more than the tail."""
     lines = ld_text.splitlines()
     scan = scan_main(lines)
     lo, hi, main_addr, next_addr = scan.lo, scan.hi, scan.main_addr, scan.next_addr
+    if isinstance(pads, dict):
+        mode, section_pads = "section", check_pads(pads)
+        input_pads, lead = section_input_pads(scan, section_pads), {sec: 1 for sec in SECTIONS}
+        content = None
+    else:
+        if objects is None or len(objects) != len(scan.inputs):
+            raise ShiftError("a per-object shift needs the original per-input layout, one entry per input statement")
+        mode = "object"
+        input_pads = check_input_pads(pads, len(scan.inputs))
+        lead = leading_inputs(scan, objects)
+        content = last_content_inputs(scan, objects)
+        section_pads = None
     markers = scan.starts
     at = [markers[sec] for sec in SECTIONS]
     if at != sorted(at):
@@ -376,7 +503,7 @@ def shift_script(ld_text, blob_text, pads, trim_object):
     if sum(1 for l in lines[lo:hi] if (m := OBJ_RE.match(l)) and m["obj"] == obj) != 1:
         raise ShiftError(f"expected the bss blob object {obj} exactly once in `.main`")
     tail, tail_addr, tail_size, cut = analyze_tail(blob_text, next_addr)
-    total = sum(pads.values())
+    total = sum(input_pads)
     if total > tail_size:
         raise ShiftError(f"the pads add up to {total:#x} bytes, more than the {tail_size:#x} bytes of zero fill "
                          f"({tail} to {next_addr:#x}) they are taken from")
@@ -386,17 +513,48 @@ def shift_script(ld_text, blob_text, pads, trim_object):
     out = list(lines)
     out[gp[0]] = re.sub(r"_gp\s*=.*$", "_gp = main_SDATA_START;", lines[gp[0]])
     ind = OBJ_RE.match(lines[obj_line])["indent"]
-    # bottom-up, so the indices of what is still to do stay valid
+    # the pads: one `. += N;` before each marker (the section's leading inputs' pads, summed) and one before each later input
+    # that has a pad; inserted bottom-up so the indices of what is still to do stay valid
+    rank, seen = [], collections.Counter()
+    for _, pair, _, _ in scan.inputs:
+        seen[pair] += 1
+        rank.append(seen[pair])
+    inserts = []
+    trailing = dict.fromkeys(SECTIONS, 0)     # the pads of the empty inputs at the end of each section
+    for i, (line, pair, _, _) in enumerate(scan.inputs):
+        if content is not None and rank[i] > content[pair]:
+            trailing[pair] += input_pads[i]
+        elif rank[i] > lead[pair] and input_pads[i]:
+            indent = lines[line][:len(lines[line]) - len(lines[line].lstrip())]
+            inserts.append((line, f"{indent}. += {input_pads[i]:#x};"))
+    if trailing[SECTIONS[-1]]:
+        raise ShiftError(f"the {SECTIONS[-1]} section ends with empty inputs that have a pad ({trailing[SECTIONS[-1]]:#x}): "
+                         f"no section follows to take it")
+    for k, sec in enumerate(SECTIONS):
+        lead_pad = sum(input_pads[i] for i, (_, pair, _, _) in enumerate(scan.inputs) if pair == sec and rank[i] <= lead[sec])
+        lead_pad += trailing[SECTIONS[k - 1]] if k else 0
+        inserts.append((markers[sec], f"{MARKER_RE.match(lines[markers[sec]])['indent']}. += {lead_pad:#x};"))
     out[obj_line:obj_line + 1] = [f"{ind}{trim_object}(.bss);", f"{ind}{tail} = .;", f"{ind}. = {next_addr - main_addr:#x};"]
-    for sec, i in sorted(markers.items(), key=lambda kv: -kv[1]):
-        out.insert(i, f"{MARKER_RE.match(lines[i])['indent']}. += {pads[sec]:#x};")
+    for line, text in sorted(inserts, key=lambda t: -t[0]):
+        out.insert(line, text)
     script = "\n".join(out) + ("\n" if ld_text.endswith("\n") else "")
     blob = blob_text.splitlines()
     trimmed = "\n".join(blob[:cut]) + "\n"
+    records, delta, index = [], 0, collections.Counter()
+    for (_, pair, o, secs), pad in zip(scan.inputs, input_pads):
+        delta += pad
+        records.append({"section": pair.lower(), "object": o, "input": secs, "index": index[pair], "pad": pad,
+                        "delta": delta})
+        index[pair] += 1
+    marker_delta = {}
+    for sec in SECTIONS:
+        recs = [r for r in records if r["section"] == sec.lower()]
+        marker_delta[sec.lower()] = recs[lead[sec] - 1]["delta"]
     manifest = {
         "version": MANIFEST_VERSION,
-        "pads": {sec.lower(): pads[sec] for sec in SECTIONS},
-        "section_deltas": {sec.lower(): d for sec, d in cumulative(pads).items()},
+        "mode": mode,
+        "pads": {sec.lower(): sum(r["pad"] for r in records if r["section"] == sec.lower()) for sec in SECTIONS},
+        "section_deltas": marker_delta,
         "total_pad": total,
         "tail_symbol": tail,
         "tail_address": tail_addr,
@@ -404,6 +562,8 @@ def shift_script(ld_text, blob_text, pads, trim_object):
         "tail_symbol_delta": total,
         "main_size": next_addr - main_addr,
         "input_counts": scan.counts,
+        "input_pads": input_pads,
+        "inputs": records,
     }
     return script, trimmed, manifest
 
@@ -624,19 +784,121 @@ def check_input_counts(manifest, predicted, source):
                          f"({diff}): the yaml's sections are not the script's")
 
 
+class OrigInput:
+    """One input statement of splat's `.main` in the ORIGINAL layout: `section` (SECTION name, upper case), `index` (its
+    position in the section, from 0), `object` (the path in the script), `secname` (the input section, `.rodata`, ...), the
+    address range `lo` .. `hi` (empty: `lo == hi`) and `held` (a yaml subsegment holds it; else splat added it on its own
+    and it is empty)."""
+
+    def __init__(self, section, index, obj, secname, lo, hi, held):
+        self.section, self.index, self.object, self.secname = section, index, obj, secname
+        self.lo, self.hi, self.held = lo, hi, held
+
+    @property
+    def name(self):
+        return f"{self.section.lower()} #{self.index} {Path(self.object).name}({self.secname})"
+
+
+def input_stem(obj):
+    """The name of the splat subsegment an object is built from: its file name up to the first dot (`game.c.o` ->
+    `game`, `psyq_rodata.rodata.s.o` -> `psyq_rodata`, `88958.bss.s.o` -> `88958`)."""
+    return Path(obj).name.split(".", 1)[0]
+
+
+def original_inputs(splat_yaml, main_size, scripted):
+    """[OrigInput] for `scripted`, [(SECTION, object, input section)] in the order of splat's script, derived from the
+    splat yaml that links main and `main_size`, never from a build output. The yaml says where each subsegment starts
+    (`read_main`): a subsegment holds the input whose object is built from the subsegment's name in its section, from its
+    start to the start of the next subsegment of that section (the last: the end of the section, `yaml_markers`). Every
+    other input is one splat added itself (`yaml_input_counts`): it is empty, at the end of the input before it. The
+    inputs that subsegments hold must come in the yaml's order, each subsegment holds exactly one input and the ranges
+    must be contiguous from the section's start to its end; every other shape is a ShiftError naming the input (the
+    placement check, `check_placement`, compares what the link made of it)."""
+    where, _, _, _, _, entries = read_main(splat_yaml)
+    markers = yaml_markers(splat_yaml, main_size)
+    held = {sec: [] for sec in SECTIONS}
+    for name, _, sec, vram in entries:
+        if "." in name:
+            raise ShiftError(f"{where}: subsegment name {name!r} has a dot: the input of an object is matched to its "
+                             f"subsegment by the object's name up to the first dot")
+        if any(n == name for n, _ in held[sec]):
+            raise ShiftError(f"{where}: two subsegments named {name!r} in the {sec.lower()} section")
+        held[sec].append((name, vram))
+    natural = {sec: NATURAL_SECTION[sec] for sec in SECTIONS}
+    out, errors = [None] * len(scripted), []
+    for sec in SECTIONS:
+        start, end = markers[f"main_{sec}_START"], markers[f"main_{sec}_END"]
+        cursor, k, index = start, 0, 0
+        mine = [(i, o, secname) for i, (pair, o, secname) in enumerate(scripted) if pair == sec]
+        subs = held[sec]
+        for i, o, secname in mine:
+            stem = input_stem(o)
+            label = f"{sec.lower()} #{index} {Path(o).name}({secname})"
+            if secname != natural[sec]:
+                errors.append(f"{label}: the input section is {secname}, expected {natural[sec]}")
+            if k < len(subs) and subs[k][0] == stem:
+                lo = subs[k][1]
+                hi = subs[k + 1][1] if k + 1 < len(subs) else end
+                if lo != cursor:
+                    errors.append(f"{label}: the yaml puts subsegment {stem!r} at {lo:#x} but the inputs before it end at "
+                                  f"{cursor:#x}")
+                k += 1
+                cursor, held_flag = hi, True
+            elif any(n == stem for n, _ in subs):
+                errors.append(f"{label}: subsegment {stem!r} is held by this input, which is out of the yaml's order or a "
+                              f"second input of it")
+                lo = hi = cursor
+                held_flag = False
+            else:
+                lo = hi = cursor
+                held_flag = False
+            out[i] = OrigInput(sec, index, o, secname, lo, hi, held_flag)
+            index += 1
+        if k != len(subs):
+            errors.append(f"the {sec.lower()} section: subsegment {subs[k][0]!r} (yaml, {subs[k][1]:#x}) is not held by "
+                          f"any input of the script")
+        elif cursor != end:
+            errors.append(f"the {sec.lower()} section: its inputs end at {cursor:#x}, the section at {end:#x}")
+    if errors:
+        shown = errors[:MAX_ERRORS_SHOWN]
+        if len(errors) > len(shown):
+            shown.append(f"... and {len(errors) - len(shown)} more")
+        raise ShiftError(f"{where}: the script's inputs do not fit the yaml's subsegments:\n" + "\n".join(shown))
+    return out
+
+
+class Input:
+    """An `OrigInput` with how far it moves (`delta`: the sum of the pads up to and including its own, in script order)."""
+
+    def __init__(self, orig, delta):
+        self.orig, self.delta = orig, delta
+        self.section, self.object, self.lo, self.hi = orig.section.lower(), orig.object, orig.lo, orig.hi
+
+    @property
+    def name(self):
+        return self.orig.name
+
+
 class Layout:
-    """The ORIGINAL layout of main's image and how far each section moves.
+    """The ORIGINAL layout of main's image and how far each section and each input moves.
 
     `sections`: [(name, lo, hi)] in address order (`name` lower case: rodata, text, data, sdata, bss); `deltas`:
-    {name: bytes}; `tail`: (symbol, address) of the zero tail, which lies inside bss and runs to the image's end."""
+    {name: bytes} how far the section's marker moves; `tail`: (symbol, address) of the zero tail, which lies inside bss and
+    runs to the image's end; `inputs`: [Input] in script order, one per input statement (empty ones too) with its original
+    range and its own delta; `by_section`: {name: [the non-empty Inputs in address order]}; `start_delta` / `end_delta`:
+    {name: delta of the section's first / last non-empty input}; `mode`: `section` or `object` (the manifest's).
 
-    def __init__(self, markers, manifest, source="manifest"):
+    `orig_inputs` (`original_inputs`) and the manifest's `inputs` records give the per-input layout; without them (a
+    hand-written manifest) each section is one input that moves by the section's delta."""
+
+    def __init__(self, markers, manifest, source="manifest", orig_inputs=None):
         try:
             self.deltas = {sec.lower(): int(manifest["section_deltas"][sec.lower()]) for sec in SECTIONS}
             self.tail = (manifest["tail_symbol"], int(manifest["tail_address"]))
             main_size = int(manifest["main_size"])
         except (KeyError, TypeError, ValueError) as e:
             raise ShiftError(f"{source}: not a shift manifest ({type(e).__name__}: {e})") from None
+        self.mode = manifest.get("mode", "section")
         self.sections = [(sec.lower(), markers[f"main_{sec}_START"], markers[f"main_{sec}_END"]) for sec in SECTIONS]
         for name, lo, hi in self.sections:
             if hi < lo:
@@ -652,12 +914,45 @@ class Layout:
         if not bss_lo <= self.tail[1] < self.hi:
             raise ShiftError(f"{source}: the tail {self.tail[0]} at {self.tail[1]:#x} is not inside bss "
                              f"({bss_lo:#x} to {self.hi:#x})")
+        self.inputs = self._inputs(manifest, orig_inputs, source)
+        self.by_section = {name: sorted((i for i in self.inputs if i.section == name and i.hi > i.lo), key=lambda i: i.lo)
+                           for name, _, _ in self.sections}
+        self.start_delta = {n: (v[0].delta if v else self.deltas[n]) for n, v in self.by_section.items()}
+        self.end_delta = {n: (v[-1].delta if v else self.deltas[n]) for n, v in self.by_section.items()}
+        for name, _, _ in self.sections:
+            if self.start_delta[name] != self.deltas[name]:
+                raise ShiftError(f"{source}: the {name} marker moves by {self.deltas[name]:#x} but the section's first input "
+                                 f"by {self.start_delta[name]:#x}: the manifest and the layout do not fit")
+
+    def _inputs(self, manifest, orig_inputs, source):
+        if orig_inputs is None:
+            return [Input(OrigInput(name.upper(), 0, f"<{name}>", f".{name}", lo, hi, True), self.deltas[name])
+                    for name, lo, hi in self.sections]
+        try:
+            records = manifest["inputs"]
+            pads = [int(r["pad"]) for r in records]
+            deltas = [int(r["delta"]) for r in records]
+            where = [(r["section"], r["object"], r["input"]) for r in records]
+        except (KeyError, TypeError, ValueError) as e:
+            raise ShiftError(f"{source}: not a shift manifest: its `inputs` ({type(e).__name__}: {e})") from None
+        if where != [(o.section.lower(), o.object, o.secname) for o in orig_inputs] or len(records) != len(orig_inputs):
+            raise ShiftError(f"{source}: its `inputs` are not the script's inputs of the layout")
+        total = 0
+        for r, pad, delta in zip(records, pads, deltas):
+            total += pad
+            if total != delta:
+                raise ShiftError(f"{source}: input {r['section']} #{r['index']} {Path(r['object']).name}: its delta "
+                                 f"{delta:#x} is not the sum of the pads up to it ({total:#x})")
+        if manifest.get("input_pads", pads) != pads:
+            raise ShiftError(f"{source}: `input_pads` differs from the pads of `inputs`")
+        return [Input(o, d) for o, d in zip(orig_inputs, deltas)]
 
 
 def find_container(layout, addr):
     """The name of the section of the original layout that holds `addr`, None when it is outside main's image.
     ShiftError for an address that cannot be assigned: in a gap between two sections, or the first byte of a section
-    that is also the end of the one before when the two move by different amounts."""
+    that is also the end of the one before when the last input of the one and the first input of the other move by
+    different amounts (with per-section pads: when the two sections do)."""
     if not layout.lo <= addr < layout.hi:
         return None
     held = [s for s in layout.sections if s[1] <= addr < s[2]]
@@ -669,33 +964,59 @@ def find_container(layout, addr):
     name, lo, _ = held[0]
     if addr == lo:
         ends_here = [s for s in layout.sections if s[2] == addr and s[0] != name]
-        if ends_here and layout.deltas[ends_here[0][0]] != layout.deltas[name]:
+        if ends_here and layout.end_delta[ends_here[0][0]] != layout.start_delta[name]:
             prev = ends_here[0][0]
-            raise ShiftError(f"on the boundary between {prev} (ends here, moves by {layout.deltas[prev]:#x}) and {name} "
-                             f"(starts here, moves by {layout.deltas[name]:#x}): the first byte of {name} or one past the "
-                             f"end of {prev}")
+            raise ShiftError(f"on the boundary between {prev} (ends here, moves by {layout.end_delta[prev]:#x}) and {name} "
+                             f"(starts here, moves by {layout.start_delta[name]:#x}): the first byte of {name} or one past "
+                             f"the end of {prev}")
     return name
 
 
+def input_at(layout, container, addr):
+    """The non-empty input of section `container` (a name from find_container) whose range holds `addr`: strictly inside
+    one it, and at the first byte of an input B that another input A ends at (empty inputs may lie between), B, the input
+    that starts there. ShiftError when no input holds it (the layout's ranges leave no such address)."""
+    for inp in layout.by_section[container]:
+        if inp.lo <= addr < inp.hi:
+            return inp
+    raise ShiftError(f"no input of {container} holds it")
+
+
+def boundary_at(layout, container, addr, any_delta=False):
+    """(A, B) when `addr` is the first byte of input B of section `container` and the input A before it in the same section
+    ends there and moves by another amount than B (the reading `input_at` takes, B, is a guess a pointer one past the end
+    of A would contradict); None otherwise. `any_delta`: whether or not the two move differently (the candidates of any
+    seed). A section's first byte is not such a boundary (`find_container`'s refusal)."""
+    inputs = layout.by_section[container]
+    for k, inp in enumerate(inputs):
+        if inp.lo <= addr < inp.hi:
+            if addr == inp.lo and k and inputs[k - 1].hi == addr and (any_delta or inputs[k - 1].delta != inp.delta):
+                return inputs[k - 1], inp
+            return None
+    return None
+
+
 def container_delta(layout, container, addr):
-    """How far `addr`, held by `container` (a name from find_container), moves. A per-section shift: the section's
-    delta. (The seam for per-object pads: the delta of the object that holds `addr`.)"""
-    return layout.deltas[container]
+    """How far `addr`, held by `container` (a name from find_container), moves: the delta of the input that holds it
+    (`input_at`; the section's delta with per-section pads, where every input of a section moves alike)."""
+    return input_at(layout, container, addr).delta
 
 
-def rebase_code_address(layout, addr):
+def rebase_code_address(layout, addr, notes=None):
     """The new address of `addr`, the target of a `j`/`jal`. ShiftError unless it lies in `.text` of the original layout.
 
     The container choice for code: a jump target is fetched as an instruction, so it is code, and `.text` is the only
     section that holds any. The test is `[main_TEXT_START, main_TEXT_END)`: `main_TEXT_START` is text even when it is
     also one past the end of `.rodata` (the boundary refusal of `find_container` does not apply), and `main_TEXT_END`
     itself is not. A target in any other section, a gap or the bss tail is an error: it is data, or nothing, and the
-    jump is wrong or the layout is not understood. `word` and `lui` sites keep `find_container`'s rule.
-    (Item 9, per-object pads: the per-object version needs the same code-side choice for a jump at an object boundary,
-    i.e. the object whose first byte is `addr`, never the one that ends there.)"""
+    jump is wrong or the layout is not understood. `word` and `lui` sites keep `find_container`'s rule. At a boundary
+    between two text inputs that move differently the target is the input that starts there, never the one that ends
+    there (`input_at`); `notes` (a list) gets `(addr, A, B)` for such a boundary."""
     for name, lo, hi in layout.sections:
         if name == "text":
             if lo <= addr < hi:
+                if notes is not None and (b := boundary_at(layout, "text", addr)):
+                    notes.append((addr, *b))
                 return addr + container_delta(layout, "text", addr)
             break
     raise ShiftError(f"a jump target must lie in .text ({lo:#x} to {hi:#x}): "
@@ -712,12 +1033,15 @@ def describe_address(layout, addr):
     return "it is in a gap between sections (or one past the end of a section)"
 
 
-def rebase_address(layout, addr):
+def rebase_address(layout, addr, notes=None):
     """(new address, container, in the tail) of one address. ShiftError for what find_container refuses and for a
-    tail address that would move past the end of the image."""
+    tail address that would move past the end of the image. `notes` (a list) gets `(addr, A, B)` when `addr` is the first
+    byte of an input B that the input A before it in the section ends at and the two move differently (`boundary_at`)."""
     container = find_container(layout, addr)
     if container is None:
         return addr, None, False
+    if notes is not None and (b := boundary_at(layout, container, addr)):
+        notes.append((addr, *b))
     new = addr + container_delta(layout, container, addr)
     in_tail = container == "bss" and addr >= layout.tail[1]
     if new >= layout.hi:
@@ -770,7 +1094,7 @@ def rebase_list(text, layout, source="list"):
     and a comment may follow. `counts`: {"assignments", "outside", "tail", "moved", <section>: n}, the sections counting
     the symbols they hold. ShiftError (all problems at once) for an address that cannot be rebased and for any other
     line: a second assignment, an assignment of something other than a `0x` number, any other statement."""
-    counts = {"assignments": 0, "outside": 0, "tail": 0, "moved": 0, **{sec.lower(): 0 for sec in SECTIONS}}
+    counts = {"assignments": 0, "outside": 0, "tail": 0, "moved": 0, "boundary": 0, **{sec.lower(): 0 for sec in SECTIONS}}
     out, errors = [], []
     try:
         lines = mask_comments(split_lines(text))
@@ -788,12 +1112,14 @@ def rebase_list(text, layout, source="list"):
             continue
         counts["assignments"] += 1
         addr = int(m["num"], 16)
+        notes = []
         try:
-            new, container, in_tail = rebase_address(layout, addr)
+            new, container, in_tail = rebase_address(layout, addr, notes)
         except ShiftError as e:
             errors.append(f"{source}:{lineno}: {m['name']} = {addr:#x}: {e}")
             out.append(line)
             continue
+        counts["boundary"] += len(notes)
         if container is None:
             counts["outside"] += 1
         else:
@@ -815,8 +1141,11 @@ def rebase_list(text, layout, source="list"):
 def count_line(counts):
     """The one line `shift.py syms` prints."""
     secs = ", ".join(f"{sec.lower()} {counts[sec.lower()]}" for sec in SECTIONS)
-    return (f"{counts['assignments']} symbols: in main {secs} (bss includes {counts['tail']} in the zero tail), "
+    line = (f"{counts['assignments']} symbols: in main {secs} (bss includes {counts['tail']} in the zero tail), "
             f"outside main {counts['outside']}; {counts['moved']} addresses changed")
+    if counts.get("boundary"):
+        line += f"; {counts['boundary']} on an object boundary (taken as the object that starts there)"
+    return line
 
 
 # --- the fixup: patching the census sites of a payload -----------------------------------------------------------
@@ -875,6 +1204,7 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
     patched = collections.Counter()
     left = collections.Counter()
     touched = {}     # byte offset -> the site that patches it
+    notes = []       # (address, A, B): a target on the boundary of two inputs that move differently, taken as B's
     checked = refs = 0
 
     def fail(s, what):
@@ -909,7 +1239,7 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
 
     def rebase(s, addr):
         try:
-            return rebase_address(layout, addr)[0]
+            return rebase_address(layout, addr, notes)[0]
         except ShiftError as e:
             fail(s, f"{addr:#x}: {e}")
             return None
@@ -923,6 +1253,34 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
             touched[b] = s
         struct.pack_into("<I", out, pos, word)
 
+    def cross_input(s, fail):
+        """In a per-object shift a relocation against a fixed-address symbol must stay inside the symbol's input: the
+        rebased list moves the symbol by its input's delta, and `symbol + addend` follows it only when the addend does not
+        take it into an input that moves differently (an error, never a guess; docs/shift.md, "Interior addresses")."""
+        sym = s.get("target")
+        addend = s.get("addend")
+        if sym is None or addend is None:
+            fail(s, "a per-object shift needs the symbol's address and the relocation's addend in the census "
+                    "(`absrefs.py --json`): rerun the census")
+            return
+        eff = (sym + addend) & 0xFFFFFFFF
+        try:
+            a_in = input_at(layout, find_container(layout, sym), sym)
+            b_sec = find_container(layout, eff)
+            if b_sec is None:
+                fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x} leaves main's image")
+                return
+            b_in = input_at(layout, b_sec, eff)
+        except (ShiftError, TypeError) as e:
+            fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x}: {e}")
+            return
+        if a_in is not b_in:
+            fail(s, f"{s.get('symbol')} = {sym:#x} + {addend:#x} = {eff:#x}: the symbol is in {a_in.name} and the "
+                    f"target in {b_in.name}: an interior address across two inputs that move differently cannot be "
+                    f"rebased by either delta (symbolize it, or acknowledge it as one input)")
+        elif b := boundary_at(layout, b_sec, eff):
+            notes.append((eff, *b))     # the symbol (+ addend) is the first byte of its input: the list moves it as B's
+
     for s in sites:
         kind = s.get("kind")
         if s.get("excluded") is not None:
@@ -933,6 +1291,8 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
             continue
         if kind == LEFT_ALONE:
             left["abs-sym (rebased lists)"] += 1
+            if layout.mode == "object":
+                cross_input(s, fail)
             continue
         if kind in REFUSED_KINDS:
             fail(s, "the fixup does not repair this kind (the census tripwire keeps it at zero): symbolize it or write the "
@@ -976,7 +1336,7 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
                 fail(s, f"the jump goes to {old:#x} but the census says {hexed(s.get('target'))}")
                 continue
             try:
-                new = rebase_code_address(layout, old)
+                new = rebase_code_address(layout, old, notes)
             except ShiftError as e:
                 fail(s, f"{old:#x}: {e}")
                 continue
@@ -1047,7 +1407,7 @@ def apply_fixup(payload, sites, layout, load_address, object_bytes, unit="main")
         raise ShiftError("\n".join(shown))
     changed = sum(1 for a, b in zip(payload, out) if a != b)
     return bytes(out), {"patched": dict(patched), "refs": refs, "checked": checked, "left_alone": dict(left),
-                        "bytes_changed": changed}
+                        "bytes_changed": changed, "boundary": len(notes)}
 
 
 def layout_names(layout):
@@ -1057,8 +1417,172 @@ def layout_names(layout):
 def fixup_line(unit, stats):
     done = ", ".join(f"{stats['patched'].get(k, 0)} {k}" for k in PATCHED_KINDS)
     left = ", ".join(f"{n} {why}" for why, n in sorted(stats["left_alone"].items())) or "none"
+    boundary = f"; {stats['boundary']} targets on an object boundary" if stats.get("boundary") else ""
     return (f"shift fixup: {unit}: patched {done} ({stats['refs']} lui partner references); {stats['checked']} sites "
-            f"located; left alone: {left}; {stats['bytes_changed']} bytes changed")
+            f"located; left alone: {left}; {stats['bytes_changed']} bytes changed{boundary}")
+
+
+# --- the placement check ------------------------------------------------------------------------------------------
+
+def tree_object(path, from_dir, to_dir):
+    """`path` (an object of splat's script, in `from_dir`) as the shifted tree's link names it (in `to_dir`)."""
+    prefix = from_dir.rstrip("/") + "/"
+    return to_dir.rstrip("/") + "/" + path[len(prefix):] if path.startswith(prefix) else path
+
+
+def check_placement(layout, manifest, entries, symbols, from_dir, to_dir):
+    """[problems] of the shifted link against the manifest's prediction: every input statement of the script must have
+    landed where the original layout and the manifest's pad say (`entries`: `absrefs.parse_map_entries` of the tree's
+    own map; `symbols`: `absrefs.read_symbols` of its ELF):
+
+      * a non-empty input at its original address + its delta, with its original size (the bss blob: the trimmed copy,
+        cut before the zero tail, `manifest["trim_object"]`);
+      * an input that is empty in the original layout empty (absent from the map, or of size 0);
+      * the ten `main_<SECTION>_START` / `_END` markers: START at the section's first non-empty input, END after its last
+        (bss: at the end of the image), `_gp` = `main_SDATA_START`, the tail symbol at its original address + the blob's
+        delta.
+
+    A mismatch (ld added alignment, an input moved in a way the manifest does not predict, an input that the yaml says is
+    empty and is not) is one line naming the input."""
+    problems = []
+    blob, trim = manifest.get("bss_object"), manifest.get("trim_object")
+    tail_address = layout.tail[1]
+    for inp in layout.inputs:
+        obj, size = inp.object, inp.hi - inp.lo
+        if obj == blob and inp.orig.secname == ".bss" and trim:
+            obj, size = trim, tail_address - inp.lo
+        got = entries.get((tree_object(obj, from_dir, to_dir), inp.orig.secname))
+        label = inp.name
+        if inp.hi == inp.lo:
+            if got and got[1]:
+                problems.append(f"input {label} is empty in the original layout, but the link placed {got[1]:#x} bytes "
+                                f"of it at {got[0]:#x}")
+            continue
+        want = inp.lo + inp.delta
+        if got is None:
+            problems.append(f"input {label} is not in the link map (predicted {want:#x}, {size:#x} bytes)")
+            continue
+        if got[0] != want:
+            problems.append(f"input {label} was linked at {got[0]:#x}, predicted {want:#x} (original {inp.lo:#x} + "
+                            f"delta {inp.delta:#x})")
+        if got[1] != size:
+            problems.append(f"input {label} has {got[1]:#x} bytes in the link, predicted {size:#x}")
+    for sec in SECTIONS:
+        name = sec.lower()
+        inputs = layout.by_section[name]
+        start = inputs[0].lo + inputs[0].delta
+        end = layout.hi if sec == "BSS" else inputs[-1].hi + inputs[-1].delta
+        for marker, want in ((f"main_{sec}_START", start), (f"main_{sec}_END", end)):
+            if symbols.get(marker) != want:
+                got = symbols.get(marker)
+                problems.append(f"{marker} is {'missing' if got is None else f'{got:#x}'}, predicted {want:#x}")
+    sdata = layout.by_section["sdata"][0]
+    if symbols.get("_gp") != sdata.lo + sdata.delta:
+        problems.append(f"_gp is {symbols.get('_gp')!r}, predicted the first byte of the sdata input "
+                        f"({sdata.lo + sdata.delta:#x})")
+    tail, want_tail = layout.tail[0], tail_address + int(manifest.get("tail_symbol_delta", 0))
+    if symbols.get(tail) != want_tail:
+        problems.append(f"{tail} is {symbols.get(tail)!r}, predicted {want_tail:#x}")
+    return problems
+
+
+def cmd_place(args):
+    layout, manifest = original_layout(args.manifest, args.splat)
+    if not manifest.get("inputs"):
+        raise ShiftError(f"--manifest {args.manifest}: no per-input layout (`inputs`) to check the link against")
+    entries = absrefs.parse_map_entries(args.map)
+    symbols = absrefs.read_symbols(args.elf)
+    problems = check_placement(layout, manifest, entries, symbols, args.from_dir, args.to_dir)
+    if problems:
+        shown = problems[:MAX_ERRORS_SHOWN]
+        for line in shown:
+            print(f"shift place: {line}", file=sys.stderr)
+        if len(problems) > len(shown):
+            print(f"shift place: ... and {len(problems) - len(shown)} more", file=sys.stderr)
+        print(f"shift place: {len(problems)} input(s) not where the manifest says in {args.map}", file=sys.stderr)
+        Path(args.out).unlink(missing_ok=True)
+        return 1
+    n = sum(1 for i in layout.inputs if i.hi > i.lo)
+    line = (f"shift place: {len(layout.inputs)} inputs ({n} non-empty) at their original address + their delta, "
+            f"{len(SECTIONS) * 2} markers, _gp and {layout.tail[0]} where predicted")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(line + "\n")
+    print(line)
+    return 0
+
+
+# --- boundaries -----------------------------------------------------------------------------------------------------
+
+def list_boundaries(text, layout, source, any_delta=False):
+    """[(source:line, name, address, A, B)] for the symbols of a `name = 0xADDR;` list that lie on a boundary between two
+    inputs of a section (`boundary_at`); lines that cannot be rebased are not its business (`rebase_list` reports them)."""
+    out = []
+    for lineno, (_, masked) in enumerate(mask_comments(split_lines(text)), 1):
+        m = ASSIGN_RE.match(masked)
+        if not m:
+            continue
+        addr = int(m["num"], 16)
+        try:
+            container = find_container(layout, addr)
+        except ShiftError:
+            continue
+        if container is not None and (b := boundary_at(layout, container, addr, any_delta)):
+            out.append((f"{source}:{lineno}", m["name"], addr, *b))
+    return out
+
+
+def census_boundaries(sites, layout, any_delta=False):
+    """[(site text, address, A, B)] for the census sites of main whose target lies on a boundary between two inputs of a
+    section: the target of a `word`, of a `j`/`jal` (text), of each partner of a `lui` group, and the effective target
+    of an `abs-sym` (symbol + addend, the addend 0 included; a census without the addend is skipped)."""
+    out = []
+
+    def at(s, addr, code=False):
+        try:
+            container = "text" if code else find_container(layout, addr)
+        except ShiftError:
+            return
+        if container is not None and (b := boundary_at(layout, container, addr, any_delta)):
+            out.append((site_text(s), addr, *b))
+
+    for s in sites:
+        if not s.get("main") or s.get("excluded") is not None:
+            continue
+        kind = s.get("kind")
+        if kind == "word" and s.get("target") is not None:
+            at(s, s["target"])
+        elif kind == "jump" and s.get("target") is not None:
+            at(s, s["target"], code=True)
+        elif kind in ("lui", "lui-only", "lui-mixed", "lui-conflict"):
+            for p in s.get("partners") or []:
+                if p.get("target") is not None:
+                    at(s, p["target"])
+        elif kind == LEFT_ALONE and s.get("addend") is not None and s.get("target") is not None:
+            at(s, (s["target"] + s["addend"]) & 0xFFFFFFFF)       # an addend of 0 is a known addend: the symbol itself
+    return out
+
+
+def cmd_boundaries(args):
+    layout, _ = original_layout(args.manifest, args.splat)
+    rows = []
+    for path in map(Path, args.lists):
+        for where, name, addr, a, b in list_boundaries(path.read_bytes().decode("latin-1"), layout, str(path), args.any):
+            rows.append(f"list {where}: {name} = {addr:#x}: one past the end of {a.name}, the start of {b.name}")
+    n_list = len(rows)
+    if args.census:
+        try:
+            census = json.loads(Path(args.census).read_text())
+            sites = census["sites"]
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
+            raise ShiftError(f"--census {args.census}: not a census (`absrefs.py --json`): {type(e).__name__}: {e}") from None
+        for where, addr, a, b in census_boundaries(sites, layout, args.any):
+            rows.append(f"site {where}: target {addr:#x}: one past the end of {a.name}, the start of {b.name}")
+    for row in rows:
+        print(row)
+    print(f"shift boundaries: {n_list} list symbols, {len(rows) - n_list} census sites on a boundary "
+          f"({'whether or not the two inputs move differently' if args.any else 'where the two inputs move differently'})")
+    return 0
 
 
 # --- command line -------------------------------------------------------------------------------------------------
@@ -1069,8 +1593,18 @@ def cmd_ld(args):
     obj, _ = last_bss_object(ld_text)
     if not obj.endswith(f"/{blob_path.as_posix()}.o"):
         raise ShiftError(f"--bss-source {blob_path}: the link script's last bss object is {obj}, which is not built from it")
-    pads = parse_pads(args.pads) if args.pads is not None else seed_pads(args.seed)
-    script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object)
+    if args.per_object:
+        if not args.splat:
+            raise ShiftError("--per-object needs --splat (the yaml that gives each input its original address range)")
+        scan = scan_main(ld_text.splitlines())
+        objects = original_inputs(args.splat, scan.next_addr - scan.main_addr,
+                                  [(pair, o, secs) for _, pair, o, secs in scan.inputs])
+        pads = (section_input_pads(scan, parse_pads(args.pads)) if args.pads is not None
+                else object_seed_pads(args.seed, input_identities(scan)))
+        script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object, objects)
+    else:
+        pads = parse_pads(args.pads) if args.pads is not None else seed_pads(args.seed)
+        script, trimmed, manifest = shift_script(ld_text, blob_text, pads, args.trim_object)
     manifest = {"version": manifest.pop("version"), "seed": args.seed, **manifest,
                 "bss_object": obj, "trim_object": args.trim_object}
     out = Path(args.out)
@@ -1095,11 +1629,25 @@ def original_layout(manifest_path, splat_yaml):
     from the yaml, the deltas from the manifest, and the number of inputs per section of splat's script (the manifest)
     must be the yaml's (the backstop of `syms`). ShiftError on anything that does not fit together."""
     manifest = read_manifest(manifest_path)
+    if manifest.get("version") != MANIFEST_VERSION:
+        raise ShiftError(f"{manifest_path}: not a shift manifest of this tool (version {manifest.get('version')!r}, it reads "
+                         f"{MANIFEST_VERSION}): rerun `shift.py ld`")
+    if manifest.get("mode", "section") not in MODES:
+        raise ShiftError(f"{manifest_path}: mode {manifest.get('mode')!r} is neither of {', '.join(MODES)}")
     try:
         main_size = int(manifest["main_size"])
     except (KeyError, TypeError, ValueError) as e:
         raise ShiftError(f"{manifest_path}: not a shift manifest ({type(e).__name__}: {e})") from None
-    layout = Layout(yaml_markers(splat_yaml, main_size), manifest, source=str(manifest_path))
+    inputs = None
+    if manifest.get("mode") == "object" and "inputs" not in manifest:
+        raise ShiftError(f"{manifest_path}: a per-object manifest without its `inputs`")
+    if "inputs" in manifest:
+        try:
+            scripted = [(r["section"].upper(), r["object"], r["input"]) for r in manifest["inputs"]]
+        except (KeyError, TypeError, AttributeError) as e:
+            raise ShiftError(f"{manifest_path}: not a shift manifest: its `inputs` ({type(e).__name__}: {e})") from None
+        inputs = original_inputs(splat_yaml, main_size, scripted)
+    layout = Layout(yaml_markers(splat_yaml, main_size), manifest, source=str(manifest_path), orig_inputs=inputs)
     check_input_counts(manifest, yaml_input_counts(splat_yaml), str(manifest_path))
     return layout, manifest
 
@@ -1160,6 +1708,7 @@ SIDECAR_VERSION = 1
 def stats_sidecar(unit, manifest, stats):
     """The JSON of `fixup --stats`: counts only (never a value of the payload)."""
     return {"version": SIDECAR_VERSION, "unit": unit, "pads": manifest.get("pads"),
+            "input_pads": manifest.get("input_pads"), "boundary": stats.get("boundary", 0),
             "patched": {k: stats["patched"].get(k, 0) for k in PATCHED_KINDS}, "refs": stats["refs"],
             "checked": stats["checked"], "left_alone": stats["left_alone"], "bytes_changed": stats["bytes_changed"]}
 
@@ -1206,7 +1755,7 @@ def check_tree(manifest, census, sidecars, acked):
     for unit in sorted(set(sidecars) - units):
         problems.append(f"unit {unit}: {sidecars[unit][0]} is a sidecar of a unit the census does not have")
     for unit, (path, data) in sorted(sidecars.items()):
-        if data.get("pads") != manifest.get("pads"):
+        if data.get("pads") != manifest.get("pads") or data.get("input_pads") != manifest.get("input_pads"):
             problems.append(f"unit {unit}: {path} was written for other pads than the manifest's: stale sidecar")
     per = collections.defaultdict(collections.Counter)    # unit -> census count per measure
     for s in sites:
@@ -1237,11 +1786,18 @@ def check_tree(manifest, census, sidecars, acked):
     abs_syms = sum(n for (_, _, cat), n in counts.items() if cat.startswith("abs-sym."))
     objects = len({(u, o) for u, o, _ in counts})
     seed = f"seed {manifest['seed']}, " if manifest.get("seed") is not None else ""
-    summary = (f"shift check: {seed}pads {','.join(f'{pads[sec.lower()]:#x}' for sec in SECTIONS if sec.lower() in pads)}: "
+    if manifest.get("mode") == "object":
+        ip = manifest.get("input_pads") or []
+        shape = (f"per-object pads {sum(1 for p in ip if p)} of {len(ip)} non-zero, total {sum(ip):#x}")
+        tail = f"; {sum(d.get('boundary', 0) for _, d in sidecars.values())} fixup targets on an object boundary"
+    else:
+        shape = f"pads {','.join(f'{pads[sec.lower()]:#x}' for sec in SECTIONS if sec.lower() in pads)}"
+        tail = ""
+    summary = (f"shift check: {seed}{shape}: "
                f"fixups patched {totals['word']} word, {totals['lui']} lui ({totals['lui refs']} partner references), "
                f"{totals['jump']} jump in {len(sidecars)} payloads, all as the census says; the census's "
                f"{sum(counts.values()):,} sites in {objects} objects ({abs_syms:,} abs-sym, left to the rebased lists) are "
-               f"those of the acknowledged list")
+               f"those of the acknowledged list{tail}")
     return problems, summary
 
 
@@ -1285,6 +1841,10 @@ def main(argv=None):
     ld.add_argument("--trim-source", required=True, help="where to write the blob cut before its zero tail (an assembler source)")
     ld.add_argument("--trim-object", required=True, help="the object path the shifted script names for that source")
     ld.add_argument("--manifest", help="JSON manifest to write (default: --out with .json)")
+    ld.add_argument("--per-object", action="store_true",
+                    help="a pad before every input statement (per-object mode): --seed derives one per input, --pads puts the "
+                         "five section pads before each section's first input; needs --splat")
+    ld.add_argument("--splat", help="with --per-object: the splat yaml that links main (config/splat.us.main.yaml)")
     group = ld.add_mutually_exclusive_group(required=True)
     group.add_argument("--pads", help=f"explicit pads, {','.join(SECTIONS)} (hex or decimal, multiples of {PAD_STEP:#x})")
     group.add_argument("--seed", type=number, help="derive the pads from this seed (see the module docstring)")
@@ -1306,6 +1866,20 @@ def main(argv=None):
     fix.add_argument("--stats", help="also write the counts of what the fixup did here (JSON; `check` reads them)")
     fix.add_argument("--in", dest="in_", required=True, help="the payload as objcopy wrote it")
     fix.add_argument("--out", required=True, help="the patched copy to write (a new file, never the input)")
+    place = sub.add_parser("place", help="assert the shifted link placed every input where the manifest predicts")
+    place.add_argument("--manifest", required=True, help="the manifest `shift.py ld` wrote (DIR/main.shift.json)")
+    place.add_argument("--splat", required=True, help="the splat yaml that links main (config/splat.us.main.yaml)")
+    place.add_argument("--map", required=True, help="the tree's own link map (DIR/main.map)")
+    place.add_argument("--elf", required=True, help="the tree's own linked image (DIR/main.elf), for the markers, _gp and the tail")
+    place.add_argument("--from-dir", required=True, help="the build directory of splat's script (build/us): the objects' paths in the manifest")
+    place.add_argument("--to-dir", required=True, help="the shifted tree (DIR): the objects' paths in the map")
+    place.add_argument("--out", required=True, help="the stamp to write when every input is where predicted")
+    bnd = sub.add_parser("boundaries", help="list the list symbols and census sites that lie on a boundary between two inputs")
+    bnd.add_argument("--manifest", required=True, help="the manifest `shift.py ld` wrote (DIR/main.shift.json)")
+    bnd.add_argument("--splat", required=True, help="the splat yaml that links main (config/splat.us.main.yaml)")
+    bnd.add_argument("--census", help="the census of the tree (`absrefs.py --json`): its sites are listed too")
+    bnd.add_argument("--any", action="store_true", help="every boundary between two inputs, whether or not they move differently (any seed)")
+    bnd.add_argument("lists", nargs="*", metavar="LIST", help="lists of `name = 0xADDR;` lines (splat's, unrebased)")
     chk = sub.add_parser("check", help="the count assertion of a shifted tree: fixup sidecars = census = acknowledged list")
     chk.add_argument("--build-dir", required=True, help="the shifted tree (DIR of `configure.py --build-dir DIR --shift-...`)")
     chk.add_argument("--version", default="us")
@@ -1321,6 +1895,10 @@ def main(argv=None):
             return cmd_syms(args)
         if args.cmd == "fixup":
             return cmd_fixup(args)
+        if args.cmd == "place":
+            return cmd_place(args)
+        if args.cmd == "boundaries":
+            return cmd_boundaries(args)
     except (ShiftError, OSError, absrefs.AbsrefsError) as e:
         print(f"shift {args.cmd}: {e}", file=sys.stderr)
         return 1

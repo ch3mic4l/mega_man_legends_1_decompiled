@@ -141,7 +141,7 @@ address, kind, relocation or instruction pair, target and class: the input of `s
 
 ## The shifted link of main (`shift.py ld`)
 
-`configure.py --build-dir DIR --shift-pads RO,TEXT,DATA,SDATA,BSS` (or `--shift-seed N`; never for `build/us`) links main
+`configure.py --build-dir DIR --shift-pads RO,TEXT,DATA,SDATA,BSS` (or `--shift-seed N`, with `--shift-mode section|object`; never for `build/us`) links main
 shifted in its own tree: `tools/shift.py ld` derives `DIR/main.shift.ld` from splat's `build/us/main.ld` (a pad `. += N;`
 before each `main_*_START`, `_gp = main_SDATA_START;`, the bss blob replaced by a copy cut before its zero tail, the tail's
 label defined by ld after the real bss and a section-relative `. = <size of .main>;`), writes the cut copy
@@ -149,6 +149,85 @@ label defined by ld after the real bss and a section-relative `. = <size of .mai
 sections' cumulative moves, tail symbol/address/size, input statements per section). Pads are multiples of 0x10 and their sum is limited to the tail
 (0x13178 bytes); the EXE keeps its size, so the disc tooling is untouched (gate D7, option 3). `--shift-pads 0,0,0,0,0`
 links main byte-identical to `build/us`. Seeded pads: see the docstring of `tools/shift.py`.
+
+## Per-object mode (`--per-object`, `make shift MODE=object`)
+
+The per-section shift moves every object of a section by the same amount, so it cannot find code that assumes one object
+follows another (an array split over two `.s` files, an end pointer, a table indexed past its object). Per-object mode puts a
+pad before **every input statement** of `.main` (70 in the US build: rodata 17, text 16, data 18, sdata 1, bss 18; only 34 hold
+bytes, the rest are empty inputs splat adds for every text file, so the pad before an empty input just moves what follows it).
+`configure.py --shift-mode object` (the default of `make shift SEED=N`; `MODE=section` is the old form, and the default of
+`PADS=`) passes `--per-object --splat config/splat.us.main.yaml` to `shift.py ld`. Section mode is unchanged: the same seed or
+`--pads` gives the same pads and the same tree bytes as before (the manifest is version 3, the script is the same).
+
+**Where the pads go.** A pad goes immediately before its input statement (`. += N;`), with two exceptions so that no marker
+points at padding. The pads of a section's *leading* inputs (the empty inputs up to and including the first one with bytes)
+are summed into one `. += N;` before `main_<SEC>_START`: the marker, and `_gp = main_SDATA_START`, are the first byte of the
+section's first object. The pads of its *trailing* empty inputs (after the last one with bytes) are merged into the next
+section's pad before its marker, so `main_<SEC>_END` is one past the last byte of the last object. `--per-object --pads P`
+puts the five section pads on each section's first input: the script of section mode.
+
+**Seeds.** `--seed N` derives one pad per input from the seed and the input's identity (`SECTION`, the object path in splat's
+script, and an index counting the earlier inputs of the same object in the same section; 0 for every input of the real script),
+with its own tag so the section seeds keep their values:
+
+    k   = int.from_bytes(sha256(f"mml-shift-obj-v1:{N}:{SECTION}:{object}:{index}".encode()).digest()[:4], "big") % 48
+    pad = 0 if k < 16 else 0x10 * (k - 15)
+
+A third of the pads are zero (those boundaries do not move apart) and the rest are 0x10..0x200 in steps of 0x10: at most 0x8C00
+for the 70 inputs, below the 0x13178 bytes of fill, and `shift.py ld` refuses a total over the fill before writing anything.
+Stable across machines and independent of the position of an input in the list.
+
+**The original per-input layout** comes from the splat yaml and splat's script, never from a build output (`original_inputs`):
+a subsegment *holds* the input whose object is named after it (the file name up to the first dot: `game.c.o`,
+`psyq_rodata.rodata.s.o`, `88958.bss.s.o`) in its section, from its vram to the next subsegment of that section (the last: to
+the section's end); every other input of the script is one splat added itself and is empty, at the end of the input before it.
+The shapes that do not fit (a subsegment that no input holds, inputs out of the yaml's order, an input section that is not its
+section's own, a dot in a subsegment name) are an error naming the input. The manifest (version 3) records `mode`, `input_pads`
+(script order) and `inputs` (one record per input statement: section, object, input section, index, pad, cumulative delta); `syms`,
+`fixup`, `check` and `absrefs.py --shift-manifest` read it, and an old manifest is refused.
+
+**Which input holds an address.** One rule for `syms`, `fixup` and the census (`find_container`, `input_at`, `container_delta`):
+
+* strictly inside a non-empty input: that input's delta;
+* the first byte of an input B that another input A ends at (empty inputs may lie between), where A and B move differently:
+  **B, the input that starts there** (a pointer to an object's first byte; a jump target already read this way). Every
+  such address that a list symbol or a site of the census holds is counted: `shift.py syms` prints `N on an object boundary`
+  in its count line, `fixup` and `check` say `N targets on an object boundary` (one figure for every census site on a boundary,
+  patched or not: a `word`, a `jump`, each `lui` partner, and an `abs-sym` whose symbol + addend, the addend 0 included, is
+  the first byte of an input; in a per-section shift there is no input boundary and the figure is absent), and `shift.py boundaries --manifest M --splat Y
+  [--census absrefs.json] [--any] LISTS...` lists them (unit, object of the site, address, A and B; `--any` lists every
+  boundary whatever the seed, so a seed-independent list). They are the first suspects of a boot failure: the reading is wrong
+  for an *end* pointer ("one past the end of A", a loop bound right after a table). In the US build the census holds two such
+  sites, both words of `data.data.s.o` (a function table) pointing at the first function of `game_80043F34.c.o` and of
+  `game_80047318.c.o`, so starts, not ends; no list symbol lies on an input boundary;
+* the first byte of a section that is also the end of the one before, where the last input of the one and the first of the
+  other move differently: an error, as before;
+* the zero tail moves with the last bss input (the blob), as before.
+
+**Interior addresses across objects fail.** A reference whose symbol and target are in different inputs would be rebased by one
+of the two deltas, so it is refused, never guessed. An `abs-sym` site with an addend that takes `symbol + addend` into another
+input is an error in `fixup` under `--shift-mode object` (the census records the addend for it): the check needs the input
+ranges, which the census (a class-level census, the same for every seed and mode) does not have, so it is a refusal where the
+ranges are known, not a census kind that would need the manifest to count. A `lui` group whose partners land in different
+inputs is fine: each partner is rebased by its own target and the group still has to need one shared high half. In the US build
+neither occurs: 8,562 census `abs-sym` sites (overlay units included), 1 with an addend, and that one stays inside its input; the
+10 main `lui` groups each stay in one input.
+
+**The placement check** (`shift.py place`, an edge of the shifted tree: its stamp `DIR/main.placed` is an input of the census edge,
+so a failure stops everything downstream) compares the shifted tree's own `main.map` and `main.elf` with the prediction
+(original range + the input's delta): every non-empty input at its address with its size (the bss blob: the trimmed copy, cut
+before the zero tail), every empty one empty, the ten markers, `_gp` and the tail symbol. A mismatch is a line naming the input,
+for example `input text #6 game_80037534.c.o(.text) was linked at 0x80038534, predicted 0x80038544 (original 0x80037534 + delta
+0x1010)`: ld added alignment before it, or an input the yaml calls empty is not, or the manifest is not the one the tree was
+linked with. Section mode gets the same check.
+
+**Reading a failure.** A `place` line: the link is not what the manifest says; look at the first input named, the rest follow
+from it. A `fixup` line `... the symbol is in X and the target in Y`: an interior address across two inputs; symbolize it (or
+acknowledge both as one input, which this tool does not support). A smoke failure under a per-object shift is a finding: take
+`pc`/`ra`, symbolize them in `DIR/main.elf`, and look at `shift.py boundaries` and at the objects next to it first; the census
+cannot see a reference that is not an address (an index computed from two symbols, a size, an end pointer written as a number
+the census's classes call something else).
 
 ## The absolute-symbol lists (`shift.py syms`)
 
@@ -248,9 +327,8 @@ maps and lists, the fixup only the census, so there is no cycle.
   original layout and moves by text's delta. `main_TEXT_START` is text even when it is also one past the end of `.rodata`
   (the one `jump` of `psyq_crt0` goes to `func_80011C90` there, so the boundary refusal would fire whenever the rodata and
   text deltas differ). A jump target in any other section, in the gap, in the bss tail or at `main_TEXT_END` stays an error
-  naming the site. `word` and `lui` sites keep the strict boundary/gap refusal of `find_container`. For per-object pads
-  (item 9) the per-object version needs the same code-side choice for a jump at an object boundary: the object that starts
-  there, never the one that ends there.
+  naming the site. `word` and `lui` sites keep the strict boundary/gap refusal of `find_container`. In per-object mode a jump at
+  the boundary between two text inputs goes with the input that starts there, never the one that ends there (`input_at`).
 
 Only main's link is shifted; the overlays are relinked against the shifted main and patched, not shifted themselves.
 
@@ -258,10 +336,11 @@ Only main's link is shifted; the overlays are relinked against the shifted main 
 
 | target | what it does |
 |---|---|
-| `make shift` | `configure.py --version $(VERSION) --build-dir $(SHIFT_DIR) --shift-seed N` (or `--shift-pads LIST`), then `ninja -f $(SHIFT_DIR)/build.ninja -j$(JOBS)`: main linked shifted, the lists rebased, the census taken, every payload patched, the 205 archives and the two EXEs built, all inside `SHIFT_DIR`. The default tree, `build.ninja`, `make` and `make check` are not touched. |
+| `make shift` | `configure.py --version $(VERSION) --build-dir $(SHIFT_DIR) --shift-seed N` (or `--shift-pads LIST`) `--shift-mode object|section`, then `ninja -f $(SHIFT_DIR)/build.ninja -j$(JOBS)`: main linked shifted, the lists rebased, the census taken, every payload patched, the 205 archives and the two EXEs built, all inside `SHIFT_DIR`. The default tree, `build.ninja`, `make` and `make check` are not touched. |
 | `make shift-check` | `make shift`, then, in order and stopping at the first failure (GNU make exits 2 on any failed recipe, so the caller can't tell the steps apart by status; the last line is `make shift-check: <seed or pads>: FAIL (<step>, exit N)` naming the step and its status, the smoke's setup error as `FAIL (smoke setup error, exit 2)`): the count assertion, the tree's disc, the smoke. On a pass the last line is `make shift-check: <seed or pads>: PASS (count assertion, disc, smoke)`. |
 
-Variables: `SEED=N` (default 1) or `PADS=RO,TEXT,DATA,SDATA,BSS` (hex or decimal, multiples of 0x10; `0,0,0,0,0` is the normal link), never both
+Variables: `MODE=object|section` (default `object` for a seed, `section` for `PADS`; `MODE=object PADS=...` pads each section's first input;
+the last line of `shift-check` says `(object mode)` or `(section mode)`); `SEED=N` (default 1) or `PADS=RO,TEXT,DATA,SDATA,BSS` (hex or decimal, multiples of 0x10; `0,0,0,0,0` is the normal link), never both
 (a `make` error, nothing is run); `SHIFT_DIR` (default `build/$(VERSION)-shift`, repo-relative, not the default tree); `JOBS` as for `make`; `SHIFT_CHECK_ARGS` (empty) is passed to `shift.py check`, for tests only; so are `SHIFT_CHECK_CMD`, `SHIFT_DISC_CMD` and `SHIFT_SMOKE_CMD`, the commands of the three steps (the tests replace them with stubs that exit 1 or 2; each step's status is captured first, named in the FAIL line and used as the recipe's exit status, which `make` itself then reports as 2).
 **One directory serves every seed**: running `make shift SEED=2` in the directory of seed 1 reruns the `shift_ld` edge (its command
 holds the pads), and with it everything that depends on the manifest or the link (lists, links, census, fixups, payloads, archives, EXEs);
@@ -269,6 +348,7 @@ the compiled objects are kept (the pads are not an input of any compile). Nothin
 
 What `make shift-check` checks, in order:
 
+0. **The placement check** runs inside the build (`shift.py place`, see "Per-object mode"): a link that did not put every input where the manifest says stops the build before anything is patched.
 1. **The count assertion** (`tools/shift.py check --build-dir DIR`), over what the build left in the tree:
    * every `shift_fixup` edge wrote `<payload>.fixup.json` next to its payload (`shift.py fixup --stats`: counts only, an implicit
      output of the edge; a failed fixup removes the old file). The sidecar holds the unit, the manifest's pads (so a stale one from

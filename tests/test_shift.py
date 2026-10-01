@@ -951,8 +951,10 @@ def test_every_absolute_symbol_of_a_shifted_link_is_its_original_plus_its_sectio
     assert orig["main_BSS_END"][0] == 0x80012080 and orig["D_80010080"][0] == 0x80010080 == man["tail_address"]
     lst = tmp_path / "shifted.txt"
     man_path = tmp_path / "man.json"
-    # the toy script is not what splat would write for the toy yaml: the counts check has its own tests (below)
-    man_path.write_text(json.dumps({**man, "input_counts": shift.yaml_input_counts(yaml_path)}))
+    # the toy script is not what splat would write for the toy yaml: the counts check has its own tests (below), and the
+    # per-input layout (`inputs`) is left out, so each section is one input
+    man_path.write_text(json.dumps({**{k: v for k, v in man.items() if k not in ("inputs", "input_pads")},
+                                    "input_counts": shift.yaml_input_counts(yaml_path)}))
     assert shift.yaml_markers(yaml_path, man["main_size"]) == elf_markers
     assert shift.main(["syms", "--manifest", str(man_path), "--splat", str(yaml_path), "--out", str(lst),
                        str(tmp_path / "orig.txt")]) == 0
@@ -1635,8 +1637,8 @@ def test_the_fixup_command_writes_a_sidecar_of_counts_only(tmp_path):
     args = fixup_files(tmp_path)
     assert shift.main([*args, "--stats", str(tmp_path / "t/out.bin.fixup.json")]) == 0
     side = json.loads((tmp_path / "t/out.bin.fixup.json").read_text())
-    assert side == {"version": 1, "unit": "main", "pads": manifest()["pads"], "patched": {"word": 1, "lui": 1, "jump": 1},
-                    "refs": 1, "checked": 3, "left_alone": {}, "bytes_changed": 4}
+    assert side == {"version": 1, "unit": "main", "pads": manifest()["pads"], "input_pads": None, "boundary": 0,
+                    "patched": {"word": 1, "lui": 1, "jump": 1}, "refs": 1, "checked": 3, "left_alone": {}, "bytes_changed": 4}
 
 
 @needs_mips
@@ -1806,14 +1808,15 @@ def make_n(*args):
 def test_make_shift_defaults_to_a_seed_in_its_own_tree():
     r = make_n("shift")
     assert r.returncode == 0
-    assert ".venv/bin/python configure.py --version us --build-dir build/us-shift --shift-seed 1" in r.stdout
+    assert ".venv/bin/python configure.py --version us --build-dir build/us-shift --shift-seed 1 --shift-mode object" in r.stdout
     assert "ninja -f build/us-shift/build.ninja -j8" in r.stdout
 
 
 def test_make_shift_takes_seed_pads_and_dir_and_refuses_both_seed_and_pads():
-    assert "--shift-seed 7" in make_n("shift", "SEED=7").stdout
+    assert "--shift-seed 7 --shift-mode object" in make_n("shift", "SEED=7").stdout
     r = make_n("shift", "PADS=0,0x10,0,0,0", "SHIFT_DIR=build/other")
-    assert "--build-dir build/other --shift-pads '0,0x10,0,0,0'" in r.stdout and "--shift-seed" not in r.stdout
+    assert ("--build-dir build/other --shift-pads '0,0x10,0,0,0' --shift-mode section" in r.stdout
+            and "--shift-seed" not in r.stdout)
     r = make_n("shift", "SEED=7", "PADS=0,0,0,0,0")
     assert r.returncode != 0 and "SEED and PADS are mutually exclusive" in r.stderr and "configure.py" not in r.stdout
     assert "mutually exclusive" in make_n("shift-check", "SEED=7", "PADS=0,0,0,0,0").stderr
@@ -1821,14 +1824,21 @@ def test_make_shift_takes_seed_pads_and_dir_and_refuses_both_seed_and_pads():
 
 def test_make_shift_check_runs_the_count_assertion_the_tree_disc_and_the_smoke_in_order():
     out = make_n("shift-check", "SEED=3").stdout
-    steps = [out.index(t) for t in ("configure.py --version us --build-dir build/us-shift --shift-seed 3",
+    steps = [out.index(t) for t in ("configure.py --version us --build-dir build/us-shift --shift-seed 3 --shift-mode object",
                                     "tools/shift.py check --version us --build-dir build/us-shift",
                                     "ninja -f build/us-shift/build.ninja -j8 disc",
                                     "tools/smoke.py --cue build/us-shift/MML.cue --elf build/us-shift/main.elf",
-                                    "make shift-check: seed 3: PASS")]
+                                    "make shift-check: seed 3 (object mode): PASS")]
     assert steps == sorted(steps)
     for failure in ("(count assertion, exit $rc)", "(disc, exit $rc)", "(smoke setup error, exit 2)", "(smoke, exit $rc)"):
-        assert f"make shift-check: seed 3: FAIL {failure}" in out
+        assert f"make shift-check: seed 3 (object mode): FAIL {failure}" in out
+
+
+def test_make_shift_mode_defaults_to_object_for_a_seed_and_section_for_pads_and_is_validated():
+    assert "--shift-seed 2 --shift-mode section" in make_n("shift", "SEED=2", "MODE=section").stdout
+    assert "--shift-pads '0,0,0,0,0' --shift-mode object" in make_n("shift", "PADS=0,0,0,0,0", "MODE=object").stdout
+    r = make_n("shift", "MODE=both")
+    assert r.returncode != 0 and "MODE must be object or section" in r.stderr and "configure.py" not in r.stdout
 
 
 def run_shift_check(**cmds):
@@ -1846,13 +1856,13 @@ def ran(r):
 def test_make_shift_check_passes_when_every_step_does():
     r = run_shift_check()
     assert r.returncode == 0 and ran(r) == ["ran check", "ran disc", "ran smoke"]
-    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: PASS (count assertion, disc, smoke)"
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4 (object mode): PASS (count assertion, disc, smoke)"
 
 
 @pytest.mark.parametrize("status, line", [
-    (1, "make shift-check: seed 4: FAIL (smoke, exit 1)"),
-    (2, "make shift-check: seed 4: FAIL (smoke setup error, exit 2)"),
-    (7, "make shift-check: seed 4: FAIL (smoke, exit 7)"),
+    (1, "make shift-check: seed 4 (object mode): FAIL (smoke, exit 1)"),
+    (2, "make shift-check: seed 4 (object mode): FAIL (smoke setup error, exit 2)"),
+    (7, "make shift-check: seed 4 (object mode): FAIL (smoke, exit 7)"),
 ])
 def test_make_shift_check_names_the_smoke_status(status, line):
     r = run_shift_check(smoke=f"(echo ran smoke; exit {status})")
@@ -1864,13 +1874,13 @@ def test_make_shift_check_names_the_smoke_status(status, line):
 def test_make_shift_check_count_failure_stops_before_the_disc_and_the_smoke():
     r = run_shift_check(check="(echo ran check; exit 1)")
     assert r.returncode == 2 and ran(r) == ["ran check"]
-    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: FAIL (count assertion, exit 1)"
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4 (object mode): FAIL (count assertion, exit 1)"
 
 
 def test_make_shift_check_disc_failure_stops_before_the_smoke():
     r = run_shift_check(disc="(echo ran disc; exit 3)")
     assert r.returncode == 2 and ran(r) == ["ran check", "ran disc"]
-    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: FAIL (disc, exit 3)"
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4 (object mode): FAIL (disc, exit 3)"
 
 
 def test_make_default_targets_do_not_mention_the_shift_tree():
@@ -1944,3 +1954,472 @@ def test_every_patched_site_of_a_shifted_tree_is_the_same_label_plus_offset_as_i
         assert got == expected(s["target"]), f"{s['unit']} {s['object']} {s['section']} +{s['offset']:#x} ({s['kind']}): {got:#x}"
         checked[s["kind"]] += 1
     assert all(checked.values()), checked
+
+
+# --- per-object mode (`--per-object`): per-input layout, seeds, boundary rule, placement check ------------------------
+
+# splat's script for a small main, one statement per input: rodata a (held), b (added by splat: empty, at the same address
+# as c), c (held); text a, b; data a (empty), d; sdata s; bss a (empty), blob
+PO_SCRIPT = [("RODATA", "o/a.c.o", ".rodata"), ("RODATA", "o/b.s.o", ".rodata"), ("RODATA", "o/c.rodata.s.o", ".rodata"),
+             ("TEXT", "o/a.c.o", ".text"), ("TEXT", "o/b.s.o", ".text"),
+             ("DATA", "o/a.c.o", ".data"), ("DATA", "o/d.data.s.o", ".data"),
+             ("SDATA", "o/s.sdata.s.o", ".sdata"),
+             ("BSS", "o/a.c.o", ".bss"), ("BSS", "o/blob.bss.s.o", ".bss")]
+PO_YAML = ("options:\n  basename: main\n  section_order: [.rodata, .text, .data, .sdata, .sbss, .bss]\n"
+           "segments:\n  - name: main\n    type: code\n    start: 0x0\n    vram: 0x80010000\n    subsegments:\n"
+           "      - [0x0, .rodata, a]\n      - [0x20, rodata, c]\n      - [0x40, c, a]\n      - [0x80, asm, b]\n"
+           "      - [0x100, data, d]\n      - [0x140, sdata, s]\n      - { start: 0x160, type: bss, name: blob }\n"
+           "  - [0x2160]\n")
+#                a      b     c      | a     b     | a    d     | s     | a    blob
+PO_PADS = [0x10, 0x20, 0x30, 0x10, 0x20, 0x00, 0x40, 0x10, 0x00, 0x20]
+# the original ranges the yaml gives them (rodata a 0..0x20, c 0x20..0x40; text a 0x40..0x80, b 0x80..0x100; data d; sdata s; bss blob)
+PO_RANGES = [(0x80010000, 0x80010020), (0x80010020, 0x80010020), (0x80010020, 0x80010040),
+             (0x80010040, 0x80010080), (0x80010080, 0x80010100), (0x80010100, 0x80010100), (0x80010100, 0x80010140),
+             (0x80010140, 0x80010160), (0x80010160, 0x80010160), (0x80010160, 0x80012160)]
+PO_BLOB, PO_TRIM = "o/blob.bss.s.o", "o/blob.trim.o"
+
+
+def po_yaml(tmp_path, text=PO_YAML):
+    (tmp_path / "po.yaml").write_text(text)
+    return tmp_path / "po.yaml"
+
+
+def po_manifest(pads=PO_PADS, orig=None, mode="object"):
+    records, delta = [], 0
+    seen = {}
+    for (sec, obj, secname), pad in zip(PO_SCRIPT, pads):
+        delta += pad
+        records.append({"section": sec.lower(), "object": obj, "input": secname, "index": seen.setdefault(sec, 0), "pad": pad,
+                        "delta": delta})
+        seen[sec] += 1
+    first = {}
+    for r, (lo, hi) in zip(records, PO_RANGES):
+        if hi > lo:
+            first.setdefault(r["section"], r["delta"])
+    return {"version": shift.MANIFEST_VERSION, "mode": mode, "seed": None, "input_counts": {}, "input_pads": list(pads),
+            "pads": {sec.lower(): sum(r["pad"] for r in records if r["section"] == sec.lower()) for sec in shift.SECTIONS},
+            "section_deltas": first, "total_pad": sum(pads), "tail_symbol": "D_TAIL", "tail_address": 0x80011000,
+            "tail_symbol_delta": sum(pads), "main_size": 0x2160, "inputs": records, "bss_object": PO_BLOB,
+            "trim_object": PO_TRIM}
+
+
+def po_layout(tmp_path, pads=PO_PADS, mode="object"):
+    inputs = shift.original_inputs(po_yaml(tmp_path), 0x2160, PO_SCRIPT)
+    return shift.Layout(MARKERS, po_manifest(pads, mode=mode), orig_inputs=inputs)
+
+
+def test_the_original_per_input_ranges_come_from_the_yaml_with_empty_inputs_at_the_cursor(tmp_path):
+    inputs = shift.original_inputs(po_yaml(tmp_path), 0x2160, PO_SCRIPT)
+    assert [(i.lo, i.hi) for i in inputs] == PO_RANGES
+    assert [i.held for i in inputs] == [True, False, True, True, True, False, True, True, False, True]
+    assert [(i.section, i.index) for i in inputs[:4]] == [("RODATA", 0), ("RODATA", 1), ("RODATA", 2), ("TEXT", 0)]
+    # b (empty) and c start at the same address: the range of an empty input holds no address
+    assert inputs[1].lo == inputs[2].lo and inputs[1].hi == inputs[1].lo
+
+
+@pytest.mark.parametrize("edit,msg", [
+    (lambda s: s.replace("[0x140, sdata, s]", "[0x140, sdata, zz]"), "sdata section: subsegment 'zz' .* is not held by any input"),
+    (lambda s: s.replace("[0x40, c, a]", "[0x40, c, zzz]"), "text section: subsegment 'zzz'"),
+    (lambda s: s.replace("[0x0, .rodata, a]", "[0x0, .rodata, a.b]"), "has a dot"),
+])
+def test_original_inputs_refuses_a_script_that_does_not_fit_the_yaml(tmp_path, edit, msg):
+    with pytest.raises(shift.ShiftError, match=msg):
+        shift.original_inputs(po_yaml(tmp_path, edit(PO_YAML)), 0x2160, PO_SCRIPT)
+
+
+def test_original_inputs_refuses_an_input_section_that_is_not_its_sections_own(tmp_path):
+    script = [("RODATA", "o/a.c.o", ".data"), *PO_SCRIPT[1:]]
+    with pytest.raises(shift.ShiftError, match=r"rodata #0 a\.c\.o\(\.data\): the input section is \.data, expected \.rodata"):
+        shift.original_inputs(po_yaml(tmp_path), 0x2160, script)
+
+
+def test_original_inputs_refuses_an_input_that_is_out_of_the_yamls_order_or_a_second_input_of_a_subsegment(tmp_path):
+    script = [PO_SCRIPT[2], PO_SCRIPT[0], *PO_SCRIPT[1:2], *PO_SCRIPT[3:]]
+    with pytest.raises(shift.ShiftError, match="out of the yaml's order or a second input"):
+        shift.original_inputs(po_yaml(tmp_path), 0x2160, script)
+    script = [*PO_SCRIPT[:1], *PO_SCRIPT[:1], *PO_SCRIPT[1:]]
+    with pytest.raises(shift.ShiftError, match="out of the yaml's order or a second input"):
+        shift.original_inputs(po_yaml(tmp_path), 0x2160, script)
+
+
+def test_the_layout_gives_each_input_its_own_delta_and_the_markers_the_first_non_empty_ones(tmp_path):
+    lay = po_layout(tmp_path)
+    assert [i.delta for i in lay.inputs] == [0x10, 0x30, 0x60, 0x70, 0x90, 0x90, 0xD0, 0xE0, 0xE0, 0x100]
+    assert lay.start_delta == {"rodata": 0x10, "text": 0x70, "data": 0xD0, "sdata": 0xE0, "bss": 0x100}
+    assert lay.end_delta == {"rodata": 0x60, "text": 0x90, "data": 0xD0, "sdata": 0xE0, "bss": 0x100}
+    assert [i.name for i in lay.by_section["rodata"]] == ["rodata #0 a.c.o(.rodata)", "rodata #2 c.rodata.s.o(.rodata)"]
+
+
+def test_a_manifest_that_does_not_fit_the_layout_is_refused(tmp_path):
+    inputs = shift.original_inputs(po_yaml(tmp_path), 0x2160, PO_SCRIPT)
+    man = po_manifest()
+    man["section_deltas"]["text"] += 0x10
+    with pytest.raises(shift.ShiftError, match="text marker moves by 0x80 but the section's first input by 0x70"):
+        shift.Layout(MARKERS, man, orig_inputs=inputs)
+    man = po_manifest()
+    man["inputs"][3]["delta"] += 0x10
+    with pytest.raises(shift.ShiftError, match="not the sum of the pads up to it"):
+        shift.Layout(MARKERS, man, orig_inputs=inputs)
+    man = po_manifest()
+    man["inputs"][3]["object"] = "o/zzz.o"
+    with pytest.raises(shift.ShiftError, match="`inputs` are not the script's inputs"):
+        shift.Layout(MARKERS, man, orig_inputs=inputs)
+
+
+# the seed formula
+
+PO_IDS = [("RODATA", "o/a.c.o", 0), ("TEXT", "o/a.c.o", 0), ("TEXT", "o/a.c.o", 1), ("DATA", "o/d.data.s.o", 0),
+          ("BSS", "o/blob.bss.s.o", 0), ("SDATA", "o/s.sdata.s.o", 0)]
+
+
+def test_the_object_seed_formula_is_the_documented_hash_and_stable():
+    assert shift.OBJECT_SEED_TAG == "mml-shift-obj-v1" and shift.OBJECT_SEED_TAG != "mml-shift-v1"
+
+    def pad(seed, sec, obj, index):
+        k = int.from_bytes(hashlib.sha256(f"mml-shift-obj-v1:{seed}:{sec}:{obj}:{index}".encode()).digest()[:4], "big") % 48
+        return 0 if k < 16 else 0x10 * (k - 15)
+
+    for seed in (0, 1, 2, 99):
+        assert shift.object_seed_pads(seed, PO_IDS) == [pad(seed, *i) for i in PO_IDS]
+    # golden values: the pads are the same on every machine and in every release of this tool
+    assert shift.object_seed_pads(1, PO_IDS) == [0x80, 0x1E0, 0x130, 0x1D0, 0x40, 0x120]
+    assert shift.object_seed_pads(2, PO_IDS) == [0x100, 0x1E0, 0x80, 0x110, 0x140, 0x70]
+    assert shift.object_seed_pads(3, PO_IDS) == [0x0, 0x10, 0x160, 0x110, 0xF0, 0x0]
+    # a pad belongs to its input's identity, not to its position
+    assert shift.object_seed_pads(1, PO_IDS[::-1]) == shift.object_seed_pads(1, PO_IDS)[::-1]
+
+
+def test_object_seed_pads_are_multiples_of_0x10_up_to_0x200_with_a_third_zero():
+    ids = [("TEXT", f"o/f{n}.c.o", 0) for n in range(3000)]
+    pads = shift.object_seed_pads(5, ids)
+    assert all(p % 0x10 == 0 and 0 <= p <= 0x200 for p in pads) and max(pads) == 0x200
+    assert 0.28 < pads.count(0) / len(pads) < 0.39 and len(set(pads)) == 33
+    assert shift.object_seed_pads(5, ids[:7]) == pads[:7] != shift.object_seed_pads(6, ids[:7])
+    with pytest.raises(shift.ShiftError, match="must not be negative"):
+        shift.object_seed_pads(-1, ids)
+
+
+def test_the_worst_case_object_seed_total_fits_the_real_fill():
+    assert 70 * 0x200 <= 78200                      # the real script's 70 inputs, the real zero tail (0x13178): no seed can exceed it
+
+
+def test_a_per_object_total_over_the_fill_is_refused_before_linking(tmp_path):
+    objs = po_toy_inputs()
+    big = [0] * len(objs)
+    big[0] = TAIL_WORDS * 4 + 0x10
+    with pytest.raises(shift.ShiftError, match="more than the .* bytes of zero fill"):
+        shift.shift_script(LD, blob(), big, TRIM_OBJ, objs)
+
+
+# the script of a per-object shift
+
+def po_toy_inputs(order=None):
+    """The original per-input layout of the toy script `LD` (one input per section; the bss blob last), as OrigInput."""
+    lay = [("RODATA", ".rodata", 0x80010000, 0x80010040), ("TEXT", ".text", 0x80010040, 0x80010100),
+           ("DATA", ".data", 0x80010100, 0x80010140), ("SDATA", ".sdata", 0x80010140, 0x80010160)]
+    out = [shift.OrigInput(sec, 0, f"toy/{sec}", secname, lo, hi, True) for sec, secname, lo, hi in lay]
+    out += [shift.OrigInput("BSS", 0, "toy/a.c.o", ".bss", 0x80010160, 0x80010160, False),
+            shift.OrigInput("BSS", 1, BLOB_OBJ, ".bss", 0x80010160, 0x80012160, True)]
+    return out
+
+
+# LD with a second bss input in front of the blob and an empty rodata input after the one that has content
+PO_LD = (LD.replace("        build/us/main/src/main/a.c.o(.rodata);\n",
+                    "        build/us/main/src/main/a.c.o(.rodata);\n        build/us/main/src/main/e.c.o(.rodata);\n")
+         .replace("        build/us/main/src/main/a.c.o(.text);\n",
+                  "        build/us/main/src/main/e.c.o(.text);\n        build/us/main/src/main/a.c.o(.text);\n")
+         .replace(f"        {BLOB_OBJ}(.bss);\n", f"        build/us/main/src/main/e.c.o(.bss);\n        {BLOB_OBJ}(.bss);\n"))
+
+
+def po_ld_inputs():
+    """OrigInput for PO_LD: rodata a (content), e (empty, trailing); text e (empty, leading), a; data a; sdata s; bss a, e (empty), blob."""
+    def o(sec, k, name, secname, lo, hi):
+        return shift.OrigInput(sec, k, name, secname, lo, hi, hi > lo)
+    return [o("RODATA", 0, "build/us/main/src/main/a.c.o", ".rodata", 0x80010000, 0x80010040),
+            o("RODATA", 1, "build/us/main/src/main/e.c.o", ".rodata", 0x80010040, 0x80010040),
+            o("TEXT", 0, "build/us/main/src/main/e.c.o", ".text", 0x80010040, 0x80010040),
+            o("TEXT", 1, "build/us/main/src/main/a.c.o", ".text", 0x80010040, 0x80010100),
+            o("DATA", 0, "build/us/main/src/main/a.c.o", ".data", 0x80010100, 0x80010140),
+            o("SDATA", 0, "build/us/main/asm/us/main/data/s.sdata.s.o", ".sdata", 0x80010140, 0x80010160),
+            o("BSS", 0, "build/us/main/src/main/a.c.o", ".bss", 0x80010160, 0x80010160),
+            o("BSS", 1, "build/us/main/src/main/e.c.o", ".bss", 0x80010160, 0x80010160),
+            o("BSS", 2, BLOB_OBJ, ".bss", 0x80010160, 0x80012160)]
+
+
+def test_a_section_mode_script_is_what_per_object_mode_gives_for_the_same_first_input_pads():
+    objs = po_ld_inputs()
+    first = [0x10, 0, 0x20, 0, 0x30, 0x40, 0x50, 0, 0]          # the five section pads on each section's first input
+    script, trimmed, man = shift.shift_script(PO_LD, blob(), first, TRIM_OBJ, objs)
+    # rodata's first input is its first content; text's first statement is the empty e, so its pad goes before the marker too
+    sect, trimmed2, _ = shift.shift_script(PO_LD, blob(), dict(zip(shift.SECTIONS, (0x10, 0x20, 0x30, 0x40, 0x50))), TRIM_OBJ)
+    assert script == sect and trimmed == trimmed2
+    assert man["mode"] == "object" and man["pads"] == {"rodata": 0x10, "text": 0x20, "data": 0x30, "sdata": 0x40, "bss": 0x50}
+
+
+def test_all_zero_per_object_pads_write_the_script_of_all_zero_section_pads():
+    objs = po_ld_inputs()
+    zero = shift.shift_script(PO_LD, blob(), [0] * len(objs), TRIM_OBJ, objs)
+    sect = shift.shift_script(PO_LD, blob(), dict.fromkeys(shift.SECTIONS, 0), TRIM_OBJ)
+    assert zero[0] == sect[0] and zero[1] == sect[1]                # the same script, so the same link
+    assert zero[2]["total_pad"] == 0 and all(r["delta"] == 0 for r in zero[2]["inputs"])
+
+
+def test_a_later_input_pad_goes_right_before_its_statement_the_leading_ones_before_the_marker():
+    objs = po_ld_inputs()
+    pads = [0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90]
+    script = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, objs)[0].splitlines()
+    at = lambda text: next(k for k, l in enumerate(script) if l.strip() == text)
+    # the marker of text sits behind the pad of e (leading, empty) and a (the first content): 0x30 + 0x40 = 0x70, plus
+    # rodata's trailing e (0x20): merged into the pad before the marker
+    assert script[at("main_TEXT_START = .;") - 1].strip() == ". += 0x90;"
+    assert script[at("main_RODATA_START = .;") - 1].strip() == ". += 0x10;"
+    # the empty rodata input after the content is not given a pad of its own: it moved to the next section's marker
+    e_rodata = next(k for k, l in enumerate(script) if "e.c.o(.rodata)" in l)
+    assert script[e_rodata - 1].strip() != ". += 0x20;"
+    # bss: a (0x70) and e (0x80) come before the blob (0x90): a and e are leading, so one pad of 0x70+0x80+0x90 before the marker
+    assert script[at("main_BSS_START = .;") - 1].strip() == ". += 0x180;"
+    # a pad of a later input of a section with content in front of it goes right before that input's statement
+    pads = [0x10, 0, 0, 0x20, 0x30, 0, 0, 0, 0x40]
+    script = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, objs)[0].splitlines()
+    assert script[next(k for k, l in enumerate(script) if "e.c.o(.text)" in l) - 1].strip() != ". += 0x20;"
+    assert script.count("        . += 0x30;") == 1 and any(l.strip() == ". += 0x30;" for l in script)
+
+
+def test_an_end_marker_is_one_past_the_last_content_even_when_empty_inputs_with_pads_follow():
+    objs = po_ld_inputs()
+    pads = [0, 0x20, 0, 0, 0, 0, 0, 0, 0]                      # rodata's trailing empty e gets 0x20
+    script, _, man = shift.shift_script(PO_LD, blob(), pads, TRIM_OBJ, objs)
+    lines = [l.strip() for l in script.splitlines()]
+    i = lines.index("main_RODATA_END = .;")
+    assert lines[i + 1:i + 3] == [". += 0x20;", "main_TEXT_START = .;"]       # after END, before the next marker
+    assert man["section_deltas"]["text"] == 0x20 and man["inputs"][1]["delta"] == 0x20
+
+
+def test_per_object_pads_need_the_original_layout_and_one_pad_per_input():
+    with pytest.raises(shift.ShiftError, match="needs the original per-input layout"):
+        shift.shift_script(PO_LD, blob(), [0] * 9, TRIM_OBJ)
+    with pytest.raises(shift.ShiftError, match="expected 9 per-input pads"):
+        shift.shift_script(PO_LD, blob(), [0] * 8, TRIM_OBJ, po_ld_inputs())
+    with pytest.raises(shift.ShiftError, match="multiple of 0x10"):
+        shift.shift_script(PO_LD, blob(), [0] * 8 + [8], TRIM_OBJ, po_ld_inputs())
+
+
+def test_the_ld_command_refuses_per_object_without_a_splat_yaml(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "x.ld").write_text(LD)
+    (tmp_path / "asm/us/main/data/x.bss.s").write_text(blob())
+    args = ["ld", "--script", str(tmp_path / "x.ld"), "--bss-source", "asm/us/main/data/x.bss.s", "--out", str(tmp_path / "o.ld"),
+            "--trim-source", str(tmp_path / "t.s"), "--trim-object", TRIM_OBJ, "--seed", "1", "--per-object"]
+    assert shift.main(args) == 1 and "needs --splat" in capsys.readouterr().err
+
+
+# which input holds an address
+
+def test_an_address_strictly_inside_an_input_moves_by_that_inputs_delta(tmp_path):
+    lay = po_layout(tmp_path)
+    for addr, want in ((0x80010000, 0x10), (0x8001001C, 0x10), (0x80010024, 0x60), (0x8001003C, 0x60), (0x80010044, 0x70),
+                       (0x8001007C, 0x70), (0x80010084, 0x90), (0x80010104, 0xD0), (0x80010144, 0xE0), (0x80010164, 0x100),
+                       (0x80011000, 0x100)):
+        assert shift.rebase_address(lay, addr)[0] == addr + want, hex(addr)
+
+
+def test_the_first_byte_of_an_input_after_another_that_ends_there_belongs_to_the_one_that_starts_there(tmp_path):
+    lay = po_layout(tmp_path)
+    notes = []
+    # 0x80010020: a ends there (moves 0x10), the empty b is there too (0x30), c starts there (0x60): c's, and listed
+    assert shift.rebase_address(lay, 0x80010020, notes)[0] == 0x80010020 + 0x60
+    # 0x80010080: text a ends, text b starts; 0x80010160: bss a (empty) at the section's start
+    assert shift.rebase_address(lay, 0x80010080, notes)[0] == 0x80010080 + 0x90
+    assert [(hex(a), x.name, y.name) for a, x, y in notes] == [
+        ("0x80010020", "rodata #0 a.c.o(.rodata)", "rodata #2 c.rodata.s.o(.rodata)"),
+        ("0x80010080", "text #0 a.c.o(.text)", "text #1 b.s.o(.text)")]
+    # code reads it the same way, and lists it
+    notes.clear()
+    assert shift.rebase_code_address(lay, 0x80010080, notes) == 0x80010080 + 0x90 and len(notes) == 1
+    assert shift.rebase_code_address(lay, 0x80010044) == 0x80010044 + 0x70
+
+
+def test_a_boundary_between_inputs_that_move_alike_is_no_boundary_and_the_first_byte_of_a_section_is_not_one(tmp_path):
+    pads = [*PO_PADS[:4], 0, *PO_PADS[5:]]                         # text b gets no pad: text a and b move alike
+    lay = po_layout(tmp_path, pads)
+    notes = []
+    assert shift.rebase_address(lay, 0x80010080, notes)[0] == 0x80010080 + lay.inputs[3].delta and notes == []
+    assert shift.boundary_at(lay, "text", 0x80010080) is None
+    assert shift.boundary_at(lay, "text", 0x80010080, any_delta=True) is not None
+    assert shift.boundary_at(lay, "text", 0x80010040) is None      # the first byte of the section's first input
+
+
+def test_a_section_boundary_whose_two_sides_move_differently_is_refused_as_before(tmp_path):
+    lay = po_layout(tmp_path)
+    # rodata ends 0x60 further on (its last input), text starts 0x70 further on
+    with pytest.raises(shift.ShiftError, match="on the boundary between rodata .*moves by 0x60.* text .*moves by 0x70"):
+        shift.rebase_address(lay, 0x80010040)
+    # a jump to the first byte of text is text's, whatever rodata does (as before)
+    assert shift.rebase_code_address(lay, 0x80010040) == 0x80010040 + 0x70
+    # sections that move alike: the boundary is no problem
+    alike = po_layout(tmp_path, [0x10, 0, 0, 0, 0x10, 0, 0, 0, 0, 0])
+    assert shift.rebase_address(alike, 0x80010040)[0] == 0x80010040 + 0x10
+
+
+def test_every_gap_between_sections_and_the_outside_of_main_keep_their_old_answers(tmp_path):
+    lay = po_layout(tmp_path)
+    assert shift.rebase_address(lay, 0x80000010) == (0x80000010, None, False)
+    assert shift.rebase_address(lay, 0x80012160) == (0x80012160, None, False)
+
+
+def po_fx():
+    fx = Fx()
+    return fx
+
+
+def test_an_abs_sym_whose_addend_leaves_its_input_is_refused_in_a_per_object_shift_and_not_in_a_section_shift(tmp_path):
+    fx = po_fx()
+    inside = fx.site("abs-sym", ".text", 0x80010050, 0, 0x8001001C, "rodata", symbol="D_8001001C", addend=0)
+    near = fx.site("abs-sym", ".text", 0x80010050, 4, 0x8001001C, "rodata", symbol="D_8001001C", addend=0x20)    # into c
+    assert fx.run([inside], po_layout(tmp_path))[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+    with pytest.raises(shift.ShiftError, match=r"D_8001001C = 0x8001001c \+ 0x20 = 0x8001003c: the symbol is in rodata #0 "
+                                               r"a\.c\.o\(\.rodata\) and the target in rodata #2 c\.rodata\.s\.o"):
+        fx.run([near], po_layout(tmp_path))
+    # in a per-section shift the addend is not an interior address of an input: unchanged
+    sec = po_layout(tmp_path, mode="section")
+    assert fx.run([near], sec)[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+    # the same addend that stays inside the symbol's input
+    stay = fx.site("abs-sym", ".text", 0x80010050, 8, 0x80010000, "rodata", symbol="D_80010000", addend=0x1C)
+    assert fx.run([stay], po_layout(tmp_path))[1]["left_alone"] == {"abs-sym (rebased lists)": 1}
+    # a census without the addend cannot be judged
+    bare = fx.site("abs-sym", ".text", 0x80010050, 12, 0x80010000, "rodata", symbol="D_80010000")
+    with pytest.raises(shift.ShiftError, match="needs the symbol's address and the relocation's addend"):
+        fx.run([bare], po_layout(tmp_path))
+
+
+def test_the_partners_of_a_lui_group_in_different_inputs_are_each_patched_for_their_own_target(tmp_path):
+    fx = po_fx()
+    site = fx.lui(0x8001, [("addiu", 0x0004), ("addiu", 0x0024)], "rodata", base=0x80010050)    # into rodata a and c
+    out, stats = fx.run([site], po_layout(tmp_path))
+    assert stats["patched"] == {"lui": 1} and stats["refs"] == 2
+    assert word_at(out, 0x80010050) & 0xFFFF == 0x8001                                         # one shared high half
+    assert word_at(out, 0x80010054) & 0xFFFF == 0x0004 + 0x10 and word_at(out, 0x80010058) & 0xFFFF == 0x0024 + 0x60
+
+
+def test_a_census_jump_to_an_input_start_is_counted_as_a_boundary_in_the_fixup_stats(tmp_path):
+    fx = po_fx()
+    stats = fx.run([fx.jump("jal", 0x80010080, offset=0x10)], po_layout(tmp_path))[1]
+    assert stats["boundary"] == 1 and stats["patched"] == {"jump": 1}
+
+
+# the lists and the census on a boundary
+
+def test_list_symbols_and_census_sites_on_an_input_boundary_are_found(tmp_path):
+    lay = po_layout(tmp_path)
+    text = "A = 0x80010004;\nB = 0x80010020;\nC = 0x80010080;\n"
+    rows = shift.list_boundaries(text + "D = 0x80010100;\n", lay, "l.txt")      # D: a section boundary, not an input boundary
+    assert [(r[0], r[1]) for r in rows] == [("l.txt:2", "B"), ("l.txt:3", "C")]
+    assert rows[0][3].name.startswith("rodata #0") and rows[0][4].name.startswith("rodata #2")
+    sites = [{"main": True, "kind": "word", "target": 0x80010080, "unit": "main", "object": "x.o", "section": ".data", "offset": 4},
+             {"main": True, "kind": "jump", "target": 0x80010044, "unit": "main", "object": "x.o", "section": ".text", "offset": 8},
+             {"main": True, "kind": "abs-sym", "target": 0x8001001C, "addend": 4, "unit": "main", "object": "x.o",
+              "section": ".text", "offset": 12}]
+    assert [(r[1], r[2].name[:6]) for r in shift.census_boundaries(sites, lay)] == [(0x80010080, "text #"), (0x80010020, "rodata")]
+    assert len(shift.rebase_list(text, lay)[1:]) == 1 and shift.rebase_list(text, lay)[1]["boundary"] == 2
+
+
+def test_a_zero_addend_abs_sym_on_an_input_boundary_is_listed_and_counted(tmp_path):
+    lay = po_layout(tmp_path)
+    fx = po_fx()
+    at_start = fx.site("abs-sym", ".text", 0x80010050, 0, 0x80010020, "rodata", symbol="D_80010020", addend=0)
+    inside = fx.site("abs-sym", ".text", 0x80010050, 4, 0x8001001C, "rodata", symbol="D_8001001C", addend=0)
+    for any_delta in (False, True):
+        rows = shift.census_boundaries([at_start, inside], lay, any_delta)
+        assert len(rows) == 1 and rows[0][1] == 0x80010020
+        where, addr, a, b = rows[0]
+        assert where == shift.site_text(at_start) and "main" in where and "+0x0" in where
+        assert a.name.startswith("rodata #0") and b.name.startswith("rodata #2")
+        assert all(r[0] != shift.site_text(inside) for r in rows)
+    # the fixup counts it too, as the census listing does
+    assert fx.run([at_start, inside], lay)[1]["boundary"] == 1
+    # a site without an addend is not guessed at
+    bare = dict(at_start)
+    bare.pop("addend")
+    assert shift.census_boundaries([bare], lay) == []
+
+
+# the placement check
+
+def po_placed(lay, man, drop=(), **shift_by):
+    """The link map and symbols the manifest predicts (what `absrefs.parse_map_entries` / `read_symbols` give)."""
+    entries = {}
+    for inp in lay.inputs:
+        obj, size = inp.object, inp.hi - inp.lo
+        if obj == PO_BLOB:
+            obj, size = PO_TRIM, man["tail_address"] - inp.lo
+        entries[(shift.tree_object(obj, "o", "t"), inp.orig.secname)] = (inp.lo + inp.delta, size)
+    for key in drop:
+        entries.pop(key)
+    syms = {}
+    for sec in shift.SECTIONS:
+        ins = lay.by_section[sec.lower()]
+        syms[f"main_{sec}_START"] = ins[0].lo + ins[0].delta
+        syms[f"main_{sec}_END"] = lay.hi if sec == "BSS" else ins[-1].hi + ins[-1].delta
+    syms["_gp"] = syms["main_SDATA_START"]
+    syms["D_TAIL"] = man["tail_address"] + man["tail_symbol_delta"]
+    return entries, syms
+
+
+def test_the_placement_check_passes_when_every_input_is_where_the_manifest_says(tmp_path):
+    lay = po_layout(tmp_path)
+    man = po_manifest()
+    entries, syms = po_placed(lay, man)
+    # empty inputs may appear in the map with size 0, or not at all
+    entries[("t/a.c.o", ".data")] = (0x80010100 + 0xD0, 0)
+    assert shift.check_placement(lay, man, entries, syms, "o", "t") == []
+
+
+def test_the_placement_check_names_the_input_that_moved_or_changed_size_or_vanished(tmp_path):
+    lay = po_layout(tmp_path)
+    man = po_manifest()
+    entries, syms = po_placed(lay, man)
+    entries[("t/b.s.o", ".text")] = (0x80010080 + 0x90 + 0x10, 0x80)                     # ld added alignment before it
+    entries[("t/d.data.s.o", ".data")] = (0x80010100 + 0xD0, 0x30)                       # a different size
+    del entries[("t/s.sdata.s.o", ".sdata")]
+    entries[("t/b.s.o", ".rodata")] = (0x80010020 + 0x30, 8)                              # empty in the original
+    syms["main_TEXT_END"] += 0x10
+    syms["_gp"] = 0
+    problems = shift.check_placement(lay, man, entries, syms, "o", "t")
+    text = "\n".join(problems)
+    assert "input text #1 b.s.o(.text) was linked at 0x80010120, predicted 0x80010110 (original 0x80010080 + delta 0x90)" in text
+    assert "input data #1 d.data.s.o(.data) has 0x30 bytes in the link, predicted 0x40" in text
+    assert "input sdata #0 s.sdata.s.o(.sdata) is not in the link map" in text
+    assert "input rodata #1 b.s.o(.rodata) is empty in the original layout, but the link placed 0x8 bytes" in text
+    assert "main_TEXT_END is 0x800101a0, predicted 0x80010190" in text and "_gp is 0, predicted" in text
+    assert len(problems) == 6
+
+
+def test_the_placement_command_writes_a_stamp_or_fails_naming_the_input(tmp_path, monkeypatch, capsys):
+    yaml_path = po_yaml(tmp_path)
+    man = po_manifest()
+    man["input_counts"] = shift.yaml_input_counts(yaml_path)
+    man_path = tmp_path / "man.json"
+    man_path.write_text(json.dumps(man))
+    lay = po_layout(tmp_path)
+    entries, syms = po_placed(lay, man)
+    monkeypatch.setattr(shift.absrefs, "parse_map_entries", lambda path: entries)
+    monkeypatch.setattr(shift.absrefs, "read_symbols", lambda path: syms)
+    monkeypatch.setattr(shift, "original_layout", lambda m, y: (lay, man))
+    args = ["place", "--manifest", str(man_path), "--splat", str(yaml_path), "--map", "m.map", "--elf", "m.elf",
+            "--from-dir", "o", "--to-dir", "t", "--out", str(tmp_path / "x.placed")]
+    assert shift.main(args) == 0 and (tmp_path / "x.placed").read_text().startswith("shift place: 10 inputs (7 non-empty)")
+    entries[("t/b.s.o", ".text")] = (0x80010999, 0x80)                      # the deliberately wrong prediction
+    capsys.readouterr()
+    assert shift.main(args) == 1
+    err = capsys.readouterr().err
+    assert "input text #1 b.s.o(.text) was linked at 0x80010999" in err and "1 input(s) not where the manifest says" in err
+    assert not (tmp_path / "x.placed").exists()                             # the stamp of the last good run is gone
+
+# the section mode keeps its pads
+
+def test_section_mode_pads_of_a_seed_are_the_old_ones():
+    assert shift.seed_pads(1) == {"RODATA": 1296, "TEXT": 1280, "DATA": 1840, "SDATA": 208, "BSS": 1488}
+    assert shift.seed_pads(2) == {"RODATA": 1472, "TEXT": 80, "DATA": 1760, "SDATA": 1808, "BSS": 1472}
+    assert shift.seed_pads(3) == {"RODATA": 336, "TEXT": 848, "DATA": 1696, "SDATA": 1952, "BSS": 1296}
+    assert shift.seed_pads(12345) == {"RODATA": 1440, "TEXT": 1536, "DATA": 1120, "SDATA": 1856, "BSS": 864}

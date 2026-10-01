@@ -1461,3 +1461,18 @@ def test_cli_a_shift_manifest_that_does_not_fit_the_yaml_is_an_error(tree, capsy
 
 def test_cli_the_default_tree_given_as_build_dir_is_the_default(tree):
     assert run(tree, "--build-dir", "build/us/", "--json") == run(tree, "--json")
+
+
+def test_parse_map_entries_keeps_empty_inputs_and_size_and_never_lets_an_empty_one_hide_a_non_empty(tmp_path):
+    (tmp_path / "m.map").write_text(
+        ".main           0x0000000080010000    0x20\n"
+        " .text          0x0000000080010000       0x10 a/x.o\n"
+        " .text          0x0000000080010010        0x0 a/y.o\n"
+        " .data\n"
+        "                0x0000000080010010       0x10 a/z.o\n"
+        " .text          0x0000000080010020        0x0 a/x.o\n"
+        " .text          0x0000000000000040       0x40 low/q.o\n")
+    entries = absrefs.parse_map_entries(tmp_path / "m.map")
+    assert entries == {("a/x.o", ".text"): (0x80010000, 0x10), ("a/y.o", ".text"): (0x80010010, 0),
+                       ("a/z.o", ".data"): (0x80010010, 0x10)}
+    assert absrefs.parse_map(tmp_path / "m.map") == {("a/x.o", ".text"): 0x80010000, ("a/z.o", ".data"): 0x80010010}
