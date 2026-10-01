@@ -90,7 +90,7 @@ What happens elsewhere (measured on the loader rename):
 | `0x800A3A40` | `Cd_request_queue` | data | behaviour: array of 16-byte records, `Cd_loader_init` zeroes it, a zero first word ends the list |
 | `0x800B5DB0` | `Cd_sector_ring` | data | behaviour: ten 0x800-byte slots filled by `Cd_ready_cb_ring` (the buffer reader uses the first as header scratch) |
 
-All the rows above are in `src/main/game_80017618.c` (the CD loader, M4). Their addresses are the original ones; the unit's
+All the `Cd_*` rows above are in `src/main/game_80017618.c` (the CD loader, M4). Their addresses are the original ones; the unit's
 own `INCLUDE_ASM` functions (`func_8001B89C`, `func_8001BB4C`, `func_8001C95C`, `func_8001CC7C`, `func_8001CF98`)
 keep `func_` names: they are not C yet. Left unnamed on purpose, although they are C: `func_8001D648` (builds the argument of
 `Cd_enqueue_7` from a packed id; its name is kept), `func_8001B4C4` and
@@ -98,3 +98,10 @@ keep `func_` names: they are not C yet. Left unnamed on purpose, although they a
 `D_80098B42`, whose meaning is open), `func_8001B7B4` (a toggle of two saved words), `func_8001D854`, `func_8001D878`,
 `func_8001D974`, and the globals `D_80098964`, `D_800988C0`, `D_80098828`, `D_800989C8`, `D_80098B42`, `D_80098A98` (meaning
 not certain from the C).
+
+Two globals named in M5 that are not CD-loader names (their users are other units):
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80098B48` | `Sound_voice_priority` | data | behaviour: 0x18 bytes, one per SPU voice (index = voice 0..23, `& 0x1F` of a request byte). `func_8001A744` stores the low nibble of the request's byte +2 at `[voice]` just before `SpuSetKeyOnWithAttr`; `func_8001A834` reads it and, while `SpuGetKeyStatus` says the voice is still keyed on, refuses (returns 0) a request whose nibble is lower. "Priority" is the reading of that compare, not an attested name. It is not a menu variable: the word at 0x80098B5C is voice 20's slot, which a menu sound effect fills with 7 |
+| `0x800C1B60` | `Game_stage` | data | behaviour: signed byte at `Game_work+0x50` (`Game_work` 0x800C1B10). The stage-entry function `func_8001F23C` loads it (`lb`) and uses it as the index into `D_800896D4` (halfwords, by 2) and `D_800893BC` (pointers, by 4); `Game_work+0x51` (0x800C1B61) is the area read beside it; `docs/stages.md` ("$s1 as a stage index"). Values seen on the original disc: 0 before the game's overlay runs, 1 while the title screen shows (the title is stage 1's overlay, `st01`), 0 on the New Game menu and in the first stage's opening. It is the stage index, not a title flag |
