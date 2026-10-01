@@ -6,7 +6,8 @@
               (--pads RO,TEXT,DATA,SDATA,BSS | --seed N) [--manifest DIR/main.shift.json]
   shift.py syms --manifest DIR/main.shift.json --splat config/splat.us.main.yaml --out DIR/main.undefined_syms_auto.txt LIST...
   shift.py fixup --census DIR/absrefs.json --manifest DIR/main.shift.json --splat config/splat.us.main.yaml
-                 --unit main|<id> [--load-address ADDR] --in PAYLOAD --out PATCHED [--root DIR]
+                 --unit main|<id> [--load-address ADDR] [--stats FILE] --in PAYLOAD --out PATCHED [--root DIR]
+  shift.py check --build-dir DIR [--version us] [--root DIR] [--ack FILE]
 
 `ld` derives the link script of a shifted main from splat's (`build/us/main.ld`) and the source of its last bss object:
 
@@ -89,6 +90,19 @@ object at the site (the `word`, the `lui`, every partner, the `j`; none carries 
 alone) and must form the census's target; a mismatch means the site was located wrong. Two patches may not touch the same
 bytes. Zero deltas leave the output byte-identical to the input. One line is printed: sites patched per kind, sites
 located, bytes changed. Nothing is written on an error.
+
+`--stats FILE` also writes what the fixup did as JSON (counts only: unit, the manifest's pads, sites patched per kind, `lui`
+partner references, sites located, what was left alone, bytes changed). `configure.py` has every `shift_fixup` edge write
+`<payload>.fixup.json` (an implicit output); a failed run removes the stale file.
+
+`check` is the count assertion of `make shift-check` (docs/shift.md, "Running a shifted build"): over every
+`DIR/**/*.fixup.json` and the tree's census (`DIR/absrefs.json`) and manifest (`DIR/main.shift.json`) it fails, one line per
+difference, when (1) a unit of the census has no sidecar, a sidecar is of another unit, twice there or of other pads than the
+manifest's (a stale one); (2) per unit, what the fixup patched (`word`, `jump` sites; `lui` sites and partner references) is
+not exactly what the census holds of that kind in main; a census kind the fixup neither patches nor leaves to the lists
+(`abs-sym`) is not zero; (3) the census's main-range sites per unit, object and category are not exactly those of the
+acknowledged list (`config/shift_acknowledged.<version>.yaml`, or `--ack FILE`, for tests): higher or lower, since a shifted
+tree sees exactly the default tree's sites. One summary line on a pass, exit 0; 1 on any difference.
 
 Only main moves, and only its own link (overlays are relinked against the shifted main, not shifted themselves).
 Zero pads give a link byte-identical to the normal one.
@@ -1128,11 +1142,132 @@ def cmd_fixup(args):
         load = layout.lo
     else:
         raise ShiftError(f"--load-address is needed for unit {args.unit!r} (only main's is the layout's)")
+    if args.stats:      # a stale sidecar must not outlive a failed run
+        Path(args.stats).unlink(missing_ok=True)
     patched, stats = apply_fixup(src.read_bytes(), [s for s in sites if s.get("unit") == args.unit], layout, load,
                                  ObjectSections(args.root), args.unit)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(patched)
+    if args.stats:
+        Path(args.stats).write_text(json.dumps(stats_sidecar(args.unit, manifest, stats), indent=2) + "\n")
     print(fixup_line(args.unit, stats))
+    return 0
+
+
+SIDECAR_VERSION = 1
+
+
+def stats_sidecar(unit, manifest, stats):
+    """The JSON of `fixup --stats`: counts only (never a value of the payload)."""
+    return {"version": SIDECAR_VERSION, "unit": unit, "pads": manifest.get("pads"),
+            "patched": {k: stats["patched"].get(k, 0) for k in PATCHED_KINDS}, "refs": stats["refs"],
+            "checked": stats["checked"], "left_alone": stats["left_alone"], "bytes_changed": stats["bytes_changed"]}
+
+
+def read_sidecars(build_dir):
+    """({unit: (path, sidecar)}, problems) for every `*.fixup.json` under `build_dir`."""
+    found, problems = {}, []
+    for path in sorted(Path(build_dir).rglob("*.fixup.json")):
+        try:
+            data = json.loads(path.read_text())
+            unit = data["unit"]
+            counts = [data["patched"][k] for k in PATCHED_KINDS] + [data["refs"]]
+            if data["version"] != SIDECAR_VERSION or not isinstance(unit, str) \
+                    or not all(type(c) is int and c >= 0 for c in counts):
+                raise ValueError("fields of the wrong kind or version")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            problems.append(f"{path}: not a fixup sidecar ({type(e).__name__}: {e})")
+            continue
+        if unit in found:
+            problems.append(f"unit {unit}: two sidecars ({found[unit][0]} and {path})")
+            continue
+        found[unit] = (path, data)
+    return found, problems
+
+
+def read_ack(root, version, path=None):
+    """The acknowledged counts {(unit, object, category): n}: the committed list, or the file `path`."""
+    if path is None:
+        return absrefs.load_ack(root, version)[0]
+    try:
+        return absrefs.parse_ack(yaml.safe_load(Path(path).read_text()), Path(path).name)[0]
+    except (yaml.YAMLError, UnicodeDecodeError) as e:
+        raise ShiftError(f"--ack {path}: not valid YAML: {' '.join(str(e).split())}") from None
+
+
+def check_tree(manifest, census, sidecars, acked):
+    """([problems], summary line) of the count assertion: `sidecars` {unit: (path, data)} against the census dict
+    (`absrefs.py --json`) and the acknowledged counts, as the module docstring says."""
+    problems = []
+    sites = [s for s in census["sites"] if s.get("main") and "excluded" not in s]
+    units = set(census["abs_symbols"])
+    for unit in sorted(units - set(sidecars)):
+        problems.append(f"unit {unit}: no fixup sidecar (the fixup did not run for it, or its sidecar was deleted)")
+    for unit in sorted(set(sidecars) - units):
+        problems.append(f"unit {unit}: {sidecars[unit][0]} is a sidecar of a unit the census does not have")
+    for unit, (path, data) in sorted(sidecars.items()):
+        if data.get("pads") != manifest.get("pads"):
+            problems.append(f"unit {unit}: {path} was written for other pads than the manifest's: stale sidecar")
+    per = collections.defaultdict(collections.Counter)    # unit -> census count per measure
+    for s in sites:
+        u, k = s["unit"], s["kind"]
+        per[u][k] += 1
+        if k == "lui":
+            per[u]["lui refs"] += absrefs.refs(s)
+    totals = collections.Counter()
+    for unit in sorted(units & set(sidecars)):
+        data = sidecars[unit][1]
+        want = {"word": data["patched"]["word"], "jump": data["patched"]["jump"], "lui": data["patched"]["lui"],
+                "lui refs": data["refs"]}
+        for measure, patched in want.items():
+            have = per[unit][measure]
+            totals[measure] += patched
+            if have != patched:
+                what = "partner references" if measure == "lui refs" else "sites"
+                problems.append(f"unit {unit}: the census has {have} {measure.split()[0]} {what}, the fixup patched {patched}")
+        for kind in sorted(set(per[unit]) - set(PATCHED_KINDS) - {"lui refs", LEFT_ALONE}):
+            problems.append(f"unit {unit}: the census has {per[unit][kind]} {kind} site(s), a kind the fixup does not repair")
+    counts = absrefs.tally(sites)
+    for key in sorted(set(counts) | set(acked)):
+        have, listed = counts.get(key, 0), acked.get(key, 0)
+        if have != listed:
+            problems.append(f"census {key[0]} {key[1]}: {key[2]} has {have} site(s), acknowledged {listed} "
+                            f"({'higher' if have > listed else 'lower'}: a shifted tree must see exactly the default tree's sites)")
+    pads = manifest.get("pads") or {}
+    abs_syms = sum(n for (_, _, cat), n in counts.items() if cat.startswith("abs-sym."))
+    objects = len({(u, o) for u, o, _ in counts})
+    seed = f"seed {manifest['seed']}, " if manifest.get("seed") is not None else ""
+    summary = (f"shift check: {seed}pads {','.join(f'{pads[sec.lower()]:#x}' for sec in SECTIONS if sec.lower() in pads)}: "
+               f"fixups patched {totals['word']} word, {totals['lui']} lui ({totals['lui refs']} partner references), "
+               f"{totals['jump']} jump in {len(sidecars)} payloads, all as the census says; the census's "
+               f"{sum(counts.values()):,} sites in {objects} objects ({abs_syms:,} abs-sym, left to the rebased lists) are "
+               f"those of the acknowledged list")
+    return problems, summary
+
+
+def cmd_check(args):
+    root = Path(args.root)
+    tree = Path(args.build_dir)
+    tree = tree if tree.is_absolute() else root / tree
+    manifest = read_manifest(tree / "main.shift.json")
+    census_path = tree / "absrefs.json"
+    try:
+        census = json.loads(census_path.read_text())
+        census["abs_symbols"], census["sites"]
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise ShiftError(f"{census_path}: not a census (`absrefs.py --json`): {type(e).__name__}: {e}") from None
+    sidecars, problems = read_sidecars(tree)
+    more, summary = check_tree(manifest, census, sidecars, read_ack(root, args.version, args.ack))
+    problems += more
+    if problems:
+        shown = problems[:MAX_ERRORS_SHOWN]
+        for line in shown:
+            print(f"shift check: {line}", file=sys.stderr)
+        if len(problems) > len(shown):
+            print(f"shift check: ... and {len(problems) - len(shown)} more", file=sys.stderr)
+        print(f"shift check: {len(problems)} difference(s) in {args.build_dir}", file=sys.stderr)
+        return 1
+    print(summary)
     return 0
 
 
@@ -1168,17 +1303,25 @@ def main(argv=None):
     fix.add_argument("--load-address", type=number, help="the address the payload is loaded at (needed for an overlay; main: the "
                                                          "original `.main` address)")
     fix.add_argument("--root", default=".", help="the directory the census's object paths are relative to (default: .)")
+    fix.add_argument("--stats", help="also write the counts of what the fixup did here (JSON; `check` reads them)")
     fix.add_argument("--in", dest="in_", required=True, help="the payload as objcopy wrote it")
     fix.add_argument("--out", required=True, help="the patched copy to write (a new file, never the input)")
+    chk = sub.add_parser("check", help="the count assertion of a shifted tree: fixup sidecars = census = acknowledged list")
+    chk.add_argument("--build-dir", required=True, help="the shifted tree (DIR of `configure.py --build-dir DIR --shift-...`)")
+    chk.add_argument("--version", default="us")
+    chk.add_argument("--root", default=".", help="the repository (default: .)")
+    chk.add_argument("--ack", help="for tests: this acknowledged list instead of config/shift_acknowledged.<version>.yaml")
     args = ap.parse_args(argv)
     try:
+        if args.cmd == "check":
+            return cmd_check(args)
         if args.cmd == "ld":
             return cmd_ld(args)
         if args.cmd == "syms":
             return cmd_syms(args)
         if args.cmd == "fixup":
             return cmd_fixup(args)
-    except (ShiftError, OSError) as e:
+    except (ShiftError, OSError, absrefs.AbsrefsError) as e:
         print(f"shift {args.cmd}: {e}", file=sys.stderr)
         return 1
     return 2

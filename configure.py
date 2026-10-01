@@ -47,7 +47,8 @@ Usage: configure.py [--version us] [--unit NAME ...] [--force-splat] [--build-di
   the tree patches itself: one census edge (`DIR/absrefs.json`: `absrefs.py --build-dir DIR --shift-manifest ...`, the
   targets classified on the original layout) and, between each payload's objcopy and the step that packs it (psxexe for
   main, arc_pack for an overlay), one `shift_fixup` edge (tools/shift.py fixup; objcopy writes `<payload>.unfixed.bin`).
-  The references the fixup refuses (`abs-sym-cross`, `lui-conflict`, ...) fail that edge. Zero pads
+  The references the fixup refuses (`abs-sym-cross`, `lui-conflict`, ...) fail that edge; each also writes its counts to
+  `<payload>.fixup.json` (an implicit output; `tools/shift.py check`, `make shift-check`, compares them with the census). Zero pads
   (`--shift-pads 0,0,0,0,0`) give main and the lists byte-identical to the normal build, and the fixup changes no byte.
 Then run `ninja`, or just `make`.
 """
@@ -495,7 +496,7 @@ def write_shared_rules(n, build_dir=None, shifted=False):
                                            f"--shift-manifest $manifest --splat $splat $units --json -o $out",
                    description="CENSUS $out")
             n.rule("shift_fixup", command=f"{PYTHON} {SHIFT} fixup --census $census --manifest $manifest --splat $splat "
-                                          f"--unit $unit $load --in $in --out $out",
+                                          f"--unit $unit $load --stats $stats --in $in --out $out",
                    description="SHIFTFIX $out")
 
 
@@ -654,9 +655,13 @@ class ShiftTree:
         self.inputs += [*objects, *linked, *lists]
 
     def fixup(self, n, name, raw, out, load_address=None):
-        """One `shift_fixup` edge: the payload `raw` (objcopy's) patched into `out`."""
+        """One `shift_fixup` edge: the payload `raw` (objcopy's) patched into `out`; the counts of what it patched go to
+        `<out>.fixup.json`, an implicit output (`shift.py check` reads them)."""
+        stats = f"{out}.fixup.json"
         n.build(out, "shift_fixup", raw, implicit=[SHIFT, ABSREFS, self.manifest, self.splat, self.census],
+                implicit_outputs=[stats],
                 variables={"census": self.census, "manifest": self.manifest, "splat": self.splat, "unit": name,
+                           "stats": stats,
                            "load": f"--load-address 0x{load_address:08x}" if load_address is not None else ""})
         return out
 

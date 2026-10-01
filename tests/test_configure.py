@@ -1004,7 +1004,7 @@ def test_the_census_and_fixup_rules_exist_only_in_a_shifted_tree():
     flat = " ".join(shifted.replace("$\n", " ").split())
     assert ("tools/absrefs.py --version $version --build-dir $build_dir --shift-manifest $manifest --splat $splat $units "
             "--json -o $out") in flat
-    assert "tools/shift.py fixup --census $census --manifest $manifest --splat $splat --unit $unit $load --in $in --out $out" in flat
+    assert "tools/shift.py fixup --census $census --manifest $manifest --splat $splat --unit $unit $load --stats $stats --in $in --out $out" in flat
 
 
 @needs_splat
@@ -1015,10 +1015,14 @@ def test_a_shifted_main_is_patched_between_objcopy_and_psxexe_and_feeds_the_cens
     flat = text.replace("$\n", "")
     lines = [" ".join(l.split()) for l in flat.splitlines()]
     assert any(l.startswith(f"build {ALT}/main.unfixed.bin: objcopy {ALT}/main.elf") for l in lines)
-    fix = next(l for l in lines if l.startswith(f"build {ALT}/main.bin: shift_fixup {ALT}/main.unfixed.bin | "))
+    fix = next(l for l in lines if l.startswith(f"build {ALT}/main.bin | {ALT}/main.bin.fixup.json: shift_fixup {ALT}/main.unfixed.bin | "))
     for dep in ("tools/shift.py", "tools/absrefs.py", f"{ALT}/main.shift.json", "config/splat.us.main.yaml", f"{ALT}/absrefs.json"):
         assert dep in fix
     assert "unit = main\n" in text and f"census = {ALT}/absrefs.json\n" in text
+    # the counts of what the fixup patched: a sidecar next to the payload, an implicit output of the edge (not an input of psxexe)
+    assert f"build {ALT}/main.bin | {ALT}/main.bin.fixup.json: shift_fixup " in flat and f"stats = {ALT}/main.bin.fixup.json\n" in text
+    assert f"{ALT}/main.bin.fixup.json" in _edge_outputs(text) and f"{ALT}/main.bin.fixup.json" not in next(
+        l for l in lines if ": psxexe " in l)
     assert "--load-address" not in text                                   # main's is its splat yaml's
     assert next(l for l in lines if ": psxexe " in l).split(": psxexe ")[1].startswith(f"{ALT}/main.bin")
     # the map is an output of the link, so the census can read it; the census edge is not made until every unit said what it scans
@@ -1034,9 +1038,10 @@ def test_a_shifted_overlay_is_patched_with_its_load_address_and_scanned_with_its
     ovl = configure.unit_compiler(COMPILERS, "overlays")
     tree = configure.ShiftTree("us", ALT)
     text = _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, ALT, True, tree))
-    lines = [" ".join(l.replace("$\n", "").split()) for l in text.splitlines()]
+    lines = [" ".join(l.split()) for l in text.replace("$\n", "").splitlines()]
     assert any(l.startswith(f"build {ALT}/ovl/st05.unfixed.bin: objcopy ") for l in lines)
-    assert any(l.startswith(f"build {ALT}/ovl/st05.bin: shift_fixup {ALT}/ovl/st05.unfixed.bin | ") for l in lines)
+    assert any(l.startswith(f"build {ALT}/ovl/st05.bin | {ALT}/ovl/st05.bin.fixup.json: shift_fixup {ALT}/ovl/st05.unfixed.bin | ") for l in lines)
+    assert f"stats = {ALT}/ovl/st05.bin.fixup.json\n" in text
     assert "unit = st05\n" in text and f"load = --load-address 0x{OVERLAYS['st05']['vram']:08x}\n" in text
     assert tree.units == ["st05"] and f"{ALT}/ovl/st05.undefined.ld" in tree.inputs
     assert f"{ALT}/ovl/st05.undefined.shift.ld" not in tree.inputs
@@ -1049,6 +1054,7 @@ def test_the_unshifted_trees_have_no_census_and_no_fixup_edge():
         text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, build))
         text += _graph(lambda n: configure.build_overlay(n, "st05", OVERLAYS["st05"], "us", ovl, build))
         assert "fixup" not in text and "census" not in text and "unfixed" not in text and ".map" not in "".join(_edge_outputs(text))
+        assert not [o for o in _edge_outputs(text) if o.endswith(".json")]      # no sidecar outside a shifted tree
 
 
 @needs_splat
@@ -1063,6 +1069,7 @@ def test_a_shifted_trees_graph_has_one_census_one_fixup_per_payload_and_no_cycle
         assert configure.main(["--build-dir", rel, "--shift-pads", PADS_ARG]) == 0
         flat = (tree / "build.ninja").read_text().replace("$\n", "")
         assert flat.count(": shift_census ") == 1 and flat.count(": shift_fixup ") == 45
+        assert len([o for o in _edge_outputs(flat) if o.endswith(".bin.fixup.json")]) == 45      # one sidecar per payload
         assert flat.count(f"build {rel}/absrefs.json:") == 1
         assert [l.split(":")[0] for l in flat.splitlines() if ": shift_fixup " in l and l.startswith("build ")][:1] != []
         cycle = subprocess.run(["ninja", "-f", f"{rel}/build.ninja", "-n", "-d", "explain", f"{rel}/absrefs.json"], cwd=ROOT,

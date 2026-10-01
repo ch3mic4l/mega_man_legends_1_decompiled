@@ -10,9 +10,12 @@ CUE      := $(DISK_DIR)/MML.cue
 EXTRACT  := extract/$(VERSION)
 # ninja jobs: the units are small (cc1/as/ld), but the machine has frozen under -j24 builds before
 JOBS     ?= 8
+# shifted build (docs/shift.md, "Running a shifted build"): its own tree, pads from SEED (default 1) or given as PADS
+SHIFT_DIR ?= build/$(VERSION)-shift
+SHIFT_DEFAULT_SEED := 1
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke shift shift-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -24,6 +27,11 @@ help:
 	@echo "               against config/disc.$(VERSION).yaml (byte-identical rebuild; prints failures only), plus the -G tripwire:"
 	@echo "               main's C compiled at -G64 too must not differ from -G32 (tools/gprobe.py), and the shift census (tools/absrefs.py):"
 	@echo "               no more unrelocated addresses / fixed-address symbols than config/shift_acknowledged.$(VERSION).yaml lists"
+	@echo "make shift     build a shifted tree (main's sections moved by pads: SEED=N, default $(SHIFT_DEFAULT_SEED), or PADS=RO,TEXT,DATA,SDATA,BSS,"
+	@echo "               not both) in SHIFT_DIR=$(SHIFT_DIR): configure.py --build-dir + ninja; the default build is untouched. ~0.5 GB with its disc"
+	@echo "make shift-check  make shift, then (stopping at the first failure): the count assertion (what the fixups patched = the tree's census"
+	@echo "               = config/shift_acknowledged.$(VERSION).yaml), the tree's disc, and tools/smoke.py on it. make exits 2 on any failure; the last"
+	@echo "               line names the step and its status (smoke: setup error = exit 2, failure = exit 1)"
 	@echo "make expected  build the objdiff targets: expected/$(VERSION)/**.o (original code per C file) + objdiff.json"
 	@echo "make report    objdiff-cli progress report over objdiff.json -> build/$(VERSION)/report.json"
 	@echo "make progress  functions and bytes per category and tier (ASM / FUNCTIONAL / MATCHING); prints only"
@@ -82,6 +90,35 @@ check: disc
 	else echo "$$out"; rc=1; fi; \
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	exit $$rc
+
+# SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
+SHIFT_CHECK_ARGS ?=
+# SEED and PADS are mutually exclusive; the options for configure.py, evaluated only by the shift targets
+shift_opt = $(if $(PADS),$(if $(SEED),$(error SEED and PADS are mutually exclusive: give one),--shift-pads '$(PADS)'),--shift-seed $(or $(SEED),$(SHIFT_DEFAULT_SEED)))
+shift_desc = $(if $(PADS),pads $(PADS),seed $(or $(SEED),$(SHIFT_DEFAULT_SEED)))
+
+# another seed in the same SHIFT_DIR rebuilds what depends on the pads (the shift_ld edge's command changes, so ninja reruns
+# it and everything downstream: lists, objects' links, census, fixups, payloads); nothing else is rebuilt
+shift:
+	$(PYTHON) configure.py --version $(VERSION) --build-dir $(SHIFT_DIR) $(shift_opt)
+	ninja -f $(SHIFT_DIR)/build.ninja -j$(JOBS)
+
+# the three steps of shift-check; overridable so a test can stand in for them (a stub that exits 1 or 2), never in real use
+SHIFT_CHECK_CMD ?= $(PYTHON) tools/shift.py check --version $(VERSION) --build-dir $(SHIFT_DIR) $(SHIFT_CHECK_ARGS)
+SHIFT_DISC_CMD  ?= ninja -f $(SHIFT_DIR)/build.ninja -j$(JOBS) disc
+SHIFT_SMOKE_CMD ?= $(PYTHON) tools/smoke.py --cue $(SHIFT_DIR)/MML.cue --elf $(SHIFT_DIR)/main.elf
+
+# each step: capture its status first, print the FAIL line naming the step and that status, and leave with it (GNU make itself
+# exits 2 on any failed recipe, so the last line is what tells the steps apart; smoke.py exits 2 for a setup error, 1 for a failure)
+shift-check: shift
+	@$(SHIFT_CHECK_CMD); rc=$$?; \
+	if [ $$rc -ne 0 ]; then echo "make shift-check: $(shift_desc): FAIL (count assertion, exit $$rc)"; exit $$rc; fi
+	@$(SHIFT_DISC_CMD); rc=$$?; \
+	if [ $$rc -ne 0 ]; then echo "make shift-check: $(shift_desc): FAIL (disc, exit $$rc)"; exit $$rc; fi
+	@$(SHIFT_SMOKE_CMD); rc=$$?; \
+	if [ $$rc -eq 2 ]; then echo "make shift-check: $(shift_desc): FAIL (smoke setup error, exit 2)"; exit 2; \
+	elif [ $$rc -ne 0 ]; then echo "make shift-check: $(shift_desc): FAIL (smoke, exit $$rc)"; exit $$rc; fi
+	@echo "make shift-check: $(shift_desc): PASS (count assertion, disc, smoke)"
 
 clean:
 	rm -rf build/$(VERSION) expected build.ninja objdiff.json .ninja_log .ninja_deps

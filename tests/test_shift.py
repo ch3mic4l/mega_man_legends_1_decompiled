@@ -414,7 +414,8 @@ YAML_COUNTS = {"rodata": 2, "text": 2, "data": 3, "sdata": 1, "bss": 3}
 
 
 def manifest(pads=PADS, tail=TAIL_AT, size=0x2160, counts=YAML_COUNTS):
-    return {"version": shift.MANIFEST_VERSION, "input_counts": counts, "section_deltas": {s.lower(): d for s, d in shift.cumulative(pads).items()},
+    return {"version": shift.MANIFEST_VERSION, "seed": None, "pads": {k.lower(): v for k, v in pads.items()},
+            "input_counts": counts, "section_deltas": {s.lower(): d for s, d in shift.cumulative(pads).items()},
             "tail_symbol": "D_TAIL", "tail_address": tail, "main_size": size}
 
 
@@ -1543,7 +1544,7 @@ def fixup_files(tmp_path, pads=PADS, sites=None, word=0x80010004):
     """A census, a manifest, a yaml and one object `o/a.o` with a word, a lui pair and a j, and the payload carrying them."""
     src = tmp_path / "a.s"
     src.write_text(f".data\n .word {word:#x}\n.text\n.set noreorder\n lui $a0,0x8001\n addiu $a1,$a0,0x0164\n j 0x80010080\n nop\n")
-    (tmp_path / "o").mkdir()
+    (tmp_path / "o").mkdir(exist_ok=True)
     subprocess.run([ASM[1], "-march=r3000", "-o", str(tmp_path / "o/a.o"), str(src)], check=True)
     payload = bytearray(SIZE)
     data = [word, lui_w(4, 0x8001), itype("addiu", 4, 5, 0x0164), jump_w("j", 0x80010080)]
@@ -1625,6 +1626,256 @@ def test_the_fixup_command_names_an_object_it_cannot_read(tmp_path, capsys):
     (tmp_path / "o/a.o").write_bytes(b"not an elf")
     assert shift.main(args) == 1 and "o/a.o" in capsys.readouterr().err
 
+
+
+# the sidecar (`fixup --stats`)
+
+@needs_mips
+def test_the_fixup_command_writes_a_sidecar_of_counts_only(tmp_path):
+    args = fixup_files(tmp_path)
+    assert shift.main([*args, "--stats", str(tmp_path / "t/out.bin.fixup.json")]) == 0
+    side = json.loads((tmp_path / "t/out.bin.fixup.json").read_text())
+    assert side == {"version": 1, "unit": "main", "pads": manifest()["pads"], "patched": {"word": 1, "lui": 1, "jump": 1},
+                    "refs": 1, "checked": 3, "left_alone": {}, "bytes_changed": 4}
+
+
+@needs_mips
+def test_the_sidecar_of_a_zero_delta_tree_counts_the_sites_and_no_changed_byte(tmp_path):
+    args = fixup_files(tmp_path, dict.fromkeys(shift.SECTIONS, 0))
+    assert shift.main([*args, "--stats", str(tmp_path / "side.json")]) == 0
+    side = json.loads((tmp_path / "side.json").read_text())
+    assert side["patched"] == {"word": 1, "lui": 1, "jump": 1} and side["bytes_changed"] == 0 and side["checked"] == 3
+
+
+@needs_mips
+def test_a_refused_fixup_removes_the_stale_sidecar_and_writes_none(tmp_path):
+    side = tmp_path / "side.json"
+    assert shift.main([*fixup_files(tmp_path), "--stats", str(side)]) == 0 and side.exists()
+    bad = Fx().site("word", ".data", 0x80010000, 0, 0x80010040, "rodata")                  # a boundary: refused
+    assert shift.main([*fixup_files(tmp_path, sites=[bad], word=0x80010040), "--stats", str(side)]) == 1
+    assert not side.exists()
+
+
+@needs_mips
+def test_the_fixup_command_without_stats_writes_no_sidecar(tmp_path):
+    assert shift.main(fixup_files(tmp_path)) == 0
+    assert not list(tmp_path.rglob("*.fixup.json"))
+
+
+# `shift.py check`: sidecars = census = the acknowledged list
+
+PADS_JSON = {"rodata": 0x10, "text": 0x20, "data": 0x30, "sdata": 0x40, "bss": 0x50}
+
+
+def census_sites():
+    """Main: 2 words, a lui group of 2 partner references, a jump; st00: 1 word and 3 abs-sym; a not_address word (excluded)."""
+    def site(unit, obj, kind, cls, refs=1, **extra):
+        return {"unit": unit, "object": obj, "kind": kind, "class": cls, "main": True, "refs": refs, **extra}
+    return [site("main", "a.o", "word", "rodata"), site("main", "a.o", "word", "data"),
+            site("main", "a.o", "lui", "bss", 2, partners=[{}, {}]), site("main", "b.o", "jump", "text"),
+            site("st00", "c.o", "word", "rodata"), site("st00", "c.o", "abs-sym", "text", 3),
+            site("main", "a.o", "word", "text", excluded="a number"), {**site("st00", "c.o", "word", "bss"), "main": False}]
+
+
+def sidecar(unit, word=0, lui=0, jump=0, refs=0, pads=PADS_JSON):
+    return {"version": 1, "unit": unit, "pads": pads, "patched": {"word": word, "lui": lui, "jump": jump}, "refs": refs,
+            "checked": 0, "left_alone": {}, "bytes_changed": 0}
+
+
+def check_tree_files(tmp_path, edit=None):
+    """A shifted tree under tmp_path (census, manifest, one sidecar per unit) and the matching acknowledged list."""
+    sites = census_sites()
+    side = {"main": sidecar("main", word=2, lui=1, jump=1, refs=2), "st00": sidecar("st00", word=1)}
+    ack = {k: v for k, v in shift.absrefs.tally(sites).items()}
+    man = {"seed": 5, "pads": PADS_JSON}
+    if edit:
+        edit(sites, side, ack, man)
+    tree = tmp_path / "tree"
+    (tree / "ovl").mkdir(parents=True)
+    (tree / "absrefs.json").write_text(json.dumps({"abs_symbols": {"main": {}, "st00": {}}, "sites": sites}))
+    (tree / "main.shift.json").write_text(json.dumps(man))
+    for unit, data in side.items():
+        (tree / ("main.bin.fixup.json" if unit == "main" else f"ovl/{unit}.bin.fixup.json")).write_text(json.dumps(data))
+    ack_path = tmp_path / "ack.yaml"
+    ack_path.write_text(shift.absrefs.render_ack(ack, "us"))
+    return ["check", "--build-dir", str(tree), "--ack", str(ack_path)]
+
+
+def check_problems(tmp_path, capsys, edit=None):
+    rc = shift.main(check_tree_files(tmp_path, edit))
+    cap = capsys.readouterr()
+    return rc, cap.out, [l for l in cap.err.splitlines() if not l.endswith("difference(s) in " + str(tmp_path / "tree"))]
+
+
+def test_check_passes_on_a_tree_whose_sidecars_census_and_list_agree(tmp_path, capsys):
+    rc, out, err = check_problems(tmp_path, capsys)
+    assert rc == 0 and err == []
+    assert out == ("shift check: seed 5, pads 0x10,0x20,0x30,0x40,0x50: fixups patched 3 word, 1 lui (2 partner references), "
+                   "1 jump in 2 payloads, all as the census says; the census's 9 sites in 3 objects (3 abs-sym, left to the "
+                   "rebased lists) are those of the acknowledged list\n")
+
+
+def test_check_names_a_unit_without_a_sidecar(tmp_path, capsys):
+    assert shift.main(check_tree_files(tmp_path)) == 0
+    (tmp_path / "tree/ovl/st00.bin.fixup.json").unlink()
+    assert shift.main(["check", "--build-dir", str(tmp_path / "tree"), "--ack", str(tmp_path / "ack.yaml")]) == 1
+    err = capsys.readouterr().err
+    assert "shift check: unit st00: no fixup sidecar" in err and "1 difference(s)" in err
+
+
+def test_check_names_a_sidecar_of_a_unit_the_census_does_not_have_and_a_duplicate(tmp_path, capsys):
+    assert shift.main(check_tree_files(tmp_path)) == 0
+    (tmp_path / "tree/ovl/st09.bin.fixup.json").write_text(json.dumps(sidecar("st09")))
+    (tmp_path / "tree/ovl/again.bin.fixup.json").write_text(json.dumps(sidecar("st00", word=1)))
+    assert shift.main(["check", "--build-dir", str(tmp_path / "tree"), "--ack", str(tmp_path / "ack.yaml")]) == 1
+    err = capsys.readouterr().err
+    assert "unit st09: " in err and "a sidecar of a unit the census does not have" in err and "unit st00: two sidecars" in err
+
+
+@pytest.mark.parametrize("unit,field,delta,msg", [
+    ("main", "word", 1, "unit main: the census has 2 word sites, the fixup patched 3"),
+    ("main", "word", -1, "unit main: the census has 2 word sites, the fixup patched 1"),
+    ("main", "jump", 1, "unit main: the census has 1 jump sites, the fixup patched 2"),
+    ("main", "lui", 1, "unit main: the census has 1 lui sites, the fixup patched 2"),
+    ("st00", "word", -1, "unit st00: the census has 1 word sites, the fixup patched 0"),
+    ("main", "refs", 1, "unit main: the census has 2 lui partner references, the fixup patched 3")])
+def test_check_names_a_unit_and_kind_where_the_fixup_patched_another_number_than_the_census_has(tmp_path, capsys, unit, field, delta, msg):
+    def edit(sites, side, ack, man):
+        if field == "refs":
+            side[unit]["refs"] += delta
+        else:
+            side[unit]["patched"][field] += delta
+    rc, _, err = check_problems(tmp_path, capsys, edit)
+    assert rc == 1 and ["shift check: " + msg] == err
+
+
+def test_check_refuses_sidecars_written_for_other_pads(tmp_path, capsys):
+    rc, _, err = check_problems(tmp_path, capsys, lambda sites, side, ack, man: side["st00"].update(pads=dict(PADS_JSON, text=0)))
+    assert rc == 1 and len(err) == 1 and "unit st00: " in err[0] and "other pads than the manifest's: stale sidecar" in err[0]
+
+
+def test_check_fails_when_the_census_has_more_than_the_list(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        ack[("main", "a.o", "word.rodata")] -= 1                      # the list holds one less than the tree's census
+    rc, _, err = check_problems(tmp_path, capsys, edit)
+    assert rc == 1 and err == ["shift check: census main a.o: word.rodata has 1 site(s), acknowledged 0 (higher: a shifted "
+                               "tree must see exactly the default tree's sites)"]
+
+
+def test_check_fails_when_the_census_has_fewer_than_the_list_too(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        ack[("main", "a.o", "word.rodata")] += 1
+        ack[("st00", "d.o", "abs-sym.text")] = 4                      # an object the census never saw
+    rc, _, err = check_problems(tmp_path, capsys, edit)
+    assert rc == 1 and len(err) == 2 and all("(lower: a shifted tree must see exactly" in l for l in err)
+    assert "census main a.o: word.rodata has 1 site(s), acknowledged 2" in err[0] and "census st00 d.o: abs-sym.text has 0 site(s), acknowledged 4" in err[1]
+
+
+def test_check_asserts_only_the_list_for_abs_sym_and_refuses_a_kind_the_fixup_cannot_repair(tmp_path, capsys):
+    def edit(sites, side, ack, man):
+        sites.append({"unit": "main", "object": "a.o", "kind": "lo-literal", "class": "text", "main": True, "refs": 1})
+        ack[("main", "a.o", "lo-literal.text")] = 1                   # acknowledged, yet unrepairable
+    rc, _, err = check_problems(tmp_path, capsys, edit)
+    assert rc == 1 and err == ["shift check: unit main: the census has 1 lo-literal site(s), a kind the fixup does not repair"]
+
+
+def test_check_reports_a_missing_or_malformed_input_as_one_line(tmp_path, capsys):
+    args = check_tree_files(tmp_path)
+    (tmp_path / "tree/main.bin.fixup.json").write_text("{")
+    assert shift.main(args) == 1
+    err = capsys.readouterr().err
+    assert "main.bin.fixup.json: not a fixup sidecar" in err and "unit main: no fixup sidecar" in err
+    (tmp_path / "tree/absrefs.json").unlink()
+    assert shift.main(args) == 1 and "absrefs.json" in capsys.readouterr().err
+    (tmp_path / "tree/main.shift.json").unlink()
+    assert shift.main(args) == 1 and capsys.readouterr().err.startswith("shift check: ")
+
+
+def test_check_reads_the_committed_list_without_ack(tmp_path, capsys):
+    args = check_tree_files(tmp_path)
+    assert shift.main([*args[:-2], "--root", str(tmp_path)]) == 1                 # no list under tmp_path: one error line
+    assert "shift_acknowledged.us.yaml is missing" in capsys.readouterr().err
+
+
+# the Makefile targets (make -n: nothing runs)
+
+def make_n(*args):
+    return subprocess.run(["make", "-n", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def test_make_shift_defaults_to_a_seed_in_its_own_tree():
+    r = make_n("shift")
+    assert r.returncode == 0
+    assert ".venv/bin/python configure.py --version us --build-dir build/us-shift --shift-seed 1" in r.stdout
+    assert "ninja -f build/us-shift/build.ninja -j8" in r.stdout
+
+
+def test_make_shift_takes_seed_pads_and_dir_and_refuses_both_seed_and_pads():
+    assert "--shift-seed 7" in make_n("shift", "SEED=7").stdout
+    r = make_n("shift", "PADS=0,0x10,0,0,0", "SHIFT_DIR=build/other")
+    assert "--build-dir build/other --shift-pads '0,0x10,0,0,0'" in r.stdout and "--shift-seed" not in r.stdout
+    r = make_n("shift", "SEED=7", "PADS=0,0,0,0,0")
+    assert r.returncode != 0 and "SEED and PADS are mutually exclusive" in r.stderr and "configure.py" not in r.stdout
+    assert "mutually exclusive" in make_n("shift-check", "SEED=7", "PADS=0,0,0,0,0").stderr
+
+
+def test_make_shift_check_runs_the_count_assertion_the_tree_disc_and_the_smoke_in_order():
+    out = make_n("shift-check", "SEED=3").stdout
+    steps = [out.index(t) for t in ("configure.py --version us --build-dir build/us-shift --shift-seed 3",
+                                    "tools/shift.py check --version us --build-dir build/us-shift",
+                                    "ninja -f build/us-shift/build.ninja -j8 disc",
+                                    "tools/smoke.py --cue build/us-shift/MML.cue --elf build/us-shift/main.elf",
+                                    "make shift-check: seed 3: PASS")]
+    assert steps == sorted(steps)
+    for failure in ("(count assertion, exit $rc)", "(disc, exit $rc)", "(smoke setup error, exit 2)", "(smoke, exit $rc)"):
+        assert f"make shift-check: seed 3: FAIL {failure}" in out
+
+
+def run_shift_check(**cmds):
+    """`make shift-check` with the build step skipped (-o shift) and the steps replaced by shell snippets; a step not given prints
+    'ran <step>' and succeeds. Returns the completed process; the steps that ran are the 'ran ...' lines of its stdout."""
+    names = {"check": "SHIFT_CHECK_CMD", "disc": "SHIFT_DISC_CMD", "smoke": "SHIFT_SMOKE_CMD"}
+    args = [f"{names[k]}={cmds.get(k, f'echo ran {k}')}" for k in names]
+    return subprocess.run(["make", "-o", "shift", "shift-check", "SEED=4", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def ran(r):
+    return [line for line in r.stdout.splitlines() if line.startswith("ran ")]
+
+
+def test_make_shift_check_passes_when_every_step_does():
+    r = run_shift_check()
+    assert r.returncode == 0 and ran(r) == ["ran check", "ran disc", "ran smoke"]
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: PASS (count assertion, disc, smoke)"
+
+
+@pytest.mark.parametrize("status, line", [
+    (1, "make shift-check: seed 4: FAIL (smoke, exit 1)"),
+    (2, "make shift-check: seed 4: FAIL (smoke setup error, exit 2)"),
+    (7, "make shift-check: seed 4: FAIL (smoke, exit 7)"),
+])
+def test_make_shift_check_names_the_smoke_status(status, line):
+    r = run_shift_check(smoke=f"(echo ran smoke; exit {status})")
+    assert r.returncode == 2                                                  # GNU make's own status for a failed recipe
+    assert ran(r) == ["ran check", "ran disc", "ran smoke"] and r.stdout.splitlines()[-1] == line
+    assert "PASS" not in r.stdout
+
+
+def test_make_shift_check_count_failure_stops_before_the_disc_and_the_smoke():
+    r = run_shift_check(check="(echo ran check; exit 1)")
+    assert r.returncode == 2 and ran(r) == ["ran check"]
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: FAIL (count assertion, exit 1)"
+
+
+def test_make_shift_check_disc_failure_stops_before_the_smoke():
+    r = run_shift_check(disc="(echo ran disc; exit 3)")
+    assert r.returncode == 2 and ran(r) == ["ran check", "ran disc"]
+    assert r.stdout.splitlines()[-1] == "make shift-check: seed 4: FAIL (disc, exit 3)"
+
+
+def test_make_default_targets_do_not_mention_the_shift_tree():
+    for target in ("all", "check", "disc"):
+        assert "shift" not in make_n(target).stdout.replace("config/shift_acknowledged", "").replace("tools/shift", "")
 
 
 # --- the independent oracle: the same label + offset in the shifted ELF -----------------------------------------------

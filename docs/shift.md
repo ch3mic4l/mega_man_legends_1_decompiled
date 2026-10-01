@@ -1,6 +1,6 @@
 # Shifted builds: the census of references that do not follow
 
-Status: the census, its tripwire, `shift.py ld` / `syms` / `fixup` and the shifted-tree census exist (M5 tasks 3 to 7). The
+Status: the census, its tripwire, `shift.py ld` / `syms` / `fixup`, the shifted-tree census and `make shift` / `make shift-check` exist (M5 tasks 3 to 8). The
 failure-reading guide and the full census tables are written in the last M5 task (`docs/PLAN.md`, "M5 decisions").
 
 A shifted build links main (and later the overlays) at other addresses. A reference follows the shift when the
@@ -253,3 +253,40 @@ maps and lists, the fixup only the census, so there is no cycle.
   there, never the one that ends there.
 
 Only main's link is shifted; the overlays are relinked against the shifted main and patched, not shifted themselves.
+
+## Running a shifted build (`make shift`, `make shift-check`)
+
+| target | what it does |
+|---|---|
+| `make shift` | `configure.py --version $(VERSION) --build-dir $(SHIFT_DIR) --shift-seed N` (or `--shift-pads LIST`), then `ninja -f $(SHIFT_DIR)/build.ninja -j$(JOBS)`: main linked shifted, the lists rebased, the census taken, every payload patched, the 205 archives and the two EXEs built, all inside `SHIFT_DIR`. The default tree, `build.ninja`, `make` and `make check` are not touched. |
+| `make shift-check` | `make shift`, then, in order and stopping at the first failure (GNU make exits 2 on any failed recipe, so the caller can't tell the steps apart by status; the last line is `make shift-check: <seed or pads>: FAIL (<step>, exit N)` naming the step and its status, the smoke's setup error as `FAIL (smoke setup error, exit 2)`): the count assertion, the tree's disc, the smoke. On a pass the last line is `make shift-check: <seed or pads>: PASS (count assertion, disc, smoke)`. |
+
+Variables: `SEED=N` (default 1) or `PADS=RO,TEXT,DATA,SDATA,BSS` (hex or decimal, multiples of 0x10; `0,0,0,0,0` is the normal link), never both
+(a `make` error, nothing is run); `SHIFT_DIR` (default `build/$(VERSION)-shift`, repo-relative, not the default tree); `JOBS` as for `make`; `SHIFT_CHECK_ARGS` (empty) is passed to `shift.py check`, for tests only; so are `SHIFT_CHECK_CMD`, `SHIFT_DISC_CMD` and `SHIFT_SMOKE_CMD`, the commands of the three steps (the tests replace them with stubs that exit 1 or 2; each step's status is captured first, named in the FAIL line and used as the recipe's exit status, which `make` itself then reports as 2).
+**One directory serves every seed**: running `make shift SEED=2` in the directory of seed 1 reruns the `shift_ld` edge (its command
+holds the pads), and with it everything that depends on the manifest or the link (lists, links, census, fixups, payloads, archives, EXEs);
+the compiled objects are kept (the pads are not an input of any compile). Nothing needs `rm -rf`. A tree and its disc are about 0.5 GB.
+
+What `make shift-check` checks, in order:
+
+1. **The count assertion** (`tools/shift.py check --build-dir DIR`), over what the build left in the tree:
+   * every `shift_fixup` edge wrote `<payload>.fixup.json` next to its payload (`shift.py fixup --stats`: counts only, an implicit
+     output of the edge; a failed fixup removes the old file). The sidecar holds the unit, the manifest's pads (so a stale one from
+     another seed is caught), the sites patched per kind (`word`, `lui`, `jump`), the `lui` partner references, the sites located, what was
+     left alone and the bytes changed;
+   * per unit and kind, **what the fixup patched equals what the tree's census (`DIR/absrefs.json`) holds**: `word` and `jump` sites,
+     `lui` groups and their partner references. A unit of the census without a sidecar, a sidecar of another unit, two of one unit, or of
+     other pads than the manifest's is a difference too, and so is a census site of a kind the fixup does not repair (it would have
+     refused it);
+   * the census's main-range sites per unit, object and category (`<kind>.<class>`, `abs-sym` included: it is no fixup kind, its census
+     count is only compared with the list) **equal the acknowledged list** (`config/shift_acknowledged.us.yaml`), higher **or** lower: a
+     shifted tree must see exactly the sites of the default tree, since its objects are the same. (`absrefs.py --check` on the default
+     tree only fails when higher.)
+   One summary line on a pass (seed and pads, sites patched per kind, payloads, the census size); on a failure one line per difference and
+   the exit code 1. `--ack FILE` replaces the committed list, for tests (the negative run in a test needs a list that disagrees).
+2. **The tree's disc** (`ninja -f DIR/build.ninja disc`: `patch_image.py --build-dir`, `DIR/MML.{bin,cue}`).
+3. **The smoke** (`tools/smoke.py --cue DIR/MML.cue --elf DIR/main.elf`, needs `make redux`): title, New Game menu, first stage, 450 live frames,
+   no CPU exception. Exit 2 is `smoke.py`'s setup error (no Redux, no image) and is named as such in the last line (`FAIL (smoke setup error, exit 2)`); any other nonzero status is `FAIL (smoke, exit N)`. `make` itself exits 2 either way.
+
+`tools/disc/verify.py` and `config/check.us.sha1` are for the default tree only: a shifted image is meant to differ (with
+`PADS=0,0,0,0,0` it does not, and the tree's files can be checked against `config/check.us.sha1` with their paths mapped).
