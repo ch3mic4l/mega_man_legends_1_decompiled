@@ -1524,6 +1524,11 @@ psx-spx section for each behaviour.
 | `src/pc/cd/sha1.{h,c}` | SHA-1 from FIPS 180-4 (the test vectors are in `pc_cdtest`) |
 | `src/pc/cdtest/cdtest.c` | `pc_cdtest`, `make pc-test` |
 | `src/pc/cdcheck/cdcheck.c`, `tools/pc/cd_check.py` | exit test 3, `make pc-cd` |
+| `src/pc/cd/xa.{h,c}` | the XA-ADPCM decoder, the CdMix matrix and the adapter for `pc_cd_set_xa_sink` (part 2, "XA" below); in `libpcrt.a` |
+| `tools/pc/xa_ref.py` | the Python reference decoder (stdlib only), written from psx-spx alone before the C one |
+| `src/pc/xatest/xatest.c`, `tests/test_xa_ref.py` | `pc_xatest` (`make pc-test`) and the reference's hand-vector tests |
+| `src/pc/xacheck/xacheck.c`, `tools/pc/xa_check.py`, `tests/test_xa_check.py` | exit test 4, `make pc-xa` |
+| `src/pc/xaplay/xaplay.c`, `src/pc/cd/xa_pace.{c,h}` | `pc_xaplay`: one stream through the CD layer, the decoder, CdMix and an SDL3 audio stream (the listen); the pacing loops and their progress watchdog, apart from SDL so `pc_xatest` can drive them with a simulated clock |
 
 ### What the game uses (the inventory; the scope of the HLE)
 
@@ -1658,10 +1663,97 @@ and a wrong SHA-1 must FAIL, and the program itself reads the right file at LBA 
 used for every run. The generated inputs (`build/pc/syms.ld`, the program) are checked after the build step, so the first run on a fresh `make pc` tree builds them. `pc-cd: PASS (...)` / `FAIL (...)`, exit 0 / 1 (a check failed, a run that times out included) / 2 (setup error: a
 missing input, an unusable output path or log, a program that itself exits 2); an absolute `--cue` outside the repository is labelled by its path.
 
+### XA
+
+Part 2 (task `pcxa` r1): the XA-ADPCM decoder, the CdMix volumes as a separate step after it, and an SDL3 player; M6 exit test 4 (an XA file decoded
+by the C decoder equals the Python reference, sample for sample; a human listen).
+
+**Sources (legal).** psx-spx only: "CDROM XA Subheader, File, Channel, Interleave" (the coding-info byte), "CDROM XA Audio ADPCM Compression" (the 18 sound
+groups of 128 bytes, the header bytes, the data words, `decode_sector`/`decode_28_nibbles`, the pos/neg tables, "Old/Older Values"), "CDROM Sector
+Encoding" (the raw layout) and, for the mix, "CDROM Controller" (ATV0..ATV3). `tools/pc/xa_ref.py` was written first from the text alone; `src/pc/cd/xa.c`
+is a second reading of the same text, not a port of the Python. No other decoder (emulator, converter, library) was read. Each behaviour is cited in
+the code comments.
+
+**The decoder** (`pc_xa_decode_sector(PcXaStream *, raw, out, info)`). A raw sector's 18 groups start at byte 24. A group: bytes 4..11 are the eight unit
+headers (bits 0-3 shift, 4-5 filter; 0..3 and 12..15 are copies and are not read), the 28 little-endian data words follow at 0x10. 4-bit: eight units,
+nibble k of word j is sample j of unit k; 8-bit: four units, byte k. A sample is `((t << 12 or 8) >> shift) + ((old*f0 + older*f1 + 32) >> 6)`
+clamped to s16; shifts 13..15 act as 9; filters pos (0, 60, 115, 98), neg (0, 0, -52, -55). Stereo: the even units are left, the odd ones right, both advance
+together; mono: the units in order. A sector gives 4032 samples (4-bit) or 2016 (8-bit) in all, so 4032 or 2016 frames mono and half as many stereo. The
+output layout is native (mono one value per frame, stereo L R L R ...); the player and the mix expand mono to two channels.
+
+**The stream state** (`PcXaStream`): the old/older history of each channel (left, right; mono uses the first). It runs from unit to unit and group to group
+and sector to sector, and is kept apart per channel. A **change** (file, channel or coding byte differs from the previous decoded sector's) zeroes it [A]; an
+**EOF/EOR** sector is decoded like any other and resets nothing [A]; a sector with a **reserved coding byte** is skipped and counted, and the state is left alone [A].
+
+**The mix** (`pc_xa_mix`, applied after decoding, so the exit test sees the raw decoder output). `CdMix` stores four volumes (`pc_cd_get_mix`); left out = (L
+* val0 + R * val3) / 0x80, right out = (R * val2 + L * val1) / 0x80, clamped to s16; a mono stream feeds both inputs. **Field order:** psx-spx's registers are
+ATV0 = L->L, ATV1 = L->R, ATV2 = R->R, ATV3 = R->L, and `CdlATV`'s `val0..val3` are taken in that register order [A]. The task text listed L->L, L->R, R->L,
+R->R; the game's own stereo setting (`val0 = val2 = volume`, `val1 = val3 = 0`, see `src/main/game_80017618.c`) and psx-spx's own example (80h, 0, 80h, 0) only
+fit the register order, so that is the one used. Before any `CdMix` the stored volumes are zero, so the output is silent [A] (what `CdInit` leaves the real
+volumes at is part 3's to measure).
+
+**[A] additions of this part** (for part 3, to be measured in PCSX-Redux with the original library; the existing numbered list above is the drive's):
+
+1. The "/64" of the decoder and the "/0x80" of the mix are **floors** (arithmetic shifts); psx-spx gives the "+32" but not what a negative sum does.
+2. History at the start of a stream is zero; after a change of (file, channel, coding) it is zeroed again (psx-spx: "usually that from the previous part ... or whatever").
+3. EOF/EOR sectors: decoded like any other, no reset. (The inventory below has one EOF sector per stream, `0xE4`, the last of it.)
+4. A reserved coding byte (bits 0-1 or 2-3 or 4-5 above 1): the sector is skipped, counted, the state untouched.
+5. Coding byte bits 2-3 are one rate field (psx-spx's table writes "2-2" and lists 2-3 as reserved); emphasis (bit 6) is not applied (psx-spx: the formula is unknown).
+6. The header copies (group bytes 0..3 and 12..15) are never read.
+7. CdlATV field order (above); silent mix before the first `CdMix`; mono feeds both CD inputs; saturation is a plain s16 clamp (psx-spx's "incomplete saturation above double volume" is not modelled).
+
+**The inventory** of `XA1812E.XA` (LBA 52,979, 672 sectors of 2336 bytes extracted; counts and values only; `tools/pc/xa_ref.py inventory`): **20 streams**, all file 1,
+channels 0..19; **245 audio+real-time sectors** (submode `0x64`, 225 of them, and `0xE4`, 20: the last sector of each stream carries EOF); every audio sector has coding
+byte **`0x04`** (mono, 18,900 Hz, 4-bit, no emphasis), so no stream changes format and no sector is reserved; 4032 samples a sector, 987,840 in all; 6 to 20 sectors per stream. The EOF sector is the last of its stream and is the only one whose
+subheader copy (bytes 4..7) differs from the first four (20 sectors; the decoder reads the first copy). The other **427 sectors** are Mode 2 with submode `0x00` (426) or `0x80` (1), not audio, which the drive's filter does not deliver to the decoder. No group's header copies differ from
+its first bytes, no unused header bit is set (checked on every group), and this file has no 8-bit, no stereo and no 37,800 Hz sector: those paths are exercised by `pc_xatest` and `tests/test_xa_ref.py` only (the rest of the
+disc's XA files were not surveyed in this part).
+
+**Tests.** `pc_xatest` (`src/pc/xatest/xatest.c`, `make pc-test`, no game data, one line `pc-xatest: PASS (N checks; ...)`): hand-built sound groups with hand-derived expected values
+(derivations in the comments): every filter (a unit with one nonzero input and the decay or growth of the history), shifts 0, 12 and 13..15, both nibble positions, 4- and 8-bit,
+mono and stereo, clamping at both ends, the floor, the history across units, groups and sectors and its separation per channel, the header copies not read, identity resets, EOF sectors,
+reserved codings; the CdMix matrix (normal, swap, mute, half, double, four different volumes, mono feeding both inputs); and the path through the CD layer on a synthetic image (Setmode 0xC8,
+Setfilter per (file, channel), Setloc, ReadS, the sink adapter; filter off with several streams; a reserved sector; EOF sectors; silent before CdMix). `tests/test_xa_ref.py` repeats the unit and
+sector cases on the Python reference. A mutation run (a truncating division, shift 13 as 12, one history shared by both channels, swapped nibbles, one filter coefficient off, no reset on a coding change,
+a rounding term of 31, swapped stereo, a 512 base for 8-bit, three mix-matrix field swaps) makes `pc_xatest` fail in each case.
+
+**Exit test 4, `make pc-xa`** (`tools/pc/xa_check.py`, `build/pc/pc_xacheck`; needs `make extract` and `make`; never part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`).
+For `disks/us/MML.cue` and, when it exists, `build/us/MML.cue`: the wrapper takes the XA file's LBA from `extract/us/disc.xml` and its length from the extracted file, lists the streams with `xa_ref.py`,
+and runs `pc_xacheck`, which drives the CD layer like the game (Setmode 0xC8, Setfilter, Setloc, ReadS, the model advanced one tick at a time) for **every** (file, channel) of the file and writes the
+decoder's raw PCM per stream under `build/pc/xa/<image>/` (S16LE, native layout, before the mix). The same streams are decoded by `xa_ref.py` straight from the image and compared sample for sample:
+per stream `MATCH`, or `DIFF` with the first differing sample index, the two values, the count of differing samples and the lengths. The program's sector, reset and format counts, and its SHA-1 of the
+PCM, are checked too (no sector may be reserved or reset, one format per stream). Negative runs: a reference with one filter coefficient changed and one with the history zeroed at every sector must
+differ from the C output in every stream. A WAV per stream (`build/pc/xa/<image>/wav/f01c00.wav` ...) is written for the listen. Output stays under `build/` (an outside or symlinked `--out` is exit 2; the log is opened
+as `cd_check.py` does; the two decoders also confine their own `--out` when called directly: see below), the image is only read, nothing of the game is stored: the PCM and WAVs are generated files under `build/`. Last line `pc-xa: PASS (...)` / `FAIL (...)`; exit 0 / 1 / 2.
+**Output confinement of the decoders called directly.** The decoded samples are game data, so each decoder checks its own destinations, not only the wrapper. `xa_ref.py decode --out X.pcm [--wav X.wav]`: both
+names must end in `.pcm` / `.wav`, lie in an existing directory lexically under the repository's `build/` (so a destination spelled through a symlinked `build/`'s target is refused), `build/` itself must not be a symbolic link, and no component below it may be one (the final one included); every
+destination is checked before the image is read or anything is opened; the file is then opened `O_NOFOLLOW`, accepted only if it is a plain file with a single hard link, and truncated only after those checks (so the input image, a
+link or a hard-linked file elsewhere is never emptied); a violation is exit 2. `pc_xacheck --out DIR` must name an existing directory under `<repository root>/build`, the root being baked into the program at build time (`tools/pc/configure_pc.py` passes `-DPC_REPO_ROOT="<absolute root>"` for this one program), not the current directory: run from anywhere, a foreign tree's `build/` is refused; a relative `DIR` is relative to that root; `build/` and every component below it must be plain directories (no symbolic link), and opens each `f<file>c<channel>.pcm` the same way (a link or a multiply linked file is exit 1, a bad `DIR` exit 2). Tests: `tests/test_xa_ref.py`
+(outside paths, a destination, a directory component and a dangling link as symbolic links, a hard link, the suffixes, `build -> .` and `build -> docs` for PCM and WAV) and `tests/test_xa_check.py` (the same on the built `pc_xacheck`, plus a foreign cwd with its own `build/`, and variants of the program built for a scratch root whose `build/` is a link; skipped when it is not built; fixtures that need one filesystem live under `build/pc/`, the rest under pytest's default temp directory).
+
+Result: both images, 20 of 20 streams `MATCH` each (245 sectors, 987,840 samples per image), both negatives differ in 20 of 20.
+
+**Listening** (a human step; nothing in an automated run plays sound). Either open a WAV (`build/pc/xa/disks-us-MML/wav/f01c00.wav`, mono 18,900 Hz, in any player), or play a stream
+through the CD layer, the decoder, CdMix and SDL3:
+
+    build/pc/pc_xaplay --listen --cue disks/us/MML.cue --lba 52979 --count 672 --file 1 --channel 0
+
+`pc_xaplay` needs one of `--listen` (the default audio device) and `--dummy` (SDL's dummy audio driver: no sound), so it never plays by accident; `--volume N` (default 0x80) is the CdMix volume,
+`--expect-bytes N` checks the number of bytes queued. It opens an `SDL_AudioStream` (S16, 2 channels, the stream's own rate: SDL resamples to the device), sets `CdMix(vol, 0, vol, 0)`, reads with the game's
+pattern and moves the model while less than about a quarter of a second of audio is queued, so it plays at the stream's speed. Because it runs at the audio's speed, a long stream takes as long as the audio: there is no total time limit but a **progress watchdog**
+(`src/pc/cd/xa_pace.c`): the run fails (exit 1, `stalled while reading/draining: no progress for 10 s`) when for 10 s the drive delivers no sector and the device takes no audio from the queue; the deadline moves on each such step. The final
+drain of the queue has its own 10 s limit, refreshed whenever the queue shrinks; a drain that stalls, or a failed `SDL_GetAudioStreamQueued`, is a FAIL (exit 1). `pc_xatest` drives both loops with a simulated clock (a 160 s and a one-hour
+stream complete; a dead device, a dead drive, a drain that cannot finish, one that takes 30 s but keeps shrinking, failed queries). `make pc-test` runs it with `--dummy` on the synthetic image only (10 sectors
+of 2016 stereo frames = 80,640 bytes). A good decode sounds like clean audio with no clicks at the sector joins, no hiss and no stuttering; what the channels contain was not examined.
+
+**Non-goals of part 2.** The SPU, libsnd and reverb; CDDA; the **hardware's** 37,800/18,900 Hz -> 44,100 Hz resampler (psx-spx: a six-tap zigzag interpolation; SDL's resampler is used instead, a later item: it changes the
+sound, not the decoded samples that the exit test compares); sample-accurate timing of the audio against the game's frame clock (the player paces by queue depth, and `pc_xacheck` not at all); and the
+emphasis filter.
+
 ### Non-goals
 
 CHD input (use `make extract`'s BIN/CUE), CDDA and multi-track images, `CdRead`/`CdReadSync` and the other libcd calls (nothing calls them: the inventory above), a faithful ReadN retry on errors,
-the lid and the disc-change state, the real controller's FIFOs and registers (the HLE is at the Psy-Q API, D8), the XA decoder and audio output (part 2), measured latencies (part 3), and the vsync clock that
+the lid and the disc-change state, the real controller's FIFOs and registers (the HLE is at the Psy-Q API, D8), the XA decoder and its player are part 2 (above), the audio mixing with the SPU is not here; measured latencies (part 3), and the vsync clock that
 calls `pc_cd_advance` in the running game (task 10).
 
 ## Matching safety

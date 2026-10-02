@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte pc-cd shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte pc-cd pc-xa shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -60,13 +60,17 @@ help:
 	@echo "               config/pc_lint_acknowledged.yaml); ~3 s, needs a built tree; not part of make or make check"
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
-	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest and build/pc/pc_cdtest; not part of make, make check, make tools or ci_local.sh"
+	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay; not part of make, make check, make tools or ci_local.sh"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
 	@echo "               (link macros, ClearOTag/ClearOTagR/DrawOTag, the OT walker) and the software-GPU test (GP0/GP1, rasterizer, VRAM,"
 	@echo "               an OT scene; prints its VRAM checksum), the GTE test (hand-derived register and command cases) and the CD test (a synthetic disc"
-	@echo "               image: cue parser, drive model, XA routing, ISO 9660; no game data); one summary line each"
+	@echo "               image: cue parser, drive model, XA routing, ISO 9660; no game data), the XA decoder test (hand-derived sound groups, the CdMix matrix, the path through the"
+	@echo "               CD layer) and the SDL3 XA player on SDL's dummy audio driver; one summary line each"
 	@echo "make pc-cd     M6 exit test 3: ROCK_NEO.EXE read by LBA from disks/us/MML.cue (and build/us/MML.cue) through the CD HLE, SHA-1 checked,"
 	@echo "               text loaded into ps1ram, two main data symbols read through syms.ld (tools/pc/cd_check.py; needs make extract and make;"
+	@echo "               not part of make, make check, make pc-test or ci_local.sh)"
+	@echo "make pc-xa     M6 exit test 4: every (file, channel) of XA1812E.XA decoded through the CD layer equals the Python reference sample for sample, on"
+	@echo "               disks/us/MML.cue (and build/us/MML.cue); WAVs under build/pc/xa/ (tools/pc/xa_check.py; needs make extract and make;"
 	@echo "               not part of make, make check, make pc-test or ci_local.sh)"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
@@ -221,6 +225,8 @@ pc-test: pc
 	build/pc/pc_gpusoft
 	build/pc/pc_gtetest
 	build/pc/pc_cdtest
+	build/pc/pc_xatest
+	build/pc/pc_xaplay --dummy $$(cat build/pc/xatest-work/play.args)
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-port.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
@@ -241,6 +247,13 @@ pc-gte:
 pc-cd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/cd_check.py
+
+# M6 exit test 4: every (file, channel) of XA1812E.XA decoded through the CD layer by the C decoder equals tools/pc/xa_ref.py's PCM, sample for
+# sample, on disks/us/MML.cue (and build/us/MML.cue), plus a WAV per stream under build/pc/xa/ for the listen (docs/pc-port.md, "CD layer", "XA"):
+# needs make extract and make; builds only pc_xacheck (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
+pc-xa:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/xa_check.py
 
 redux:
 	tools/build_redux.sh

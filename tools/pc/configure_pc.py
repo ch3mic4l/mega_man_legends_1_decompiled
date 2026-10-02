@@ -21,7 +21,11 @@ Host `gcc -m64` compiles
     register and command cases) and the CD test program `src/pc/cdtest/` (a synthetic disc image), each linked with
     `libpcrt.a` and `arena.ld` only: no SDL3, no game code;
   * the CD exit-test program `src/pc/cdcheck/` (`make pc-cd`: ROCK_NEO.EXE through the CD HLE), linked like those but
-    with `syms.ld` too, because it reads two main data symbols; it is not part of the `pc` target.
+    with `syms.ld` too, because it reads two main data symbols; it is not part of the `pc` target;
+  * the XA test program `src/pc/xatest/` (the decoder on hand-built sound groups and a synthetic image, no SDL3), the XA
+    exit-test program `src/pc/xacheck/` (`make pc-xa`: every channel of an XA file through the CD layer and the decoder,
+    no SDL3; not part of the `pc` target) and the XA player `src/pc/xaplay/` (the CD layer, the decoder and an SDL3 audio
+    stream; linked with the static SDL3 and `libpcrt.a` only).
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -32,6 +36,7 @@ Exit 0; 2 for a setup error (no built tree, no sources).
 """
 import argparse
 import io
+import shlex
 import sys
 from pathlib import Path
 
@@ -52,6 +57,9 @@ GPUSOFT_DIR = "src/pc/gpusoft/"
 GTETEST_DIR = "src/pc/gtetest/"
 CDTEST_DIR = "src/pc/cdtest/"
 CDCHECK_DIR = "src/pc/cdcheck/"
+XATEST_DIR = "src/pc/xatest/"
+XACHECK_DIR = "src/pc/xacheck/"
+XAPLAY_DIR = "src/pc/xaplay/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
@@ -59,6 +67,9 @@ GPUSOFT_NAME = "pc_gpusoft"
 GTETEST_NAME = "pc_gtetest"
 CDTEST_NAME = "pc_cdtest"
 CDCHECK_NAME = "pc_cdcheck"
+XATEST_NAME = "pc_xatest"
+XACHECK_NAME = "pc_xacheck"
+XAPLAY_NAME = "pc_xaplay"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd"]
 JOBS = 3
 
@@ -80,10 +91,10 @@ class SetupError(Exception):
 def pc_sources(root):
     """Repo-relative paths of every `src/**/*.c`, sorted: game sources (not LOGO's, not src/pc/) first, then the
     runtime (src/pc/ without the test programs' directories), then the self-test's, the GPU test's, the software-GPU
-    test's, the GTE test's, the CD test's and the CD exit test's.
-    Returns (game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck)."""
+    test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit test's and the XA player's.
+    Returns (game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
-    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck = [], [], [], [], [], [], [], []
+    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay = ([] for _ in range(11))
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -100,11 +111,17 @@ def pc_sources(root):
             cdtest.append(rel)
         elif rel.startswith(CDCHECK_DIR):
             cdcheck.append(rel)
+        elif rel.startswith(XATEST_DIR):
+            xatest.append(rel)
+        elif rel.startswith(XACHECK_DIR):
+            xacheck.append(rel)
+        elif rel.startswith(XAPLAY_DIR):
+            xaplay.append(rel)
         elif rel.startswith(RUNTIME_PREFIX):
             runtime.append(rel)
         else:
             game.append(rel)
-    return game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck
+    return game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay
 
 
 def unique(flags):
@@ -117,6 +134,12 @@ def unique(flags):
     return out
 
 
+def repo_root_define(root):
+    """The `-DPC_REPO_ROOT="<absolute root>"` flag as one shell word that survives ninja (`$` doubled) and the C string literal."""
+    path = str(Path(root).resolve()).replace("\\", "\\\\").replace('"', '\\"')
+    return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
+
+
 def generate(root, build_dir, flags_of, elf, out):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
@@ -126,7 +149,7 @@ def generate(root, build_dir, flags_of, elf, out):
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
-    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck = pc_sources(root)
+    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -150,6 +173,9 @@ def generate(root, build_dir, flags_of, elf, out):
            description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
     n.rule("linksyms", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
+           description="LINK $out")
+    # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
+    n.rule("linksdl", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     n.newline()
 
@@ -181,6 +207,11 @@ def generate(root, build_dir, flags_of, elf, out):
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     cdt_objs = objects(cdtest, lambda rel: rt_flags)
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
+    xat_objs = objects(xatest, lambda rel: rt_flags)
+    # the output confinement of pc_xacheck is bound to this repository, not to the current directory: the root is baked in
+    root_define = repo_root_define(root)
+    xac_objs = objects(xacheck, lambda rel: rt_flags + [root_define])
+    xap_objs = objects(xaplay, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -209,6 +240,15 @@ def generate(root, build_dir, flags_of, elf, out):
     if cdcheck:    # not in `pc`: `make pc-cd` builds it
         edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, syms, ARENA_LD],
              variables={"objs": " ".join(cdc_objs), "libs": libpcrt, "syms": syms})
+    if xatest:
+        progs.append(edge(f"{b}/{XATEST_NAME}", "linkrt", xat_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(xat_objs), "libs": libpcrt}))
+    if xaplay:
+        progs.append(edge(f"{b}/{XAPLAY_NAME}", "linksdl", xap_objs, implicit=[libpcrt, ARENA_LD, *sdl_stamp],
+                          variables={"objs": " ".join(xap_objs), "libs": libpcrt}))
+    if xacheck:    # not in `pc`: `make pc-xa` builds it
+        edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, ARENA_LD],
+             variables={"objs": " ".join(xac_objs), "libs": libpcrt})
     if progs:
         n.build("pc", "phony", progs)
         n.default("pc")
