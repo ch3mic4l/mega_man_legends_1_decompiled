@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800485E4);
 
@@ -647,7 +648,57 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DF4C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005E144);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005E9F8);
+/* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
+typedef struct {
+    u16 x;
+    u16 y;
+    u16 w;
+    u16 h;
+} RectU16;
+
+/* a flat four-point polygon (Psy-Q POLY_F4): 0x18 bytes, tag + colour/code word + four (x, y) */
+typedef struct {
+    P_TAG tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    s16 x1;
+    s16 y1;
+    s16 x2;
+    s16 y2;
+    s16 x3;
+    s16 y3;
+} PolyF4;
+
+/* the display buffer struct D_80098934 points to: its ordering table head is at +0x78 */
+typedef struct {
+    u8 pad0[0x78];
+    P_TAG ot;
+} DispBuf;
+
+extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
+
+/* draws a semi-transparent grey rectangle: a POLY_F4 from the scratchpad primitive pointer (+0x70), linked into the
+ * ordering table of D_80098934's DispBuf */
+void func_8005E9F8(RectU16 *arg0) {
+    PolyF4 *p = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    DispBuf *buf;
+    u32 *disp; /* the extern's address in a local: found with the permuter, it decides where cc1 puts the load */
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x05000000;
+    *(u32 *)&p->r0 = 0x2A808080;
+    p->x0 = p->x2 = arg0->x;
+    p->x1 = p->x3 = arg0->x + arg0->w;
+    p->y0 = p->y1 = arg0->y;
+    p->y2 = p->y3 = arg0->y + arg0->h;
+    disp = D_80098934;
+    buf = PS1_P(DispBuf, disp[0]);
+    addPrim(&buf->ot, p);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EAA8);
 
