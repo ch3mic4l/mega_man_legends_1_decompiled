@@ -183,8 +183,8 @@ code LOGO had (`make check` is the proof, `tests/test_pc_gpu.py` checks the macr
 **HLE** (`src/pc/psyq/libgpu.c`, in `libpcrt.a`): `ClearOTag(ot, n)` is **forward**: `ot[i]` links to `ot[i + 1]`, `ot[n - 1]`
 is the terminator, drawn from `ot`. `ClearOTagR(ot, n)` is **reverse**: `ot[i]` links to `ot[i - 1]`, `ot[0]` is the terminator,
 drawn from `ot + n - 1` (what the GPU-OTC DMA channel writes). All entries get length 0. Source: psx-spx (DMA channel 6, "OTC": the list is built from the highest address down, the last word written is
-0x00FFFFFF) for the reverse form; for the forward form the Psy-Q library's documented behaviour (an n-entry table linked
-upward and terminated at the end), consistent with LOGO's `ClearOTag(ot, 8)` tables drawn from `ot[0]`. Not yet compared against Redux (trace-and-compare, PLAN §2.7 item 5). An `ot` that is not a 4-aligned range of `n >= 1`
+0x00FFFFFF) for the reverse form; for the forward form an unverified choice (no library documentation was read): an n-entry table linked
+upward and terminated at the end, the form LOGO's `ClearOTag(ot, 8)` tables drawn from `ot[0]` imply. Not yet compared against Redux (trace-and-compare, PLAN §2.7 item 5). An `ot` that is not a 4-aligned range of `n >= 1`
 words inside the arena is `ps1_fatal`. `DrawOTag(ot)` calls the walker.
 
 **Walker** (`src/pc/gpu/gpu_classic.c`, `gpu_classic.h`): `gpu_walk_ot(ot)` follows `g_arena + (tag & PSX_TAG_ADDR_MASK)` from the
