@@ -87,7 +87,7 @@ make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/
 - **`make redux`** builds PCSX-Redux from source (with OpenBIOS, so no Sony BIOS is needed for
   tests) instead of using the AppImage (the user's decision, 2026-09-25); see `docs/emulator.md`.
 - **Optional:** JDK + Ghidra + ghidra_psx_ldr, for browsing by hand.
-- **Deferred to M6:** SDL3 (release-3.4.16) built 64-bit and static from a pinned, sha256-verified tarball (its entry **will be added** to `tools/tools.lock` in M6; not there yet) under `build/pc/`. It builds from the amd64 development packages already installed, so there is no apt step; the optional `libpipewire-0.3-dev libxtst-dev` (3 new packages, 0 removed, simulated) will be a note in `docs/pc-port.md`, not a requirement. No i386/multiarch package is used (user decision, 2026-10-01).
+- **M6:** SDL3 (release-3.4.16) is built 64-bit and static from a pinned, sha256-verified tarball (`sdl3-src` in `tools/tools.lock`; `make tools` unpacks it to `bin/sdl3-src`, `make pc` builds it, niced and with at most 3 jobs, into `build/pc/sdl3/`; `tools/pc/build_sdl3.py`). It builds from the amd64 development packages already installed, so there is no apt step; the optional `libpipewire-0.3-dev libxtst-dev` (3 new packages, 0 removed, simulated) is a note in `docs/pc-port.md`, not a requirement. No i386/multiarch package is used (user decision, 2026-10-01).
 
 ### 1.3 Disc extraction and verification
 
@@ -172,7 +172,7 @@ Each task produces a committed script plus a doc, and must reproduce the finding
   - **pre-commit** rejects staged files under ignored directories, files over 512 KB, binaries, `.s` files outside `tools/`/`tests/`, the "PS-X EXE" magic bytes, and large numeric data blobs.
   - **pre-push** runs the same check on everything being pushed, so a later push can't leak game data.
 - **Headers.** `include/psyq/*.h` are written by us from public docs (psx-spx) and observed usage. Library code stays INCLUDE_ASM.
-- **Tools** (maspsx, asm-differ, permuter, mkpsxiso) are pinned git submodules, never copied into the repo. Downloaded tools are sha256-pinned in `tools/tools.lock`; the SDL3 source for the PC build will be added there in M6 (planned, not yet in the lock). No third-party PS1 SDK reimplementation (psyz) is used at all (`docs/legal.md`).
+- **Tools** (maspsx, asm-differ, permuter, mkpsxiso) are pinned git submodules, never copied into the repo. Downloaded tools are sha256-pinned in `tools/tools.lock`; the SDL3 source for the PC build is the `sdl3-src` entry there (M6). No third-party PS1 SDK reimplementation (psyz) is used at all (`docs/legal.md`).
 - **Names from TCRF source** may be used for naming and types, cited in `docs/naming.md`, never pasted.
 - **Project license:** decide before any publishing (MIT recommended).
 
@@ -184,14 +184,14 @@ Each task produces a committed script plus a doc, and must reproduce the finding
 
 ```
 CLAUDE.md README.md HANDOFF.md Makefile configure.py requirements.txt .gitignore .githooks/
-config/   disc.us.yaml check.us.sha1 compilers.yaml overlays.us.yaml pc_native_data.yaml (planned, M6)
+config/   disc.us.yaml check.us.sha1 compilers.yaml overlays.us.yaml pc_native_data.yaml pc_lint_acknowledged.yaml
           splat.us.{logo,main}.yaml  splat.us.ovl.<id>.yaml (x44, generated)
           symbols.us.{logo,main}.txt symbols.us.{logo,main}.psyq.txt symbols.us.ovl.<id>.txt
 include/  common.h include_asm.h gte.h memmap.h version.h psyq/*.h game/*.h pc/*.h
-          ps1ptr.h formats/ (PS1-layout accessors) (planned, M6)
+          ps1ptr.h  formats/ (PS1-layout accessors) (planned, M6)
 src/      logo/ main/ ovl/<id>/ ovl/common/ pc/{runtime,gpu,gte,cd,psyq}/
 tools/    (submodules) maspsx asm-differ decomp-permuter mkpsxiso
-          disc/ pc/{configure_pc.py,gen_syms.py} (planned, M6) pc/closure.py (planned, M7) equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
+          disc/ pc/{pc_check.py,configure_pc.py,gen_syms.py,build_sdl3.py} pc/closure.py (planned, M7) equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
           gen_ovl_yaml.py psxexe.py m2ctx.py decompile.py diff.py permute.sh next.py
           progress.py expected.py dupes.py check_hygiene.py fetch.py tools.lock
 docs/     PLAN.md exe-layout.md memory-map.md boot-flow.md stages.md psyq.md compiler.md naming.md
@@ -380,13 +380,13 @@ make check && git commit -m "[main] match func_X -> Cd_read_comb"
 **Why x86-64 with real pointers** (user decision, 2026-10-01). The PC build is an ordinary 64-bit program. The game's *own*
 structures hold real `T *` pointers; the data it reads from the disc and the EXE keeps its PS1 layout (4-byte addresses)
 because the same C code walks both builds. This needs no 32-bit libraries and no fixed addresses. PS1 save compatibility is
-not needed. Names below that are not in the tree today (`PS1_LAYOUT`, `NATIVE_ONLY`, `BUF_PTR()`, the rest of `tools/pc/*`) are planned for M6/M7;
-the tree has `include/version.h`'s `VERSION_US`/`VERSION_PC` check, `include/memmap.h` (PC side: `MEMMAP_PTR` translates), `include/ps1ptr.h` (`PS1_P`/`PS1_A`; `ps1_to_host`/`ps1_from_host` are declared only, the PC build skeleton defines them), `include/psyq/libc.h`, `config/pc_native_data.yaml` (empty), and `make pc-check` (`tools/pc/pc_check.py`, `config/pc_lint_acknowledged.yaml`).
+not needed. Names below that are not in the tree today (`PS1_LAYOUT`, `NATIVE_ONLY`, `BUF_PTR()`, `tools/pc/closure.py`) are planned for M6/M7;
+the tree has `include/version.h`'s `VERSION_US`/`VERSION_PC` check, `include/memmap.h` (PC side: `MEMMAP_PTR` translates; the RAM/scratchpad constants), `include/ps1ptr.h` (`PS1_P`/`PS1_A`, `PRIM_BUF`, `g_arena`), `include/psyq/libc.h`, `config/pc_native_data.yaml` (empty), `make pc-check` (`tools/pc/pc_check.py`, `config/pc_lint_acknowledged.yaml`), and the PC build skeleton (M6 task 2, `make pc` / `make pc-test`: `tools/pc/configure_pc.py`, `gen_syms.py`, `build_sdl3.py`, `src/pc/runtime/` with `ps1ram`, `g_scratch`, `ps1_to_host`/`ps1_from_host` and the arena script, `src/pc/selftest/`); how to build and the exact rules are in `docs/pc-port.md`.
 
-1. **Compile flags:** the same `src/**` built with `-m64 -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fdata-sections -ffunction-sections` (`VERSION_US` is *not* defined together with `VERSION_PC`; `include/version.h` rejects both). The `sizeof(void *) == 4` assert in `include/common.h` becomes PS1-only. `make pc-check` compiles every PC-built file with `-Wint-to-pointer-cast -Wpointer-to-int-cast -Werror` and a portability lint (M6 task 1, done: the trial of the 132 MATCHING main functions gave 1 error and 2 warnings, plus a hand-declared `memcpy` that host gcc rejects, now `include/psyq/libc.h`; all fixed, `-DM2CTX` drops `INCLUDE_ASM`).
+1. **Compile flags:** the same `src/**` built with `-m64 -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fdata-sections -ffunction-sections` (`VERSION_US` is *not* defined together with `VERSION_PC`; `include/version.h` rejects both). The `sizeof(void *) == 4` assert in `include/common.h` becomes PS1-only. `make pc-check` compiles every PC-built file with `-Wint-to-pointer-cast -Wpointer-to-int-cast -Werror` and a portability lint (M6 task 1, done: the trial of the 132 MATCHING main functions gave 1 error and 2 warnings, plus a hand-declared `memcpy` that host gcc rejects, now `include/psyq/libc.h`; all fixed, `-DM2CTX` drops `INCLUDE_ASM`). The real PC build (`make pc`) needs no `-DM2CTX`: `include/include_asm.h` makes `INCLUDE_ASM`/`INCLUDE_RODATA` empty under `VERSION_PC` as well, and it compiles with `-fcommon` (the PS1 compilers' tentative-definition model) on top of the flags listed.
 2. **Memory.**
-   - **`ps1ram`** is a 2 MiB `.bss` array at an address chosen by the linker (not a fixed address: a fixed 0x80000000 mapping fails under ASan). It holds the PS1 RAM image: the main EXE's data copied from your disc as the BIOS does, and disc chunks copied verbatim at `load_address & 0x1FFFFF`. `g_scratch` is the scratchpad (at least 0x2000 bytes for the literal offsets the game uses).
-   - **Not-yet-decompiled data symbols** (`D_xxxxxxxx`) are linker `--defsym`s into `ps1ram` (`tools/pc/gen_syms.py`, from the matching build's ELF symbol table; addresses and names only, never committed); a symbol defined in C is dropped from the list. PS1 layout is therefore kept for everything not yet converted.
+   - **`ps1ram`** is a 2 MiB NOBITS array at an address chosen by the linker (`src/pc/runtime/ps1ram.c`; not a fixed address: a fixed 0x80000000 mapping fails under ASan). It holds the PS1 RAM image: the main EXE's data copied from your disc as the BIOS does, and disc chunks copied verbatim at `load_address & 0x1FFFFF`. `g_scratch` is the scratchpad (at least 0x2000 bytes for the literal offsets the game uses).
+   - **Not-yet-decompiled data symbols** (`D_xxxxxxxx`) are linker symbols placed in `ps1ram` (`PROVIDE(D_800C3560 = ps1ram + 0xC3560);` lines in a generated linker input file rather than thousands of `--defsym` flags; `tools/pc/gen_syms.py` writes `build/pc/syms.ld`, from the matching build's ELF symbol table; addresses and names only, never committed); a symbol defined in C is dropped from the list. PS1 layout is therefore kept for everything not yet converted.
    - **Translation (D10, decided).** `PS1_P(T, v)` turns a stored 4-byte PS1 address into a host pointer (`ps1ram + (v & 0x1FFFFF)`, with a second base for the scratchpad, range-asserted); `PS1_A(p)` is the reverse for objects inside `ps1ram`. On the PS1 they are the plain casts. Converting a format to native pointers at load is a later per-format option only.
    - **Conventions (C1–C8).** C1: an address read verbatim from disc/EXE is a `u32` field followed with `PS1_P`. C2: a struct the game creates may hold `T *`. C3: `PS1_LAYOUT(Type, size)` for types backed by `ps1ram` (a structure read verbatim from disc/EXE, or the target of an address stored in disc data, is one), `NATIVE_ONLY(Type)` for natively defined types. C4: libc through `include/psyq/libc.h`. C5: no literal PS1 address in `src/**` outside `include/memmap.h`. C6: ordering tables/primitives only through the libgpu macros. C7: no byte-offset arithmetic across record boundaries in new C (type the record, or tag it `/* PS1-layout */`). C8: an `extern` whose type contains a pointer needs a native definition (`config/pc_native_data.yaml`). On the PS1 each expands to what the code says today; `make check` stays the proof, `make pc-check` proves the PC side compiles.
    - **Ordering tables.** The 24-bit tag keeps its size and holds a byte offset into one arena (`ps1ram` followed by the `.psxprim` section for natively defined primitive buffers, at most 16 MiB). Primitive structs and byte-sized buffers keep their PS1 sizes.
@@ -483,7 +483,7 @@ failure are in `docs/shift.md`.
   M6 (confirm the data model and the exit tests; choose the first PC milestone).
 - **D9 (open):** libsnd/libspu is native HLE only (the interpreter option is gone); decide after the title boots.
 - **GPU:** software first on 64-bit; the NVIDIA 64-bit stack is available for a later GL/SDL_GPU backend.
-- **Defaults:** SDL3 release-3.4.16 via a `tools/fetch.py` tarball + sha256 (lock entry to be added in M6; CMake is used only to build SDL3 itself), built 64-bit from the installed amd64 packages (no apt step); own ninja generator `tools/pc/configure_pc.py`;
+- **Defaults:** SDL3 release-3.4.16 via a `tools/fetch.py` tarball + sha256 (the `sdl3-src` lock entry; CMake is used only to build SDL3 itself), built 64-bit from the installed amd64 packages (no apt step); own ninja generator `tools/pc/configure_pc.py`;
   `make pc*` is never part of `make`, `make check` or `tools/ci_local.sh`; XA checked against our own Python reference
   decoder plus one human listen.
 - **Sizes:** M6 7–11 sessions, M7 4–8 (+3–6 for sound, after the title boots).
