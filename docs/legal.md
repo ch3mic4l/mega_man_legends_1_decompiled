@@ -32,6 +32,13 @@ game itself. These rules apply to every commit, human- or AI-written.
 Tools are pinned git submodules (`tools/`) or downloads verified by sha256 (`tools/tools.lock` → `bin/`),
 never copied into the repo.
 
+No third-party PS1 SDK reimplementation (e.g. psyz, whose PC library compiles its own decompilation of Sony's Psy-Q
+libraries) is used: not as a submodule, not partially, not as reference material to read (user decision, 2026-10-01). Our
+platform layer (`src/pc/`) is written from public hardware documentation (psx-spx) and from behaviour observed by running
+the game in PCSX-Redux as a black box. PCSX-Redux source is GPL and is neither copied nor read for implementation. SDL3
+(zlib) is the only runtime dependency and is fetched pinned by sha256, never committed. Library code from the game binary
+stays assembly and is never compiled into the PC build.
+
 ## Publishing
 The repo is local-only for now. Before publishing anywhere, choose a project license (MIT recommended) and
 run `tools/check_hygiene.py --all`.
