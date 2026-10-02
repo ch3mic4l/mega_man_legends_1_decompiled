@@ -12,8 +12,11 @@ Host `gcc -m64` compiles
     `-DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
     -fdata-sections -ffunction-sections`, into `libgame.a` (an archive: an object enters a link only when something
     references it);
-  * the runtime `src/pc/**` (not `src/pc/selftest/`), with `-Wall -Wextra -Werror`, into `libpcrt.a`;
-  * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3.
+  * the runtime `src/pc/**` (not the two test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
+    (the address translation and arena, `src/pc/gpu/` the ordering-table walker, `src/pc/psyq/` the Psy-Q HLE);
+  * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3;
+  * the GPU test program `src/pc/gputest/` (synthetic ordering tables), linked with `libpcrt.a` and `arena.ld` only:
+    no SDL3, no game code.
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -39,8 +42,11 @@ PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
 ARENA_LD = "src/pc/runtime/arena.ld"
 SELFTEST_DIR = "src/pc/selftest/"
+GPUTEST_DIR = "src/pc/gputest/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
+GPUTEST_NAME = "pc_gputest"
+RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu"]
 JOBS = 3
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
@@ -60,20 +66,23 @@ class SetupError(Exception):
 
 def pc_sources(root):
     """Repo-relative paths of every `src/**/*.c`, sorted: game sources (not LOGO's, not src/pc/) first, then the
-    runtime (src/pc/ without selftest/), then the self-test's. Returns (game, runtime, selftest)."""
+    runtime (src/pc/ without the test programs' directories), then the self-test's, then the GPU test's. Returns
+    (game, runtime, selftest, gputest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
-    game, runtime, selftest = [], [], []
+    game, runtime, selftest, gputest = [], [], [], []
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
             continue
         if rel.startswith(SELFTEST_DIR):
             selftest.append(rel)
+        elif rel.startswith(GPUTEST_DIR):
+            gputest.append(rel)
         elif rel.startswith(RUNTIME_PREFIX):
             runtime.append(rel)
         else:
             game.append(rel)
-    return game, runtime, selftest
+    return game, runtime, selftest, gputest
 
 
 def unique(flags):
@@ -95,7 +104,7 @@ def generate(root, build_dir, flags_of, elf, out):
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
-    game, runtime, selftest = pc_sources(root)
+    game, runtime, selftest, gputest = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -113,6 +122,9 @@ def generate(root, build_dir, flags_of, elf, out):
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
     n.rule("link", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
+           description="LINK $out")
+    # a test program without SDL3 (and without game code): the runtime archive and the arena script
+    n.rule("linkrt", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs -T {ARENA_LD} -lm",
            description="LINK $out")
     n.newline()
 
@@ -136,9 +148,10 @@ def generate(root, build_dir, flags_of, elf, out):
         return objs
 
     game_objs = objects(game, lambda rel: PC_FLAGS + GAME_WARN + flags_of(rel))
-    rt_flags = PC_FLAGS + OWN_WARN + ["-Iinclude", "-Isrc/pc/runtime"]
+    rt_flags = PC_FLAGS + OWN_WARN + RUNTIME_INCLUDES
     rt_objs = objects(runtime, lambda rel: rt_flags)
     st_objs = objects(selftest, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
+    gt_objs = objects(gputest, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -147,10 +160,16 @@ def generate(root, build_dir, flags_of, elf, out):
     syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py"])
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
+    progs = []
     if selftest:
-        prog = edge(f"{b}/{SELFTEST_NAME}", "link", st_objs, implicit=[libpcrt, libgame, syms, ARENA_LD, *sdl_stamp],
-                    variables={"objs": " ".join(st_objs), "libs": f"{libpcrt} {libgame}", "syms": syms})
-        n.build("pc", "phony", prog)
+        progs.append(edge(f"{b}/{SELFTEST_NAME}", "link", st_objs,
+                          implicit=[libpcrt, libgame, syms, ARENA_LD, *sdl_stamp],
+                          variables={"objs": " ".join(st_objs), "libs": f"{libpcrt} {libgame}", "syms": syms}))
+    if gputest:
+        progs.append(edge(f"{b}/{GPUTEST_NAME}", "linkrt", gt_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(gt_objs), "libs": libpcrt}))
+    if progs:
+        n.build("pc", "phony", progs)
         n.default("pc")
     else:
         n.default("libs")

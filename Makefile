@@ -60,8 +60,9 @@ help:
 	@echo "               config/pc_lint_acknowledged.yaml); ~3 s, needs a built tree; not part of make or make check"
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
-	@echo "               linker input and the self-test program build/pc/pc_selftest; not part of make, make check, make tools or ci_local.sh"
-	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless); prints one line"
+	@echo "               linker input and the test programs build/pc/pc_selftest and build/pc/pc_gputest; not part of make, make check, make tools or ci_local.sh"
+	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless) and the GPU test"
+	@echo "               (link macros, ClearOTag/ClearOTagR/DrawOTag, the OT walker); one summary line each"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
@@ -211,6 +212,7 @@ pc:
 
 pc-test: pc
 	build/pc/pc_selftest
+	build/pc/pc_gputest
 
 redux:
 	tools/build_redux.sh

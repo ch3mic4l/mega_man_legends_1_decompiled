@@ -15,7 +15,8 @@ import build_sdl3  # noqa: E402
 import configure_pc  # noqa: E402
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
-        "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/selftest/selftest.c"]
+        "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/psyq/libgpu.c", "src/pc/selftest/selftest.c",
+        "src/pc/gputest/gputest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -52,10 +53,11 @@ def edges(text):
 
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
-    game, runtime, selftest = configure_pc.pc_sources(make_tree(tmp_path))
+    game, runtime, selftest, gputest = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
-    assert runtime == ["src/pc/gpu/gpu_classic.c", "src/pc/runtime/ps1ram.c"]
+    assert runtime == ["src/pc/gpu/gpu_classic.c", "src/pc/psyq/libgpu.c", "src/pc/runtime/ps1ram.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
+    assert gputest == ["src/pc/gputest/gputest.c"]
 
 
 def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
@@ -75,7 +77,9 @@ def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
 def test_runtime_is_built_with_its_own_warnings_as_errors(tmp_path):
     e = edges(generate(tmp_path)[0])
     fl = e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split()
-    assert "-Wall" in fl and "-Wextra" in fl and "-Werror" in fl and "-Isrc/pc/runtime" in fl
+    assert "-Wall" in fl and "-Wextra" in fl and "-Werror" in fl and "-Isrc/pc/runtime" in fl and "-Isrc/pc/gpu" in fl
+    gl = e["build/pc/obj/src/pc/psyq/libgpu.o"][2]["cflags"].split()
+    assert "-Werror" in gl and "-Isrc/pc/gpu" in gl and "-Iinclude" in gl
     assert not any(f.startswith("-DUNIT_") for f in fl)       # no unit settings: it is not a game unit
     st = e["build/pc/obj/src/pc/selftest/selftest.o"]
     assert "-Ibuild/pc/sdl3/install/include" in st[2]["cflags"].split()
@@ -88,6 +92,7 @@ def test_archives_hold_the_right_objects(tmp_path):
     assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/game_80014AC0.o",
                     "build/pc/obj/src/ovl/st05/text.o"]
     assert e["build/pc/libpcrt.a"][1].split() == ["build/pc/obj/src/pc/gpu/gpu_classic.o",
+                                                  "build/pc/obj/src/pc/psyq/libgpu.o",
                                                   "build/pc/obj/src/pc/runtime/ps1ram.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
 
@@ -97,7 +102,7 @@ def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
     syms = [ln for ln in text.replace("$\n    ", "").splitlines() if ln.startswith("build build/pc/syms.ld")][0]
     assert "build/us/main.elf" in syms and "tools/pc/gen_syms.py" in syms
     assert "obj/src/main/game.o" in syms and "obj/src/pc/runtime/ps1ram.o" in syms
-    assert "selftest" not in syms                  # `libs` must not need the SDL3 headers
+    assert "selftest" not in syms and "gputest" not in syms     # `libs` must not need the SDL3 headers
     assert "--elf build/us/main.elf --out $out $in" in text
 
 
@@ -123,6 +128,23 @@ def test_link_command_order_and_flags(tmp_path):
     e = edges(text)["build/pc/pc_selftest"][2]
     assert e["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
     assert e["objs"] == "build/pc/obj/src/pc/selftest/selftest.o"
+
+
+def test_gputest_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    prog = e["build/pc/pc_gputest"]
+    assert prog[0] == "linkrt"
+    assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gputest/gputest.o"
+    flat = text.replace("$\n    ", "")
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gputest:")][0]
+    assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
+    obj = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/obj/src/pc/gputest/gputest.o")][0]
+    assert "||" not in obj                                      # no SDL3 header first
+    assert "-Isrc/pc/gpu" in e["build/pc/obj/src/pc/gputest/gputest.o"][2]["cflags"].split()
+    rule = text[text.index("rule linkrt"):].split("\n\n")[0].replace("$\n      ", "")
+    assert "-m64 -no-pie -o $out $objs $libs -T src/pc/runtime/arena.ld -lm" in rule and "pkg-config" not in rule
+    assert "build pc: phony build/pc/pc_selftest build/pc/pc_gputest" in flat
 
 
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
@@ -151,8 +173,8 @@ def test_a_different_build_dir_moves_everything(tmp_path):
 
 
 def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
-    text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f])
-    assert "default libs" in text and "pc_selftest" not in text
+    text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f and "gputest" not in f])
+    assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
 
 
 def test_no_sources_is_a_setup_error(tmp_path):
@@ -183,7 +205,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 6 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 8 and "LINK build/pc/pc_selftest" in r.stdout and "LINK build/pc/pc_gputest" in r.stdout and "SDL3" in r.stdout
 
 
 def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
