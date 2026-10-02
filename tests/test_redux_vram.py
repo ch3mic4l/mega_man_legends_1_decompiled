@@ -1,6 +1,7 @@
 """tools/pc/redux_vram.py and the guest it drives (tools/pc/redux/gpu_player.S): the scene pack, the EXE, the comparison and the
 images, with no Redux. The scene exporter (`pc_gpusoft --export-scenes`) is compiled straight from the sources, as
 tests/test_pc_gpusoft.py does."""
+import re
 import shutil
 import struct
 import subprocess
@@ -582,6 +583,198 @@ def test_read_logs_decode_and_malformed_ones_are_rejected():
     assert rv.read_words(words(1, 2)) == [1, 2] and rv.read_words(b"") == []
     with pytest.raises(ValueError):
         rv.read_words(b"abc")
+
+
+# --- the acknowledged differences -------------------------------------------------------------------------------
+
+def write_ack(path, text):
+    path.write_text(text)
+    return path
+
+
+GOOD_ACK = """scenes:
+  s-diff:
+    items: [R1, R2]
+    note: "a reason"
+    px: 1
+  s-nocount:
+    items: [R9]
+    note: "another reason"
+"""
+
+
+def test_the_acknowledged_list_loads(tmp_path):
+    acks = rv.load_acknowledged(write_ack(tmp_path / "a.yaml", GOOD_ACK), {"s-diff", "s-nocount", "s-match"})
+    assert sorted(acks) == ["s-diff", "s-nocount"]
+    assert acks["s-diff"].items == ["R1", "R2"] and acks["s-diff"].note == "a reason" and acks["s-diff"].px == 1
+    assert acks["s-nocount"].px is None and acks["s-diff"].label() == "R1+R2: a reason"
+    assert rv.load_acknowledged(write_ack(tmp_path / "e.yaml", "scenes: {}\n"), set()) == {}
+
+
+@pytest.mark.parametrize("text, what", [
+    ("", "single key"),
+    ("- a\n- b\n", "single key"),
+    ("scenes: []\n", "single key"),
+    ("scenes: {}\nextra: 1\n", "single key"),
+    ("scenes:\n  s-diff: [R1]\n", "mapping"),
+    ("scenes:\n  s-diff: {items: [R1]}\n", "mapping"),
+    ("scenes:\n  s-diff: {items: [R1], note: x, why: y}\n", "mapping"),
+    ("scenes:\n  nope: {items: [R1], note: x}\n", "no such scene"),
+    ("scenes:\n  s-diff: {items: [], note: x}\n", "items"),
+    ("scenes:\n  s-diff: {items: R1, note: x}\n", "items"),
+    ("scenes:\n  s-diff: {items: [R1, R1], note: x}\n", "items"),
+    ("scenes:\n  s-diff: {items: [Q1], note: x}\n", "items"),
+    ("scenes:\n  s-diff: {items: [R1], note: ''}\n", "note"),
+    ("scenes:\n  s-diff: {items: [R1], note: 5}\n", "note"),
+    ("scenes:\n  s-diff: {items: [R1], note: x, px: -1}\n", "px"),
+    ("scenes:\n  s-diff: {items: [R1], note: x, px: 1.5}\n", "px"),
+    ("scenes:\n  s-diff: {items: [R1], note: x, px: true}\n", "px"),
+    ("scenes: [unclosed\n", "acknowledged list"),
+    # a repeated key is an error at every level, not "the last one wins" (which would drop a `px` count check)
+    ("scenes:\n  s-diff: {items: [R1], note: x, px: 1}\n  s-diff: {items: [R1], note: y}\n", "duplicate key 's-diff'"),
+    ("scenes:\n  s-diff:\n    items: [R1]\n    note: x\n    px: 1\n    px: 2\n", "duplicate key 'px'"),
+    ("scenes:\n  s-diff: {items: [R1], note: x}\nscenes: {}\n", "duplicate key 'scenes'"),
+    ("scenes:\n  s-diff: {items: [R1], items: [R2], note: x}\n", "duplicate key 'items'"),
+    # merge keys, anchors and aliases are refused outright: a merge operand would be flattened before the duplicate check
+    ("scenes:\n  <<:\n    s-diff: {items: [R1], note: x, px: 1}\n    s-diff: {items: [R1], note: x}\n", "merge keys"),
+    ("scenes:\n  <<:\n    s-diff: {items: [R1], note: x, px: 1, px: 2}\n", "merge keys"),
+    ("scenes:\n  <<: {s-diff: {items: [R1], note: x}}\n  <<: {s-nocount: {items: [R1], note: x}}\n", "merge keys"),
+    ("scenes:\n  s-diff: {items: [R1], note: x}\n  s-nocount:\n    <<: {items: [R1], note: x}\n", "merge keys"),
+    ("scenes:\n  s-diff: &e {items: [R1], note: x}\n", "anchors"),
+    ("scenes:\n  s-diff: {items: [R1], note: x}\n  s-nocount: *e\n", "aliases"),
+])
+def test_a_malformed_acknowledged_list_is_a_setup_error(tmp_path, text, what):
+    with pytest.raises(rv.SetupError, match=what):
+        rv.load_acknowledged(write_ack(tmp_path / "a.yaml", text), {"s-diff", "s-nocount"})
+
+
+def test_a_missing_acknowledged_list_is_a_setup_error(tmp_path):
+    with pytest.raises(rv.SetupError, match="acknowledged list"):
+        rv.load_acknowledged(tmp_path / "absent.yaml", set())
+
+
+def diff_of(n):
+    d = rv.Diff()
+    d.count, d.bbox, d.max_d = n, (0, 0, 1, 1), (1, 1, 1)
+    return rv.Outcome(d)
+
+
+def test_judging_a_scene_against_the_list(tmp_path):
+    acks = rv.load_acknowledged(write_ack(tmp_path / "a.yaml", GOOD_ACK), {"s-diff", "s-nocount", "other"})
+    # a difference that is not listed fails
+    status, lines = rv.judge("other", diff_of(5), acks)
+    assert status == "unexpected" and len(lines) == 1 and lines[0].startswith("DIFF   other: 5 px differ")
+    # a listed one with the recorded count is acknowledged and says why
+    status, lines = rv.judge("s-diff", diff_of(1), acks)
+    assert status == "ack" and len(lines) == 1 and lines[0].startswith("ACK    s-diff: 1 px differ")
+    assert lines[0].endswith("[R1+R2: a reason]")
+    # a listed one whose count changed is reported and fails, with both numbers
+    status, lines = rv.judge("s-diff", diff_of(2), acks)
+    assert status == "unexpected" and lines[0].startswith("DIFF   s-diff: 2 px differ")
+    assert "count changed: listed 1 px, now 2" in lines[0]
+    # no recorded count: any count is acknowledged
+    assert rv.judge("s-nocount", diff_of(12345), acks)[0] == "ack"
+    # a listed scene that now matches is a match with a note naming the entry; an unlisted match is just a match
+    status, lines = rv.judge("s-diff", rv.Outcome(rv.Diff()), acks)
+    assert status == "match" and lines[0] == "MATCH  s-diff" and "s-diff" in lines[1] and "remove the entry" in lines[1]
+    assert rv.judge("other", rv.Outcome(rv.Diff()), acks) == ("match", ["MATCH  other"])
+    # a difference in the GPUREAD words alone (VRAM equal) is judged like any other: px 0 is its recorded count
+    reads = rv.Outcome(rv.Diff(), rv.ReadDiff([1, 2], [1, 3]))
+    assert rv.judge("other", reads, acks)[0] == "unexpected"
+    ack_reads = {"r": rv.Ack(["R2"], "x", 0)}
+    status, lines = rv.judge("r", reads, ack_reads)
+    assert status == "ack" and lines[0].startswith("ACK    r: VRAM equal, GPUREAD 1 of 2 words differ")
+
+
+def run_main(tmp_path, monkeypatch, ack_text, theirs, capsys, extra=()):
+    """main() with a fake Redux: three scenes a, b, c whose own VRAMs are blank; `theirs` is {name: {(x, y): value}} (what Redux
+    drew); the acknowledged list is `ack_text`. Returns (exit status, stdout lines)."""
+    out = rv.BUILD / "pc" / "vram-test-ack"
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "ours").mkdir(parents=True)
+    names = ["a", "b", "c"]
+    (out / "scenes.bin").write_bytes(rv.write_scenes([rv.Scene(n, 0, 0, b"") for n in names]))
+    for i in range(3):
+        (out / "ours" / f"{i:04d}.vram").write_bytes(blank())
+
+    def fake_redux(redux, scenes, work, timeout, log, grace):
+        return True, "", {k: rv.Result(with_pixels(blank(), theirs.get(s.name, {}))) for k, s in enumerate(scenes)}
+
+    monkeypatch.setattr(rv, "run_exporter", lambda *a, **k: None)
+    monkeypatch.setattr(rv, "run_redux", fake_redux)
+    monkeypatch.setattr(rv, "redux_version", lambda r: "test")
+    ack = write_ack(tmp_path / "ack.yaml", ack_text)
+    try:
+        code = rv.main(["--out", str(out), "--no-export", "--redux", sys.executable, "--acknowledged", str(ack), *extra])
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    return code, capsys.readouterr().out.splitlines()
+
+
+def test_main_exits_0_when_every_difference_is_acknowledged(tmp_path, monkeypatch, capsys):
+    ack = "scenes:\n  b: {items: [R1], note: why, px: 1}\n"
+    code, lines = run_main(tmp_path, monkeypatch, ack, {"b": {(3, 3): 7}}, capsys)
+    assert code == 0
+    assert lines[0] == "MATCH  a" and lines[1].startswith("ACK    b: 1 px differ") and lines[2] == "MATCH  c"
+    assert lines[-1] == "pc-vram: 3 scenes, 2 match, 1 acknowledged, 0 unexpected (Redux test -interpreter -softgpu)"
+
+
+def test_main_exits_1_on_an_unlisted_difference_or_a_changed_count(tmp_path, monkeypatch, capsys):
+    ack = "scenes:\n  b: {items: [R1], note: why, px: 1}\n"
+    code, lines = run_main(tmp_path, monkeypatch, ack, {"b": {(3, 3): 7}, "c": {(1, 1): 2}}, capsys)
+    assert code == 1 and lines[2].startswith("DIFF   c: 1 px differ")
+    assert lines[-1].startswith("pc-vram: 3 scenes, 1 match, 1 acknowledged, 1 unexpected")
+    code, lines = run_main(tmp_path, monkeypatch, ack, {"b": {(3, 3): 7, (4, 3): 7}}, capsys)
+    assert code == 1 and "count changed: listed 1 px, now 2" in lines[1]
+    assert lines[-1].startswith("pc-vram: 3 scenes, 2 match, 0 acknowledged, 1 unexpected")
+
+
+def test_main_prints_a_note_for_a_listed_scene_that_now_matches(tmp_path, monkeypatch, capsys):
+    ack = "scenes:\n  b: {items: [R1], note: why}\n"
+    code, lines = run_main(tmp_path, monkeypatch, ack, {}, capsys)
+    assert code == 0 and lines[1] == "MATCH  b" and lines[2].startswith("note:  b ") and "remove the entry" in lines[2]
+    assert lines[-1].startswith("pc-vram: 3 scenes, 3 match, 0 acknowledged, 0 unexpected")
+
+
+def test_main_exits_2_on_a_bad_list_before_redux_starts(tmp_path, monkeypatch, capsys):
+    for text in ("scenes:\n  nonexistent: {items: [R1], note: x}\n", "scenes:\n  b: {items: [], note: x}\n",
+                 "scenes:\n  b: {items: [R1], note: x, px: 1}\n  b: {items: [R1], note: x}\n",
+                 "scenes:\n  b: {items: [R1], note: x, px: 1, px: 9}\n",
+                 "scenes:\n  <<:\n    b: {items: [R1], note: x, px: 1}\n    b: {items: [R1], note: x}\n",
+                 "scenes:\n  <<: {b: {items: [R1], note: x, px: 1, px: 9}}\n",
+                 "scenes:\n  <<: {b: {items: [R1], note: x}}\n  <<: {c: {items: [R1], note: x}}\n",
+                 "scenes:\n  <<: {b: {items: [R1], note: x}}\n"):
+        def boom(*a, **k):
+            raise AssertionError("Redux started")
+
+        out = rv.BUILD / "pc" / "vram-test-ack"
+        shutil.rmtree(out, ignore_errors=True)
+        (out / "ours").mkdir(parents=True)
+        (out / "scenes.bin").write_bytes(rv.write_scenes([rv.Scene(n, 0, 0, b"") for n in "abc"]))
+        monkeypatch.setattr(rv, "run_exporter", lambda *a, **k: None)
+        monkeypatch.setattr(rv, "run_redux", boom)
+        try:
+            code = rv.main(["--out", str(out), "--no-export", "--redux", sys.executable,
+                            "--acknowledged", str(write_ack(tmp_path / "ack.yaml", text))])
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+        assert code == 2 and "acknowledged list" in capsys.readouterr().err
+
+
+@needs_gcc
+def test_the_shipped_acknowledged_list_names_real_scenes_and_every_item_is_documented(tmp_path):
+    """config/pc_vram_acknowledged.yaml loads against the scenes the exporter writes, and every R item it cites is a bullet of the
+    measured record in docs/pc-port.md."""
+    from test_pc_gpusoft import compile_and_link
+    exe = compile_and_link(tmp_path)
+    out = tmp_path / "v"
+    subprocess.run([str(exe), "--export-scenes", str(out)], capture_output=True, check=True)
+    names = {s.name for s in rv.parse_scenes((out / "scenes.bin").read_bytes())}
+    acks = rv.load_acknowledged(rv.ACK_FILE, names)
+    doc = (ROOT / "docs" / "pc-port.md").read_text()
+    for name, ack in acks.items():
+        for item in ack.items:
+            assert re.search(rf"^\* \*\*{item}\b", doc, re.M), (name, item)
 
 
 # --- where the outputs go ----------------------------------------------------------------------------------------

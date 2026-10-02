@@ -413,6 +413,24 @@ static void sc_tri_offset_overflow(void) {
     GP0(E5(0, 0));
 }
 
+/* R14 for rectangles (probe, not psx-spx: the position + offset of a rectangle, never measured before): the same four cases
+ * as the triangles, each placed so that a renderer which wraps the sum to 11 bits draws inside the 1024 x 512 area and one that
+ * does not draws nothing; the first is a control inside the range. */
+static void sc_rect_offset_overflow(void) {
+    env(0);
+    GP0(E5(100, 100));
+    rect(0x60, 0xFF4040u, 100, 300, 0, 0, 0, 40, 20);            /* 1: (200,400): drawn by every renderer */
+    GP0(E5(-100, 0));
+    rect(0x60, 0x40FF40u, -1000, 100, 0, 0, 0, 40, 20);          /* 2: x -1100 (wrapped 948) */
+    GP0(E5(-1000, 0));
+    rect(0x70, 0x4040FFu, -1000, 150, 0, 0, 0, 0, 0);            /* 3: 8x8, x -2000 (wrapped 48) */
+    GP0(E5(0, -1000));
+    rect(0x78, 0xFFFF40u, 300, -1000, 0, 0, 0, 0, 0);            /* 4: 16x16, y -2000 (wrapped 48) */
+    GP0(E5(1000, 0));
+    rect(0x60, 0xFF40FFu, 1000, 200, 0, 0, 0, 20, 30);           /* 5: x 2000 (wrapped -48): nothing (right of -48 + 20) */
+    GP0(E5(0, 0));
+}
+
 static void sc_tri_oversize(void) {
     env(0);
     tri(0x20, 0, 0, 1023, 0, 0, 10, 0xFF4040u, 0, 0);               /* 1023 wide: drawn */
@@ -1398,6 +1416,33 @@ static void sc_tq_15_gouraud_dither(void) { tex_grid(0x3C, 2, 0, 1, 38); }
 static void sc_tq_4_gouraud_dither(void) { tex_grid(0x3C, 0, 0, 1, 39); }
 static void sc_tt_15_gouraud(void) { tex_grid(0x34, 2, 0, 0, 40); }
 static void sc_tt_15_gouraud_dither(void) { tex_grid(0x34, 2, 0, 1, 40); }
+/* R10 probe: a textured Gouraud quad (colour ramp 10h..F0h across 48 pixels, 1:1 15-bit texture, dither off) whose span is cut by
+ * the draw area's left edge at 0, 1, 2 and 3 pixels from the quad's left edge. Redux colours the pixel pairs from the span's
+ * first pixel (R10); this scene tells whether that is the first pixel inside the draw area or the first pixel of the unclipped
+ * span (they differ when the clip is an odd number of pixels in). */
+static void sc_tex_gouraud_clip(void) {
+    s32 k;
+
+    load_all_tex();
+    env_tex(0);
+    for (k = 0; k < 4; k++) {
+        Poly p;
+        s32 x0 = k * 64 + 8;
+
+        p.x[0] = x0;      p.y[0] = 10 + k * 40;
+        p.x[1] = x0 + 48; p.y[1] = 10 + k * 40;
+        p.x[2] = x0;      p.y[2] = 40 + k * 40;
+        p.x[3] = x0 + 48; p.y[3] = 40 + k * 40;
+        p.c[0] = 0x101010u; p.c[1] = 0xF0F0F0u; p.c[2] = 0x101010u; p.c[3] = 0xF0F0F0u;
+        p.u[0] = 0;  p.v[0] = 0;
+        p.u[1] = 48; p.v[1] = 0;
+        p.u[2] = 0;  p.v[2] = 30;
+        p.u[3] = 48; p.v[3] = 30;
+        area(x0 + k, 0, 575, 479);
+        poly(0x3C, &p, 0, TP15A(0));
+    }
+}
+
 static void sc_tq_15_flatcolor(void) { tex_grid_c(0x2C, 2, 0, 0, 41, 1); }       /* a random flat colour */
 static void sc_tq_8_flat_dither(void) { tex_grid_c(0x2C, 1, 0, 1, 42, 1); }
 
@@ -1675,6 +1720,7 @@ static const Sweep sweeps[] = {
     {"quad-concave-semi", sc_quad_concave_semi, 40, 40},
     {"tri-offset", sc_tri_offset, NO_CELLS},
     {"tri-offset-overflow", sc_tri_offset_overflow, NO_CELLS},
+    {"rect-offset-overflow", sc_rect_offset_overflow, NO_CELLS},
     {"tri-oversize", sc_tri_oversize, NO_CELLS},
     {"gouraud-tri", sc_gouraud_tri, 32, 32},
     {"gouraud-tri-dither", sc_gouraud_tri_dither, 32, 32},
@@ -1740,6 +1786,7 @@ static const Sweep sweeps[] = {
     {"tex-quad-4-gouraud-dither", sc_tq_4_gouraud_dither, 64, 64},
     {"tex-tri-15-gouraud", sc_tt_15_gouraud, 64, 64},
     {"tex-tri-15-gouraud-dither", sc_tt_15_gouraud_dither, 64, 64},
+    {"tex-gouraud-clip", sc_tex_gouraud_clip, NO_CELLS},
     {"tex-quad-15-flat", sc_tq_15_flatcolor, 64, 64},
     {"tex-quad-8-flat-dither", sc_tq_8_flat_dither, 64, 64},
     {"tex-modulate", sc_tex_modulate, NO_CELLS},

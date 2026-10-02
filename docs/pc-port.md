@@ -205,10 +205,12 @@ words; `DrawOTag` into the default and an installed sink; every fatal path throu
 
 `src/pc/gpu/gpu_soft.{c,h}` (in `libpcrt.a`, not game-facing): a 1024×512 16-bit VRAM (native memory, not in `ps1ram`), the
 GP0 command decoder, the GP1 state and a software rasterizer. **Rounds 1 and 2 of task 5** (this section and the next two);
-round 3a ("Comparing with PCSX-Redux", below) compares VRAM with PCSX-Redux on synthetic scenes. Written from psx-spx (the GPU pages: rendering attributes,
+round 3a ("Comparing with PCSX-Redux", below) compares VRAM with PCSX-Redux on synthetic scenes, and task pcfid applies the user's
+"hybrid" ruling of 2026-10-02 to the result (below, "What was applied"). Written from psx-spx (the GPU pages: rendering attributes,
 polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register, versions,
-texture caching, and the CDROM file formats page for the TIM layout) and nothing else; psx-spx gives no rasterizer
-arithmetic, so the choices below are ours and round 3 measures them. The GPU modelled is the late retail one (GP1(10h)
+texture caching, and the CDROM file formats page for the TIM layout); psx-spx gives no rasterizer arithmetic, so where it is
+silent `gpu_soft` copies the behaviour PCSX-Redux was measured to have (the R items below, marked **R4, R6, R9, R10, R14** in the code and the
+choices), and where Redux contradicts psx-spx it keeps psx-spx. The GPU modelled is the late retail one (GP1(10h)
 index 7 reads 2) with 1 MB VRAM.
 
 **API** (`gpu_soft.h`): `gpu_soft_gp0(words, count)` decodes and executes the commands in a word stream (several per call;
@@ -233,7 +235,7 @@ GP0(1Fh) IRQ flag, GP1(02h) clears), 25 (DREQ from the DMA direction), 26 and 28
 window, draw area, offset, 2 for index 7, 0 for 8); a GPU-info read of anything else keeps the latch.
 
 **Drawing.** Monochrome and Gouraud triangles/quads, lines/polylines, rectangles (variable, 1×1, 8×8, 16×16); vertices
-are 11-bit signed plus the drawing offset; the draw area is inclusive; the primitive's size limit (an edge beyond 1023
+are 11-bit signed plus the drawing offset (the sum of a polygon or line vertex wrapped to 11 bits, R14; a rectangle's is not); the draw area is inclusive; the primitive's size limit (an edge beyond 1023
 horizontally or 511 vertically is not drawn, counted in `dropped_size`); semi-transparency (the four ABR modes on 5-bit
 channels); the mask bit (set while drawing, check before writing, for the drawing commands and both copies); ordered
 dithering with psx-spx's matrix (Gouraud polygons, modulated textured polygons and all lines; flat polygons, raw textured
@@ -241,21 +243,22 @@ polygons and every rectangle are not dithered); 24-bit
 to 15-bit by `>> 3` after the dither. The fill ignores area, offset and mask (x rounded down to a multiple of 16, the
 width up to one; width and height are masked first (`& 3FFh`, `& 1FFh`), so a width of 400h or 0 and a height of 200h or 0 draw nothing); the transfers wrap at the VRAM edges without carry.
 
-**Choices where psx-spx is silent or ambiguous** (each is a `CHOICE` comment in `gpu_soft.c`):
+**Choices where psx-spx is silent or ambiguous** (each is a `CHOICE` comment in `gpu_soft.c`; 2, 3, 7 and 11 were the round-1/2 choices
+and are superseded by the measured rules R9, R6, R4 and R9, noted in each item):
 1. Triangle sampling: a pixel at its integer position; drawn when inside or on a top or left edge, never on a bottom or
    right edge (so the two triangles of a quad cover the shared diagonal exactly once). Edge functions in 64 bits.
-2. Interpolation: exact barycentric integers, round-half-up (`floor((2 * sum + area) / (2 * area))`); a flat colour is
-   exact and a linear ramp over integer vertices is exact where it is an integer. The hardware's own fixed-point
-   stepping is not modelled (round 3a: Redux matches it to the pixel except at ties, R9 below).
-3. Lines: a DDA along the major axis, `n = max(|dx|, |dy|)`, the minor coordinate and colours `a + round-half-up(d * i / n)`;
-   both end pixels drawn; a line of two equal vertices is one pixel in the first colour. (Round 3a: Redux's rule is a different
-   DDA, R6, and it does not dither lines, R7.)
+2. Interpolation (**superseded by R9**, task pcfid): was exact barycentric integers, round-half-up
+   (`floor((2 * sum + area) / (2 * area))`). Now the 16.16 fixed-point stepping of R9 (gradient truncated towards zero, +0.5,
+   from the first vertex); a flat colour is still exact. R10 adds the colour pairs of an undithered textured Gouraud polygon.
+3. Lines (**superseded by R6**, task pcfid): was a DDA along the major axis with round-half-up minor coordinate and colours.
+   Now R6's geometry (drawn from the left vertex, the x-major/y-major formulas) and Gouraud colours; both end pixels are still
+   drawn (psx-spx), a line of two equal vertices is one pixel in the first colour, lines are still dithered (psx-spx; Redux does not, R7).
 4. The draw area's right/bottom coordinates are inclusive.
 5. A quad is the triangles 0,1,2 and 1,2,3, each size-checked on its own three edges, so an oversize triangle does not take
    the other with it (vertices 0 and 3 are never compared).
 6. B/2+F/2 is `(B+F) >> 1` (one rounding), F/4 is `F >> 2`.
-7. VRAM→VRAM copy reads the whole source rectangle before writing, so an overlapping copy is direction-independent. (Round 3a:
-   Redux copies forward and live, R4.)
+7. VRAM→VRAM copy (**superseded by R4**, task pcfid): was read-all-first, direction-independent. Now forward, row by row and pixel
+   by pixel, reading the live VRAM, so an overlapping copy smears.
 8. The size fields of the rectangles and copies are masked as psx-spx says (`& 3FFh`, `& 1FFh`), a masked 0 is the
    maximum for the copies and nothing for the rectangles. (Round 3a: Redux draws nothing for a 0 size; for a copy of width 1025 or height 513 it moves 1024 columns or 512 rows (R5).)
 9. Interlace field bit 13 is not tracked with interlace on; GP1(09h) (VRAM size) is ignored (1 MB).
@@ -284,13 +287,13 @@ Commands", "Render Rectangle Commands" and the modulation/semi-transparency note
   counting `u` down / `v` down from the UV word's corner.
 
 Further **choices** (each a `CHOICE` comment):
-11. The texel coordinates of a pixel are interpolated like the colours (barycentric, round-half-up, at the integer position),
-    so a 1:1 mapping of an axis-aligned quad is exact and a 2:1 minification samples `(d + 1) >> 1`. The hardware steps
-    fixed-point u/v along edges and scanlines; round 3a measured it: R9.
+11. The texel coordinates of a pixel are interpolated like the colours, at the integer position (**superseded by R9**, task pcfid:
+    they were barycentric round-half-up; now the 16.16 stepping), so a 1:1 mapping of an axis-aligned quad is exact and a 2:1
+    minification samples `(d + 1) >> 1` where the ties fall that way (a binary-exact gradient).
 12. A 5-bit texel channel `c` enters the modulation as `c << 3` (8-bit), the product is `>> 7` (floor), saturated at 255, then
     dithered (if it is) and shifted `>> 3`: a colour of 80h without dither returns `c` exactly.
-13. Dithering: modulated polygons, flat or Gouraud, dither when E1h says so; raw ones never (also with the Gouraud bit set,
-    whose colours a raw texture ignores). Rectangles never dither.
+13. Dithering: modulated polygons, flat or Gouraud, dither when E1h says so (kept as psx-spx says: Redux does not dither a flat
+    one, R11); raw ones never (also with the Gouraud bit set, whose colours a raw texture ignores). Rectangles never dither.
 14. E1h bit 11 (the 512-line page half) is ignored: the VRAM is 1 MB and GP1(09h) is not modelled.
 15. A clipped rectangle keeps the texel coordinates of its own corner: pixel `(x, y)` reads `(U ± (x - x0), V ± (y - y0))` with
     x0, y0 the unclipped corner.
@@ -307,7 +310,7 @@ covered once), quads, a Gouraud ramp with and without dither, the four semi-tran
 offset and size limits, lines and polylines, every rectangle size, the three transfers (wrap, split data phase, overlap),
 and one end-to-end scene: `ClearOTagR` + `addPrim` of hand-made packets (a `P_TAG` and raw words) drawn by `DrawOTag`
 through the installed sink. It prints the scene's VRAM hash (`pc-gpusoft: scene VRAM hash 0x...`, `5f44497b`: unchanged by
-round 2), the seed for round 3. Round 2 adds, in the same program: 4-bit/8-bit/15-bit texels with CLUT rows and the transparent
+round 2 and by task pcfid), the seed for round 3. Round 2 adds, in the same program: 4-bit/8-bit/15-bit texels with CLUT rows and the transparent
 texel, bit-15 semi-transparency in all four modes, raw against modulated (saturation, 80h identity, black), the texture
 window, every rectangle size, a clipped corner, the flip bits, textured triangles and quads (1:1 and minified), Gouraud
 modulation, the dither matrix on modulated polygons, the per-polygon texpage state in GPUSTAT/E1h, the libgpu calls below
@@ -319,15 +322,17 @@ block `{size, x, y, w, h, data}` and an image block the same way), uploaded with
 `ClearOTagR` table, `PutDrawEnv` with a background fill first, `DrawOTag`; every pixel of the 80 × 64 area is checked
 against hand-derived expectations and the scene is run twice, with the table and primitives in `ps1ram` (and the TIM in
 `ps1ram`) and in `PRIM_BUF` buffers (and the TIM on the stack): the VRAM hashes must be equal. It prints
-`pc-gpusoft: exit-test-1 scene VRAM hash 0x4dd49c95`, the second seed for round 3.
+`pc-gpusoft: exit-test-1 scene VRAM hash 0x4dd49c95` (also unchanged by task pcfid), the second seed for round 3.
+The checks of task pcfid (`test_measured_rules`) are worked out by hand from the R rules and say which R item each pins.
 
 ## Comparing with PCSX-Redux
 
 `make pc-vram` (`tools/pc/redux_vram.py`; needs `make redux` and `make pc`'s exporter, **not** part of `make`, `make check`,
-`make pc-test` or `tools/ci_local.sh`) plays 96 synthetic scenes through `gpu_soft` and through PCSX-Redux and compares the
+`make pc-test` or `tools/ci_local.sh`) plays 98 synthetic scenes through `gpu_soft` and through PCSX-Redux and compares the
 two 1024×512 VRAMs. Nothing game-derived is involved: the scenes are generated by `src/pc/gpusoft/sweeps.c` and `scenes.c`
 (the part-1 OT scene and the TIM scene, whose words are what the OT walker delivers to the sink, plus sweeps of every
-CHOICE above), the player is our own MIPS assembly file, the disc is not used. About 40 s.
+CHOICE above and two probes added by task pcfid), the player is our own MIPS assembly file, the disc is not used. About 70 s. Since task
+pcfid the run **judges** each difference against `config/pc_vram_acknowledged.yaml` (step 4 below).
 
 **How it runs.**
 1. `pc_gpusoft --export-scenes DIR` writes `DIR/scenes.bin` (per scene: name, cell size, the exact GP0/GP1 word stream; `gpu_soft`
@@ -383,11 +388,21 @@ CHOICE above), the player is our own MIPS assembly file, the disc is not used. A
 3. The driver compares each pair: `MATCH`, or `N px differ`, the bounding box, the maximum per-channel difference (5-bit),
    the number of mask-bit (bit 15) differences and, for scenes laid out in cells, how many cells differ. Differing scenes get
    `ours`/`redux`/`diff` PNGs under `build/pc/vram/diff/` (and `redux/NNNN.vram`); nothing leaves `build/`. The last line is
-   `pc-vram: N scenes, M match, K differ (Redux <git short> -interpreter -softgpu)`; exit 0 all match, 1 differences or a
-   Redux failure, 2 setup error. A scene also differs when its GPUREAD words differ or Redux delivered another number of
+   `pc-vram: N scenes, M match, K acknowledged, U unexpected (Redux <git short> -interpreter -softgpu)`; exit 0 every difference
+   acknowledged, 1 an unacknowledged difference or a Redux failure, 2 setup error (step 4). A scene also differs when its GPUREAD words differ or Redux delivered another number of
    them (reported with the first differing word, and with the guest's error bits), even when the VRAMs are equal. Everything
    the runner writes (output directory, scratch) must resolve under this repository's `build/`: `--out` or `--log` outside
    it is exit 2 before anything runs (`tests/test_redux_vram.py`); the scratch is `build/pc/vram-work`.
+
+4. **The acknowledged list** (`config/pc_vram_acknowledged.yaml`, `--acknowledged FILE`; versioned, scene names and counts only): per scene
+   its R item(s), a one-line reason and optionally the number of differing VRAM pixels. A differing scene that is listed prints as
+   `ACK    <name>: ... [R1: reason]`; one that is not listed prints `DIFF   <name>: ...` and fails; a listed one whose pixel count is not the
+   recorded one prints `DIFF` with `[acknowledged, but the count changed: listed N, now M]` and fails (so a change is looked at, not
+   absorbed: update the list and say why); a listed scene that now matches prints `MATCH` and a `note:` line (remove the entry). A GPUREAD-only
+   difference is judged the same way with `px: 0`. A malformed list (not a mapping, a repeated key at any level, a merge key `<<`, an anchor or alias, an unknown key, an empty `items`, a name
+   that is not an `R<n>`, an empty or multi-line note, a bad `px`) or an entry for a scene that does not exist is exit 2 before Redux
+   starts (`tests/test_redux_vram.py`, which also checks that the shipped list names real scenes and that every R item it cites is a
+   bullet of the record below).
 
 **Which renderer runs.** The software one: the command line passes `-softgpu` explicitly (`-no-ui -lua_stdout -interpreter
 -softgpu -debugger`), the OpenGL renderer needs a window (`-no-ui -openglgpu` core-dumps at start-up here), and the run
@@ -395,7 +410,32 @@ with no renderer flag produced byte-identical VRAMs for all 77 scenes of round r
 (`git rev-parse` in `bin/pcsx-redux`). The CPU is the interpreter (as `tools/smoke.py`), `nice -n 10`, its own process group,
 a scratch directory, the wall-clock timeout; Redux is never `pkill`ed.
 
-### Results (task pcredux r3, gpu_soft unchanged)
+### Results after the ruling (task pcfid r1)
+
+`pc-vram: 98 scenes, 44 match, 54 acknowledged, 0 unexpected` (r3: 96 scenes, 33 match, 63 differ; the two new scenes are the probes
+`rect-offset-overflow` and `tex-gouraud-clip`, both match). Every one of the 54 is acknowledged in `config/pc_vram_acknowledged.yaml`:
+
+| R item | scenes (VRAM pixels differing before → now) |
+|---|---|
+| R1 fill | fill-wrap (58880 → 58880; also R2), fill-height-edge (16400), fill-x-unaligned (280), fill-width-edge (6112): psx-spx kept |
+| R2 VRAM edge | xfer-cpu-wrap (1280), xfer-vram-wrap (5200), read-right, read-bottom, read-both, read-odd-wrap (GPUREAD words only); with R5 also xfer-vram-size-w1025 (2048), -h512 and -h513 (204800 each); with R13 tex-vram-wrap (16512): psx-spx kept |
+| R3 mask | mask-xfer (1789): psx-spx kept |
+| R5 sizes | xfer-vram-size-w0 (320), -h0 (512), xfer-cpu-size-w1025 (1), -h513 (3), -w0 (1024), -h0 (1024), read-size-w0, -h0, -w1025, -h513 (GPUREAD words): psx-spx kept |
+| R7 lines dithered | flat-line-dither (123 → 116), line-flat-dither (5147 → 3806), line-gouraud-dither (6833 → 3980): psx-spx kept; what is left of the line scenes after R6 is the dither only |
+| R8 line at the area's right/bottom | polyline (9434 → 1), line-edges (239 → 7): psx-spx kept |
+| R11 flat-modulated texture dither | tex-quad-8-flat-dither (37534 → 37416), tex-modulate-dither (57289): psx-spx kept |
+| R12 rectangle flips | tex-rect-15-flip (10299), tex-rect-4-flip (8989), tex-rect-clip (12770): psx-spx kept |
+| R9 (and R10) residual | gouraud-tri (27 → 49), -dither (47 → 55), gouraud-quad (74 → 89), -dither (88 → 99), gouraud-ramps (78 → 71), -dither (39 → 41), semi-poly (44 → 206), mask-draw (5 → 8), tex-quad-15-raw (387 → 15), -8-raw (233 → 20), -4-raw (426 → 274), -15-mod80 (1293 → 796), -4-mod80 (428 → 88), tex-quad-15-gouraud (22176 → 321), -gouraud-dither (599 → 312), tex-quad-4-gouraud-dither (394 → 48), tex-tri-15-gouraud (11366 → 18), -gouraud-dither (221 → 24), tex-quad-15-flat (346 → 9): the rule is copied, the fit is not exact |
+| now matching | tri-offset-overflow (R14, was 2460), xfer-vram (R4, was 4480), line-flat, line-gouraud, line-axes (R6), semi-rect-line (R6), tex-tri-15-raw, -8-raw, -4-raw (R9; were 217, 222, 237) |
+
+Where a count is the same before and after the scene was not touched by the applied rules. The R9 rows are the honest cost of copying a
+rule that is a fit: the colour and texel stepping of the 16.16 rule is exact for most pixels (`tex-quad-15-gouraud` 22176 → 321, `tex-tri-15-gouraud`
+11366 → 18) but the structured scenes live at ties, and Redux's own rule is not known to the last step (see "Uncertain" below);
+the Gouraud scenes got worse (27 → 49 px for `gouraud-tri`) because the exact round-half-up of CHOICE 2 happened to agree with Redux at the ties of those
+particular scenes while the fit does not (every difference is one 5-bit step, in either direction: e.g. 27 channels where Redux is higher and
+22 where it is lower in `gouraud-tri`; `semi-poly` 170 and 44). Variants of the fit were tried on these scenes and the specified rule won (below).
+
+### Results before the ruling (task pcredux r3, gpu_soft unchanged)
 
 `pc-vram: 96 scenes, 33 match, 63 differ` (r2: 95 scenes, 36 match, 59 differ; r1: 77 scenes, 32 match, 45 differ; stable over
 two runs, the report lines identical). What changed against r2: `semi-poly`, `semi-rect-line` and `tri-offset-overflow` went from MATCH to
@@ -439,16 +479,18 @@ only in Gouraud-shaded polygons and in lines, below). Differing scenes (pixel co
 | tex-vram-wrap | 16512 | texture beside the VRAM edge | its upload crosses the edge (R2); Redux also reads texels linearly (R13) |
 
 **What Redux does** (all measured as a black box, never from its source; the formulas were fitted on probe scenes and checked
-against hundreds of random ones). Where psx-spx is explicit, `gpu_soft` follows psx-spx and the line says so.
+against hundreds of random ones; the measured record, kept as it was). Where psx-spx is explicit, `gpu_soft` follows psx-spx and the
+line says so; since task pcfid each item ends with **Applied** (copied into `gpu_soft`: R4, R6, R9, R10, R14) or **Kept** (psx-spx
+kept, the scenes acknowledged; R1, R2, R3, R5, R7, R8, R11, R12, R13).
 * **R1 Fill** (psx-spx, "Masking and rounding for FILL command parameters": `x & 3F0h`, `y & 1FFh`, width `((w & 3FFh) + 0Fh) & ~0Fh`, height `h & 1FFh`; a zero width or height draws nothing, unlike the copies' 0 → maximum; `gpu_soft` follows this): Redux keeps x exact, rounds the width up
-  to a multiple of 16 (0 and 400h are 1024), does not mask the height (200h is 512 rows, more is clamped to 512, 0 draws nothing).
+  to a multiple of 16 (0 and 400h are 1024), does not mask the height (200h is 512 rows, more is clamped to 512, 0 draws nothing). **Kept.**
 * **R2 Crossing the VRAM edge** (psx-spx: the transfers wrap): in a fill, a CPU→VRAM upload and a VRAM→VRAM copy whose rectangle
   would cross x = 1024 or y = 512, Redux restarts that axis at 0 (a 256-wide upload at x = 960 lands at x = 0..255). The same for a
   GP0(C0h) read (r2, `read-right/-bottom/-both/-odd-wrap`): reading 8×4 from (1020,10) delivers the pixels of x = 0..7, a read of
-  8×8 from (10,508) those of y = 0..7, both together those from (0,0); where gpu_soft wraps (x = 1020..1023, 0..3).
-* **R3 Mask** (psx-spx: E6h applies to the copies): Redux's CPU→VRAM and VRAM→VRAM transfers ignore the set/check mask bits.
-* **R4 Overlapping copy**: forward, row by row, pixel by pixel, reading the live VRAM (so the overlap smears), where `gpu_soft` reads
-  the whole source first (CHOICE 7).
+  8×8 from (10,508) those of y = 0..7, both together those from (0,0); where gpu_soft wraps (x = 1020..1023, 0..3). **Kept.**
+* **R3 Mask** (psx-spx: E6h applies to the copies): Redux's CPU→VRAM and VRAM→VRAM transfers ignore the set/check mask bits. **Kept.**
+* **R4 Overlapping copy**: forward, row by row, pixel by pixel, reading the live VRAM (so the overlap smears); `gpu_soft` read
+  the whole source first (CHOICE 7). **Applied** (psx-spx is silent): `xfer-vram` matches.
 * **R5 Sizes** (psx-spx: `((n-1) & 3FFh)+1` and `((n-1) & 1FFh)+1`, 0 → max). Measured per case, each in its own scene, so one
   case cannot consume another's words (r1's two combined scenes did: Redux took the following commands as image data). The
   copy scenes are built so that an unchanged destination means nothing was copied, and what did arrive says how much and from
@@ -478,47 +520,63 @@ against hundreds of random ones). Where psx-spx is explicit, `gpu_soft` follows 
     These four scenes' images hold zero outside the four 64×64 corners, so they say how many words arrive, not which pixels
     beyond the corners.
   The old reading "a larger value is clamped" holds for the copy's width and for the read's sizes only in the sense above;
-  `xfer-cpu-size`'s r1 count of 3069 mixed these cases up and is replaced by the separate counts. The upload scenes
+  `xfer-cpu-size`'s r1 count of 3069 mixed these cases up and is replaced by the separate counts. **Kept** (R5 as a whole). The upload scenes
   (`xfer-cpu-size-*`, the destination starts as 0 and the pattern words are nonzero) have no such blind spot: a pixel arrived
   or it did not; the two with guest error bit 16 show 1 and 3 pixels of gpu_soft and nothing of Redux.
 * **R6 Lines**: always drawn from the left vertex (smaller x, then smaller y), with n = max(|dx|, |dy|), da the minor delta.
   x-major: pixel j at `x = sx + j`, `y = sy ± floor((da*(2j+1) + n - 1) / (2n))`; y-major: `y = sy ± j`, `x = sx ± floor((2*da*j + n - 1) / (2n))`.
   A Gouraud line has its first colour at that left end (Redux does not swap the colours with the endpoints); per channel
   `floor((a*n + (b-a)*i) / n)` on 8 bits, then `>> 3`. 441 probe lines (|d| ≤ 10) and 60 random long lines: zero differences
-  apart from R8.
-* **R7 Dither** (psx-spx: lines, and every modulated texture polygon, are dithered): Redux does not dither lines (flat or Gouraud)
-  and does not dither a flat (non-Gouraud) textured polygon; a Gouraud one is dithered with psx-spx's matrix, exactly as `gpu_soft`.
+  apart from R8. **Applied** (psx-spx gives no algorithm): `line-flat`, `line-gouraud`, `line-axes`, `semi-rect-line` match; what is left
+  of the line scenes is R7 (dither) and R8.
+* **R7 Line dither** (psx-spx: lines are dithered): Redux does not dither lines, flat or Gouraud. **Kept** (psx-spx): `flat-line-dither`,
+  `line-flat-dither`, `line-gouraud-dither` stay acknowledged.
 * **R8** A slanted line does not draw its pixels at x = draw-area right or y = draw-area bottom (the vertical/horizontal ones do).
+  **Kept**: psx-spx includes the lower-right endpoint and clips only what lies outside the area, which Redux contradicts (`polyline`, `line-edges`).
+* **R11 Flat-modulated textures** (psx-spx: every modulated texture polygon is dithered; this was the second half of the original R7
+  bullet, renumbered so that each item has a number of its own): Redux does not dither a flat (non-Gouraud) textured polygon; a Gouraud one is
+  dithered with psx-spx's matrix, exactly as `gpu_soft`. **Kept** (CHOICE 13): `tex-quad-8-flat-dither`, `tex-modulate-dither`.
 * **R9 Interpolation**: u, v and colours are linear in screen space with a 16.16 gradient truncated towards zero and an initial
   +0.5, from the polygon's first vertex (of the area-sorted order): `value = (v0·65536 + 32768 + dx·(x - x0) + dy·(y - y0)) >> 16`,
   `dx = trunc((Δ·65536) / area)`. On 176,778 u/v samples of random textured triangles it misses 118–190, whatever base vertex and
   rounding of the gradient is taken, and the exact round-half-up of CHOICE 2/11 misses 141: the two differ only at ties, which
   structured scenes (slopes like (w-1)/w, 1/2, 2/3 on even sizes) hit all the time (this is where the scene gaps come from).
+  **Applied** (psx-spx is silent), for u, v and the colours alike, from the first vertex of the triangle as given (a clockwise one swaps its
+  second and third, the first stays; a quad's second triangle starts at its vertex 1): the tex-tri-*-raw scenes match and the others fall to
+  tens of pixels, but the residual stays (the Gouraud and texel scenes under "R9 residual" above) and nothing derives the rule.
 * **R10 Textured Gouraud, dither off**: the colour is evaluated once per pair of pixels counted from the span's first pixel
   (`x_colour = x_left + ((x - x_left) & ~1)`); 28 mismatches in 266,000 channel samples with R9's colour. With dither on, per pixel.
-* **R12 Rectangle flips**: E1h bits 12 and 13 do nothing (also with GP1(09h) = 1); u and v always count up.
+  **Applied.** The span clipped by the draw area (task pcfid, probe scene `tex-gouraud-clip`: a textured Gouraud quad whose left edge is cut by
+  the area 0, 1, 2 and 3 pixels in): Redux counts the pairs from the **first pixel inside the draw area**, not from the unclipped
+  span's first pixel (that reading differs from Redux in 1203 pixels of the scene; the applied one matches). `gpu_soft` does the same
+  (the rasterizer only visits pixels inside the clip box).
+* **R12 Rectangle flips**: E1h bits 12 and 13 do nothing (also with GP1(09h) = 1); u and v always count up. **Kept** (psx-spx: rectangle flip works
+  on a late console): `tex-rect-15-flip`, `tex-rect-4-flip`, `tex-rect-clip`.
 * **R13 Texture addressing**: texels (and CLUT entries) are read at the linear VRAM index `y*1024 + x`, so a page beside the right edge
-  reads on into the next row where `gpu_soft` wraps within the row. (Not separated from R2 in `tex-vram-wrap`.)
+  reads on into the next row where `gpu_soft` wraps within the row. (Not separated from R2 in `tex-vram-wrap`.) **Kept.**
 * **R14 Drawing-offset overflow** (`tri-offset-overflow`; psx-spx gives the offset 11 signed bits and says nothing about a sum beyond
   them, gpu_soft adds in 32 bits so a vertex beyond the 1024×512 area is simply clipped): Redux wraps vertex + offset to signed 11
   bits. Triangles at x = -1100 (the sum of -1000 and an offset of -100) and x = -2000 and a triangle at y = -2000 are
   drawn at x = 948..987, x = 48..87 and y = 48..87 (820 pixels each: a 40×40 triangle; the in-range control, a 60×40 one placed by the offset without any overflow,
   agrees on both sides), and x = 2000..2020 (wrapped: -48..-28) draws nothing. Each case is placed so that a wrapping renderer draws inside the
   area and a non-wrapping one draws nothing; r2's version of the scene was entirely outside the area on both readings
-  (a vacuous match).
+  (a vacuous match). **Applied** (psx-spx gives the offset 11 signed bits and says nothing about the sum, so it is silent): the sum of a polygon
+  or line vertex wraps to signed 11 bits, **after** the size check, which reads the arriving (unoffset) vertices because the wrap changes edge
+  lengths (task pcfid r2; each quad triangle is still judged alone). A rectangle's position + offset is **not** wrapped: the probe `rect-offset-overflow` (task pcfid: the
+  same five cases with rectangles) matches Redux with no wrap on our side, so Redux does not wrap it either.
 * **Polyline terminator**: Redux also tests the command word of a shaded polyline against `(w & F000F000h) == 50005000h` and stops
-  there; the sweeps avoid such a colour (psx-spx looks from the third vertex on).
+  there; the sweeps avoid such a colour (psx-spx looks from the third vertex on). Not a rendering rule: `gpu_soft` follows psx-spx.
 
-### Proposals (not applied: `gpu_soft` is unchanged except for the recording tap)
+### What was applied (task pcfid r1; formerly "Proposals")
 
-No difference is a clear psx-spx bug of `gpu_soft` (every one is either psx-spx-silent, CHOICE 2/3/7/10/11, or Redux departing from
-psx-spx), so nothing is fixed in `gpu_soft.c` and no hand-derived test changes. Measured with scratch variants of `gpu_soft.c`
-(a patch to read lives in `build/pc/vram-proposal-scratch.patch`, never tracked), cumulatively, scenes still differing out of 77 (the round-r1 scene set, measured then and not repeated; r2 and r3 changed no rendering, so
-the steps hold for those 77 as they were measured, which includes the three scenes of r2 that matched vacuously and now differ, and the later scenes add R1-R5-type differences and R14, which no step touches):
+User ruling of 2026-10-02 ("hybrid"): `gpu_soft` follows psx-spx; where psx-spx is silent it copies Redux's measured behaviour; where Redux
+contradicts psx-spx it keeps psx-spx and the scene is an acknowledged, explained deviation (`config/pc_vram_acknowledged.yaml`, step 4 above).
+The round-r1 scratch measurements (cumulative variants of `gpu_soft.c`, scenes still differing out of 77; the patch lives untracked in
+`build/pc/vram-proposal-scratch.patch`, reading only, the applied code was written fresh) are kept as the reason the items were worth taking:
 
-| step | differ |
+| step | differ (of the 77 r1 scenes) |
 |---|---|
-| now | 45 |
+| r1 gpu_soft | 45 |
 | + R6 line geometry and Gouraud-line colours | 42 |
 | + R7 no dither on lines | 39 |
 | + R4 forward live copy | 38 |
@@ -528,17 +586,44 @@ the steps hold for those 77 as they were measured, which includes the three scen
 | + R10 colour pairs of an undithered textured Gouraud polygon | 31 (tex-quad-15-gouraud 22176 → 321 px, tex-tri-15-gouraud 11366 → 18) |
 | + R13 linear texture addressing | 31 |
 
-The 31 left (of 77; not remeasured since: r3 adds three scenes that now differ, `semi-poly` (R9), `semi-rect-line` (R6/R7, the
-same lines as the line scenes) and `tri-offset-overflow` (R14, a new rule no step covers), and the size/copy scenes changed as described under R5): the four fills, the two wrap transfers and `tex-vram-wrap`, `mask-xfer`, the two `-size` scenes (now ten: eight CPU/VRAM size scenes of r2, `-wh` replaced by `-h512`/`-h513`; R1–R3, R5, Redux
-departing from psx-spx, to be copied only if the PC port must reproduce Redux there), `polyline`/`line-edges` (R8, 1 and 7 px),
-the six Gouraud scenes and `mask-draw` (colour ties, ≤ 1 step), and the textured quads/triangles with non-affine UVs, where the
-two triangles of a quad are not a plane (`tex-quad-*-raw/mod80`: 15–1293 px, `tex-quad-15-gouraud`: 321, ...). Which of these to adopt
-is a decision for the orchestrator and the user (what the port must reproduce: psx-spx, or the emulator the game is tested on).
+| item | psx-spx | decision | in `gpu_soft.c` |
+|---|---|---|---|
+| R4 forward live copy | silent | **applied** | `exec_vram_copy` reads the live VRAM pixel by pixel |
+| R6 line geometry, Gouraud-line colours | no algorithm | **applied** | `raster_line` |
+| R9 16.16 stepping of u, v, colours | no algorithm | **applied** | `raster_tri` (gradient per attribute, truncated; +0.5; first vertex) |
+| R10 colour pairs, undithered textured Gouraud | silent | **applied** | `raster_tri` (`pairs`; span counted from the first pixel inside the draw area, probe `tex-gouraud-clip`) |
+| R14 vertex + offset wrap to 11 bits | silent about the sum | **applied** (polygon and line vertices; not rectangles, probe `rect-offset-overflow`) | `add_offset`, `sext11` |
+| R1, R2, R3, R5 | explicit | kept psx-spx | acknowledged scenes |
+| R7 line dither, R11 flat-modulated dither | explicit (lines and every modulated texture are dithered) | kept psx-spx | acknowledged scenes |
+| R8 | explicit (the lower-right end pixel is drawn, only pixels outside the area are clipped) | kept psx-spx | `polyline`, `line-edges` |
+| R12 flips, R13 linear texture addressing | explicit | kept psx-spx | acknowledged scenes |
 
-**Uncertain.** The 16.16 stepping and the pair rule are fits, not derivations; the base vertex and the rounding at exact ties are the
-unresolved details (all tested bases and roundings score within noise of each other). The pair rule's behaviour when the
-span is clipped by the draw area (is the pair counted from the unclipped left edge?) was not probed. The y-major slanted Gouraud
-line colour orientation was probed only as far as "first colour at the left end".
+The hand-derived tests of `pc_gpusoft` that changed (the offset test now uses an offset of 500, the reverse shaded line, the overlapping
+copy) were re-derived by hand from the rules, each commented with its R item, and `test_measured_rules` adds checks per item (R6: x-major,
+upward, y-major, reversed, vertical Gouraud lines; R9: grey triangles rising and falling with a gradient of 10922/65536 and a raw-texture u
+gradient; R10: pairs, the clipped span, dither on; R14: a triangle whose vertex plus offset overflows and is drawn where the wrap puts it, the
+positive overflow, a line, and the rectangle that is not wrapped). The seed hashes `0x5f44497b` and `0x4dd49c95` are **unchanged**: neither
+scene (OT scene, TIM `POLY_FT4` scene) exercises an overlapping copy, a line, an offset overflow or a Gouraud/texel gradient with a
+non-integer step.
+
+**Uncertain.** The 16.16 stepping and the pair rule are fits, not derivations; the base vertex and the rounding at exact ties are
+unresolved details. Variants of the gradient rule were replayed over the same 23 existing scenes (the Gouraud and textured scenes of
+the table above, without the R11 flat-dither scene) against their saved Redux dumps. Differing pixels:
+
+| Variant | same 23 scenes | six Gouraud scenes only |
+|---|---:|---:|
+| specified: truncation toward zero, first vertex | 2543 | 404 |
+| ceiling gradient | 6552 | 436 |
+| floor gradient | 3086 | 532 |
+| rounded gradient | 4205 | 499 |
+| topmost base vertex | 2553 | 414 |
+| leftmost base vertex | 3789 | 342 |
+
+None of the alternatives is a better fit over the whole population (the leftmost vertex wins only on the six Gouraud scenes and loses
+by 1246 pixels over the 23); the specified rule was kept as ruled, with its residual acknowledged, and this does not establish an
+exact Redux interpolation rule. The residual of one 5-bit step stays, in either direction, and is acknowledged under R9/R10. The y-major slanted Gouraud line colour
+orientation was probed only as far as "first colour at the left end". The clipped-span rule of R10 comes from one probe scene
+(`tex-gouraud-clip`, four clip depths).
 
 ## libgpu HLE
 

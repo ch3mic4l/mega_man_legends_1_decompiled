@@ -690,12 +690,14 @@ static void test_area_offset_limits(void) {
     CHECK(px(3, 0) == 0 && count_all() == 0);              /* y = (0x0BF8 & 0x7FF) = 0x3F8 = 1016: off VRAM */
 
     /* a coordinate field of -1024 against 1023 is further than the limit */
+    /* (the offset is 500, not 600: R14 wraps vertex + offset to 11 bits, and 511 + 600 would wrap; every sum below stays in
+     * -1024..1023, so the test still measures the size limit only) */
     setup();
-    GP0(E5(600, 0));
+    GP0(E5(500, 0));
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(-512, 0), XY(512, 0), XY(0, 10));        /* dx = 1024: not drawn */
     CHECK(count_all() == 0 && stats().dropped_size == 1);
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(-512, 0), XY(511, 0), XY(0, 10));        /* dx = 1023: drawn */
-    CHECK(px(600, 5) != 0 && stats().dropped_size == 1);
+    CHECK(px(500, 5) != 0 && stats().dropped_size == 1);
     setup();
     GP0(E5(100, 250));
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(0, -256), XY(0, 256), XY(10, 0));        /* dy = 512: not drawn */
@@ -769,10 +771,17 @@ static void test_lines(void) {
     setup();
     GP0(CMD(0x50, RGB(0, 0, 0)), XY(0, 0), RGB(0xF8, 0xF8, 0xF8), XY(8, 0));
     CHECK(row_is(0, 0, ramp, 9) && px(9, 0) == 0);
-    /* and a shaded one running the other way, right to left: the same colour at the same pixel */
+    /* and a shaded one with its vertices the other way, right to left: R6 (copied from PCSX-Redux) draws every line from its
+     * left vertex and keeps the first colour at that end, so the first colour F8 is now at x = 0 and the second, 00, at x = 8:
+     * channel 248 + floor((0 - 248) * i / 8) = 248 - 31 i for i = 0..8, >> 3: 31, 27, 23, 19, 15, 11, 7, 3, 0 (before R6 the
+     * colours followed the vertices and this row was the same as the one above) */
     setup();
     GP0(CMD(0x50, RGB(0xF8, 0xF8, 0xF8)), XY(8, 0), RGB(0, 0, 0), XY(0, 0));
-    CHECK(row_is(0, 0, ramp, 9));
+    {
+        const u32 rev[9] = {GRAY5(31), GRAY5(27), GRAY5(23), GRAY5(19), GRAY5(15), GRAY5(11), GRAY5(7), GRAY5(3), GRAY5(0)};
+
+        CHECK(row_is(0, 0, rev, 9) && px(9, 0) == 0);
+    }
     /* a polyline: (0,0) (4,0) (4,4): 5 + 4 pixels (the corner once) */
     setup();
     GP0(CMD(0x48, RGB(255, 255, 255)), XY(0, 0), XY(4, 0), XY(4, 4), TERM);
@@ -916,11 +925,20 @@ static void test_transfers(void) {
     GP0(0xA0000000u, XY(1, 1), WH(1, 1), 0x00000066u);
     CHECK(px(1, 1) == 0x66);
 
-    /* VRAM->VRAM: an overlapping copy gives every pixel its source's old value */
+    /* VRAM->VRAM, R4 (copied from PCSX-Redux; psx-spx does not say): forward, pixel by pixel, reading the live VRAM. The 4 pixels
+     * A B C D at x = 0..3 copied to x = 1..4: x1 = A (from x0), x2 = the new x1 = A, x3 = A, x4 = A: A A A A A (before R4 the
+     * source was read first and this gave A A B C D) */
     setup();
     GP0(0xA0000000u, XY(0, 0), WH(4, 1), 0x000B000Au, 0x000D000Cu);
     GP0(GP0_VV, XY(0, 0), XY(1, 0), WH(4, 1));
-    CHECK(px(0, 0) == 0xA && px(1, 0) == 0xA && px(2, 0) == 0xB && px(3, 0) == 0xC && px(4, 0) == 0xD);
+    CHECK(px(0, 0) == 0xA && px(1, 0) == 0xA && px(2, 0) == 0xA && px(3, 0) == 0xA && px(4, 0) == 0xA);
+    /* the same down a column: 3 rows A B C at y = 0..2 copied one row down smear A into rows 1..3 */
+    setup();
+    GP0(0xA0000000u, XY(0, 0), WH(1, 1), 0x0000000Au);
+    GP0(0xA0000000u, XY(0, 1), WH(1, 1), 0x0000000Bu);
+    GP0(0xA0000000u, XY(0, 2), WH(1, 1), 0x0000000Cu);
+    GP0(GP0_VV, XY(0, 0), XY(0, 1), WH(1, 3));
+    CHECK(px(0, 0) == 0xA && px(0, 1) == 0xA && px(0, 2) == 0xA && px(0, 3) == 0xA);
     setup();
     GP0(0xA0000000u, XY(2, 0), WH(4, 1), 0x000B000Au, 0x000D000Cu);
     GP0(GP0_VV, XY(2, 0), XY(0, 0), WH(4, 1));
@@ -1384,6 +1402,154 @@ static void test_tex_dither(void) {
         }
     }
     CHECK(ok);
+}
+
+/* The rules copied from PCSX-Redux where psx-spx is silent (docs/pc-port.md, "Comparing with PCSX-Redux", the R items). Each
+ * expectation is worked out by hand from the rule's formula; a comment says which R item a check pins. */
+static void test_measured_rules(void) {
+    u16 flat[256];
+    u32 i, x, y;
+    int ok;
+
+    /* R6 lines, x-major: drawn from the left vertex, pixel i = 0..n at x = sx + i, y = sy + floor((da * (2i + 1) + n - 1) / (2n)).
+     * (0,0)-(4,3): n = 4, da = 3: i = 0..4 -> floor(6/8)=0, floor(12/8)=1, floor(18/8)=2, floor(24/8)=3, floor(30/8)=3, so
+     * (0,0) (1,1) (2,2) (3,3) (4,3). (Before R6 the tie at i = 3 went the other way: (3,2).) Either vertex order gives the same
+     * pixels, because the left vertex starts the line. */
+    for (i = 0; i < 2; i++) {
+        setup();
+        if (i == 0) {
+            GP0(CMD(0x40, RGB(255, 255, 255)), XY(0, 0), XY(4, 3));
+        } else {
+            GP0(CMD(0x40, RGB(255, 255, 255)), XY(4, 3), XY(0, 0));
+        }
+        CHECK(count_all() == 5 && px(0, 0) != 0 && px(1, 1) != 0 && px(2, 2) != 0 && px(3, 3) != 0 && px(4, 3) != 0);
+    }
+    /* R6, going up: (0,3)-(4,0): n = 4, da = 3, y = 3 - (0, 1, 2, 3, 3): (0,3) (1,2) (2,1) (3,0) (4,0) */
+    setup();
+    GP0(CMD(0x40, RGB(255, 255, 255)), XY(0, 3), XY(4, 0));
+    CHECK(count_all() == 5 && px(0, 3) != 0 && px(1, 2) != 0 && px(2, 1) != 0 && px(3, 0) != 0 && px(4, 0) != 0);
+    /* R6, y-major: pixel i at y = sy + i, x = sx + floor((2 * da * i + n - 1) / (2n)). (0,0)-(3,4): n = 4, da = 3: floor((6i + 3) / 8)
+     * = 0, 1, 1, 2, 3: (0,0) (1,1) (1,2) (2,3) (3,4) */
+    setup();
+    GP0(CMD(0x40, RGB(255, 255, 255)), XY(0, 0), XY(3, 4));
+    CHECK(count_all() == 5 && px(0, 0) != 0 && px(1, 1) != 0 && px(1, 2) != 0 && px(2, 3) != 0 && px(3, 4) != 0);
+    /* R6, y-major going up, the vertices the other way round: left vertex (0,4), y = 4 - i, the same x: (0,4) (1,3) (1,2) (2,1) (3,0) */
+    setup();
+    GP0(CMD(0x40, RGB(255, 255, 255)), XY(3, 0), XY(0, 4));
+    CHECK(count_all() == 5 && px(0, 4) != 0 && px(1, 3) != 0 && px(1, 2) != 0 && px(2, 1) != 0 && px(3, 0) != 0);
+    /* R6, a vertical Gouraud line from (2,5) in F8 to (2,1) in 00: the left end is the one with the smaller y (same x), (2,1), and it
+     * gets the first colour: channel 248 - 62 i for i = 0..4 at y = 1..5 -> 31, 23, 15, 7, 0 after >> 3 */
+    setup();
+    GP0(CMD(0x50, RGB(0xF8, 0xF8, 0xF8)), XY(2, 5), RGB(0, 0, 0), XY(2, 1));
+    CHECK(px(2, 1) == GRAY5(31) && px(2, 2) == GRAY5(23) && px(2, 3) == GRAY5(15) && px(2, 4) == GRAY5(7) && px(2, 5) == 0
+          && count_all() == 4);
+
+    /* R9 colour stepping: the gradient is trunc(delta * 65536 / area) and the value (c0 * 65536 + 32768 + gx * x) >> 16. A grey
+     * triangle (0,0) 07h, (6,0) 08h, (0,6) 07h: area 36, nx = 1 * 6, gx = trunc(6 * 65536 / 36) = 10922 (10922.67), gy = 0.
+     * Row 0: 32768 + 10922 x = 32768, 43690, 54612, 65534, 76456, 87378 for x = 0..5: / 65536 = 0, 0, 0, 0 (65534 is just under
+     * 1: the exact tie 7.5 that a round-half-up rounds to 8), 1, 1: the channels 7, 7, 7, 7, 8, 8, so 5-bit 0, 0, 0, 0, 1, 1. */
+    setup();
+    GP0(CMD(0x30, RGB(7, 7, 7)), XY(0, 0), RGB(8, 8, 8), XY(6, 0), RGB(7, 7, 7), XY(0, 6));
+    CHECK(count_in(0, 0, 6, 1) == 2 && px(4, 0) == GRAY5(1) && px(5, 0) == GRAY5(1) && px(3, 0) == 0);
+    /* R9, a falling ramp: (0,0) 08h, (6,0) 07h, (0,6) 08h: gx = -10922 (truncated towards zero; a floor would give -10923).
+     * 8 * 65536 + 32768 - 10922 x = 557056, 546134, 535212, 524290 (x = 3: 8.00003, a floor of the gradient would give 524287, 7),
+     * 513368, 502446 for x = 0..5 -> 8, 8, 8, 8, 7, 7: 5-bit 1, 1, 1, 1, 0, 0 */
+    setup();
+    GP0(CMD(0x30, RGB(8, 8, 8)), XY(0, 0), RGB(7, 7, 7), XY(6, 0), RGB(8, 8, 8), XY(0, 6));
+    CHECK(count_in(0, 0, 6, 1) == 4 && px(3, 0) == GRAY5(1) && px(4, 0) == 0 && px(5, 0) == 0);
+    /* R9 for u: a raw triangle (100,100) u 0, (106,100) u 1, (100,106) v 6 with the 16 x 16 test texture: u(x) = (32768 + 10922 x) >> 16
+     * = 0, 0, 0, 0, 1, 1 for x = 0..5 (x = 3 is the tie again), v(y) = (32768 + 65536 y) >> 16 = y (gy = 36 * 65536 / 36), and
+     * the pixels with x + y < 6 are drawn */
+    setup();
+    upload_tex15(192, 0);
+    GP0(CMD(0x25, 0), XY(100, 100), UV(0, 0, 0), XY(106, 100), UV(1, 0, PAGE(3, 0, 0, 2)), XY(100, 106), UV(0, 6, 0));
+    ok = 1;
+    for (y = 0; y < 6; y++) {
+        for (x = 0; x < 6; x++) {
+            ok &= px(100 + x, 100 + y) == (x + y < 6 ? tex_val(x >= 4 ? 1u : 0u, y) : 0u);
+        }
+    }
+    CHECK(ok);
+
+    /* R10, textured Gouraud without dither: the colour of a pixel pair comes from the pair's first pixel. A constant texel
+     * (16,16,16) = 128 modulated by a grey c gives c (128 * c >> 7), 5-bit c >> 3. The triangle (100,100) 00h, (116,100) 80h,
+     * (100,116) 00h: area 256, gx = 128 * 16 * 65536 / 256 = 8 * 65536 exactly, so the colour at column x is 8 x and, taken from the
+     * pair's first pixel, 8 * (x & ~1): 5-bit 0, 0, 2, 2, 4, 4, 6, 6, 8, 8, ... (a colour per pixel would give 0, 1, 2, 3, ...) */
+    for (i = 0; i < 256; i++) {
+        flat[i] = (u16)P5(16, 16, 16);
+    }
+    setup();
+    upload(192, 0, 16, 16, flat);
+    GP0(CMD(0x34, RGB(0, 0, 0)), XY(100, 100), UV(0, 0, 0), RGB(0x80, 0x80, 0x80), XY(116, 100), UV(0, 0, PAGE(3, 0, 0, 2)),
+        RGB(0, 0, 0), XY(100, 116), UV(0, 0, 0));
+    ok = 1;
+    for (x = 0; x < 16; x++) {
+        ok &= px(100 + x, 100) == GRAY5(x & ~1u) && px(100 + x, 108) == (x < 8 ? GRAY5(x & ~1u) : 0u);
+    }
+    CHECK(ok);
+    /* R10, a span clipped by the draw area counts its pairs from its first pixel inside the area (measured, scene tex-gouraud-clip):
+     * with the area starting at x = 101 the pixels 101, 102 take the colour of 101 (8: 5-bit 1), 103, 104 that of 103 (24: 3) ... */
+    GP0(CMD(0x02, 0), XY(96, 96), WH(32, 32));
+    GP0(E3(101, 0));
+    GP0(CMD(0x34, RGB(0, 0, 0)), XY(100, 100), UV(0, 0, 0), RGB(0x80, 0x80, 0x80), XY(116, 100), UV(0, 0, PAGE(3, 0, 0, 2)),
+        RGB(0, 0, 0), XY(100, 116), UV(0, 0, 0));
+    CHECK(px(100, 100) == 0 && px(101, 100) == GRAY5(1) && px(102, 100) == GRAY5(1) && px(103, 100) == GRAY5(3)
+          && px(104, 100) == GRAY5(3) && px(105, 100) == GRAY5(5) && px(106, 100) == GRAY5(5));
+    /* R10, dither on: per pixel. Row 100 (matrix row 0: -4 0 -3 +1 over x & 3): (8 x + m) >> 3 clamped at 0 = 0, 1, 1, 3, 3, 5, 5, 7
+     * for x = 0..7 */
+    setup();
+    upload(192, 0, 16, 16, flat);
+    GP0(E1(E1_DITHER));
+    GP0(CMD(0x34, RGB(0, 0, 0)), XY(100, 100), UV(0, 0, 0), RGB(0x80, 0x80, 0x80), XY(116, 100), UV(0, 0, PAGE(3, 0, 0, 2)),
+        RGB(0, 0, 0), XY(100, 116), UV(0, 0, 0));
+    {
+        const u32 want[8] = {0, GRAY5(1), GRAY5(1), GRAY5(3), GRAY5(3), GRAY5(5), GRAY5(5), GRAY5(7)};
+
+        CHECK(row_is(100, 100, want, 8));
+    }
+
+    /* R14: vertex + drawing offset wraps to 11 signed bits. Offset (-100, 0): the vertices (-1000,100) (-960,100) (-1000,140) sum
+     * to x = -1100 and -1060, which wrap (+2048) to 948 and 988: a 40 x 40 right triangle at (948,100), 40 + 39 + ... + 1 = 820
+     * pixels, row 100 from x = 948 to 987 (988 is on the right edge), the last row 139 one pixel */
+    setup();
+    GP0(E5(-100, 0));
+    GP0(CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(-960, 100), XY(-1000, 140));
+    CHECK(count_all() == 820 && px(948, 100) != 0 && px(987, 100) != 0 && px(988, 100) == 0 && px(947, 100) == 0
+          && px(948, 139) != 0 && px(949, 139) == 0 && px(948, 140) == 0);
+    /* y wraps the same way: offset (0, -1000), vertices (300,-1000) (340,-1000) (300,-960): y = -2000 -> 48 and -1960 -> 88 */
+    setup();
+    GP0(E5(0, -1000));
+    GP0(CMD(0x20, RGB(255, 255, 255)), XY(300, -1000), XY(340, -1000), XY(300, -960));
+    CHECK(count_all() == 820 && px(300, 48) != 0 && px(339, 48) != 0 && px(300, 87) != 0 && px(300, 88) == 0);
+    /* a sum beyond +1023 wraps to negative: x = 1000 + 1000 = 2000 -> -48 and 1020 + 1000 -> -28: nothing is drawn */
+    setup();
+    GP0(E5(1000, 0));
+    GP0(CMD(0x20, RGB(255, 255, 255)), XY(1000, 200), XY(1020, 200), XY(1000, 230));
+    CHECK(count_all() == 0);
+    /* the size check (psx-spx, 1023 x 511) reads the arriving vertices, not the wrapped ones. Offset (-1000,0): (-1000,100)
+     * (1000,100) (-1000,120) has a horizontal edge of 2000, so it is undrawn, although the wrapped x = 48, 0 and 48 are 48 apart */
+    setup();
+    GP0(E5(-1000, 0));
+    GP0(CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(1000, 100), XY(-1000, 120));
+    CHECK(count_all() == 0 && stats().dropped_size == 1);
+    /* the same for a quad whose two triangles are judged on their own: offset (-100,0), v0 (1000,60) v1 (-1000,100) v2 (-960,100)
+     * v3 (-1000,140). Triangle v0 v1 v2 has the edge v0-v1 of 2000: undrawn (wrapped it would be (900,60) (948,100) (988,100),
+     * 88 apart, and be drawn). Triangle v1 v2 v3 is the 40 x 40 one above, drawn at x = 948: 820 pixels, nothing else */
+    setup();
+    GP0(E5(-100, 0));
+    GP0(CMD(0x28, RGB(255, 255, 255)), XY(1000, 60), XY(-1000, 100), XY(-960, 100), XY(-1000, 140));
+    CHECK(count_all() == 820 && px(948, 100) != 0 && px(987, 100) != 0 && px(900, 60) == 0 && stats().dropped_size == 1);
+    /* a line is wrapped the same way: (-1000,50)-(-960,50) at offset (-100,0) is (948,50)-(988,50) */
+    setup();
+    GP0(E5(-100, 0));
+    GP0(CMD(0x40, RGB(255, 255, 255)), XY(-1000, 50), XY(-960, 50));
+    CHECK(count_all() == 41 && px(948, 50) != 0 && px(988, 50) != 0 && px(947, 50) == 0 && px(989, 50) == 0);
+    /* a rectangle's position is not wrapped (measured: the scene rect-offset-overflow agrees with PCSX-Redux with no wrap; psx-spx is
+     * silent): (-1000,100) + (-100,0) = -1100 is off the area, nothing is drawn at 948 */
+    setup();
+    GP0(E5(-100, 0));
+    GP0(CMD(0x60, RGB(255, 255, 255)), XY(-1000, 100), WH(40, 20));
+    CHECK(count_all() == 0);
 }
 
 /* a textured polygon's page attribute rewrites GP0(E1h) bits 0-8 and 11 (GPUSTAT shows them) and leaves 9-10 and
@@ -2179,6 +2345,7 @@ int main(int argc, char **argv) {
     test_tex_rects();
     test_tex_polygons();
     test_tex_dither();
+    test_measured_rules();
     test_tex_page_state();
     test_scene();
     test_hle_packets();

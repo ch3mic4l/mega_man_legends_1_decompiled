@@ -72,9 +72,6 @@ static Gpu g;
 static GpuSoftTap tap_fn;
 static void *tap_user;
 
-/* GP0(80h) stages the source rectangle here first, so an overlapping copy is well defined: a full-VRAM copy fits */
-static u16 stage[VRAM_WORDS];
-
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
 
 /* an 11-bit two's-complement field as a signed value (no shift of a negative: xor and subtract) */
@@ -306,7 +303,7 @@ static void parse_rgb(u32 w, Vtx *v) {
 }
 
 /* psx-spx, "Size Restriction": two vertices of an edge further apart than 1023 horizontally or 511 vertically make
- * the primitive undrawn. Taken on the raw 11-bit values, before the drawing offset. */
+ * the primitive undrawn. Taken on the raw 11-bit values, before the drawing offset (and so before R14's wrap). */
 static int edge_too_big(const Vtx *a, const Vtx *b) {
     return iabs(a->x - b->x) > 1023 || iabs(a->y - b->y) > 511;
 }
@@ -315,9 +312,12 @@ static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
     return edge_too_big(a, b) || edge_too_big(b, c) || edge_too_big(c, a);
 }
 
+/* The drawing offset is added to a polygon or line vertex.
+ * R14 (copied from PCSX-Redux, measured: psx-spx gives the offset 11 signed bits and says nothing about a sum beyond
+ * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948. */
 static void add_offset(Vtx *v) {
-    v->x += g.off_x;
-    v->y += g.off_y;
+    v->x = sext11((u32)(v->x + g.off_x));
+    v->y = sext11((u32)(v->y + g.off_y));
 }
 
 /* ---- triangles ---------------------------------------------------------------------------------------------- */
@@ -327,18 +327,25 @@ static void add_offset(Vtx *v) {
  * it is inside, or on an edge that is a top edge (horizontal, interior below) or a left edge (interior to its
  * right), never on a bottom or right edge. The two triangles of a quad therefore never draw a pixel of the shared
  * diagonal twice and never leave one out. Edge functions in 64 bits.
- * Interpolation (CHOICE): barycentric, exact in integers, an attribute is round-half-up of the weighted sum
- * (floor((2 * sum + area) / (2 * area))), so a flat colour stays exact and a linear ramp over integer vertices is
- * exact where it is an integer. u and v ride in a[3], a[4] through the same weights (linear in screen space, as the
- * hardware: psx-spx, "Perspective (in-)correct Rendering": no perspective correction), whatever the shading mode:
- * only the colours are flat in a flat polygon. */
+ * Interpolation (R9, copied from PCSX-Redux: psx-spx gives no rasterizer arithmetic): an attribute is linear in screen
+ * space (no perspective correction: psx-spx, "Perspective (in-)correct Rendering") with a 16.16 fixed-point gradient
+ * truncated towards zero, `dx = trunc(delta * 65536 / area)`, started at the first vertex plus one half:
+ * value = (a0 * 65536 + 32768 + dx * (x - x0) + dy * (y - y0)) >> 16 (a floor), x0, y0 the first vertex of the triangle
+ * as given (a clockwise one swaps its second and third, the first stays). A flat colour is exact. u and v ride in a[3],
+ * a[4] whatever the shading mode: only the colours are flat in a flat polygon.
+ * R10 (copied from PCSX-Redux): with dither off, a textured Gouraud polygon takes its colour once per pair of pixels,
+ * `x_colour = x_first + ((x - x_first) & ~1)`, x_first the first pixel of the span on that row; with dither on, per pixel.
+ * A span clipped by the draw area (or VRAM) starts at its first pixel inside the clip (measured with the scene
+ * tex-gouraud-clip: counting the pairs from the unclipped span's first pixel is a different image). */
 static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Shade *sh) {
     Vtx v[3];
     int64_t area;
     int64_t dwdx[3], dwdy[3], w_start[3];
+    int64_t gx[NATTR], gy[NATTR];
     int tl[3];
     s32 x0, y0, x1, y1, x, y;
     int k, i;
+    int pairs;
 
     v[0] = *in0;
     v[1] = *in1;
@@ -362,7 +369,7 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
         return;
     }
     /* edge k runs from vertex k+1 to vertex k+2 (opposite vertex k); with the area positive its edge function is
-     * positive inside, and its value divided by the area is vertex k's weight */
+     * positive inside */
     for (k = 0; k < 3; k++) {
         const Vtx *a = &v[(k + 1) % 3];
         const Vtx *b = &v[(k + 2) % 3];
@@ -374,26 +381,45 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
         w_start[k] = ex * (y0 - a->y) - ey * (x0 - a->x);
         tl[k] = ey < 0 || (ey == 0 && ex > 0);
     }
+    /* R9: the gradients of every interpolated attribute; the numerators are the plane through the three vertices */
+    for (i = 0; i < sh->nattr; i++) {
+        int64_t d1 = v[1].a[i] - v[0].a[i];
+        int64_t d2 = v[2].a[i] - v[0].a[i];
+        int64_t nx = d1 * (v[2].y - v[0].y) - d2 * (v[1].y - v[0].y);
+        int64_t ny = d2 * (v[1].x - v[0].x) - d1 * (v[2].x - v[0].x);
+
+        gx[i] = nx * 65536 / area;      /* C division: towards zero */
+        gy[i] = ny * 65536 / area;
+    }
+    pairs = sh->textured && sh->gouraud && !sh->dither;
     for (y = y0; y <= y1; y++) {
+        int first = 1;
+        s32 x_first = 0;
+
         for (x = x0; x <= x1; x++) {
-            int64_t w[3];
             s32 attr[NATTR];
             int inside = 1;
 
             for (k = 0; k < 3; k++) {
-                w[k] = w_start[k] + dwdy[k] * (y - y0) + dwdx[k] * (x - x0);
-                if (w[k] < 0 || (w[k] == 0 && !tl[k])) {
+                int64_t w = w_start[k] + dwdy[k] * (y - y0) + dwdx[k] * (x - x0);
+
+                if (w < 0 || (w == 0 && !tl[k])) {
                     inside = 0;
                 }
             }
             if (!inside) {
                 continue;
             }
+            if (first) {
+                x_first = x;
+                first = 0;
+            }
             for (i = 0; i < sh->nattr; i++) {
                 if (sh->gouraud || i >= NATTR_RGB) {
-                    int64_t sum = (int64_t)v[0].a[i] * w[0] + (int64_t)v[1].a[i] * w[1] + (int64_t)v[2].a[i] * w[2];
+                    s32 xs = (pairs && i < NATTR_RGB) ? x_first + ((x - x_first) & ~1) : x;
+                    int64_t val = (int64_t)v[0].a[i] * 65536 + 32768 + gx[i] * (xs - v[0].x) + gy[i] * (y - v[0].y);
 
-                    attr[i] = (s32)((2 * sum + area) / (2 * area));
+                    attr[i] = (s32)floor_div(val, 65536);
                 } else {
                     attr[i] = v[0].a[i];
                 }
@@ -407,29 +433,49 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
 
 /* One line segment, both end pixels included (psx-spx: "displayed up to including their lower-right coordinates"); a
  * segment whose two ends coincide is one pixel in the first vertex's colour. psx-spx gives no algorithm.
- * CHOICE: a DDA along the major axis: n = max(|dx|, |dy|) steps, the minor coordinate and each colour channel are
- * a + round-half-up(d * i / n) with floor division (so a tie rounds towards +infinity). Dithered whenever the draw
- * mode says so, flat or shaded (psx-spx: "LINEs are dithered"). */
+ * R6 (copied from PCSX-Redux, measured): the line is always drawn from its left vertex (smaller x, then smaller y), with
+ * n = max(|dx|, |dy|) and da the minor delta; pixel i = 0..n of an x-major line (|dx| >= |dy|) is at x = sx + i,
+ * y = sy +/- floor((da * (2i + 1) + n - 1) / (2n)); of a y-major one at y = sy +/- i,
+ * x = sx +/- floor((2 * da * i + n - 1) / (2n)) (the sign is that of the delta). A Gouraud line has its first colour at
+ * that left end and its second at the other (the colours do not swap with the vertices), each channel
+ * c0 + floor((c1 - c0) * i / n) on 8 bits.
+ * Dithered whenever the draw mode says so, flat or shaded (psx-spx: "LINEs are dithered"; PCSX-Redux does not, R7:
+ * acknowledged difference). The pixels at the draw area's right and bottom edge are drawn (psx-spx: the area clips
+ * only what is outside it; PCSX-Redux skips them on a slanted line, R8: acknowledged difference). */
 static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
-    s32 dx = b->x - a->x;
-    s32 dy = b->y - a->y;
-    s32 n = imax(iabs(dx), iabs(dy));
-    s32 i;
+    const Vtx *l = a;
+    const Vtx *r = b;
+    s32 dx, dy, n, i;
+    int major_x;
 
+    if (a->x > b->x || (a->x == b->x && a->y > b->y)) {
+        l = b;
+        r = a;
+    }
+    dx = r->x - l->x;
+    dy = r->y - l->y;
+    n = imax(iabs(dx), iabs(dy));
+    major_x = iabs(dx) >= iabs(dy);
     for (i = 0; i <= n; i++) {
-        s32 x = a->x;
-        s32 y = a->y;
+        s32 x, y;
         s32 attr[NATTR_RGB];
         int c;
 
-        if (n > 0) {
-            x += (s32)floor_div(2 * (int64_t)dx * i + n, 2 * (int64_t)n);
-            y += (s32)floor_div(2 * (int64_t)dy * i + n, 2 * (int64_t)n);
+        if (major_x) {
+            s32 m = n > 0 ? (s32)(((int64_t)iabs(dy) * (2 * i + 1) + n - 1) / (2 * (int64_t)n)) : 0;
+
+            x = l->x + i;
+            y = l->y + (dy >= 0 ? m : -m);
+        } else {
+            s32 m = (s32)((2 * (int64_t)iabs(dx) * i + n - 1) / (2 * (int64_t)n));
+
+            x = l->x + (dx >= 0 ? m : -m);
+            y = l->y + (dy >= 0 ? i : -i);
         }
         for (c = 0; c < NATTR_RGB; c++) {
             attr[c] = a->a[c];
             if (sh->gouraud && n > 0) {
-                attr[c] += (s32)floor_div(2 * (int64_t)(b->a[c] - a->a[c]) * i + n, 2 * (int64_t)n);
+                attr[c] += (s32)floor_div((int64_t)(b->a[c] - a->a[c]) * i, n);
             }
         }
         shade_pixel(x, y, attr, sh);
@@ -449,6 +495,8 @@ static void exec_polygon(const u32 *w) {
     u32 i;
     u32 clut = 0;
     u32 tpage = 0;
+    int big0;
+    int big1;
     Vtx v[4];
     Shade sh;
 
@@ -478,6 +526,9 @@ static void exec_polygon(const u32 *w) {
             }
         }
     }
+    /* the size check reads the arriving 11-bit fields; R14's wrap changes edge lengths, so it comes after */
+    big0 = tri_too_big(&v[0], &v[1], &v[2]);
+    big1 = quad && tri_too_big(&v[1], &v[2], &v[3]);
     for (i = 0; i < nv; i++) {
         add_offset(&v[i]);
     }
@@ -503,13 +554,13 @@ static void exec_polygon(const u32 *w) {
     /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
      * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
      * does not take the other with it */
-    if (tri_too_big(&v[0], &v[1], &v[2])) {
+    if (big0) {
         g.stats.dropped_size++;
     } else {
         raster_tri(&v[0], &v[1], &v[2], &sh);
     }
     if (quad) {
-        if (tri_too_big(&v[1], &v[2], &v[3])) {
+        if (big1) {
             g.stats.dropped_size++;
         } else {
             raster_tri(&v[1], &v[2], &v[3], &sh);
@@ -686,8 +737,8 @@ static void put_copy_pixel(u32 x, u32 y, u16 px) {
     *dst = (u16)(px | (g.mask_set ? 0x8000u : 0u));
 }
 
-/* GP0(80h): VRAM to VRAM. CHOICE: the source rectangle is read completely before the destination is written, so an
- * overlapping copy gives the same result in every direction (psx-spx does not say) */
+/* GP0(80h): VRAM to VRAM. R4 (copied from PCSX-Redux, measured: psx-spx does not say): forward, row by row and pixel by
+ * pixel, reading the live VRAM, so an overlapping copy whose destination lies after its source smears. */
 static void exec_vram_copy(const u32 *w) {
     u32 sx = w[1] & 0x3FFu;
     u32 sy = (w[1] >> 16) & 0x1FFu;
@@ -699,12 +750,7 @@ static void exec_vram_copy(const u32 *w) {
 
     for (yy = 0; yy < ch; yy++) {
         for (xx = 0; xx < cw; xx++) {
-            stage[yy * cw + xx] = vram[((sy + yy) & (VRAM_H - 1u)) * VRAM_W + ((sx + xx) & (VRAM_W - 1u))];
-        }
-    }
-    for (yy = 0; yy < ch; yy++) {
-        for (xx = 0; xx < cw; xx++) {
-            put_copy_pixel(dx + xx, dy + yy, stage[yy * cw + xx]);
+            put_copy_pixel(dx + xx, dy + yy, vram[((sy + yy) & (VRAM_H - 1u)) * VRAM_W + ((sx + xx) & (VRAM_W - 1u))]);
         }
     }
 }

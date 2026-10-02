@@ -17,10 +17,18 @@
          DIFF   <name>: N px differ, bbox (x0,y0)-(x1,y1), max |d| r/g/b = a/b/c, mask-bit diffs M[, cells K of T]
                 [, GPUREAD K of N words differ (first at word i: ours 0x.., Redux 0x..)][, guest: <what stalled>]
      and for a differing scene OUT/diff/NNNN-<name>-{ours,redux,diff}.png plus OUT/redux/NNNN.vram (never tracked: build/ only).
+  5. the differences are judged against config/pc_vram_acknowledged.yaml (`--acknowledged FILE`): the scenes where gpu_soft keeps
+     psx-spx against a measured Redux behaviour (docs/pc-port.md, the R items), each with its R item(s), a one-line reason and,
+     optionally, the number of differing pixels. A differing scene that is listed prints as `ACK    <name>: ... [R1: reason]`;
+     an unlisted one stays `DIFF   <name>: ...` and fails; a listed one whose pixel count is not the recorded one prints
+     `DIFF   <name>: ... [acknowledged, but the count changed: listed N, now M]` and fails; a listed scene that now matches is
+     `MATCH` plus a `note:` line (remove the entry). An entry that is malformed or names a scene that does not exist is a setup
+     error before Redux starts.
 Everything the tool writes (OUT, the scratch directory, --log) is under this repository's build/; an --out or --log outside
 it is a setup error before anything runs.
-The last line is `pc-vram: N scenes, M match, K differ` (or the failure); exit 0 all match / 1 differences or a Redux failure /
-2 setup error (no exporter, no Redux, no MIPS binutils, no scenes).
+The last line is `pc-vram: N scenes, M match, K acknowledged, U unexpected (Redux <commit> ...)` (or the failure); exit 0 every
+difference acknowledged / 1 an unacknowledged difference or a Redux failure / 2 setup error (no exporter, no Redux, no MIPS
+binutils, no scenes, a bad acknowledged list).
 """
 import argparse
 import array
@@ -34,6 +42,8 @@ import tempfile
 import zlib
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import psxexe  # noqa: E402
@@ -44,6 +54,7 @@ EXPORTER = ROOT / "build" / "pc" / "pc_gpusoft"
 PLAYER_S = ROOT / "tools" / "pc" / "redux" / "gpu_player.S"
 PLAYER_LD = ROOT / "tools" / "pc" / "redux" / "gpu_player.ld"
 LUA = ROOT / "redux" / "gpu_vram.lua"
+ACK_FILE = ROOT / "config" / "pc_vram_acknowledged.yaml"
 BUILD = ROOT / "build"
 DEFAULT_OUT = BUILD / "pc" / "vram"
 SCRATCH_PARENT = BUILD / "pc" / "vram-work"
@@ -315,6 +326,101 @@ def describe(name, outcome):
     return f"DIFF   {name}: " + ", ".join(parts)
 
 
+# --- the acknowledged differences --------------------------------------------------------------------------------
+
+class Ack:
+    """One entry of the acknowledged list: the R items (docs/pc-port.md) a scene's difference comes from, a one-line reason and
+    the number of differing VRAM pixels (None: not recorded)."""
+
+    def __init__(self, items, note, px):
+        self.items, self.note, self.px = items, note, px
+
+    def label(self):
+        return f"{'+'.join(self.items)}: {self.note}"
+
+
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader for the acknowledged list: rejects a repeated key in any mapping (yaml.safe_load keeps the last one silently,
+    which could drop an entry's `px` or a whole scene), and also every merge key (`<<`), anchor and alias, which would flatten or
+    share mappings before this check sees them."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.events.AliasEvent):
+            raise yaml.constructor.ConstructorError(
+                None, None, "aliases are not allowed", self.peek_event().start_mark)
+        event = self.peek_event()
+        if getattr(event, "anchor", None) is not None:
+            raise yaml.constructor.ConstructorError(
+                None, None, "anchors are not allowed", event.start_mark)
+        return super().compose_node(parent, index)
+
+    def construct_mapping(self, node, deep=False):
+        if isinstance(node, yaml.MappingNode):
+            seen = set()
+            for key_node, _ in node.value:
+                if key_node.tag == "tag:yaml.org,2002:merge":
+                    raise yaml.constructor.ConstructorError(
+                        None, None, "merge keys (<<) are not allowed", key_node.start_mark)
+                key = self.construct_object(key_node, deep=True)
+                try:
+                    dup = key in seen
+                except TypeError:  # unhashable: the parent's construct_mapping reports it
+                    continue
+                if dup:
+                    raise yaml.constructor.ConstructorError(
+                        None, None, f"duplicate key {key!r}", key_node.start_mark)
+                seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
+def load_acknowledged(path, known):
+    """{scene name: Ack} from the YAML list at `path`; `known` is the set of the scene names that exist. The file is a mapping
+    `scenes:` of name -> {items: [R1, ...], note: "...", px: N (optional)}. A missing or malformed file, a duplicate key at any level, a merge key, anchor or alias, an unknown key, a
+    scene that does not exist, an empty or ill-formed `items`, an empty `note` or a bad `px` is a SetupError."""
+    path = Path(path)
+    try:
+        doc = yaml.load(path.read_text(), Loader=_UniqueKeyLoader)  # noqa: S506 (SafeLoader subclass)
+    except (OSError, yaml.YAMLError) as e:
+        raise SetupError(f"acknowledged list {path}: {e}") from e
+    if not isinstance(doc, dict) or set(doc) != {"scenes"} or not isinstance(doc["scenes"], dict):
+        raise SetupError(f"acknowledged list {path}: expected a mapping with the single key `scenes`")
+    acks = {}
+    for name, e in doc["scenes"].items():
+        where = f"acknowledged list {path}: scene {name!r}"
+        if not isinstance(name, str) or name not in known:
+            raise SetupError(f"{where}: no such scene")
+        if not isinstance(e, dict) or not set(e) <= {"items", "note", "px"} or not {"items", "note"} <= set(e):
+            raise SetupError(f"{where}: expected a mapping with `items`, `note` and optionally `px`")
+        items = e["items"]
+        if (not isinstance(items, list) or not items or not all(isinstance(i, str) and re.fullmatch(r"R[0-9]+", i) for i in items)
+                or len(set(items)) != len(items)):
+            raise SetupError(f"{where}: `items` must be a list of distinct R item names such as R1")
+        if not isinstance(e["note"], str) or not e["note"].strip() or "\n" in e["note"].strip():
+            raise SetupError(f"{where}: `note` must be a one-line, non-empty string")
+        px = e.get("px")
+        if "px" in e and (not isinstance(px, int) or isinstance(px, bool) or px < 0):
+            raise SetupError(f"{where}: `px` must be a non-negative integer")
+        acks[name] = Ack(list(items), e["note"].strip(), px)
+    return acks
+
+
+def judge(name, outcome, acks):
+    """(status, report lines) of one scene against the acknowledged list. Status: `match`, `ack` (a listed difference),
+    `unexpected` (not listed, or listed with another pixel count). A listed scene that matches is a `match` with a note line."""
+    line = describe(name, outcome)
+    ack = acks.get(name)
+    if not outcome:
+        if ack is None:
+            return "match", [line]
+        return "match", [line, f"note:  {name} is in the acknowledged list ({ack.label()}) but now matches: remove the entry"]
+    if ack is None:
+        return "unexpected", [line]
+    got = outcome.diff.count
+    if ack.px is not None and got != ack.px:
+        return "unexpected", [f"{line} [acknowledged ({ack.label()}), but the count changed: listed {ack.px} px, now {got}]"]
+    return "ack", ["ACK    " + line[len("DIFF   "):] + f" [{ack.label()}]"]
+
+
 # --- images ------------------------------------------------------------------------------------------------------
 
 def png_bytes(w, h, rgb):
@@ -497,6 +603,8 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=900, help="wall-clock seconds for the Redux run")
     ap.add_argument("--keep-all", action="store_true", help="keep Redux's VRAM of every scene, not only the differing ones")
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here (under build/)")
+    ap.add_argument("--acknowledged", default=str(ACK_FILE), metavar="FILE",
+                    help="the list of differences that are kept on purpose (default config/pc_vram_acknowledged.yaml)")
     ap.add_argument("--grace", type=float, default=5.0, help="seconds between SIGINT and SIGKILL")
     args = ap.parse_args(argv)
     try:
@@ -510,6 +618,7 @@ def main(argv=None):
             scenes = parse_scenes((out / "scenes.bin").read_bytes())
         except (OSError, ValueError) as e:
             raise SetupError(f"{out / 'scenes.bin'}: {e}") from e
+        acks = load_acknowledged(args.acknowledged, {s.name for s in scenes})
         picked = select(scenes, args.only)
         if not picked:
             raise SetupError("no scene matches --only " + ", ".join(args.only))
@@ -532,16 +641,19 @@ def main(argv=None):
         return 128 + e.signum
     done = sorted(got)
     results = compare_all([picked[k][1] for k in done], [picked[k][0] for k in done], [got[k] for k in done], out, args.keep_all)
+    judged = []
     for name, d in results:
-        print(describe(name, d))
-    n_diff = sum(1 for _, d in results if d)
+        status, lines = judge(name, d, acks)
+        judged.append(status)
+        print("\n".join(lines))
+    n_match, n_ack, n_bad = (judged.count(k) for k in ("match", "ack", "unexpected"))
     if not ok:
         print(f"pc-vram: FAIL {message}", file=sys.stderr)
-        print(f"pc-vram: FAIL {len(results)} of {len(picked)} scenes compared, {n_diff} differ ({message})")
+        print(f"pc-vram: FAIL {len(results)} of {len(picked)} scenes compared, {n_ack} acknowledged, {n_bad} unexpected ({message})")
         return 1
-    print(f"pc-vram: {len(results)} scenes, {len(results) - n_diff} match, {n_diff} differ (Redux {redux_version(args.redux)} "
-          f"-interpreter -softgpu)")
-    return 1 if n_diff else 0
+    print(f"pc-vram: {len(results)} scenes, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected (Redux "
+          f"{redux_version(args.redux)} -interpreter -softgpu)")
+    return 1 if n_bad else 0
 
 
 if __name__ == "__main__":

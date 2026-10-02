@@ -283,4 +283,5 @@ a pending upload from either symptom. The exporter's own guards (a primitive bef
 nothing) are in `docs/pc-port.md`. Everything
 the runner writes (`--out`, `--log`, the scratch `build/pc/vram-work`) must be under the repo's `build/`, unlike the smoke's
 temp-directory allowance. The scene blob, the symbol addresses and the result path reach the script through the environment variables
-`MML_VRAM_PLAN`, `MML_VRAM_SYMS` and `MML_VRAM_RESULT`. About 40 s; not part of `make`, `make check` or `tools/ci_local.sh`.
+`MML_VRAM_PLAN`, `MML_VRAM_SYMS` and `MML_VRAM_RESULT`. The differences are judged against `config/pc_vram_acknowledged.yaml`
+(`docs/pc-port.md`, "Comparing with PCSX-Redux"): exit 0 when every one is listed. About 70 s; not part of `make`, `make check` or `tools/ci_local.sh`.

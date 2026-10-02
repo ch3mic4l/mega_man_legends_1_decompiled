@@ -1,0 +1,226 @@
+# The differences between gpu_soft and PCSX-Redux that `make pc-vram` (tools/pc/redux_vram.py) accepts, scene by scene.
+# The ruling (docs/pc-port.md, "Comparing with PCSX-Redux", "What was applied"): gpu_soft follows psx-spx; where psx-spx is silent
+# it copies Redux's measured behaviour (R4, R6, R9, R10, R14); where Redux contradicts psx-spx it keeps psx-spx and the scene is
+# listed here. `items` are the R items of that section, `note` a one-line reason, `px` the number of differing VRAM pixels
+# (optional; a scene that differs by another number is reported and fails, so a change is looked at, not absorbed).
+# A listed scene that now matches is printed as a note: remove its entry. No game data: scene names and counts only.
+# Plain YAML only: a repeated key (at any level), a merge key (<<), an anchor or an alias is a setup error (exit 2 before Redux starts).
+scenes:
+  # ---- Redux departs from psx-spx: kept as psx-spx ----
+  fill-wrap:
+    items: [R1, R2]
+    note: "psx-spx fill masking and wrapping; Redux keeps x exact, rounds the width differently and restarts at the VRAM edge"
+    px: 58880
+  fill-height-edge:
+    items: [R1]
+    note: "psx-spx masks the fill height with 1FFh (200h draws nothing); Redux draws 512 rows"
+    px: 16400
+  fill-x-unaligned:
+    items: [R1]
+    note: "psx-spx rounds the fill x down to a multiple of 16; Redux keeps it"
+    px: 280
+  fill-width-edge:
+    items: [R1]
+    note: "psx-spx rounds the fill width up to a multiple of 16 after masking (0 and 400h draw nothing); Redux treats them as 1024"
+    px: 6112
+  xfer-cpu-wrap:
+    items: [R2]
+    note: "psx-spx wraps a CPU->VRAM upload at the VRAM edge; Redux restarts the axis at 0"
+    px: 1280
+  xfer-vram-wrap:
+    items: [R2]
+    note: "psx-spx wraps a VRAM->VRAM copy at the VRAM edge; Redux restarts the axis at 0"
+    px: 5200
+  mask-xfer:
+    items: [R3]
+    note: "psx-spx applies the E6h mask settings to the transfers; Redux's transfers ignore them"
+    px: 1789
+  xfer-vram-size-w0:
+    items: [R5]
+    note: "psx-spx: a copy of width 0 moves the maximum; Redux copies nothing"
+    px: 320
+  xfer-vram-size-h0:
+    items: [R5]
+    note: "psx-spx: a copy of height 0 moves the maximum; Redux copies nothing"
+    px: 512
+  xfer-vram-size-w1025:
+    items: [R2, R5]
+    note: "psx-spx masks the copy width to 1; Redux copies 1024 columns, restarting at the edge"
+    px: 2048
+  xfer-vram-size-h512:
+    items: [R2, R5]
+    note: "the copy is the same size on both sides; Redux restarts at row 0 at the VRAM edge where psx-spx wraps"
+    px: 204800
+  xfer-vram-size-h513:
+    items: [R2, R5]
+    note: "psx-spx masks the copy height to 1; Redux copies 512 rows, restarting at the edge"
+    px: 204800
+  xfer-cpu-size-w1025:
+    items: [R5]
+    note: "psx-spx masks the upload width to 1; Redux draws nothing and keeps waiting for data"
+    px: 1
+  xfer-cpu-size-h513:
+    items: [R5]
+    note: "psx-spx masks the upload height to 1; Redux draws nothing and keeps waiting for data"
+    px: 3
+  xfer-cpu-size-w0:
+    items: [R5]
+    note: "psx-spx: an upload of width 0 moves the maximum; Redux draws nothing"
+    px: 1024
+  xfer-cpu-size-h0:
+    items: [R5]
+    note: "psx-spx: an upload of height 0 moves the maximum; Redux draws nothing"
+    px: 1024
+  read-right:
+    items: [R2]
+    note: "psx-spx wraps a GP0(C0h) read at the right edge; Redux restarts x at 0"
+    px: 0
+  read-bottom:
+    items: [R2]
+    note: "psx-spx wraps a GP0(C0h) read at the bottom edge; Redux restarts y at 0"
+    px: 0
+  read-both:
+    items: [R2]
+    note: "psx-spx wraps a GP0(C0h) read at both edges; Redux restarts both axes at 0"
+    px: 0
+  read-odd-wrap:
+    items: [R2]
+    note: "psx-spx wraps a GP0(C0h) read at the edges; Redux restarts the axes at 0"
+    px: 0
+  read-size-w0:
+    items: [R5]
+    note: "psx-spx: a read of width 0 is the maximum; Redux offers no data"
+    px: 0
+  read-size-h0:
+    items: [R5]
+    note: "psx-spx: a read of height 0 is the maximum; Redux offers no data"
+    px: 0
+  read-size-w1025:
+    items: [R5]
+    note: "psx-spx masks the read width to 1; Redux offers more data"
+    px: 0
+  read-size-h513:
+    items: [R5]
+    note: "psx-spx masks the read height to 1; Redux offers more data"
+    px: 0
+  flat-line-dither:
+    items: [R7]
+    note: "psx-spx dithers lines; Redux does not"
+    px: 116
+  line-flat-dither:
+    items: [R7]
+    note: "psx-spx dithers lines; Redux does not"
+    px: 3806
+  line-gouraud-dither:
+    items: [R7]
+    note: "psx-spx dithers lines; Redux does not"
+    px: 3980
+  polyline:
+    items: [R8]
+    note: "psx-spx draws a line's lower-right endpoint inside the area; Redux skips the pixel at x = area right"
+    px: 1
+  line-edges:
+    items: [R8]
+    note: "psx-spx clips only what is outside the draw area; Redux skips slanted-line pixels at x = right / y = bottom"
+    px: 7
+  tex-quad-8-flat-dither:
+    items: [R11]
+    note: "psx-spx dithers a flat-modulated textured polygon; Redux does not"
+    px: 37416
+  tex-modulate-dither:
+    items: [R11]
+    note: "psx-spx dithers modulated textures; Redux does not dither a flat-modulated polygon"
+    px: 57289
+  tex-rect-15-flip:
+    items: [R12]
+    note: "psx-spx: E1h bits 12/13 flip a rectangle on a late console; Redux ignores them"
+    px: 10299
+  tex-rect-4-flip:
+    items: [R12]
+    note: "psx-spx: E1h bits 12/13 flip a rectangle on a late console; Redux ignores them"
+    px: 8989
+  tex-rect-clip:
+    items: [R12]
+    note: "the flipped rectangles of the scene (psx-spx flips, Redux ignores the bits)"
+    px: 12770
+  tex-vram-wrap:
+    items: [R2, R13]
+    note: "psx-spx wraps texture reads within VRAM; Redux reads texels linearly, and its upload restarts at the edge"
+    px: 16512
+  # ---- psx-spx silent, rule copied from Redux, the fitted formula is not exact (R9/R10: Uncertain in the docs) ----
+  gouraud-tri:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one 5-bit step off, either way"
+    px: 49
+  gouraud-tri-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one step off, either way"
+    px: 55
+  gouraud-quad:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one step off, either way"
+    px: 89
+  gouraud-quad-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one step off, either way"
+    px: 99
+  gouraud-ramps:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one step off, either way"
+    px: 71
+  gouraud-ramps-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: colours one step off, either way"
+    px: 41
+  semi-poly:
+    items: [R9]
+    note: "residual of the 16.16 fit in the semi-transparent Gouraud polygons: one step off at ties"
+    px: 206
+  mask-draw:
+    items: [R9]
+    note: "residual of the 16.16 fit in the Gouraud polygons of the scene"
+    px: 8
+  tex-quad-15-raw:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off at ties"
+    px: 15
+  tex-quad-8-raw:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off at ties"
+    px: 20
+  tex-quad-4-raw:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
+    px: 274
+  tex-quad-15-mod80:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
+    px: 796
+  tex-quad-4-mod80:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off, non-affine quads"
+    px: 88
+  tex-quad-15-gouraud:
+    items: [R9, R10]
+    note: "residual of the 16.16 fit and of the pair rule on quads"
+    px: 321
+  tex-quad-15-gouraud-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: texels one off"
+    px: 312
+  tex-quad-4-gouraud-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: texels one off"
+    px: 48
+  tex-tri-15-gouraud:
+    items: [R9, R10]
+    note: "residual of the 16.16 fit and of the pair rule"
+    px: 18
+  tex-tri-15-gouraud-dither:
+    items: [R9]
+    note: "residual of the 16.16 fit: texels one off"
+    px: 24
+  tex-quad-15-flat:
+    items: [R9]
+    note: "residual of the 16.16 fit: a texel one off at ties"
+    px: 9
