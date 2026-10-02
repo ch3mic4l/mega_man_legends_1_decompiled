@@ -1,0 +1,11 @@
+# Data objects that the native (PC) build defines in C although their type contains a pointer
+# (tools/pc/pc_check.py, rule extern-ptr; docs/PLAN.md section 2.7, convention C8).
+#
+# An `extern` whose type contains a pointer cannot be backed by the PS1 RAM image on the PC: a pointer is 8 bytes
+# there, and the symbol would be a --defsym into 4-byte data. So the PC build gives it a definition of its own
+# (src/pc/ or the decompiled C object), and this file lists it: `<name>: <one-line note: where it is defined and
+# why>`. An extern that has a pointer in its type and is neither listed here nor acknowledged in
+# config/pc_lint_acknowledged.yaml fails `make pc-check`.
+#
+# Nothing is defined natively yet (M6 task 2 starts the PC build), so the list is empty.
+externs: {}

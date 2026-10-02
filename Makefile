@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -55,6 +55,9 @@ help:
 	@echo "make smoke     make disc, then boot build/$(VERSION)/MML.cue headless in PCSX-Redux (interpreter) and check it reaches the title,"
 	@echo "               the New Game menu and the first stage, then stays alive 450 frames with no CPU exception (tools/smoke.py,"
 	@echo "               redux/boot_smoke.lua; ~1-2 min, needs make redux; not part of make check; see docs/emulator.md)"
+	@echo "make pc-check  host gcc -m64 -DVERSION_PC syntax check of every PC-built C file (not LOGO) with -Werror on int<->pointer casts,"
+	@echo "               plus the PC lint (PS1 address literals, OT-mask literals, pointer-bearing externs; tools/pc/pc_check.py,"
+	@echo "               config/pc_lint_acknowledged.yaml); ~3 s, needs a built tree; not part of make or make check"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
@@ -190,6 +193,10 @@ verify:
 
 hygiene:
 	python3 tools/check_hygiene.py --all
+
+# the PC side must compile and keep the portability rules (tools/pc/pc_check.py); not part of make check
+pc-check:
+	$(PYTHON) tools/pc/pc_check.py
 
 redux:
 	tools/build_redux.sh
