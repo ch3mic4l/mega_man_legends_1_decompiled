@@ -27,7 +27,7 @@ typedef struct {
     u32 fills;              /* 02h */
     u32 transfers;          /* 80h..DFh */
     u32 env;                /* E1h..E6h */
-    u32 textured_skipped;   /* textured polygon/rectangle decoded to its length and not drawn (r2) */
+    u32 textured;           /* textured polygons and rectangles (also counted in `polygons` / `rects`) */
     u32 dropped_size;       /* polygon/line beyond the hardware's size limit (1023 x 511 per edge): not drawn */
     u32 overrun;            /* a command whose words ran past the end of the call: skipped, nothing drawn */
     u32 gp1_unknown;        /* GP1 commands without an effect here (09h, 0Bh, 20h, ...) */

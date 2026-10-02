@@ -11,6 +11,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <setjmp.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -290,7 +291,7 @@ static void test_decoder_lengths(void) {
     CHECK(s.irqs == 1 && s.fills == 1);
     CHECK(s.polygons == 32 && s.lines == 32 && s.rects == 32 && s.transfers == 96);
     CHECK(s.env == 6 + 256);                            /* E1h..E6h and the sentinels */
-    CHECK(s.textured_skipped == 32);                    /* 16 textured polygons, 16 textured rectangles */
+    CHECK(s.textured == 32);                            /* 16 textured polygons, 16 textured rectangles */
     CHECK(s.overrun == 0 && s.dropped_size == 0);
     CHECK(s.nops + s.unknown + s.irqs + s.fills + s.polygons + s.lines + s.rects + s.transfers + s.env == s.commands);
 
@@ -979,6 +980,485 @@ static void test_transfers(void) {
           && gpu_soft_read_vram(0, 512, 1, 1, out) == 0);
 }
 
+/* ---- textures ----------------------------------------------------------------------------------------------- */
+
+/* GP0(E1h) for a texture page: x base tbx * 64, y base tby * 256, semi-transparency mode abr, depth tp (0 4-bit, 1 8-bit,
+ * 2 15-bit) */
+#define E1PAGE(tbx, tby, abr, tp) E1((u32)(tbx) | ((u32)(tby) << 4) | ((u32)(abr) << 5) | ((u32)(tp) << 7))
+/* the page bits alone, as a polygon's attribute carries them */
+#define PAGE(tbx, tby, abr, tp) ((u32)(tbx) | ((u32)(tby) << 4) | ((u32)(abr) << 5) | ((u32)(tp) << 7))
+#define CLUT(x, y) ((u32)(((y) << 6) | ((x) / 16)))
+#define UV(u, v, clut) (((u32)(clut) << 16) | ((u32)(v) << 8) | (u32)(u))
+
+/* a halfword image into VRAM through the GP0(A0h) stream */
+static void upload(u32 x, u32 y, u32 w, u32 h, const u16 *d) {
+    u32 n = (w * h + 1) / 2;
+    u32 *buf = malloc((size_t)(3 + n) * sizeof(u32));
+    u32 i;
+
+    buf[0] = 0xA0000000u;
+    buf[1] = XY(x, y);
+    buf[2] = WH(w, h);
+    memset(buf + 3, 0, (size_t)n * sizeof(u32));
+    for (i = 0; i < w * h; i++) {
+        buf[3 + i / 2] |= (u32)d[i] << (16 * (i & 1u));
+    }
+    gp0n(buf, 3 + n);
+    free(buf);
+}
+
+/* the 15-bit test texture: texel (u, v) = 2000h | v << 8 | u, 16 x 16, never 0000h */
+static u16 tex_val(u32 u, u32 v) {
+    return (u16)(0x2000u | (v << 8) | u);
+}
+
+static void upload_tex15(u32 x, u32 y) {
+    u16 d[256];
+    u32 u, v;
+
+    for (v = 0; v < 16; v++) {
+        for (u = 0; u < 16; u++) {
+            d[v * 16 + u] = tex_val(u, v);
+        }
+    }
+    upload(x, y, 16, 16, d);
+}
+
+/* 4-bit texels, a CLUT row, raw rectangle: psx-spx "Texture Bitmaps": four texels to a halfword, the first in the low
+ * nibble; texel 0 of this CLUT is 0000h: transparent; entry 3 has the semi-transparency bit, entry 4 is bit 15 alone
+ * (black, not transparent) */
+static void test_tex_4bit(void) {
+    const u16 clut[16] = {0x0000, 0x001F, 0x03E0, 0xFC00, 0x8000};   /* 31,0,0 / 0,31,0 / bit 15 + 0,0,31 */
+    const u16 img[3] = {0x3210, 0x2104, 0x0000};                      /* texels 0 1 2 3 | 4 0 1 2 ; row 1: 0 0 0 0 */
+
+    setup();
+    upload(0, 100, 16, 1, clut);
+    upload(64, 0, 2, 1, img);
+    upload(64, 1, 1, 1, img + 2);
+    GP0(E1PAGE(1, 0, 0, 0));
+    GP0(CMD(0x65, 0), XY(10, 10), UV(0, 0, CLUT(0, 100)), WH(8, 2));
+    {
+        const u32 want[8] = {0, 0x001F, 0x03E0, 0xFC00, 0x8000, 0, 0x001F, 0x03E0};
+
+        CHECK(row_is(10, 10, want, 8));                 /* bit 15 of an entry is kept in the pixel (opaque command) */
+    }
+    CHECK(count_in(10, 11, 8, 1) == 0);                 /* the second row is all texel 0: transparent */
+    CHECK(count_in(10, 10, 8, 2) == 6);
+    /* starting at u = 2: texels 2 3 4 0 */
+    GP0(CMD(0x65, 0), XY(10, 20), UV(2, 0, CLUT(0, 100)), WH(4, 1));
+    {
+        const u32 want[4] = {0x03E0, 0xFC00, 0x8000, 0};
+
+        CHECK(row_is(10, 20, want, 4));
+    }
+    /* a different CLUT row: the same texels through another palette (entry 1 = 7FFFh) */
+    {
+        const u16 clut2[16] = {0, 0x7FFF, 0x1111};
+
+        upload(32, 101, 16, 1, clut2);
+    }
+    GP0(CMD(0x65, 0), XY(10, 30), UV(0, 0, CLUT(32, 101)), WH(3, 1));
+    {
+        const u32 want[3] = {0, 0x7FFF, 0x1111};
+
+        CHECK(row_is(10, 30, want, 3));
+    }
+}
+
+/* 8-bit texels: two to a halfword, the first in the low byte; a 256-entry CLUT */
+static void test_tex_8bit(void) {
+    u16 clut[256];
+    const u16 img[4] = {0x0100, 0xFF02, 0x0007, 0x8010};              /* texels 0 1 2 FF 7 0 10 80 */
+    u32 i;
+
+    for (i = 0; i < 256; i++) {
+        clut[i] = i == 0 ? 0 : (u16)(0x1000 + i);
+    }
+    setup();
+    upload(16, 101, 256, 1, clut);
+    upload(128, 0, 4, 1, img);
+    GP0(E1PAGE(2, 0, 0, 1));
+    GP0(CMD(0x65, 0), XY(30, 30), UV(0, 0, CLUT(16, 101)), WH(8, 1));
+    {
+        const u32 want[8] = {0, 0x1001, 0x1002, 0x10FF, 0x1007, 0, 0x1010, 0x1080};
+
+        CHECK(row_is(30, 30, want, 8));
+    }
+    GP0(CMD(0x65, 0), XY(30, 40), UV(3, 0, CLUT(16, 101)), WH(3, 1));       /* the high byte of a halfword first */
+    {
+        const u32 want[3] = {0x10FF, 0x1007, 0};
+
+        CHECK(row_is(30, 40, want, 3));
+    }
+    /* tp = 3 is reserved and acts as 15-bit (psx-spx): texel 0 of this row is the halfword 0100h */
+    GP0(E1PAGE(2, 0, 0, 3));
+    GP0(CMD(0x65, 0), XY(30, 50), UV(0, 0, 0), WH(2, 1));
+    CHECK(px(30, 50) == 0x0100 && px(31, 50) == 0xFF02);
+}
+
+/* 15-bit texels: no CLUT; 0000h is transparent, 8000h is black and drawn; bit 15 is kept */
+static void test_tex_15bit(void) {
+    const u16 img[8] = {0x0000, 0x0001, 0x7FFF, 0x8000, 0x8001, 0xFFFF, 0x1234, 0x4321};
+    const u32 want[8] = {0, 0x0001, 0x7FFF, 0x8000, 0x8001, 0xFFFF, 0x1234, 0x4321};
+
+    setup();
+    upload(192, 0, 8, 1, img);
+    GP0(E1PAGE(3, 0, 0, 2));
+    GP0(CMD(0x65, 0), XY(40, 40), UV(0, 0, 0), WH(8, 1));
+    CHECK(row_is(40, 40, want, 8));
+    /* "set mask while drawing" forces bit 15 on whatever the texel says */
+    GP0(E6(1));
+    GP0(CMD(0x65, 0), XY(40, 41), UV(0, 0, 0), WH(8, 1));
+    CHECK(px(41, 41) == 0x8001 && px(42, 41) == 0xFFFF && px(40, 41) == 0);
+    /* "check mask before draw": a pixel with bit 15 set is write-protected, also against a texel */
+    GP0(E6(2));
+    GP0(CMD(0x65, 0), XY(40, 41), UV(1, 0, 0), WH(2, 1));
+    CHECK(px(41, 41) == 0x8001 && px(42, 41) == 0xFFFF);
+    GP0(CMD(0x65, 0), XY(40, 42), UV(1, 0, 0), WH(1, 1));
+    CHECK(px(40, 42) == 0x0001);
+}
+
+/* texel bit 15 chooses semi-transparency for a semi-transparent command (psx-spx, "Semi-transparency", "Texture
+ * Bitmaps"); the mode comes from GP0(E1h) for a rectangle */
+static void test_tex_semi(void) {
+    const u16 img[4] = {0x8000 | (u16)P5(5, 5, 5), (u16)P5(5, 5, 5), 0x8000 | (u16)P5(31, 31, 31), 0x8000};
+
+    setup();
+    upload(192, 0, 4, 1, img);
+    GP0(CMD(0x02, RGB(0x80, 0x80, 0x80)), XY(48, 48), WH(16, 16));       /* the back: (16,16,16) */
+    GP0(E1PAGE(3, 0, 1, 2));                                              /* B + F */
+    GP0(CMD(0x67, 0), XY(50, 50), UV(0, 0, 0), WH(4, 1));
+    {
+        const u32 want[4] = {0x8000 | P5(21, 21, 21), P5(5, 5, 5), 0xFFFF, 0x8000 | P5(16, 16, 16)};
+
+        CHECK(row_is(50, 50, want, 4));                 /* bit 15 clear: written as it is; set: blended, bit kept */
+    }
+    /* the same texels with an opaque command: all written as they are */
+    GP0(CMD(0x65, 0), XY(50, 51), UV(0, 0, 0), WH(4, 1));
+    {
+        const u32 want[4] = {0x8000 | P5(5, 5, 5), P5(5, 5, 5), 0xFFFF, 0x8000};
+
+        CHECK(row_is(50, 51, want, 4));
+    }
+    /* B - F (mode 2) over the back (16,16,16): 16 - 5 = 11; 16 - 31 clamps at 0 */
+    GP0(E1PAGE(3, 0, 2, 2));
+    GP0(CMD(0x67, 0), XY(50, 52), UV(0, 0, 0), WH(3, 1));
+    {
+        const u32 want[3] = {0x8000 | P5(11, 11, 11), P5(5, 5, 5), 0x8000};
+
+        CHECK(row_is(50, 52, want, 3));
+    }
+    /* B/2 + F/2 (mode 0), B + F/4 (mode 3) on the first texel: (16 + 5) >> 1 = 10, 16 + (5 >> 2) = 17 */
+    GP0(E1PAGE(3, 0, 0, 2));
+    GP0(CMD(0x67, 0), XY(50, 53), UV(0, 0, 0), WH(1, 1));
+    GP0(E1PAGE(3, 0, 3, 2));
+    GP0(CMD(0x67, 0), XY(51, 53), UV(0, 0, 0), WH(1, 1));
+    CHECK(px(50, 53) == (0x8000 | P5(10, 10, 10)) && px(51, 53) == (0x8000 | P5(17, 17, 17)));
+}
+
+/* modulation: texel * colour / 128 per channel on 8-bit values (a 5-bit texel channel c is c << 3), saturating; a rectangle
+ * is never dithered */
+static void test_tex_modulate(void) {
+    const u16 img[4] = {(u16)P5(16, 16, 16), (u16)P5(31, 31, 31), (u16)P5(10, 10, 10), (u16)P5(1, 2, 3)};
+
+    setup();
+    upload(192, 0, 4, 1, img);
+    GP0(E1(PAGE(3, 0, 0, 2) | E1_DITHER));
+    GP0(CMD(0x64, RGB(0x40, 0x80, 0xFF)), XY(60, 60), UV(0, 0, 0), WH(4, 1));
+    {
+        /* 128: (64, 128, 255) -> 8 16 31 | 248: 124 -> 15, 248 -> 31, 494 -> 255 -> 31 | 80: 40 -> 5, 80 -> 10,
+         * 159 -> 19 | 8 16 24: 4 -> 0, 16 -> 2, 47 -> 5 */
+        const u32 want[4] = {P5(8, 16, 31), P5(15, 31, 31), P5(5, 10, 19), P5(0, 2, 5)};
+
+        CHECK(row_is(60, 60, want, 4));
+    }
+    /* a colour of 80h leaves the texels exactly as they are (also with dither on: rectangles are not dithered) */
+    GP0(CMD(0x64, RGB(0x80, 0x80, 0x80)), XY(60, 61), UV(0, 0, 0), WH(4, 1));
+    {
+        const u32 want[4] = {(u32)img[0], (u32)img[1], (u32)img[2], (u32)img[3]};
+
+        CHECK(row_is(60, 61, want, 4));
+    }
+    /* brighter than 80h brightens and saturates: texel (16,16,16) = 128 with 0xC0: 192 -> 24; (31..) 248 * 192 >> 7 = 372 -> 31 */
+    GP0(CMD(0x64, RGB(0xC0, 0xC0, 0xC0)), XY(60, 62), UV(0, 0, 0), WH(2, 1));
+    CHECK(px(60, 62) == GRAY5(24) && px(61, 62) == GRAY5(31));
+    /* a colour of 0 gives black: written (the texel is not transparent) */
+    {
+        const u16 fill = 0x7FFF;
+
+        upload(60, 63, 1, 1, &fill);
+    }
+    GP0(CMD(0x64, 0), XY(60, 63), UV(0, 0, 0), WH(1, 1));
+    CHECK(px(60, 63) == 0 && count_in(60, 63, 4, 1) == 0 && stats().textured > 0);
+    /* and a raw texel ignores the colour */
+    GP0(CMD(0x65, RGB(0x01, 0x02, 0x03)), XY(60, 64), UV(0, 0, 0), WH(4, 1));
+    CHECK(px(60, 64) == img[0] && px(63, 64) == img[3]);
+}
+
+/* the texture window, GP0(E2h): Texcoord = (Texcoord AND (NOT (Mask * 8))) OR ((Offset AND Mask) * 8) per axis */
+static void test_tex_window(void) {
+    u32 x, y;
+    int ok = 1;
+
+    setup();
+    upload_tex15(192, 0);
+    GP0(E1PAGE(3, 0, 0, 2));
+    /* mask X 3 (bits 3 and 4 of u), offset X 1: u' = (u & 7) | 8; the same for v with mask Y 1 and offset Y 1: v' = (v & 7) | 8 */
+    GP0(0xE2000000u | 3u | (1u << 5) | (1u << 10) | (1u << 15));
+    GP0(CMD(0x65, 0), XY(100, 100), UV(0, 0, 0), WH(16, 16));
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            ok &= px(100 + x, 100 + y) == tex_val((x & 7u) | 8u, (y & 7u) | 8u);
+        }
+    }
+    CHECK(ok);
+    /* mask X 1Fh, offset X 1: bits 3-7 of u are replaced by the offset's (u' = (u & 7) | 8); Y untouched */
+    setup();
+    upload_tex15(192, 0);
+    GP0(E1PAGE(3, 0, 0, 2));
+    GP0(0xE2000000u | 0x1Fu | (1u << 10));
+    GP0(CMD(0x65, 0), XY(100, 100), UV(0, 0, 0), WH(4, 3));
+    ok = 1;
+    for (y = 0; y < 3; y++) {
+        for (x = 0; x < 4; x++) {
+            ok &= px(100 + x, 100 + y) == tex_val(8 + x, y);
+        }
+    }
+    CHECK(ok);
+    /* a window also applies to a polygon's texels, and GP1(10h) reads it back (20 bits) */
+    gpu_soft_gp1(0x10000002u);
+    CHECK(gpu_soft_gpuread() == (0x1Fu | (1u << 10)));
+    /* the offset only counts where the mask is set: mask 0 leaves the coordinate alone whatever the offset */
+    GP0(0xE2000000u | (7u << 10) | (7u << 15));
+    GP0(CMD(0x65, 0), XY(110, 100), UV(2, 3, 0), WH(1, 1));
+    CHECK(px(110, 100) == tex_val(2, 3));
+}
+
+/* rectangle sizes, a clipped corner, the X/Y flip bits (v2 GPU only: this GPU is a v2) */
+static void test_tex_rects(void) {
+    u32 x, y;
+    int ok = 1;
+
+    setup();
+    upload_tex15(192, 0);
+    GP0(E1PAGE(3, 0, 0, 2));
+    GP0(CMD(0x6D, 0), XY(150, 150), UV(3, 5, 0));                      /* 1 x 1 raw */
+    GP0(CMD(0x75, 0), XY(160, 150), UV(4, 2, 0));                      /* 8 x 8 raw */
+    GP0(CMD(0x7D, 0), XY(180, 150), UV(0, 0, 0));                      /* 16 x 16 raw */
+    CHECK(count_in(150, 150, 64, 16) == 1 + 64 + 256);
+    CHECK(px(150, 150) == tex_val(3, 5) && px(151, 150) == 0 && px(150, 151) == 0);
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(160 + x, 150 + y) == tex_val(4 + x, 2 + y);
+        }
+    }
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            ok &= px(180 + x, 150 + y) == tex_val(x, y);
+        }
+    }
+    CHECK(ok);
+    /* modulated sizes take the same path (colour 80h: unchanged texels) */
+    GP0(CMD(0x74, RGB(0x80, 0x80, 0x80)), XY(200, 150), UV(1, 1, 0));
+    CHECK(px(200, 150) == tex_val(1, 1) && px(207, 157) == tex_val(8, 8) && count_in(200, 150, 8, 8) == 64);
+    /* a draw area that cuts the left of the 16 x 16 at (180,150): the pixel at x = 184 still shows texel u = 4 */
+    GP0(E3(184, 0));
+    GP0(CMD(0x7D, 0), XY(180, 170), UV(0, 0, 0));
+    CHECK(px(183, 170) == 0 && px(184, 170) == tex_val(4, 0) && px(195, 185) == tex_val(15, 15));
+    GP0(E3(0, 0));
+
+    /* X flip (E1h bit 12): u counts down from the UV word, v up */
+    setup();
+    upload_tex15(192, 0);
+    GP0(E1(PAGE(3, 0, 0, 2) | 0x1000u));
+    GP0(CMD(0x65, 0), XY(170, 170), UV(5, 3, 0), WH(4, 2));
+    ok = 1;
+    for (y = 0; y < 2; y++) {
+        for (x = 0; x < 4; x++) {
+            ok &= px(170 + x, 170 + y) == tex_val(5 - x, 3 + y);
+        }
+    }
+    CHECK(ok);
+    /* Y flip (bit 13) alone, then both */
+    GP0(E1(PAGE(3, 0, 0, 2) | 0x2000u));
+    GP0(CMD(0x65, 0), XY(170, 180), UV(5, 3, 0), WH(4, 2));
+    GP0(E1(PAGE(3, 0, 0, 2) | 0x3000u));
+    GP0(CMD(0x65, 0), XY(170, 190), UV(5, 3, 0), WH(4, 2));
+    ok = 1;
+    for (y = 0; y < 2; y++) {
+        for (x = 0; x < 4; x++) {
+            ok &= px(170 + x, 180 + y) == tex_val(5 + x, 3 - y);
+            ok &= px(170 + x, 190 + y) == tex_val(5 - x, 3 - y);
+        }
+    }
+    CHECK(ok);
+    /* coordinates wrap in 8 bits: u = 254 counting up reads 254, 255, 0, 1 of the page row (outside the 16 x 16 texture
+     * here: only texel u = 0 and 1 exist, the others read VRAM that is 0000h: transparent) */
+    setup();
+    upload_tex15(192, 0);
+    GP0(E1PAGE(3, 0, 0, 2));
+    GP0(CMD(0x65, 0), XY(170, 170), UV(254, 0, 0), WH(4, 1));
+    CHECK(px(170, 170) == 0 && px(171, 170) == 0 && px(172, 170) == tex_val(0, 0) && px(173, 170) == tex_val(1, 0));
+}
+
+static void test_tex_polygons(void) {
+    u32 x, y;
+    int ok = 1;
+    u16 flat[64];
+
+    /* a raw triangle mapped 1:1: texel (dx, dy) at pixel (200 + dx, 200 + dy), where dx + dy < 8 (the hypotenuse is a
+     * bottom/right edge: not drawn); the page is the polygon's own attribute word */
+    setup();
+    upload_tex15(192, 0);
+    GP0(CMD(0x25, 0), XY(200, 200), UV(0, 0, 0), XY(208, 200), UV(8, 0, PAGE(3, 0, 0, 2)), XY(200, 208), UV(0, 8, 0));
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(200 + x, 200 + y) == (x + y < 8 ? tex_val(x, y) : 0u);
+        }
+    }
+    CHECK(ok);
+    CHECK(count_in(200, 200, 8, 8) == 36);
+    /* a 2:1 minification: u = round-half-up(dx / 2) = (dx + 1) >> 1 (CHOICE: the sample is at the pixel's integer position) */
+    setup();
+    upload_tex15(192, 0);
+    GP0(CMD(0x25, 0), XY(200, 200), UV(0, 0, 0), XY(208, 200), UV(4, 0, PAGE(3, 0, 0, 2)), XY(200, 208), UV(0, 4, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(200 + x, 200 + y) == (x + y < 8 ? tex_val((x + 1) >> 1, (y + 1) >> 1) : 0u);
+        }
+    }
+    CHECK(ok);
+
+    /* a textured quad: the two triangles 0,1,2 and 1,2,3; (u, v) rises 1:1 across it and every pixel is covered once */
+    setup();
+    upload_tex15(192, 0);
+    GP0(CMD(0x2D, 0), XY(100, 100), UV(0, 0, 0), XY(108, 100), UV(8, 0, PAGE(3, 0, 0, 2)), XY(100, 108), UV(0, 8, 0),
+        XY(108, 108), UV(8, 8, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(100 + x, 100 + y) == tex_val(x, y);
+        }
+    }
+    CHECK(ok && count_in(100, 100, 8, 8) == 64);
+
+    /* Gouraud modulation: a constant texel (16,16,16) = 128, vertex brightness 80h, 80h, 00h at (0,0), (8,0), (0,8): the
+     * brightness at row dy is 80h * (8 - dy) / 8 = 16 * (8 - dy) exactly, the channel 128 * that >> 7 = the same, > 3 */
+    setup();
+    {
+        u32 i;
+
+        for (i = 0; i < 64; i++) {
+            flat[i] = (u16)P5(16, 16, 16);
+        }
+    }
+    upload(192, 0, 8, 8, flat);
+    GP0(CMD(0x34, RGB(0x80, 0x80, 0x80)), XY(200, 200), UV(0, 0, 0), RGB(0x80, 0x80, 0x80), XY(208, 200),
+        UV(0, 0, PAGE(3, 0, 0, 2)), 0u, XY(200, 208), UV(0, 0, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(200 + x, 200 + y) == (x + y < 8 ? GRAY5(2 * (8 - y)) : 0u);
+        }
+    }
+    CHECK(ok);
+}
+
+/* dither and the polygon rules of psx-spx: dithering acts on polygons that are Gouraud shaded or modulated (a modulated
+ * texture is dithered, flat or shaded); never on a raw texture (CHOICE: also with the Gouraud bit set) */
+static void test_tex_dither(void) {
+    u16 flat[64];
+    u32 x, y, i;
+    int ok;
+    /* the matrix of psx-spx on texel channel 80 (texel 10 << 3): (80 + offset) >> 3 */
+    static const u32 want_dither[4][4] = {{9, 10, 9, 10}, {10, 9, 10, 9}, {9, 10, 9, 10}, {10, 9, 10, 9}};
+
+    for (i = 0; i < 64; i++) {
+        flat[i] = (u16)P5(10, 10, 10);
+    }
+    setup();
+    upload(192, 0, 8, 8, flat);
+    GP0(E1(E1_DITHER));
+    /* a flat modulated quad with colour 80h, dither on */
+    GP0(CMD(0x2C, RGB(0x80, 0x80, 0x80)), XY(96, 96), UV(0, 0, 0), XY(104, 96), UV(8, 0, PAGE(3, 0, 0, 2)), XY(96, 104),
+        UV(0, 8, 0), XY(104, 104), UV(8, 8, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(96 + x, 96 + y) == GRAY5(want_dither[y & 3][x & 3]);
+        }
+    }
+    CHECK(ok);
+    CHECK((gpu_soft_status() & 0x200u) != 0);           /* the polygon's attribute did not touch DTD */
+    /* a Gouraud modulated quad (all colours 80h) is the same */
+    GP0(CMD(0x3C, RGB(0x80, 0x80, 0x80)), XY(112, 96), UV(0, 0, 0), RGB(0x80, 0x80, 0x80), XY(120, 96),
+        UV(8, 0, PAGE(3, 0, 0, 2)), RGB(0x80, 0x80, 0x80), XY(112, 104), UV(0, 8, 0), RGB(0x80, 0x80, 0x80), XY(120, 104),
+        UV(8, 8, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(112 + x, 96 + y) == GRAY5(want_dither[y & 3][x & 3]);
+        }
+    }
+    CHECK(ok);
+    /* raw: the texel exactly, with dither on, flat or with the Gouraud bit */
+    GP0(CMD(0x2D, 0), XY(128, 96), UV(0, 0, 0), XY(136, 96), UV(8, 0, PAGE(3, 0, 0, 2)), XY(128, 104), UV(0, 8, 0),
+        XY(136, 104), UV(8, 8, 0));
+    GP0(CMD(0x3D, 0), XY(144, 96), UV(0, 0, 0), 0u, XY(152, 96), UV(8, 0, PAGE(3, 0, 0, 2)), 0u, XY(144, 104),
+        UV(0, 8, 0), 0u, XY(152, 104), UV(8, 8, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(128 + x, 96 + y) == GRAY5(10) && px(144 + x, 96 + y) == GRAY5(10);
+        }
+    }
+    CHECK(ok);
+    /* dither off: the modulated quad is exact too (80 >> 3 = 10) */
+    GP0(E1(0));
+    GP0(CMD(0x2C, RGB(0x80, 0x80, 0x80)), XY(160, 96), UV(0, 0, 0), XY(168, 96), UV(8, 0, PAGE(3, 0, 0, 2)), XY(160, 104),
+        UV(0, 8, 0), XY(168, 104), UV(8, 8, 0));
+    ok = 1;
+    for (y = 0; y < 8; y++) {
+        for (x = 0; x < 8; x++) {
+            ok &= px(160 + x, 96 + y) == GRAY5(10);
+        }
+    }
+    CHECK(ok);
+}
+
+/* a textured polygon's page attribute rewrites GP0(E1h) bits 0-8 and 11 (GPUSTAT shows them) and leaves 9-10 and
+ * 12-13 alone, and later primitives (a rectangle included) use that page */
+static void test_tex_page_state(void) {
+    setup();
+    upload_tex15(192, 0);
+    /* E1h: X flip, DTD, DFE and an unrelated page (x 15, y 256, mode 3, 4-bit) that the polygon replaces */
+    GP0(E1(0xF | 0x10 | (3 << 5) | 0x200 | 0x400 | 0x1000));
+    /* attribute 3F43h: page x 3, y 0, ABR 2, 15-bit; bit 11 set; the unused bits 9, 10, 12, 13 set; bits 14-15 clear */
+    GP0(CMD(0x25, 0), XY(5, 5), UV(0, 0, 0), XY(6, 5), UV(0, 0, 0x3F43), XY(5, 6), UV(0, 0, 0));
+    /* bits 0-8 of the status are the attribute's (143h), bits 9 and 10 stay from E1h, bit 15 is the attribute's bit 11 */
+    CHECK((gpu_soft_status() & 0x87FFu) == (0x8000u | 0x600u | 0x143u));
+    CHECK((gpu_soft_status() & 0x1800u) == 0);          /* the mask bits of E6h are not E1h's */
+    /* a raw rectangle afterwards: the polygon's page (x 192, 15-bit) and E1h's X flip: u = 5, 4, 3 */
+    GP0(CMD(0x65, 0), XY(20, 20), UV(5, 0, 0), WH(3, 1));
+    CHECK(px(20, 20) == tex_val(5, 0) && px(21, 20) == tex_val(4, 0) && px(22, 20) == tex_val(3, 0));
+    /* the attribute's ABR (2) is what a semi-transparent rectangle now uses: texel 8001h over a back of (1,0,0): B - F */
+    {
+        const u16 one = 0x8000 | 0x0003;
+
+        upload(192, 0, 1, 1, &one);
+    }
+    GP0(CMD(0x02, RGB(0x78, 0, 0)), XY(32, 32), WH(16, 1));   /* back (15,0,0) */
+    GP0(CMD(0x67, 0), XY(33, 32), UV(0, 0, 0), WH(1, 1));
+    CHECK(px(33, 32) == (0x8000 | P5(12, 0, 0)));              /* 15 - 3 */
+    /* a polygon that is too big to draw still takes the page (CHOICE) */
+    GP0(CMD(0x25, 0), XY(0, 0), UV(0, 0, 0), XY(10, 0), UV(0, 0, PAGE(5, 1, 1, 0)), XY(0, 600), UV(0, 0, 0));
+    CHECK((gpu_soft_status() & 0x1FFu) == PAGE(5, 1, 1, 0) && stats().dropped_size == 1);
+    /* an untextured polygon, a line or a rectangle does not touch the page */
+    GP0(CMD(0x20, 0), XY(0, 0), XY(2, 0), XY(0, 2));
+    CHECK((gpu_soft_status() & 0x1FFu) == PAGE(5, 1, 1, 0));
+}
+
 /* ---- the sink, an ordering table, the checksum -------------------------------------------------------------- */
 
 PRIM_BUF(ot_buf, 64);
@@ -1103,6 +1583,556 @@ static void test_scene(void) {
     CHECK(px(7, 7) == GRAY5(31));
 }
 
+/* ---- the libgpu calls: packets word for word, and the environments end to end ---------------------------------- */
+
+static jmp_buf fatal_jmp;
+static char last_message[200];
+
+static void on_fatal(const char *message) {
+    snprintf(last_message, sizeof(last_message), "%s", message);
+    longjmp(fatal_jmp, 1);
+}
+
+/* runs fn(arg) with the fatal hook installed; 1 if it hit ps1_fatal (the message is in last_message) */
+static int is_fatal(void (*fn)(void *), void *arg) {
+    volatile int fatal = 0;
+    Ps1FatalHook old = ps1_set_fatal_hook(on_fatal);
+
+    last_message[0] = 0;
+    if (setjmp(fatal_jmp) == 0) {
+        fn(arg);
+    } else {
+        fatal = 1;
+    }
+    ps1_set_fatal_hook(old);
+    return fatal;
+}
+
+static void do_load_too_wide(void *arg) {
+    RECT r = {0, 0, 1025, 1};
+
+    LoadImage(&r, arg);
+}
+
+static void do_disp_bad_width(void *arg) {
+    DISPENV d;
+
+    SetDefDispEnv(&d, 0, 0, 100, 240);
+    PutDispEnv(&d);
+    (void)arg;
+}
+
+static void do_store_null(void *arg) {
+    RECT r = {0, 0, 1, 1};
+
+    StoreImage(&r, arg);
+}
+
+static void test_hle_packets(void) {
+    POLY_F4 f4;
+    TILE tl;
+    DR_MOVE mv;
+    DR_MODE dm;
+    DR_AREA da;
+    RECT r;
+    RECT tw;
+
+    /* GetTPage / GetClut: tp << 7 | abr << 5 | (y & 100h) >> 4 | x >> 6 | (y & 200h) << 2 ; y << 6 | x >> 4 */
+    CHECK(GetTPage(1, 2, 320, 256) == ((1 << 7) | (2 << 5) | 16 | 5));
+    CHECK(GetTPage(2, 3, 960, 512) == ((2 << 7) | (3 << 5) | 15 | 0x800));
+    CHECK(GetTPage(0, 0, 0, 0) == 0);
+    CHECK(GetClut(320, 200) == ((200 << 6) | 20));
+    CHECK(GetClut(0, 511) == (511 << 6));
+
+    /* SetSemiTrans sets and clears bit 1 of the command byte, nothing else */
+    memset(&f4, 0, sizeof(f4));
+    setPolyF4(&f4);
+    CHECK(f4.code == 0x28 && getlen(&f4) == 5);
+    SetSemiTrans(&f4, 1);
+    CHECK(f4.code == 0x2A);
+    SetSemiTrans(&f4, 0);
+    CHECK(f4.code == 0x28);
+    setShadeTex(&f4, 1);
+    CHECK(f4.code == 0x29);
+    setShadeTex(&f4, 0);
+    CHECK(f4.code == 0x28);
+
+    /* SetTile = setTile */
+    memset(&tl, 0xEE, sizeof(tl));
+    SetTile(&tl);
+    CHECK(getlen(&tl) == 3 && tl.code == 0x60);
+
+    /* SetDrawMove: GP0(01h), GP0(80h), source, destination, size; 5 words */
+    r.x = 10;
+    r.y = 20;
+    r.w = 30;
+    r.h = 40;
+    SetDrawMove(&mv, &r, 100, 200);
+    CHECK(getlen(&mv) == 5 && mv.code[0] == 0x01000000u && mv.code[1] == GP0_VV && mv.code[2] == XY(10, 20)
+          && mv.code[3] == XY(100, 200) && mv.code[4] == WH(30, 40));
+
+    /* SetDrawMode: GP0(E1h) page bits 0-8 and 11, DTD bit 9, DFE bit 10; GP0(E2h) or a NOP */
+    SetDrawMode(&dm, 1, 1, 0x943, NULL);
+    CHECK(getlen(&dm) == 2 && dm.code[0] == (0xE1000000u | 0x943u | 0x200u | 0x400u) && dm.code[1] == 0);
+    SetDrawMode(&dm, 0, 0, 0x3FFF, NULL);
+    CHECK(dm.code[0] == (0xE1000000u | 0x9FFu));         /* bits 12-15 and 9-10 of tpage are not copied */
+    tw.x = 8;
+    tw.y = 16;
+    tw.w = 32;
+    tw.h = 64;
+    SetDrawMode(&dm, 1, 0, 5, &tw);
+    /* mask x = (~31 & FFh) / 8 = 1Ch, mask y = (~63 & FFh) / 8 = 18h, offset x = 8 / 8 = 1, offset y = 16 / 8 = 2 */
+    CHECK(dm.code[0] == (0xE1000000u | 5u | 0x400u) && dm.code[1] == 0xE201071Cu);
+
+    /* SetDrawArea: GP0(E3h) top left, GP0(E4h) bottom right inclusive */
+    r.x = 16;
+    r.y = 32;
+    r.w = 64;
+    r.h = 48;
+    SetDrawArea(&da, &r);
+    CHECK(getlen(&da) == 2 && da.code[0] == 0xE3008010u && da.code[1] == 0xE4013C4Fu);
+}
+
+/* the packets drawn from an ordering table do what the library says */
+static void test_hle_in_table(void) {
+    u32 *ot = (u32 *)ot_buf;
+    DR_MOVE *mv = (DR_MOVE *)prim_buf;
+    DR_MODE *dm = (DR_MODE *)(prim_buf + 64);
+    DR_AREA *da = (DR_AREA *)(prim_buf + 128);
+    TILE *tl = (TILE *)(prim_buf + 192);
+    RECT r;
+    RECT tw;
+    GpuSoftStats s;
+
+    setup();
+    ClearOTagR(ot, 4);
+    /* drawn from ot[3] down: area, then the tile (white, 4 x 4 at (2,3)), then the move of it to (50,60), then a mode */
+    r.x = 0;
+    r.y = 0;
+    r.w = 8;
+    r.h = 8;
+    SetDrawArea(da, &r);
+    AddPrim(&ot[3], da);
+    SetTile(tl);
+    setRGB0(tl, 255, 255, 255);
+    setXY0(tl, 2, 3);
+    setWH(tl, 4, 4);
+    AddPrim(&ot[2], tl);
+    r.x = 2;
+    r.y = 3;
+    r.w = 4;
+    r.h = 4;
+    SetDrawMove(mv, &r, 50, 60);
+    AddPrim(&ot[1], mv);
+    tw.x = 0;
+    tw.y = 0;
+    tw.w = 8;
+    tw.h = 8;
+    SetDrawMode(dm, 0, 1, 0x20, &tw);
+    AddPrim(&ot[0], dm);
+    gpu_soft_install();
+    DrawOTag(ot + 3);
+    gpu_set_prim_sink(NULL, NULL);
+    gpu_soft_stats(&s);
+    CHECK(count_in(2, 3, 4, 4) == 16 && count_in(0, 0, 8, 8) == 16);
+    CHECK(count_in(50, 60, 4, 4) == 16 && px(50, 60) == GRAY5(31) && count_in(46, 56, 12, 12) == 16);
+    CHECK((gpu_soft_status() & 0x7FFu) == (0x20u | 0x200u));      /* page ABR 1, dither on, drawing to display off */
+    gpu_soft_gp1(0x10000002u);
+    CHECK(gpu_soft_gpuread() == 0x3FFu);                          /* window 8 x 8 at 0: masks (~7 & FFh) / 8 = 1Fh, offsets 0 */
+    CHECK(s.fills == 0 && s.transfers == 1 && s.rects == 1);
+}
+
+static void test_hle_images(void) {
+    RECT r;
+    u8 *src = malloc(19);             /* exactly 9 halfwords plus a leading odd byte: the pointer is unaligned */
+    u8 *back = malloc(18);
+    u16 *vram;
+    u32 i;
+    u8 *big = malloc(2200);
+
+    for (i = 0; i < 19; i++) {
+        src[i] = (u8)(0x11 * (i + 1) + 3);
+    }
+    setup();
+    r.x = 1022;
+    r.y = 511;
+    r.w = 3;
+    r.h = 3;
+    LoadImage(&r, src + 1);                      /* wraps in x and in y; the odd count's last word is padded */
+    for (i = 0; i < 9; i++) {
+        u16 want = (u16)(src[1 + 2 * i] | (src[2 + 2 * i] << 8));
+        u32 x = (1022 + i % 3) & 1023;
+        u32 y = (511 + i / 3) & 511;
+
+        CHECK(px(x, y) == want);
+    }
+    CHECK(count_all() == 9 && !gpu_soft_xfer_pending());
+    /* StoreImage reads it back into a buffer of exactly the size */
+    memset(back, 0xCC, 18);
+    StoreImage(&r, back);
+    CHECK(memcmp(back, src + 1, 18) == 0);
+    /* a longer transfer than one 256-word chunk: 100 x 11 halfwords = 2200 bytes: the data is a rolling pattern */
+    for (i = 0; i < 2200; i++) {
+        big[i] = (u8)(i * 7 + (i >> 8));
+    }
+    r.x = 200;
+    r.y = 300;
+    r.w = 100;
+    r.h = 11;
+    LoadImage(&r, big);
+    vram = (u16 *)malloc(2200);
+    CHECK(gpu_soft_read_vram(200, 300, 100, 11, vram) == 1 && memcmp(vram, big, 2200) == 0);
+    free(vram);
+    /* MoveImage copies, ClearImage fills (GP0(02h): the fill is in 16-pixel steps horizontally, psx-spx) */
+    {
+        RECT m;
+
+        m.x = 200;
+        m.y = 300;
+        m.w = 100;
+        m.h = 11;
+        MoveImage(&m, 400, 10);
+        vram = (u16 *)malloc(2200);
+        CHECK(gpu_soft_read_vram(400, 10, 100, 11, vram) == 1 && memcmp(vram, big, 2200) == 0);
+        free(vram);
+        m.x = 16;
+        m.y = 16;
+        m.w = 16;
+        m.h = 2;
+        ClearImage(&m, 8, 16, 24);
+        CHECK(px(16, 16) == P5(1, 2, 3) && px(31, 17) == P5(1, 2, 3) && px(15, 16) == 0 && px(32, 16) == 0
+              && px(16, 18) == 0);
+    }
+    /* an empty rectangle does nothing at all, with a NULL pointer too; a rectangle larger than VRAM is a bug */
+    {
+        RECT e;
+        GpuSoftStats s0, s1;
+
+        e.x = 0;
+        e.y = 0;
+        e.w = 0;
+        e.h = 5;
+        gpu_soft_stats(&s0);
+        LoadImage(&e, NULL);
+        StoreImage(&e, NULL);
+        MoveImage(&e, 1, 1);
+        e.w = 5;
+        e.h = -1;
+        ClearImage(&e, 1, 1, 1);
+        gpu_soft_stats(&s1);
+        CHECK(s0.commands == s1.commands && !gpu_soft_xfer_pending());
+    }
+    CHECK(is_fatal(do_load_too_wide, src) && strstr(last_message, "LoadImage") != NULL);
+    CHECK(is_fatal(do_store_null, NULL) && strstr(last_message, "StoreImage") != NULL);
+    CHECK(DrawSync(0) == 0 && DrawSync(1) == 0);
+    free(src);
+    free(back);
+    free(big);
+}
+
+static void test_hle_env(void) {
+    DRAWENV e;
+    DISPENV d;
+    GpuSoftDisplay dd;
+
+    /* sizes and the defaults */
+    CHECK(sizeof(DRAWENV) == 92 && sizeof(DISPENV) == 20);
+    memset(&e, 0xEE, sizeof(e));
+    SetDefDrawEnv(&e, 0, 0, 320, 240);
+    CHECK(e.clip.x == 0 && e.clip.y == 0 && e.clip.w == 320 && e.clip.h == 240 && e.ofs[0] == 0 && e.ofs[1] == 0
+          && e.tw.w == 0 && e.tw.h == 0 && e.tpage == 0x0A && e.dtd == 1 && e.dfe == 1 && e.isbg == 0 && e.r0 == 0
+          && e.g0 == 0 && e.b0 == 0);
+    SetDefDrawEnv(&e, 16, 256, 320, 240);
+    CHECK(e.clip.x == 16 && e.clip.y == 256 && e.ofs[0] == 16 && e.ofs[1] == 256);
+    memset(&d, 0xEE, sizeof(d));
+    SetDefDispEnv(&d, 0, 240, 320, 240);
+    CHECK(d.disp.x == 0 && d.disp.y == 240 && d.disp.w == 320 && d.disp.h == 240 && d.screen.x == 0 && d.screen.y == 0
+          && d.screen.w == 256 && d.screen.h == 240 && d.isinter == 0 && d.isrgb24 == 0);
+
+    /* PutDrawEnv, no background: E1, E2, E3, E4, E5 in dr_env.code, five words */
+    setup();
+    gpu_soft_stats_reset();
+    SetDefDrawEnv(&e, 0, 0, 320, 240);
+    PutDrawEnv(&e);
+    CHECK(getlen(&e.dr_env) == 5 && e.dr_env.code[0] == 0xE100060Au && e.dr_env.code[1] == 0xE2000000u
+          && e.dr_env.code[2] == 0xE3000000u && e.dr_env.code[3] == 0xE403BD3Fu && e.dr_env.code[4] == 0xE5000000u);
+    CHECK(stats().env == 5 && stats().commands == 5 && stats().fills == 0);
+    CHECK((gpu_soft_status() & 0x7FFu) == 0x60Au);
+    gpu_soft_gp1(0x10000003u);
+    CHECK(gpu_soft_gpuread() == 0);
+    gpu_soft_gp1(0x10000004u);
+    CHECK(gpu_soft_gpuread() == ((239u << 10) | 319u));
+    /* the new area is in force: a rectangle at (319,239) is drawn, at (320,0) it is not */
+    GP0(CMD(0x60, RGB(255, 255, 255)), XY(319, 239), WH(1, 1));
+    GP0(CMD(0x60, RGB(255, 255, 255)), XY(320, 0), WH(1, 1));
+    CHECK(px(319, 239) == GRAY5(31) && px(320, 0) == 0);
+
+    /* with a drawing offset, a texture window and a background */
+    setup();
+    gpu_soft_stats_reset();
+    SetDefDrawEnv(&e, 16, 32, 64, 48);
+    e.ofs[0] = 20;
+    e.ofs[1] = 30;
+    e.tw.x = 8;
+    e.tw.y = 16;
+    e.tw.w = 32;
+    e.tw.h = 64;
+    e.tpage = 0x9AB;                    /* bits 0-8 and 11 reach E1h */
+    e.dtd = 0;
+    e.dfe = 0;
+    e.isbg = 1;
+    e.r0 = 8;
+    e.g0 = 16;
+    e.b0 = 24;
+    PutDrawEnv(&e);
+    CHECK(getlen(&e.dr_env) == 8 && e.dr_env.code[0] == (0xE1000000u | 0x9ABu) && e.dr_env.code[1] == 0xE201071Cu
+          && e.dr_env.code[2] == 0xE3008010u && e.dr_env.code[3] == 0xE4013C4Fu && e.dr_env.code[4] == 0xE500F014u
+          && e.dr_env.code[5] == 0x02181008u && e.dr_env.code[6] == XY(16, 32) && e.dr_env.code[7] == WH(64, 48));
+    CHECK(stats().env == 5 && stats().fills == 1 && stats().commands == 6);
+    CHECK(px(16, 32) == P5(1, 2, 3) && px(79, 79) == P5(1, 2, 3) && px(15, 32) == 0 && px(80, 79) == 0
+          && px(16, 80) == 0 && count_all() == 64 * 48);
+    gpu_soft_gp1(0x10000005u);
+    CHECK(gpu_soft_gpuread() == ((30u << 11) | 20u));
+    gpu_soft_gp1(0x10000002u);
+    CHECK(gpu_soft_gpuread() == (0x1Cu | (0x18u << 5) | (1u << 10) | (2u << 15)));
+    /* the offset is added to a primitive's vertices, the clip is in force: a pixel at (10,5) + (20,30) lands at (30,35) */
+    GP0(CMD(0x60, RGB(255, 255, 255)), XY(10, 5), WH(1, 1));
+    CHECK(px(30, 35) == GRAY5(31));
+    /* it does not touch GP0(E6h) */
+    GP0(E6(3));
+    PutDrawEnv(&e);
+    CHECK((gpu_soft_status() & 0x1800u) == 0x1800u);
+
+    /* PutDispEnv, 320 x 240: start, ranges, mode */
+    setup();
+    SetDefDispEnv(&d, 16, 256, 320, 240);
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.start_x == 16 && dd.start_y == 256 && dd.hrange_x1 == 600 && dd.hrange_x2 == 600 + 2560 && dd.vrange_y1 == 16
+          && dd.vrange_y2 == 16 + 240 && dd.mode == 1);
+    /* 256, 512, 640 wide, interlaced 24-bit 640 x 480, and the screen offset and size */
+    SetDefDispEnv(&d, 0, 0, 256, 240);
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.hrange_x1 == 590 && dd.hrange_x2 == 590 + 2560 && dd.mode == 0);
+    SetDefDispEnv(&d, 0, 0, 512, 240);
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.hrange_x1 == 615 && dd.mode == 2);
+    SetDefDispEnv(&d, 0, 0, 640, 480);
+    d.isinter = 1;
+    d.isrgb24 = 1;
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.hrange_x1 == 620 && dd.mode == (3 | 4 | 0x10 | 0x20));
+    SetDefDispEnv(&d, 0, 0, 368, 240);
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.hrange_x1 == 539 && dd.hrange_x2 == 539 + 2688 && dd.mode == 0x40);
+    SetDefDispEnv(&d, 0, 0, 320, 240);
+    d.screen.x = 4;
+    d.screen.y = 8;
+    d.screen.w = 128;
+    d.screen.h = 120;
+    PutDispEnv(&d);
+    gpu_soft_display(&dd);
+    CHECK(dd.hrange_x1 == 600 + 4 * 8 && dd.hrange_x2 == 600 + 4 * 8 + 1280 && dd.vrange_y1 == 24 && dd.vrange_y2 == 24 + 120);
+    CHECK(is_fatal(do_disp_bad_width, NULL) && strstr(last_message, "PutDispEnv") != NULL);
+
+    /* SetDispMask and ResetGraph */
+    SetDispMask(1);
+    gpu_soft_display(&dd);
+    CHECK(dd.display_off == 0 && (gpu_soft_status() & 0x00800000u) == 0);
+    SetDispMask(0);
+    gpu_soft_display(&dd);
+    CHECK(dd.display_off == 1);
+    GP0(E1(0x1FF));
+    GP0(0xA0000000u, XY(0, 0), WH(2, 2));                /* a transfer waiting for data */
+    CHECK(gpu_soft_xfer_pending());
+    ResetGraph(1);                                       /* GP1(01h): the transfer is cancelled, the settings stay */
+    CHECK(!gpu_soft_xfer_pending() && (gpu_soft_status() & 0x1FFu) == 0x1FFu);
+    ResetGraph(0);                                       /* GP1(00h): everything back, VRAM stays */
+    CHECK(gpu_soft_status() == 0x14802000u);
+    ResetGraph(3);
+    CHECK(gpu_soft_status() == 0x14802000u);
+}
+
+/* ---- the exit-test-1 scene: a synthetic TIM, LoadImage, a POLY_FT4, addPrim, ClearOTagR, DrawOTag ---------------- */
+
+/* A TIM file as psx-spx's "TIM" section lays it out: ID 10h, flags (bits 0-2 pixel mode: 0 = 4-bit; bit 3: has a CLUT),
+ * then the CLUT block and the image block, each {u32 block size including these 12 bytes, u16 x, y, w (in halfwords), h,
+ * data}. Built here from a pattern, never from game data. */
+#define TIM_W 16        /* texels */
+#define TIM_H 8
+#define TIM_X 512       /* where the image goes in VRAM (in halfwords: 4 per row of 16 texels) */
+#define TIM_CLUT_X 0
+#define TIM_CLUT_Y 480
+#define TIM_SIZE (8 + 12 + 32 + 12 + (TIM_W / 4) * 2 * TIM_H)
+
+static u32 tim_texel(u32 u, u32 v) {
+    return (u + 2 * v) % 15 + 1;                        /* 1..15: never the transparent entry 0 */
+}
+
+static u16 tim_color(u32 i) {
+    return (u16)P5(2 * i, i, 31 - i);                   /* never 0000h */
+}
+
+static void put16(u8 *p, u32 v) {
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+}
+
+static void put32(u8 *p, u32 v) {
+    put16(p, v & 0xFFFFu);
+    put16(p + 2, v >> 16);
+}
+
+static u32 get16(const u8 *p) {
+    return (u32)p[0] | ((u32)p[1] << 8);
+}
+
+static u32 get32(const u8 *p) {
+    return get16(p) | (get16(p + 2) << 16);
+}
+
+static void build_tim(u8 *tim) {
+    u32 i, u, v;
+    u8 *p = tim;
+
+    put32(p, 0x10);
+    put32(p + 4, 0x8);                                   /* 4-bit, has a CLUT */
+    p += 8;
+    put32(p, 12 + 32);
+    put16(p + 4, TIM_CLUT_X);
+    put16(p + 6, TIM_CLUT_Y);
+    put16(p + 8, 16);
+    put16(p + 10, 1);
+    for (i = 0; i < 16; i++) {
+        put16(p + 12 + 2 * i, tim_color(i));
+    }
+    p += 12 + 32;
+    put32(p, 12 + (TIM_W / 4) * 2 * TIM_H);
+    put16(p + 4, TIM_X);
+    put16(p + 6, 0);
+    put16(p + 8, TIM_W / 4);
+    put16(p + 10, TIM_H);
+    for (v = 0; v < TIM_H; v++) {
+        for (u = 0; u < TIM_W; u += 4) {
+            u32 half = tim_texel(u, v) | (tim_texel(u + 1, v) << 4) | (tim_texel(u + 2, v) << 8) | (tim_texel(u + 3, v) << 12);
+
+            put16(p + 12 + (v * (TIM_W / 4) + u / 4) * 2, half);
+        }
+    }
+}
+
+/* the scene's pixels: the background fill of the environment, the textured quad (modulated by 80h, no dither) at
+ * (20,20), the white tile at (60,30), everything else untouched */
+#define SCENE_BG P5(4, 8, 12)
+
+static void check_tim_scene(void) {
+    u32 x, y;
+    int ok = 1;
+
+    for (y = 0; y < 64; y++) {
+        for (x = 0; x < 80; x++) {
+            u32 want = SCENE_BG;
+
+            if (x >= 20 && x < 20 + TIM_W && y >= 20 && y < 20 + TIM_H) {
+                want = tim_color(tim_texel(x - 20, y - 20));
+            }
+            if (x >= 60 && x < 64 && y >= 30 && y < 34) {
+                want = GRAY5(31);
+            }
+            if (x >= 64) {
+                want = SCENE_BG;
+            }
+            ok &= px(x, y) == want;
+        }
+    }
+    CHECK(ok);
+    CHECK(px(511, 255) == SCENE_BG && px(0, 256) == 0);      /* the background fill is the clip area, no more */
+}
+
+/* `ot` and `prim` hold the table (4 entries) and the primitives (POLY_FT4, TILE and DR_MODE back to back): ps1ram or a
+ * PRIM_BUF buffer; `tim` is where the file sits in host memory */
+static u32 run_tim_scene(u32 *ot, u8 *prim, const u8 *tim) {
+    POLY_FT4 *ft4 = (POLY_FT4 *)prim;
+    TILE *tl = (TILE *)(prim + sizeof(POLY_FT4));
+    DR_MODE *dm = (DR_MODE *)(prim + sizeof(POLY_FT4) + sizeof(TILE));
+    DRAWENV env;
+    RECT rc, ri;
+    const u8 *clut = tim + 8;
+    const u8 *img = clut + get32(clut);
+
+    CHECK(get32(tim) == 0x10 && (get32(tim + 4) & 7u) == 0 && (get32(tim + 4) & 8u) != 0);
+    gpu_soft_reset();
+    gpu_soft_install();
+    ResetGraph(0);
+    SetDefDrawEnv(&env, 0, 0, 512, 256);
+    env.dtd = 0;
+    env.isbg = 1;
+    env.r0 = 0x20;
+    env.g0 = 0x40;
+    env.b0 = 0x60;
+    PutDrawEnv(&env);
+    setRECT(&rc, (s16)get16(clut + 4), (s16)get16(clut + 6), (s16)get16(clut + 8), (s16)get16(clut + 10));
+    LoadImage(&rc, (u8 *)(clut + 12));
+    setRECT(&ri, (s16)get16(img + 4), (s16)get16(img + 6), (s16)get16(img + 8), (s16)get16(img + 10));
+    LoadImage(&ri, (u8 *)(img + 12));
+    DrawSync(0);
+    CHECK(px(TIM_X, 0) == (u32)(tim_texel(0, 0) | (tim_texel(1, 0) << 4) | (tim_texel(2, 0) << 8) | (tim_texel(3, 0) << 12))
+          && px(TIM_CLUT_X + 5, TIM_CLUT_Y) == tim_color(5));
+
+    ClearOTagR(ot, 4);
+    memset(prim, 0, sizeof(POLY_FT4) + sizeof(TILE) + sizeof(DR_MODE));
+    setPolyFT4(ft4);
+    setRGB0(ft4, 0x80, 0x80, 0x80);
+    setXY4(ft4, 20, 20, 20 + TIM_W, 20, 20, 20 + TIM_H, 20 + TIM_W, 20 + TIM_H);
+    setUV4(ft4, 0, 0, TIM_W, 0, 0, TIM_H, TIM_W, TIM_H);
+    ft4->tpage = (u16)getTPage(0, 0, TIM_X, 0);
+    ft4->clut = (u16)getClut(TIM_CLUT_X, TIM_CLUT_Y);
+    CHECK(ft4->tpage == 8 && ft4->clut == (u16)((480 << 6) | 0));
+    addPrim(&ot[2], ft4);
+    setTile(tl);
+    setRGB0(tl, 255, 255, 255);
+    setXY0(tl, 60, 30);
+    setWH(tl, 4, 4);
+    addPrim(&ot[1], tl);
+    SetDrawMode(dm, 1, 0, (s32)getTPage(2, 0, 0, 0), NULL);
+    addPrim(&ot[3], dm);
+    DrawOTag(ot + 3);
+    gpu_set_prim_sink(NULL, NULL);
+    return gpu_soft_vram_hash();
+}
+
+static u32 exit_hash;
+
+static void test_tim_scene(void) {
+    u8 tim[TIM_SIZE];
+    u8 *ram_tim = ps1ram + 0x1D0000;                     /* past anything the game would use: this program owns it */
+    u32 *ram_ot = (u32 *)(ps1ram + 0x1C0000);
+    u8 *ram_prim = ps1ram + 0x1C1000;
+    u32 h_ram, h_buf;
+    GpuSoftStats s;
+
+    build_tim(tim);
+    /* the file's own structure, read back the way a loader reads it */
+    CHECK(sizeof(tim) == TIM_SIZE && get32(tim + 8) == 44 && get32(tim + 8 + 44) == 12 + 8 * 8);
+    memcpy(ram_tim, tim, sizeof(tim));
+
+    /* the primitives and the table in ps1ram, the file in ps1ram */
+    h_ram = run_tim_scene(ram_ot, ram_prim, ram_tim);
+    gpu_soft_stats(&s);
+    CHECK(s.polygons == 1 && s.textured == 1 && s.rects == 1 && s.transfers == 2 && s.fills == 1);
+    check_tim_scene();
+    exit_hash = h_ram;
+
+    /* the same in PRIM_BUF buffers and a file on the stack: the same pixels */
+    h_buf = run_tim_scene((u32 *)ot_buf, prim_buf, tim);
+    check_tim_scene();
+    CHECK(h_buf == h_ram && h_ram == fnv_vram());
+}
+
 int main(void) {
     test_gp1_and_status();
     test_decoder_lengths();
@@ -1118,12 +2148,29 @@ int main(void) {
     test_lines();
     test_rects();
     test_transfers();
+    test_tex_4bit();
+    test_tex_8bit();
+    test_tex_15bit();
+    test_tex_semi();
+    test_tex_modulate();
+    test_tex_window();
+    test_tex_rects();
+    test_tex_polygons();
+    test_tex_dither();
+    test_tex_page_state();
     test_scene();
+    test_hle_packets();
+    test_hle_in_table();
+    test_hle_images();
+    test_hle_env();
+    test_tim_scene();
     if (n_failed != 0) {
         printf("pc-gpusoft: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
     }
     printf("pc-gpusoft: scene VRAM hash 0x%08x (FNV-1a 32, 1 MiB, little-endian words)\n", scene_hash);
+    printf("pc-gpusoft: exit-test-1 scene VRAM hash 0x%08x (synthetic 4-bit TIM, POLY_FT4, ps1ram and PRIM_BUF alike)\n",
+           exit_hash);
     printf("pc-gpusoft: PASS (%d checks)\n", n_checks);
     return 0;
 }

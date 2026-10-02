@@ -228,7 +228,96 @@ CONTROL = Pair("control",
                "    *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*(u32 *)ot & 0xFFFFFF);\n"
                "}\n")
 
-PAIRS = P_PAIRS + CLASSIC + MASK_SAME
+
+# --- the primitive initialisers and the attribute macros (docs/pc-port.md, "Matching safety") --------------------------
+# Same scheme: each macro against the hand-written spelling a decompiled function has (struct member stores, the shifts of
+# the attribute words), which must be identical (SET); and, for the initialisers that set the tag's length, the m2c mask
+# form of that store, which cc1 compiles differently (a read-modify-write of the tag word), as for `setlen` above: those
+# are pinned (SET_MASK_DIFFERS, filled in from the measurement).
+
+# (name, return type, parameters, macro body, hand-written body)
+SET = [
+    ("setPolyF3", "void", "POLY_F3 *p", "setPolyF3(p);", "((P_TAG *)p)->len = 4; p->code = 0x20;"),
+    ("setPolyF4", "void", "POLY_F4 *p", "setPolyF4(p);", "((P_TAG *)p)->len = 5; p->code = 0x28;"),
+    ("setPolyFT3", "void", "POLY_FT3 *p", "setPolyFT3(p);", "((P_TAG *)p)->len = 7; p->code = 0x24;"),
+    ("setPolyFT4", "void", "POLY_FT4 *p", "setPolyFT4(p);", "((P_TAG *)p)->len = 9; p->code = 0x2C;"),
+    ("setPolyG3", "void", "POLY_G3 *p", "setPolyG3(p);", "((P_TAG *)p)->len = 6; p->code = 0x30;"),
+    ("setPolyG4", "void", "POLY_G4 *p", "setPolyG4(p);", "((P_TAG *)p)->len = 8; p->code = 0x38;"),
+    ("setPolyGT3", "void", "POLY_GT3 *p", "setPolyGT3(p);", "((P_TAG *)p)->len = 9; p->code = 0x34;"),
+    ("setPolyGT4", "void", "POLY_GT4 *p", "setPolyGT4(p);", "((P_TAG *)p)->len = 12; p->code = 0x3C;"),
+    ("setLineF2", "void", "LINE_F2 *p", "setLineF2(p);", "((P_TAG *)p)->len = 3; p->code = 0x40;"),
+    ("setLineF3", "void", "LINE_F3 *p", "setLineF3(p);",
+     "((P_TAG *)p)->len = 5; p->code = 0x48; p->pad = 0x55555555;"),
+    ("setLineF4", "void", "LINE_F4 *p", "setLineF4(p);",
+     "((P_TAG *)p)->len = 6; p->code = 0x4C; p->pad = 0x55555555;"),
+    ("setLineG2", "void", "LINE_G2 *p", "setLineG2(p);", "((P_TAG *)p)->len = 4; p->code = 0x50;"),
+    ("setLineG3", "void", "LINE_G3 *p", "setLineG3(p);",
+     "((P_TAG *)p)->len = 7; p->code = 0x58; p->pad = 0x55555555;"),
+    ("setLineG4", "void", "LINE_G4 *p", "setLineG4(p);",
+     "((P_TAG *)p)->len = 9; p->code = 0x5C; p->pad = 0x55555555;"),
+    ("setSprt", "void", "SPRT *p", "setSprt(p);", "((P_TAG *)p)->len = 4; p->code = 0x64;"),
+    ("setSprt8", "void", "SPRT_8 *p", "setSprt8(p);", "((P_TAG *)p)->len = 3; p->code = 0x74;"),
+    ("setSprt16", "void", "SPRT_16 *p", "setSprt16(p);", "((P_TAG *)p)->len = 3; p->code = 0x7C;"),
+    ("setTile", "void", "TILE *p", "setTile(p);", "((P_TAG *)p)->len = 3; p->code = 0x60;"),
+    ("setTile1", "void", "TILE_1 *p", "setTile1(p);", "((P_TAG *)p)->len = 2; p->code = 0x68;"),
+    ("setTile8", "void", "TILE_8 *p", "setTile8(p);", "((P_TAG *)p)->len = 2; p->code = 0x70;"),
+    ("setTile16", "void", "TILE_16 *p", "setTile16(p);", "((P_TAG *)p)->len = 2; p->code = 0x78;"),
+    ("setSemiTrans", "void", "POLY_F4 *p, s32 abe", "setSemiTrans(p, abe);",
+     "if (abe) { p->code |= 0x02; } else { p->code &= ~0x02; }"),
+    ("setShadeTex", "void", "POLY_FT4 *p, s32 tge", "setShadeTex(p, tge);",
+     "if (tge) { p->code |= 0x01; } else { p->code &= ~0x01; }"),
+    ("setRGB0", "void", "POLY_G4 *p, u8 r, u8 g, u8 b", "setRGB0(p, r, g, b);", "p->r0 = r; p->g0 = g; p->b0 = b;"),
+    ("setRGB1", "void", "POLY_G4 *p, u8 r, u8 g, u8 b", "setRGB1(p, r, g, b);", "p->r1 = r; p->g1 = g; p->b1 = b;"),
+    ("setRGB2", "void", "POLY_G4 *p, u8 r, u8 g, u8 b", "setRGB2(p, r, g, b);", "p->r2 = r; p->g2 = g; p->b2 = b;"),
+    ("setRGB3", "void", "POLY_G4 *p, u8 r, u8 g, u8 b", "setRGB3(p, r, g, b);", "p->r3 = r; p->g3 = g; p->b3 = b;"),
+    ("setXY0", "void", "TILE *p, s16 x, s16 y", "setXY0(p, x, y);", "p->x0 = x; p->y0 = y;"),
+    ("setXY2", "void", "LINE_F2 *p, s16 a, s16 b, s16 c, s16 d", "setXY2(p, a, b, c, d);",
+     "p->x0 = a; p->y0 = b; p->x1 = c; p->y1 = d;"),
+    ("setXY3", "void", "POLY_F3 *p, s16 a, s16 b, s16 c, s16 d, s16 e, s16 f", "setXY3(p, a, b, c, d, e, f);",
+     "p->x0 = a; p->y0 = b; p->x1 = c; p->y1 = d; p->x2 = e; p->y2 = f;"),
+    ("setXY4", "void", "POLY_FT4 *p, s16 a, s16 b, s16 c, s16 d, s16 e, s16 f, s16 g, s16 h",
+     "setXY4(p, a, b, c, d, e, f, g, h);",
+     "p->x0 = a; p->y0 = b; p->x1 = c; p->y1 = d; p->x2 = e; p->y2 = f; p->x3 = g; p->y3 = h;"),
+    ("setUV0", "void", "SPRT *p, u8 u, u8 v", "setUV0(p, u, v);", "p->u0 = u; p->v0 = v;"),
+    ("setUV3", "void", "POLY_FT3 *p, u8 a, u8 b, u8 c, u8 d, u8 e, u8 f", "setUV3(p, a, b, c, d, e, f);",
+     "p->u0 = a; p->v0 = b; p->u1 = c; p->v1 = d; p->u2 = e; p->v2 = f;"),
+    ("setUV4", "void", "POLY_FT4 *p, u8 a, u8 b, u8 c, u8 d, u8 e, u8 f, u8 g, u8 h",
+     "setUV4(p, a, b, c, d, e, f, g, h);",
+     "p->u0 = a; p->v0 = b; p->u1 = c; p->v1 = d; p->u2 = e; p->v2 = f; p->u3 = g; p->v3 = h;"),
+    ("setXYWH", "void", "POLY_F4 *p, s16 x, s16 y, s16 w, s16 h", "setXYWH(p, x, y, w, h);",
+     "p->x0 = x; p->y0 = y; p->x1 = x + w; p->y1 = y; p->x2 = x; p->y2 = y + h; p->x3 = x + w; p->y3 = y + h;"),
+    ("setUVWH", "void", "POLY_FT4 *p, u8 u, u8 v, u8 w, u8 h", "setUVWH(p, u, v, w, h);",
+     "p->u0 = u; p->v0 = v; p->u1 = u + w; p->v1 = v; p->u2 = u; p->v2 = v + h; p->u3 = u + w; p->v3 = v + h;"),
+    ("setWH", "void", "TILE *p, s16 w, s16 h", "setWH(p, w, h);", "p->w = w; p->h = h;"),
+    ("setRECT", "void", "RECT *r, s16 x, s16 y, s16 w, s16 h", "setRECT(r, x, y, w, h);",
+     "r->x = x; r->y = y; r->w = w; r->h = h;"),
+    ("getTPage", "u32", "s32 tp, s32 abr, s32 x, s32 y", "return getTPage(tp, abr, x, y);",
+     "return ((tp & 3) << 7) | ((abr & 3) << 5) | ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2);"),
+    ("getClut", "u32", "s32 x, s32 y", "return getClut(x, y);", "return (y << 6) | ((x >> 4) & 0x3F);"),
+    ("setTPage", "void", "POLY_FT4 *p, s32 tp, s32 abr, s32 x, s32 y", "setTPage(p, tp, abr, x, y);",
+     "p->tpage = ((tp & 3) << 7) | ((abr & 3) << 5) | ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2);"),
+    ("setClut", "void", "POLY_FT4 *p, s32 x, s32 y", "setClut(p, x, y);", "p->clut = (y << 6) | ((x >> 4) & 0x3F);"),
+]
+
+# the m2c mask form of the length store: the tag word read-modified-written, then the command byte
+SET_MASK = [
+    ("setPolyFT4", "void", "POLY_FT4 *p", "setPolyFT4(p);",
+     "*(u32 *)p = (*(u32 *)p & 0xFFFFFF) | (9 << 24); p->code = 0x2C;"),
+    ("setSprt", "void", "SPRT *p", "setSprt(p);", "*(u32 *)p = (*(u32 *)p & 0xFFFFFF) | (4 << 24); p->code = 0x64;"),
+    ("setTile", "void", "TILE *p", "setTile(p);", "*(u32 *)p = (*(u32 *)p & 0xFFFFFF) | (3 << 24); p->code = 0x60;"),
+]
+SET_MASK_DIFFERS = {"setPolyFT4", "setSprt", "setTile"}
+
+
+def set_pairs(rows, prefix):
+    return [Pair(f"{prefix}_{r[0]}", fn(r[1], f"{prefix}_{r[0]}", r[2], r[3]), fn(r[1], f"{prefix}_{r[0]}", r[2], r[4]))
+            for r in rows]
+
+
+SET_PAIRS = set_pairs(SET, "set")
+SET_MASK_PAIRS = set_pairs(SET_MASK, "setmask")
+
+PAIRS = P_PAIRS + CLASSIC + MASK_SAME + SET_PAIRS
 LOADER = "src/main/game_80017618.c"
 
 
@@ -417,6 +506,15 @@ def test_the_mask_forms_that_differ_still_differ(tmp_path, label, comp, g):
 
 
 @pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
+def test_the_initialiser_mask_forms_that_differ_still_differ(tmp_path, label, comp, g):
+    """The initialisers set the tag's length with the same bitfield store as `setlen`; the m2c mask form of that store is
+    not what cc1 makes of it (a read-modify-write of the tag word). Pinned like MASK_DIFFERS: a change here means the
+    docs (docs/pc-port.md, "Matching safety") are out of date."""
+    bad = compare(tmp_path, label, comp, g, SET_MASK_PAIRS)
+    assert sorted(n for n, _, _ in bad if n.startswith("f_")) == sorted(f"f_setmask_{n}" for n in SET_MASK_DIFFERS)
+
+
+@pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
 def test_the_control_pair_is_reported_different(tmp_path, label, comp, g):
     """A comparator that says "same" for everything would pass the first test: this pair differs on purpose (the two
     steps of addPrim in the other order), so it must be the one and only difference found."""
@@ -495,14 +593,14 @@ def test_the_comparator_reports_a_relocation_only_difference_in_a_helper_and_a_g
 
 
 def test_the_pairs_are_unique_and_cover_every_link_macro():
-    for group in (P_PAIRS, CLASSIC, MASK_SAME + MASK_DIFFERENT):
+    for group in (P_PAIRS, CLASSIC, MASK_SAME + MASK_DIFFERENT, SET_PAIRS, SET_MASK_PAIRS):
         names = [p.name for p in group]
         assert len(names) == len(set(names))
     assert sorted(p.name.split("_", 1)[1] for p in MASK_SAME + MASK_DIFFERENT) == sorted(
         p.name.split("_", 1)[1] for p in CLASSIC)
     header = (ROOT / "include" / "psyq" / "libgpu.h").read_text()
     macros = set(re.findall(r"^#define (\w+)\(", header, re.M))
-    covered = {m for m in macros if any(re.search(rf"\b{m}\(", p.a) for p in CLASSIC)}
+    covered = {m for m in macros if any(re.search(rf"\b{m}\(", p.a) for p in CLASSIC + SET_PAIRS)}
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text)

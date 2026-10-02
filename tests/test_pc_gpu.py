@@ -11,8 +11,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "gpu" / "gpu_classic.c", PC / "psyq" / "libgpu.c",
-           PC / "gputest" / "gputest.c"]
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c",
+           PC / "psyq" / "libgpu.c", PC / "gputest" / "gputest.c"]
 pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 

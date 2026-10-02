@@ -204,10 +204,10 @@ words; `DrawOTag` into the default and an installed sink; every fatal path throu
 ## Software GPU
 
 `src/pc/gpu/gpu_soft.{c,h}` (in `libpcrt.a`, not game-facing): a 1024×512 16-bit VRAM (native memory, not in `ps1ram`), the
-GP0 command decoder, the GP1 state and a software rasterizer. **Round 1 of task 5** (this section); round 2 adds the textured
-drawing, the primitive structs and `LoadImage`/`StoreImage`/`MoveImage`; round 3 compares VRAM with PCSX-Redux on synthetic
-scenes. Written from psx-spx (the GPU pages: rendering attributes, polygon/line/rectangle commands, memory transfer
-commands, other commands, display control, status register, versions) and nothing else; psx-spx gives no rasterizer
+GP0 command decoder, the GP1 state and a software rasterizer. **Rounds 1 and 2 of task 5** (this section and the next two);
+round 3 compares VRAM with PCSX-Redux on synthetic scenes. Written from psx-spx (the GPU pages: rendering attributes,
+polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register, versions,
+texture caching, and the CDROM file formats page for the TIM layout) and nothing else; psx-spx gives no rasterizer
 arithmetic, so the choices below are ours and round 3 measures them. The GPU modelled is the late retail one (GP1(10h)
 index 7 reads 2) with 1 MB VRAM.
 
@@ -222,8 +222,7 @@ read as a call); `gpu_soft_display()` (GP1 05h..08h/03h/04h/02h state, for a fut
 **Decoder.** Every GP0 command has its psx-spx length (polygons by shading/quad/texture, lines and polylines, rectangles,
 the three transfers, fill, E1h..E6h, the NOPs and the one-word unknowns). A polyline ends at a word with
 `(w & F000F000h) == 50005000h`, looked for from the third vertex on (in a shaded one in place of the colour word). Textured
-polygons and rectangles are decoded to their exact length and counted in `textured_skipped` (the R2 hook: the vertex and
-`Shade` structures already carry the u/v attributes). A command whose words run past the end of the call is counted in
+polygons and rectangles are decoded to their exact length and counted in `textured` as well as in `polygons`/`rects`. A command whose words run past the end of the call is counted in
 `overrun` and the rest of the call is skipped: nothing is read past the buffer. The data phase of GP0(A0h) may continue in
 later calls (and in a call that then goes on with commands); GP1(01h) cancels it. A GP0(C0h) read is delivered through
 `gpu_soft_gpuread` (two pixels a word, low first) with GPUSTAT bit 27.
@@ -237,7 +236,8 @@ window, draw area, offset, 2 for index 7, 0 for 8); a GPU-info read of anything 
 are 11-bit signed plus the drawing offset; the draw area is inclusive; the primitive's size limit (an edge beyond 1023
 horizontally or 511 vertically is not drawn, counted in `dropped_size`); semi-transparency (the four ABR modes on 5-bit
 channels); the mask bit (set while drawing, check before writing, for the drawing commands and both copies); ordered
-dithering with psx-spx's matrix (Gouraud polygons and all lines; flat polygons and rectangles are not dithered); 24-bit
+dithering with psx-spx's matrix (Gouraud polygons, modulated textured polygons and all lines; flat polygons, raw textured
+polygons and every rectangle are not dithered); 24-bit
 to 15-bit by `>> 3` after the dither. The fill ignores area, offset and mask (x rounded down to a multiple of 16, the
 width up to one; width 400h is a whole row, 0 or height 0 nothing); the transfers wrap at the VRAM edges without carry.
 
@@ -262,6 +262,39 @@ width up to one; width 400h is a whole row, 0 or height 0 nothing); the transfer
     describes a prohibition while its draw-to-display page questions the hardware behaviour; the round-3 comparison with
     PCSX-Redux decides. Implementing a protection is not wanted. Pinned by `test_draw_to_display`.
 
+**Textures (round 2).** Textured triangles and quads (flat-modulated, Gouraud-modulated, raw) and rectangles (variable,
+1×1, 8×8, 16×16), from psx-spx's "Texture Bitmaps", "TPage Attribute", "Clut Attribute", "GP0(E1h)/(E2h)", "Render Polygon
+Commands", "Render Rectangle Commands" and the modulation/semi-transparency notes of "GPU (MISC)":
+* texels: 4-bit (four to a halfword, the first in the low nibble) and 8-bit (two, the first in the low byte) through a CLUT row
+  (16 or 256 halfwords at the attribute's x * 16, y), 15-bit direct; texture page type 3 acts as 15-bit; coordinates are 8 bits
+  and wrap; the texture window (E2h: `u' = (u & ~(mask * 8)) | ((offset & mask) * 8)`, per axis) is applied before the page;
+  reads wrap at the VRAM edges;
+* texel 0000h is not drawn; any other texel is drawn, its bit 15 selecting semi-transparency for a semi-transparent command
+  (the page's ABR from E1h, for polygons the one their attribute just set) and becoming the pixel's bit 15 (E6h still applies:
+  bit 0 forces it, bit 1 write-protects);
+* modulation: `texel * colour / 80h` per channel, saturating; raw (command bit 0) ignores the colour; a flat polygon's colour
+  is the first word's, a Gouraud one's is interpolated;
+* the page: a polygon's second UV word is its tpage attribute: bits 0-8 and 11 replace those of E1h (GPUSTAT follows), bits
+  9-10 (dither, draw-to-display) and 12-13 (the rectangle flips) are left alone; the first UV word's upper half is the CLUT.
+  The attribute is taken also by a polygon too large to be drawn. A rectangle uses E1h's page and takes its CLUT from its UV
+  word; E1h bits 12/13 flip it (this GPU is a v2: psx-spx says rectangle flip works on a late console, GP1(10h) 7 reads 2),
+  counting `u` down / `v` down from the UV word's corner.
+
+Further **choices** (each a `CHOICE` comment):
+11. The texel coordinates of a pixel are interpolated like the colours (barycentric, round-half-up, at the integer position),
+    so a 1:1 mapping of an axis-aligned quad is exact and a 2:1 minification samples `(d + 1) >> 1`. The hardware steps
+    fixed-point u/v along edges and scanlines; round 3 measures how far that is.
+12. A 5-bit texel channel `c` enters the modulation as `c << 3` (8-bit), the product is `>> 7` (floor), saturated at 255, then
+    dithered (if it is) and shifted `>> 3`: a colour of 80h without dither returns `c` exactly.
+13. Dithering: modulated polygons, flat or Gouraud, dither when E1h says so; raw ones never (also with the Gouraud bit set,
+    whose colours a raw texture ignores). Rectangles never dither.
+14. E1h bit 11 (the 512-line page half) is ignored: the VRAM is 1 MB and GP1(09h) is not modelled.
+15. A clipped rectangle keeps the texel coordinates of its own corner: pixel `(x, y)` reads `(U ± (x - x0), V ± (y - y0))` with
+    x0, y0 the unclipped corner.
+16. **Texture cache: not modelled.** psx-spx describes a 2 KB texture cache and a CLUT cache (flushed by GP0(01h) and by page
+    changes); this renderer reads VRAM afresh for every pixel, so a texture or CLUT overwritten without a cache flush
+    shows its new content at once where the hardware may still use stale entries. Round 3 will say whether that matters.
+
 **Test** (`build/pc/pc_gpusoft`, `src/pc/gpusoft/gpusoft.c`; `tests/test_pc_gpusoft.py` builds and runs it, also under
 ASan/UBSan): expected values worked out by hand from psx-spx, then compared pixel by pixel: GP1 and GPUSTAT, the length of
 every command byte 00h..FFh (each with its exact words and a sentinel after it) and the class counters, polylines and their
@@ -269,12 +302,77 @@ terminator, the overrun paths, fill rounding and wrap, triangles (the top-left r
 covered once), quads, a Gouraud ramp with and without dither, the four semi-transparency modes, the mask bit, draw area,
 offset and size limits, lines and polylines, every rectangle size, the three transfers (wrap, split data phase, overlap),
 and one end-to-end scene: `ClearOTagR` + `addPrim` of hand-made packets (a `P_TAG` and raw words) drawn by `DrawOTag`
-through the installed sink. It prints the scene's VRAM hash (`pc-gpusoft: scene VRAM hash 0x...`), the seed for round 3.
+through the installed sink. It prints the scene's VRAM hash (`pc-gpusoft: scene VRAM hash 0x...`, `5f44497b`: unchanged by
+round 2), the seed for round 3. Round 2 adds, in the same program: 4-bit/8-bit/15-bit texels with CLUT rows and the transparent
+texel, bit-15 semi-transparency in all four modes, raw against modulated (saturation, 80h identity, black), the texture
+window, every rectangle size, a clipped corner, the flip bits, textured triangles and quads (1:1 and minified), Gouraud
+modulation, the dither matrix on modulated polygons, the per-polygon texpage state in GPUSTAT/E1h, the libgpu calls below
+(packets word for word, `DRAWENV`/`DISPENV` end to end), and the **exit-test-1 scene**.
 
-**Not done yet:** textured drawing (4/8/15-bit, CLUT, texture window, modulation), the primitive structs and their `set*`
-macros, `LoadImage`/`StoreImage`/`MoveImage` (round 2: they plug into `exec_polygon`/`exec_rect` at the `R2` marks and
-call `gpu_soft_gp0` with A0h/C0h/80h words); the comparison with Redux (round 3); presentation (the display state is kept,
-nothing reads it).
+**The exit-test-1 scene** (`test_tim_scene`): a synthetic 4-bit TIM built in the test (psx-spx's layout: ID 10h, flags, a CLUT
+block `{size, x, y, w, h, data}` and an image block the same way), uploaded with two `LoadImage` calls from the file's bytes, a
+`POLY_FT4` made with `setPolyFT4`/`setXY4`/`setUV4`/`getTPage`/`getClut`, a `TILE` and a `DR_MODE` linked with `addPrim` into a
+`ClearOTagR` table, `PutDrawEnv` with a background fill first, `DrawOTag`; every pixel of the 80 × 64 area is checked
+against hand-derived expectations and the scene is run twice, with the table and primitives in `ps1ram` (and the TIM in
+`ps1ram`) and in `PRIM_BUF` buffers (and the TIM on the stack): the VRAM hashes must be equal. It prints
+`pc-gpusoft: exit-test-1 scene VRAM hash 0x4dd49c95`, the second seed for round 3.
+
+## libgpu HLE
+
+`src/pc/psyq/libgpu.c` implements, natively, the libgpu calls the game's C makes (and `StoreImage`, `MoveImage`,
+`ClearImage`, `AddPrim`, cheap); the primitive types and `set*`/`get*` macros are in `include/psyq/libgpu.h` for both
+platforms (sizes `STATIC_ASSERT`ed: `POLY_*`, `LINE_*`, `SPRT*`, `TILE*`, `DR_MODE/AREA/OFFSET/TWIN/MOVE/ENV`, `RECT`,
+`DRAWENV` 92, `DISPENV` 20). Model: every call acts at once on the software GPU's GP0/GP1 ports, so a call has taken effect
+when it returns and there is no pending state: `DrawSync` returns 0, and a `DrawOTag` after a `PutDrawEnv` simply sees the
+new state. (The library may queue the environment; whether a game can tell is a question for round 3.) Sources: psx-spx's
+GP0/GP1 command formats for every word emitted, and the game's own use of the calls (`src/logo/main.c`). **No public
+documentation of the library's calls was read**, so nothing here is "documented behaviour": each behaviour and default
+below, and every layout fact marked unverified in "Layout facts", is **our choice**, and **round 3 must compare each against
+PCSX-Redux running the original library** (the GP0/GP1 words emitted, and the resulting VRAM/GPUSTAT).
+
+### Layout facts (`DRAWENV`, `DISPENV`, `DR_ENV`)
+
+Evidence actually available, and nothing else is claimed:
+
+* **Observed in the game** (`LogoBuf`, `src/logo/main.c`): `func_800109F8` passes `buf` to `SetDefDispEnv` and `buf + 0x14` to
+  `SetDefDrawEnv`, so a `DISPENV` fits in 0x14 bytes and the `DRAWENV` starts at +0x14. The ordering table is at `buf + 0x70`,
+  so a `DRAWENV` fits in 0x5C = 92 bytes. `func_80010AC4` stores a halfword at `buf + 0xA` (`DISPENV` + 0xA) and six bytes at
+  `buf + 0x2A..0x2F` (`DRAWENV` + 0x16..0x1B: the third is set to 1, the other five to 0). `func_800107E8` calls `PutDispEnv(buf)` and `PutDrawEnv(buf + 0x14)`. That is the whole of it.
+* **psx-spx**: the hardware words only (GP0 E1h..E6h, GP1 05h..08h, the texture-window and drawing-offset formats). It does
+  not describe the library's C structures.
+* **Unverified choices** (ours; they agree with the observations above but are not established by them): the member order and
+  offsets (`clip` 0, `ofs` 8, `tw` 0xC, `tpage` 0x14, `dtd`/`dfe`/`isbg`/`r0`/`g0`/`b0` at 0x16..0x1B, `dr_env` at 0x1C;
+  `disp` 0, `screen` 8, `isinter` 0x10, `isrgb24` 0x11), which of the six bytes is which, `DR_ENV`'s capacity (tag + 15 words,
+  chosen because it makes the total 92; `PutDrawEnv` needs at most 8 words), the meaning of every field as `PutDrawEnv` and
+  `PutDispEnv` use it, and the `SetDef*Env` defaults. Only the offsets in the first bullet are touched by game code today, so
+  no PC behaviour of the game depends on the rest yet, but new code and part 3's comparisons do.
+
+Part 3 list (Redux running the original library): the layouts above (feed `SetDefDrawEnv`/`SetDefDispEnv`/`PutDrawEnv`/
+`PutDispEnv` known values and compare the emitted words and the memory image of the environments, including where `isinter`,
+`isrgb24`, the six bytes and the `dr_env` packet sit and how many words it holds), the defaults, and the rows of the next
+table.
+
+### Calls
+
+| Call | What it does here | Open question for round 3 |
+|---|---|---|
+| `GetTPage(tp, abr, x, y)` / `GetClut(x, y)` / `getTPage` / `getClut` | `tp << 7 \| abr << 5 \| (y & 100h) >> 4 \| (x & 3FFh) >> 6 \| (y & 200h) << 2`; `y << 6 \| (x >> 4) & 3Fh` | the exact masks for out-of-range arguments |
+| `SetSemiTrans(p, abe)` / `setSemiTrans` / `setShadeTex` | set/clear bit 1 / bit 0 of the command byte | none expected |
+| `SetTile(p)` | `setTile`: length 3, code 60h | none |
+| `SetDrawMove(p, rect, x, y)` | 5 words: GP0(01h), GP0(80h), source xy, destination xy, size wh | whether the library emits the 01h first and its tag length |
+| `SetDrawMode(p, dfe, dtd, tpage, tw)` | 2 words: GP0(E1h) (tpage bits 0-8 and 11, dtd bit 9, dfe bit 10), then GP0(E2h) from `tw` (mask `(~(size - 1) & FFh) / 8`, offset `(pos & FFh) / 8`), or GP0(00h) if `tw` is NULL (the window stays) | the NOP/E2h word with `tw` NULL; the window formula for non-powers of two |
+| `SetDrawArea(p, rect)` | 2 words: GP0(E3h) top left, GP0(E4h) bottom right inclusive (`x + w - 1`, `y + h - 1`) | none expected |
+| `LoadImage(rect, p)` | GP0(A0h), xy, wh, then `w * h` halfwords from the host pointer `p` (any alignment) in chunks of 256 words; an odd last word is padded with 0; `w` or `h` <= 0 does nothing; larger than VRAM is fatal | empty-rectangle behaviour |
+| `StoreImage(rect, p)` / `MoveImage(rect, x, y)` / `ClearImage(rect, r, g, b)` | GP0(C0h) and reads through GPUREAD / GP0(80h) / GP0(02h) | not called by the game |
+| `DrawSync(mode)` | returns 0 | what the original returns while the GPU is busy, and with `mode` 1 |
+| `ResetGraph(mode)` | mode 1: GP1(01h); any other: GP1(00h) | what modes 0, 3 and 5 reset in the original (display, DMA, VRAM) |
+| `SetDispMask(mask)` | GP1(03h): display on for a nonzero mask | none expected |
+| `SetDefDrawEnv(env, x, y, w, h)` | zero the 92 bytes; clip = (x, y, w, h), offset = (x, y), tpage 0Ah, dtd 1, dfe 1, isbg 0, no window | the defaults (tpage, dtd, dfe, offset) |
+| `SetDefDispEnv(env, x, y, w, h)` | zero the 20 bytes; disp = (x, y, w, h), screen = (0, 0, 256, 240) | the defaults |
+| `PutDrawEnv(env)` | builds `env->dr_env` and feeds it to GP0 at once: E1h (tpage bits 0-8 and 11, dtd, dfe), E2h (the window, or no window when `tw.w` or `tw.h` is 0), E3h/E4h (clip), E5h (offset), then, only if `isbg`, GP0(02h) filling the clip rectangle with (r0, g0, b0); never E6h; tag length 5 or 8 | whether the library draws the background with a fill or a tile, the order of the packets, whether it also writes E6h, and whether it is delayed until the next `DrawSync`/`DrawOTag` |
+| `PutDispEnv(env)` | GP1(05h) start (disp.x, disp.y); GP1(06h) X1 = the NTSC full-screen value for the width (256: 590, 320: 600, 512: 615, 640: 620, 368: 539) + screen.x * cycles-per-pixel (10, 8, 5, 4, 7), X2 = X1 + 2560 (2688 for 368) * screen.w / 256; GP1(07h) Y1 = 10h + screen.y, Y2 = Y1 + screen.h (screen.w/h 0 count as 256/240); GP1(08h) the width code (HDS/HDS2), VDS when interlaced and disp.h > 256, 24-bit and interlace flags, NTSC; any other width is fatal | all the numbers: the library's X1/X2/Y1/Y2, PAL, whether it sends 08h before 05h |
+
+`gpu_soft_display()` holds the result (nothing is presented yet).
 
 ## Matching safety
 
@@ -294,6 +392,12 @@ The corpus has three groups of pairs (A through the header macros, B written wit
 * **C6, classic**: every `libgpu.h` link macro (`getaddr`, `setaddr`, `getlen`, `setlen`, `getcode`, `setcode`, `isendprim`,
   `nextPrim`, `addPrim`, `addPrims`, `catPrim`, `termPrim`), a link into an ordering table that is a member of a struct, and a
   walk to the end marker, against the Psy-Q expansion written out by hand (a `P_TAG` bitfield access). All identical.
+* **Initialisers and attributes** (round 2): every `set*` initialiser (`setPolyF3` … `setPolyGT4`, `setLineF2` … `setLineG4`,
+  `setSprt*`, `setTile*`), `setSemiTrans`, `setShadeTex`, `setRGB0..3`, `setXY0/2/3/4`, `setUV0/3/4`, `setXYWH`, `setUVWH`,
+  `setWH`, `setRECT`, `getTPage`, `getClut`, `setTPage`, `setClut` against the hand-written spelling a decompiled function
+  has (the member stores, the shifts of the attribute word): all identical. The m2c mask form of the length store
+  (`*(u32 *)p = (*(u32 *)p & 0xFFFFFF) | (n << 24)`) is **not** what cc1 makes of the initialisers, for the three tried
+  (`setPolyFT4`, `setSprt`, `setTile`), exactly as for `setlen`; pinned the same way (`SET_MASK_DIFFERS`).
 * **C6, mask**: the same against the form m2c writes (`(w & 0xFF000000) | (v & 0xFFFFFF)`). Identical for `getaddr`, `setaddr`,
   `getlen`, `getcode`, `setcode`, `isendprim`, `nextPrim`, `catPrim` and the walk; **not** for `setlen` (cc1 stores the byte,
   the mask form reads and rewrites the word), `termPrim` (one `or` against an `and` plus `or`), `addPrim`/`addPrims` (the same
@@ -308,7 +412,8 @@ appears in a failure message), because `objdump -d` hides zero runs as `...` and
 (`addPrim`'s two steps in the other order) must be reported as different, so a comparator that says "same" for everything
 cannot pass; and three small hand-assembled object pairs prove that zero padding moved between two functions (same total
 size), a symbol size change alone, and a changed relocation symbol over identical bytes are each reported. To cover a new macro, add a row to `LINK` in the test (name, return type, parameters, macro body,
-classic body, mask body); a macro that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`PS1_A` shape
+classic body, mask body), or a row to `SET` for an initialiser or attribute macro (macro body, hand-written body); a macro
+that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`PS1_A` shape
 is a `Pair` in `P_PAIRS`. The snippets are synthetic C; they live under `tests/`, outside the literal lint of `make pc-check`.
 
 Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `func_8001D648`; `D_80088F9C`,

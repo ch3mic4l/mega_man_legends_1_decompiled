@@ -4,9 +4,10 @@
  * and listed in the docs. The GPU modelled is the late retail one (a "v2": GP1(10h) index 7 reads 2) with the 1 MB
  * VRAM every retail console has.
  *
- * Round 1 (this file): the decoder for every GP0 command, the GP1 state, untextured drawing, fills, transfers.
- * Round 2 plugs in at the places marked R2: textured polygons and rectangles (decoded to their length today and
- * counted in `textured_skipped`), and, on the game side, the primitive structs and the LoadImage HLE.
+ * Round 1: the decoder for every GP0 command, the GP1 state, untextured drawing, fills, transfers.
+ * Round 2 (the textured path, below): textured polygons and rectangles with 4-bit, 8-bit and 15-bit texels, the
+ * texture page of a polygon's own attribute word, the texture window, modulation and raw texels. The game-facing
+ * libgpu calls (LoadImage, PutDrawEnv, ...) are src/pc/psyq/libgpu.c, which feeds this file's GP0 and GP1 ports.
  *
  * No undefined behaviour: bit work is unsigned, a signed field is extended with an xor and a subtract, a negative
  * value is never shifted. */
@@ -20,7 +21,7 @@
 #define VRAM_H GPU_SOFT_VRAM_H
 #define VRAM_WORDS (VRAM_W * VRAM_H)
 
-/* the attributes the triangle rasterizer interpolates: r, g, b, then (R2) u, v */
+/* the attributes the triangle rasterizer interpolates: r, g, b, then u, v */
 #define NATTR 5
 #define NATTR_RGB 3
 
@@ -31,15 +32,24 @@ typedef struct {
 
 /* how a primitive's pixels are produced */
 typedef struct {
-    int gouraud;    /* interpolate the vertex attributes (else vertex 0's colour everywhere) */
+    int gouraud;    /* interpolate the vertex colours (else vertex 0's colour everywhere) */
     int semi;       /* semi-transparent (ABE) */
     int dither;     /* 24 -> 15 bit with the dither matrix */
-    int nattr;      /* attributes to interpolate: NATTR_RGB now, NATTR for a textured primitive (R2) */
+    int nattr;      /* attributes to interpolate: NATTR_RGB, NATTR for a textured primitive (u and v always interpolate) */
+    int textured;   /* the pixel is a texel (below) */
+    int raw;        /* textured: the texel as it is, no modulation by the colour (TGE) */
+    u32 depth;      /* textured: 0 = 4-bit (CLUT), 1 = 8-bit (CLUT), 2 = 15-bit direct */
+    u32 page_x, page_y;     /* textured: the texture page's top-left in VRAM (halfwords, lines) */
+    u32 clut_x, clut_y;     /* textured: the CLUT's first entry in VRAM */
+    u32 win_mask_x, win_mask_y, win_off_x, win_off_y;   /* textured: GP0(E2h) in texels (the fields times 8) */
 } Shade;
+
+/* the bits of a polygon's texture-page attribute that act on GP0(E1h): 0-8 and 11 (psx-spx, "TPage Attribute") */
+#define TPAGE_ATTR_MASK 0x9FFu
 
 typedef struct {
     u32 draw_mode;          /* GP0(E1h) bits 0..13: texture page, ABR, TPF, DTD, DFE, TBY2, X/Y flip */
-    u32 tex_window;         /* GP0(E2h), 20 bits (R2) */
+    u32 tex_window;         /* GP0(E2h), 20 bits */
     u32 area_tl, area_br;   /* raw 20-bit GP0(E3h/E4h) values, as GP1(10h) returns them */
     u32 offset_raw;         /* raw 22-bit GP0(E5h) value */
     s32 area_x1, area_y1, area_x2, area_y2;
@@ -136,7 +146,7 @@ static u16 blend(u16 back, u16 front, u32 abr) {
     return (u16)out;
 }
 
-/* The last stage of every drawn pixel, shared with the textured path of R2: `px` is the 15-bit colour with the
+/* The last stage of every drawn pixel, textured or not: `px` is the 15-bit colour with the
  * source's bit 15 (a texel's semi-transparency flag; 0 for an untextured pixel); `semi` says whether this pixel is
  * blended (an untextured primitive: its ABE bit; a textured one: ABE and the texel's bit 15). Clips to the draw area
  * (psx-spx: the rendering commands clip, CHOICE: the area's right and bottom coordinates are inclusive) and to VRAM,
@@ -167,12 +177,104 @@ static void write_pixel(s32 x, s32 y, u16 px, int semi) {
     *dst = v;
 }
 
-/* an interpolated (or flat) colour to a pixel: the untextured shader. R2: a textured primitive fetches its texel from
- * the interpolated u, v (a[3], a[4]) here and, when modulating, combines it with this colour. */
-static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
-    u32 px = to5(attr[0], sh->dither, x, y) | (to5(attr[1], sh->dither, x, y) << 5)
-             | (to5(attr[2], sh->dither, x, y) << 10);
+/* ---- textures ----------------------------------------------------------------------------------------------- */
 
+static u16 vram_at(u32 x, u32 y) {
+    return vram[(y & (VRAM_H - 1u)) * VRAM_W + (x & (VRAM_W - 1u))];
+}
+
+/* The texture state of a textured primitive, from GP0(E1h) (already updated by a polygon's own page attribute), the
+ * primitive's CLUT attribute and GP0(E2h). psx-spx, "GP0(E1h)": TBX = bits 0-3 (x 64 halfwords), TBY = bit 4 (x 256
+ * lines), TPF = bits 7-8 (0 = 4-bit, 1 = 8-bit, 2 = 15-bit, 3 = reserved, the same as 2); "Clut Attribute": CLX = bits
+ * 0-5 (x 16), CLY = bits 6-14 (the 1 MB VRAM's 9 bits); "GP0(E2h)": mask X/Y in bits 0-4/5-9, offset X/Y in 10-14/15-19,
+ * all in steps of 8 texels.
+ * CHOICE: E1h bit 11 (TBY2, the page's 512-line half) is ignored: the VRAM is 1 MB and GP1(09h) is not modelled
+ * (psx-spx: bit 11 reaches nothing on a 1 MB console; the page Y wraps in 512 lines regardless).
+ * Texture cache: not modelled. psx-spx describes a 2 KB cache and a CLUT cache; a texture or CLUT changed in VRAM
+ * between two primitives (without GP0(01h)) is read afresh here, where the hardware may still hold stale entries. */
+static void tex_setup(Shade *sh, u32 clut, int raw) {
+    u32 m = g.draw_mode;
+    u32 tw = g.tex_window;
+
+    sh->textured = 1;
+    sh->raw = raw;
+    sh->nattr = NATTR;
+    sh->depth = (m >> 7) & 3u;
+    if (sh->depth == 3) {
+        sh->depth = 2;
+    }
+    sh->page_x = (m & 0xFu) * 64u;
+    sh->page_y = ((m >> 4) & 1u) * 256u;
+    sh->clut_x = (clut & 0x3Fu) * 16u;
+    sh->clut_y = (clut >> 6) & 0x1FFu;
+    sh->win_mask_x = (tw & 0x1Fu) * 8u;
+    sh->win_mask_y = ((tw >> 5) & 0x1Fu) * 8u;
+    sh->win_off_x = ((tw >> 10) & 0x1Fu) * 8u;
+    sh->win_off_y = ((tw >> 15) & 0x1Fu) * 8u;
+}
+
+/* The 16-bit texel at texture coordinates (u, v), 0..255: the window first (psx-spx: Texcoord = (Texcoord AND (NOT
+ * (Mask * 8))) OR ((Offset AND Mask) * 8), per axis), then the page (a 4-bit texture packs four texels to a halfword,
+ * the first in the low nibble; an 8-bit one two, the first in the low byte; psx-spx, "Texture Bitmaps") and, in the CLUT
+ * modes, the CLUT entry (a 16 or 256 halfword row of VRAM). Reads wrap at the VRAM edges. */
+static u16 fetch_texel(const Shade *sh, u32 u, u32 v) {
+    u16 hw;
+    u32 idx;
+
+    u = ((u & ~sh->win_mask_x) | (sh->win_off_x & sh->win_mask_x)) & 0xFFu;
+    v = ((v & ~sh->win_mask_y) | (sh->win_off_y & sh->win_mask_y)) & 0xFFu;
+    switch (sh->depth) {
+    case 0:
+        hw = vram_at(sh->page_x + u / 4u, sh->page_y + v);
+        idx = ((u32)hw >> ((u & 3u) * 4u)) & 0xFu;
+        return vram_at(sh->clut_x + idx, sh->clut_y);
+    case 1:
+        hw = vram_at(sh->page_x + u / 2u, sh->page_y + v);
+        idx = ((u32)hw >> ((u & 1u) * 8u)) & 0xFFu;
+        return vram_at(sh->clut_x + idx, sh->clut_y);
+    default:
+        return vram_at(sh->page_x + u, sh->page_y + v);
+    }
+}
+
+/* psx-spx, "Modulation": channel = texel * colour / 128 on 8-bit values; a colour of 80h leaves the texel as it is,
+ * more brightens it and the result saturates (the 5-bit value is at most 1Fh).
+ * CHOICE: a 5-bit texel channel c is the 8-bit value c << 3, the product is shifted right by 7 (floor), saturated at
+ * 255, then goes through the usual dither and the shift right by 3 (so an undithered 80h colour returns c exactly). */
+static u32 modulate(u32 texel, const s32 *rgb, int dither, s32 x, s32 y) {
+    u32 out = 0;
+    u32 c;
+
+    for (c = 0; c < 3; c++) {
+        s32 t8 = (s32)(((texel >> (5 * c)) & 31u) << 3);
+        s32 m = (t8 * rgb[c]) >> 7;
+
+        out |= to5(imin(m, 255), dither, x, y) << (5 * c);
+    }
+    return out;
+}
+
+/* an interpolated (or flat) colour to a pixel. A textured primitive fetches its texel from the interpolated u and v
+ * (a[3], a[4]; round-half-up like the colours, at the pixel's integer position: CHOICE, psx-spx gives no sub-texel
+ * rule). psx-spx, "Texture Bitmaps": texel 0000h is fully transparent (nothing is written), bit 15 of any other texel
+ * marks it semi-transparent for a semi-transparent command (it is written as it is when the command is opaque, or
+ * the texel's bit is clear), and, with "set mask while drawing" off, becomes the stored pixel's bit 15 (psx-spx,
+ * "GP0(E6h)"). Raw texels are not modulated and not dithered; modulated ones are dithered when the draw mode says so. */
+static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
+    u32 px;
+
+    if (sh->textured) {
+        u16 t = fetch_texel(sh, (u32)attr[3], (u32)attr[4]);
+
+        if (t == 0) {
+            return;
+        }
+        px = sh->raw ? (u32)(t & 0x7FFFu) : modulate(t, attr, sh->dither, x, y);
+        write_pixel(x, y, (u16)(px | (t & 0x8000u)), sh->semi && (t & 0x8000u) != 0);
+        return;
+    }
+    px = to5(attr[0], sh->dither, x, y) | (to5(attr[1], sh->dither, x, y) << 5)
+         | (to5(attr[2], sh->dither, x, y) << 10);
     write_pixel(x, y, (u16)px, sh->semi);
 }
 
@@ -223,8 +325,9 @@ static void add_offset(Vtx *v) {
  * diagonal twice and never leave one out. Edge functions in 64 bits.
  * Interpolation (CHOICE): barycentric, exact in integers, an attribute is round-half-up of the weighted sum
  * (floor((2 * sum + area) / (2 * area))), so a flat colour stays exact and a linear ramp over integer vertices is
- * exact where it is an integer. R2: u and v ride in a[3], a[4] through the same weights (linear in screen space,
- * as the hardware: no perspective correction). */
+ * exact where it is an integer. u and v ride in a[3], a[4] through the same weights (linear in screen space, as the
+ * hardware: psx-spx, "Perspective (in-)correct Rendering": no perspective correction), whatever the shading mode:
+ * only the colours are flat in a flat polygon. */
 static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Shade *sh) {
     Vtx v[3];
     int64_t area;
@@ -283,7 +386,7 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
                 continue;
             }
             for (i = 0; i < sh->nattr; i++) {
-                if (sh->gouraud) {
+                if (sh->gouraud || i >= NATTR_RGB) {
                     int64_t sum = (int64_t)v[0].a[i] * w[0] + (int64_t)v[1].a[i] * w[1] + (int64_t)v[2].a[i] * w[2];
 
                     attr[i] = (s32)((2 * sum + area) / (2 * area));
@@ -340,10 +443,13 @@ static void exec_polygon(const u32 *w) {
     u32 nv = quad ? 4u : 3u;
     u32 idx = 1;
     u32 i;
+    u32 clut = 0;
+    u32 tpage = 0;
     Vtx v[4];
     Shade sh;
 
     memset(v, 0, sizeof(v));
+    memset(&sh, 0, sizeof(sh));
     parse_rgb(w[0], &v[0]);
     for (i = 0; i < nv; i++) {
         if (i > 0) {
@@ -355,21 +461,41 @@ static void exec_polygon(const u32 *w) {
         }
         parse_xy(w[idx++], &v[i]);
         if (tex) {
-            idx++;   /* R2: the U/V word, with the CLUT index (vertex 0) or the texture page (vertex 1) above it */
+            /* the U/V word: u in bits 0-7, v in 8-15; above it the CLUT attribute (vertex 0) or the texture-page
+             * attribute (vertex 1), further such bits are zero (psx-spx, "GPU Render Polygon Commands") */
+            u32 uv = w[idx++];
+
+            v[i].a[3] = (s32)(uv & 0xFFu);
+            v[i].a[4] = (s32)((uv >> 8) & 0xFFu);
+            if (i == 0) {
+                clut = uv >> 16;
+            } else if (i == 1) {
+                tpage = uv >> 16;
+            }
         }
-    }
-    if (tex) {
-        g.stats.textured_skipped++;   /* R2: the textured path */
-        return;
     }
     for (i = 0; i < nv; i++) {
         add_offset(&v[i]);
     }
     sh.gouraud = gouraud;
     sh.semi = (int)((c >> 1) & 1u);
-    /* psx-spx: polygons are dithered only when Gouraud shaded or modulated (R2) */
-    sh.dither = gouraud && ((g.draw_mode >> 9) & 1u) != 0;
     sh.nattr = NATTR_RGB;
+    if (tex) {
+        /* psx-spx, "TPage Attribute": bits 0-8 and 11 of the attribute are GP0(E1h)'s bits 0-8 and 11; bits 9-10 (DTD,
+         * DFE) and 12-13 (rectangle flips) are not touched. So a textured polygon rewrites the page, the
+         * semi-transparency mode and the texture colour depth that GPUSTAT shows and every later primitive (a rectangle
+         * included) uses, whether or not it is then drawn (CHOICE: also when its size makes it undrawn).
+         * Dither (psx-spx, "Dither enable ... affects ONLY polygons that do use gouraud shading or modulation"):
+         * a modulated texture is dithered, a raw one never (CHOICE: also with the Gouraud bit set, whose colours a raw
+         * polygon does not use). */
+        g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);
+        g.stats.textured++;
+        tex_setup(&sh, clut, (int)(c & 1u));
+        sh.dither = !sh.raw && ((g.draw_mode >> 9) & 1u) != 0;
+    } else {
+        /* psx-spx: polygons are dithered only when Gouraud shaded or modulated */
+        sh.dither = gouraud && ((g.draw_mode >> 9) & 1u) != 0;
+    }
     /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
      * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
      * does not take the other with it */
@@ -398,6 +524,7 @@ static void exec_line(const u32 *w, u32 nwords) {
     Vtx v[2];
     Shade sh;
 
+    memset(&sh, 0, sizeof(sh));
     memset(v, 0, sizeof(v));
     sh.gouraud = gouraud;
     sh.semi = (int)((c >> 1) & 1u);
@@ -446,15 +573,14 @@ static void exec_rect(const u32 *w) {
     u32 size = (c >> 3) & 3u;
     int tex = (int)((c >> 2) & 1u);
     u32 wh = size == 0 ? w[2 + (u32)tex] : 0;
+    u32 uv = tex ? w[2] : 0;
     s32 x, y, rw, rh, x0, y0, x1, y1, xx, yy;
-    s32 rgb[NATTR_RGB];
+    s32 attr[NATTR];
+    int xflip = tex && ((g.draw_mode >> 12) & 1u) != 0;
+    int yflip = tex && ((g.draw_mode >> 13) & 1u) != 0;
     Vtx col;
     Shade sh;
 
-    if (tex) {
-        g.stats.textured_skipped++;   /* R2: the textured path (the page comes from GP0(E1h), flips from its bits 12-13) */
-        return;
-    }
     x = sext11(w[1]) + g.off_x;
     y = sext11(w[1] >> 16) + g.off_y;
     switch (size) {
@@ -473,18 +599,26 @@ static void exec_rect(const u32 *w) {
         rh = (s32)((wh >> 16) & 0x1FFu);
         break;
     }
+    g.stats.textured += (u32)tex;
     if (rw == 0 || rh == 0) {
         return;
     }
     memset(&col, 0, sizeof(col));
     parse_rgb(w[0], &col);
-    rgb[0] = col.a[0];
-    rgb[1] = col.a[1];
-    rgb[2] = col.a[2];
+    memset(attr, 0, sizeof(attr));
+    attr[0] = col.a[0];
+    attr[1] = col.a[1];
+    attr[2] = col.a[2];
+    memset(&sh, 0, sizeof(sh));
     sh.gouraud = 0;
     sh.semi = (int)((c >> 1) & 1u);
     sh.dither = 0;
     sh.nattr = NATTR_RGB;
+    if (tex) {
+        /* the page, semi-transparency mode and flips are GP0(E1h)'s, set separately (psx-spx: "Unlike for textured
+         * polygons, the texture page must be set up separately for Rectangles"); the CLUT is the UV word's upper half */
+        tex_setup(&sh, uv >> 16, (int)(c & 1u));
+    }
     x0 = x;
     y0 = y;
     x1 = x + rw - 1;
@@ -494,7 +628,18 @@ static void exec_rect(const u32 *w) {
     }
     for (yy = y0; yy <= y1; yy++) {
         for (xx = x0; xx <= x1; xx++) {
-            shade_pixel(xx, yy, rgb, &sh);
+            if (tex) {
+                /* psx-spx: texture coordinates increment from the UV word with the screen position, and with the
+                 * X/Y-flip bits of GP0(E1h) (bits 12 and 13: a v2 GPU feature, which is the one modelled) decrement.
+                 * CHOICE: the coordinate is (U +/- dx) AND FFh counted from the rectangle's own corner, so a clipped
+                 * rectangle shows the same texels as an unclipped one, and the flip starts at U itself (no U - 1). */
+                u32 dx = (u32)(xx - x);
+                u32 dy = (u32)(yy - y);
+
+                attr[3] = (s32)((xflip ? (uv & 0xFFu) - dx : (uv & 0xFFu) + dx) & 0xFFu);
+                attr[4] = (s32)((yflip ? ((uv >> 8) & 0xFFu) - dy : ((uv >> 8) & 0xFFu) + dy) & 0xFFu);
+            }
+            shade_pixel(xx, yy, attr, &sh);
         }
     }
 }
