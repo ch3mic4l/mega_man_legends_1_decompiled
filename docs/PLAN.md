@@ -422,7 +422,7 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M2 Compiler pin** | • `compiler_matrix.py` + corpus<br>• `docs/compiler.md`, `compilers.yaml` | At least 90% of the corpus matches exactly | 2–4 | M0 (parallel with M1) |
 | **M3 Matching skeleton** | • All splat configs, full `configure.py`<br>• `psxexe.py`, `pack`, `patch_image.py`<br>• `check.us.sha1`, objdiff, `progress.py` v0 | • Clean clone → `make && make check` is **green** for 2 EXEs, 44 payloads, 205 archives and track 1<br>• Build takes under 2 minutes | 5–10 | M1, M2 |
 | **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven<br>• **Closed 2026-09-30** (see below) | 6–12 | M3 |
-| **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux | 2–4 | M3 (can slip past M7) |
+| **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux<br>• **Closed 2026-10-01** (see below) | 2–4 | M3 (can slip past M7) |
 | **M6 PC runtime spike** (gates D2/D3) | • i686 toolchain, psyz + SDL3 (32-bit)<br>• RAM window, `gpu_classic`, GTE glue, CD/pad | A test program:<br>• renders a TIM-textured polygon from a 24-bit ordering table in the window<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA with the correct SHA-1<br>• plays an XA file<br>• reads the pad | 3–6 | M3, M1 |
 | **M7 Hybrid bring-up** (gate D4) | • Interpreter + Unicorn differential tests, bridge, stubs<br>• Overlay hook with fingerprint fallback, crt0<br>• Memory-card saves<br>• `MML_FORCE_INTERP=<func>`, interpreter profile | `make pc run-pc` boots to the title, starts a new game, reaches the first controllable area, saves and loads; your play-test checklist passes. **First natively running build.** | 8–15 | M6, M3, M1 |
 | **M8 Main EXE → 100% C** | Subsystems in the order below | • 100% C, at least 97% MATCHING<br>• All FUNCTIONAL functions tested<br>• No interpreted main-EXE code in the profile | 40–80 | M4 |
@@ -456,6 +456,18 @@ grows or a new one appears (`docs/shift.md`). That tripwire is what keeps main s
 `make nonmatching` exist; `make shift-check` and `make nonmatching-check` (build, count assertion, disc, boot smoke) are the M5
 exit checks, not part of `make check` (the smoke takes about a minute each). The mechanism, the census tables and how to read a
 failure are in `docs/shift.md`.
+
+**M5 closed 2026-10-01** (user decision). The exit checks passed on `dc4cdfa`: `make shift-check` (seed 1, object mode: pads in
+49 of 70 objects, 0x2e90 bytes in total; fixups 810 word + 9 lui + 1 jump in 45 payloads, equal to the census) and
+`make nonmatching-check`, each booting to the title, the New Game menu and the first stage and staying alive 450 frames;
+`make check` is green with 5,829 main-range reference sites acknowledged.
+- `make nonmatching` is proven only as plumbing: no FUNCTIONAL function exists yet, so its image is the matching build's
+  bytes. It gets real coverage when the first FUNCTIONAL function lands.
+- "Symbolic references everywhere" is met by the census, the tripwire and the fixups, not by symbolizing: references are
+  symbolized gradually as functions become C (M5 decisions above).
+- Deferred (user decision): shifting LOGO and the overlays stays an optional later pass; only main is shifted.
+- Rule 7: `tools/ci_local.sh` was written for this close (M4 closed without it) and passed on `b0df782` (clean worktree:
+  setup, tools, extract, build, check, hygiene, clean tree; 93 s).
 
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
