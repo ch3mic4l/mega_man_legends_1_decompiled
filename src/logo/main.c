@@ -622,15 +622,6 @@ s32 func_80011D8C(void) {
 }
 
 typedef struct {
-    u32 addr : 24;
-    u32 len : 8;
-} P_TAG;
-
-#define getaddr(p) ((u32)(((P_TAG *)(p))->addr))
-#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (u32)(_addr))
-#define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
-
-typedef struct {
     P_TAG tag;
     u8 r0;
     u8 g0;
