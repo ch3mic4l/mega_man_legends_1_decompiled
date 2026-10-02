@@ -14,8 +14,19 @@
 #define MEMMAP_PTR(addr) ((void *)(addr))
 #endif
 
-/* the 1 KB data cache used as scratchpad RAM */
-#define SCRATCHPAD(off) (0x1F800000 + (off))
+/* the 2 MB of main RAM and its three mirrors (KUSEG is the physical address, KSEG0 the cached and KSEG1 the uncached
+ * view; the native port's ps1_to_host takes KSEG0 and KSEG1, see docs/pc-port.md) */
+#define PS1_RAM_SIZE 0x200000
+#define PS1_RAM_MASK (PS1_RAM_SIZE - 1)
+#define PS1_KUSEG_BASE 0x00000000
+#define PS1_KSEG0_BASE 0x80000000
+#define PS1_KSEG1_BASE 0xA0000000
+
+/* the 1 KB data cache used as scratchpad RAM; the game also uses offsets above 0x400 (up to 0x1D80), so the native
+ * port backs PS1_SCRATCH_SIZE bytes */
+#define PS1_SCRATCH_BASE 0x1F800000
+#define PS1_SCRATCH_SIZE 0x2000
+#define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
 /* LOGO.EXE's streaming buffers (src/logo/main.c) */
 

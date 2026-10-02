@@ -10,13 +10,28 @@
  * PS1_A(p).
  *
  * PS1 (the build `make check` proves): exactly the casts the code has today, so a macro costs no byte.
- * VERSION_PC: through ps1_to_host / ps1_from_host, declared here and defined by the PC build skeleton (M6 task
- * 2, src/pc/): they map a PS1 RAM or scratchpad address into the host-side image and back. */
+ * VERSION_PC: through ps1_to_host / ps1_from_host, declared here and defined by the PC runtime
+ * (src/pc/runtime/ps1ram.c): they map a PS1 RAM or scratchpad address into the host-side image and back, and abort
+ * with a message on any other value (docs/pc-port.md, "Address translation"). */
 
 #ifdef VERSION_PC
 
 void *ps1_to_host(u32 addr);
 u32 ps1_from_host(const void *p);
+
+/* The arena (docs/PLAN.md 2.7, "Ordering tables"): ps1ram at offset 0, then the .psxprim section that holds the
+ * primitive and ordering-table buffers natively defined C owns. The linker script (src/pc/runtime/arena.ld) places
+ * both and defines g_arena, the arena's base; an ordering-table link is a byte offset into it, so the 24-bit tag
+ * keeps its PS1 size. ps1_arena_off aborts on a pointer outside the arena or at 16 MiB or more. */
+extern u8 g_arena[];
+u32 ps1_arena_off(const void *p);
+
+#define PS1_ARENA_OFF(p) ps1_arena_off((const void *)(p))
+
+/* A natively defined primitive or ordering-table buffer: `PRIM_BUF(name, size)` defines `u8 name[size]`, 4-aligned,
+ * in .psxprim (no initializer: the section is NOBITS). PC side only; a PS1 build defines such a buffer where the
+ * game does. */
+#define PRIM_BUF(name, size) u8 name[size] __attribute__((section(".psxprim,\"aw\",@nobits#"), aligned(4)))
 
 #define PS1_P(T, v) ((T *)ps1_to_host((u32)(v)))
 #define PS1_A(p) ps1_from_host((const void *)(p))

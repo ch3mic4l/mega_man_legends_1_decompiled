@@ -19,9 +19,12 @@
  * function's own jump tables and strings travel inside its INCLUDE_ASM'd .s (`migrate_rodata_to_functions`).
  * In a -G unit it must sit in a hack wrapper too (marker `# mml-include-rodata NAME`, which progress.py
  * treats as no function): a top-level __asm__ is emitted before every function body, ahead of the function
- * rodata that source order puts before it. docs/rodata.md has the ordering rules. */
+ * rodata that source order puts before it. docs/rodata.md has the ordering rules.
+ *
+ * Both macros expand to nothing under M2CTX (m2c context), PERMUTER, and VERSION_PC (the native build: a function
+ * still spliced from asm does not exist there, a jump table or string blob is the host compiler's own; docs/pc-port.md). */
 
-#if !defined(M2CTX) && !defined(PERMUTER)
+#if !defined(M2CTX) && !defined(PERMUTER) && !defined(VERSION_PC)
 
 #ifndef INCLUDE_ASM
 #ifdef MASPSX_INCLUDE_ASM_HACK
@@ -84,6 +87,6 @@ __asm__(".include \"macro.inc\"\n");
 #define INCLUDE_RODATA(FOLDER, NAME)
 #endif
 
-#endif /* !defined(M2CTX) && !defined(PERMUTER) */
+#endif /* !defined(M2CTX) && !defined(PERMUTER) && !defined(VERSION_PC) */
 
 #endif /* INCLUDE_ASM_H */
