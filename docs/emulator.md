@@ -308,3 +308,24 @@ return value and cycles, and the bytes of the memory the step looked at (filler 
 failed (CPU exception, timeout, Lua error, an expired DMA wait, a stub that did not read the CHCR addresses), 2 setup error (no
 Redux, no built EXE, an `--out` outside `build/` or not usable, an unusable scratch directory; one line on stderr, no traceback). About 3 s per
 EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.
+
+## OT map probe (`tools/pc/redux_otmap.py`)
+
+`tools/pc/redux_otmap.py` maps the game's own ordering tables and primitive buffers (`docs/pc-port.md`, "Game ordering tables and
+primitive buffers"). It does not launch Redux differently from `make smoke`: it runs `redux/boot_smoke.lua` (so the same boot,
+liveness and failure rules, `docs/emulator.md` "Boot smoke") with the environment variable `MML_SMOKE_PROBE` set to
+`redux/otmap_probe.lua`; the boot script `dofile`s that file just before it reports the run as running (unset, nothing changes).
+The probe is passive (Exec breakpoints on the library entry points, reads of RAM and the scratchpad; it writes no memory and no
+register) and gets its addresses from a generated `otmap_syms.lua` (`MML_OTMAP_SYMS`), the log path from `MML_OTMAP_LOG`. At every
+`DrawOTag` it walks the 24-bit chain through RAM (a limit of 1,048,576 tags; an unterminated or out-of-RAM chain is counted, not
+followed). The runner uses a scratch directory under `build/pc/otmap-work`, keeps the raw log in `build/pc/otmap/otmap.log` and
+refuses an `--out`, `--log` or final `otmap.log` that resolves outside `build/` or is a symlink (checked before Redux starts or
+any file is opened). The first stage runs `--frames` frames (default 1200, ~60 s); the game plays itself (no input beyond the
+smoke's own title and menu taps), so states the game only reaches by input (the SUPPORT overlay) are not covered.
+
+A run counts only if the probe finished cleanly. The probe records a handler error or a failed log write (`error` lines, counted)
+and writes the log's last line, `end errors=N frames=M`, only in its final dump: `boot_smoke.lua`'s `finish()` calls the optional
+`MML_SMOKE.on_finish` hook right before `PCSX.quit`, and the probe stops its intermediate dumps from then on (the quit takes effect a
+little later). The runner exits 1 for a log without that line (cut-off run, final dump not written, only an earlier snapshot left),
+with an `error` line or a non-zero error count, with no LIVE frame and chain, or with an `end` frame count that is not the sum of the
+phases.

@@ -134,6 +134,7 @@ local function finish(ok, text)
     S.done = true
     write_result(text)
     print("boot_smoke: " .. text)
+    if S.on_finish then pcall(S.on_finish) end    -- the optional probe's final dump (MML_SMOKE_PROBE)
     PCSX.quit(ok and 0 or 1)
 end
 
@@ -330,6 +331,11 @@ keep(PCSX.addBreakpoint(FRAME_VSYNC_COUNT, "Write", 4, "smoke: main-loop frame e
     pcall(on_count_store)
     return true
 end))
+
+-- An optional passive probe (MML_SMOKE_PROBE = a Lua file, e.g. redux/otmap_probe.lua, run by tools/pc/redux_otmap.py) is loaded
+-- here, after the state machine is set up; it reads MML_SMOKE (state, frame) and drives nothing. Unset: nothing changes.
+local PROBE = os.getenv("MML_SMOKE_PROBE")
+if PROBE then dofile(PROBE) end
 
 report_running()
 print("boot_smoke: started, result file " .. RESULT_PATH)
