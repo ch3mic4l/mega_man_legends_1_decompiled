@@ -19,13 +19,13 @@ typedef struct {
 void ResetGraph(s32 mode);
 void SetDispMask(s32 mask);
 s32 DrawSync(s32 mode);
-void PutDispEnv(void *env);
-void PutDrawEnv(void *env);
-void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
-void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
-void ClearOTag(u32 *ot, s32 n);
-void ClearOTagR(u32 *ot, s32 n);
-void DrawOTag(u32 *ot);
+void *PutDispEnv(void *env);
+void *PutDrawEnv(void *env);
+void *SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h);
+void *SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h);
+u32 *ClearOTag(u32 *ot, s32 n);
+u32 *ClearOTagR(u32 *ot, s32 n);
+void DrawOTag(u32 *ot);     /* the original returns 0 when idle, 1, 2, ... when queued; no caller reads it, so the HLE is void */
 void ClearImage(RECT *rect, u8 r, u8 g, u8 b);
 void LoadImage(RECT *rect, u8 *p);
 void StoreImage(RECT *rect, u8 *p);
@@ -333,20 +333,18 @@ typedef struct {
     u32 code[15];
 } DR_ENV;
 
-/* The drawing and display environments. PROVENANCE: what is established and what is our choice.
- * Established by the game's own code (src/logo/main.c, `LogoBuf`): a DISPENV at +0x00 of a buffer and a DRAWENV at +0x14
- * (func_800109F8 passes `buf` to SetDefDispEnv and `buf + 0x14` to SetDefDrawEnv), so a DISPENV is at most 0x14 bytes;
- * the ordering table starts at buf + 0x70, so a DRAWENV is at most 0x5C = 92 bytes; func_80010AC4 stores a halfword at
- * buf + 0xA (DISPENV + 0xA) and six bytes at buf + 0x2A..0x2F (DRAWENV + 0x16..0x1B, the third set to 1 and the others
- * to 0). psx-spx documents hardware words only (GP0 E1h..E6h, GP1 05h..08h), not these C structures.
- * CHOICES, unverified (round 3 checks them against PCSX-Redux running the original library, docs/pc-port.md, "libgpu
- * HLE", "Layout facts"): the member order and sizes (`clip` 0, `ofs` 8, `tw` 0xC, `tpage` 0x14, then the six bytes at
- * 0x16: dtd, dfe, isbg, r0, g0, b0 in that order), `screen` at DISPENV + 8 (its y at +0xA agrees with the one observed
- * store), `isinter` and `isrgb24` at +0x10 and +0x11, `dr_env` at DRAWENV + 0x1C, `DR_ENV`'s capacity (tag + 15 words:
- * it is what makes the DRAWENV 92 bytes, and PutDrawEnv needs 8 words at most), and the meaning of each field as
- * PutDrawEnv/PutDispEnv use it. `clip` is the drawing area, `ofs` the drawing offset, `tw` the texture window (w and h
- * 0: none), `tpage` the E1h page bits, `dtd` dither, `dfe` drawing to the display area, `isbg` clears `clip` to (r0, g0,
- * b0) when the environment is put; `dr_env` is the packet PutDrawEnv builds. */
+/* The drawing and display environments. PROVENANCE: the layouts are measured (docs/pc-port.md, "Layout facts"): the
+ * original library's SetDefDrawEnv, SetDefDispEnv, PutDrawEnv and PutDispEnv were run in PCSX-Redux on environments
+ * whose every byte was told apart (tools/pc/redux_libgpu.py), and each field's offset is the one whose change moved the
+ * GP0/GP1 words that field feeds. Established before that by the game's own code (src/logo/main.c, `LogoBuf`): a DISPENV
+ * at +0x00 of a buffer and a DRAWENV at +0x14 (func_800109F8 passes `buf` to SetDefDispEnv and `buf + 0x14` to
+ * SetDefDrawEnv); func_80010AC4 stores a halfword at buf + 0xA (DISPENV + 0xA) and six bytes at buf + 0x2A..0x2F
+ * (DRAWENV + 0x16..0x1B). Measured: `clip` 0, `ofs` 8, `tw` 0xC, `tpage` (u16) 0x14, `dtd` 0x16, `dfe` 0x17, `isbg` 0x18,
+ * r0, g0, b0 0x19..0x1B, `dr_env` 0x1C (its tag first); `screen` at DISPENV + 8, `isinter` +0x10, `isrgb24` +0x11, two
+ * padding bytes. `dr_env` is the packet PutDrawEnv builds: the library writes at most the tag and 9 words (6 without
+ * isbg); that DR_ENV holds 15 words is not measurable (it is what makes the DRAWENV 92 bytes, the most the game's buffer
+ * allows). `clip` is the drawing area, `ofs` the drawing offset, `tw` the texture window, `tpage` the E1h page bits,
+ * `dtd` dither, `dfe` drawing to the display area, `isbg` clears `clip` to (r0, g0, b0) when the environment is put. */
 typedef struct {
     RECT clip;
     s16 ofs[2];
@@ -360,8 +358,7 @@ typedef struct {
 } DRAWENV;
 
 /* `disp` is the area of VRAM displayed (x, y, width, height), `screen` its place on the screen (x and y offset, w and h
- * the visible size in the 256 x 240 scale), `isinter` interlace, `isrgb24` 24-bit colour: the provenance note above
- * applies (layout and meanings are our choice, unverified). */
+ * the visible size, 0 meaning 256 and 240; units: PutDispEnv), `isinter` interlace, `isrgb24` 24-bit colour. */
 typedef struct {
     RECT disp;
     RECT screen;

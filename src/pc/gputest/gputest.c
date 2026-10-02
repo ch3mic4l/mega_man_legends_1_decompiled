@@ -175,6 +175,9 @@ static void test_clear_chains(u32 *ot, const char *where) {
 
     (void)where;
     memset(ot, 0xA5, 9 * sizeof(u32));
+    /* the original's return values (tools/pc/redux_libgpu.py, "cleartag", "cleartag-r"): &ot[n - 1], and ot */
+    CHECK(ClearOTag(ot, 8) == &ot[7]);
+    CHECK(ClearOTag(ot, 1) == &ot[0]);
     ClearOTag(ot, 8);
     for (i = 0; i < 7; i++) {
         CHECK(getaddr(&ot[i]) == off_of(&ot[i + 1]) && getlen(&ot[i]) == 0);
@@ -187,6 +190,8 @@ static void test_clear_chains(u32 *ot, const char *where) {
     CHECK(isendprim(&ot[0]));
 
     memset(ot, 0xA5, 9 * sizeof(u32));
+    CHECK(ClearOTagR(ot, 8) == ot);
+    CHECK(ClearOTagR(ot, 1) == ot);
     ClearOTagR(ot, 8);
     CHECK(isendprim(&ot[0]) && getlen(&ot[0]) == 0);
     for (i = 1; i < 8; i++) {

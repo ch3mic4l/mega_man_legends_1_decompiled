@@ -1,11 +1,15 @@
 /* Psy-Q LIBGPU, natively (docs/pc-port.md, "Ordering tables" and "libgpu HLE"). Only the functions the game's C calls
  * (plus the cheap neighbours); the link math and the primitive macros are include/psyq/libgpu.h's. The drawing and
  * transfer calls feed the software GPU's GP0 and GP1 ports (src/pc/gpu/gpu_soft.c) directly and synchronously: a call
- * has taken effect when it returns, so DrawSync has nothing to wait for and there is no pending state to order. Sources:
- * psx-spx's command formats (the GP0/GP1 words), and how the game's own code uses the calls (src/logo/main.c); the
- * library's code is not consulted. No public documentation of the library's calls or of the DRAWENV/DISPENV layouts was
- * read: the layouts, the defaults and every behaviour marked CHOICE are our choices, unverified until round 3 compares
- * them with PCSX-Redux (docs/pc-port.md, "libgpu HLE"). */
+ * has taken effect when it returns, so DrawSync has nothing to wait for and there is no pending state to order. (The original
+ * is synchronous only while its DMA channel is idle: with a transfer running it queues DrawOTag and PutDrawEnv, returns at
+ * once and runs them in order later; "Measured record: a busy DMA" in docs/pc-port.md. The GP0 stream is the same ordered
+ * stream, which is why the model holds for what is drawn.) Sources:
+ * psx-spx's command formats (the GP0/GP1 words), how the game's own code uses the calls (src/logo/main.c), and, for what
+ * psx-spx cannot say (the structure layouts, the defaults, the exact words and their order, the clamps), what the
+ * original library did in PCSX-Redux when called with chosen arguments (tools/pc/redux_libgpu.py, "libgpu HLE" and
+ * "Layout facts" in docs/pc-port.md): its inputs and outputs only, the library's code is not consulted. Where a comment
+ * says "measured" the rule was fitted to those observations; what was not measured says so. */
 #include "psyq/libgpu.h"
 #include "gpu_classic.h"
 #include "gpu_soft.h"
@@ -30,6 +34,13 @@
 #define GP0_E3 0xE3000000u
 #define GP0_E4 0xE4000000u
 #define GP0_E5 0xE5000000u
+#define GP0_E6 0xE6000000u
+#define GP0_TILE 0x60u
+
+/* GP1 command `cmd` with the 24-bit argument `arg` */
+static void gp1(u32 cmd, u32 arg) {
+    gpu_soft_gp1((cmd << 24) | (arg & ~(0xFFu << 24)));
+}
 
 /* an ordering table of n >= 1 words, 4-aligned, inside the arena (every host pointer a game builds is one: ps1ram or a
  * PRIM_BUF buffer) */
@@ -47,9 +58,10 @@ static u32 ot_offset(const char *fn, const u32 *ot, s32 n) {
     return (u32)off;
 }
 
-/* forward: ot[i] links to ot[i + 1], ot[n - 1] ends the chain; drawn from ot (the PS1 library does the same in
- * software) */
-void ClearOTag(u32 *ot, s32 n) {
+/* forward: ot[i] links to ot[i + 1] (an empty packet), ot[n - 1] ends the chain; drawn from ot. Measured: the original
+ * returns &ot[n - 1], and its last entry links to a 5-word terminator of its own in RAM (header with length 4 and the
+ * end link, then four zero words: GP0 NOPs) where this one holds the end link itself; the GPU sees the four NOPs more. */
+u32 *ClearOTag(u32 *ot, s32 n) {
     u32 off = ot_offset("ClearOTag", ot, n);
     s32 i;
 
@@ -59,10 +71,12 @@ void ClearOTag(u32 *ot, s32 n) {
     }
     termPrim(&ot[n - 1]);
     setlen(&ot[n - 1], 0);
+    return &ot[n - 1];
 }
 
-/* reverse (the GPU-OTC DMA: DMA6): ot[i] links to ot[i - 1], ot[0] ends the chain; drawn from ot + n - 1 */
-void ClearOTagR(u32 *ot, s32 n) {
+/* reverse (the original starts the GPU-OTC DMA, channel 6, over the n words): ot[i] links to ot[i - 1], ot[0] ends the
+ * chain; drawn from ot + n - 1. Measured: returns ot; the end link is the same 5-word terminator as ClearOTag's. */
+u32 *ClearOTagR(u32 *ot, s32 n) {
     u32 off = ot_offset("ClearOTagR", ot, n);
     s32 i;
 
@@ -72,9 +86,14 @@ void ClearOTagR(u32 *ot, s32 n) {
         setaddr(&ot[i], off + 4 * (u32)(i - 1));
         setlen(&ot[i], 0);
     }
+    return ot;
 }
 
+/* measured: GP1(04h) selects the CPU-to-GPU DMA direction, then the chain is run (DMA channel 2, linked-list mode). The
+ * original returns 0 when it ran at once and 1, 2, ... when it queued the list behind a running transfer (the game's C
+ * ignores the value, and this one is never busy, so it stays void) */
 void DrawOTag(u32 *ot) {
+    gp1(0x04u, 2);
     gpu_walk_ot(ot);
 }
 
@@ -100,16 +119,20 @@ void AddPrim(void *ot, void *p) {
     addPrim(ot, p);
 }
 
+static void gp0_word(u32 word) {
+    gpu_soft_gp0(&word, 1);
+}
+
 /* the XY word of a point or a size: y in the upper halfword, x in the lower */
 static u32 xy_word(s32 x, s32 y) {
     return ((u32)y << 16) | ((u32)x & 0xFFFFu);
 }
 
-/* DR_MOVE: GP0(01h) (clear the texture cache: harmless, and it keeps the packet's classic five words), then GP0(80h)
- * from `rect` to (x, y). CHOICE for the first word: psx-spx documents the command, the library's exact packet is
- * checked against PCSX-Redux in round 3. */
+/* DR_MOVE, measured: GP0(01h) (clear the texture cache), then GP0(80h), the source, the destination and the size, all
+ * verbatim (no clamping); the tag's length is 5, or 0 when the rectangle is empty (w or h is 0; a negative one is not
+ * empty here), so an empty move sends nothing. */
 void SetDrawMove(DR_MOVE *p, RECT *rect, s32 x, s32 y) {
-    setlen(p, 5);
+    setlen(p, rect->w != 0 && rect->h != 0 ? 5 : 0);
     p->code[0] = GP0_CLEAR_CACHE << 24;
     p->code[1] = GP0_COPY_VRAM;
     p->code[2] = xy_word(rect->x, rect->y);
@@ -117,13 +140,19 @@ void SetDrawMove(DR_MOVE *p, RECT *rect, s32 x, s32 y) {
     p->code[4] = xy_word(rect->w, rect->h);
 }
 
-/* the GP0(E3h) / GP0(E4h) words of the area `r`: top left, and bottom right inclusive (x + w - 1, y + h - 1) */
+static s32 clamp_s32(s32 v, s32 lo, s32 hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* the GP0(E3h) / GP0(E4h) words of the area `r`, measured: top left, and bottom right inclusive (x + w - 1, y + h - 1),
+ * each coordinate clamped to VRAM (x 0..1023, y 0..511; the sum is formed first, in 16 bits, so a negative one becomes 0
+ * and one past 32767 wraps to a negative one, which becomes 0 too) */
 static u32 area_tl(const RECT *r) {
-    return GP0_E3 | (((u32)r->y & 0x3FFu) << 10) | ((u32)r->x & 0x3FFu);
+    return GP0_E3 | ((u32)clamp_s32(r->y, 0, 511) << 10) | (u32)clamp_s32(r->x, 0, 1023);
 }
 
 static u32 area_br(const RECT *r) {
-    return GP0_E4 | (((u32)(r->y + r->h - 1) & 0x3FFu) << 10) | ((u32)(r->x + r->w - 1) & 0x3FFu);
+    return GP0_E4 | ((u32)clamp_s32((s16)(r->y + r->h - 1), 0, 511) << 10) | (u32)clamp_s32((s16)(r->x + r->w - 1), 0, 1023);
 }
 
 void SetDrawArea(DR_AREA *p, RECT *r) {
@@ -132,8 +161,8 @@ void SetDrawArea(DR_AREA *p, RECT *r) {
     p->code[1] = area_br(r);
 }
 
-/* GP0(E2h) for the texture window `tw` (x, y, w, h in texels): psx-spx's formula for a power-of-two window, mask =
- * (~(size - 1) & FFh) / 8 and offset = (position & FFh) / 8, per axis */
+/* GP0(E2h) for the texture window `tw` (x, y, w, h in texels), measured: psx-spx's formula, mask = (~(size - 1) & FFh) /
+ * 8 and offset = (position & FFh) / 8, per axis, for any size (a non-power of two and 0 included: no special case) */
 static u32 tex_window_word(const RECT *tw) {
     u32 mask_x = ((u32)~(tw->w - 1) & 0xFFu) >> 3;
     u32 mask_y = ((u32)~(tw->h - 1) & 0xFFu) >> 3;
@@ -143,8 +172,8 @@ static u32 tex_window_word(const RECT *tw) {
     return GP0_E2 | mask_x | (mask_y << 5) | (off_x << 10) | (off_y << 15);
 }
 
-/* DR_MODE: GP0(E1h) with the page bits of `tpage` (0-8 and 11), DTD and DFE, then GP0(E2h) for `tw`, or, with `tw` NULL,
- * a GP0(00h) NOP: the texture window is left as it is (CHOICE; round 3 checks the packet). */
+/* DR_MODE, measured: GP0(E1h) with the page bits of `tpage` (0-8 and 11), DTD and DFE (each 0 or 1: a nonzero argument
+ * is 1), then GP0(E2h) for `tw`, or, with `tw` NULL, a GP0(00h) NOP: the texture window is left as it is. */
 void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, RECT *tw) {
     DR_MODE *m = (DR_MODE *)p;
 
@@ -155,8 +184,9 @@ void SetDrawMode(void *p, s32 dfe, s32 dtd, s32 tpage, RECT *tw) {
 
 /* ---- VRAM transfers ------------------------------------------------------------------------------------------ */
 
-/* a rectangle the transfer commands take: 0 < w <= 1024, 0 < h <= 512; an empty one is nothing to do (CHOICE), a larger
- * one is a bug here (the hardware would wrap it) */
+/* a rectangle the transfer commands take: 0 < w <= 1024, 0 < h <= 512; an empty one is nothing to do (measured for
+ * LoadImage: not a single word reaches the GPU for w or h <= 0; the others are our choice), a larger one is a bug here
+ * (the hardware would wrap it) */
 static int image_rect_ok(const char *fn, const RECT *r) {
     if (r == NULL) {
         ps1_fatal("%s: NULL rectangle", fn);
@@ -170,8 +200,11 @@ static int image_rect_ok(const char *fn, const RECT *r) {
     return 1;
 }
 
-/* GP0(A0h) with the header and then the data, in chunks of 256 words from `p` (a host pointer, any alignment, anywhere:
- * ps1ram, a native buffer, the stack). Exactly w * h halfwords are read; the odd last word's upper half is zero. */
+/* LoadImage, measured: GP1(04h) 0 (no DMA), GP0(01h), GP0(A0h), the position, the size, then the data words in memory
+ * order: with n = ceil(w * h / 2) words, the first n mod 16 of them one by one through GP0 and the rest as n / 16 DMA
+ * blocks of 16 words (GP1(04h) 2 before the blocks start; the stream the GPU sees is the same in memory order). Here the
+ * data is read from `p` (a host pointer, any alignment, anywhere: ps1ram, a native buffer, the stack): exactly w * h
+ * halfwords, the odd last word's upper half is zero (the original sends the next halfword of memory; the GPU drops it). */
 void LoadImage(RECT *rect, u8 *p) {
     u32 hdr[3];
     u32 left;
@@ -183,11 +216,16 @@ void LoadImage(RECT *rect, u8 *p) {
     if (p == NULL) {
         ps1_fatal("LoadImage: NULL data pointer");
     }
+    gp1(0x04u, 0);
+    gp0_word(GP0_CLEAR_CACHE << 24);
     hdr[0] = GP0_LOAD_IMAGE;
     hdr[1] = xy_word(rect->x, rect->y);
     hdr[2] = xy_word(rect->w, rect->h);
     gpu_soft_gp0(hdr, 3);
     left = (u32)rect->w * (u32)rect->h * 2u;
+    if ((left + 3u) / 4u >= 16u) {
+        gp1(0x04u, 2);
+    }
     while (left > 0) {
         u32 buf[256];
         u32 n = left < sizeof(buf) ? left : (u32)sizeof(buf);
@@ -254,61 +292,93 @@ void ClearImage(RECT *rect, u8 r, u8 g, u8 b) {
     gpu_soft_gp0(w, 3);
 }
 
+/* measured: idle, DrawSync returns 0 for mode 0 and for mode 1; with a transfer running (the DMA controller's busy bit read
+ * by the CPU), mode 1 returns 1 (3 with three entries queued behind it) and mode 0 blocks until the transfer and the queue
+ * are done and returns 0. A call here has finished when it returns, so the answer is always the idle one */
 s32 DrawSync(s32 mode) {
     (void)mode;
-    return 0;   /* synchronous model: nothing is ever queued */
+    return 0;
 }
 
 /* ---- environments --------------------------------------------------------------------------------------------- */
 
-/* GP1 command `cmd` with the 24-bit argument `arg` */
-static void gp1(u32 cmd, u32 arg) {
-    gpu_soft_gp1((cmd << 24) | (arg & ~(0xFFu << 24)));
-}
-
-/* mode 1: GP1(01h) (cancel the drawing in progress and flush the command buffer, VRAM and the settings stay); any other
- * mode: GP1(00h), the full reset (display off, GP0(E1h..E6h) cleared, VRAM stays). CHOICE: the library's modes 0 and 3
- * both reset the drawing engine; the packets it sends are compared against PCSX-Redux in round 3. */
+/* Measured, by the byte: ResetGraph(mode) with mode 0 or 8 (the other bits do not matter to the library's part, which is
+ * all that is modelled; the BIOS's own writes some modes also make are not): GP1(00h) the full reset, then the GPU's
+ * version is asked for (GP1(10h) 7) and, when it is 2 (this GPU says so), GP0(E1h) with the two rectangle-flip bits set;
+ * mode 5: GP1(00h) alone; every other mode (1, 2, 3, 4, 6, 7, negative ones): GP1(02h) (acknowledge the interrupt) and
+ * GP1(01h) (reset the command buffer); VRAM and the settings stay. The condition for versions other than 2 is
+ * unmeasured. */
 void ResetGraph(s32 mode) {
-    gp1(mode == 1 ? 0x01u : 0x00u, 0);
+    if ((mode & 7) == 0) {
+        gp1(0x00u, 0);
+        gp1(0x10u, 7);
+        if (gpu_soft_gpuread() == 2) {
+            gp0_word(GP0_E1 | 0x3000u);
+        }
+    } else if ((mode & 7) == 5) {
+        gp1(0x00u, 0);
+    } else {
+        gp1(0x02u, 0);
+        gp1(0x01u, 0);
+    }
 }
 
-/* GP1(03h): the display is on for a nonzero mask */
+/* GP1(03h): the display is on for a nonzero mask (measured: any nonzero value) */
 void SetDispMask(s32 mask) {
     gp1(0x03u, mask != 0 ? 0u : 1u);
 }
 
-/* The classic defaults. CHOICE (round 3 checks the values against the library): tpage 0x0A, dither on, drawing to the
- * display area allowed, no background clear, no texture window, drawing offset = the clip origin. */
-void SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h) {
+/* Measured, the memory image after the call: only the first 0x1C bytes are written (`dr_env` is not touched): clip =
+ * (x, y, w, h), ofs = (x, y), tw all 0, tpage 0x0A, dtd 1, dfe 1 when h <= 256 (compared as a 32-bit int) else 0, isbg
+ * and the colour 0. Returns env. */
+void *SetDefDrawEnv(void *env, s32 x, s32 y, s32 w, s32 h) {
     DRAWENV *e = (DRAWENV *)env;
 
-    memset(e, 0, sizeof(*e));
     setRECT(&e->clip, x, y, w, h);
     e->ofs[0] = (s16)x;
     e->ofs[1] = (s16)y;
+    setRECT(&e->tw, 0, 0, 0, 0);
     e->tpage = 0x0A;
     e->dtd = 1;
-    e->dfe = 1;
+    e->dfe = h <= 256 ? 1 : 0;
+    e->isbg = 0;
+    e->r0 = 0;
+    e->g0 = 0;
+    e->b0 = 0;
+    return env;
 }
 
-/* disp = the VRAM area shown, screen = the whole screen (256 x 240 is the classic default) */
-void SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h) {
+/* Measured: the whole 0x14 bytes are written: disp = (x, y, w, h), everything else 0 (screen, isinter, isrgb24, the two
+ * padding bytes). Returns env. */
+void *SetDefDispEnv(void *env, s32 x, s32 y, s32 w, s32 h) {
     DISPENV *e = (DISPENV *)env;
 
-    memset(e, 0, sizeof(*e));
     setRECT(&e->disp, x, y, w, h);
-    setRECT(&e->screen, 0, 0, 256, 240);
+    setRECT(&e->screen, 0, 0, 0, 0);
+    e->isinter = 0;
+    e->isrgb24 = 0;
+    e->pad0 = 0;
+    e->pad1 = 0;
+    return env;
 }
 
-/* PutDrawEnv: builds the packet in the environment's own `dr_env` and runs it through the GPU at once, in this order:
+/* PutDrawEnv, measured: builds the packet in the environment's own `dr_env` (the tag's length is its word count, its link
+ * ends the chain), selects the DMA direction (GP1(04h) 2) and sends it at once, in this order:
+ *   GP0(E3h) / GP0(E4h) the clip rectangle, bottom right inclusive, clamped to VRAM (area_tl, area_br)
+ *   GP0(E5h) the drawing offset, 11 bits per axis
  *   GP0(E1h) tpage bits 0-8 and 11, DTD (bit 9), DFE (bit 10)
- *   GP0(E2h) the texture window (no window, mask 0, when tw.w or tw.h is 0: CHOICE, so a stale window never survives)
- *   GP0(E3h) / GP0(E4h) the clip rectangle, bottom right inclusive
- *   GP0(E5h) the drawing offset ofs[0], ofs[1]
- *   GP0(02h) a fill of the clip rectangle in (r0, g0, b0), only when isbg (CHOICE: the library may draw a tile instead)
- * It does not change GP0(E6h). Since nothing is queued, a DrawOTag before or after sees the new state at once. */
-void PutDrawEnv(void *env) {
+ *   GP0(E2h) the texture window, psx-spx's formula for any tw (all zero for an empty one)
+ *   GP0(E6h) 0, always
+ *   with isbg, three more words: a fill (02h: colour, the clip's x and y, the size) when clip.x and the size's width, w
+ *     clamped to 0..1023, are multiples of 64 (the kind does not depend on the offset), else a tile (60h, which the
+ *     drawing offset moves: its position is the clip's x and y minus ofs, in 16 bits, so it lands on the clip; the fill
+ *     ignores the offset and takes the clip's x and y as they are); the size is (w clamped to 0..1023, h clamped to
+ *     0..511).
+ * Returns env. Since nothing is queued, a DrawOTag before or after sees the new state at once. (Measured: with the DMA
+ * idle the original starts its transfer inside the call; with a transfer still running it neither waits nor restarts the
+ * channel: it copies the packet into a queue of its own, returns env, and sends the copy after the running transfer has
+ * ended. Here the packet is sent at the call, in the same order relative to the other GP0 words.) */
+void *PutDrawEnv(void *env) {
     DRAWENV *e = (DRAWENV *)env;
     u32 *c;
     u32 n = 0;
@@ -317,80 +387,71 @@ void PutDrawEnv(void *env) {
         ps1_fatal("PutDrawEnv: NULL environment");
     }
     c = e->dr_env.code;
-    c[n++] = GP0_E1 | ((u32)e->tpage & 0x9FFu) | ((e->dtd ? 1u : 0u) << 9) | ((e->dfe ? 1u : 0u) << 10);
-    c[n++] = (e->tw.w != 0 && e->tw.h != 0) ? tex_window_word(&e->tw) : GP0_E2;
     c[n++] = area_tl(&e->clip);
     c[n++] = area_br(&e->clip);
     c[n++] = GP0_E5 | (((u32)e->ofs[1] & 0x7FFu) << 11) | ((u32)e->ofs[0] & 0x7FFu);
+    c[n++] = GP0_E1 | ((u32)e->tpage & 0x9FFu) | ((e->dtd ? 1u : 0u) << 9) | ((e->dfe ? 1u : 0u) << 10);
+    c[n++] = tex_window_word(&e->tw);
+    c[n++] = GP0_E6;
     if (e->isbg) {
-        c[n++] = (GP0_FILL << 24) | ((u32)e->b0 << 16) | ((u32)e->g0 << 8) | (u32)e->r0;
-        c[n++] = xy_word(e->clip.x, e->clip.y);
-        c[n++] = xy_word(e->clip.w, e->clip.h);
+        s32 w = clamp_s32(e->clip.w, 0, 1023);
+        s32 h = clamp_s32(e->clip.h, 0, 511);
+        u32 cmd = ((e->clip.x & 0x3F) == 0 && (w & 0x3F) == 0) ? GP0_FILL : GP0_TILE;
+
+        c[n++] = (cmd << 24) | ((u32)e->b0 << 16) | ((u32)e->g0 << 8) | (u32)e->r0;
+        if (cmd == GP0_FILL) {
+            c[n++] = xy_word(e->clip.x, e->clip.y);
+        } else {
+            c[n++] = xy_word(e->clip.x - e->ofs[0], e->clip.y - e->ofs[1]);
+        }
+        c[n++] = xy_word(w, h);
     }
     setlen(&e->dr_env, n);
+    termPrim(&e->dr_env);
+    gp1(0x04u, 2);
     gpu_soft_gp0(c, n);
+    return env;
 }
 
-/* PutDispEnv: GP1(05h) the display start (disp.x, disp.y), GP1(06h) / GP1(07h) the ranges, GP1(08h) the mode. Choices (the
- * library's exact values are compared in round 3), all NTSC:
- *   horizontal: the resolution picks HDS (256, 320, 512, 640) or HDS2 (368) and the cycles per pixel (10, 8, 5, 4, 7);
- *     X1 is psx-spx's fullscreen NTSC value for that width (590, 600, 615, 620, 539), plus screen.x * cycles; X2 = X1 +
- *     the full range (2560, 368: 2688) * screen.w / 256 (screen.w 0 counts as 256)
- *   vertical: Y1 = 10h + screen.y (psx-spx: 88h - 240 / 2), Y2 = Y1 + screen.h (screen.h 0 counts as 240)
- *   mode: HDS/HDS2 as above, VDS (480 lines) when interlaced and disp.h > 256, colour depth from isrgb24, interlace from
- *     isinter, NTSC. */
-void PutDispEnv(void *env) {
+/* PutDispEnv, measured (NTSC, whatever the width; a width is not an error): GP1(05h) the display start (disp.x, disp.y,
+ * 10 bits each), GP1(06h) / GP1(07h) the ranges, GP1(08h) the mode. The original sends the last three only when what
+ * they depend on changed since its previous call (GP1(06h) with (07h) when either value changed, (08h) when anything
+ * in the disp rectangle or in bytes 0x10..0x13 did); this sends all four every time, which a GPU that nothing else
+ * touches cannot tell.
+ *   X1 = 608 + 10 * screen.x, clamped to 500..3290; X2 = 608 + 10 * screen.x + 10 * w, w = screen.w or 256 when 0, at
+ *     least X1 + 80, at most 3290 (the sum before the X1 clamp)
+ *   Y1 = 16 + screen.y, clamped to 16..256; Y2 = 16 + screen.y + h, h = screen.h or 240 when 0, at least Y1 + 2, at
+ *     most 258
+ *   mode: horizontal resolution by disp.w: below 281 256 (0), below 353 320 (1), below 401 368 (HDS2, bit 6), below 561
+ *     512 (2), else 640 (3); bit 2 (480 lines) when disp.h > 256; bit 4 for a nonzero isrgb24; bit 5 for isinter or
+ *     disp.h > 256; NTSC. Returns env. */
+void *PutDispEnv(void *env) {
     const DISPENV *e = (const DISPENV *)env;
-    u32 hds, cycles, x1_full, range, x1, x2, y1, y2, mode;
-    u32 sw, sh;
+    s32 w, h, x1, x2, y1, y2;
+    u32 mode;
 
     if (e == NULL) {
         ps1_fatal("PutDispEnv: NULL environment");
     }
-    switch (e->disp.w) {
-    case 256:
-        hds = 0;
-        cycles = 10;
-        x1_full = 590;
-        range = 2560;
-        break;
-    case 320:
-        hds = 1;
-        cycles = 8;
-        x1_full = 600;
-        range = 2560;
-        break;
-    case 368:
-        hds = 1u << 6;   /* HDS2: the low two bits are ignored then */
-        cycles = 7;
-        x1_full = 539;
-        range = 2688;
-        break;
-    case 512:
-        hds = 2;
-        cycles = 5;
-        x1_full = 615;
-        range = 2560;
-        break;
-    case 640:
-        hds = 3;
-        cycles = 4;
-        x1_full = 620;
-        range = 2560;
-        break;
-    default:
-        ps1_fatal("PutDispEnv: display width %d is not 256, 320, 368, 512 or 640", (int)e->disp.w);
-    }
-    sw = e->screen.w != 0 ? (u32)e->screen.w : 256u;
-    sh = e->screen.h != 0 ? (u32)e->screen.h : 240u;
-    x1 = x1_full + (u32)e->screen.x * cycles;
-    x2 = x1 + range * sw / 256u;
-    y1 = 0x10u + (u32)e->screen.y;
-    y2 = y1 + sh;
-    mode = hds | ((e->isinter && e->disp.h > 256 ? 1u : 0u) << 2) | ((e->isrgb24 ? 1u : 0u) << 4)
-           | ((e->isinter ? 1u : 0u) << 5);
-    gp1(0x05u, (((u32)e->disp.y & 0x1FFu) << 10) | ((u32)e->disp.x & 0x3FFu));
-    gp1(0x06u, (x1 & 0xFFFu) | ((x2 & 0xFFFu) << 12));
-    gp1(0x07u, (y1 & 0x3FFu) | ((y2 & 0x3FFu) << 10));
+    w = e->screen.w != 0 ? e->screen.w : 256;
+    h = e->screen.h != 0 ? e->screen.h : 240;
+    x1 = 608 + 10 * e->screen.x;
+    x2 = x1 + 10 * w;
+    x1 = clamp_s32(x1, 500, 3290);
+    x2 = x2 < x1 + 80 ? x1 + 80 : x2;
+    x2 = x2 > 3290 ? 3290 : x2;
+    y1 = 16 + e->screen.y;
+    y2 = y1 + h;
+    y1 = clamp_s32(y1, 16, 256);
+    y2 = y2 < y1 + 2 ? y1 + 2 : y2;
+    y2 = y2 > 258 ? 258 : y2;
+    mode = e->disp.w < 281 ? 0u : e->disp.w < 353 ? 1u : e->disp.w < 401 ? 0x40u : e->disp.w < 561 ? 2u : 3u;
+    mode |= (e->disp.h > 256 ? 1u : 0u) << 2;
+    mode |= (e->isrgb24 ? 1u : 0u) << 4;
+    mode |= ((e->isinter || e->disp.h > 256) ? 1u : 0u) << 5;
+    gp1(0x05u, (((u32)e->disp.y & 0x3FFu) << 10) | ((u32)e->disp.x & 0x3FFu));
+    gp1(0x06u, ((u32)x1 & 0xFFFu) | (((u32)x2 & 0xFFFu) << 12));
+    gp1(0x07u, ((u32)y1 & 0x3FFu) | (((u32)y2 & 0x3FFu) << 10));
     gp1(0x08u, mode);
+    return env;
 }

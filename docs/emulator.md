@@ -285,3 +285,26 @@ the runner writes (`--out`, `--log`, the scratch `build/pc/vram-work`) must be u
 temp-directory allowance. The scene blob, the symbol addresses and the result path reach the script through the environment variables
 `MML_VRAM_PLAN`, `MML_VRAM_SYMS` and `MML_VRAM_RESULT`. The differences are judged against `config/pc_vram_acknowledged.yaml`
 (`docs/pc-port.md`, "Comparing with PCSX-Redux"): exit 0 when every one is listed. About 70 s; not part of `make`, `make check` or `tools/ci_local.sh`.
+
+## libgpu probe (`tools/pc/redux_libgpu.py`)
+
+`tools/pc/redux_libgpu.py` measures the original libgpu in PCSX-Redux for the HLE (`docs/pc-port.md`, "libgpu HLE", "Measured
+record"). Same launch discipline as the others: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter
+-debugger -exe <built EXE> -run -dofile redux/libgpu_probe.lua`) in its own process group, a scratch directory under
+`build/pc/libgpu-work`, a timeout, SIGINT to the group, never `pkill`. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03` (the
+library is the one linked into that EXE: `--exe main|logo`), lets the EXE's crt0 run and takes over with a stub of ours
+(`tools/pc/redux/libgpu_stub.{S,ld}`, assembled under `build/`) that calls one library function per step with the arguments
+the Lua side puts into a mailbox. The Lua side uses `PCSX.addBreakpoint(addr, 'Write', 4, ...)` on GP0/GP1 and the DMA2/DMA6
+registers (the written value is not passed to the callback: the script decodes the `sw` at the pc and reads its register),
+walks a started channel-2 linked list in RAM, and `'Exec'` breakpoints at the stub's points (call, return, idle) for the
+return value and the cycle count. The plan (about 4600 steps, one library call each) and the symbol addresses reach it through
+`MML_LIBGPU_PLAN`; the raw log goes to `build/pc/libgpu/<exe>.log`. The stub also reads the real DMA2/DMA6 CHCR (before the call, after it, and in
+the wait that precedes each next step), the Lua side stamps every DMA register store with the CPU cycle counter, and a
+Read breakpoint on `0x1F8010A8`/`0x1F8010E8` counts the stub's own reads, so a wait on the wrong address fails the run; a wait
+that expires fails it too (a `nowait` step skips the wait on purpose). The tool parses the log (`parse_log`, tested without Redux
+in `tests/test_redux_libgpu.py`) and prints one block per step: the words, their order, the DMA registers and lists, the
+return value and cycles, and the bytes of the memory the step looked at (filler rows trimmed). `--only SUBSTRING` runs a subset
+(the `ResetGraph(0)` that initialises the GPU always runs first), `--list` prints the steps. Exit 0 the run completed, 1 it
+failed (CPU exception, timeout, Lua error, an expired DMA wait, a stub that did not read the CHCR addresses), 2 setup error (no
+Redux, no built EXE, an `--out` outside `build/` or not usable, an unusable scratch directory; one line on stderr, no traceback). About 3 s per
+EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.

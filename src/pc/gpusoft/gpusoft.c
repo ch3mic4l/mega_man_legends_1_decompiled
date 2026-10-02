@@ -1739,14 +1739,6 @@ static void do_load_too_wide(void *arg) {
     LoadImage(&r, arg);
 }
 
-static void do_disp_bad_width(void *arg) {
-    DISPENV d;
-
-    SetDefDispEnv(&d, 0, 0, 100, 240);
-    PutDispEnv(&d);
-    (void)arg;
-}
-
 static void do_store_null(void *arg) {
     RECT r = {0, 0, 1, 1};
 
@@ -1795,6 +1787,15 @@ static void test_hle_packets(void) {
     SetDrawMove(&mv, &r, 100, 200);
     CHECK(getlen(&mv) == 5 && mv.code[0] == 0x01000000u && mv.code[1] == GP0_VV && mv.code[2] == XY(10, 20)
           && mv.code[3] == XY(100, 200) && mv.code[4] == WH(30, 40));
+    /* measured (tools/pc/redux_libgpu.py, "setdrawmove"): the same words for any rectangle, verbatim, and a tag length 0
+     * when w or h is 0 (a negative one still 5) */
+    r.w = 0;
+    SetDrawMove(&mv, &r, 100, 200);
+    CHECK(getlen(&mv) == 0 && mv.code[0] == 0x01000000u && mv.code[1] == GP0_VV && mv.code[4] == WH(0, 40));
+    r.w = -4;
+    r.h = -4;
+    SetDrawMove(&mv, &r, 100, 200);
+    CHECK(getlen(&mv) == 5 && mv.code[4] == (((u32)(u16)-4 << 16) | (u32)(u16)-4));
 
     /* SetDrawMode: GP0(E1h) page bits 0-8 and 11, DTD bit 9, DFE bit 10; GP0(E2h) or a NOP */
     SetDrawMode(&dm, 1, 1, 0x943, NULL);
@@ -1816,6 +1817,39 @@ static void test_hle_packets(void) {
     r.h = 48;
     SetDrawArea(&da, &r);
     CHECK(getlen(&da) == 2 && da.code[0] == 0xE3008010u && da.code[1] == 0xE4013C4Fu);
+    /* measured ("setdrawarea"): both corners are clamped to VRAM (x 0..1023, y 0..511), the sum first: (-5, -7, 10, 10)
+     * gives E3 0 and E4 (2, 4); (1020, 500, 100, 100) gives the corner (1023, 511) twice; an empty rectangle E4 (0, 0) */
+    r.x = -5;
+    r.y = -7;
+    r.w = 10;
+    r.h = 10;
+    SetDrawArea(&da, &r);
+    CHECK(da.code[0] == 0xE3000000u && da.code[1] == 0xE4000804u);
+    r.x = 1020;
+    r.y = 500;
+    r.w = 100;
+    r.h = 100;
+    SetDrawArea(&da, &r);
+    CHECK(da.code[0] == 0xE307D3FCu && da.code[1] == 0xE407FFFFu);
+    r.x = 0;
+    r.y = 0;
+    r.w = 0;
+    r.h = 0;
+    SetDrawArea(&da, &r);
+    CHECK(da.code[0] == 0xE3000000u && da.code[1] == 0xE4000000u);
+    /* the sum is a 16-bit one: 2 + 32767 - 1 wraps to -32768 (0), 0 + -32768 - 1 wraps to 32767 (the corner) */
+    r.x = 2;
+    r.y = 3;
+    r.w = 32767;
+    r.h = 32767;
+    SetDrawArea(&da, &r);
+    CHECK(da.code[0] == 0xE3000C02u && da.code[1] == 0xE4000000u);
+    r.x = 0;
+    r.y = 0;
+    r.w = -32768;
+    r.h = -32768;
+    SetDrawArea(&da, &r);
+    CHECK(da.code[0] == 0xE3000000u && da.code[1] == 0xE407FFFFu);
 }
 
 /* the packets drawn from an ordering table do what the library says */
@@ -1955,33 +1989,58 @@ static void test_hle_images(void) {
     free(big);
 }
 
+/* the DISPENV `d` put, and the GP1(05h)..(08h) state it leaves */
+static void put_disp(DISPENV *d, GpuSoftDisplay *dd) {
+    PutDispEnv(d);
+    gpu_soft_display(dd);
+}
+
+/* every expectation below is derived by hand from what the original library did in PCSX-Redux (tools/pc/redux_libgpu.py;
+ * docs/pc-port.md, "libgpu HLE": the case named in each comment), not from this implementation */
 static void test_hle_env(void) {
     DRAWENV e;
     DISPENV d;
     GpuSoftDisplay dd;
+    u8 raw[sizeof(DRAWENV)];
+    u32 i;
 
-    /* sizes and the defaults */
+    /* sizes and the defaults: set-def-draw writes the first 0x1C bytes and leaves dr_env alone; dfe is 1 for h <= 256 */
     CHECK(sizeof(DRAWENV) == 92 && sizeof(DISPENV) == 20);
     memset(&e, 0xEE, sizeof(e));
-    SetDefDrawEnv(&e, 0, 0, 320, 240);
+    CHECK(SetDefDrawEnv(&e, 0, 0, 320, 240) == &e);
     CHECK(e.clip.x == 0 && e.clip.y == 0 && e.clip.w == 320 && e.clip.h == 240 && e.ofs[0] == 0 && e.ofs[1] == 0
-          && e.tw.w == 0 && e.tw.h == 0 && e.tpage == 0x0A && e.dtd == 1 && e.dfe == 1 && e.isbg == 0 && e.r0 == 0
-          && e.g0 == 0 && e.b0 == 0);
+          && e.tw.x == 0 && e.tw.y == 0 && e.tw.w == 0 && e.tw.h == 0 && e.tpage == 0x0A && e.dtd == 1 && e.dfe == 1
+          && e.isbg == 0 && e.r0 == 0 && e.g0 == 0 && e.b0 == 0);
+    memcpy(raw, &e, sizeof(raw));
+    for (i = 0x1C; i < sizeof(raw); i++) {
+        CHECK(raw[i] == 0xEE);
+    }
     SetDefDrawEnv(&e, 16, 256, 320, 240);
     CHECK(e.clip.x == 16 && e.clip.y == 256 && e.ofs[0] == 16 && e.ofs[1] == 256);
+    SetDefDrawEnv(&e, 0, 0, 256, 256);
+    CHECK(e.dfe == 1);
+    SetDefDrawEnv(&e, 0, 0, 256, 257);
+    CHECK(e.dfe == 0);
+    SetDefDrawEnv(&e, 0, 0, 640, 480);
+    CHECK(e.dfe == 0);
+    SetDefDrawEnv(&e, 0, 0, 320, -1);
+    CHECK(e.dfe == 1);
+    SetDefDrawEnv(&e, 0, 0, 320, 32768);
+    CHECK(e.dfe == 0);          /* compared as a 32-bit int, not as the stored s16 */
     memset(&d, 0xEE, sizeof(d));
-    SetDefDispEnv(&d, 0, 240, 320, 240);
+    CHECK(SetDefDispEnv(&d, 0, 240, 320, 240) == &d);
     CHECK(d.disp.x == 0 && d.disp.y == 240 && d.disp.w == 320 && d.disp.h == 240 && d.screen.x == 0 && d.screen.y == 0
-          && d.screen.w == 256 && d.screen.h == 240 && d.isinter == 0 && d.isrgb24 == 0);
+          && d.screen.w == 0 && d.screen.h == 0 && d.isinter == 0 && d.isrgb24 == 0 && d.pad0 == 0 && d.pad1 == 0);
 
-    /* PutDrawEnv, no background: E1, E2, E3, E4, E5 in dr_env.code, five words */
+    /* PutDrawEnv, no background (put-draw): E3, E4, E5, E1, E2, E6 in dr_env.code, six words, the tag's link the end mark */
     setup();
     gpu_soft_stats_reset();
     SetDefDrawEnv(&e, 0, 0, 320, 240);
-    PutDrawEnv(&e);
-    CHECK(getlen(&e.dr_env) == 5 && e.dr_env.code[0] == 0xE100060Au && e.dr_env.code[1] == 0xE2000000u
-          && e.dr_env.code[2] == 0xE3000000u && e.dr_env.code[3] == 0xE403BD3Fu && e.dr_env.code[4] == 0xE5000000u);
-    CHECK(stats().env == 5 && stats().commands == 5 && stats().fills == 0);
+    CHECK(PutDrawEnv(&e) == &e);
+    CHECK(getlen(&e.dr_env) == 6 && getaddr(&e.dr_env) == PSX_OT_END && e.dr_env.code[0] == 0xE3000000u
+          && e.dr_env.code[1] == 0xE403BD3Fu && e.dr_env.code[2] == 0xE5000000u && e.dr_env.code[3] == 0xE100060Au
+          && e.dr_env.code[4] == 0xE2000000u && e.dr_env.code[5] == 0xE6000000u);
+    CHECK(stats().env == 6 && stats().commands == 6 && stats().fills == 0);
     CHECK((gpu_soft_status() & 0x7FFu) == 0x60Au);
     gpu_soft_gp1(0x10000003u);
     CHECK(gpu_soft_gpuread() == 0);
@@ -1992,10 +2051,11 @@ static void test_hle_env(void) {
     GP0(CMD(0x60, RGB(255, 255, 255)), XY(320, 0), WH(1, 1));
     CHECK(px(319, 239) == GRAY5(31) && px(320, 0) == 0);
 
-    /* with a drawing offset, a texture window and a background */
+    /* an offset, a texture window and a background with x and w multiples of 64: a FILL (02h), nine words (put-draw-bg2:
+     * fill iff clip.x and the clamped w are both multiples of 64; the fill ignores the offset and the area) */
     setup();
     gpu_soft_stats_reset();
-    SetDefDrawEnv(&e, 16, 32, 64, 48);
+    SetDefDrawEnv(&e, 64, 32, 64, 48);
     e.ofs[0] = 20;
     e.ofs[1] = 30;
     e.tw.x = 8;
@@ -2010,76 +2070,243 @@ static void test_hle_env(void) {
     e.g0 = 16;
     e.b0 = 24;
     PutDrawEnv(&e);
-    CHECK(getlen(&e.dr_env) == 8 && e.dr_env.code[0] == (0xE1000000u | 0x9ABu) && e.dr_env.code[1] == 0xE201071Cu
-          && e.dr_env.code[2] == 0xE3008010u && e.dr_env.code[3] == 0xE4013C4Fu && e.dr_env.code[4] == 0xE500F014u
-          && e.dr_env.code[5] == 0x02181008u && e.dr_env.code[6] == XY(16, 32) && e.dr_env.code[7] == WH(64, 48));
-    CHECK(stats().env == 5 && stats().fills == 1 && stats().commands == 6);
-    CHECK(px(16, 32) == P5(1, 2, 3) && px(79, 79) == P5(1, 2, 3) && px(15, 32) == 0 && px(80, 79) == 0
-          && px(16, 80) == 0 && count_all() == 64 * 48);
+    CHECK(getlen(&e.dr_env) == 9 && e.dr_env.code[0] == 0xE3008040u && e.dr_env.code[1] == 0xE4013C7Fu
+          && e.dr_env.code[2] == 0xE500F014u && e.dr_env.code[3] == (0xE1000000u | 0x9ABu)
+          && e.dr_env.code[4] == 0xE201071Cu && e.dr_env.code[5] == 0xE6000000u && e.dr_env.code[6] == 0x02181008u
+          && e.dr_env.code[7] == XY(64, 32) && e.dr_env.code[8] == WH(64, 48));
+    CHECK(stats().env == 6 && stats().fills == 1 && stats().commands == 7);
+    CHECK(px(64, 32) == P5(1, 2, 3) && px(127, 79) == P5(1, 2, 3) && px(63, 32) == 0 && px(128, 79) == 0
+          && px(64, 80) == 0 && count_all() == 64 * 48);
     gpu_soft_gp1(0x10000005u);
     CHECK(gpu_soft_gpuread() == ((30u << 11) | 20u));
     gpu_soft_gp1(0x10000002u);
     CHECK(gpu_soft_gpuread() == (0x1Cu | (0x18u << 5) | (1u << 10) | (2u << 15)));
-    /* the offset is added to a primitive's vertices, the clip is in force: a pixel at (10,5) + (20,30) lands at (30,35) */
-    GP0(CMD(0x60, RGB(255, 255, 255)), XY(10, 5), WH(1, 1));
-    CHECK(px(30, 35) == GRAY5(31));
-    /* it does not touch GP0(E6h) */
+    /* the offset is added to a primitive's vertices, the clip is in force: a pixel at (50,5) + (20,30) lands at (70,35) */
+    GP0(CMD(0x60, RGB(255, 255, 255)), XY(50, 5), WH(1, 1));
+    CHECK(px(70, 35) == GRAY5(31));
+    /* PutDrawEnv writes GP0(E6h) 0 every time: a mask setting does not survive it */
     GP0(E6(3));
-    PutDrawEnv(&e);
     CHECK((gpu_soft_status() & 0x1800u) == 0x1800u);
+    PutDrawEnv(&e);
+    CHECK((gpu_soft_status() & 0x1800u) == 0);
 
-    /* PutDispEnv, 320 x 240: start, ranges, mode */
+    /* any other clip.x or w: a TILE (60h), which the drawing offset moves: its position is the clip's minus ofs, so it lands
+     * on the clip; the size is clamped to 1023 x 511 (put-draw-bg2 / -bg-w / -bg-x / -bg-ofs: x = 16 tile, w = 17 tile,
+     * w = 1024 tile of 1023, a negative w a fill of width 0, the kind independent of ofs, a fill's position independent
+     * of it) */
+    setup();
+    gpu_soft_stats_reset();
+    SetDefDrawEnv(&e, 16, 32, 64, 48);
+    e.ofs[0] = 20;
+    e.ofs[1] = 30;
+    e.isbg = 1;
+    e.r0 = 8;
+    e.g0 = 16;
+    e.b0 = 24;
+    PutDrawEnv(&e);
+    CHECK(getlen(&e.dr_env) == 9 && e.dr_env.code[6] == 0x60181008u && e.dr_env.code[7] == ((2u << 16) | 0xFFFCu)
+          && e.dr_env.code[8] == WH(64, 48));
+    CHECK(stats().fills == 0 && stats().commands == 7);
+    /* the tile is sent at (16 - 20, 32 - 30) = (-4,2) and the offset puts it at (16,32), inside the area (16,32)-(79,79) */
+    CHECK(px(16, 32) == P5(1, 2, 3) && px(79, 79) == P5(1, 2, 3) && px(15, 32) == 0 && px(16, 31) == 0 && px(80, 79) == 0
+          && count_all() == 64 * 48);
+    e.clip.x = 0;
+    e.clip.w = 1024;
+    e.clip.h = 600;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[6] == 0x60181008u && e.dr_env.code[7] == ((2u << 16) | 0xFFECu) && e.dr_env.code[8] == WH(1023, 511));
+    e.clip.w = -64;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[6] == 0x02181008u && e.dr_env.code[8] == WH(0, 511));
+    e.clip.x = -64;
+    e.clip.w = 64;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[6] == 0x02181008u && e.dr_env.code[7] == ((32u << 16) | 0xFFC0u));
+    e.clip.x = -16;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[6] == 0x60181008u);
+    /* a texture window of a non-power-of-two size, and an empty one, take psx-spx's formula as it is (setdrawmode) */
+    e.isbg = 0;
+    e.tw.x = 0;
+    e.tw.y = 0;
+    e.tw.w = 21;
+    e.tw.h = 21;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[4] == 0xE20003BDu);
+    e.tw.w = 16;
+    e.tw.h = 0;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[4] == 0xE200001Eu);
+    /* the clamped corners (E3 / E4 of PutDrawEnv are SetDrawArea's) */
+    e.clip.x = 1020;
+    e.clip.y = 500;
+    e.clip.w = 100;
+    e.clip.h = 100;
+    PutDrawEnv(&e);
+    CHECK(e.dr_env.code[0] == 0xE307D3FCu && e.dr_env.code[1] == 0xE407FFFFu);
+
+    /* PutDispEnv, 320 x 240 (put-disp-w / -screen): the default screen gives the display ranges 608..3168 (x) and 16..256
+     * (y), whatever the width */
     setup();
     SetDefDispEnv(&d, 16, 256, 320, 240);
-    PutDispEnv(&d);
+    CHECK(PutDispEnv(&d) == &d);
     gpu_soft_display(&dd);
-    CHECK(dd.start_x == 16 && dd.start_y == 256 && dd.hrange_x1 == 600 && dd.hrange_x2 == 600 + 2560 && dd.vrange_y1 == 16
+    CHECK(dd.start_x == 16 && dd.start_y == 256 && dd.hrange_x1 == 608 && dd.hrange_x2 == 608 + 2560 && dd.vrange_y1 == 16
           && dd.vrange_y2 == 16 + 240 && dd.mode == 1);
-    /* 256, 512, 640 wide, interlaced 24-bit 640 x 480, and the screen offset and size */
+    /* the start is 10 bits per axis */
+    d.disp.x = 1025;
+    d.disp.y = -1;
+    put_disp(&d, &dd);
+    CHECK(dd.start_x == 1 && dd.start_y == 0x1FF);       /* the library sends 10 bits (3FFh); this GPU keeps 9 for y */
+    /* 256, 512, 640 wide, interlaced 24-bit 640 x 480 (put-disp-h, -rgb) */
     SetDefDispEnv(&d, 0, 0, 256, 240);
-    PutDispEnv(&d);
-    gpu_soft_display(&dd);
-    CHECK(dd.hrange_x1 == 590 && dd.hrange_x2 == 590 + 2560 && dd.mode == 0);
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 608 && dd.hrange_x2 == 608 + 2560 && dd.mode == 0);
     SetDefDispEnv(&d, 0, 0, 512, 240);
-    PutDispEnv(&d);
-    gpu_soft_display(&dd);
-    CHECK(dd.hrange_x1 == 615 && dd.mode == 2);
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 608 && dd.mode == 2);
     SetDefDispEnv(&d, 0, 0, 640, 480);
     d.isinter = 1;
     d.isrgb24 = 1;
-    PutDispEnv(&d);
-    gpu_soft_display(&dd);
-    CHECK(dd.hrange_x1 == 620 && dd.mode == (3 | 4 | 0x10 | 0x20));
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 608 && dd.mode == (3 | 4 | 0x10 | 0x20));
     SetDefDispEnv(&d, 0, 0, 368, 240);
-    PutDispEnv(&d);
-    gpu_soft_display(&dd);
-    CHECK(dd.hrange_x1 == 539 && dd.hrange_x2 == 539 + 2688 && dd.mode == 0x40);
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 608 && dd.hrange_x2 == 608 + 2560 && dd.mode == 0x40);
+    /* the vertical bits: 480 lines and interlace come from disp.h > 256 alone; isinter alone sets only the interlace bit */
+    SetDefDispEnv(&d, 0, 0, 320, 256);
+    put_disp(&d, &dd);
+    CHECK(dd.mode == 1);
+    SetDefDispEnv(&d, 0, 0, 320, 257);
+    put_disp(&d, &dd);
+    CHECK(dd.mode == (1 | 4 | 0x20));
+    SetDefDispEnv(&d, 0, 0, 320, 240);
+    d.isinter = 1;
+    put_disp(&d, &dd);
+    CHECK(dd.mode == (1 | 0x20));
+    /* the width thresholds of the horizontal resolution, found one width at a time (put-disp-wfine); any width is accepted */
+    {
+        static const struct {
+            s16 w;
+            u8 mode;
+        } widths[] = {{0, 0},    {-1, 0},   {100, 0},  {280, 0},   {281, 1},   {320, 1},   {352, 1},   {353, 0x40},
+                      {384, 0x40}, {400, 0x40}, {401, 2}, {512, 2}, {560, 2}, {561, 3}, {640, 3}, {1024, 3}, {32767, 3}};
+
+        for (i = 0; i < sizeof(widths) / sizeof(widths[0]); i++) {
+            SetDefDispEnv(&d, 0, 0, widths[i].w, 240);
+            put_disp(&d, &dd);
+            CHECK(dd.mode == widths[i].mode);
+        }
+    }
+    /* the screen offset and size: X1 = 608 + 10 x, X2 = X1 + 10 w, Y1 = 16 + y, Y2 = Y1 + h (put-disp-screen, -sx, -sw,
+     * -sy, -sh) */
     SetDefDispEnv(&d, 0, 0, 320, 240);
     d.screen.x = 4;
     d.screen.y = 8;
     d.screen.w = 128;
     d.screen.h = 120;
-    PutDispEnv(&d);
-    gpu_soft_display(&dd);
-    CHECK(dd.hrange_x1 == 600 + 4 * 8 && dd.hrange_x2 == 600 + 4 * 8 + 1280 && dd.vrange_y1 == 24 && dd.vrange_y2 == 24 + 120);
-    CHECK(is_fatal(do_disp_bad_width, NULL) && strstr(last_message, "PutDispEnv") != NULL);
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 608 + 40 && dd.hrange_x2 == 608 + 40 + 1280 && dd.vrange_y1 == 24 && dd.vrange_y2 == 24 + 120);
+    /* the clamps: X1 500..3290; X2 the unclamped sum, at least X1 + 80, at most 3290 */
+    d.screen.x = -150;
+    d.screen.w = 0;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 500 && dd.hrange_x2 == 608 - 1500 + 2560);
+    d.screen.x = -1000;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 500 && dd.hrange_x2 == 580);
+    d.screen.x = 300;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 3290 && dd.hrange_x2 == 3290);
+    d.screen.x = 15;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x1 == 758 && dd.hrange_x2 == 3290);
+    d.screen.x = 0;
+    d.screen.w = 1;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x2 == 608 + 80);
+    d.screen.w = 9;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x2 == 608 + 90);
+    d.screen.w = -5;
+    put_disp(&d, &dd);
+    CHECK(dd.hrange_x2 == 608 + 80);
+    /* Y1 16..256; Y2 the unclamped sum, at least Y1 + 2, at most 258 */
+    d.screen.w = 0;
+    d.screen.h = 0;
+    d.screen.y = -10;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y1 == 16 && dd.vrange_y2 == 6 + 240);
+    d.screen.y = -300;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y1 == 16 && dd.vrange_y2 == 18);
+    d.screen.y = 3;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y1 == 19 && dd.vrange_y2 == 258);
+    d.screen.y = 300;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y1 == 256 && dd.vrange_y2 == 258);
+    d.screen.y = 0;
+    d.screen.h = 2;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y2 == 18);
+    d.screen.h = 100;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y2 == 116);
+    d.screen.h = 241;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y2 == 257);
+    d.screen.h = 300;
+    put_disp(&d, &dd);
+    CHECK(dd.vrange_y2 == 258);
 
-    /* SetDispMask and ResetGraph */
+    /* SetDispMask and ResetGraph (setdispmask, resetgraph) */
     SetDispMask(1);
     gpu_soft_display(&dd);
     CHECK(dd.display_off == 0 && (gpu_soft_status() & 0x00800000u) == 0);
     SetDispMask(0);
     gpu_soft_display(&dd);
     CHECK(dd.display_off == 1);
+    SetDispMask(-1);
+    gpu_soft_display(&dd);
+    CHECK(dd.display_off == 0);
     GP0(E1(0x1FF));
     GP0(0xA0000000u, XY(0, 0), WH(2, 2));                /* a transfer waiting for data */
     CHECK(gpu_soft_xfer_pending());
-    ResetGraph(1);                                       /* GP1(01h): the transfer is cancelled, the settings stay */
+    ResetGraph(1);                                       /* GP1(02h), GP1(01h): the transfer is cancelled, the settings stay */
     CHECK(!gpu_soft_xfer_pending() && (gpu_soft_status() & 0x1FFu) == 0x1FFu);
-    ResetGraph(0);                                       /* GP1(00h): everything back, VRAM stays */
+    ResetGraph(0);                                       /* GP1(00h): everything back, VRAM stays; then GP0(E1h) 3000h */
+    CHECK(gpu_soft_status() == 0x14802000u);
+    GP0(E1(0));
+    ResetGraph(5);                                       /* GP1(00h) alone */
     CHECK(gpu_soft_status() == 0x14802000u);
     ResetGraph(3);
     CHECK(gpu_soft_status() == 0x14802000u);
+
+    /* LoadImage selects the DMA direction as the original does (loadimage-words): none (0) up to 15 data words, which go
+     * through GP0 one by one, and CPU-to-GPU (2) from 16 words on, whose blocks of 16 words go by DMA; PutDrawEnv and
+     * DrawOTag select CPU-to-GPU. The ordering table cases are gputest's. */
+    {
+        static u8 pix[128];
+        RECT r;
+
+        r.x = 0;
+        r.y = 0;
+        r.w = 4;
+        r.h = 4;                                         /* 8 words */
+        LoadImage(&r, pix);
+        CHECK(((gpu_soft_status() >> 29) & 3u) == 0);
+        r.w = 8;
+        r.h = 8;                                         /* 32 words: two blocks */
+        LoadImage(&r, pix);
+        CHECK(((gpu_soft_status() >> 29) & 3u) == 2);
+        r.w = 4;
+        r.h = 4;
+        LoadImage(&r, pix);
+        CHECK(((gpu_soft_status() >> 29) & 3u) == 0);
+        PutDrawEnv(&e);
+        CHECK(((gpu_soft_status() >> 29) & 3u) == 2);
+    }
 }
 
 /* ---- the exit-test-1 scene: a synthetic TIM, LoadImage, a POLY_FT4, addPrim, ClearOTagR, DrawOTag ---------------- */
