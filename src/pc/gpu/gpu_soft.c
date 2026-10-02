@@ -68,6 +68,10 @@ typedef struct {
 static u16 vram[VRAM_WORDS];
 static Gpu g;
 
+/* the recorder (gpu_soft.h, "the tap") */
+static GpuSoftTap tap_fn;
+static void *tap_user;
+
 /* GP0(80h) stages the source rectangle here first, so an overlapping copy is well defined: a full-VRAM copy fits */
 static u16 stage[VRAM_WORDS];
 
@@ -788,7 +792,12 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         u32 cmd, avail, need;
 
         if (g.wr_active) {
-            i += wr_feed(words + i, count - i);
+            u32 used = wr_feed(words + i, count - i);
+
+            if (tap_fn != NULL) {
+                tap_fn(GPU_SOFT_TAP_GP0_DATA, words + i, used, tap_user);
+            }
+            i += used;
             continue;
         }
         cmd = words[i] >> 24;
@@ -833,6 +842,9 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         if (need > avail) {
             g.stats.overrun++;
             break;
+        }
+        if (tap_fn != NULL) {
+            tap_fn(GPU_SOFT_TAP_GP0_CMD, words + i, need, tap_user);
         }
         g.stats.commands++;
         executed++;
@@ -951,7 +963,11 @@ static void gp1_info(u32 word) {
 }
 
 void gpu_soft_gp1(u32 word) {
-    u32 cmd = (word >> 24) & 0x3Fu;   /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh, GP1(11h..1Fh) mirror 10h */
+    u32 cmd = (word >> 24) & 0x3Fu;
+
+    if (tap_fn != NULL) {
+        tap_fn(GPU_SOFT_TAP_GP1, &word, 1, tap_user);
+    }   /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh, GP1(11h..1Fh) mirror 10h */
 
     switch (cmd) {
     case 0x00:
@@ -1042,13 +1058,24 @@ u32 gpu_soft_gpuread(void) {
             g.rd_active = 0;
         }
         g.gpuread = word;
+        if (tap_fn != NULL) {
+            tap_fn(GPU_SOFT_TAP_READ, &word, 1, tap_user);
+        }
     }
     return g.gpuread;
 }
 
 /* ---- the rest of the API ------------------------------------------------------------------------------------ */
 
+void gpu_soft_set_tap(GpuSoftTap tap, void *user) {
+    tap_fn = tap;
+    tap_user = user;
+}
+
 void gpu_soft_reset(void) {
+    if (tap_fn != NULL) {
+        tap_fn(GPU_SOFT_TAP_RESET, NULL, 0, tap_user);
+    }
     memset(vram, 0, sizeof(vram));
     memset(&g, 0, sizeof(g));
     gp1_reset();

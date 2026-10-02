@@ -12,7 +12,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
 SOURCES = [PC / "runtime" / "ps1ram.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c",
-           PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c"]
+           PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
+           PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c"]
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 
@@ -61,6 +62,16 @@ def test_the_software_gpu_test_program_also_passes_under_sanitizers(tmp_path, in
     r = subprocess.run([str(exe)], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "runtime error" not in r.stderr
+    # export mode runs every sweep scene (sweeps.c): a source buffer smaller than its upload (pcredux r1: 40,960 halfwords read
+    # from a 4,096-halfword array) is a bug only the sanitizers see. The scenes go under build/, never tracked.
+    out = ROOT / "build" / "pc" / "vram-sanitized" / ("pattern" if init else "plain")
+    shutil.rmtree(out, ignore_errors=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([str(exe), "--export-scenes", str(out)], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "runtime error" not in r.stderr and "AddressSanitizer" not in r.stderr
+    assert (out / "scenes.bin").is_file()
+    shutil.rmtree(out, ignore_errors=True)
 
 
 def strip_comments(text):
@@ -68,7 +79,8 @@ def strip_comments(text):
 
 
 def test_no_ps1_address_or_ot_mask_literals_in_the_gpu_sources():
-    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c"]:
+    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c",
+              PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "words.h", PC / "gpusoft" / "scenes.h"]:
         text = strip_comments(f.read_text())
         assert not re.search(r"0x(80[0-9A-Fa-f]{6}|1[Ff]8[0-9A-Fa-f]{5})(?![0-9A-Fa-f])", text), f
         assert not re.search(r"0x(FFFFFF|FF000000)(?![0-9A-Fa-f])", text, re.I), f

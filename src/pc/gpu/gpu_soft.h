@@ -90,6 +90,27 @@ int gpu_soft_xfer_pending(void);
 void gpu_soft_stats(GpuSoftStats *out);
 void gpu_soft_stats_reset(void);
 
+/* ---- the tap (the comparison with another renderer: docs/pc-port.md, "Comparing with PCSX-Redux") ---------------- */
+
+/* A recorder of what reaches the ports and what the GPU sends back, with the framing a port-level driver needs (which word
+ * is a command word, which are its parameters or image data). Called as the GPU acts:
+ *   GPU_SOFT_TAP_GP0_CMD   one whole GP0 command (first word the command word, then its parameters; a polyline up to and
+ *                          including its terminator; for GP0(A0h) the three command words only), once per executed command;
+ *   GPU_SOFT_TAP_GP0_DATA  the image words GP0(A0h) took, in as many calls as the data arrived in;
+ *   GPU_SOFT_TAP_GP1       the one word of a gpu_soft_gp1 call;
+ *   GPU_SOFT_TAP_READ      the one word a pending GP0(C0h) read delivered through gpu_soft_gpuread;
+ *   GPU_SOFT_TAP_RESET     (no words) gpu_soft_reset, which stands for GP1(00h) followed by GP0(02h) fills that clear the
+ *                          whole VRAM with 0 (what a renderer that cannot clear its VRAM from outside must run to start
+ *                          from the same state).
+ * NULL (the default) records nothing. */
+#define GPU_SOFT_TAP_GP0_CMD 0
+#define GPU_SOFT_TAP_GP1 1
+#define GPU_SOFT_TAP_RESET 2
+#define GPU_SOFT_TAP_GP0_DATA 3
+#define GPU_SOFT_TAP_READ 4
+typedef void (*GpuSoftTap)(int kind, const u32 *words, u32 count, void *user);
+void gpu_soft_set_tap(GpuSoftTap tap, void *user);
+
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 
 /* A GpuPrimSink (gpu_classic.h): feeds the primitive's words to gpu_soft_gp0. */

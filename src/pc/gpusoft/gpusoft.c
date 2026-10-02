@@ -8,6 +8,8 @@
 #include "gpu_soft.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "scenes.h"
+#include "words.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -28,41 +30,6 @@ static void check(int ok, const char *what, int line) {
 }
 
 /* ---- words and pixels --------------------------------------------------------------------------------------- */
-
-#define XY(x, y) (((((u32)(y)) & 0x7FFu) << 16) | (((u32)(x)) & 0x7FFu))
-#define WH(w, h) (((u32)(h) << 16) | (u32)(w))
-#define RGB(r, g, b) (((u32)(b) << 16) | ((u32)(g) << 8) | (u32)(r))
-#define CMD(c, rgb) (((u32)(c) << 24) | (rgb))
-#define P5(r, g, b) ((u32)(r) | ((u32)(g) << 5) | ((u32)(b) << 10))
-#define GRAY5(v) P5(v, v, v)
-
-#define E1(v) (0xE1000000u | (u32)(v))
-#define E3(x, y) (0xE3000000u | ((u32)(y) << 10) | (u32)(x))
-#define E4(x, y) (0xE4000000u | ((u32)(y) << 10) | (u32)(x))
-#define E5(x, y) (0xE5000000u | (((u32)(y) & 0x7FFu) << 11) | ((u32)(x) & 0x7FFu))
-#define E6(v) (0xE6000000u | (u32)(v))
-
-#define E1_ABR(n) ((u32)(n) << 5)
-#define E1_DITHER 0x200u
-
-/* GP0(80h), VRAM->VRAM; not written as a literal: the lint reads 0x80000000 as a PS1 address */
-#define GP0_VV (0x80u << 24)
-
-#define TERM 0x55555555u   /* a polyline terminator word: (w & F000F000h) == 50005000h */
-
-/* the words go through a heap copy of exactly their size: a decoder that reads past `count` is a heap overflow the
- * sanitizer build sees */
-static u32 gp0n(const u32 *w, u32 n) {
-    u32 *copy = malloc((size_t)n * sizeof(u32));
-    u32 r;
-
-    memcpy(copy, w, (size_t)n * sizeof(u32));
-    r = gpu_soft_gp0(copy, n);
-    free(copy);
-    return r;
-}
-
-#define GP0(...) gp0n((const u32[]){__VA_ARGS__}, (u32)(sizeof((const u32[]){__VA_ARGS__}) / sizeof(u32)))
 
 static u32 px(u32 x, u32 y) {
     return gpu_soft_vram()[y * GPU_SOFT_VRAM_W + x];
@@ -981,14 +948,6 @@ static void test_transfers(void) {
 }
 
 /* ---- textures ----------------------------------------------------------------------------------------------- */
-
-/* GP0(E1h) for a texture page: x base tbx * 64, y base tby * 256, semi-transparency mode abr, depth tp (0 4-bit, 1 8-bit,
- * 2 15-bit) */
-#define E1PAGE(tbx, tby, abr, tp) E1((u32)(tbx) | ((u32)(tby) << 4) | ((u32)(abr) << 5) | ((u32)(tp) << 7))
-/* the page bits alone, as a polygon's attribute carries them */
-#define PAGE(tbx, tby, abr, tp) ((u32)(tbx) | ((u32)(tby) << 4) | ((u32)(abr) << 5) | ((u32)(tp) << 7))
-#define CLUT(x, y) ((u32)(((y) << 6) | ((x) / 16)))
-#define UV(u, v, clut) (((u32)(clut) << 16) | ((u32)(v) << 8) | (u32)(u))
 
 /* a halfword image into VRAM through the GP0(A0h) stream */
 static void upload(u32 x, u32 y, u32 w, u32 h, const u16 *d) {
@@ -2133,7 +2092,70 @@ static void test_tim_scene(void) {
     CHECK(h_buf == h_ram && h_ram == fnv_vram());
 }
 
-int main(void) {
+/* The reset the exported scenes start with (scenes.c): GP1(00h) and four GP0(02h) fills of 512 x 256 must clear a VRAM that
+ * holds anything, which is what gpu_soft_reset's memset does; the single 400h x 200h fill the first version used is empty
+ * under psx-spx's masking (width 400h -> 0, height 200h -> 0) and clears nothing. */
+static void test_recorded_reset(void) {
+    const u32 *fills;
+    u32 n, i, nonzero = 0;
+    const u16 *v;
+
+    gpu_soft_reset();
+    GP0(E6(3));                                  /* mask set and check: fills ignore them */
+    GP0(CMD(0x02, RGB(255, 255, 255)), XY(0, 0), WH(512, 256));
+    GP0(CMD(0x02, RGB(255, 255, 255)), XY(512, 0), WH(512, 256));
+    GP0(CMD(0x02, RGB(255, 255, 255)), XY(0, 256), WH(512, 256));
+    GP0(CMD(0x02, RGB(255, 255, 255)), XY(512, 256), WH(512, 256));
+    CHECK(px(0, 0) == GRAY5(31) && px(1023, 511) == GRAY5(31) && px(512, 256) == GRAY5(31));
+
+    gpu_soft_gp1(0x00000000u);
+    GP0(CMD(0x02, 0), XY(0, 0), 0x02000400u);    /* the first version's clear: empty */
+    CHECK(px(0, 0) == GRAY5(31) && px(1023, 511) == GRAY5(31));
+
+    n = scenes_reset_fills(&fills);
+    CHECK(n == 12);
+    for (i = 0; i + 3 <= n; i += 3) {
+        gp0n(fills + i, 3);
+    }
+    v = gpu_soft_vram();
+    for (i = 0; i < (u32)GPU_SOFT_VRAM_W * GPU_SOFT_VRAM_H; i++) {
+        nonzero += v[i] != 0;
+    }
+    CHECK(nonzero == 0);
+}
+
+/* `pc_gpusoft --export-scenes DIR`: the scenes for the comparison with PCSX-Redux (scenes.h; tools/pc/redux_vram.py): the
+ * two scenes above and the sweeps of sweeps.c. Nothing is checked here; the VRAM of every scene is saved as it is. */
+static int export_scenes(const char *dir) {
+    u8 tim[TIM_SIZE];
+    u8 *ram_tim = ps1ram + 0x1D0000;
+    u32 *ram_ot = (u32 *)(ps1ram + 0x1C0000);
+    u8 *ram_prim = ps1ram + 0x1C1000;
+
+    if (scenes_open(dir) != 0) {
+        return 2;
+    }
+    scenes_begin("ot-scene", 0, 0);
+    gpu_default_sink_reset();
+    build_and_draw_scene();
+    scenes_end();
+    build_tim(tim);
+    memcpy(ram_tim, tim, sizeof(tim));
+    scenes_begin("tim-scene", 0, 0);
+    run_tim_scene(ram_ot, ram_prim, ram_tim);
+    scenes_end();
+    scenes_sweeps();
+    return scenes_close() == 0 ? 0 : 1;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 3 && strcmp(argv[1], "--export-scenes") == 0) {
+        return export_scenes(argv[2]);
+    }
+    if (argc != 1) {
+        fprintf(stderr, "usage: pc_gpusoft [--export-scenes DIR]\n");
+        return 2;
+    }
     test_gp1_and_status();
     test_decoder_lengths();
     test_overrun();
@@ -2164,6 +2186,7 @@ int main(void) {
     test_hle_images();
     test_hle_env();
     test_tim_scene();
+    test_recorded_reset();
     if (n_failed != 0) {
         printf("pc-gpusoft: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;

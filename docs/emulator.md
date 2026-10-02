@@ -261,3 +261,26 @@ lives in main and does, hence `smoke_syms.lua`.
   registers are from the last 60-frame report), `no result` (Redux crashed or never started the script; the last output
   lines are shown, `--log FILE` keeps all of them).
 - `smoke: setup error: ...` (exit 2) means nothing was run.
+
+## VRAM comparison (`make pc-vram`)
+
+`tools/pc/redux_vram.py` runs the software GPU's synthetic scenes through PCSX-Redux and compares VRAM (`docs/pc-port.md`,
+"Comparing with PCSX-Redux"). Same launch discipline as the boot smoke: one headless process (`nice -n 10 pcsx-redux -no-ui
+-lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -exe <player> -run -dofile redux/gpu_vram.lua`) in its
+own process group, a scratch directory, a wall-clock timeout, SIGINT to the group on timeout, never `pkill`. It differs from
+`tools/smoke.py` in what it boots: not a disc but a small PS-X EXE of our own (`tools/pc/redux/gpu_player.S`, loaded with
+`-exe`), and in the renderer: `-softgpu` is passed explicitly (`-no-ui -openglgpu` core-dumps without a window; the default
+renderer gave identical VRAMs). The Lua side uses `PCSX.getMemPtr`, `PCSX.addBreakpoint(addr, 'Exec', 4, cause, invoker)`,
+`PCSX.getRegisters` and `PCSX.quit`; it has no VRAM accessor, so the guest reads VRAM back with GP0(C0h) into RAM and Lua dumps
+that RAM. The guest follows psx-spx's ready bits: GPUSTAT bit 26 is waited on before a command word only (its parameters and
+the A0h image data follow at once), bit 27 before each GPUREAD word, every wait bounded; the GPUREAD words of the scenes' C0h
+reads are logged and compared as well. Redux ends a CPU->VRAM transfer that is still waiting for data on GP1(00h), not on
+GP1(01h) (measured). The final readback follows the same protocol (command word only after bit 26 reads 1) and its failures
+are told apart in the guest's error word: bit 32 (bit 26 never came: nothing of the readback is written), bit 16 (the command
+was sent but no read data came: Redux, for a transfer left waiting, which it does not signal in bit 26), then GP1(00h), a new
+wait for bit 26 and a second readback; when that fails too, bits 64 and 8 (no image for the scene). The player does not infer
+a pending upload from either symptom. The exporter's own guards (a primitive before E3h/E4h, a scene whose primitives change
+nothing) are in `docs/pc-port.md`. Everything
+the runner writes (`--out`, `--log`, the scratch `build/pc/vram-work`) must be under the repo's `build/`, unlike the smoke's
+temp-directory allowance. The scene blob, the symbol addresses and the result path reach the script through the environment variables
+`MML_VRAM_PLAN`, `MML_VRAM_SYMS` and `MML_VRAM_RESULT`. About 40 s; not part of `make`, `make check` or `tools/ci_local.sh`.
