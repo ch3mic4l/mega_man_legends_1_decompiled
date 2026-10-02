@@ -16,7 +16,8 @@ import configure_pc  # noqa: E402
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
-        "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c"]
+        "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
+        "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -53,13 +54,14 @@ def edges(text):
 
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
-    game, runtime, selftest, gputest, gpusoft = configure_pc.pc_sources(make_tree(tmp_path))
+    game, runtime, selftest, gputest, gpusoft, gtetest = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
-    assert runtime == ["src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
+    assert runtime == ["src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libgpu.c",
                        "src/pc/runtime/ps1ram.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
     assert gputest == ["src/pc/gputest/gputest.c"]
     assert gpusoft == ["src/pc/gpusoft/gpusoft.c"]
+    assert gtetest == ["src/pc/gtetest/gtetest.c"]
 
 
 def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
@@ -95,6 +97,7 @@ def test_archives_hold_the_right_objects(tmp_path):
                     "build/pc/obj/src/ovl/st05/text.o"]
     assert e["build/pc/libpcrt.a"][1].split() == ["build/pc/obj/src/pc/gpu/gpu_classic.o",
                                                   "build/pc/obj/src/pc/gpu/gpu_soft.o",
+                                                  "build/pc/obj/src/pc/gte/gte.o",
                                                   "build/pc/obj/src/pc/psyq/libgpu.o",
                                                   "build/pc/obj/src/pc/runtime/ps1ram.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
@@ -147,7 +150,7 @@ def test_gputest_links_the_runtime_only(tmp_path):
     assert "-Isrc/pc/gpu" in e["build/pc/obj/src/pc/gputest/gputest.o"][2]["cflags"].split()
     rule = text[text.index("rule linkrt"):].split("\n\n")[0].replace("$\n      ", "")
     assert "-m64 -no-pie -o $out $objs $libs -T src/pc/runtime/arena.ld -lm" in rule and "pkg-config" not in rule
-    assert "build pc: phony build/pc/pc_selftest build/pc/pc_gputest build/pc/pc_gpusoft" in flat
+    assert "build pc: phony build/pc/pc_selftest build/pc/pc_gputest build/pc/pc_gpusoft build/pc/pc_gtetest" in flat
 
 
 def test_gpusoft_links_the_runtime_only(tmp_path):
@@ -163,6 +166,22 @@ def test_gpusoft_links_the_runtime_only(tmp_path):
     # the software GPU is runtime code: in the archive, not in a test program
     assert "build/pc/obj/src/pc/gpu/gpu_soft.o" in e["build/pc/libpcrt.a"][1]
     assert "gpusoft" not in e["build/pc/libpcrt.a"][1]
+
+
+def test_gtetest_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    prog = e["build/pc/pc_gtetest"]
+    assert prog[0] == "linkrt"
+    assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gtetest/gtetest.o"
+    flat = text.replace("$\n    ", "")
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gtetest:")][0]
+    assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
+    fl = e["build/pc/obj/src/pc/gtetest/gtetest.o"][2]["cflags"].split()
+    assert "-Isrc/pc/gte" in fl and "-Iinclude" in fl and "-Werror" in fl
+    # the GTE is runtime code: in the archive, not in the test program
+    assert "build/pc/obj/src/pc/gte/gte.o" in e["build/pc/libpcrt.a"][1]
+    assert "gtetest" not in e["build/pc/libpcrt.a"][1]
 
 
 def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
@@ -192,9 +211,9 @@ def test_a_different_build_dir_moves_everything(tmp_path):
 
 def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
     text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f and "gputest" not in f
-                                                  and "gpusoft/" not in f])
+                                                  and "gpusoft/" not in f and "gtetest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
-    assert "pc_gpusoft" not in text
+    assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
 
 def test_no_sources_is_a_setup_error(tmp_path):
@@ -225,8 +244,9 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 10 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 12 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
+    assert "LINK build/pc/pc_gtetest" in r.stdout
 
 
 def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):

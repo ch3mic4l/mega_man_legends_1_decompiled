@@ -1309,6 +1309,106 @@ not how many the original struct reserves (the 92 comes from the game's `LogoBuf
 
 `gpu_soft_display()` holds the result (nothing is presented yet).
 
+## GTE
+
+M6 task 8, **part 1** (the core and the header; part 2, the vector harness against PCSX-Redux, is separate and decides the
+[A] items below). `src/pc/gte/gte.c` (+ the private `gte_state.h`, in `libpcrt.a`) models the GTE: one register file of 32 data
+and 32 control registers, every command psx-spx documents, the register-access quirks. `include/gte.h` is the only header game
+code includes. Written from psx-spx only ("Geometry Transformation Engine (GTE)": GTE Overview, Registers, Saturation, Opcode
+Summary, Coordinate / General Purpose / Color Calculation Commands, Division Inaccuracy); no other implementation was read
+(`docs/legal.md`: not PCSX-Redux, Mednafen, DuckStation, PSn00bSDK, nor Sony's libgte/inline_c/gtemac/DMPSX). One instance,
+no timing: a command takes effect at once, there are no load/store delay slots (a stated non-goal).
+
+**`include/gte.h`, three forms.**
+- *PS1* (`!VERSION_PC && !PERMUTER && !M2CTX`): `__asm__ volatile` that cc1 2.7.2 accepts: `gte_mtc2/ctc2(n, v)`,
+  `gte_mfc2/cfc2(n)` (a statement expression), `gte_lwc2/swc2(n, ptr, off)` (`"memory"` clobber), `gte_cmd(imm25)` (`cop2`),
+  and one macro per command (`gte_rtps` … `gte_gpl(sf)`, `gte_mvmva(sf, mx, v, cv, lm)`, the `gte_rtv0` … shorthand set), each
+  expanding to the word `include/gte_macros.inc`'s `cop2op` builds (`fake << 20 | sf << 19 | mx << 17 | v << 15 | cv << 13 |
+  lm << 10 | op`). **Measured:** cc1 and `as` leave the load-delay slot after `mfc2`/`cfc2` unfilled (the next instruction may use
+  the result), so `gte_mfc2`/`gte_cfc2` carry their own `nop`; `gte_mfc2_nd`/`gte_cfc2_nd` are the variants without it, for
+  code that fills the slot itself. The immediates are `"i"` operands: no register, no scheduling change.
+- *PC* (`VERSION_PC`): `static inline` wrappers / macros calling `pc_gte_*` (`src/pc/gte/`), pointers as host `void *`.
+- *M2CTX / PERMUTER*: no asm; calls to never-defined `gte_*_` functions, so m2c and pycparser see ordinary calls.
+
+`tests/test_gte_identity.py` compiles a scratch file that uses every macro (all 256 MVMVA field combinations, every shorthand,
+the register moves, `lwc2`/`swc2`, a use right after `mfc2`) through the real pipeline (`configure.cc_stages` / `gprobe.compile_c`)
+at both `-G` settings (main 32, overlays and LOGO 0), disassembles it with `objdump`, and compares the emitted words with
+words derived from psx-spx's field layout and the comments of `gte_macros.inc`; it also checks that the PS1 form is asm and the
+PC form is calls, that the M2CTX/PERMUTER form parses with pycparser, and that the PC form passes `gcc -Wall -Wextra -Werror`.
+It skips cleanly without the toolchain and writes only under a temp directory.
+
+**Interface** (`gte_state.h`): `pc_gte_mfc2/mtc2(n[, v])`, `pc_gte_cfc2/ctc2(n[, v])`, `pc_gte_lwc2/swc2(n, addr)`,
+`pc_gte_cmd(word)` (bits 0-24; the prefix in bits 25-31 is not looked at), `pc_gte_decode`, `pc_gte_reset`,
+`pc_gte_get_regs(out[64])` / `pc_gte_set_regs(in[64])` (data 0..31 then control 0..31, as MFC2/CFC2 return them), the table
+and division (`pc_gte_unr_table`, `pc_gte_divide`). Part 2 replays a vector as `set_regs`, `cmd`, `get_regs`; `set_regs` writes each
+register without MTC2's side effects (no SXYP push, no IRGB write into IR1..3; ORGB, LZCR ignored; FLAG's bit 31 recomputed).
+The register file keeps each register as MFC2 returns it (16-bit signed sign-extended, SZ/OTZ zero-extended, packed pairs as two
+halves); SXYP, IRGB/ORGB and LZCR are derived on read.
+
+**Register quirks (psx-spx):** SXYP is a move-on-write FIFO window (a write shifts SXY2→SXY1→SXY0; a read is SXY2); the SZ FIFO is
+four deep; IRGB writes IR1..3 = 5-bit fields × 80h, ORGB reads IR1..3 / 80h clamped to 0..1Fh, no flags; LZCR counts the leading
+equal bits of LZCS (1..32); H reads back sign-extended but is used unsigned; RES1 is plain read/write; OTZ ("OTZ=Result, R"),
+ORGB and LZCR are read-only (MTC2 / LWC2 leave them alone; the test setter `pc_gte_set_regs` still stores OTZ); FLAG writes are masked with 7FFFF000h and bit 31 is the OR of bits 30..23 and 18..13; the MVMVA garbage matrix
+(mx = 3) and the far-colour bug (cv = 2: the result is only the last two products of each row, the flags come from the full sum).
+
+**Commands:** RTPS, RTPT, NCLIP, OP, DPCS, DPCT, INTPL, MVMVA (every mx/v/cv), NCDS, NCDT, NCCS, NCCT, CDP, CC, NCS, NCT, SQR, DCPL, AVSZ3,
+AVSZ4, GPF, GPL, with sf and lm. MAC0..MAC3 are signed 32-bit registers (psx-spx: "1,31,0"); every derived value (IR1..3,
+SZ3, OTZ, SXY2, IR0, the colour FIFO) comes from that 32-bit value, with the 44-bit overflow check (FLAG 30..25) made on the command's
+total before the shift; MAC0 31-bit (FLAG 16/15); IR/SZ/OTZ/SXY/IR0/colour saturation with their FLAG bits, IR3's "checked as if lm = 0" rule in RTPS/RTPT. The fake command number (bits 20-24) is ignored.
+
+**The division.** `n = min(1FFFFh, ((H << z) * d + 8000h) >> 16)`, with psx-spx's `unr_table` and its two Newton steps, overflow
+(`H >= SZ3 * 2`, which includes `SZ3 = 0`) giving n = 1FFFFh and FLAG bit 17. The table is **generated at first use** from the closed
+formula `max(0, (40000h / (i + 100h) + 1) / 2 - 101h)`, i = 0..100h (257 entries). *How it was checked:* once, outside the
+repo, the 257 values of the table printed on psx-spx's page were parsed and compared with the formula's: all 257 equal (sum 25186,
+32-bit FNV-1a D73341FFh; every 16th entry FFh E1h C6h AEh 99h 85h 73h 63h 54h 47h 3Ah 2Eh 24h 19h 10h 07h 00h). `pc-gtetest` re-checks
+those properties (seven entries by hand, every 16th, the sum and the hash, monotonic non-increase) without carrying the table.
+
+**Decided by psx-spx (not assumptions).** MAC1..3 and MAC0 are signed 32-bit registers, and IR1..3 / the colour FIFO are taken from
+the 32-bit MAC value ("the 32bit MACn values divided by 16", "[IR1,IR2,IR3] = [MAC1,MAC2,MAC3]"): with sf = 0 a total that does not fit 32
+bits wraps in MACn *before* IR is saturated (round 1 had kept the wider value; found in review). OTZ is read-only ("OTZ=Result, R").
+The IR3 flag rule of RTPS/RTPT (FLAG.22 checked as if lm = 0), the temporary IR of `MAC+(FC-MAC)*IR0` saturated as lm = 0, and SQR's/OP's formulas are
+implemented as written.
+
+**Provisional departures** (psx-spx says something, but too little to implement; the behaviour below is a placeholder that part 2
+must measure on PCSX-Redux and then replace or confirm):
+- *Command 00h* (and every other unnamed number): psx-spx's opcode summary says of 00h only "N/A (modifies similar registers than
+  RTPS...)", with no formula, and "N/A" for the others. The implementation is a no-op that leaves every register unchanged, FLAG included.
+  `test_unnamed_commands` pins that placeholder; it is **not** a conformance check of 00h. Part 2: run 00h (and a sample of the 41 other
+  unnamed numbers) as targeted vectors and write down which registers change and how.
+- *OTZ and MTC2:* implemented read-only as psx-spx says; whether the hardware really ignores MTC2 to OTZ is unmeasured (part 2: a targeted
+  vector; the vector harness needs another way to put a value into OTZ if the write is ignored, e.g. AVSZ3/AVSZ4).
+
+**Assumptions [A]** (psx-spx is silent or ambiguous; each is a choice for part 2 to measure):
+1. The 44-bit overflow check is made once on a command's total before its final shift (partial sums are not checked); the total is wrapped
+   to 44 bits, shifted arithmetically, and cut to the signed 32-bit MACn. The unshifted accumulators passed between the steps of one
+   command (e.g. between `R*IR1` and `MAC+(FC-MAC)*IR0`, or GPL's `MAC SHL 12`) keep 44 bits.
+2. MAC0-derived values (SX2, SY2, IR0, OTZ) come from the stored 32-bit MAC0, psx-spx's "SX2=MAC0/10000h" read literally; the FLAG 16/15
+   check is made on the full total. (Only a MAC0 outside 32 bits shows the difference.)
+3. psx-spx's "/ 10000h" (SXY), "/ 1000h" (IR0, OTZ) and "MAC / 16" (colours) are arithmetic shifts (floor), not truncating divisions
+   (visible only as the saturation flag for small negative values, e.g. -1/16).
+4. MAC0 is checked once on the total (FLAG 16 positive, 15 negative) and stored as its low 32 bits.
+5. FLAG is not reset by a command number that is treated as a no-op (see the provisional departure above).
+6. The power-on state is all zero (`pc_gte_reset`).
+7. LWC2 into SXYP pushes like MTC2 (psx-spx describes the register, not the load).
+8. The far-colour bug's flags: the MAC overflow and IR saturation flags are those of the full sum (FC plus all three products); psx-spx says
+   only "some bits in the FLAG register seem to be adjusted as if the full operation would have been executed".
+9. The 44-bit overflow psx-spx mentions for GPL with sf = 1 ("44bit overflows can occur internally") sets FLAG 30..25 and the value wraps
+   to 44 bits like the other accumulators.
+
+**Test** (`make pc-test`, `build/pc/pc_gtetest`, `src/pc/gtetest/`, no SDL3): every expected value is derived by hand in a comment from
+psx-spx's formulas on small numbers: sign extension and the 32-bit registers, SXYP, IRGB/ORGB, LZCS/LZCR (11 cases), control registers,
+FLAG masking and bit 31, LWC2/SWC2 through `ps1ram`, `get_regs`/`set_regs`, the table, nine divisions (including the overflow
+path and the 20000h → 1FFFFh saturation case psx-spx quotes), RTPS (sf 0/1, FLAG, behind the camera, lm), RTPT, NCLIP (winding, overflow),
+AVSZ3/4, the MVMVA grid (3 matrices × 4 vectors × 4 translations) and its details (cv = 2, mx = 3, saturation, 44-bit overflow), SQR, OP,
+NCS/NCT/NCCS/NCCT/NCDS/NCDT/CC/CDP/DCPL/DPCS/DPCT/INTPL, GPF/GPL, and the 42 unnamed command numbers (provisional no-ops, see above), the 32-bit cut of MACn on both sides (MVMVA, GPL; boundaries 7FFFFFFFh /
+80000000h, sf = 0 and 1) and OTZ read-only. The MVMVA grid asserts MAC1..3 and IR1..3 separately for each of its 48 combinations. One line,
+`pc-gtetest: PASS (N checks)` or `FAIL (...)`. This proves the code agrees with psx-spx as read; agreement with the hardware is part 2.
+
+**Command words in the game.** Counted from the built tree's asm (counts only): 261 GTE command sites, 33 distinct (class, command, operand)
+forms, 27 distinct command words overall. Game code has 9 forms: `rtps`, `rtpt`, `nclip`, `avsz3`, `avsz4`, `dpcs` and three `mvmva` operand
+sets; library code has 24: fourteen fixed commands (`avsz3`, `avsz4`, `cc`, `cdp`, `dpcs`, `dpct`, `gpf`, `intpl`, `nccs`, `ncct`, `ncds`, `ncdt`, `ncs`,
+`nct`), six `mvmva` operand sets, two `op` and two `sqr` forms. Every one is a named command (no unnamed number occurs).
+
 ## Matching safety
 
 The portable forms must not change PS1 codegen (docs/PLAN.md §2.7, C1 and C6). What proves it, and where:

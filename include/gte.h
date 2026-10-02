@@ -1,0 +1,178 @@
+#ifndef GTE_H
+#define GTE_H
+
+#include "common.h"
+
+/* The only GTE (COP2) header game code includes (docs/PLAN.md section 2.6; docs/pc-port.md, "GTE"). Own macros over the
+ * instruction level, named after the mnemonics of include/gte_macros.inc and psx-spx's register names; none of Sony's
+ * libgte / inline_c.h / gtemac.h is used or copied (docs/legal.md).
+ *
+ * Register numbers `n` are the instruction operands, constants 0..31: gte_mtc2 / gte_mfc2 / gte_lwc2 / gte_swc2 take a
+ * data register (cop2r0..31), gte_ctc2 / gte_cfc2 a control register (cop2r32..63 are control registers 0..31).
+ *
+ *   gte_mtc2(n, value)          MTC2: write data register n
+ *   gte_mfc2(n)                 MFC2: the u32 value of data register n (an expression), followed by a nop (below)
+ *   gte_ctc2(n, value)          CTC2: write control register n
+ *   gte_cfc2(n)                 CFC2: the u32 value of control register n (an expression), followed by a nop (below)
+ *   gte_mfc2_nd(n), gte_cfc2_nd(n)  the same without the nop
+ *   gte_lwc2(n, ptr, off)       LWC2: load data register n from the word at (u8 *)ptr + off (off a constant)
+ *   gte_swc2(n, ptr, off)       SWC2: store data register n to the word at (u8 *)ptr + off
+ *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
+ *   gte_rtps() ... gte_gpl(sf)  one macro per command, with the sf/lm/mx/v/cv fields of the encoding the macro names
+ *                               in include/gte_macros.inc (gte_mvmva, gte_sqr, gte_op, gte_gpf, gte_gpl take them)
+ *   gte_rtv0() ... gte_lcirtr() the same file's MVMVA shorthands (rtv0, rtv0tr, rtir12, ll, lc, ...)
+ *
+ * Each macro is exactly the one instruction named, with two exceptions: gte_mfc2 and gte_cfc2 end in a nop. The R3000
+ * reads the old value of the destination register in the instruction right after an MFC2 / CFC2 (psx-spx, "GTE Load
+ * Delay Slots"), and neither cc1 2.7.2 nor the assembler fills or checks that slot for an asm statement (measured: a
+ * use of the result in the next instruction is emitted as is), so the safe form carries its own nop. The _nd forms
+ * are the bare instruction, for code that must place something useful in the slot itself (matching a function; the
+ * caller then owns the hazard). Other GTE sequences need the caller's own spacing (a command is followed by a
+ * delay before its result is read, a loaded register by two instructions before a command uses it: psx-spx,
+ * "GTE Overview"); the macros add none.
+ *
+ * Three forms:
+ *   PS1 (!VERSION_PC && !PERMUTER && !M2CTX): `__asm__ volatile` forms; cc1 2.7.2 emits the instruction word named, nothing
+ *       else changes (tests/test_gte_identity.py compiles every macro through the real pipeline and checks the word).
+ *   PC (VERSION_PC): calls into src/pc/gte/ (the register file and the commands). The memory forms take host pointers
+ *       (docs/PLAN.md section 2.7, C2: a game pointer is a host pointer on the PC).
+ *   M2CTX / PERMUTER: no asm. Each macro is a call of a declared (never defined) function, so m2c's context (pycparser)
+ *       parses it and m2c shows `gte_cmd_(0x180001)` where the original has the instruction, and the permuter's cpp +
+ *       cc1 accept the file. A function that uses the GTE cannot be matched by the permuter this way; that is the cost
+ *       of keeping asm out of the permuter's parser. */
+
+/* the 25-bit immediate of a COP2 command (psx-spx, "GTE Command Encoding"): bits 20-24 fake number, 19 sf, 17-18 mx,
+ * 15-16 v, 13-14 cv, 10 lm, 0-5 real number; the same fields include/gte_macros.inc's `cop2op` builds */
+#define GTE_IMM(fake, op, sf, mx, v, cv, lm) \
+    (((fake) << 20) | ((sf) << 19) | ((mx) << 17) | ((v) << 15) | ((cv) << 13) | ((lm) << 10) | (op))
+
+#if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)
+
+#define gte_mtc2(n, val) __asm__ volatile("mtc2 %0, $%1" : : "r"(val), "i"(n))
+#define gte_ctc2(n, val) __asm__ volatile("ctc2 %0, $%1" : : "r"(val), "i"(n))
+#define gte_mfc2(n) ({ u32 gte_v_; __asm__ volatile("mfc2 %0, $%1\n\tnop" : "=r"(gte_v_) : "i"(n)); gte_v_; })
+#define gte_cfc2(n) ({ u32 gte_v_; __asm__ volatile("cfc2 %0, $%1\n\tnop" : "=r"(gte_v_) : "i"(n)); gte_v_; })
+#define gte_mfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("mfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
+#define gte_cfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("cfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
+#define gte_lwc2(n, ptr, off) __asm__ volatile("lwc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
+#define gte_swc2(n, ptr, off) __asm__ volatile("swc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
+#define gte_cmd(imm25) __asm__ volatile("cop2 %0" : : "i"(imm25))
+
+#elif defined(VERSION_PC)
+
+u32 pc_gte_mfc2(u32 n);
+void pc_gte_mtc2(u32 n, u32 value);
+u32 pc_gte_cfc2(u32 n);
+void pc_gte_ctc2(u32 n, u32 value);
+void pc_gte_lwc2(u32 n, const void *addr);
+void pc_gte_swc2(u32 n, void *addr);
+void pc_gte_cmd(u32 word);
+
+#define gte_mtc2(n, val) pc_gte_mtc2((n), (u32)(val))
+#define gte_ctc2(n, val) pc_gte_ctc2((n), (u32)(val))
+#define gte_mfc2(n) pc_gte_mfc2(n)
+#define gte_cfc2(n) pc_gte_cfc2(n)
+#define gte_mfc2_nd(n) pc_gte_mfc2(n)
+#define gte_cfc2_nd(n) pc_gte_cfc2(n)
+#define gte_lwc2(n, ptr, off) pc_gte_lwc2((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
+#define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
+
+#else /* M2CTX or PERMUTER */
+
+u32 gte_mfc2_(s32 n);
+void gte_mtc2_(s32 n, u32 value);
+u32 gte_cfc2_(s32 n);
+void gte_ctc2_(s32 n, u32 value);
+void gte_lwc2_(s32 n, const void *addr);
+void gte_swc2_(s32 n, void *addr);
+void gte_cmd_(u32 imm25);
+
+#define gte_mtc2(n, val) gte_mtc2_((n), (u32)(val))
+#define gte_ctc2(n, val) gte_ctc2_((n), (u32)(val))
+#define gte_mfc2(n) gte_mfc2_(n)
+#define gte_cfc2(n) gte_cfc2_(n)
+#define gte_mfc2_nd(n) gte_mfc2_(n)
+#define gte_cfc2_nd(n) gte_cfc2_(n)
+#define gte_lwc2(n, ptr, off) gte_lwc2_((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
+#define gte_cmd(imm25) gte_cmd_((u32)(imm25))
+
+#endif
+
+/* one macro per command: (fake number, real number, sf, mx, v, cv, lm) as include/gte_macros.inc's `cop2op` takes them */
+#define gte_rtps() gte_cmd(GTE_IMM(0x01, 0x01, 1, 0, 0, 0, 0))
+#define gte_rtpt() gte_cmd(GTE_IMM(0x02, 0x30, 1, 0, 0, 0, 0))
+#define gte_dpcl() gte_cmd(GTE_IMM(0x06, 0x29, 1, 0, 0, 0, 0))
+#define gte_dcpl() gte_dpcl()                   /* psx-spx's name for the same command */
+#define gte_dpcs() gte_cmd(GTE_IMM(0x07, 0x10, 1, 0, 0, 0, 0))
+#define gte_dpct() gte_cmd(GTE_IMM(0x0F, 0x2A, 1, 0, 0, 0, 0))
+#define gte_intpl() gte_cmd(GTE_IMM(0x09, 0x11, 1, 0, 0, 0, 0))
+#define gte_ncs() gte_cmd(GTE_IMM(0x0C, 0x1E, 1, 0, 0, 0, 1))
+#define gte_nct() gte_cmd(GTE_IMM(0x0D, 0x20, 1, 0, 0, 0, 1))
+#define gte_ncds() gte_cmd(GTE_IMM(0x0E, 0x13, 1, 0, 0, 0, 1))
+#define gte_ncdt() gte_cmd(GTE_IMM(0x0F, 0x16, 1, 0, 0, 0, 1))
+#define gte_nccs() gte_cmd(GTE_IMM(0x10, 0x1B, 1, 0, 0, 0, 1))
+#define gte_ncct() gte_cmd(GTE_IMM(0x11, 0x3F, 1, 0, 0, 0, 1))
+#define gte_cdp() gte_cmd(GTE_IMM(0x12, 0x14, 1, 0, 0, 0, 1))
+#define gte_cc() gte_cmd(GTE_IMM(0x13, 0x1C, 1, 0, 0, 0, 1))
+#define gte_nclip() gte_cmd(GTE_IMM(0x14, 0x06, 0, 0, 0, 0, 0))
+#define gte_avsz3() gte_cmd(GTE_IMM(0x15, 0x2D, 1, 0, 0, 0, 0))
+#define gte_avsz4() gte_cmd(GTE_IMM(0x16, 0x2E, 1, 0, 0, 0, 0))
+#define gte_mvmva(sf, mx, v, cv, lm) gte_cmd(GTE_IMM(0x04, 0x12, sf, mx, v, cv, lm))
+#define gte_sqr(sf) gte_cmd(GTE_IMM(0x0A, 0x28, sf, 0, 0, 0, 1))
+#define gte_op(sf) gte_cmd(GTE_IMM(0x17, 0x0C, sf, 0, 0, 0, 0))
+#define gte_gpf(sf) gte_cmd(GTE_IMM(0x19, 0x3D, sf, 0, 0, 0, 0))
+#define gte_gpl(sf) gte_cmd(GTE_IMM(0x1A, 0x3E, sf, 0, 0, 0, 0))
+
+/* include/gte_macros.inc's convenience forms: MVMVA with a fixed (sf, mx, v, cv, lm); name = matrix, vector,
+ * translation (tr = TR, bk = BK, none = no vector added) */
+#define gte_rtv0() gte_mvmva(1, 0, 0, 3, 0)
+#define gte_rtv1() gte_mvmva(1, 0, 1, 3, 0)
+#define gte_rtv2() gte_mvmva(1, 0, 2, 3, 0)
+#define gte_rtir12() gte_mvmva(1, 0, 3, 3, 0)
+#define gte_rtir0() gte_mvmva(0, 0, 3, 3, 0)
+#define gte_rtv0tr() gte_mvmva(1, 0, 0, 0, 0)
+#define gte_rtv1tr() gte_mvmva(1, 0, 1, 0, 0)
+#define gte_rtv2tr() gte_mvmva(1, 0, 2, 0, 0)
+#define gte_rtirtr() gte_mvmva(1, 0, 3, 0, 0)
+#define gte_rtv0bk() gte_mvmva(1, 0, 0, 1, 0)
+#define gte_rtv1bk() gte_mvmva(1, 0, 1, 1, 0)
+#define gte_rtv2bk() gte_mvmva(1, 0, 2, 1, 0)
+#define gte_rtirbk() gte_mvmva(1, 0, 3, 1, 0)
+#define gte_ll() gte_mvmva(1, 1, 0, 3, 1)
+#define gte_llv0() gte_mvmva(1, 1, 0, 3, 0)
+#define gte_llv1() gte_mvmva(1, 1, 1, 3, 0)
+#define gte_llv2() gte_mvmva(1, 1, 2, 3, 0)
+#define gte_llvir() gte_mvmva(1, 1, 3, 3, 0)
+#define gte_llv0tr() gte_mvmva(1, 1, 0, 0, 0)
+#define gte_llv1tr() gte_mvmva(1, 1, 1, 0, 0)
+#define gte_llv2tr() gte_mvmva(1, 1, 2, 0, 0)
+#define gte_llirtr() gte_mvmva(1, 1, 3, 0, 0)
+#define gte_llv0bk() gte_mvmva(1, 1, 0, 1, 0)
+#define gte_llv1bk() gte_mvmva(1, 1, 1, 1, 0)
+#define gte_llv2bk() gte_mvmva(1, 1, 2, 1, 0)
+#define gte_llirbk() gte_mvmva(1, 1, 3, 1, 0)
+#define gte_lc() gte_mvmva(1, 2, 3, 1, 1)
+#define gte_lcv0() gte_mvmva(1, 2, 0, 3, 0)
+#define gte_lcv1() gte_mvmva(1, 2, 1, 3, 0)
+#define gte_lcv2() gte_mvmva(1, 2, 2, 3, 0)
+#define gte_lcvir() gte_mvmva(1, 2, 3, 3, 0)
+#define gte_lcv0tr() gte_mvmva(1, 2, 0, 0, 0)
+#define gte_lcv1tr() gte_mvmva(1, 2, 1, 0, 0)
+#define gte_lcv2tr() gte_mvmva(1, 2, 2, 0, 0)
+#define gte_lcirtr() gte_mvmva(1, 2, 3, 0, 0)
+#define gte_lev0bk() gte_mvmva(1, 2, 0, 1, 0)
+#define gte_lev1bk() gte_mvmva(1, 2, 1, 1, 0)
+#define gte_lev2bk() gte_mvmva(1, 2, 2, 1, 0)
+#define gte_leirbk() gte_mvmva(1, 2, 3, 1, 0)
+#define gte_op12() gte_op(1)
+#define gte_op0() gte_op(0)
+#define gte_gpf12() gte_gpf(1)
+#define gte_gpf0() gte_gpf(0)
+#define gte_gpl12() gte_gpl(1)
+#define gte_gpl0() gte_gpl(0)
+#define gte_sqr12() gte_sqr(1)
+#define gte_sqr0() gte_sqr(0)
+
+#endif /* GTE_H */
