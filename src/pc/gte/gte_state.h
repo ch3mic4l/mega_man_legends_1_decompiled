@@ -50,14 +50,15 @@ void pc_gte_lwc2(uint32_t n, const void *addr);
 void pc_gte_swc2(uint32_t n, void *addr);
 
 /* Execute one COP2 command word (bits 0-24 count; the 0100101b prefix in bits 25-31 is not looked at). A command
- * number psx-spx does not name leaves every register unchanged (provisional: psx-spx says only "modifies similar
- * registers than RTPS" of 00h; docs/pc-port.md, "GTE"). */
+ * number psx-spx does not name leaves every register unchanged (psx-spx says only "modifies similar registers than
+ * RTPS" of 00h; PCSX-Redux changes no register either, but raises a ReservedInstruction exception, which a register
+ * file cannot; docs/pc-port.md, "GTE", "Measured against PCSX-Redux"). */
 void pc_gte_cmd(uint32_t word);
 
 /* The whole register file as MFC2 (0..31) and CFC2 (32..63) return it, and back. The vector harness replays a
- * vector as set_regs, cmd, get_regs. set_regs writes each register as MTC2 / CTC2 does, except that it has no side
+ * vector as set_regs, cmd, get_regs (the Redux comparison replays through mtc2/ctc2/lwc2 instead). set_regs writes each register as MTC2 / CTC2 does, except that it has no side
  * effect on other registers: data 15 (SXYP, no FIFO push), 28 (IRGB, no change of IR1..3), 29 and 31 (read-only,
- * ignored) are skipped, OTZ (data 7, read-only for MTC2) is stored directly, and FLAG's bit 31 is recomputed from the
+ * ignored) are skipped, and FLAG's bit 31 is recomputed from the
  * other bits. */
 void pc_gte_get_regs(uint32_t out[64]);
 void pc_gte_set_regs(const uint32_t in[64]);

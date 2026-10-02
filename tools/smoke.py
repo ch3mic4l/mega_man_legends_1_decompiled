@@ -267,11 +267,12 @@ def kill_group(pgid, grace, poll=0.05):
             time.sleep(poll)
 
 
-def run_group(cmd, cwd, env, timeout, grace=5.0, exception_wait=2.0, log=None, poll=0.05):
+def run_group(cmd, cwd, env, timeout, grace=5.0, exception_wait=2.0, log=None, poll=0.05, ignore_re=None):
     """Run `cmd` in a new process group; stop it at `timeout` seconds, or `exception_wait` seconds after the first
     output line matching EXCEPTION_RE (time for the script to write its own report), or when it exits. Always kills
     the whole group on the way out, also when a terminating signal arrives (`Terminated` is raised after the cleanup).
-    An unusable `log` is a SetupError before anything is started."""
+    An unusable `log` is a SetupError before anything is started. `ignore_re` (a compiled regex): a line it matches never counts as
+    an exception (the GTE player makes Redux fire ReservedInstruction on purpose and handles it itself)."""
     run = Run()
     try:
         logf = open(log, "wb") if log else None
@@ -291,7 +292,7 @@ def run_group(cmd, cwd, env, timeout, grace=5.0, exception_wait=2.0, log=None, p
                     pass                    # keep draining the pipe: a full pipe would stall Redux
             line = raw.decode("utf-8", "replace").rstrip("\n")
             run.tail.append(line)
-            if run.exception is None and EXCEPTION_RE.search(line):
+            if run.exception is None and EXCEPTION_RE.search(line) and not (ignore_re and ignore_re.search(line)):
                 run.exception = line
                 seen_at.append(time.monotonic())
 

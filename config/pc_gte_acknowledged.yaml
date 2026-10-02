@@ -1,0 +1,15 @@
+# Differences between the PC GTE (src/pc/gte/) and PCSX-Redux's that are kept on purpose (tools/pc/redux_gte.py, `make pc-gte`;
+# docs/pc-port.md, "GTE", "Measured against PCSX-Redux"). Fidelity rule (user ruling 2026-10-02, GPU, applied to the GTE): psx-spx
+# first; where psx-spx is silent the PC GTE copies what Redux measurably does; where Redux contradicts something psx-spx definitely
+# states, psx-spx is kept and the difference is listed here with the psx-spx statement and the reason.
+#
+# classes:
+#   "<family> <pre|op|post>:<register> <off-by-1|high16|low16|differs|bit N>":   (the key redux_gte.py prints; `cmd` = a command)
+#     spec:  what psx-spx states (or that it is silent)
+#     note:  why the PC GTE does not follow Redux
+#     count: vectors showing the class in the default run (seed 1, 60000 vectors); a changed count is a DIFF
+classes:
+  "UNNAMED op:cmd off-by-1":
+    spec: "the opcode summary lists 00h as \"N/A (modifies similar registers than RTPS...)\" and 41 more numbers as \"N/A\": no formula, and no exception is mentioned"
+    note: "Redux fires a ReservedInstruction CPU exception for all 42 unnamed command numbers and executes nothing (every register, FLAG included, is left as it was); the PC GTE leaves every register as it was too (that part agrees, all 64 registers compare equal), but a register file cannot raise a CPU exception and the game uses none of these numbers"
+    count: 1800

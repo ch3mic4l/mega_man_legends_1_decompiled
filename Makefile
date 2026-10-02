@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -223,6 +223,12 @@ pc-vram:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpusoft
 	$(PYTHON) tools/pc/redux_vram.py
+
+# the PC GTE against PCSX-Redux's, vector by vector (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"): needs make redux; the runner
+# itself rebuilds pc_gtetest (no SDL3; nice, -j3) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
+pc-gte:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/redux_gte.py
 
 redux:
 	tools/build_redux.sh

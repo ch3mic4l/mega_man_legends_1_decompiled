@@ -2,9 +2,9 @@
  * and every command psx-spx documents, on hand-derived cases (docs/pc-port.md, "GTE"). No SDL3, no game code.
  *
  * Every expected value is worked out by hand in the comment above its check (the arithmetic of psx-spx's formula on
- * small numbers), never read off a run of the code. A run of the code against PCSX-Redux is the later vector
- * harness (M6 task 8, part 2). Where psx-spx is silent and the code made a choice, the case says [A] (docs/pc-port.md,
- * "GTE", the list of assumptions).
+ * small numbers), never read off a run of the code. The comparison with PCSX-Redux is `make pc-gte` (M6 task 8,
+ * part 2). Where psx-spx is silent, the case says [A] (a part 1 assumption, docs/pc-port.md, "GTE": each is now decided
+ * there) or [M] (measured on PCSX-Redux).
  *
  * The cases go through include/gte.h's macros (the PC form: calls into src/pc/gte/) wherever a command is executed,
  * and through pc_gte_* for the register file.
@@ -114,15 +114,12 @@ static void test_sign_extension(void) {
     EQ(D(SZ3), 0x0000FFFF);
     SETD(SZ1, 0x8000);                          /* not sign-extended */
     EQ(D(SZ1), 0x00008000);
-    /* OTZ is a result register, read-only (psx-spx, "Average Z Registers": "OTZ=Result, R"; Data Register Summary
-     * "1xU16 OTZ"): MTC2 does not change it. The test setter stores it (low 16 bits), then an MTC2 leaves it alone. */
-    uint32_t otz_regs[64];
-    pc_gte_get_regs(otz_regs);
-    otz_regs[OTZ] = 0xABCD1234;
-    pc_gte_set_regs(otz_regs);
-    EQ(D(OTZ), 0x00001234);
+    /* OTZ: psx-spx marks it "R" ("OTZ=Result, R"), but PCSX-Redux accepts MTC2 to it (measured by pc-gte, docs/pc-port.md "GTE",
+     * "Measured against PCSX-Redux"): the low 16 bits, zero-extended like the SZ registers. */
     SETD(OTZ, 0x12345678);
-    EQ(D(OTZ), 0x00001234);
+    EQ(D(OTZ), 0x00005678);
+    SETD(OTZ, 0xFFFF8001);
+    EQ(D(OTZ), 0x00008001);
     /* the 32-bit registers keep all 32 bits: RGBC, RGB0..2, RES1, MAC0..MAC3, LZCS */
     SETD(RGBC, 0xA1B2C3D4);
     EQ(D(RGBC), 0xA1B2C3D4);
@@ -222,6 +219,13 @@ static void test_lzcs_lzcr(void) {
     SETD(LZCS, 0x0000FFFF);
     SETD(LZCR, 5);                              /* read-only */
     EQ(D(LZCR), 16);
+    /* LZCR is a stored register, computed when LZCS is written: after a reset (LZCS = 0) it is 0 until the first write
+     * (measured on PCSX-Redux; psx-spx is silent on the power-on state). Writing LZCS = 0 then gives 32. */
+    pc_gte_reset();
+    EQ(D(LZCS), 0);
+    EQ(D(LZCR), 0);
+    SETD(LZCS, 0);
+    EQ(D(LZCR), 32);
 }
 
 /* ---- registers: CTC2 / CFC2 ---------------------------------------------------------------------------------- */
@@ -366,7 +370,7 @@ static void test_raw_state(void) {
     a[IRGB] = 0x7FFF;                           /* ignored: IR1..3 come from their own slots */
     a[ORGB] = 0x5555;
     a[LZCR] = 3;
-    a[OTZ] = 0x0A0B;                            /* read-only for MTC2, but the setter stores it */
+    a[OTZ] = 0x0A0B;
     a[32 + FLAG] = 0x00800000;                  /* bit 31 clear: set_regs recomputes it */
     pc_gte_set_regs(a);
     pc_gte_get_regs(b);
@@ -1262,12 +1266,91 @@ static void test_gpf_gpl(void) {
 
 /* ---- command words ------------------------------------------------------------------------------------------- */
 
+/* Behaviours measured on PCSX-Redux where psx-spx is silent (docs/pc-port.md "GTE", "Measured against PCSX-Redux"). Every
+ * expected value is derived by hand below. */
+static void test_measured(void) {
+    /* (1) the 44-bit overflow is checked after each addition, and the running value wraps to 44 bits. MVMVA sf = 0, cv = TR:
+     * TRX = 7FFFFFFFh * 1000h = 7FFFFFFF000h = 2^43 - 1000h (no overflow); + RT11 * VX = 1000h * 1 = 2^43: positive
+     * overflow (FLAG.30), wrapped to -2^43; + RT12 * VY = -1000h * 2 = -2000h: -2^43 - 2000h is below -2^43: negative
+     * overflow (FLAG.27), wrapped to 2^43 - 2000h = 7FFFFFFE000h. (The sum of everything, 2^43 - 2000h, overflows nothing: a
+     * check of the total alone would give FLAG = 0.) MAC1 = low 32 bits of 7FFFFFFE000h = FFFFE000h = -2000h, IR1 = -2000h.
+     * FLAG = 30, 27 + bit 31 = C8000000h. */
+    pc_gte_reset();
+    SETC(RT, pair(0x1000, -0x1000));
+    SETC(TRX, 0x7FFFFFFF);
+    set_vec(0, 1, 2, 0);
+    gte_mvmva(0, 0, 0, 0, 0);
+    EQ(D(MAC1), 0xFFFFE000);
+    EQ(D(IR1), 0xFFFFE000);
+    EQ(D(MAC2), 0);
+    EQ(C(FLAG), 0xC8000000);
+
+    /* (2) SZ3 of RTPS is the 44-bit MAC3 total SAR 12, not the 32-bit MAC3: sf = 0, TRZ = 100000h (2^20), nothing else:
+     * the total is 2^20 * 1000h = 2^32, MAC3 = 0, IR3 = 0; SZ3 = 2^32 >> 12 = 100000h -> FFFFh (FLAG.18); FLAG.22 as well
+     * (100000h is outside IR3's range). H = 0, SZ3 = FFFFh: n = 0, SX2 = SY2 = 0, MAC0 = IR0 = 0.
+     * FLAG = 22, 18 + bit 31 = 80440000h. */
+    pc_gte_reset();
+    SETC(TRZ, 0x100000);
+    pc_gte_cmd(0x000001);                       /* RTPS, sf = 0 (gte_rtps() is sf = 1) */
+    EQ(D(MAC3), 0);
+    EQ(D(IR3), 0);
+    EQ(D(SZ3), 0xFFFF);
+    EQ(C(FLAG), SIGN_BIT | 0x440000);
+
+    /* (3) SX2 comes from the full MAC0 total, not the stored 32-bit MAC0: sf = 1, TRX = 7FFFh (MAC1 = IR1 = 7FFFh), SZ3 = 0
+     * and H = 0 (H >= SZ3 * 2: overflow, n = 1FFFFh, FLAG.17). MAC0 = 1FFFFh * 7FFFh = 7FFFh * 20000h - 7FFFh =
+     * FFFE0000h - 7FFFh = FFFD8001h = 4294606849, above 7FFFFFFFh: FLAG.16; SX2 = 4294606849 >> 16 = FFFDh = 65533 ->
+     * 3FFh (FLAG.14); as the stored 32-bit value (-360447) it would be -6 and not saturate. SY2: 1FFFFh * 0 + 0 = 0. DQ: 1FFFFh * 0 + 0 = 0.
+     * FLAG = 17, 16, 14 + bit 31 = 80034000h; SXY2 = 000003FFh. */
+    pc_gte_reset();
+    SETC(TRX, 0x7FFF);
+    gte_rtps();
+    EQ(D(IR1), 0x7FFF);
+    EQ(D(SXY2), 0x000003FF);
+    EQ(C(FLAG), SIGN_BIT | 0x034000);
+
+    /* (4) RTPT: only the last vertex's depth cue (MAC0, IR0, FLAG.12/15/16) counts. sf = 1, RT33 = 1000h (the z of the
+     * vertex), H = 100h, DQA = 100h, DQB = 0, V0 = V1 = (0, 0, 0), V2 = (0, 0, 1000h). Vertices 0 and 1: SZ3 = 0 -> division
+     * overflow (n = 1FFFFh, FLAG.17); a depth cue there would be 1FFFFh * 100h = 1FFFF00h >> 12 = 1FFFh > 1000h (FLAG.12).
+     * Vertex 2: SZ3 = 1000h, n close to 1000h, MAC0 close to 100000h, IR0 close to 100h: in range. FLAG = 17 + bit 31 =
+     * 80020000h (no FLAG.12). */
+    pc_gte_reset();
+    SETC(RT + 4, 0x1000);                       /* RT33 */
+    SETC(HREG, 0x100);
+    SETC(DQA, 0x100);
+    set_vec(0, 0, 0, 0);
+    set_vec(1, 0, 0, 0);
+    set_vec(2, 0, 0, 0x1000);
+    gte_rtpt();
+    EQ(C(FLAG), SIGN_BIT | 0x020000);
+    check_eq(D(IR0) >= 0xF0 && D(IR0) <= 0x110, 1, "IR0 near 100h", __LINE__);
+
+    /* (5) the far colour bug (cv = 2): the IR saturation flag of the first stage, FC * 1000h + the first product, is checked
+     * as lm = 0 whatever lm is; the result is the last two products. sf = 0, lm = 1, M11 = -1, V0.x = 100h, RFC = 0: the
+     * first stage is 0 + (-100h) = -100h: with lm = 0 in range (no flag; with lm = 1 it would set FLAG.24). Stage two: 0.
+     * MAC1 = IR1 = 0, FLAG = 0. */
+    pc_gte_reset();
+    SETC(RT, 0xFFFF);                           /* M11 = -1, M12 = 0 */
+    set_vec(0, 0x100, 0, 0);
+    gte_mvmva(0, 0, 0, 2, 1);
+    EQ(D(MAC1), 0);
+    EQ(D(IR1), 0);
+    EQ(C(FLAG), 0);
+    /* and a first stage above the range: RFC = 8 (8 * 1000h = 8000h) + M11 * V0.x = 1 * 100h = 8100h > 7FFFh: FLAG.24 */
+    SETC(RT, 1);
+    SETC(RFC, 8);
+    gte_mvmva(0, 0, 0, 2, 0);
+    EQ(D(MAC1), 0);
+    EQ(D(IR1), 0);
+    EQ(C(FLAG), 0x81000000);
+}
+
 static void test_unnamed_commands(void) {
     /* psx-spx's opcode summary lists the real command numbers without a name as "N/A" (no behaviour given), except
      * 00h, which it describes only as "modifies similar registers than RTPS..." without a formula. That is too vague to
-     * implement: PROVISIONAL DEPARTURE from the (vague) text, every such number, 00h included, is a no-op that leaves every
-     * register unchanged, FLAG included (it is not reset); part 2 measures 00h and the others on the hardware oracle
-     * (docs/pc-port.md, "GTE"). This test pins the provisional behaviour, it is not a conformance check of 00h. */
+     * implement: DEPARTURE from the (vague) text, every such number, 00h included, is a no-op that leaves every
+     * register unchanged, FLAG included (it is not reset). Measured: PCSX-Redux changes no register either but raises a
+     * ReservedInstruction exception (docs/pc-port.md, "GTE"). This test pins the no-op, it is not a conformance check of 00h. */
     static const unsigned named[] = {0x01, 0x06, 0x0C, 0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1B, 0x1C, 0x1E, 0x20,
                                      0x28, 0x29, 0x2A, 0x2D, 0x2E, 0x30, 0x3D, 0x3E, 0x3F};
     int unknown = 0, changed = 0;
@@ -1300,7 +1383,15 @@ static void test_unnamed_commands(void) {
     EQ(GTE_IMM(0x04, 0x12, 1, 2, 3, 1, 1), 0x4DA412);
 }
 
-int main(void) {
+int gte_replay(const char *in_path, const char *out_path);      /* replay.c */
+
+int main(int argc, char **argv) {
+    if (argc == 4 && strcmp(argv[1], "--replay") == 0)
+        return gte_replay(argv[2], argv[3]);
+    if (argc != 1) {
+        fprintf(stderr, "usage: pc_gtetest [--replay IN OUT]\n");
+        return 2;
+    }
     test_sign_extension();
     test_sxyp();
     test_irgb_orgb();
@@ -1326,6 +1417,7 @@ int main(void) {
     test_ncd();
     test_depth_cue();
     test_gpf_gpl();
+    test_measured();
     test_unnamed_commands();
     if (n_failed != 0) {
         printf("pc-gtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

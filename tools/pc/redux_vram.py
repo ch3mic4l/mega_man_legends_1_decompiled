@@ -183,26 +183,32 @@ def syms_lua(syms):
 
 # --- the guest ---------------------------------------------------------------------------------------------------
 
-def build_player(workdir):
-    """Assemble and link gpu_player.S and wrap it as a PS-X EXE. Returns (exe path, {symbol: address}) with in_buf, vram_buf
-    and log_buf added. SetupError when the MIPS binutils are missing."""
+def build_guest(workdir, source, link_script, stem, symbols):
+    """Assemble and link a guest program of ours (`source` with `link_script`: tools/pc/redux/*.S and *.ld) and wrap it as a
+    PS-X EXE. Returns (exe path, {symbol: address} for `symbols`). SetupError when the MIPS binutils are missing or the build
+    fails or a symbol is absent. Shared by the VRAM player and the GTE player (tools/pc/redux_gte.py)."""
     for tool in ("mipsel-linux-gnu-as", "mipsel-linux-gnu-ld"):
         if shutil.which(tool) is None:
             raise SetupError(f"{tool} not found (apt: binutils-mipsel-linux-gnu)")
     workdir = Path(workdir)
-    obj, elf, exe = workdir / "gpu_player.o", workdir / "gpu_player.elf", workdir / "gpu_player.exe"
-    for cmd in (["mipsel-linux-gnu-as", "-march=r3000", "-no-pad-sections", "-o", str(obj), str(PLAYER_S)],
-                ["mipsel-linux-gnu-ld", "-T", str(PLAYER_LD), "-o", str(elf), str(obj)]):
+    obj, elf, exe = workdir / f"{stem}.o", workdir / f"{stem}.elf", workdir / f"{stem}.exe"
+    for cmd in (["mipsel-linux-gnu-as", "-march=r3000", "-no-pad-sections", "-o", str(obj), str(source)],
+                ["mipsel-linux-gnu-ld", "-T", str(link_script), "-o", str(elf), str(obj)]):
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             raise SetupError(f"{cmd[0]} failed: {r.stderr.strip()}")
     entry, load, payload = psxexe.read_elf(elf)
     exe.write_bytes(psxexe.pack(payload, load_addr=load, entry=entry, s_addr=STACK_TOP))
     by_name = {n: a for n, a, _, _ in smoke.elf_symbols(elf)}
-    missing = [s for s in PLAYER_SYMBOLS if s not in by_name]
+    missing = [s for s in symbols if s not in by_name]
     if missing:
         raise SetupError("symbol(s) missing from the player: " + ", ".join(missing))
-    syms = {s: by_name[s] for s in PLAYER_SYMBOLS}
+    return exe, {s: by_name[s] for s in symbols}
+
+
+def build_player(workdir):
+    """The GPU player (gpu_player.S) as an EXE. Returns (exe path, {symbol: address}) with in_buf, vram_buf and log_buf added."""
+    exe, syms = build_guest(workdir, PLAYER_S, PLAYER_LD, "gpu_player", PLAYER_SYMBOLS)
     syms.update(in_buf=IN_BUF, vram_buf=VRAM_BUF, log_buf=LOG_BUF)
     return exe, syms
 

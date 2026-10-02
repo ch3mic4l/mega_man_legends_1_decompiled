@@ -3,20 +3,20 @@
  * Source: psx-spx only, the chapters "Geometry Transformation Engine (GTE)": GTE Overview (command encoding), GTE
  * Registers, GTE Saturation (FLAG), GTE Opcode Summary, GTE Coordinate Calculation Commands (RTPS, RTPT, NCLIP, AVSZ3,
  * AVSZ4), GTE General Purpose Calculation Commands (MVMVA, SQR, OP), GTE Color Calculation Commands (NCS .. DPCT, GPF,
- * GPL), GTE Division Inaccuracy. Where psx-spx is silent the choice is marked [A] (an assumption the vector harness of
- * M6 task 8 part 2 measures) and listed in docs/pc-port.md. No other implementation was read.
+ * GPL), GTE Division Inaccuracy. Where psx-spx is silent the choice is marked [M] (measured on PCSX-Redux by `make pc-gte`, M6 task 8 part 2,
+ * from its vectors only) or [A] (an assumption the vectors confirmed); both are listed in docs/pc-port.md. No other
+ * implementation's source was read.
  *
- * Arithmetic rules:
+ * Arithmetic rules (the [M] items were measured against PCSX-Redux by tools/pc/redux_gte.py, docs/pc-port.md "GTE", "Measured
+ * against PCSX-Redux"):
  *  - MAC0..MAC3 are signed 32-bit registers (psx-spx, "GTE Registers": "1,31,0"; "the 32bit MACn values divided by
- *    16"). Every value derived from a result (IRn, SZ3, OTZ, SXY2, IR0, the colour FIFO) is taken from that signed
- *    32-bit value, never from a wider one.
- *  - [A] The 44-bit overflow check (psx-spx: "MAC1..3 result larger than 43 bits", FLAG bits 30..25) is made on a
- *    command's total before its final shift right; the total is wrapped to 44 bits, shifted arithmetically ("SAR"),
- *    and cut to 32 bits. Partial sums are not checked separately; the unshifted accumulators passed between the
- *    steps of one command keep their 44 bits.
- *  - [A] "x / 10000h" and "MAC / 16" in psx-spx are arithmetic shifts.
- *  - MAC0 is checked against a signed 32-bit range once, on the total (FLAG bits 16, 15); SX2, SY2, IR0 and OTZ are
- *    derived from the stored 32-bit MAC0 (psx-spx's "SX2=MAC0/10000h", read literally) [A].
+ *    16"). IRn and the colour FIFO are taken from that signed 32-bit value.
+ *  - [M] Every addition of an accumulator is a step of its own: the 44-bit overflow check (psx-spx: "MAC1..3 result larger
+ *    than 43 bits", FLAG bits 30..25) is made after each addition (the translation, then each product) and the running value
+ *    wraps to 44 bits; the final shift ("SAR") and the cut to 32 bits come last.
+ *  - [M] SZ3 (RTPS/RTPT) is the 44-bit MAC3 total SAR 12, and SX2, SY2, IR0 and OTZ are the full MAC0 total SAR 16 / 12, not
+ *    the stored 32-bit MAC0 (FLAG 16/15 is the check of that total against 32 bits; MAC0 itself stores the low 32 bits).
+ *  - "x / 10000h" and "MAC / 16" in psx-spx are arithmetic shifts (measured: floor, not truncation).
  * One instance (`pc_gte`), no timing: a command takes effect at once. */
 #include <stdint.h>
 #include <string.h>
@@ -74,6 +74,13 @@ static void check_mac(int i, int64_t total)
         flag |= 1u << (28 - i);
 }
 
+/* one addition step of an accumulator: the 44-bit check after the step, then the value wraps to 44 bits */
+static int64_t acc44(int i, int64_t v)
+{
+    check_mac(i, v);
+    return wrap44(v);
+}
+
 /* check a MAC0 total against 32 bits */
 static void check_mac0(int64_t total)
 {
@@ -96,11 +103,12 @@ static int64_t ir_sat(int i, int64_t v, unsigned lm)
 
 static int64_t trunc32(int64_t v) { return (int32_t)(uint32_t)(uint64_t)v; }
 
-/* MAC0 from a total: the 32-bit check (FLAG 16/15), then the stored signed 32-bit value */
+/* MAC0 from a total: the 32-bit check (FLAG 16/15); returns the total itself (MAC0 stores its low 32 bits, but SX2, SY2, IR0 and
+ * OTZ come from the full value: measured on PCSX-Redux, docs/pc-port.md "Measured against PCSX-Redux") */
 static int64_t mac0_of(int64_t total)
 {
     check_mac0(total);
-    return trunc32(total);
+    return total;
 }
 
 /* a total (before the shift) -> the signed 32-bit value MACi receives (no flags) */
@@ -163,9 +171,9 @@ static uint32_t orgb(void)
     return out;
 }
 
-static uint32_t lzcr(void)
+/* the leading-bit count of a LZCS value (1..32) */
+static uint32_t lzcr_of(uint32_t s)
 {
-    uint32_t s = DATA[R_LZCS];
     uint32_t v = (s & SIGN_BIT) ? ~s : s;
     uint32_t n = 0;
     while (n < 32 && !(v & SIGN_BIT)) {
@@ -189,8 +197,7 @@ uint32_t pc_gte_mfc2(uint32_t n)
     case R_SXYP: return DATA[R_SXY2];
     case R_IRGB:
     case R_ORGB: return orgb();
-    case R_LZCR: return lzcr();
-    default: return DATA[n & 31u];
+    default: return DATA[n & 31u];       /* LZCR is a stored register (see mtc2) */
     }
 }
 
@@ -202,8 +209,13 @@ void pc_gte_mtc2(uint32_t n, uint32_t v)
     case R_IR0: case R_IR1: case R_IR1 + 1: case R_IR1 + 2:
         DATA[n] = sext16(v);
         break;
+    case R_OTZ:                                 /* writable (measured on PCSX-Redux; psx-spx marks it "R"), unsigned 16-bit */
     case R_SZ0: case R_SZ1: case R_SZ2: case R_SZ3:             /* unsigned 16-bit */
         DATA[n] = v & 0xFFFFu;
+        break;
+    case R_LZCS:                                /* LZCR is computed when LZCS is written (it is 0 until then: measured) */
+        DATA[R_LZCS] = v;
+        DATA[R_LZCR] = lzcr_of(v);
         break;
     case R_SXYP:                                /* move-on-write */
         DATA[R_SXY0] = DATA[R_SXY1];
@@ -214,7 +226,7 @@ void pc_gte_mtc2(uint32_t n, uint32_t v)
         for (int i = 0; i < 3; i++)
             DATA[R_IR1 + i] = ((v >> (5 * i)) & 0x1Fu) * 0x80u;
         break;
-    case R_OTZ: case R_ORGB: case R_LZCR:       /* read-only (psx-spx: "OTZ=Result, R"): the write is ignored */
+    case R_ORGB: case R_LZCR:                   /* read-only: the write is ignored */
         break;
     default:                                    /* 32-bit registers and packed pairs */
         DATA[n] = v;
@@ -266,9 +278,7 @@ void pc_gte_get_regs(uint32_t out[64])
 void pc_gte_set_regs(const uint32_t in[64])
 {
     for (uint32_t n = 0; n < 32; n++) {
-        if (n == R_OTZ)
-            DATA[n] = in[n] & 0xFFFFu;          /* read-only for MTC2, but the test setter stores it */
-        else if (n != R_SXYP && n != R_IRGB && n != R_ORGB && n != R_LZCR)
+        if (n != R_SXYP && n != R_IRGB && n != R_ORGB && n != R_LZCR)
             pc_gte_mtc2(n, in[n]);
         pc_gte_ctc2(n, in[32 + n]);
     }
@@ -346,16 +356,21 @@ static void mvmva_core(unsigned mx, unsigned v, unsigned cv, int64_t out[3])
             p[c] = (int64_t)sel_matrix(mx, r, c) * vec[c];
         if (cv < 3)
             t = (int64_t)ctrl_s32((int)((cv == 0 ? C_TR : (cv == 1 ? C_BK : C_FC)) + r)) * 4096;
+        int64_t sum = acc44((int)r + 1, t);
         if (cv == 2) {
-            /* psx-spx: the far colour is not added correctly: the result is only the last two products, but "some
-             * bits in the FLAG register seem to be adjusted as if the full operation would have been executed" [A:
-             * the MAC overflow and the IR saturation flags of the full sum are set, its value is dropped] */
-            int64_t full = t + p[0] + p[1] + p[2];
-            check_mac((int)r + 1, full);
-            (void)ir_sat((int)r + 1, shifted(full), lm_bit);
-            out[r] = mac_ir((int)r + 1, p[1] + p[2]);
+            /* psx-spx: the far colour is not added correctly: the result is only the last two products, but "some bits in
+             * the FLAG register seem to be adjusted as if the full operation would have been executed". [M] Measured as
+             * two sums: FC * 1000h + the first product (its MAC overflow flags, and the IR saturation flag of that sum
+             * shifted, always checked as lm = 0; the value is dropped), then the last two products as MAC and IR as usual. */
+            int64_t s1 = acc44((int)r + 1, sum + p[0]);
+            (void)ir_sat((int)r + 1, shifted(s1), 0);        /* flag only */
+            int64_t s2 = acc44((int)r + 1, p[1]);
+            s2 = acc44((int)r + 1, s2 + p[2]);
+            out[r] = mac_ir((int)r + 1, s2);
         } else {
-            out[r] = mac_ir((int)r + 1, t + p[0] + p[1] + p[2]);
+            for (unsigned c = 0; c < 3; c++)
+                sum = acc44((int)r + 1, sum + p[c]);
+            out[r] = mac_ir((int)r + 1, sum);
         }
     }
 }
@@ -367,7 +382,7 @@ static void interpolate(int64_t mac[3])
     for (int i = 0; i < 3; i++) {
         int64_t diff = (int64_t)ctrl_s32(C_FC + i) * 4096 - mac[i];
         int64_t ir = ir_sat(i + 1, shift_mac(i + 1, diff), 0);
-        mac[i] = ir * ir_val(0) + mac[i];
+        mac[i] = acc44(i + 1, ir * ir_val(0) + mac[i]);
     }
 }
 
@@ -401,22 +416,23 @@ static void push_sz(uint32_t sz)
     DATA[R_SZ3] = sz;
 }
 
-/* RTPS for vertex vi (0..2) */
-static void rtps_vertex(unsigned vi)
+/* RTPS for vertex vi (0..2); `last`: the vertex that also does the depth cue */
+static void rtps_vertex(unsigned vi, int last)
 {
     int64_t vec[3] = {lo16(DATA[2 * vi]), hi16(DATA[2 * vi]), (int16_t)DATA[2 * vi + 1]};
-    int64_t m[3];
+    int64_t m[3], t44[3];
     for (unsigned r = 0; r < 3; r++) {
-        int64_t total = (int64_t)ctrl_s32((int)(C_TR + r)) * 4096;
+        int64_t total = acc44((int)r + 1, (int64_t)ctrl_s32((int)(C_TR + r)) * 4096);
         for (unsigned c = 0; c < 3; c++)
-            total += (int64_t)mat_elem(C_RT, r, c) * vec[c];
+            total = acc44((int)r + 1, total + (int64_t)mat_elem(C_RT, r, c) * vec[c]);
         m[r] = shift_mac((int)r + 1, total);
         store_mac((int)r + 1, m[r]);
+        t44[r] = wrap44(total);
     }
     store_ir(1, m[0]);
     store_ir(2, m[1]);
     /* IR3: stored with the lm range, but FLAG.22 is checked as if lm = 0, on "MAC3 SAR 12" when sf = 0 */
-    int64_t z = sf_shift ? m[2] : m[2] >> 12;
+    int64_t z = t44[2] >> 12;
     if (z < -0x8000 || z > 0x7FFF)
         flag |= 1u << 22;
     DATA[R_IR1 + 2] = (uint32_t)(int32_t)clamp64(m[2], lm_bit ? 0 : -0x8000, 0x7FFF);
@@ -440,6 +456,8 @@ static void rtps_vertex(unsigned vi)
     DATA[R_SXY0] = DATA[R_SXY1];
     DATA[R_SXY1] = DATA[R_SXY2];
     DATA[R_SXY2] = ((uint32_t)sy << 16) | ((uint32_t)sx & 0xFFFFu);
+    if (!last)                                  /* RTPT: the depth cue (MAC0, IR0 and their flags) is the last vertex's only [M] */
+        return;
     mac0 = mac0_of(n * (int16_t)CTRL[C_DQA] + ctrl_s32(C_DQB));
     int64_t ir0 = clamp64(mac0 >> 12, 0, 0x1000);
     if (ir0 != mac0 >> 12)
@@ -533,7 +551,7 @@ static void cmd_gp(int with_base)
     int64_t m[3];
     for (int i = 0; i < 3; i++) {
         int64_t base = with_base ? (int64_t)(int32_t)DATA[R_MAC1 + i] * (1 << sf_shift) : 0;
-        m[i] = (int64_t)ir_val(1 + i) * ir_val(0) + base;
+        m[i] = acc44(i + 1, (int64_t)ir_val(1 + i) * ir_val(0) + base);
     }
     finish_color(m);
 }
@@ -560,14 +578,14 @@ void pc_gte_cmd(uint32_t word)
     case 0x3E: case 0x3F:
         break;
     default:
-        return;                                 /* provisional (psx-spx: "N/A", 00h only "modifies similar registers than RTPS"): nothing changes */
+        return;                                 /* psx-spx: "N/A", 00h only "modifies similar registers than RTPS": nothing changes (Redux: no register changes, but an exception) */
     }
     flag = 0;                                   /* "all bits are automatically reset at the begin of a new GTE command" */
     sf_shift = c.sf ? 12 : 0;
     lm_bit = c.lm;
     switch (c.op) {
-    case 0x01: rtps_vertex(0); break;
-    case 0x30: rtps_vertex(0); rtps_vertex(1); rtps_vertex(2); break;
+    case 0x01: rtps_vertex(0, 1); break;
+    case 0x30: rtps_vertex(0, 0); rtps_vertex(1, 0); rtps_vertex(2, 1); break;
     case 0x06: cmd_nclip(); break;
     case 0x0C: cmd_op(); break;
     case 0x10: depth_cue(1, 0); break;                                  /* DPCS */

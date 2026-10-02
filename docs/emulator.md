@@ -329,3 +329,33 @@ and writes the log's last line, `end errors=N frames=M`, only in its final dump:
 little later). The runner exits 1 for a log without that line (cut-off run, final dump not written, only an earlier snapshot left),
 with an `error` line or a non-zero error count, with no LIVE frame and chain, or with an `end` frame count that is not the sum of the
 phases.
+
+## GTE vector comparison (`make pc-gte`, `tools/pc/redux_gte.py`)
+
+`tools/pc/redux_gte.py` runs the vectors of `tools/pc/gte_vectors.py` on PCSX-Redux's GTE and on `src/pc/gte/` and compares every
+register of every vector (`docs/pc-port.md`, "GTE", "Measured against PCSX-Redux"). Same launch discipline as the VRAM comparison:
+one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -exe
+<player> -run -dofile redux/gte_vectors.lua`) in its own process group, a scratch directory under `build/pc/gte-work`, a wall-clock
+timeout (default 900 s), SIGINT to the group, never `pkill`; everything it writes (`--out`, `--log`, the scratch) must be under the
+repo's `build/`. The guest is our own PS-X EXE (`tools/pc/redux/gte_player.S` + `gte_player.ld`, assembled and linked by
+`redux_vram.build_guest`, loaded with `-exe`): it knows nothing of vectors, only of *operations*, 8 bytes each (a MIPS instruction
+word of the kinds MTC2 / CTC2 / MFC2 / CFC2 / LWC2 / SWC2 / COP2 command, and a value). Per operation it stores the value into a
+scratch word and `$t0`, writes the instruction into a one-word slot through its **KSEG1 alias** (uncached: no instruction-cache
+state is involved), jumps to it with interrupts off (Status.IEc clear, CU2 on) and stores `$t1` (what MFC2/CFC2 returned), the
+scratch word (after SWC2) or, for a command, the number of exceptions it raised. The load delay slot after MFC2/CFC2 is respected
+(the slot's next words do not read `$t1`). Nothing of Redux's GTE is read from Lua (no CP2 accessor is used): the guest reads
+every register back with MFC2/CFC2 like any program. The Lua side uses the same primitives as `gpu_vram.lua` (`PCSX.getMemPtr`,
+`PCSX.addBreakpoint(addr, 'Exec', 4, ...)` on `sync_point` and `finished_spin`, `PCSX.quit`): at `sync_point` it writes the
+finished batch's result words to `<scratch>/redux/NNNN.out` and copies the next batch (at most 100,000 operations, whole vectors)
+into the guest's input buffer (`MML_GTE_PLAN`, `MML_GTE_SYMS`, `MML_GTE_RESULT` carry the batches, the symbol addresses and the
+result path). **A command number Redux does not implement fires a ReservedInstruction exception** (measured: all 42 unnamed
+numbers); an exception pauses the emulator (`First chance exception`), so the Lua side resumes it from an
+`ExecutionFlow::Pause` listener, the guest installs a handler at the general exception vector that counts it and steps over the
+instruction, and `smoke.run_group(..., ignore_re=...)` does not take those lines for a failure (any other CPU exception still
+does; so does an exception during a non-command operation: mailbox +38h). A full run is 11.7 million operations, 24 s in the
+interpreter. The PC side is `build/pc/pc_gtetest --replay IN OUT` (`src/pc/gtetest/replay.c`: the same stream through
+`pc_gte_mtc2/ctc2/mfc2/cfc2/lwc2/swc2/cmd`, one reset at the start). The runner rebuilds `build/pc/pc_gtetest` itself first
+(`nice -n 19 ninja -j3`). `--reuse-redux` re-judges a change of `src/pc/gte/` against the Redux results kept in `build/pc/gte/redux.out`
+without running Redux (about 15 s: regenerating the vectors dominates), but only when `redux.meta.json` records the same reference: Redux binary (path, SHA-256, commit),
+guest EXE (SHA-256), Lua driver, flags and batch size, and vector stream; anything else runs Redux again (an `info:` line says what
+differed). Every output is checked before the first write (under `build/`, no symlink); an `OSError` is exit 2 (`docs/pc-port.md`, "Measured against PCSX-Redux").

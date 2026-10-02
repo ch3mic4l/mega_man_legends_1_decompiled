@@ -17,7 +17,7 @@ import configure_pc  # noqa: E402
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
-        "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c"]
+        "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -61,7 +61,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert selftest == ["src/pc/selftest/selftest.c"]
     assert gputest == ["src/pc/gputest/gputest.c"]
     assert gpusoft == ["src/pc/gpusoft/gpusoft.c"]
-    assert gtetest == ["src/pc/gtetest/gtetest.c"]
+    assert gtetest == ["src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c"]
 
 
 def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
@@ -173,7 +173,7 @@ def test_gtetest_links_the_runtime_only(tmp_path):
     e = edges(text)
     prog = e["build/pc/pc_gtetest"]
     assert prog[0] == "linkrt"
-    assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gtetest/gtetest.o"
+    assert prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["objs"] == "build/pc/obj/src/pc/gtetest/gtetest.o build/pc/obj/src/pc/gtetest/replay.o"
     flat = text.replace("$\n    ", "")
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_gtetest:")][0]
     assert "libSDL3" not in link and "syms.ld" not in link and "libgame.a" not in link and "arena.ld" in link
@@ -244,7 +244,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 12 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 13 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
