@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# Reproducibility check (docs/PLAN.md section 6, rule 7): a fresh worktree of a commit must set up, extract,
+# build and `make check` byte-identically with nothing borrowed from the developer's tree except the disc image.
+#
+# Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--help]
+#   --rev REV   commit to test (default HEAD); uncommitted changes in this tree are NOT tested
+#   --dir DIR   worktree location (default ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<shortsha>-<timestamp>); must be
+#               absent or empty and outside this repo
+#   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
+# Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--help]
+
+Checks that a clean checkout rebuilds byte-identically: `git worktree add --detach` of REV (default HEAD) outside
+the repo, then, in it and each under `nice -n 10`, stopping at the first failure:
+  setup -> tools -> extract -> build (make) -> check (make check) -> hygiene (make hygiene) -> clean tree
+The clean-tree step requires `git status --porcelain --untracked-files=all` to succeed and be empty (the maspsx
+patch is hidden by .gitmodules' `ignore = dirty`). `make redux` and `make smoke` are not part of it.
+
+Only the commit is tested: uncommitted changes in this tree are not (a warning says so). The one input taken from
+this tree is a symlink to disks/us/MEGAMAN_LEGENDS.chd (never copied, modified or removed); no gitignored file is
+copied, and the pinned-tool download cache is not shared.
+
+Options:
+  --rev REV   commit to test (default HEAD)
+  --dir DIR   worktree directory (default ${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci/<shortsha>-<timestamp>);
+              must not exist or be empty, and must be outside this repo
+  --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
+  --help      this text
+
+Output: one line per step and one summary line. Each step's full output is in <DIR>.logs/NN-<step>.log (next to
+the worktree, so the clean-tree check does not see it); the logs are kept.
+Cleanup: after a pass without --keep the disc symlink is unlinked and the worktree removed with INT/TERM ignored
+(a half-removed tree is worse than a slow exit). A failed cleanup makes the run FAIL; its summary line names the
+failed operation and reports what is observed afterwards (directory on disk, `git worktree list`), not inferred.
+Cost: needs the CHD and network access (submodule clones, pip packages, pinned tool downloads); about 2 GB of disk
+and about 2 minutes here (setup and tools are network-bound, the rest is the build).
+Exit: 0 pass, 1 a step or the cleanup failed, 2 usage or precondition error, 130 interrupted.
+EOF
+}
+
+die() {
+  echo "ci_local: $*" >&2
+  exit 2
+}
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$ROOT"
+
+REV=HEAD
+DIR=""
+KEEP=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --rev) [[ $# -ge 2 ]] || die "--rev needs an argument"; REV="$2"; shift 2 ;;
+    --dir) [[ $# -ge 2 ]] || die "--dir needs an argument"; DIR="$2"; shift 2 ;;
+    --keep) KEEP=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; die "unknown argument: $1" ;;
+  esac
+done
+
+# --- preconditions -----------------------------------------------------------------------------------------
+SHA="$(git rev-parse --verify --quiet "${REV}^{commit}")" || die "not a commit: $REV"
+SHORT="$(git rev-parse --short "$SHA")"
+CHD="$ROOT/disks/us/MEGAMAN_LEGENDS.chd"
+[[ -e "$CHD" ]] || die "missing $CHD (the disc image is the one input this check needs)"
+
+if [[ -z "$DIR" ]]; then
+  DIR="${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci/$SHORT-$(date +%Y%m%d-%H%M%S)"
+fi
+DIR="$(realpath -m -- "$DIR")"
+case "$DIR/" in
+  "$ROOT"/*) die "--dir must be outside the repo ($ROOT): $DIR" ;;
+esac
+case "$ROOT/" in
+  "$DIR"/*) die "--dir must not contain the repo: $DIR" ;;
+esac
+if [[ -e "$DIR" || -L "$DIR" ]]; then
+  [[ -d "$DIR" && ! -L "$DIR" ]] || die "--dir exists and is not a directory: $DIR"
+  [[ -z "$(ls -A -- "$DIR")" ]] || die "--dir exists and is not empty: $DIR"
+fi
+LOGS="$DIR.logs"
+[[ ! -e "$LOGS" ]] || die "log directory exists: $LOGS"
+
+# --untracked-files=all: a status.showUntrackedFiles=no config must not hide anything
+if ! DIRTY="$(git status --porcelain --untracked-files=all)"; then
+  echo "ci_local: warning: git status failed in $ROOT; uncommitted changes, if any, are NOT tested (only $SHORT is)" >&2
+elif [[ -n "$DIRTY" ]]; then
+  echo "ci_local: warning: uncommitted changes in $ROOT are NOT tested (only $SHORT is)" >&2
+fi
+
+# --- state and cleanup ---------------------------------------------------------------------------------------
+START=$SECONDS
+STEP="startup" # phase currently running (for the interrupt report)
+CHILD=""       # pid (= process group) of the running step
+WT_MADE=0
+CLEANUP=0      # 1 once the cleanup phase has begun: INT/TERM are ignored from then on
+
+# Ignored (SIG_IGN, not a trap) so that the git children below inherit it: a terminal Ctrl-C reaches the whole
+# foreground process group, and a half-removed worktree is worse than a slow exit.
+begin_cleanup() {
+  CLEANUP=1
+  trap '' INT TERM
+}
+
+# Removes the worktree (cleanup phase). Only ever touches $DIR: the disc symlink is unlinked first so nothing can
+# follow it. On failure names the operation in FAILED_OP (symlink | worktree remove | prune) and returns 1.
+FAILED_OP=""
+remove_worktree() {
+  [[ $WT_MADE -eq 1 ]] || return 0
+  begin_cleanup
+  if [[ -L "$DIR/disks/us/MEGAMAN_LEGENDS.chd" ]]; then
+    rm -f -- "$DIR/disks/us/MEGAMAN_LEGENDS.chd" || {
+      FAILED_OP="symlink"
+      echo "ci_local: cleanup: could not unlink the disc symlink" >&2
+      return 1
+    }
+  fi
+  git -C "$ROOT" worktree remove --force -- "$DIR" || {
+    FAILED_OP="worktree remove"
+    echo "ci_local: cleanup: git worktree remove failed" >&2
+    return 1
+  }
+  git -C "$ROOT" worktree prune || {
+    FAILED_OP="prune"
+    echo "ci_local: cleanup: git worktree prune failed" >&2
+    return 1
+  }
+  WT_MADE=0
+}
+
+# Describes what is observed now (directory on disk, git's worktree list), not what the failed step implies.
+describe_worktree() {
+  local listing registered
+  if listing="$(git -C "$ROOT" worktree list --porcelain 2>/dev/null)"; then
+    if grep -Fxq -- "worktree $DIR" <<<"$listing"; then registered=yes; else registered=no; fi
+  else
+    registered=unknown
+  fi
+  if [[ -e "$DIR" || -L "$DIR" ]]; then
+    if [[ -L "$DIR/disks/us/MEGAMAN_LEGENDS.chd" ]]; then
+      echo "worktree kept: $DIR"
+    else
+      echo "worktree partially removed (directory still exists; git registration: $registered; inspect or delete by hand): $DIR"
+    fi
+  else
+    case "$registered" in
+      no) echo "worktree removed: $DIR" ;;
+      yes) echo "worktree directory removed, git still lists it (run: git worktree prune): $DIR" ;;
+      *) echo "worktree directory removed, git registration unknown (git worktree list failed): $DIR" ;;
+    esac
+  fi
+}
+
+on_signal() {
+  local sig="$1"
+  [[ $CLEANUP -eq 0 ]] || return 0   # defensive: begin_cleanup ignores INT/TERM, nothing may interrupt the removal
+  trap '' INT TERM
+  if [[ -n "$CHILD" ]]; then
+    kill -TERM -- "-$CHILD" 2>/dev/null || true
+    sleep 2
+    kill -KILL -- "-$CHILD" 2>/dev/null || true
+  fi
+  echo >&2
+  echo "ci_local: $STEP ... INTERRUPTED ($sig)" >&2
+  echo "ci_local: $SHORT: FAIL ($STEP, interrupted), log: $LOGS/, worktree kept: $DIR" >&2
+  exit 130
+}
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
+
+# run_step NAME LABEL CMD...: CMD in the worktree, nice 10, own process group, full output in the step's log.
+NUM=0
+run_step() {
+  local name="$1" label="$2"
+  shift 2
+  NUM=$((NUM + 1))
+  local log
+  printf -v log '%s/%02d-%s.log' "$LOGS" "$NUM" "$name"
+  STEP="$label"
+  local t0=$SECONDS rc=0
+  (
+    cd "$DIR"
+    # a developer shell's venv/python variables must not leak into the clean run
+    unset VIRTUAL_ENV PYTHONHOME PYTHONPATH
+    exec setsid nice -n 10 "$@"
+  ) >"$log" 2>&1 &
+  CHILD=$!
+  wait "$CHILD" || rc=$?
+  CHILD=""
+  if [[ $rc -ne 0 ]]; then
+    echo "ci_local: $label ... FAILED (exit $rc), log: $log"
+    echo "ci_local: $SHORT: FAIL ($label, exit $rc), log: $log, worktree kept: $DIR"
+    exit 1
+  fi
+  echo "ci_local: $label ... ok ($((SECONDS - t0))s)"
+  STEP="wrap-up"
+}
+
+# --- run -------------------------------------------------------------------------------------------------------
+mkdir -p -- "$LOGS"
+git worktree add --detach -- "$DIR" "$SHA" >"$LOGS/00-worktree.log" 2>&1 || {
+  cat "$LOGS/00-worktree.log" >&2
+  die "git worktree add failed (log: $LOGS/00-worktree.log)"
+}
+WT_MADE=1
+echo "ci_local: testing $SHORT in $DIR (logs: $LOGS)"
+
+# the only input from this tree: the read-only disc image, as a symlink (make extract writes MML.bin/.cue next to it)
+mkdir -p -- "$DIR/disks/us"
+ln -s -- "$CHD" "$DIR/disks/us/MEGAMAN_LEGENDS.chd"
+
+run_step setup setup make setup
+run_step tools tools make tools
+run_step extract extract make extract
+run_step build build make
+run_step check check make check
+run_step hygiene hygiene make hygiene
+# the exit status of git status must count: empty output from a failed git is not a clean tree
+# --untracked-files=all: a status.showUntrackedFiles=no config must not hide anything
+CLEAN_TREE_SH='
+  out="$(git status --porcelain --untracked-files=all)" || {
+    rc=$?
+    echo "git status failed (exit $rc)"
+    exit "$rc"
+  }
+  if [[ -n "$out" ]]; then
+    echo "the build modified tracked files or left untracked ones:"
+    echo "$out"
+    exit 1
+  fi
+  echo "git status --porcelain is empty"'
+run_step clean-tree "clean tree" bash -c "$CLEAN_TREE_SH"
+
+echo "ci_local: worktree size: $(du -sm -- "$DIR" | cut -f1) MB"
+PASSED="setup, tools, extract, build, check, hygiene, clean tree"
+if [[ $KEEP -eq 1 ]]; then
+  echo "ci_local: $SHORT: PASS ($PASSED) in $((SECONDS - START))s, worktree kept: $DIR"
+elif remove_worktree; then
+  echo "ci_local: $SHORT: PASS ($PASSED) in $((SECONDS - START))s, worktree removed"
+else
+  echo "ci_local: $SHORT: FAIL (cleanup: $FAILED_OP), all steps passed, $(describe_worktree)"
+  exit 1
+fi
