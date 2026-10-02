@@ -6,7 +6,13 @@
  * at the point of use with MEMMAP_PTR, so the native port can redefine that one macro to translate the
  * address instead of casting it. */
 
+#ifdef VERSION_PC
+#include "ps1ptr.h"
+/* the native port translates: ps1_to_host covers both the RAM image and the scratchpad range (docs/PLAN.md 2.7) */
+#define MEMMAP_PTR(addr) ps1_to_host((u32)(addr))
+#else
 #define MEMMAP_PTR(addr) ((void *)(addr))
+#endif
 
 /* the 1 KB data cache used as scratchpad RAM */
 #define SCRATCHPAD(off) (0x1F800000 + (off))

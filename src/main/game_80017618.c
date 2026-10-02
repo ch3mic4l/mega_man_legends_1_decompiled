@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "psyq/libcd.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
@@ -290,7 +291,7 @@ c2:
         D_80098828 -= 1;
         return;
     }
-    func_8001CC7C(Cd_cur_request->file, (u8 *)Cd_cur_request->arg8);
+    func_8001CC7C(Cd_cur_request->file, PS1_P(u8, Cd_cur_request->arg8));
     D_800988D0 = 0;
     D_80098828 = 0;
     Cd_state += 1;

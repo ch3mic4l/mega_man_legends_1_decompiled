@@ -28,6 +28,10 @@ typedef uint32 u32;
  * has no _Static_assert. name must be unique in the file and is only there to make the error readable. */
 #define STATIC_ASSERT(cond, name) typedef char static_assert_##name[(cond) ? 1 : -1]
 
-STATIC_ASSERT(sizeof(u32) == 4 && sizeof(u16) == 2 && sizeof(void *) == 4, common_type_sizes);
+STATIC_ASSERT(sizeof(u32) == 4 && sizeof(u16) == 2, common_type_sizes);
+#ifndef VERSION_PC
+/* the PS1 has 4-byte pointers; the PC build has real 8-byte ones (docs/PLAN.md section 2.7) */
+STATIC_ASSERT(sizeof(void *) == 4, common_pointer_size);
+#endif
 
 #endif /* COMMON_H */

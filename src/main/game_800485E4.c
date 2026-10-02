@@ -1,5 +1,6 @@
 #include "common.h"
 #include "memmap.h"
+#include "ps1ptr.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800485E4);
 
@@ -19,7 +20,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048BEC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048C60);
 
 s16 func_80048CEC(s32 arg0) {
-    return ((s16 *)*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[arg0];
+    return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[arg0];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048D08);

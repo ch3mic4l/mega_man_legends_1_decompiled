@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq/libc.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037534);
 
@@ -89,8 +90,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039BA4);
-
-void *memcpy(void *, const void *, unsigned int);
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute addressing */
