@@ -10,7 +10,7 @@
 **Your decisions**
 - **Strategy: matching first, plus an escape hatch.** Byte-identical C is the source of truth. A few stubborn functions may temporarily use "functional" C that only the PC build compiles.
 - **Repo: local git only.** `/home/chris/MML1` is already a git repo with no commits, and `origin` points to `github.com/ch3mic4l/mega_man_legends_1`. **Nothing is pushed** unless you ask. The repo must never hold game bytes, so it can be published later.
-- **Scope.** US disc (SLUS-00603) first. The config layout is version-aware so JP/EU can be added later. Linux x86 first, then Windows.
+- **Scope.** US disc (SLUS-00603) first. The config layout is version-aware so JP/EU can be added later. Linux x86-64 first, then Windows.
 
 **Prior art we won't build on**
 - **ChrisNonyminus/mml1** stopped in 2023 and has no license. We use it only for facts (addresses, formats), never copy its code.
@@ -26,7 +26,7 @@
 | SDK/compiler | Every Psy-Q library stamp reads **4.0**, so the leading candidate is **gcc-2.7.2-psx + ASPSX 2.56** (same as the Mega Man X4 decomp).<br>• Every division has ASPSX-style `break` traps, so maspsx needs `--expand-div`. |
 | Overlays | **44 unique code payloads** in `CDDATA/DAT/*.BIN` archives:<br>• 31 stage overlays at 0x80100000 (the B/C file variants share code);<br>• 12 arm-weapon "SHL" overlays at 0x800D8800;<br>• 1 SUPPORT overlay at 0x801D8000.<br>About 7,500 functions in total. None use gp-relative data, so they were compiled with `-G0`. |
 | Archives | Each archive is a chain of chunks, and each chunk has a 0x800-byte header:<br>• +0x0 type<br>• +0x4 size<br>• **+0x8 total sector count (step by this)**<br>• +0xC load address<br>• +0x40 original path<br>Only 28 of the 205 archives parse cleanly so far, so there are more format variants. |
-| Data | Data chunks (HED/IDX/MDT/EBD/STG) are pre-linked at fixed RAM addresses and hold about 475K absolute 32-bit pointers. **This decides the PC memory model** (see §2.7). |
+| Data | Data chunks (HED/IDX/MDT/EBD/STG) are pre-linked at fixed RAM addresses and hold about 300K address-like 32-bit words, about 250K of them pointing inside their own chunk (an upper bound: constants that merely look like addresses are included; the earlier 475K counted every archive instance of the same stage data). **This decides the PC memory model** (see §2.7). |
 | Files | ROCK_NEO holds a 248-entry file table `{lba,size,first4}` at 0x80082CD0. The game reads files by **hardcoded disc position (LBA)**, so a rebuilt disc must keep every file position. |
 | Code traits | 770 GTE (the PS1 3D math coprocessor) ops, about 1,850 scratchpad (the PS1's 1 KB fast RAM) accesses, 24-bit ordering-table link math, and no direct hardware I/O. |
 | Names | There are no symbol files anywhere. TCRF has published leftover source that gives real names: `Sce_flag_test`, `Sound_call`, `MojiTaskExec2`, `Cd_read_comb`, `PL_WORK`, `EM_WORK`, `EVE_WORK`, `sint32`… Leaked material is never used. |
@@ -54,16 +54,16 @@
 - **REQ-4 Tiers.** Every game function is in exactly one tier: **ASM**, **FUNCTIONAL** or **MATCHING**. Progress is reported per segment and tier, with library code excluded.
 - **REQ-5 Escape hatch.** FUNCTIONAL C sits behind `#ifdef NON_MATCHING`, which only the PC build and test builds define. Each FUNCTIONAL function needs an equivalence test.
 - **REQ-6 Port.**
-  - An i686 Linux binary that reads your disc image at runtime.
-  - Built from the same C sources.
-  - Platform code only in `src/pc/` or at marked `PC_HOOK()` sites.
+  - An x86-64 Linux binary (real 8-byte pointers) that reads your disc image at runtime.
+  - Built from the same C sources as the PS1 build; platform code only in `src/pc/` or at marked `PC_HOOK()` sites; code that
+    reads data stored on the disc keeps the disc's 32-bit layout and follows stored addresses with `PS1_P()`.
 - **REQ-7 Agent-operable.**
   - `CLAUDE.md` holds the rules.
   - `HANDOFF.md` holds session state.
   - Every recurring action is a script.
 - **Project done** when:
   - at least 99% of game functions are MATCHING and the rest are FUNCTIONAL with tests;
-  - the PC build plays the whole game natively with the MIPS interpreter compiled out.
+  - the PC build plays the whole game natively (no MIPS interpreter exists).
 
 ### 1.2 Toolchain setup (M0; you run the `sudo` lines)
 
@@ -87,7 +87,7 @@ make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/
 - **`make redux`** builds PCSX-Redux from source (with OpenBIOS, so no Sony BIOS is needed for
   tests) instead of using the AppImage (the user's decision, 2026-09-25); see `docs/emulator.md`.
 - **Optional:** JDK + Ghidra + ghidra_psx_ldr, for browsing by hand.
-- **Deferred to M6:** the i386 multiarch packages for a `-m32` toolchain and 32-bit X11/ALSA/PipeWire headers (the list lands in `docs/pc-port.md`), and SDL3 (release-3.4.16) built from a pinned, sha256-verified tarball (its entry **will be added** to `tools/tools.lock` in M6; not there yet) with `-m32`, static, under `build/pc/`.
+- **Deferred to M6:** SDL3 (release-3.4.16) built 64-bit and static from a pinned, sha256-verified tarball (its entry **will be added** to `tools/tools.lock` in M6; not there yet) under `build/pc/`. It builds from the amd64 development packages already installed, so there is no apt step; the optional `libpipewire-0.3-dev libxtst-dev` (3 new packages, 0 removed, simulated) will be a note in `docs/pc-port.md`, not a requirement. No i386/multiarch package is used (user decision, 2026-10-01).
 
 ### 1.3 Disc extraction and verification
 
@@ -184,13 +184,14 @@ Each task produces a committed script plus a doc, and must reproduce the finding
 
 ```
 CLAUDE.md README.md HANDOFF.md Makefile configure.py requirements.txt .gitignore .githooks/
-config/   disc.us.yaml check.us.sha1 compilers.yaml overlays.us.yaml abi_exceptions.us.txt
+config/   disc.us.yaml check.us.sha1 compilers.yaml overlays.us.yaml pc_native_data.yaml (planned, M6)
           splat.us.{logo,main}.yaml  splat.us.ovl.<id>.yaml (x44, generated)
           symbols.us.{logo,main}.txt symbols.us.{logo,main}.psyq.txt symbols.us.ovl.<id>.txt
 include/  common.h include_asm.h gte.h memmap.h version.h psyq/*.h game/*.h pc/*.h
-src/      logo/ main/ ovl/<id>/ ovl/common/ pc/{runtime,gpu,gte,cd,psyq,interp,bridge}/
+          ps1ptr.h formats/ (PS1-layout accessors) (planned, M6)
+src/      logo/ main/ ovl/<id>/ ovl/common/ pc/{runtime,gpu,gte,cd,psyq}/
 tools/    (submodules) maspsx asm-differ decomp-permuter mkpsxiso
-          disc/ pc/{configure_pc.py,gen_ld.py} (planned, M6) equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
+          disc/ pc/{configure_pc.py,gen_syms.py} (planned, M6) pc/closure.py (planned, M7) equiv/ redux/*.lua mmlarc.py inventory.py psyq_*.py compiler_matrix.py
           gen_ovl_yaml.py psxexe.py m2ctx.py decompile.py diff.py permute.sh next.py
           progress.py expected.py dupes.py check_hygiene.py fetch.py tools.lock
 docs/     PLAN.md exe-layout.md memory-map.md boot-flow.md stages.md psyq.md compiler.md naming.md
@@ -326,6 +327,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
   - Fixed addresses only through `include/memmap.h`.
   - Ordering tables and primitives only through the classic libgpu macros.
   - `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
+  - From M6 (planned): the C1–C8 conventions of §2.7 (`PS1_P`/`PS1_A` for addresses stored in disc/EXE data, `PS1_LAYOUT`,
+    no literal PS1 addresses outside `include/memmap.h`, libgpu macros only), checked by `make pc-check`.
 - **Troubleshooting for gp and rodata problems.**
 
 **Per-function loop:**
@@ -374,42 +377,28 @@ make check && git commit -m "[main] match func_X -> Cd_read_comb"
 
 ### 2.7 PC port architecture
 
-**Why 32-bit with PS1 RAM at its real address.** The disc data is full of 32-bit absolute pointers and loads at fixed addresses. The code also does 24-bit link math, uses the scratchpad everywhere, and dispatches overlays through tables of PS1 function addresses.
+**Why x86-64 with real pointers** (user decision, 2026-10-01). The PC build is an ordinary 64-bit program. The game's *own*
+structures hold real `T *` pointers; the data it reads from the disc and the EXE keeps its PS1 layout (4-byte addresses)
+because the same C code walks both builds. This needs no 32-bit libraries and no fixed addresses. PS1 save compatibility is
+not needed. Names below that are not in the tree today (`include/ps1ptr.h`, `PS1_LAYOUT`, `NATIVE_ONLY`,
+`config/pc_native_data.yaml`, `tools/pc/*`, `make pc-check`) are planned for M6/M7; only `include/version.h`'s
+`VERSION_US`/`VERSION_PC` check and `include/memmap.h` exist.
 
-On i686, with PS1 RAM mapped at its real address, pointer sizes and struct layouts are identical to the PS1. So the same C runs unchanged, and there's no mass rewrite of structs.
-
-1. **Compile flags:** the same `src/**` built with `-m32 -DVERSION_PC -DNON_MATCHING -DVERSION_US -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fdata-sections -ffunction-sections -malign-double`.
+1. **Compile flags:** the same `src/**` built with `-m64 -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fdata-sections -ffunction-sections` (`VERSION_US` is *not* defined together with `VERSION_PC`; `include/version.h` rejects both). The `sizeof(void *) == 4` assert in `include/common.h` becomes PS1-only. `make pc-check` compiles every PC-built file with `-Wint-to-pointer-cast -Wpointer-to-int-cast -Werror` and a portability lint (M6 task 1; a trial of the 132 MATCHING main functions gave 1 error and 2 warnings).
 2. **Memory.**
-   - **RAM window** (**decided 2026-10-01**, D2). The PC build's linker script (`tools/pc/gen_ld.py`) declares two `NOBITS` segments: `.psxram` at 0x80000000 (2 MiB) and `.psxsp` at 0x1F800000 (1 KiB). The kernel maps them at exec, before SDL or libc allocate anything; the executable is non-PIE. A start-up self-check (`pc_ramwin_check()`, before `SDL_Init`) verifies that both ranges are the ones the linker placed and fails loudly otherwise.
-   - **Data placement.** `tools/pc/gen_ld.py` places every main-EXE data symbol, `static`s included, at its exact PS1 address. It reads the addresses from the matching build's ELF.
-   - **Initial contents.** The runtime copies ROCK_NEO.EXE from your disc into the window, as the BIOS does. So data that hasn't been decompiled yet needs no native definition.
-   - **Disc chunks.** The game's own loader puts them at their header addresses, so their embedded pointers just work.
-   - **Invariant:** host memory never enters an ordering-table link.
-3. **Function identity.**
-   - Each game function's canonical address is its PS1 address. The runtime writes a 5-byte x86 jump stub there: at startup for the main EXE, and on each overlay load for that overlay.
-   - The stub jumps to the native C version (`__nat_<name>`, renamed with `objcopy`) if one exists, otherwise to the interpreter.
-   - `&func` therefore equals the addresses stored in disc/EXE data, and callbacks work unchanged.
-   - The interpreter fetches instructions from a pristine shadow copy of the code.
-4. **Hybrid interpreter** (removed at the end with `MML_INTERP=OFF`). This lets the PC build run the whole game long before the decompilation is finished.
-   - **Core:** R3000 integer ISA with branch delay slots and HI/LO; COP2 goes to the GTE implementation.
-   - **Bridge:** cdecl ↔ o32. Up to 8 argument words native→interpreter, 16 words interpreter→native, v0/v1 ↔ eax/edx.
-   - **Exceptions** are listed in `config/abi_exceptions.us.txt`.
-   - **Library calls** from interpreted code go to our native implementations in `src/pc/psyq/`. Each library function's PS1 address gets the same 5-byte stub as a game function (names from the M1 signature matches), so the interpreter and native game code share one implementation. Library code stays `INCLUDE_ASM` and never enters the PC binary (**decided 2026-10-01**, D8).
-5. **Platform layer (our own code; no third-party SDK port).**
-   - **The boundary is the Psy-Q API** (**decided 2026-10-01**, D8). `src/pc/psyq/` implements natively the library functions the game calls (`docs/psyq.md`, "Every library function called from game code"), written from public hardware documentation (psx-spx) and from behaviour observed in PCSX-Redux used as a black box. No BIOS and no emulated hardware registers; a virtual vsync clock drives callbacks. Each function is verified by trace-and-compare against Redux running the original library.
-   - **Game code includes only our `include/psyq/libgpu.h`** (classic primitive layout). `src/pc/gpu/gpu_classic.c` implements the libgpu subset the game uses (the M1 list), walks 24-bit links (`(tag & 0xFFFFFF) | 0x80000000`), and feeds our own GP0/GP1 consumer `src/pc/gpu/gpu_soft.c`: a software rasterizer into a 1024×512×16 VRAM, presented through an SDL3 texture (**decided 2026-10-01**, D3). A GL/SDL_GPU backend is a later option behind the same interface. The fidelity bar is regression against PCSX-Redux, not hardware-exact.
-   - `src/pc/gte/` (from psx-spx, tested against Redux vectors), `src/pc/cd/` (CUE/BIN reader, command state machine, XA-ADPCM decoder → SDL3 audio stream), `src/pc/runtime/pad.c` (SDL3 gamepad/keyboard → BIOS pad buffer), `src/pc/runtime/clock.c`.
-   - SDL3 (zlib) is the only third-party runtime dependency; it is built `-m32` static from the pinned release tarball. Sound (libsnd/libspu) is needed only after the title boots; M7 stubs libsnd (gate D9).
-6. **Overlays.**
-   - All 44 are linked into the one binary. Each overlay's objects are merged with `ld -r`, and all their symbols are localized except a generated `ovl_<id>_fns[] = {psx_addr, native_fn}` table.
-   - `PC_HOOK(overlay_loaded)` in the chunk loader installs the stubs and shadow code for the overlay just loaded.
-   - Until the loader is in C, the runtime detects which overlay is present by fingerprinting its entry table.
-7. **Boot and assets.**
-   - LOGO is skipped; the runtime does crt0's job itself.
-   - All assets come from your disc image at runtime: CUE/BIN now, CHD directly later via libchdr.
-8. **Windows (later):** MinGW-w64 i686 with `--large-address-aware`, plus `VirtualAlloc` at the fixed addresses.
+   - **`ps1ram`** is a 2 MiB `.bss` array at an address chosen by the linker (not a fixed address: a fixed 0x80000000 mapping fails under ASan). It holds the PS1 RAM image: the main EXE's data copied from your disc as the BIOS does, and disc chunks copied verbatim at `load_address & 0x1FFFFF`. `g_scratch` is the scratchpad (at least 0x2000 bytes for the literal offsets the game uses).
+   - **Not-yet-decompiled data symbols** (`D_xxxxxxxx`) are linker `--defsym`s into `ps1ram` (`tools/pc/gen_syms.py`, from the matching build's ELF symbol table; addresses and names only, never committed); a symbol defined in C is dropped from the list. PS1 layout is therefore kept for everything not yet converted.
+   - **Translation (D10, decided).** `PS1_P(T, v)` turns a stored 4-byte PS1 address into a host pointer (`ps1ram + (v & 0x1FFFFF)`, with a second base for the scratchpad, range-asserted); `PS1_A(p)` is the reverse for objects inside `ps1ram`. On the PS1 they are the plain casts. Converting a format to native pointers at load is a later per-format option only.
+   - **Conventions (C1–C8).** C1: an address read verbatim from disc/EXE is a `u32` field followed with `PS1_P`. C2: a struct the game creates may hold `T *`. C3: `PS1_LAYOUT(Type, size)` for types backed by `ps1ram` (a structure read verbatim from disc/EXE, or the target of an address stored in disc data, is one), `NATIVE_ONLY(Type)` for natively defined types. C4: libc through `include/psyq/libc.h`. C5: no literal PS1 address in `src/**` outside `include/memmap.h`. C6: ordering tables/primitives only through the libgpu macros. C7: no byte-offset arithmetic across record boundaries in new C (type the record, or tag it `/* PS1-layout */`). C8: an `extern` whose type contains a pointer needs a native definition (`config/pc_native_data.yaml`). On the PS1 each expands to what the code says today; `make check` stays the proof, `make pc-check` proves the PC side compiles.
+   - **Ordering tables.** The 24-bit tag keeps its size and holds a byte offset into one arena (`ps1ram` followed by the `.psxprim` section for natively defined primitive buffers, at most 16 MiB). Primitive structs and byte-sized buffers keep their PS1 sizes.
+3. **Function identity.** None: the PC binary contains only C. A function that is still `INCLUDE_ASM` and reachable from the PC entry is generated as a stub that names itself and aborts (`pc_missing_func`); `tools/pc/closure.py` lists those stubs by priority for `tools/next.py`.
+4. **No interpreter.** The oracles are PCSX-Redux (golden traces, RAM/VRAM hashes, test vectors) and the PS1 build; FUNCTIONAL equivalence tests run native C on a PS1-layout RAM snapshot loaded into `ps1ram` (a generated converter for structures that hold native pointers).
+5. **Platform layer (our own code; no third-party SDK port).** The boundary is the Psy-Q API (**decided 2026-10-01**, D8): `src/pc/psyq/` implements natively the library functions the game calls (`docs/psyq.md`, "Every library function called from game code"), written from public hardware documentation (psx-spx) and from behaviour observed in PCSX-Redux used as a black box; no BIOS, no emulated hardware registers, a virtual vsync clock drives callbacks; each function is verified by trace-and-compare against Redux running the original library. Library code stays `INCLUDE_ASM` and never enters the PC binary. Game code includes only our `include/psyq/libgpu.h` (classic primitive layout); `src/pc/gpu/gpu_classic.c` walks the arena-offset links and feeds `src/pc/gpu/gpu_soft.c`, a software rasterizer into a 1024×512×16 VRAM presented through an SDL3 texture (**decided 2026-10-01**, D3; a GL/SDL_GPU backend later behind the same interface; the fidelity bar is regression against PCSX-Redux, not hardware-exact). Also `src/pc/gte/` (from psx-spx, tested against Redux vectors), `src/pc/cd/` (CUE/BIN reader, command state machine, XA-ADPCM decoder → SDL3 audio stream), `src/pc/runtime/pad.c` (SDL3 gamepad/keyboard → BIOS pad buffer), `clock.c`. SDL3 (zlib) is the only third-party runtime dependency, built 64-bit static from the pinned tarball. Sound is needed only after the title boots; D9 is native HLE of libsnd/libspu.
+6. **Overlays.** All 44 are linked into the one binary (`ld -r` per overlay, symbols localized except a generated `ovl_<id>_fns[]` table of function pointers); nothing is loaded into the 0x80100000 / 0x800D8800 windows as code. Chunk *data* is copied into `ps1ram` at its header address.
+7. **Boot and assets.** LOGO is skipped; the runtime does crt0's job. All assets come from your disc image at runtime (CUE/BIN now, CHD later via libchdr).
+8. **Windows (later):** MinGW-w64 x86_64 (D5 spike). No fixed-address placement is needed unless the optional fixed-window fast path of M10 is adopted.
 
-**Fallback if the M6 spike fails:** if the NOBITS window cannot be placed reliably, fall back to `mmap(MAP_FIXED_NOREPLACE)` in an early constructor (still 32-bit); only if that fails too, a 64-bit build with a `PSXPTR` (u32) handle type for disc pointers. The 64-bit route means heavy divergence between the PC and PS1 code; re-plan if we get here.
+**Fallback if the M6 data-model test fails:** if translating at access proves too error-prone for a given format, convert that format to native pointers at load (per-format relocation) behind the same `include/formats/*.h` accessors; the rest of the design is unaffected.
 
 ---
 
@@ -425,12 +414,12 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M3 Matching skeleton** | • All splat configs, full `configure.py`<br>• `psxexe.py`, `pack`, `patch_image.py`<br>• `check.us.sha1`, objdiff, `progress.py` v0 | • Clean clone → `make && make check` is **green** for 2 EXEs, 44 payloads, 205 archives and track 1<br>• Build takes under 2 minutes | 5–10 | M1, M2 |
 | **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven<br>• **Closed 2026-09-30** (see below) | 6–12 | M3 |
 | **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux<br>• **Closed 2026-10-01** (see below) | 2–4 | M3 (can slip past M7) |
-| **M6 PC runtime spike** (gates D2/D3/D8) | • i686 toolchain, SDL3 (32-bit, static)<br>• NOBITS RAM window + self-check<br>• Own platform layer: `gpu_classic` + software GP0/GP1 rasterizer, GTE, CD/XA, pad (HLE at the Psy-Q API)<br>• Redux-based test vectors and traces | A test program:<br>• renders a TIM-textured polygon from a 24-bit ordering table in the window<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA with the correct SHA-1<br>• plays an XA file<br>• reads the pad | 6–10 | M3, M1 |
-| **M7 Hybrid bring-up** (gate D4) | • Interpreter + Unicorn differential tests, bridge, stubs<br>• Overlay hook with fingerprint fallback, crt0<br>• Memory-card saves<br>• HLE of the remaining library (threads/events, memcard, libsnd stubs)<br>• `MML_FORCE_INTERP=<func>`, interpreter profile | `make pc run-pc` boots to the title, starts a new game, reaches the first controllable area, saves and loads; your play-test checklist passes. **First natively running build.** | 10–18 (+3–6 for sound, after the title boots) | M6, M3, M1 |
-| **M8 Main EXE → 100% C** | Subsystems in the order below | • 100% C, at least 97% MATCHING<br>• All FUNCTIONAL functions tested<br>• No interpreted main-EXE code in the profile | 40–80 | M4 |
-| **M9 Overlays → 100% C** | Order below | Per overlay: SHA-1 green, 100% C, no interpreted calls on the play-test path, play-test passes | 150–300 | M3 (easier after M8) |
-| **M10 Native polish** | • `MML_INTERP=OFF`<br>• Only data (not code) copied from the EXE<br>• CHD input<br>• Options menu<br>• Build-from-your-own-disc documentation | Full playthrough on Linux with the interpreter compiled out | 10–20 | M8, M9 |
-| **M11 Windows** | MinGW i686, large-address-aware, D5 spike | Runs on Windows 10/11 x64 | 5–10 | M10 |
+| **M6 PC runtime spike** (gates D3/D8/D10) | • SDL3 (64-bit, static)<br>• `ps1ram` + `--defsym` data symbols, `ps1ptr.h`, `PS1_LAYOUT`<br>• PC libgpu macro layer + `gpu_classic` + software GP0/GP1 rasterizer, GTE, CD/XA, pad (HLE at the Psy-Q API)<br>• `make pc-check`, ASan/UBSan test builds, Redux vectors and traces | A test program:<br>• renders a TIM-textured polygon from an ordering table built with the PC libgpu macros (VRAM equals Redux)<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA, SHA-1 correct, into `ps1ram`<br>• plays an XA file<br>• reads the pad<br>• walks one stage archive's chunks through `PS1_P` and matches a Python reference<br>• `make pc-check` and ASan/UBSan clean | 7–11 | M3, M1 |
+| **M7 PC link bring-up** | • PC entry, task loop, loader and chunk loader as C, missing functions as `pc_missing_func` stubs<br>• `tools/pc/closure.py`<br>• HLE of the remaining library (threads/events, memcard, libsnd stubs)<br>• Memory-card saves (our own format) | A PC binary that links on every commit and climbs the bring-up ladder below as far as the C closure reaches; the first rung is a Redux-comparable RAM image after the first disc read | 4–8 (+3–6 for sound, after the title boots) | M6, M3, M1 |
+| **M8 Main EXE → 100% C** | Subsystems in the order below; PC frame rungs advance with them | • 100% C, at least 97% MATCHING<br>• All FUNCTIONAL functions tested<br>• The PC build runs the title, menu and first stage frames | 40–80 | M4 |
+| **M9 Overlays → 100% C** | Order below | Per overlay: SHA-1 green, 100% C, play-test passes on PC | 150–300 | M3 (easier after M8) |
+| **M10 Native polish** | • CHD input<br>• Options menu<br>• Build-from-your-own-disc documentation<br>• Optional fixed-window fast path (`ps1ram` at a fixed address; not usable under ASan) | Full playthrough on Linux | 8–15 | M8, M9 |
+| **M11 Windows** | MinGW-w64 x86_64, D5 spike | Runs on Windows 10/11 x64 | 4–8 | M10 |
 
 **M4 closed 2026-09-30** (user decision): 132 main functions MATCHING across 13 main units (plus 31 in LOGO); the loader
 (0x8001B3E4–0x8001D7E4) is MATCHING except five functions logged in `docs/hard.md`. Four of them
@@ -452,23 +441,6 @@ original build), or if a per-function compiler-option mechanism is ever adopted.
 - **Smoke:** title, then the New Game menu, then the first stage, then alive for 300–600 frames with no CPU exception and
   a non-blank frame, on the interpreter (not the dynarec). Screenshots are never committed (`build/` only).
 
-**M6 decisions (2026-10-01)** (user decisions, from the M6 studies):
-- **psyz: not used at all** (not as a submodule, partially, or as reading material), chosen over a pinned opt-in submodule
-  because psyz's PC library compiles its own decompilation of Sony's Psy-Q SDK libraries and "Unlicensed" API headers
-  (`docs/legal.md`). The platform layer is our own code, written from public hardware documentation and Redux black-box behaviour.
-- **D2:** linker-placed NOBITS segments (`.psxram` 0x80000000, 2 MiB; `.psxsp` 0x1F800000) plus a start-up self-check.
-- **D3:** own `gpu_classic.c` plus own software GP0/GP1 rasterizer (1024×512×16 VRAM, presented via an SDL3 texture);
-  a GL/SDL_GPU backend later behind the same interface. Fidelity bar: regression vs PCSX-Redux, not hardware-exact.
-- **D8 (new):** HLE at the Psy-Q API (`src/pc/psyq/`), verified by Redux trace-and-compare; library code stays
-  `INCLUDE_ASM` and never enters the PC binary. Register-level LLE rejected (it needs our own BIOS and is throwaway at M10).
-- **D9 (new, open):** libsnd/libspu native HLE vs the game's library run in the interpreter against an SPU model; decide at M7
-  with D4. Sound is required only after the title boots; M7 stubs libsnd.
-- **32-bit GL:** Mesa software / SDL software renderer for the spike; NVIDIA i386 revisited at the M6/M7 boundary.
-- **Defaults:** SDL3 release-3.4.16 via a `tools/fetch.py` tarball + sha256 (lock entry to be added in M6; CMake is used only to build SDL3 itself); own ninja generator `tools/pc/configure_pc.py`;
-  `make pc*` is never part of `make`, `make check` or `tools/ci_local.sh`; XA checked against our own Python reference
-  decoder plus one human listen.
-- **Sizes:** M6 6–10 sessions, M7 10–18 (+3–6 for sound, after the title boots).
-
 The census and its tripwire exist: `tools/absrefs.py` counts the references that do not follow a shift, the committed
 `config/shift_acknowledged.us.yaml` lists them (counts per unit, object and category), and `make check` fails when one
 grows or a new one appears (`docs/shift.md`). That tripwire is what keeps main shiftable as functions become C. `make shift` and
@@ -488,9 +460,42 @@ failure are in `docs/shift.md`.
 - Rule 7: `tools/ci_local.sh` was written for this close (M4 closed without it) and passed on `b0df782` (clean worktree:
   setup, tools, extract, build, check, hygiene, clean tree; 93 s).
 
+**M6 decisions (2026-10-01)** (user decisions, from the M6 studies):
+- **psyz: not used at all** (not as a submodule, partially, or as reading material), chosen over a pinned opt-in submodule
+  because psyz's PC library compiles its own decompilation of Sony's Psy-Q SDK libraries and "Unlicensed" API headers
+  (`docs/legal.md`). The platform layer is our own code, written from public hardware documentation and Redux black-box behaviour.
+- **PC port is x86-64 with real pointers** (replaces the i686 plan of the first M6 round). No i386/multiarch packages: the
+  user's NVIDIA 64-bit stack must stay untouched (the i386 route was offered, with 0 removals simulated, and declined).
+  PS1 save compatibility is not needed.
+- **D2 (superseded):** the linker-placed NOBITS segments (`.psxram` 0x80000000, `.psxsp` 0x1F800000) and their start-up
+  self-check are gone; D10 replaces D2.
+- **D10 (decided):** translate at access. Disc/EXE data keeps PS1 layout in a host-allocated 2 MiB `ps1ram` (no fixed
+  address: a fixed 0x80000000 mapping fails under ASan); stored addresses are followed with `PS1_P()`/`PS1_A()` (plain
+  casts on the PS1); game-created structs hold real pointers. Per-format conversion at load stays a later per-format option.
+- **D3:** own `gpu_classic.c` plus own software GP0/GP1 rasterizer (1024×512×16 VRAM, presented via an SDL3 texture);
+  a GL/SDL_GPU backend later behind the same interface. Fidelity bar: regression vs PCSX-Redux, not hardware-exact.
+- **D8 (new):** HLE at the Psy-Q API (`src/pc/psyq/`), verified by Redux trace-and-compare; library code stays
+  `INCLUDE_ASM` and never enters the PC binary. Register-level LLE rejected (it needs our own BIOS and is throwaway at M10).
+- **Hybrid dropped:** the PC build contains only C (no interpreter, bridge, `abi_exceptions` or function-identity stubs),
+  and what is retired is testing the hybrid interpreter against Unicorn. Standalone FUNCTIONAL equivalence tests stay (§5
+  of Verification: the original code run in Redux, or optionally Unicorn, against the native C on a PS1-layout `ps1ram`
+  snapshot). In its place: a link-closure tool (`tools/pc/closure.py`) and `pc_missing_func` stubs, so the
+  next function to decompile is the one that blocks the next PC frame. **D4 retired**; **D4′** is a checkpoint at the end of
+  M6 (confirm the data model and the exit tests; choose the first PC milestone).
+- **D9 (open):** libsnd/libspu is native HLE only (the interpreter option is gone); decide after the title boots.
+- **GPU:** software first on 64-bit; the NVIDIA 64-bit stack is available for a later GL/SDL_GPU backend.
+- **Defaults:** SDL3 release-3.4.16 via a `tools/fetch.py` tarball + sha256 (lock entry to be added in M6; CMake is used only to build SDL3 itself), built 64-bit from the installed amd64 packages (no apt step); own ninja generator `tools/pc/configure_pc.py`;
+  `make pc*` is never part of `make`, `make check` or `tools/ci_local.sh`; XA checked against our own Python reference
+  decoder plus one human listen.
+- **Sizes:** M6 7–11 sessions, M7 4–8 (+3–6 for sound, after the title boots).
+
+**PC bring-up ladder** (M7 climbs it as far as the C closure reaches, M8 finishes it; Redux traces compare at each rung):
+(1) the loader and chunk read leave a `ps1ram` image that matches Redux's RAM hashes after the first disc read; (2) a
+title-screen frame from the task loop, with stubs; (3) the New Game menu; (4) a first-stage frame; (5) controllable.
+
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
-- about 2–3 months to the first native build (M7, still partly interpreted);
+- about 2–4 months to the first native build that runs a title or menu frame (M7 + early M8, no interpreter); a playable first area follows main subsystems 1–6 and the first stage (≈45–85 sessions from the start of M6);
 - about 1–2 years to a fully decompiled native port.
 
 Parallel worktrees on overlays shorten the long tail.
@@ -516,14 +521,15 @@ Parallel worktrees on overlays shorten the long tail.
 | Gate | Decision | When |
 |---|---|---|
 | D1 | Compiler configuration | M2 (**decided 2026-09-28**: `docs/compiler.md`) |
-| D2 | Memory model | M6 (**decided 2026-10-01**: linker-placed NOBITS segments + start-up self-check) |
+| D2 | Memory model | M6 (**superseded 2026-10-01**: x86-64 real pointers; the NOBITS window is gone; replaced by D10) |
 | D3 | GPU backend | M6 (**decided 2026-10-01**: own `gpu_classic` + own software GP0/GP1 rasterizer; GL/SDL_GPU later behind the same interface) |
-| D4 | Hybrid go/no-go. If it can't reach the title in about 5 sessions, fall back to pure native. Then the port waits for main-EXE subsystems 1–6 plus the first stages in C. | Early M7 |
-| D5 | Windows fixed-address placement | M11 |
+| D4 | **Retired.** There is no hybrid. A checkpoint D4′ replaces it: confirm the data model and the M6 exit tests; choose the first PC milestone (title frame / New Game menu / first stage) | End of M6 |
+| D5 | Windows build: MinGW-w64 x86_64 spike (no fixed-address placement) | M11 |
 | D6 | Project license | Before publishing |
 | D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow (**decided 2026-10-01**: keep `ROCK_NEO.EXE` at 825,344 bytes by giving up zero fill after `.bss`, budget 0x13178 bytes; in-place patching stays; mkpsxiso only if a build exceeds the budget) |
 | D8 | PC/game boundary: HLE at the Psy-Q API (own platform layer) vs register-level LLE | M6 (**decided 2026-10-01**: HLE at the Psy-Q API, verified by Redux trace-and-compare; library code stays `INCLUDE_ASM`) |
-| D9 | libsnd/libspu: native HLE vs the game's library run in the interpreter against an SPU model | With D4 (M7); open |
+| D9 | libsnd/libspu: native HLE (the interpreter option is gone) | After the title boots; open |
+| D10 | PC data model: how stored PS1 addresses are followed (**decided 2026-10-01**: translate at access with a host-chosen 2 MiB `ps1ram`; a fixed 0x80000000 mapping rejected because it fails under ASan) | M6 |
 
 ---
 
@@ -534,11 +540,13 @@ Parallel worktrees on overlays shorten the long tail.
 | Compiler flags differ per unit | Per-unit `compilers.yaml`; ASPSX fingerprints; widen the matrix after 2 hours stuck |
 | gp / `.sdata` pitfalls (main `-G32`, provisional) | `maspsx_hack`; `_gp` = `.sdata` start; gp cases in the M2 corpus; follow open-spyro |
 | Archive variants don't round-trip | Hard gate in M1; test fixtures per chunk type |
-| Scale: about 9,000 functions, 80% in overlays | Dedupe; `next.py` scoring; FUNCTIONAL tier; parallel worktrees; the hybrid keeps the port unblocked |
-| 32-bit stack on Ubuntu (SDL3 from source, i386 X11/audio headers) | M6 spike first; documented package list; Mesa software / SDL software renderer for the spike, NVIDIA i386 GL revisited at the M6/M7 boundary; container fallback |
-| Our own platform layer differs from Sony's library in ways the game notices | Trace-and-compare of each HLE function against Redux running the original library; per-subsystem Redux vector tests; A/B with the interpreter |
-| Hybrid edge cases (ABI oddities, callbacks, reads of library globals, code checksums) | Unicorn differential tests; `abi_exceptions` list; access logging; D4 fallback |
-| Subtly wrong AI-written FUNCTIONAL code | Mandatory equivalence tests; A/B `MML_FORCE_INTERP`; your play-tests; `/code-review` |
+| Scale: about 9,000 functions, 80% in overlays | Dedupe; `next.py` scoring; FUNCTIONAL tier; parallel worktrees |
+| Disc-layout/`PS1_P` discipline is violated (a missed `PS1_P`, a native pointer stored in a `PS1_LAYOUT` object, a growing struct in a byte-sized buffer) | `make pc-check` (`-Wint-to-pointer-cast -Werror`, portability lint, `PS1_LAYOUT` asserts), ASan+UBSan build, range-asserting `ps1_to_host`/`ps1_from_host`, Python reference walks per format |
+| Our own platform layer differs from Sony's library in ways the game notices | Trace-and-compare of each HLE function against Redux running the original library; per-subsystem Redux vector tests |
+| First playable arrives late (no hybrid) | `closure.py` + `pc_missing_func` stubs make progress measurable per batch; the bring-up ladder; D4′ checkpoint; a narrow hybrid (interpreter on `ps1ram`, native leaf functions) is the fallback to consider at D4′, not planned |
+| Equivalence/golden-trace tests need PS1 layout | Keep most state `ps1ram`-backed through M8; generated converters for pointer-bearing structs; hashes are taken over PS1 layout |
+| The OT arena exceeds 16 MiB or a primitive buffer lies outside it | `PS1_ARENA_OFF` asserts; the `.psxprim` section; a per-OT arena index in the tag's `len` byte as fallback |
+| Subtly wrong AI-written FUNCTIONAL code | Mandatory equivalence tests; your play-tests; `/code-review` |
 | Legal slip (asm, assets or SDK files committed) | `.gitignore` + pre-commit/pre-push hooks; rules in `CLAUDE.md` |
 | Context loss between sessions | `HANDOFF.md`, docs, small commits, claims file |
 
@@ -550,12 +558,11 @@ Parallel worktrees on overlays shorten the long tail.
 4. **On the PS1 side** (per milestone, weekly from M5). A PCSX-Redux Lua smoke test boots the shifted and non-matching discs to the title and the first area. It checks RAM predicates on `Game_work` and takes screenshots.
 5. **FUNCTIONAL code.**
    - Take RAM, scratchpad and register snapshots from PCSX-Redux (gitignored).
-   - Run the original code (Unicorn, or our interpreter after M7) against the native C on the same inputs, and compare memory diffs and return values.
-   - Plus an in-game A/B check with `MML_FORCE_INTERP`.
+   - Run the original code (in Redux, or optionally in Unicorn) against the native C on the same inputs, and compare memory diffs and return values; the native C runs on a PS1-layout snapshot loaded into `ps1ram` (a generated converter for structures that hold native pointers). These standalone equivalence tests stay; what the hybrid-dropped decision retired is testing a hybrid interpreter against Unicorn.
 6. **PC runtime.**
-   - The interpreter is tested against Unicorn.
    - **Golden traces:** PCSX-Redux records inputs and key-struct hashes per frame; the PC build replays them and compares.
-   - On divergence, bisect by switching functions back to the interpreter.
+   - On divergence, bisect by trace position and by function stubs.
+   - PC-only ASan+UBSan builds of the test programs, later of the game; `make pc-check` for the portability tripwire.
    - Plus your checklist play-tests at each milestone.
 7. **Reproducibility.** `tools/ci_local.sh` (clean worktree → setup → extract → build → check) must pass before a milestone is closed.
 

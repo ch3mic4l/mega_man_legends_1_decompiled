@@ -49,8 +49,9 @@ Roadmap and architecture: `docs/PLAN.md`. Current state and next steps: `HANDOFF
 ## Environment
 - Run project Python as `.venv/bin/python`, the `tools/*.py` commands too (`.venv/bin/python tools/next.py`):
   their `env python3` shebang would start system Python, which is not used and lacks the dependencies.
-- MIPS tools: `mipsel-linux-gnu-{cpp,as,ld,objdump}` from apt. Do **not** install `gcc-mipsel-linux-gnu`:
-  it conflicts with `gcc-multilib`, which the 32-bit PC build needs in M6.
+- MIPS tools: `mipsel-linux-gnu-{cpp,as,ld,objdump}` from apt. Do **not** install `gcc-mipsel-linux-gnu`
+  (it conflicts with `gcc-multilib`). The PC build is 64-bit (`gcc -m64`, host toolchain); no i386 or multiarch
+  package is installed or needed (user decision 2026-10-01: the NVIDIA 64-bit stack stays untouched).
 - PS1 compilers: `bin/gcc-<ver>/cc1` (old-gcc 0.17: 2.7.2-psx, 2.7.2-cdk, 2.6.3-psx, 2.8.1-psx).
 - Put temporary files in the session scratchpad, never in the repo.
 - `dumpsxiso` warns about a 15,900-sector gap at the end of the disc. That is expected: it is the
@@ -112,6 +113,16 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 - **Portability (from M4):** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed
   addresses only via `include/memmap.h`; ordering tables/primitives only via classic libgpu macros;
   `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
+- **PC portability (planned, from M6; `include/ps1ptr.h`, `PS1_LAYOUT`, `make pc-check` do not exist yet, `docs/PLAN.md`
+  §2.7):** the PC build is x86-64 with real pointers, so new C follows C1–C8. **C1** an address read verbatim from
+  disc/EXE is a `u32` field, followed with `PS1_P(T, v)` (plain cast on the PS1). **C2** a struct the game creates
+  may hold `T *`. **C3** layout contract per object: `PS1_LAYOUT(Type, size)` for `ps1ram`-backed types,
+  `NATIVE_ONLY(Type)` for natively defined ones. **C4** libc through `include/psyq/libc.h`, not hand declarations.
+  **C5** no literal `0x80…`/`0x1F8…` address in `src/**` outside `include/memmap.h` (`MEMMAP_PTR`, `SCRATCHPAD`,
+  `BUF_PTR()`). **C6** ordering-table/primitive link math only via the `libgpu.h` macros (`addPrim`, `setaddr`,
+  `getaddr`, `termPrim`, `nextPrim`). **C7** no byte-offset arithmetic across record boundaries in new C; type the
+  record, or tag it `/* PS1-layout */`. **C8** an `extern` whose type contains a pointer needs a native definition
+  (list in `config/pc_native_data.yaml`). None of this may change PS1 codegen: `make check` stays the proof.
 - **Per-function loop (from M4):** `.venv/bin/python tools/next.py` → `.venv/bin/python tools/decompile.py` →
   `ninja && .venv/bin/python tools/diff.py` → `tools/permute.sh` (near-matches only) → `make check` → commit.
   Time box: 45 min plus 30 min permuter, then make it FUNCTIONAL (if the PC build needs it now)
