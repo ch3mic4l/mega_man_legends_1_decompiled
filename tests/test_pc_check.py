@@ -444,6 +444,17 @@ def test_subset_run_checks_only_the_named_file(tmp_path, capsys):
     assert code == 0 and "1 sites acknowledged" in out
 
 
+def test_the_native_runtime_is_linted_but_not_compiled_by_pc_check(tmp_path, capsys):
+    """src/pc/ is built (with -Werror) by tools/pc/configure_pc.py: pc-check does not take it as a game unit, but the
+    literal rules (no PS1 address outside memmap.h) read it."""
+    make_tree(tmp_path, {"src/pc/runtime/r.c": "int f(void) { return 0x80123456; }\n", "a.c": "int x;\n"})
+    code, out, _ = run(tmp_path, capsys)
+    assert code == 1 and "src/pc/runtime/r.c" in out and "[addr" in out
+    assert not [l for l in out.splitlines() if "[extern-ptr" in l]
+    code, _, err = run(tmp_path, capsys, str(tmp_path / "src/pc/runtime/r.c"))
+    assert code == 2 and "not a PC-built game source" in err
+
+
 # --- the real tree ------------------------------------------------------------------------------------------------
 
 def test_real_tree_lint_matches_its_acknowledged_list(capsys):

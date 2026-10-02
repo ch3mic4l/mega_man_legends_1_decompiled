@@ -1,0 +1,151 @@
+"""tools/pc/gen_syms.py on tiny ELF objects built here with the host assembler (symbol tables only; no game data):
+which symbols get a slot in ps1ram/g_scratch, which are skipped and why, what a C definition drops, and the errors."""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import gen_syms  # noqa: E402
+
+pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc/as")
+
+
+def asm_object(tmp_path, name, text):
+    """Assemble `text` (host assembler) into tmp_path/name and return its path."""
+    src = tmp_path / (name + ".s")
+    src.write_text(text)
+    obj = tmp_path / name
+    subprocess.run(["gcc", "-c", str(src), "-o", str(obj)], check=True)
+    return obj
+
+
+def abs_sym(name, value, kind="object", glob=True):
+    """Assembler text of an absolute symbol: kind object / func / none."""
+    lines = []
+    if glob:
+        lines.append(f".globl {name}")
+    if kind != "none":
+        lines.append(f".type {name}, @{'object' if kind == 'object' else 'function'}")
+    lines.append(f"{name} = 0x{value:X}")
+    return "\n".join(lines) + "\n"
+
+
+def main_elf(tmp_path):
+    """A stand-in for the matching build's main ELF with one symbol of every class."""
+    text = "".join([
+        abs_sym("D_800C3560", 0x800C3560),                 # RAM object, splat name
+        abs_sym("Game_stage", 0x800C1B60),                 # RAM object, a named one
+        abs_sym("D_8015D556", 0x8015D556, "none"),         # splat's absolute NOTYPE (undefined_syms)
+        abs_sym("main_BSS_START", 0x80098158, "none"),     # linker constant: NOTYPE, not D_xxxxxxxx
+        abs_sym("func_80013418", 0x80013418, "func"),      # function
+        abs_sym("jtbl_80011C90", 0x80011C90),              # jump table
+        abs_sym("D_80000004", 0x80000004),                 # first RAM page
+        abs_sym("D_801FFFFC", 0x801FFFFC),                 # last word of RAM
+        abs_sym("D_80200000", 0x80200000),                 # one past RAM
+        abs_sym("D_1F800048", 0x1F800048),                 # scratchpad
+        abs_sym("D_1F801FFC", 0x1F801FFC),                 # last scratchpad word we back
+        abs_sym("D_1F802000", 0x1F802000),                 # beyond the backed scratchpad
+        abs_sym("D_00001000", 0x00001000),                 # KUSEG: not a main-image symbol
+        abs_sym("hidden_local", 0x800C0000, glob=False),   # not global
+        abs_sym("D_80098000.NON_MATCHING", 0x80098000),    # the matching build's twin of a symbol
+        abs_sym(".L80070554", 0x80070554, "none"),         # an assembler label
+    ])
+    return asm_object(tmp_path, "main.o", text)
+
+
+def test_classify_table():
+    c = gen_syms.classify
+    assert c("D_800C3560", 0x800C3560, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("data", "ps1ram + 0xC3560")
+    assert c("D_1F800048", 0x1F800048, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("data", "g_scratch + 0x48")
+    assert c("D_8015D556", 0x8015D556, "STB_GLOBAL", "STT_NOTYPE", "SHN_ABS") == ("data", "ps1ram + 0x15D556")
+    assert c("Foo", 0x800C0000, "STB_GLOBAL", "STT_NOTYPE", "SHN_ABS")[0] == "skip"      # only splat's names
+    assert c("D_8015D556", 0x8015D556, "STB_GLOBAL", "STT_NOTYPE", "SHN_UNDEF")[0] == "skip"
+    assert c("Foo", 0x800C0000, "STB_LOCAL", "STT_OBJECT", "SHN_ABS") == ("skip", "not global")
+    assert c("Foo", 0x800C0000, "STB_GLOBAL", "STT_FUNC", "SHN_ABS") == ("skip", "function")
+    assert c("jtbl_80011C90", 0x80011C90, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("skip", "jump table")
+    assert c("a.b", 0x800C0000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS")[0] == "skip"
+    assert c("Foo", 0x80200000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS")[0] == "skip"
+    assert c("Foo", 0x1F802000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS")[0] == "skip"
+    assert c("Foo", 0, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS")[0] == "skip"
+    assert c("Foo", 0x801FFFFF, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("data", "ps1ram + 0x1FFFFF")
+    assert c("Foo", 0x80000000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("data", "ps1ram + 0x0")
+
+
+def test_data_symbols_of_a_main_elf(tmp_path):
+    syms, skipped = gen_syms.data_symbols(main_elf(tmp_path))
+    assert {n: e for n, (_, e) in syms.items()} == {
+        "D_800C3560": "ps1ram + 0xC3560",
+        "Game_stage": "ps1ram + 0xC1B60",
+        "D_8015D556": "ps1ram + 0x15D556",
+        "D_80000004": "ps1ram + 0x4",
+        "D_801FFFFC": "ps1ram + 0x1FFFFC",
+        "D_1F800048": "g_scratch + 0x48",
+        "D_1F801FFC": "g_scratch + 0x1FFC",
+    }
+    assert skipped["function"] == 1 and skipped["jump table"] == 1
+    assert skipped["address outside RAM and scratchpad"] == 3     # D_80200000, D_1F802000, D_00001000
+    assert syms["Game_stage"][0] == 0x800C1B60
+
+
+def test_output_file_and_c_defined_symbols_dropped(tmp_path, capsys):
+    elf = main_elf(tmp_path)
+    c_obj = asm_object(tmp_path, "game.o", "\n".join([
+        ".bss", ".globl Game_stage", ".type Game_stage, @object", "Game_stage: .skip 1",    # a definition
+        ".weak D_80000004", ".type D_80000004, @object", "D_80000004: .skip 4",              # weak: counts
+        ".comm D_801FFFFC, 4, 4",                                                              # common: counts
+        ".globl D_800C3560_user", ".type D_800C3560_user, @object", "D_800C3560_user: .skip 4",
+        ".text", ".globl use", "use: .long D_800C3560, D_1F800048",                          # only references
+    ]) + "\n")
+    out = tmp_path / "out" / "syms.ld"
+    assert gen_syms.main(["--elf", str(elf), "--out", str(out), str(c_obj)]) == 0
+    text = out.read_text()
+    lines = [ln for ln in text.splitlines() if ln.startswith("PROVIDE")]
+    assert "PROVIDE(D_800C3560 = ps1ram + 0xC3560);" in lines          # referenced only: still emitted
+    assert "PROVIDE(D_1F800048 = g_scratch + 0x48);" in lines
+    assert "PROVIDE(D_1F801FFC = g_scratch + 0x1FFC);" in lines
+    assert not any("Game_stage" in l or "D_80000004 " in l or "D_801FFFFC" in l for l in lines)
+    # sorted by PS1 address: the scratchpad (0x1F...) before RAM (0x80...), each ascending
+    names = [l[len("PROVIDE("):].split(" ")[0] for l in lines]
+    assert names == ["D_1F800048", "D_1F801FFC", "D_800C3560", "D_8015D556"]
+    err = capsys.readouterr().err
+    assert "3 defined in C" in err and "4 data symbols written" in err
+    # no game bytes: the file holds only names and the expression text
+    assert all(l.startswith(("PROVIDE(", "/*", " *")) for l in text.splitlines())
+
+
+def test_output_is_deterministic(tmp_path):
+    elf = main_elf(tmp_path)
+    a, b = tmp_path / "a.ld", tmp_path / "b.ld"
+    assert gen_syms.main(["--elf", str(elf), "--out", str(a)]) == 0
+    assert gen_syms.main(["--elf", str(elf), "--out", str(b)]) == 0
+    assert a.read_text() == b.read_text()
+
+
+def test_conflicting_addresses_are_an_error(tmp_path, capsys, monkeypatch):
+    elf = main_elf(tmp_path)
+    # one assembler file cannot hold two entries of one name, so the table the ELF reader returns is replaced
+    two = [("dup", 0x800C0000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS"),
+           ("dup", 0x800C0004, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS")]
+    monkeypatch.setattr(gen_syms, "symbols", lambda elf_: two)
+    assert gen_syms.main(["--elf", str(elf), "--out", str(tmp_path / "o.ld")]) == 1
+    assert "dup is defined at 0x800C0000 and at 0x800C0004" in capsys.readouterr().err
+    assert not (tmp_path / "o.ld").exists()
+    # the same name at the same address twice is not a conflict (a local label and its global)
+    same = [two[0], two[0]]
+    monkeypatch.setattr(gen_syms, "symbols", lambda elf_: same)
+    assert gen_syms.main(["--elf", str(elf), "--out", str(tmp_path / "o.ld")]) == 0
+
+
+def test_missing_and_malformed_inputs(tmp_path, capsys):
+    assert gen_syms.main(["--elf", str(tmp_path / "nope.elf"), "--out", str(tmp_path / "o.ld")]) == 2
+    assert "nope.elf" in capsys.readouterr().err
+    junk = tmp_path / "junk"
+    junk.write_bytes(b"not an elf at all")
+    assert gen_syms.main(["--elf", str(junk), "--out", str(tmp_path / "o.ld")]) == 1
+    assert "not an ELF file" in capsys.readouterr().err
+    elf = main_elf(tmp_path)
+    assert gen_syms.main(["--elf", str(elf), "--out", str(tmp_path / "o.ld"), str(tmp_path / "missing.o")]) == 2

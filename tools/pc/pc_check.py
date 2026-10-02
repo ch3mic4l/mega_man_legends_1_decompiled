@@ -60,6 +60,10 @@ NATIVE_FILE = "config/pc_native_data.yaml"
 BASE_DEFS = ["-funsigned-char", "-DVERSION_PC", "-DNON_MATCHING", "-DM2CTX"]
 GCC_FLAGS = ["-m64", "-fsyntax-only", *BASE_DEFS, "-Wint-to-pointer-cast", "-Wpointer-to-int-cast", "-Werror"]
 DROPPED_CPP_FLAGS = {"-undef", "-nostdinc"}
+# top-level directories of src/ whose C files the compile (and the extern-ptr pass) skips: LOGO.EXE is not part of the
+# port, and src/pc/ is the port's own runtime, built by tools/pc/configure_pc.py with -Werror (the literal rules
+# still read it: lint_files)
+NOT_CHECKED_UNITS = ("logo", "pc")
 
 # rule -> (regex over stripped text, files exempt from it)
 LITERAL_RULES = {
@@ -536,13 +540,13 @@ def main(argv=None):
     flags_of = bare_flags if args.lint_only else gcc_flags
     try:
         every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c")
-                       if p.relative_to(root / "src").parts[0] != "logo")
+                       if p.relative_to(root / "src").parts[0] not in NOT_CHECKED_UNITS)
         only = None
         if args.files:
             only = {Path(f).resolve().relative_to(root).as_posix() for f in args.files}
             unknown = sorted(only - set(every))
             if unknown:
-                raise SetupError(f"{unknown[0]}: not a PC-built source (src/main/, src/ovl/)")
+                raise SetupError(f"{unknown[0]}: not a PC-built game source (src/main/, src/ovl/)")
         sources = every if only is None else sorted(only)
         if args.update:
             if only is not None:

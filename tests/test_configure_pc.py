@@ -1,0 +1,214 @@
+"""tools/pc/configure_pc.py (the PC build's ninja file) and tools/pc/build_sdl3.py (the SDL3 command lines), on scratch
+trees: no SDL3 build, no network, no matching build."""
+import io
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import build_sdl3  # noqa: E402
+import configure_pc  # noqa: E402
+
+TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
+        "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/selftest/selftest.c"]
+
+
+def make_tree(tmp_path, files=TREE):
+    for rel in files:
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("int x;\n")
+    return tmp_path
+
+
+def fake_flags(rel):
+    return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
+
+
+def generate(tmp_path, files=TREE, build="build/pc"):
+    out = io.StringIO()
+    outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out)
+    return out.getvalue(), outputs
+
+
+def edges(text):
+    """{first output: (rule, inputs, {variable: value})} of the ninja file (continuation lines joined)."""
+    text = text.replace("$\n      ", "").replace("$\n    ", "")
+    result, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"build (\S+)(?: [^:]*)?: (\w+) ?(.*)$", line)
+        if m:
+            cur = m[1]
+            result[cur] = (m[2], m[3], {})
+        elif line.startswith("  ") and cur and " = " in line:
+            k, v = line.strip().split(" = ", 1)
+            result[cur][2][k] = v
+    return result
+
+
+def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
+    game, runtime, selftest = configure_pc.pc_sources(make_tree(tmp_path))
+    assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
+    assert runtime == ["src/pc/gpu/gpu_classic.c", "src/pc/runtime/ps1ram.c"]
+    assert selftest == ["src/pc/selftest/selftest.c"]
+
+
+def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    fl = e["build/pc/obj/src/main/game.o"][2]["cflags"].split()
+    for want in ("-m64", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing", "-fwrapv",
+                 "-fno-pie", "-fdata-sections", "-ffunction-sections", "-g", "-Iinclude", "-DUNIT_game"):
+        assert want in fl
+    assert fl.count("-DVERSION_PC") == 1                      # the unit's flag and ours are one
+    assert "-DVERSION_US" not in fl and "-Werror" not in fl   # decompiled code: warnings are not errors
+    assert "-Werror=int-to-pointer-cast" in fl and "-Werror=pointer-to-int-cast" in fl
+    assert "build/pc/obj/src/logo/main.o" not in e
+    assert "-DUNIT_game_80014AC0" in e["build/pc/obj/src/main/game_80014AC0.o"][2]["cflags"]
+
+
+def test_runtime_is_built_with_its_own_warnings_as_errors(tmp_path):
+    e = edges(generate(tmp_path)[0])
+    fl = e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split()
+    assert "-Wall" in fl and "-Wextra" in fl and "-Werror" in fl and "-Isrc/pc/runtime" in fl
+    assert not any(f.startswith("-DUNIT_") for f in fl)       # no unit settings: it is not a game unit
+    st = e["build/pc/obj/src/pc/selftest/selftest.o"]
+    assert "-Ibuild/pc/sdl3/install/include" in st[2]["cflags"].split()
+    assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"]
+
+
+def test_archives_hold_the_right_objects(tmp_path):
+    e = edges(generate(tmp_path)[0])
+    game = e["build/pc/libgame.a"][1].split(" |")[0].split()
+    assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/game_80014AC0.o",
+                    "build/pc/obj/src/ovl/st05/text.o"]
+    assert e["build/pc/libpcrt.a"][1].split() == ["build/pc/obj/src/pc/gpu/gpu_classic.o",
+                                                  "build/pc/obj/src/pc/runtime/ps1ram.o"]
+    assert e["build/pc/libgame.a"][0] == "ar"
+
+
+def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
+    text, _ = generate(tmp_path)
+    syms = [ln for ln in text.replace("$\n    ", "").splitlines() if ln.startswith("build build/pc/syms.ld")][0]
+    assert "build/us/main.elf" in syms and "tools/pc/gen_syms.py" in syms
+    assert "obj/src/main/game.o" in syms and "obj/src/pc/runtime/ps1ram.o" in syms
+    assert "selftest" not in syms                  # `libs` must not need the SDL3 headers
+    assert "--elf build/us/main.elf --out $out $in" in text
+
+
+def test_libs_target_is_free_of_sdl3_and_selftest_depends_on_it(tmp_path):
+    text, _ = generate(tmp_path)
+    flat = text.replace("$\n    ", "")
+    libs = [ln for ln in flat.splitlines() if ln.startswith("build libs:")][0]
+    assert "libgame.a" in libs and "libpcrt.a" in libs and "syms.ld" in libs and "sdl" not in libs.lower()
+    st_obj = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/obj/src/pc/selftest/selftest.o")][0]
+    assert "|| build/pc/sdl3/install/include/SDL3/SDL.h" in st_obj            # order-only: the header first
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_selftest:")][0]
+    for dep in ("libpcrt.a", "libgame.a", "syms.ld", "src/pc/runtime/arena.ld", "libSDL3.a"):
+        assert dep in link
+    assert "default pc" in text
+
+
+def test_link_command_order_and_flags(tmp_path):
+    text, _ = generate(tmp_path)
+    rule = text[text.index("rule link"):].split("\n\n")[0].replace("$\n      ", "")
+    cmd = [ln for ln in rule.splitlines() if "command" in ln][0]
+    assert "-m64 -no-pie -o $out $objs $libs $syms -T src/pc/runtime/arena.ld" in cmd
+    assert "pkg-config --static --libs sdl3" in cmd and "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in cmd
+    e = edges(text)["build/pc/pc_selftest"][2]
+    assert e["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and e["syms"] == "build/pc/syms.ld"
+    assert e["objs"] == "build/pc/obj/src/pc/selftest/selftest.o"
+
+
+def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
+    text, _ = generate(tmp_path)
+    flat = text.replace("$\n    ", "")
+    assert "pool = console" in text
+    assert "build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j 3" in text
+    sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
+    assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
+    # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
+    for name in ("configure.py", "tools/ci_local.sh", "tools/fetch.py"):
+        body = (ROOT / name).read_text()
+        assert not any(step in body for step in ("build_sdl3", "configure_pc", "pc_selftest")), name
+    mk = (ROOT / "Makefile").read_text()
+    for target in ("all", "configure", "disc", "check", "tools", "extract", "smoke"):
+        m = re.search(rf"^{target}:(.*)$", mk, re.M)
+        assert m and not re.search(r"\bpc", m[1]), target
+        body = re.search(rf"^{target}:.*\n((?:\t.*\n)*)", mk, re.M)[1]
+        assert "pc/" not in body and "pc_" not in body, target
+
+
+def test_a_different_build_dir_moves_everything(tmp_path):
+    text, outputs = generate(tmp_path, build="build/pc-asan")
+    assert all(o.startswith("build/pc-asan/") for o in outputs)
+    assert "build/pc/" not in text
+
+
+def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
+    text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f])
+    assert "default libs" in text and "pc_selftest" not in text
+
+
+def test_no_sources_is_a_setup_error(tmp_path):
+    (tmp_path / "src" / "logo").mkdir(parents=True)
+    (tmp_path / "src" / "logo" / "main.c").write_text("")
+    with pytest.raises(configure_pc.SetupError):
+        configure_pc.generate(tmp_path, "build/pc", fake_flags, "x.elf", io.StringIO())
+
+
+def test_unique_keeps_the_first_occurrence():
+    assert configure_pc.unique(["-a", "-b", "-a", "-c", "-b"]) == ["-a", "-b", "-c"]
+
+
+@pytest.mark.skipif(shutil.which("ninja") is None, reason="needs ninja")
+def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
+    text, _ = generate(tmp_path)
+    marker = tmp_path / "bin" / ".sdl3-src.sha256"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("x\n")
+    (tmp_path / "build" / "us").mkdir(parents=True)
+    (tmp_path / "build" / "us" / "main.elf").write_text("")
+    (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
+    (tmp_path / "tools" / "pc").mkdir(parents=True)
+    for f in ("gen_syms.py", "build_sdl3.py"):
+        (tmp_path / "tools" / "pc" / f).write_text("")
+    bd = tmp_path / "build" / "pc"
+    bd.mkdir(parents=True)
+    (bd / "build.ninja").write_text(text)
+    r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert r.stdout.count("CC ") == 6 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+
+
+def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(configure_pc, "ROOT", tmp_path)
+    assert configure_pc.main(["--elf", "build/us/main.elf"]) == 2
+    assert "run `make` first" in capsys.readouterr().err
+
+
+# --- build_sdl3.py ---------------------------------------------------------------------------------------------------
+
+def test_sdl3_is_configured_static_release_without_tests():
+    cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"))
+    assert cmd[:6] == ["cmake", "-S", "bin/sdl3-src", "-B", "build/pc/sdl3", "-G"] and cmd[6] == "Ninja"
+    for opt in ("-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TESTS=OFF",
+                "-DSDL_EXAMPLES=OFF", "-DCMAKE_INSTALL_PREFIX=build/pc/sdl3/install"):
+        assert opt in cmd
+    assert any(o.startswith("-DCMAKE_IGNORE_PREFIX_PATH=") for o in cmd)
+
+
+def test_sdl3_build_is_niced_and_capped_at_three_jobs():
+    for asked, got in ((1, "1"), (3, "3"), (8, "3"), (24, "3"), (0, "1")):
+        cmd = build_sdl3.build_command(Path("b"), asked)
+        assert cmd[:4] == ["nice", "-n", "19", "cmake"] and cmd[-2:] == ["--parallel", got]
+
+
+def test_sdl3_without_its_source_is_a_setup_error(tmp_path, capsys):
+    assert build_sdl3.main(["--src", "no/such/dir", "--build", str(tmp_path / "b")]) == 2
+    assert "make tools" in capsys.readouterr().err

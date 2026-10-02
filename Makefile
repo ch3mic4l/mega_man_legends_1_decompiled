@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -58,6 +58,10 @@ help:
 	@echo "make pc-check  host gcc -m64 -DVERSION_PC syntax check of every PC-built C file (not LOGO) with -Werror on int<->pointer casts,"
 	@echo "               plus the PC lint (PS1 address literals, OT-mask literals, pointer-bearing externs; tools/pc/pc_check.py,"
 	@echo "               config/pc_lint_acknowledged.yaml); ~3 s, needs a built tree; not part of make or make check"
+	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
+	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
+	@echo "               linker input and the self-test program build/pc/pc_selftest; not part of make, make check, make tools or ci_local.sh"
+	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless); prints one line"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
@@ -197,6 +201,16 @@ hygiene:
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py); not part of make check
 pc-check:
 	$(PYTHON) tools/pc/pc_check.py
+
+# the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
+# niced and with at most 3 jobs (a big parallel build once froze this machine: not a variable on purpose)
+PC_JOBS := 3
+pc:
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+pc-test: pc
+	build/pc/pc_selftest
 
 redux:
 	tools/build_redux.sh

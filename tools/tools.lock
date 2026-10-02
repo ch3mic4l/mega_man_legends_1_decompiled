@@ -42,6 +42,13 @@
       "strip_top_dir": true,
       "url": "https://github.com/lab313ru/psx_psyq_signatures/archive/e9e46e7e133ef275a79bfce650924f98edb086bc.tar.gz",
       "sha256": "3e06ce2bdd4e6ed215a9f465856d5406554f1281c119075f8489a18d774896ac"
+    },
+    {
+      "name": "sdl3-src",
+      "kind": "tar.gz",
+      "strip_top_dir": true,
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.16/SDL3-3.4.16.tar.gz",
+      "sha256": "7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68"
     }
   ]
 }
