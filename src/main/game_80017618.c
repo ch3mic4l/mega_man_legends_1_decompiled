@@ -707,8 +707,12 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
     Cd_request_tail = tail + 1;
 }
 
-extern u32 *D_80088F9C[];
-extern u32 **D_80088EF8[];
+/* Two tables in the EXE's data, indexed by the top bits of a chunk id (extent unknown). Their entries are addresses
+ * read verbatim (C1: u32, followed with PS1_P): D_80088F9C[sel] is the address of an array of file table indices,
+ * D_80088EF8[sel] the address of an array of addresses of record arrays (two words per record); both arrays are
+ * indexed by bits 16..27 of the id. */
+extern u32 D_80088F9C[];
+extern u32 D_80088EF8[];
 extern u32 D_800989B8;
 extern u32 D_800989BC;
 extern u32 D_800989C0;
@@ -726,9 +730,9 @@ void Cd_enqueue_4_id(u32 arg0) {
     D_800989B8 = arg0;
     node[0] = 4;
     arg0 &= 0xFFFF;
-    p = D_80088F9C[sel];
+    p = PS1_P(u32, D_80088F9C[sel]);
     node[1] = p[idx];
-    p = D_80088EF8[sel][idx];
+    p = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
     node[2] = p[arg0 * 2];
     node[3] = p[arg0 * 2 + 1] | flag;
     a = *(u32 *)((u8 *)Cd_cur_request + 8);
@@ -743,14 +747,14 @@ void Cd_enqueue_7(s32 arg0);
 
 void func_8001D648(u32 arg0) {
     u32 sel = arg0 >> 28;
-    u32 *p = D_80088F9C[sel];
-    u32 **recs = D_80088EF8[sel];
+    u32 *p = PS1_P(u32, D_80088F9C[sel]);
+    u32 *recs = PS1_P(u32, D_80088EF8[sel]);
     u32 idx = (arg0 << 4) >> 20;
     u32 file;
 
     arg0 &= 0xFFFF;
     file = p[idx];
-    p = recs[idx];
+    p = PS1_P(u32, recs[idx]);
     Cd_enqueue_7(Cd_file_table[file].lba + (p[arg0 * 2] & 0xFFFFFF));
 }
 
