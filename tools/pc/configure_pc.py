@@ -12,11 +12,13 @@ Host `gcc -m64` compiles
     `-DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
     -fdata-sections -ffunction-sections`, into `libgame.a` (an archive: an object enters a link only when something
     references it);
-  * the runtime `src/pc/**` (not the two test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
-    (the address translation and arena, `src/pc/gpu/` the ordering-table walker, `src/pc/psyq/` the Psy-Q HLE);
+  * the runtime `src/pc/**` (not the three test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
+    (the address translation and arena, `src/pc/gpu/` the ordering-table walker and the software GPU, `src/pc/psyq/`
+    the Psy-Q HLE);
   * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3;
-  * the GPU test program `src/pc/gputest/` (synthetic ordering tables), linked with `libpcrt.a` and `arena.ld` only:
-    no SDL3, no game code.
+  * the GPU test program `src/pc/gputest/` (synthetic ordering tables) and the software-GPU test program
+    `src/pc/gpusoft/` (synthetic scenes, VRAM checked), each linked with `libpcrt.a` and `arena.ld` only: no SDL3, no
+    game code.
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -43,9 +45,11 @@ SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the so
 ARENA_LD = "src/pc/runtime/arena.ld"
 SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
+GPUSOFT_DIR = "src/pc/gpusoft/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
+GPUSOFT_NAME = "pc_gpusoft"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu"]
 JOBS = 3
 
@@ -66,10 +70,10 @@ class SetupError(Exception):
 
 def pc_sources(root):
     """Repo-relative paths of every `src/**/*.c`, sorted: game sources (not LOGO's, not src/pc/) first, then the
-    runtime (src/pc/ without the test programs' directories), then the self-test's, then the GPU test's. Returns
-    (game, runtime, selftest, gputest)."""
+    runtime (src/pc/ without the test programs' directories), then the self-test's, the GPU test's and the software-GPU
+    test's. Returns (game, runtime, selftest, gputest, gpusoft)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
-    game, runtime, selftest, gputest = [], [], [], []
+    game, runtime, selftest, gputest, gpusoft = [], [], [], [], []
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -78,11 +82,13 @@ def pc_sources(root):
             selftest.append(rel)
         elif rel.startswith(GPUTEST_DIR):
             gputest.append(rel)
+        elif rel.startswith(GPUSOFT_DIR):
+            gpusoft.append(rel)
         elif rel.startswith(RUNTIME_PREFIX):
             runtime.append(rel)
         else:
             game.append(rel)
-    return game, runtime, selftest, gputest
+    return game, runtime, selftest, gputest, gpusoft
 
 
 def unique(flags):
@@ -104,7 +110,7 @@ def generate(root, build_dir, flags_of, elf, out):
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
-    game, runtime, selftest, gputest = pc_sources(root)
+    game, runtime, selftest, gputest, gpusoft = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -152,6 +158,7 @@ def generate(root, build_dir, flags_of, elf, out):
     rt_objs = objects(runtime, lambda rel: rt_flags)
     st_objs = objects(selftest, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     gt_objs = objects(gputest, lambda rel: rt_flags)
+    gs_objs = objects(gpusoft, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -168,6 +175,9 @@ def generate(root, build_dir, flags_of, elf, out):
     if gputest:
         progs.append(edge(f"{b}/{GPUTEST_NAME}", "linkrt", gt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(gt_objs), "libs": libpcrt}))
+    if gpusoft:
+        progs.append(edge(f"{b}/{GPUSOFT_NAME}", "linkrt", gs_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(gs_objs), "libs": libpcrt}))
     if progs:
         n.build("pc", "phony", progs)
         n.default("pc")

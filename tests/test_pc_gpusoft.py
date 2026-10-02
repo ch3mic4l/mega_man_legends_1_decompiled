@@ -1,0 +1,70 @@
+"""The software GPU (src/pc/gpu/gpu_soft.c) and its test program (src/pc/gpusoft) without SDL3 and without a matching
+build: compiled and linked straight from the sources with the host gcc, as tests/test_pc_gpu.py does, and run; plus
+the source-level rules the lint and the review rely on."""
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PC = ROOT / "src" / "pc"
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c",
+           PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c"]
+needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+
+
+def compile_and_link(tmp_path, extra=()):
+    flags = ["-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing",
+             "-fno-pie", "-fcommon", f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}", *extra]
+    objs = []
+    for i, src in enumerate(SOURCES):
+        obj = tmp_path / f"{i}.o"
+        subprocess.run(["gcc", *flags, "-c", str(src), "-o", str(obj)], check=True)
+        objs.append(str(obj))
+    exe = tmp_path / "gpusoft"
+    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld"), *extra],
+                   check=True)
+    return exe
+
+
+@needs_gcc
+def test_the_software_gpu_test_program_passes(tmp_path):
+    r = subprocess.run([str(compile_and_link(tmp_path))], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert re.fullmatch(r"pc-gpusoft: scene VRAM hash 0x[0-9a-f]{8} \(FNV-1a 32, 1 MiB, little-endian words\)\n"
+                        r"pc-gpusoft: PASS \(\d+ checks\)\n", r.stdout), r.stdout
+
+
+@needs_gcc
+def test_the_scene_checksum_is_deterministic(tmp_path):
+    exe = compile_and_link(tmp_path)
+    lines = [subprocess.run([str(exe)], capture_output=True, text=True).stdout.splitlines()[0] for _ in range(2)]
+    assert lines[0] == lines[1]
+
+
+@needs_gcc
+def test_the_software_gpu_test_program_also_passes_under_sanitizers(tmp_path):
+    if subprocess.run(["gcc", "-fsanitize=address,undefined", "-x", "c", "-", "-o", str(tmp_path / "probe")],
+                      input="int main(void){return 0;}", capture_output=True, text=True).returncode != 0:
+        pytest.skip("no sanitizer runtime")
+    exe = compile_and_link(tmp_path, ["-fsanitize=address,undefined", "-fno-sanitize=alignment"])
+    asan = os.environ.get("ASAN_OPTIONS", "")
+    env = {**os.environ, "ASAN_OPTIONS": f"{asan}:detect_leaks=0" if asan else "detect_leaks=0"}
+    r = subprocess.run([str(exe)], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "runtime error" not in r.stderr
+
+
+def strip_comments(text):
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+
+
+def test_no_ps1_address_or_ot_mask_literals_in_the_gpu_sources():
+    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpusoft" / "gpusoft.c"]:
+        text = strip_comments(f.read_text())
+        assert not re.search(r"0x(80[0-9A-Fa-f]{6}|1[Ff]8[0-9A-Fa-f]{5})(?![0-9A-Fa-f])", text), f
+        assert not re.search(r"0x(FFFFFF|FF000000)(?![0-9A-Fa-f])", text, re.I), f
+

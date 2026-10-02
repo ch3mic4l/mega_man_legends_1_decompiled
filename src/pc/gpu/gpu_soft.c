@@ -1,0 +1,964 @@
+/* The software GPU (docs/pc-port.md, "Software GPU"). Written from psx-spx only: the GPU pages (rendering attributes,
+ * polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register,
+ * versions, miscellaneous). psx-spx does not give the rasterizer's arithmetic; those choices are marked CHOICE below
+ * and listed in the docs. The GPU modelled is the late retail one (a "v2": GP1(10h) index 7 reads 2) with the 1 MB
+ * VRAM every retail console has.
+ *
+ * Round 1 (this file): the decoder for every GP0 command, the GP1 state, untextured drawing, fills, transfers.
+ * Round 2 plugs in at the places marked R2: textured polygons and rectangles (decoded to their length today and
+ * counted in `textured_skipped`), and, on the game side, the primitive structs and the LoadImage HLE.
+ *
+ * No undefined behaviour: bit work is unsigned, a signed field is extended with an xor and a subtract, a negative
+ * value is never shifted. */
+#include "gpu_soft.h"
+#include "gpu_classic.h"
+
+#include <stdint.h>
+#include <string.h>
+
+#define VRAM_W GPU_SOFT_VRAM_W
+#define VRAM_H GPU_SOFT_VRAM_H
+#define VRAM_WORDS (VRAM_W * VRAM_H)
+
+/* the attributes the triangle rasterizer interpolates: r, g, b, then (R2) u, v */
+#define NATTR 5
+#define NATTR_RGB 3
+
+typedef struct {
+    s32 x, y;
+    s32 a[NATTR];
+} Vtx;
+
+/* how a primitive's pixels are produced */
+typedef struct {
+    int gouraud;    /* interpolate the vertex attributes (else vertex 0's colour everywhere) */
+    int semi;       /* semi-transparent (ABE) */
+    int dither;     /* 24 -> 15 bit with the dither matrix */
+    int nattr;      /* attributes to interpolate: NATTR_RGB now, NATTR for a textured primitive (R2) */
+} Shade;
+
+typedef struct {
+    u32 draw_mode;          /* GP0(E1h) bits 0..13: texture page, ABR, TPF, DTD, DFE, TBY2, X/Y flip */
+    u32 tex_window;         /* GP0(E2h), 20 bits (R2) */
+    u32 area_tl, area_br;   /* raw 20-bit GP0(E3h/E4h) values, as GP1(10h) returns them */
+    u32 offset_raw;         /* raw 22-bit GP0(E5h) value */
+    s32 area_x1, area_y1, area_x2, area_y2;
+    s32 off_x, off_y;
+    u32 mask_set;           /* GP0(E6h) bit 0 */
+    u32 mask_check;         /* GP0(E6h) bit 1 */
+    GpuSoftDisplay disp;
+    u32 gpuread;            /* the latch GP1(10h) fills */
+    int wr_active;          /* GP0(A0h) waiting for data */
+    u32 wr_x, wr_y, wr_w, wr_h, wr_idx;
+    int rd_active;          /* GP0(C0h) data pending on GPUREAD */
+    u32 rd_x, rd_y, rd_w, rd_h, rd_idx;
+    GpuSoftStats stats;
+} Gpu;
+
+static u16 vram[VRAM_WORDS];
+static Gpu g;
+
+/* GP0(80h) stages the source rectangle here first, so an overlapping copy is well defined: a full-VRAM copy fits */
+static u16 stage[VRAM_WORDS];
+
+/* ---- helpers ------------------------------------------------------------------------------------------------ */
+
+/* an 11-bit two's-complement field as a signed value (no shift of a negative: xor and subtract) */
+static s32 sext11(u32 v) {
+    return (s32)((v & 0x7FFu) ^ 0x400u) - 0x400;
+}
+
+static s32 iabs(s32 v) {
+    return v < 0 ? -v : v;
+}
+
+static s32 imin(s32 a, s32 b) {
+    return a < b ? a : b;
+}
+
+static s32 imax(s32 a, s32 b) {
+    return a > b ? a : b;
+}
+
+/* floor(n / d) for d > 0 */
+static int64_t floor_div(int64_t n, int64_t d) {
+    int64_t q = n / d;
+
+    if (n % d != 0 && n < 0) {
+        q--;
+    }
+    return q;
+}
+
+/* ---- the pixel pipeline ------------------------------------------------------------------------------------- */
+
+/* psx-spx, "24bit RGB to 15bit RGB Dithering": the offset added to the 8-bit value, by position in the 4x4 block of
+ * VRAM (absolute VRAM coordinates), then saturated to 0..255 and divided by 8 */
+static const s8 dither_matrix[4][4] = {{-4, 0, -3, 1}, {2, -2, 3, -1}, {-3, 1, -4, 0}, {3, -1, 2, -2}};
+
+/* an 8-bit channel to 5 bits at VRAM (x, y), x and y >= 0 */
+static u32 to5(s32 c8, int dither, s32 x, s32 y) {
+    if (dither) {
+        c8 += dither_matrix[(u32)y & 3u][(u32)x & 3u];
+    }
+    c8 = imax(0, imin(255, c8));
+    return (u32)c8 >> 3;
+}
+
+/* psx-spx, "Semi-transparency": B = the pixel in VRAM (back), F = the new pixel (front), per 5-bit channel; B+F and
+ * B+F/4 clamp at 31, B-F at 0.
+ * CHOICE: B/2+F/2 is (B+F)>>1 (one rounding, not two); F/4 is F>>2. */
+static u16 blend(u16 back, u16 front, u32 abr) {
+    u32 out = 0;
+    u32 s;
+
+    for (s = 0; s < 15; s += 5) {
+        u32 b = ((u32)back >> s) & 31u;
+        u32 f = ((u32)front >> s) & 31u;
+        u32 r;
+
+        switch (abr & 3u) {
+        case 0:
+            r = (b + f) >> 1;
+            break;
+        case 1:
+            r = b + f;
+            break;
+        case 2:
+            r = b > f ? b - f : 0;
+            break;
+        default:
+            r = b + (f >> 2);
+            break;
+        }
+        out |= (r > 31u ? 31u : r) << s;
+    }
+    return (u16)out;
+}
+
+/* The last stage of every drawn pixel, shared with the textured path of R2: `px` is the 15-bit colour with the
+ * source's bit 15 (a texel's semi-transparency flag; 0 for an untextured pixel); `semi` says whether this pixel is
+ * blended (an untextured primitive: its ABE bit; a textured one: ABE and the texel's bit 15). Clips to the draw area
+ * (psx-spx: the rendering commands clip, CHOICE: the area's right and bottom coordinates are inclusive) and to VRAM,
+ * honours "check mask before draw", blends against the old pixel, and stores bit 15 = "set mask" or the source's.
+ * CHOICE: E1h bit 10 (draw to display area, DFE) is stored and reported in GPUSTAT bit 10 but not consulted here:
+ * no display-area write protection, a pixel inside the displayed region is written whatever DFE says. psx-spx's DFE
+ * definition describes a prohibition but its draw-to-display page questions the hardware behaviour; pending the
+ * round-3 comparison with PCSX-Redux (implementing a protection is not wanted). */
+static void write_pixel(s32 x, s32 y, u16 px, int semi) {
+    u16 *dst;
+    u16 v;
+
+    if (x < g.area_x1 || x > g.area_x2 || y < g.area_y1 || y > g.area_y2 || x < 0 || x >= VRAM_W || y < 0
+        || y >= VRAM_H) {
+        return;
+    }
+    dst = &vram[(u32)y * VRAM_W + (u32)x];
+    if (g.mask_check && (*dst & 0x8000u) != 0) {
+        return;
+    }
+    v = (u16)(px & 0x7FFFu);
+    if (semi) {
+        v = blend(*dst, v, (g.draw_mode >> 5) & 3u);
+    }
+    if (g.mask_set || (px & 0x8000u) != 0) {
+        v |= 0x8000u;
+    }
+    *dst = v;
+}
+
+/* an interpolated (or flat) colour to a pixel: the untextured shader. R2: a textured primitive fetches its texel from
+ * the interpolated u, v (a[3], a[4]) here and, when modulating, combines it with this colour. */
+static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh) {
+    u32 px = to5(attr[0], sh->dither, x, y) | (to5(attr[1], sh->dither, x, y) << 5)
+             | (to5(attr[2], sh->dither, x, y) << 10);
+
+    write_pixel(x, y, (u16)px, sh->semi);
+}
+
+/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty */
+static int clip_box(s32 *x0, s32 *y0, s32 *x1, s32 *y1) {
+    *x0 = imax(*x0, imax(g.area_x1, 0));
+    *y0 = imax(*y0, imax(g.area_y1, 0));
+    *x1 = imin(*x1, imin(g.area_x2, VRAM_W - 1));
+    *y1 = imin(*y1, imin(g.area_y2, VRAM_H - 1));
+    return *x0 <= *x1 && *y0 <= *y1;
+}
+
+/* ---- vertices ----------------------------------------------------------------------------------------------- */
+
+/* psx-spx, "Vertex": 11-bit signed X (bits 0-10) and Y (bits 16-26); the other bits are ignored */
+static void parse_xy(u32 w, Vtx *v) {
+    v->x = sext11(w);
+    v->y = sext11(w >> 16);
+}
+
+static void parse_rgb(u32 w, Vtx *v) {
+    v->a[0] = (s32)(w & 0xFFu);
+    v->a[1] = (s32)((w >> 8) & 0xFFu);
+    v->a[2] = (s32)((w >> 16) & 0xFFu);
+}
+
+/* psx-spx, "Size Restriction": two vertices of an edge further apart than 1023 horizontally or 511 vertically make
+ * the primitive undrawn. Taken on the raw 11-bit values, before the drawing offset. */
+static int edge_too_big(const Vtx *a, const Vtx *b) {
+    return iabs(a->x - b->x) > 1023 || iabs(a->y - b->y) > 511;
+}
+
+static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
+    return edge_too_big(a, b) || edge_too_big(b, c) || edge_too_big(c, a);
+}
+
+static void add_offset(Vtx *v) {
+    v->x += g.off_x;
+    v->y += g.off_y;
+}
+
+/* ---- triangles ---------------------------------------------------------------------------------------------- */
+
+/* One triangle. CHOICE (psx-spx says only "up to excluding the lower-right coordinates", the vertex order does not
+ * matter): a pixel (x, y) is sampled at its integer position, the vertices are integer positions; it is drawn when
+ * it is inside, or on an edge that is a top edge (horizontal, interior below) or a left edge (interior to its
+ * right), never on a bottom or right edge. The two triangles of a quad therefore never draw a pixel of the shared
+ * diagonal twice and never leave one out. Edge functions in 64 bits.
+ * Interpolation (CHOICE): barycentric, exact in integers, an attribute is round-half-up of the weighted sum
+ * (floor((2 * sum + area) / (2 * area))), so a flat colour stays exact and a linear ramp over integer vertices is
+ * exact where it is an integer. R2: u and v ride in a[3], a[4] through the same weights (linear in screen space,
+ * as the hardware: no perspective correction). */
+static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Shade *sh) {
+    Vtx v[3];
+    int64_t area;
+    int64_t dwdx[3], dwdy[3], w_start[3];
+    int tl[3];
+    s32 x0, y0, x1, y1, x, y;
+    int k, i;
+
+    v[0] = *in0;
+    v[1] = *in1;
+    v[2] = *in2;
+    area = (int64_t)(v[1].x - v[0].x) * (v[2].y - v[0].y) - (int64_t)(v[1].y - v[0].y) * (v[2].x - v[0].x);
+    if (area == 0) {
+        return;
+    }
+    if (area < 0) {
+        Vtx t = v[1];
+
+        v[1] = v[2];
+        v[2] = t;
+        area = -area;
+    }
+    x0 = imin(v[0].x, imin(v[1].x, v[2].x));
+    x1 = imax(v[0].x, imax(v[1].x, v[2].x));
+    y0 = imin(v[0].y, imin(v[1].y, v[2].y));
+    y1 = imax(v[0].y, imax(v[1].y, v[2].y));
+    if (!clip_box(&x0, &y0, &x1, &y1)) {
+        return;
+    }
+    /* edge k runs from vertex k+1 to vertex k+2 (opposite vertex k); with the area positive its edge function is
+     * positive inside, and its value divided by the area is vertex k's weight */
+    for (k = 0; k < 3; k++) {
+        const Vtx *a = &v[(k + 1) % 3];
+        const Vtx *b = &v[(k + 2) % 3];
+        int64_t ex = b->x - a->x;
+        int64_t ey = b->y - a->y;
+
+        dwdx[k] = -ey;
+        dwdy[k] = ex;
+        w_start[k] = ex * (y0 - a->y) - ey * (x0 - a->x);
+        tl[k] = ey < 0 || (ey == 0 && ex > 0);
+    }
+    for (y = y0; y <= y1; y++) {
+        for (x = x0; x <= x1; x++) {
+            int64_t w[3];
+            s32 attr[NATTR];
+            int inside = 1;
+
+            for (k = 0; k < 3; k++) {
+                w[k] = w_start[k] + dwdy[k] * (y - y0) + dwdx[k] * (x - x0);
+                if (w[k] < 0 || (w[k] == 0 && !tl[k])) {
+                    inside = 0;
+                }
+            }
+            if (!inside) {
+                continue;
+            }
+            for (i = 0; i < sh->nattr; i++) {
+                if (sh->gouraud) {
+                    int64_t sum = (int64_t)v[0].a[i] * w[0] + (int64_t)v[1].a[i] * w[1] + (int64_t)v[2].a[i] * w[2];
+
+                    attr[i] = (s32)((2 * sum + area) / (2 * area));
+                } else {
+                    attr[i] = v[0].a[i];
+                }
+            }
+            shade_pixel(x, y, attr, sh);
+        }
+    }
+}
+
+/* ---- lines -------------------------------------------------------------------------------------------------- */
+
+/* One line segment, both end pixels included (psx-spx: "displayed up to including their lower-right coordinates"); a
+ * segment whose two ends coincide is one pixel in the first vertex's colour. psx-spx gives no algorithm.
+ * CHOICE: a DDA along the major axis: n = max(|dx|, |dy|) steps, the minor coordinate and each colour channel are
+ * a + round-half-up(d * i / n) with floor division (so a tie rounds towards +infinity). Dithered whenever the draw
+ * mode says so, flat or shaded (psx-spx: "LINEs are dithered"). */
+static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
+    s32 dx = b->x - a->x;
+    s32 dy = b->y - a->y;
+    s32 n = imax(iabs(dx), iabs(dy));
+    s32 i;
+
+    for (i = 0; i <= n; i++) {
+        s32 x = a->x;
+        s32 y = a->y;
+        s32 attr[NATTR_RGB];
+        int c;
+
+        if (n > 0) {
+            x += (s32)floor_div(2 * (int64_t)dx * i + n, 2 * (int64_t)n);
+            y += (s32)floor_div(2 * (int64_t)dy * i + n, 2 * (int64_t)n);
+        }
+        for (c = 0; c < NATTR_RGB; c++) {
+            attr[c] = a->a[c];
+            if (sh->gouraud && n > 0) {
+                attr[c] += (s32)floor_div(2 * (int64_t)(b->a[c] - a->a[c]) * i + n, 2 * (int64_t)n);
+            }
+        }
+        shade_pixel(x, y, attr, sh);
+    }
+}
+
+/* ---- commands ----------------------------------------------------------------------------------------------- */
+
+/* the polygon commands 20h..3Fh: bit 4 Gouraud, bit 3 quad, bit 2 textured, bit 1 semi-transparent, bit 0 raw */
+static void exec_polygon(const u32 *w) {
+    u32 c = w[0] >> 24;
+    int gouraud = (int)((c >> 4) & 1u);
+    int quad = (int)((c >> 3) & 1u);
+    int tex = (int)((c >> 2) & 1u);
+    u32 nv = quad ? 4u : 3u;
+    u32 idx = 1;
+    u32 i;
+    Vtx v[4];
+    Shade sh;
+
+    memset(v, 0, sizeof(v));
+    parse_rgb(w[0], &v[0]);
+    for (i = 0; i < nv; i++) {
+        if (i > 0) {
+            if (gouraud) {
+                parse_rgb(w[idx++], &v[i]);
+            } else {
+                memcpy(v[i].a, v[0].a, sizeof(v[i].a));
+            }
+        }
+        parse_xy(w[idx++], &v[i]);
+        if (tex) {
+            idx++;   /* R2: the U/V word, with the CLUT index (vertex 0) or the texture page (vertex 1) above it */
+        }
+    }
+    if (tex) {
+        g.stats.textured_skipped++;   /* R2: the textured path */
+        return;
+    }
+    for (i = 0; i < nv; i++) {
+        add_offset(&v[i]);
+    }
+    sh.gouraud = gouraud;
+    sh.semi = (int)((c >> 1) & 1u);
+    /* psx-spx: polygons are dithered only when Gouraud shaded or modulated (R2) */
+    sh.dither = gouraud && ((g.draw_mode >> 9) & 1u) != 0;
+    sh.nattr = NATTR_RGB;
+    /* CHOICE: a quad is the triangles 0,1,2 and 1,2,3 and each is size-checked on its own three edges (psx-spx: edges
+     * longer than 1023 x 511 are not drawn; vertices 0 and 3 of a quad are never compared), so one oversize triangle
+     * does not take the other with it */
+    if (tri_too_big(&v[0], &v[1], &v[2])) {
+        g.stats.dropped_size++;
+    } else {
+        raster_tri(&v[0], &v[1], &v[2], &sh);
+    }
+    if (quad) {
+        if (tri_too_big(&v[1], &v[2], &v[3])) {
+            g.stats.dropped_size++;
+        } else {
+            raster_tri(&v[1], &v[2], &v[3], &sh);
+        }
+    }
+}
+
+/* the line commands 40h..5Fh: bit 4 Gouraud, bit 3 polyline, bit 1 semi-transparent. `nwords` includes a polyline's
+ * terminator word. Each segment is size-checked on its own; a polyline is a chain of segments. */
+static void exec_line(const u32 *w, u32 nwords) {
+    u32 c = w[0] >> 24;
+    int gouraud = (int)((c >> 4) & 1u);
+    int poly = (int)((c >> 3) & 1u);
+    u32 idx = 1;
+    u32 seg = 0;
+    Vtx v[2];
+    Shade sh;
+
+    memset(v, 0, sizeof(v));
+    sh.gouraud = gouraud;
+    sh.semi = (int)((c >> 1) & 1u);
+    sh.dither = ((g.draw_mode >> 9) & 1u) != 0;
+    sh.nattr = NATTR_RGB;
+    parse_rgb(w[0], &v[0]);
+    parse_xy(w[idx++], &v[0]);
+    for (;;) {
+        Vtx *prev = &v[seg & 1u];
+        Vtx *cur = &v[(seg + 1) & 1u];
+
+        /* the terminator: first word of a vertex, only looked for once two vertices are in */
+        if (poly && seg >= 1 && idx < nwords && (w[idx] & 0xF000F000u) == 0x50005000u) {
+            break;
+        }
+        if (idx >= nwords) {
+            break;
+        }
+        if (gouraud) {
+            parse_rgb(w[idx++], cur);
+        } else {
+            memcpy(cur->a, prev->a, sizeof(cur->a));
+        }
+        parse_xy(w[idx++], cur);
+        if (edge_too_big(prev, cur)) {
+            g.stats.dropped_size++;
+        } else {
+            Vtx a = *prev;
+            Vtx b = *cur;
+
+            add_offset(&a);
+            add_offset(&b);
+            raster_line(&a, &b, &sh);
+        }
+        seg++;
+        if (!poly) {
+            break;
+        }
+    }
+}
+
+/* the rectangle commands 60h..7Fh: bits 4-3 size (0 variable, 1 1x1, 2 8x8, 3 16x16), bit 2 textured, bit 1 semi.
+ * Not dithered, never Gouraud. */
+static void exec_rect(const u32 *w) {
+    u32 c = w[0] >> 24;
+    u32 size = (c >> 3) & 3u;
+    int tex = (int)((c >> 2) & 1u);
+    u32 wh = size == 0 ? w[2 + (u32)tex] : 0;
+    s32 x, y, rw, rh, x0, y0, x1, y1, xx, yy;
+    s32 rgb[NATTR_RGB];
+    Vtx col;
+    Shade sh;
+
+    if (tex) {
+        g.stats.textured_skipped++;   /* R2: the textured path (the page comes from GP0(E1h), flips from its bits 12-13) */
+        return;
+    }
+    x = sext11(w[1]) + g.off_x;
+    y = sext11(w[1] >> 16) + g.off_y;
+    switch (size) {
+    case 1:
+        rw = rh = 1;
+        break;
+    case 2:
+        rw = rh = 8;
+        break;
+    case 3:
+        rw = rh = 16;
+        break;
+    default:
+        /* psx-spx: Xsiz AND 3FFh, Ysiz AND 1FFh; a masked zero draws nothing (400h and 200h included) */
+        rw = (s32)(wh & 0x3FFu);
+        rh = (s32)((wh >> 16) & 0x1FFu);
+        break;
+    }
+    if (rw == 0 || rh == 0) {
+        return;
+    }
+    memset(&col, 0, sizeof(col));
+    parse_rgb(w[0], &col);
+    rgb[0] = col.a[0];
+    rgb[1] = col.a[1];
+    rgb[2] = col.a[2];
+    sh.gouraud = 0;
+    sh.semi = (int)((c >> 1) & 1u);
+    sh.dither = 0;
+    sh.nattr = NATTR_RGB;
+    x0 = x;
+    y0 = y;
+    x1 = x + rw - 1;
+    y1 = y + rh - 1;
+    if (!clip_box(&x0, &y0, &x1, &y1)) {
+        return;
+    }
+    for (yy = y0; yy <= y1; yy++) {
+        for (xx = x0; xx <= x1; xx++) {
+            shade_pixel(xx, yy, rgb, &sh);
+        }
+    }
+}
+
+/* GP0(02h): psx-spx "Masking and Rounding for FILL Command parameters". Ignores the draw area, the drawing offset
+ * and the mask settings; the colour is 24 -> 15 bit by dropping the low 3 bits (no dither), bit 15 = 0. Wraps at the
+ * VRAM edges without carry. */
+static void exec_fill(const u32 *w) {
+    u32 fx = w[1] & 0x3F0u;
+    u32 fy = (w[1] >> 16) & 0x1FFu;
+    u32 fw = ((w[2] & 0x3FFu) + 0xFu) & ~0xFu;
+    u32 fh = (w[2] >> 16) & 0x1FFu;
+    u16 px = (u16)(((w[0] & 0xFFu) >> 3) | (((w[0] >> 8) & 0xFFu) >> 3 << 5) | (((w[0] >> 16) & 0xFFu) >> 3 << 10));
+    u32 xx, yy;
+
+    for (yy = 0; yy < fh; yy++) {
+        for (xx = 0; xx < fw; xx++) {
+            vram[((fy + yy) & (VRAM_H - 1u)) * VRAM_W + ((fx + xx) & (VRAM_W - 1u))] = px;
+        }
+    }
+}
+
+/* psx-spx, "Masking for COPY Commands parameters": X and Y wrap in the coordinate field, a size of 0 means the
+ * maximum (the formula on the raw 16-bit size fields) */
+static u32 copy_w(u32 size_word) {
+    return (((size_word & 0xFFFFu) - 1u) & 0x3FFu) + 1u;
+}
+
+static u32 copy_h(u32 size_word) {
+    return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;
+}
+
+/* a halfword of a copy into VRAM: the mask settings act on it as on a 15-bit texel (psx-spx, GP0(E6h)) */
+static void put_copy_pixel(u32 x, u32 y, u16 px) {
+    u16 *dst = &vram[(y & (VRAM_H - 1u)) * VRAM_W + (x & (VRAM_W - 1u))];
+
+    if (g.mask_check && (*dst & 0x8000u) != 0) {
+        return;
+    }
+    *dst = (u16)(px | (g.mask_set ? 0x8000u : 0u));
+}
+
+/* GP0(80h): VRAM to VRAM. CHOICE: the source rectangle is read completely before the destination is written, so an
+ * overlapping copy gives the same result in every direction (psx-spx does not say) */
+static void exec_vram_copy(const u32 *w) {
+    u32 sx = w[1] & 0x3FFu;
+    u32 sy = (w[1] >> 16) & 0x1FFu;
+    u32 dx = w[2] & 0x3FFu;
+    u32 dy = (w[2] >> 16) & 0x1FFu;
+    u32 cw = copy_w(w[3]);
+    u32 ch = copy_h(w[3]);
+    u32 xx, yy;
+
+    for (yy = 0; yy < ch; yy++) {
+        for (xx = 0; xx < cw; xx++) {
+            stage[yy * cw + xx] = vram[((sy + yy) & (VRAM_H - 1u)) * VRAM_W + ((sx + xx) & (VRAM_W - 1u))];
+        }
+    }
+    for (yy = 0; yy < ch; yy++) {
+        for (xx = 0; xx < cw; xx++) {
+            put_copy_pixel(dx + xx, dy + yy, stage[yy * cw + xx]);
+        }
+    }
+}
+
+/* GP0(A0h) data: consumes up to `avail` words, two pixels each (low halfword first); an odd pixel count leaves the
+ * last word's upper halfword unused. Returns the words used. */
+static u32 wr_feed(const u32 *w, u32 avail) {
+    u32 total = g.wr_w * g.wr_h;
+    u32 used = 0;
+
+    while (used < avail && g.wr_idx < total) {
+        u32 word = w[used++];
+        u32 half;
+
+        for (half = 0; half < 2 && g.wr_idx < total; half++) {
+            u32 i = g.wr_idx++;
+
+            put_copy_pixel(g.wr_x + i % g.wr_w, g.wr_y + i / g.wr_w, (u16)(word >> (16 * half)));
+        }
+    }
+    if (g.wr_idx >= total) {
+        g.wr_active = 0;
+    }
+    return used;
+}
+
+/* ---- the command decoder ------------------------------------------------------------------------------------ */
+
+/* the words of a polyline command, its terminator included, or 0 when `avail` ends before the terminator. Layout: flat
+ * `cmd|c, v0, v1, v2, ... term`; shaded `cmd|c0, v0, c1, v1, c2, v2, ... term` (the terminator replaces the first
+ * word of a vertex, psx-spx: (word & F000F000h) == 50005000h; at least two vertices come first). */
+static u32 polyline_words(const u32 *w, u32 avail) {
+    u32 step = ((w[0] >> 28) & 1u) ? 2u : 1u;
+    u32 idx = step == 2 ? 4u : 3u;
+
+    for (;;) {
+        if (idx >= avail) {
+            return 0;
+        }
+        if ((w[idx] & 0xF000F000u) == 0x50005000u) {
+            return idx + 1;
+        }
+        idx += step;
+        if (idx > avail) {
+            return 0;
+        }
+    }
+}
+
+static void exec_env(u32 w) {
+    switch (w >> 24) {
+    case 0xE1:
+        g.draw_mode = w & 0x3FFFu;
+        break;
+    case 0xE2:
+        g.tex_window = w & 0xFFFFFu;
+        break;
+    case 0xE3:
+        g.area_tl = w & 0xFFFFFu;
+        g.area_x1 = (s32)(w & 0x3FFu);
+        g.area_y1 = (s32)((w >> 10) & 0x3FFu);
+        break;
+    case 0xE4:
+        g.area_br = w & 0xFFFFFu;
+        g.area_x2 = (s32)(w & 0x3FFu);
+        g.area_y2 = (s32)((w >> 10) & 0x3FFu);
+        break;
+    case 0xE5:
+        g.offset_raw = w & 0x3FFFFFu;
+        g.off_x = sext11(w);
+        g.off_y = sext11(w >> 11);
+        break;
+    default: /* E6 */
+        g.mask_set = w & 1u;
+        g.mask_check = (w >> 1) & 1u;
+        break;
+    }
+}
+
+u32 gpu_soft_gp0(const u32 *words, u32 count) {
+    u32 i = 0;
+    u32 executed = 0;
+
+    while (i < count) {
+        u32 cmd, avail, need;
+
+        if (g.wr_active) {
+            i += wr_feed(words + i, count - i);
+            continue;
+        }
+        cmd = words[i] >> 24;
+        avail = count - i;
+        switch (cmd >> 5) {
+        case 0: /* misc */
+            need = cmd == 0x02 ? 3u : 1u;
+            break;
+        case 1: { /* polygon: the command word holds vertex 0's colour; each vertex adds its position word, a
+                   * shaded one (but the first) a colour word, a textured one a U/V word */
+            u32 nv = (cmd & 0x08u) ? 4u : 3u;
+            u32 tex = (cmd >> 2) & 1u;
+            u32 shaded = (cmd >> 4) & 1u;
+
+            need = 1 + nv * (1 + tex) + (nv - 1) * shaded;
+            break;
+        }
+        case 2: /* line */
+            if (cmd & 0x08u) {
+                need = polyline_words(words + i, avail);
+                if (need == 0) {
+                    need = avail + 1;   /* no terminator in the call: an overrun */
+                }
+            } else {
+                need = (cmd & 0x10u) ? 4u : 3u;
+            }
+            break;
+        case 3: /* rectangle: command, vertex, U/V if textured, size if variable */
+            need = 2 + ((cmd >> 2) & 1u) + (((cmd >> 3) & 3u) == 0 ? 1u : 0u);
+            break;
+        case 4:
+            need = 4;
+            break;
+        case 5:
+        case 6:
+            need = 3;
+            break;
+        default:
+            need = 1;
+            break;
+        }
+        if (need > avail) {
+            g.stats.overrun++;
+            break;
+        }
+        g.stats.commands++;
+        executed++;
+        switch (cmd >> 5) {
+        case 0:
+            if (cmd == 0x02) {
+                g.stats.fills++;
+                exec_fill(words + i);
+            } else if (cmd == 0x03) {
+                g.stats.unknown++;
+            } else if (cmd == 0x1F) {
+                g.stats.irqs++;
+                g.disp.irq = 1;
+            } else {
+                g.stats.nops++;   /* 00h, 01h (no texture cache to clear), 04h..1Eh */
+            }
+            break;
+        case 1:
+            g.stats.polygons++;
+            exec_polygon(words + i);
+            break;
+        case 2:
+            g.stats.lines++;
+            exec_line(words + i, need);
+            break;
+        case 3:
+            g.stats.rects++;
+            exec_rect(words + i);
+            break;
+        case 4:
+            g.stats.transfers++;
+            exec_vram_copy(words + i);
+            break;
+        case 5:
+            g.stats.transfers++;
+            g.wr_x = words[i + 1] & 0x3FFu;
+            g.wr_y = (words[i + 1] >> 16) & 0x1FFu;
+            g.wr_w = copy_w(words[i + 2]);
+            g.wr_h = copy_h(words[i + 2]);
+            g.wr_idx = 0;
+            g.wr_active = 1;
+            break;
+        case 6:
+            g.stats.transfers++;
+            g.rd_x = words[i + 1] & 0x3FFu;
+            g.rd_y = (words[i + 1] >> 16) & 0x1FFu;
+            g.rd_w = copy_w(words[i + 2]);
+            g.rd_h = copy_h(words[i + 2]);
+            g.rd_idx = 0;
+            g.rd_active = 1;
+            break;
+        default:
+            if (cmd >= 0xE1 && cmd <= 0xE6) {
+                g.stats.env++;
+                exec_env(words[i]);
+            } else if (cmd == 0xE0 || cmd <= 0xEF) {
+                g.stats.nops++;   /* E0h, E7h..EFh */
+            } else {
+                g.stats.unknown++;   /* F0h..FFh */
+            }
+            break;
+        }
+        i += need;
+    }
+    return executed;
+}
+
+/* ---- GP1 and the status ------------------------------------------------------------------------------------- */
+
+/* GP1(00h), psx-spx: command buffer cleared, IRQ acknowledged, display off, DMA off, display address 0, display range
+ * x 200h..200h+256*10 and y 10h..10h+240, display mode 0, GP0(E1h..E6h) all 0. VRAM and the counters stay. */
+static void gp1_reset(void) {
+    g.draw_mode = 0;
+    g.tex_window = 0;
+    g.area_tl = g.area_br = 0;
+    g.area_x1 = g.area_y1 = g.area_x2 = g.area_y2 = 0;
+    g.offset_raw = 0;
+    g.off_x = g.off_y = 0;
+    g.mask_set = g.mask_check = 0;
+    g.wr_active = 0;
+    g.rd_active = 0;
+    memset(&g.disp, 0, sizeof(g.disp));
+    g.disp.display_off = 1;
+    g.disp.hrange_x1 = 0x200;
+    g.disp.hrange_x2 = 0x200 + 256 * 10;
+    g.disp.vrange_y1 = 0x10;
+    g.disp.vrange_y2 = 0x10 + 240;
+}
+
+/* GP1(10h) on a v2 GPU (psx-spx, "GP1(10h) - Read GPU internal register"): index 02h texture window, 03h/04h draw
+ * area corners (20 bits), 05h drawing offset (22 bits), 07h the version (2), 08h zero; every other index leaves the
+ * latch alone; indices above 0Fh mirror 00h..0Fh. */
+static void gp1_info(u32 word) {
+    switch (word & 0xFu) {
+    case 2:
+        g.gpuread = g.tex_window;
+        break;
+    case 3:
+        g.gpuread = g.area_tl;
+        break;
+    case 4:
+        g.gpuread = g.area_br;
+        break;
+    case 5:
+        g.gpuread = g.offset_raw;
+        break;
+    case 7:
+        g.gpuread = 2;
+        break;
+    case 8:
+        g.gpuread = 0;
+        break;
+    default:
+        break;
+    }
+}
+
+void gpu_soft_gp1(u32 word) {
+    u32 cmd = (word >> 24) & 0x3Fu;   /* psx-spx: GP1(40h..FFh) mirror 00h..3Fh, GP1(11h..1Fh) mirror 10h */
+
+    switch (cmd) {
+    case 0x00:
+        gp1_reset();
+        break;
+    case 0x01:
+        g.wr_active = 0;
+        g.rd_active = 0;
+        break;
+    case 0x02:
+        g.disp.irq = 0;
+        break;
+    case 0x03:
+        g.disp.display_off = (u8)(word & 1u);
+        break;
+    case 0x04:
+        g.disp.dma_dir = (u8)(word & 3u);
+        break;
+    case 0x05:
+        g.disp.start_x = (u16)(word & 0x3FFu);
+        g.disp.start_y = (u16)((word >> 10) & 0x1FFu);   /* 1 MB VRAM: 9 bits */
+        break;
+    case 0x06:
+        g.disp.hrange_x1 = (u16)(word & 0xFFFu);
+        g.disp.hrange_x2 = (u16)((word >> 12) & 0xFFFu);
+        break;
+    case 0x07:
+        g.disp.vrange_y1 = (u16)(word & 0x3FFu);
+        g.disp.vrange_y2 = (u16)((word >> 10) & 0x3FFu);
+        break;
+    case 0x08:
+        g.disp.mode = (u8)(word & 0x7Fu);   /* bit 7 (v1 flip) does nothing on this GPU */
+        break;
+    default:
+        if ((cmd & 0x30u) == 0x10u) {   /* 10h..1Fh */
+            gp1_info(word);
+        } else {
+            g.stats.gp1_unknown++;   /* 09h (VRAM size: VRAM stays 1 MB), 0Ah..0Fh, 20h..3Fh */
+        }
+        break;
+    }
+}
+
+/* GPUSTAT. Tracked: 0-10 from GP0(E1h), 11-12 from GP0(E6h), 13 (always 1 while interlace is off; with interlace on
+ * the field is not tracked and reads 0), 15 (GP0(E1h) bit 11), 16-22 and 23 from GP1(08h)/(03h), 24 the IRQ flag,
+ * 25 DREQ by the DMA direction, 26 and 28 always ready, 27 while a GP0(C0h) read is pending, 29-30 the DMA
+ * direction. Not tracked, always 0: 14 (v1 flip), 31 (the interlace line parity). A fresh GP1(00h) reads 14802000h. */
+u32 gpu_soft_status(void) {
+    u32 s = g.draw_mode & 0x7FFu;
+    u32 dreq;
+
+    s |= g.mask_set << 11;
+    s |= g.mask_check << 12;
+    if ((g.disp.mode & 0x20u) == 0) {
+        s |= 1u << 13;
+    }
+    s |= ((g.draw_mode >> 11) & 1u) << 15;
+    s |= (u32)((g.disp.mode >> 6) & 1u) << 16;
+    s |= (u32)(g.disp.mode & 3u) << 17;
+    s |= (u32)((g.disp.mode >> 2) & 1u) << 19;
+    s |= (u32)((g.disp.mode >> 3) & 1u) << 20;
+    s |= (u32)((g.disp.mode >> 4) & 1u) << 21;
+    s |= (u32)((g.disp.mode >> 5) & 1u) << 22;
+    s |= (u32)g.disp.display_off << 23;
+    s |= (u32)g.disp.irq << 24;
+    dreq = g.disp.dma_dir == 0 ? 0u : g.disp.dma_dir == 3 ? (g.rd_active ? 1u : 0u) : 1u;
+    s |= dreq << 25;
+    s |= 1u << 26;
+    s |= (g.rd_active ? 1u : 0u) << 27;
+    s |= 1u << 28;
+    s |= (u32)g.disp.dma_dir << 29;
+    return s;
+}
+
+u32 gpu_soft_gpuread(void) {
+    if (g.rd_active) {
+        u32 total = g.rd_w * g.rd_h;
+        u32 word = 0;
+        u32 half;
+
+        for (half = 0; half < 2 && g.rd_idx < total; half++) {
+            u32 i = g.rd_idx++;
+            u32 px = vram[((g.rd_y + i / g.rd_w) & (VRAM_H - 1u)) * VRAM_W + ((g.rd_x + i % g.rd_w) & (VRAM_W - 1u))];
+
+            word |= px << (16 * half);
+        }
+        if (g.rd_idx >= total) {
+            g.rd_active = 0;
+        }
+        g.gpuread = word;
+    }
+    return g.gpuread;
+}
+
+/* ---- the rest of the API ------------------------------------------------------------------------------------ */
+
+void gpu_soft_reset(void) {
+    memset(vram, 0, sizeof(vram));
+    memset(&g, 0, sizeof(g));
+    gp1_reset();
+}
+
+const u16 *gpu_soft_vram(void) {
+    return vram;
+}
+
+u32 gpu_soft_vram_hash(void) {
+    u32 h = 2166136261u;
+    u32 i;
+
+    for (i = 0; i < VRAM_WORDS; i++) {
+        h = (h ^ (vram[i] & 0xFFu)) * 16777619u;
+        h = (h ^ (u32)(vram[i] >> 8)) * 16777619u;
+    }
+    return h;
+}
+
+int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
+    u32 xx, yy;
+
+    if (w == 0 || w > VRAM_W || h == 0 || h > VRAM_H || x >= VRAM_W || y >= VRAM_H) {
+        return 0;
+    }
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            out[yy * w + xx] = vram[((y + yy) & (VRAM_H - 1u)) * VRAM_W + ((x + xx) & (VRAM_W - 1u))];
+        }
+    }
+    return 1;
+}
+
+void gpu_soft_display(GpuSoftDisplay *out) {
+    *out = g.disp;
+}
+
+int gpu_soft_xfer_pending(void) {
+    return g.wr_active;
+}
+
+void gpu_soft_stats(GpuSoftStats *out) {
+    *out = g.stats;
+}
+
+void gpu_soft_stats_reset(void) {
+    memset(&g.stats, 0, sizeof(g.stats));
+}
+
+void gpu_soft_sink(const u32 *words, u32 count, void *user) {
+    (void)user;
+    gpu_soft_gp0(words, count);
+}
+
+void gpu_soft_install(void) {
+    gpu_set_prim_sink(gpu_soft_sink, NULL);
+}

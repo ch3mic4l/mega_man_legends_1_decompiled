@@ -1,0 +1,101 @@
+#ifndef PC_GPU_SOFT_H
+#define PC_GPU_SOFT_H
+
+#include "common.h"
+
+/* The software GPU of the native port (docs/pc-port.md, "Software GPU"): a 1024x512 16-bit VRAM, the GP0 command
+ * decoder, the GP1 state and a rasterizer. Not game-facing. Written from psx-spx (public hardware documentation)
+ * only; where that is ambiguous the choice is a comment in gpu_soft.c and a line in docs/pc-port.md.
+ *
+ * Input is the word stream the hardware sees: gpu_walk_ot hands each primitive's words to gpu_soft_sink, which feeds
+ * gpu_soft_gp0 (the GP0 port); gpu_soft_gp1 is the GP1 port. Nothing is presented yet. */
+
+#define GPU_SOFT_VRAM_W 1024
+#define GPU_SOFT_VRAM_H 512
+
+/* What the decoder has seen since gpu_soft_reset / gpu_soft_stats_reset. `commands` counts every GP0 command
+ * decoded (a NOP, an unknown one and a skipped one included, a command that ran past its packet not); the classes
+ * below add up to it. */
+typedef struct {
+    u32 commands;
+    u32 nops;               /* 00h, 04h..1Eh, E0h, E7h..EFh, and 01h (clear cache: no cache here) */
+    u32 unknown;            /* 03h, F0h..FFh: one word, ignored */
+    u32 irqs;               /* 1Fh: sets the IRQ flag */
+    u32 polygons;           /* 20h..3Fh */
+    u32 lines;              /* 40h..5Fh (a polyline counts once) */
+    u32 rects;              /* 60h..7Fh */
+    u32 fills;              /* 02h */
+    u32 transfers;          /* 80h..DFh */
+    u32 env;                /* E1h..E6h */
+    u32 textured_skipped;   /* textured polygon/rectangle decoded to its length and not drawn (r2) */
+    u32 dropped_size;       /* polygon/line beyond the hardware's size limit (1023 x 511 per edge): not drawn */
+    u32 overrun;            /* a command whose words ran past the end of the call: skipped, nothing drawn */
+    u32 gp1_unknown;        /* GP1 commands without an effect here (09h, 0Bh, 20h, ...) */
+} GpuSoftStats;
+
+/* Display-side state (GP1 05h..08h, 03h, 04h, 02h); nothing is presented yet, a presenter reads this. */
+typedef struct {
+    u16 start_x, start_y;       /* GP1(05h): top-left of the display area in VRAM (y 9 bits: 1 MB VRAM) */
+    u16 hrange_x1, hrange_x2;   /* GP1(06h): 12-bit video-clock units */
+    u16 vrange_y1, vrange_y2;   /* GP1(07h): 10-bit scanlines */
+    u8 mode;                    /* GP1(08h) bits 0..6: HDS 0-1, VDS 2, NPB 3, LBS 4, IRS 5, HDS2 6 */
+    u8 display_off;             /* GP1(03h): 1 = blanked */
+    u8 dma_dir;                 /* GP1(04h) 0..3 */
+    u8 irq;                     /* GP0(1Fh) sets, GP1(02h) clears */
+} GpuSoftDisplay;
+
+/* Power-on / GP1(00h) state and a cleared (all-zero) VRAM; the counters too. */
+void gpu_soft_reset(void);
+
+/* ---- VRAM --------------------------------------------------------------------------------------------------- */
+
+/* The 1024x512 VRAM, row-major (word y * 1024 + x), bit 15 the mask bit. Valid for the program's life. */
+const u16 *gpu_soft_vram(void);
+
+/* FNV-1a (32 bit) over the VRAM as bytes, little-endian words, row-major: 1 MiB. The seed number for comparisons
+ * against another renderer's VRAM dump. */
+u32 gpu_soft_vram_hash(void);
+
+/* Copies the w x h rectangle at (x, y) out of VRAM into out[w * h], row-major, wrapping at the VRAM edges without
+ * carry (what GP0(C0h) reads). 0 < w <= 1024, 0 < h <= 512, x < 1024, y < 512; otherwise nothing is copied and 0
+ * is returned. Returns 1 on success. */
+int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
+
+/* ---- the GPU ports ------------------------------------------------------------------------------------------ */
+
+/* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to
+ * back, so one packet can hold several. A command is not split across calls, except the data phase of GP0(A0h)
+ * (CPU->VRAM): its data words may follow in later calls, as on the port, and those calls feed it first (nothing
+ * else is decoded until it is complete, GP1(01h) or gpu_soft_reset cancels it). A command whose words run past
+ * `count` is counted in `overrun` and the rest of the call is skipped; nothing is read past the buffer. Returns the
+ * number of commands executed. */
+u32 gpu_soft_gp0(const u32 *words, u32 count);
+
+/* GP1 (the control port). */
+void gpu_soft_gp1(u32 word);
+
+/* GPUSTAT as the port reads it (docs/pc-port.md says which bits are tracked). */
+u32 gpu_soft_status(void);
+
+/* The GPUREAD port: the next two pixels of a pending GP0(C0h) read (low halfword first), else the value GP1(10h)
+ * last latched. */
+u32 gpu_soft_gpuread(void);
+
+/* The display-side state, for tests and the future presenter. */
+void gpu_soft_display(GpuSoftDisplay *out);
+
+/* 1 while a GP0(A0h) transfer is waiting for data words. */
+int gpu_soft_xfer_pending(void);
+
+void gpu_soft_stats(GpuSoftStats *out);
+void gpu_soft_stats_reset(void);
+
+/* ---- the sink ----------------------------------------------------------------------------------------------- */
+
+/* A GpuPrimSink (gpu_classic.h): feeds the primitive's words to gpu_soft_gp0. */
+void gpu_soft_sink(const u32 *words, u32 count, void *user);
+
+/* gpu_set_prim_sink(gpu_soft_sink, NULL); DrawOTag renders from then on. */
+void gpu_soft_install(void);
+
+#endif /* PC_GPU_SOFT_H */

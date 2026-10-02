@@ -3,7 +3,8 @@
 How to build and test the PC side, what `build/pc/` holds, and the rules of the data-symbol model and the address
 translation. The design and its reasons are in `docs/PLAN.md` §2.7; this file is the working description of what
 exists. Nothing here runs a game function yet (M7); the M6 task 2 skeleton proves the build plumbing, the data-symbol
-model and the translation, and task 3 adds the ordering-table layer (libgpu macros, the walker, the Psy-Q OT functions).
+model and the translation, task 3 adds the ordering-table layer (libgpu macros, the walker, the Psy-Q OT functions), and
+task 5 (round 1 of 3) the software GPU's untextured core.
 
 ## Build and test
 
@@ -11,8 +12,8 @@ model and the translation, and task 3 adds the ordering-table layer (libgpu macr
 make            # first: the PC build reads the matching build's unit settings and symbol table
 make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-src (tools/tools.lock, `sdl3-src`)
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
-make pc-test    # make pc, then build/pc/pc_selftest and build/pc/pc_gputest (one line each: `pc-selftest: PASS (N checks; ...)`,
-                # `pc-gputest: PASS (N checks; ...)`; exit 0/1)
+make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest and pc_gpusoft (one summary line each: `pc-selftest: PASS (N checks; ...)`,
+                # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line; exit 0/1)
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
 ```
 
@@ -23,8 +24,9 @@ symbol file without SDL3 (and without a self-test program). `rm -rf build/pc` st
 is slow, so remove `build/pc/obj` and the archives instead to keep it).
 
 Tests that need neither SDL3 nor a built tree: `tests/test_gen_syms.py`, `tests/test_configure_pc.py`,
-`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py` (host gcc only; the last one builds the GPU test from the sources, also
-under ASan/UBSan, and checks the macro bodies as preprocessed text).
+`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py` and `tests/test_pc_gpusoft.py` (host gcc only; the last two build the GPU
+test and the software-GPU test from the sources, also under ASan/UBSan; `test_pc_gpu.py` checks the macro bodies as
+preprocessed text).
 
 ## What is in `build/pc/`
 
@@ -190,7 +192,7 @@ tag `ot` points at until `PSX_OT_END`; a tag of length 0 (an ordering-table entr
 `len` words after its tag to the **sink** `void sink(const u32 *words, u32 count, void *user)` (`words[0]` is the GPU command
 word; the pointer is into the arena and valid during the call), in chain order, and the call returns the number of primitives
 delivered. `gpu_set_prim_sink(sink, user)` installs a sink (NULL: the default, which counts and drops; the counters are
-`gpu_default_sink_stats` / `_reset`); it returns the previous one. The rasterizer of task 5 will install itself there. Fatal
+`gpu_default_sink_stats` / `_reset`); it returns the previous one. The software GPU installs itself there (`gpu_soft_install`, below). Fatal
 (`ps1_fatal`, naming the tag's arena offset): an `ot` outside the arena or misaligned, a link at or past the arena end or not
 4-aligned, a primitive whose words run past the arena, a chain with more tags than the arena has words (a cycle).
 
@@ -198,6 +200,81 @@ delivered. `gpu_set_prim_sink(sink, user)` installs a sink (NULL: the default, w
 `ClearOTag`/`ClearOTagR` chains; `addPrim`, `addPrims`, `catPrim`, `termPrim`, `isendprim` in tables in a `PRIM_BUF` buffer and
 in `ps1ram`, primitives in either (all four combinations, and chains that cross between them); walk order and delivered
 words; `DrawOTag` into the default and an installed sink; every fatal path through the fatal hook.
+
+## Software GPU
+
+`src/pc/gpu/gpu_soft.{c,h}` (in `libpcrt.a`, not game-facing): a 1024×512 16-bit VRAM (native memory, not in `ps1ram`), the
+GP0 command decoder, the GP1 state and a software rasterizer. **Round 1 of task 5** (this section); round 2 adds the textured
+drawing, the primitive structs and `LoadImage`/`StoreImage`/`MoveImage`; round 3 compares VRAM with PCSX-Redux on synthetic
+scenes. Written from psx-spx (the GPU pages: rendering attributes, polygon/line/rectangle commands, memory transfer
+commands, other commands, display control, status register, versions) and nothing else; psx-spx gives no rasterizer
+arithmetic, so the choices below are ours and round 3 measures them. The GPU modelled is the late retail one (GP1(10h)
+index 7 reads 2) with 1 MB VRAM.
+
+**API** (`gpu_soft.h`): `gpu_soft_gp0(words, count)` decodes and executes the commands in a word stream (several per call;
+returns the number executed); `gpu_soft_gp1(word)`; `gpu_soft_status()` (GPUSTAT), `gpu_soft_gpuread()`;
+`gpu_soft_vram()` (`const u16 *`, row-major, bit 15 the mask bit), `gpu_soft_vram_hash()` (FNV-1a 32 over the 1 MiB as
+little-endian bytes: the number to compare with another renderer), `gpu_soft_read_vram(x, y, w, h, out)` (the GP0(C0h)
+read as a call); `gpu_soft_display()` (GP1 05h..08h/03h/04h/02h state, for a future presenter); `gpu_soft_stats()` /
+`_stats_reset()`; `gpu_soft_reset()`; `gpu_soft_sink` (a `GpuPrimSink` feeding `gpu_soft_gp0`) and `gpu_soft_install()`
+(`gpu_set_prim_sink(gpu_soft_sink, NULL)`: `DrawOTag` then renders). Nothing is presented yet.
+
+**Decoder.** Every GP0 command has its psx-spx length (polygons by shading/quad/texture, lines and polylines, rectangles,
+the three transfers, fill, E1h..E6h, the NOPs and the one-word unknowns). A polyline ends at a word with
+`(w & F000F000h) == 50005000h`, looked for from the third vertex on (in a shaded one in place of the colour word). Textured
+polygons and rectangles are decoded to their exact length and counted in `textured_skipped` (the R2 hook: the vertex and
+`Shade` structures already carry the u/v attributes). A command whose words run past the end of the call is counted in
+`overrun` and the rest of the call is skipped: nothing is read past the buffer. The data phase of GP0(A0h) may continue in
+later calls (and in a call that then goes on with commands); GP1(01h) cancels it. A GP0(C0h) read is delivered through
+`gpu_soft_gpuread` (two pixels a word, low first) with GPUSTAT bit 27.
+
+**Tracked GPUSTAT bits:** 0..10 (E1h), 11/12 (E6h), 13 (1 while interlace is off), 15, 16..22, 23 (GP1 08h/03h), 24 (the
+GP0(1Fh) IRQ flag, GP1(02h) clears), 25 (DREQ from the DMA direction), 26 and 28 (always ready), 27 (read pending),
+29..30 (direction). Not tracked: 14, 31. A fresh GP1(00h) reads 14802000h. GP1(10h) returns the v2 values (texture
+window, draw area, offset, 2 for index 7, 0 for 8); a GPU-info read of anything else keeps the latch.
+
+**Drawing.** Monochrome and Gouraud triangles/quads, lines/polylines, rectangles (variable, 1×1, 8×8, 16×16); vertices
+are 11-bit signed plus the drawing offset; the draw area is inclusive; the primitive's size limit (an edge beyond 1023
+horizontally or 511 vertically is not drawn, counted in `dropped_size`); semi-transparency (the four ABR modes on 5-bit
+channels); the mask bit (set while drawing, check before writing, for the drawing commands and both copies); ordered
+dithering with psx-spx's matrix (Gouraud polygons and all lines; flat polygons and rectangles are not dithered); 24-bit
+to 15-bit by `>> 3` after the dither. The fill ignores area, offset and mask (x rounded down to a multiple of 16, the
+width up to one; width 400h is a whole row, 0 or height 0 nothing); the transfers wrap at the VRAM edges without carry.
+
+**Choices where psx-spx is silent or ambiguous** (each is a `CHOICE` comment in `gpu_soft.c`):
+1. Triangle sampling: a pixel at its integer position; drawn when inside or on a top or left edge, never on a bottom or
+   right edge (so the two triangles of a quad cover the shared diagonal exactly once). Edge functions in 64 bits.
+2. Interpolation: exact barycentric integers, round-half-up (`floor((2 * sum + area) / (2 * area))`); a flat colour is
+   exact and a linear ramp over integer vertices is exact where it is an integer. The hardware's own fixed-point
+   stepping is not modelled (round 3 will show how far this is from Redux).
+3. Lines: a DDA along the major axis, `n = max(|dx|, |dy|)`, the minor coordinate and colours `a + round-half-up(d * i / n)`;
+   both end pixels drawn; a line of two equal vertices is one pixel in the first colour.
+4. The draw area's right/bottom coordinates are inclusive.
+5. A quad is the triangles 0,1,2 and 1,2,3, each size-checked on its own three edges, so an oversize triangle does not take
+   the other with it (vertices 0 and 3 are never compared).
+6. B/2+F/2 is `(B+F) >> 1` (one rounding), F/4 is `F >> 2`.
+7. VRAM→VRAM copy reads the whole source rectangle before writing, so an overlapping copy is direction-independent.
+8. The size fields of the rectangles and copies are masked as psx-spx says (`& 3FFh`, `& 1FFh`), a masked 0 is the
+   maximum for the copies and nothing for the rectangles.
+9. Interlace field bit 13 is not tracked with interlace on; GP1(09h) (VRAM size) is ignored (1 MB).
+10. Draw to display area (GP0(E1h) bit 10, DFE) is stored and shown in GPUSTAT bit 10, but there is no display-area write
+    protection: drawing inside the displayed region writes the same pixels with DFE clear or set. psx-spx's DFE definition
+    describes a prohibition while its draw-to-display page questions the hardware behaviour; the round-3 comparison with
+    PCSX-Redux decides. Implementing a protection is not wanted. Pinned by `test_draw_to_display`.
+
+**Test** (`build/pc/pc_gpusoft`, `src/pc/gpusoft/gpusoft.c`; `tests/test_pc_gpusoft.py` builds and runs it, also under
+ASan/UBSan): expected values worked out by hand from psx-spx, then compared pixel by pixel: GP1 and GPUSTAT, the length of
+every command byte 00h..FFh (each with its exact words and a sentinel after it) and the class counters, polylines and their
+terminator, the overrun paths, fill rounding and wrap, triangles (the top-left rule, all six vertex orders, a shared edge
+covered once), quads, a Gouraud ramp with and without dither, the four semi-transparency modes, the mask bit, draw area,
+offset and size limits, lines and polylines, every rectangle size, the three transfers (wrap, split data phase, overlap),
+and one end-to-end scene: `ClearOTagR` + `addPrim` of hand-made packets (a `P_TAG` and raw words) drawn by `DrawOTag`
+through the installed sink. It prints the scene's VRAM hash (`pc-gpusoft: scene VRAM hash 0x...`), the seed for round 3.
+
+**Not done yet:** textured drawing (4/8/15-bit, CLUT, texture window, modulation), the primitive structs and their `set*`
+macros, `LoadImage`/`StoreImage`/`MoveImage` (round 2: they plug into `exec_polygon`/`exec_rect` at the `R2` marks and
+call `gpu_soft_gp0` with A0h/C0h/80h words); the comparison with Redux (round 3); presentation (the display state is kept,
+nothing reads it).
 
 ## Matching safety
 
