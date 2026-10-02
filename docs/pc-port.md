@@ -12,8 +12,10 @@ task 5 (round 1 of 3) the software GPU's untextured core.
 make            # first: the PC build reads the matching build's unit settings and symbol table
 make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-src (tools/tools.lock, `sdl3-src`)
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
-make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest and pc_gpusoft (one summary line each: `pc-selftest: PASS (N checks; ...)`,
-                # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line; exit 0/1)
+make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
+                # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1)
+make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
 ```
 
@@ -24,7 +26,7 @@ symbol file without SDL3 (and without a self-test program). `rm -rf build/pc` st
 is slow, so remove `build/pc/obj` and the archives instead to keep it).
 
 Tests that need neither SDL3 nor a built tree: `tests/test_gen_syms.py`, `tests/test_configure_pc.py`,
-`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py` and `tests/test_pc_gpusoft.py` (host gcc only; the last two build the GPU
+`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py`, `tests/test_pc_gpusoft.py` and `tests/test_cd_check.py` (host gcc only; the last two build the GPU
 test and the software-GPU test from the sources, also under ASan/UBSan; `test_pc_gpu.py` checks the macro bodies as
 preprocessed text).
 
@@ -35,11 +37,13 @@ preprocessed text).
 | `build.ninja` | `tools/pc/configure_pc.py`'s output (own generator, apart from `configure.py`) |
 | `obj/<src path>.o` | one object per PC-built `src/**/*.c` (LOGO's is not built) |
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
-| `libpcrt.a` | the runtime, `src/pc/**` except `selftest/` and `gputest/`: `runtime/ps1ram.c`, `gpu/gpu_classic.c`, `psyq/libgpu.c` |
+| `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1), `psyq/libgpu.c`, `psyq/libcd.c` |
 | `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
 | `pc_gputest` | the GPU test program (`src/pc/gputest/`): `libpcrt.a` and `arena.ld` only, no SDL3, no game code |
+| `pc_cdtest` | the CD test program (`src/pc/cdtest/`): `libpcrt.a` and `arena.ld` only; builds its synthetic disc image under `build/pc/cdtest-work/` |
+| `pc_cdcheck` | the CD exit-test program (`src/pc/cdcheck/`): as above plus `syms.ld`; built by `make pc-cd`, not part of the `pc` target; its output is under `build/pc/cd/` |
 
 Compiler: host `gcc -m64 -O2 -g -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie
 -fcommon -fdata-sections -ffunction-sections` plus, for a game source, the preprocessor flags of its unit
@@ -1494,6 +1498,171 @@ at the path or any directory below `build/` on the way, and no second hard link 
 `O_NOFOLLOW`. Otherwise exit 2 with a one-line message. Any `OSError` of the setup or the I/O (an unwritable output or scratch directory, an
 unreadable kept file, a full disk) is likewise `pc-gte: setup error: ...`, exit 2, with the scratch directory removed and the Redux process
 group stopped.
+
+## CD layer
+
+M6 task 9, part 1 (task `pccd` r1): the disc image reader, the libcd HLE the game calls, a self-test on a synthetic image and M6 exit
+test 3. Part 2 is the XA-ADPCM decoder and its audio stream (exit test 4); part 3 measures the original libcd in PCSX-Redux and fits the
+[A] values below to it (the way `tools/pc/redux_libgpu.py` did for libgpu).
+
+**Sources (legal).** The drive's behaviour comes only from psx-spx ("CDROM Controller": the status code, the command and response tables,
+the interrupt numbers INT1–INT5, Setmode, Setfilter; "CDROM Sector Encoding" and "CDROM XA Audio ADPCM" for the sector layout and the audio
+sectors; "CDROM File Formats" for the CUE sheet); the libcd API level (what `CdControl`/`CdSync` and the callbacks take and return) from
+psx-spx plus the game's own use of the calls (`src/main/game_80017618.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
+is an [A] choice, marked where it is made and listed below. No other implementation, no Sony header or library was read. The code cites the
+psx-spx section for each behaviour.
+
+### Sources in the tree
+
+| File | What |
+|---|---|
+| `src/pc/cd/cd_image.{h,c}` | CUE parser (strict: one `FILE "x" BINARY`, one `TRACK 01 MODE2/2352`, one `INDEX 01 00:00:00`, `REM` and blank lines; anything else is an error naming the line), raw 2352-byte sector read by LBA, MSF/LBA with the 150-sector pregap (LBA = (MM·60 + SS)·75 + FF − 150), BCD helpers |
+| `src/pc/cd/cd_model.h` | every model number, one table, each marked [P] (psx-spx) or [A] |
+| `src/pc/cd/cd_drive.{h,c}` | the drive model and the host API (`pc_cd_open_image`, `pc_cd_advance`, `pc_cd_set_xa_sink`, `pc_cd_get_stats`, `pc_cd_get_mix`) |
+| `src/pc/psyq/libcd.c` | the 11 libcd calls, thin wrappers over `pc_cd_drive_*` with the signatures of `include/psyq/libcd.h` |
+| `src/pc/cd/cd_iso.{h,c}` | `pc_cd_hle_read` (the game's read pattern through the libcd calls) and `pc_cd_iso_find` (ISO 9660: PVD at LBA 16, root directory, a name without its `;1` version) |
+| `src/pc/cd/sha1.{h,c}` | SHA-1 from FIPS 180-4 (the test vectors are in `pc_cdtest`) |
+| `src/pc/cdtest/cdtest.c` | `pc_cdtest`, `make pc-test` |
+| `src/pc/cdcheck/cdcheck.c`, `tools/pc/cd_check.py` | exit test 3, `make pc-cd` |
+
+### What the game uses (the inventory; the scope of the HLE)
+
+Counted at call sites in the matching build's code (static, so a call through a wrapper counts once at the wrapper's call sites):
+
+* **libcd calls from game code:** exactly the 11 in `docs/psyq.md`: `CdInit` (main 1 site, LOGO 1), `CdReset` (main 1, LOGO 2; argument 0 at every site seen statically), `CdSync` (main 2 sites, LOGO 2: the two spin loops of the retry wrappers; **every call is `CdSync(1, result)`**, the polling
+  mode; `CdSync(0)` is never called by the game), `CdSyncCallback` (main 10, LOGO 3), `CdReadyCallback` (main 9, LOGO 5), `CdControl` (main 1 site: `Cd_control_retry`;
+  LOGO 1), `CdControlB` (main 1: `Cd_control_b_retry`; LOGO 1), `CdMix` (main 2, LOGO 1: `func_80011830`; volumes in a local block), `CdGetSector` (main 5, LOGO 1), `CdIntToPos` (main 4,
+  LOGO 1: `func_80011940`), `CdPosToInt` (main 3, LOGO 0). `CdControlF`, `CdRead`, `CdReadSync`, `CdSetDebug` and the rest are not called from game code.
+  (The library's own functions call each other; those are not game calls and not HLE'd: the HLE replaces the API.)
+* **Commands through the retry wrappers** (command code in `a0`, found by the `li` before the call; main `Cd_control_retry` 7 sites, `Cd_control_b_retry` 10 sites,
+  LOGO 7 sites in its three small wrappers): `Pause` 0x09 (main 6 sites via `CdControl`, LOGO 1), `SeekP` 0x16 (main 1: `Cd_state_seek`, which `docs/naming.md` and the first inventory called SeekL; psx-spx has SeekL at 0x15 and SeekP at 0x16, and the byte the game sends is 0x16, so the model's command is SeekP), `Setfilter` 0x0D (main 1, LOGO 1),
+  `Setloc` 0x02 (main 2, LOGO 1), `ReadN` 0x06 (main 2), `ReadS` 0x1B (main 1, LOGO 1), `GetlocP` 0x11 (main 1), `Getstat` 0x01 (main 1), `Setmode` 0x0E (main:
+  `Cd_loader_init` 1 direct site with a parameter from data, plus `Cd_set_mode` called with **0xA0 twice and 0xC8 once**; LOGO: the same wrapper with 0xC8 once, a direct
+  site twice). `Init` 0x0A is not sent by `CdControl`; it is `CdInit`/`CdReset`'s. The model implements exactly these nine and Init; **any other command code is a loud
+  failure** (the message names the code), as is a command given parameters it needs and does not get.
+* **Setmode values seen:** 0xA0 (whole sectors 0x924, double speed), 0xC8 (double speed, XA-ADPCM, filter, 0x800 bytes); the direct sites pass a mode from data (not
+  fixed in the code). The model decodes bits 3, 5, 6 and 7; bits 0, 1, 2, 4 are refused loudly (CDDA, auto-pause, report, ignore: nobody asks for them).
+* **Callbacks installed:** `Cd_sync_cb`, `Cd_sync_cb_advance`, `Cd_ready_cb_buffer`, `Cd_ready_cb_ring` and NULL (to clear). The overlays make no direct libcd call: their 186 calls
+  are to the main EXE's loader (`Cd_enqueue_*`, `Cd_is_busy`, `Cd_wait_idle`), which is C in `game_80017618.c` or still asm, and reaches this layer through the 11 calls.
+
+### The model
+
+One drive, no threads, no wall-clock. The `Drive` is a single static (`cd_drive.c`); `pc_cd_open_image()` attaches an image, `CdInit()` powers the drive on
+(**`CdInit` without an image is a loud failure**, `no disc image`: the original would report a missing drive through the status byte, but a PC build
+without a disc cannot go on, so this is not a state to emulate; the game's `while (CdInit() == 0)` loop would otherwise hang).
+
+* **Time.** One tick = 1/9000 s, the smallest round number in which both sector periods and both video frame periods are whole: 75 sectors/s = 120 ticks, 150 sectors/s = 60
+  ticks, one NTSC vsync = 150, one PAL vsync = 180. `pc_cd_advance(ticks)` is the only thing that moves the model; task 10's virtual vsync clock will call it (150
+  ticks per frame), the tests call it directly. It delivers in time order what falls due within the span (the command's responses and a read's sectors; on a tie the command
+  first) and runs the callback of each: `CdSyncCallback` for the **last** response of a command (INT3 for the one-response commands, INT2 for Pause/SeekP/Init;
+  Pause's INT3 does not call it: the loader's `Cd_sync_cb` expects `intr == 2` after Pause, and `Cd_sync_cb_advance` the INT2 after SeekP), `CdReadyCallback` for a data
+  sector (INT1). **Callbacks run only from inside `pc_cd_advance`** (never from inside `CdControl`); interrupts are held back while a handler runs, so a call to
+  `pc_cd_advance` from inside a callback (through a busy poll) moves the clock and delivers nothing until the handler returns.
+* **One command in flight, plus a read stream.** `CdControl` returns 1 and takes the command if none is in flight, else 0 (and advances the model one poll quantum, below). A read
+  (`ReadN`/`ReadS`) keeps going while later commands (`Pause`, `Getstat`…) run; `Pause` stops it.
+* **`CdSync(1)`** returns 0 while a command is in flight (one poll quantum later), else the interrupt number of the last response (psx-spx's INT numbers), with the result bytes
+  copied out; `CdSync(0)` advances the model until the command completes (bounded: 30 s of model time, then a loud failure). `CdControlB` issues the command like `CdControl` and then
+  advances until its **first** response. Both are loud failures when called from inside a callback (they could never complete).
+* **Busy polls.** The game spins on `CdSync(1)` / `CdControl` until they succeed (`Cd_control_retry`). With no thread to move the model, a call that finds the drive busy
+  advances it by `PC_CD_POLL_TICKS` before it returns; 1,000,000 of them in a row with nothing completing is a hang: loud failure.
+* **Commands** (psx-spx, "CDROM Controller Command Summary"): `Getstat` (INT3, stat), `Setmode` (INT3; the mode is stored), `Setfilter` (INT3; file and channel stored),
+  `Setloc` (INT3; BCD MM SS FF; an invalid BCD digit or a field out of range (SS > 59, FF > 74) is INT5 with (stat | 1, 0x10): psx-spx "Setloc" gives INT5(stat,10h)), `ReadN`/`ReadS` (INT3, then a sector every
+  period: INT1 each), `Pause` (INT3 then INT2), `SeekP` (0x16, "Seek to Setloc's location in audio mode (using the Subchannel Q position data)": INT3 then INT2; "will stop any current or pending
+  ReadN or ReadS"; the head stays at the target. The model has no subchannel, so it would not differ from SeekL (0x15), which is not modelled because nobody sends it: loud failure. The head goes to the Setloc
+  position, or to the position the call passes: the game passes one, `Cd_state_seek`, so a given position stands for a Setloc first [A], an invalid one INT5), `GetlocP` (INT3 with the eight position bytes: track,
+  index, relative MM SS FF, absolute MM SS FF, BCD; the position is the sector last read or sought to), `Init` (INT3 then INT2; psx-spx "Init": "Sets mode=20h", so the mode becomes 0x20, the whole-sector view). The
+  stat byte (psx-spx, status code: "only ONE of these bits can be set at a time (ie. Read/Play won't get set until after Seek completion)"): motor on (0x02) after Init, seek (0x40) from SeekP's first response
+  to its second and during the implicit seek at the start of a read, read (0x20) while a read delivers sectors, error (0x01) in INT5's first byte.
+* **Reads** (psx-spx, "Setloc, Read, Pause"). Three states: *explicitly sought* (Setloc given, not yet used), *reading*, *paused*. A `ReadN`/`ReadS` with an unprocessed Setloc seeks to it (the Setloc is
+  processed: it is not used again) and reads from there; the seek is implicit: while it lasts (`PC_CD_READ_SEEK_TICKS`, only when the head has to move) the status shows Seek, then Read, and the first sector falls due
+  one sector period later (120 ticks, or 60 with Setmode bit 7), then one period apart. With no unprocessed Setloc: "if reading is already in progress then it just continues" (the sector deadlines do not move; the
+  command only answers INT3), and "if reading was paused, then reading resumes at the most recently received sector (ie. returning that sector once another time)": Pause, then `ReadS` delivers the last sector
+  again, then the next. After a `SeekP` the head is at its target and a `ReadS` reads from there. [A] A `Pause` during the implicit seek cancels the read (psx-spx: it may fail with INT5(stat,80h) "during certain
+  phases of a seek operation" without saying which; the game never does it). A read past the end of the image, or into the 150-sector pregap, is a **loud failure** (`sector N is past the end of the image
+  (M sectors)`), never a short or empty sector.
+* **What `CdGetSector` sees** (Setmode bit 5, psx-spx "CDROM Controller"): with it set the buffer is the 0x924 bytes from the header (sector offset 12: header 4 bytes, subheader 8, 2048
+  data bytes, then 280 bytes the formula or the disc gives: EDC/ECC); with it clear the 0x800 data bytes from offset 24. `CdGetSector(dst, words)` copies `words × 4` bytes from the
+  current position of that buffer and advances it; asking for more than is left, or when no sector is waiting, is a loud failure. (The game's ring takes the 12-byte header, then 0x200 words.) The buffer is the drive's CPU data buffer, separate from the scratch the drive reads each sector into: **only a sector delivered with INT1 replaces the buffer and resets its cursor**. A sector the ADPCM decoder takes (the XA sink), one the data path rejects (filtered out), a Pause, a SeekP, and a read that fails (past the end of the image, the pregap: a loud failure) leave the buffer, its length and its cursor as the last INT1 left them, so a `CdGetSector` still to come, or one that took only part of the sector, reads the sector it was announced for (psx-spx, "Data/ADPCM Sector Filtering/Delivery": ADPCM delivery is not the data FIFO). Only `CdInit`/`CdReset` empty it. Tested in `pc_cdtest` (`test_buffer_survives`: deferred and partial reads across filtered and sink sectors, no sink, Pause + SeekP, a failed read; expected bytes from the synthetic image's formula).
+* **XA / sector delivery** (psx-spx "Data/ADPCM Sector Filtering/Delivery", "CDROM XA Audio ADPCM", Setmode bits 6 and 3, Setfilter), in psx-spx's order. An *audio+real-time* sector is a Mode 2 sector whose
+  submode has both the audio and real-time bits (0x44). The ADPCM decoder takes it if Setmode bit 6 is set and, with the filter bit (3) set, the subheader's file and channel equal Setfilter's: it goes to the
+  **XA sink**, not the data buffer, and raises no INT1 [A]. Otherwise the data path rejects it **whenever the filter is on**, whatever its file and channel (so Setmode 0x88 or 0xC8 with another file drops every
+  audio+real-time sector, and 0x88, ADPCM off, drops all of them); with the filter off and bit 6 clear it is an ordinary data sector. Every other sector (Form 1 data, audio without the real-time bit) is delivered
+  with INT1 whatever the filter says (psx-spx's first delivery attempt; its second attempt, which does check the file and channel, is not modelled: one INT1 per sector). Dropped sectors are counted
+  (`xa_filtered_out`). The sink is `pc_cd_set_xa_sink(fn, user)`: `fn(const PcCdXaSector *, void *)` gets the LBA, file, channel, submode, coding and the whole raw sector (valid during the call); the default counts
+  and drops. Part 2's decoder installs itself there. `pc_cd_get_stats` returns the counters (sectors read, data sectors, sink, filtered out, default drops).
+* **`CdMix`** stores the four volumes (`pc_cd_get_mix` returns them); nothing mixes yet (part 2). **`CdIntToPos`/`CdPosToInt`** are pure BCD MSF conversions of the absolute time
+  (LBA + 150 frames); `CdIntToPos` of a position the BCD cannot hold (LBA < −150 or ≥ 449,850) is a loud failure.
+* **`CdReset(mode)`**: callbacks cleared, command and read stopped; mode 1 additionally runs Init (so it takes the Init time, and the mode becomes 0x20 again); mode 0 leaves the drive's own state (the mode among it); both leave the drive initialised.
+
+### Time unit and latency table (`cd_model.h`)
+
+| Constant | Ticks | Meaning | Status |
+|---|---|---|---|
+| `PC_CD_TICKS_PER_SECOND` | 9000 | the unit | |
+| `PC_CD_SECTOR_TICKS_1X` / `_2X` | 120 / 60 | 75 / 150 sectors per second | [P] |
+| `PC_CD_ACK_TICKS` | 14 | first response (INT3) after a command is issued (~1.6 ms) | [A] |
+| `PC_CD_PAUSE_SECOND_TICKS` | 270 | Pause's INT2 after its INT3 (~30 ms) | [A] |
+| `PC_CD_SEEK_SECOND_TICKS` | 900 | SeekP's INT2 after its INT3 (~100 ms) | [A] |
+| `PC_CD_INIT_SECOND_TICKS` | 1000 | Init's INT2 after its INT3 (~110 ms) | [A] |
+| `PC_CD_READ_SEEK_TICKS` | 450 | the implicit seek (status Seek) before the first sector of a read that moved the head (~50 ms) | [A] |
+| `PC_CD_POLL_TICKS` | 1 | one busy poll (`CdControl` returning 0, `CdSync(1)` returning 0) | [A] |
+| `PC_CD_POLL_LIMIT` | 1,000,000 | busy polls in a row before a loud failure | [A] |
+| `PC_CD_WAIT_LIMIT_TICKS` | 270,000 | `CdSync(0)`/`CdControlB` give up after 30 s of model time | [A] |
+| `PC_CD_MODE_AFTER_INIT` | 0x20 | the Setmode value after Init (psx-spx "Init": "Sets mode=20h") | [P] |
+| `PC_CD_ERR_INVALID_ARG` | 0x10 | INT5's error byte for a bad Setloc (psx-spx "Setloc": INT5(stat,10h)) | [P] |
+
+### Assumptions [A] (the list for part 3)
+
+What psx-spx settles is [P] and cited in the code and above (the stat byte's Seek/Read rule, Init's mode 0x20, Setloc's INT5(stat,10h), the Read/Pause/Setloc rules, the XA/data delivery order, the audio+real-time test with no
+Form 2 requirement, SeekP = 0x16); the rest is a model choice:
+
+1. Every latency in the table above (the first-response time, the second responses, the implicit read seek, the first-sector delay of one period): psx-spx only gives rough figures; part 3 measures them
+   in PCSX-Redux with the original library.
+2. **`CdSync`'s return value and `CdControl`'s busy return** (psx-spx does not define the library): `CdSync(1)` = 0 while busy, else the last INT number; `CdControl` = 1 issued / 0 busy; `CdSync(0)` = the
+   last INT number after completion. This is what the game's loops need (`while (CdSync(1, r) == 0)`, `while (CdControl(...) == 0)`).
+3. The **busy poll quantum** (a failed `CdControl`/`CdSync(1)` moves the model by one tick): an extension that stands for the time a real spin loop takes. The tick count only matters
+   for the model's own time; the real library's busy window is part 3's to measure.
+4. **When `CdSyncCallback` fires:** only on a command's last response (Pause's INT3 does not fire it). The game's callbacks agree (`Cd_sync_cb`, `Cd_sync_cb_advance`); whether the library also
+   calls it for an INT3 that is followed by an INT2 is part 3's to check.
+5. Sectors the ADPCM decoder takes, and audio+real-time sectors the data path rejects, raise no INT1 (psx-spx: the data path does not deliver what the decoder took, and rejects audio+real-time with the filter on). The
+   second data-delivery attempt (INT1 again, only on a file/channel match with the filter on) is not modelled: one INT1 per delivered sector.
+6. `GetlocP`'s position is the sector last read or sought to; the track/index bytes are fixed (1, 1) and the relative time is the LBA as MM:SS:FF (psx-spx has the relative time from the start of the
+   track: here track 1 starts at LBA 0, matching `INDEX 01 00:00:00`).
+7. Setmode bits 0, 1, 2 and 4 are unsupported (loud).
+8. `CdInit` returns 1 and needs an image (loud otherwise); `CdReset(1)` takes the Init time, `CdReset(0)` none and leaves the drive's own state.
+9. `CdControl(SeekP, pos)` takes `pos` as an implied Setloc (the game passes one; psx-spx's SeekP has no parameter). `ReadN`/`ReadS` ignore their parameter pointer. A library-level assumption, not a drive one.
+   SeekL (0x15) is not modelled at all (loud: nobody sends it); the model has no subchannel, so it would not differ from SeekP.
+10. The ready callback gets `(1, [stat])`; the sync callback `(intr, result bytes)` with the response of that interrupt (stat for the one-byte ones).
+11. A `Pause` during a read's implicit seek cancels the read (the head stays at the Setloc target); psx-spx allows INT5(stat,80h) "during certain phases of a seek operation" without saying which.
+12. Combinations psx-spx is silent on: a `ReadS` with no Setloc after a `SeekP` reads from the seek's target; and a Read whose Setloc is the very next sector to be read (the head is already there) needs no
+    implicit seek, so its first response shows Read at once (the model's rule for "the head has to move": Setloc ≠ the next sector to be read).
+
+### Test and exit test
+
+`pc_cdtest` (`make pc-test`, no game data): builds a 100-sector synthetic MODE2/2352 image under `build/pc/cdtest-work/` from a formula (sync, BCD header, subheader, a data pattern;
+an ISO 9660 PVD at LBA 16, a root directory with `TEST.BIN`, `BIG.BIN` and a sub-directory; Form 1 data sectors; real-time audio sectors of several file/channel values, one data sector in
+the middle of them, one audio sector without the real-time bit). Checks (the expected values are derived in the test's comments from the image's construction and the formats, not by running the
+code): the SHA-1 vectors of FIPS 180-4 (including the million-`a`); BCD and LBA/MSF (boundaries, round trips, `CdIntToPos`/`CdPosToInt`); the cue parser (good and malformed cues, each error text); the
+image reader (every sector, the end, the pregap, a missing BIN, a size that is not a multiple of 2352); the drive through the libcd calls (the response times of each command, callback order and INT
+numbers, busy polls, `CdSync` modes, `CdControlB`, Setloc errors, `CdMix`, each loud failure); read streams in both Setmode sector sizes and both speeds (position, period, header and data bytes, the 280-byte
+tail, `GetlocP`, ReadN; the status byte through the implicit seek (Seek, then Read); a Pause then ReadS resuming at the last received sector, and a ReadS during a running read keeping its deadlines; an explicit SeekP target kept; Init's mode 0x20 after CdInit and CdReset(1) (a read with no Setmode shows the header); a Pause during the implicit seek); the XA routing (filter on/off, other files, XA off, Setmode 0x88 with ADPCM off and the filter on, no sink); the bounded waits and a callback that spins; a read past the end
+and into the pregap; the ISO walk and the HLE read of a 30-sector file against the formula, and a wrong LBA giving other bytes.
+
+`make pc-cd` (`tools/pc/cd_check.py`, `build/pc/pc_cdcheck`; needs `make extract` and `make`; never part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`): for
+`disks/us/MML.cue` and, when it exists, `build/us/MML.cue`, the program opens the image read-only, finds `ROCK_NEO.EXE` through the ISO 9660 directory (reads of the PVD and the root
+directory go through the HLE, expected LBA 172), reads it with the game's own pattern (Setmode 0xA0, Setloc, ReadS, a ready callback taking the 12-byte header, checking its position and the data into a ring of 10
+slots), checks its SHA-1 against `config/disc.us.yaml`, copies the text segment into `ps1ram` at the PS-X EXE header's load address and compares two main data symbols reached through the generated
+`syms.ld` (`Cd_file_table`, `D_80087670`, 32 bytes each). The expected bytes are derived at run time by the wrapper (addresses from `build/us/main.elf`, bytes from `extract/us/disc/ROCK_NEO.EXE`),
+passed on the command line and never printed or stored; a RAM image that is still zero cannot pass by accident (checked before the copy, and the wrapper refuses an all-zero expectation). Negative runs: a wrong LBA
+and a wrong SHA-1 must FAIL, and the program itself reads the right file at LBA + 1 and checks the hash differs, and a read over the end of the image does not succeed. Output stays under `build/pc/cd/`: the log `cdcheck.log` is opened without following a symbolic link, only if it is a plain file with one hard link (so nothing outside `build/` can be truncated through it), and its handle is
+used for every run. The generated inputs (`build/pc/syms.ld`, the program) are checked after the build step, so the first run on a fresh `make pc` tree builds them. `pc-cd: PASS (...)` / `FAIL (...)`, exit 0 / 1 (a check failed, a run that times out included) / 2 (setup error: a
+missing input, an unusable output path or log, a program that itself exits 2); an absolute `--cue` outside the repository is labelled by its path.
+
+### Non-goals
+
+CHD input (use `make extract`'s BIN/CUE), CDDA and multi-track images, `CdRead`/`CdReadSync` and the other libcd calls (nothing calls them: the inventory above), a faithful ReadN retry on errors,
+the lid and the disc-change state, the real controller's FIFOs and registers (the HLE is at the Psy-Q API, D8), the XA decoder and audio output (part 2), measured latencies (part 3), and the vsync clock that
+calls `pc_cd_advance` in the running game (task 10).
 
 ## Matching safety
 

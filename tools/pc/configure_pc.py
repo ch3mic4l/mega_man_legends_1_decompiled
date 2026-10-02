@@ -14,11 +14,14 @@ Host `gcc -m64` compiles
     references it);
   * the runtime `src/pc/**` (not the test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
     (the address translation and arena, `src/pc/gpu/` the ordering-table walker and the software GPU, `src/pc/gte/`
-    the GTE, `src/pc/psyq/` the Psy-Q HLE);
+    the GTE, `src/pc/cd/` the disc image reader and the CD drive model, `src/pc/psyq/` the Psy-Q HLE);
   * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3;
   * the GPU test program `src/pc/gputest/` (synthetic ordering tables), the software-GPU test program
-    `src/pc/gpusoft/` (synthetic scenes, VRAM checked) and the GTE test program `src/pc/gtetest/` (hand-derived
-    register and command cases), each linked with `libpcrt.a` and `arena.ld` only: no SDL3, no game code.
+    `src/pc/gpusoft/` (synthetic scenes, VRAM checked), the GTE test program `src/pc/gtetest/` (hand-derived
+    register and command cases) and the CD test program `src/pc/cdtest/` (a synthetic disc image), each linked with
+    `libpcrt.a` and `arena.ld` only: no SDL3, no game code;
+  * the CD exit-test program `src/pc/cdcheck/` (`make pc-cd`: ROCK_NEO.EXE through the CD HLE), linked like those but
+    with `syms.ld` too, because it reads two main data symbols; it is not part of the `pc` target.
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -47,12 +50,16 @@ SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
 GPUSOFT_DIR = "src/pc/gpusoft/"
 GTETEST_DIR = "src/pc/gtetest/"
+CDTEST_DIR = "src/pc/cdtest/"
+CDCHECK_DIR = "src/pc/cdcheck/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
 GPUSOFT_NAME = "pc_gpusoft"
 GTETEST_NAME = "pc_gtetest"
-RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte"]
+CDTEST_NAME = "pc_cdtest"
+CDCHECK_NAME = "pc_cdcheck"
+RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd"]
 JOBS = 3
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
@@ -73,9 +80,10 @@ class SetupError(Exception):
 def pc_sources(root):
     """Repo-relative paths of every `src/**/*.c`, sorted: game sources (not LOGO's, not src/pc/) first, then the
     runtime (src/pc/ without the test programs' directories), then the self-test's, the GPU test's, the software-GPU
-    test's and the GTE test's. Returns (game, runtime, selftest, gputest, gpusoft, gtetest)."""
+    test's, the GTE test's, the CD test's and the CD exit test's.
+    Returns (game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
-    game, runtime, selftest, gputest, gpusoft, gtetest = [], [], [], [], [], []
+    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck = [], [], [], [], [], [], [], []
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -88,11 +96,15 @@ def pc_sources(root):
             gpusoft.append(rel)
         elif rel.startswith(GTETEST_DIR):
             gtetest.append(rel)
+        elif rel.startswith(CDTEST_DIR):
+            cdtest.append(rel)
+        elif rel.startswith(CDCHECK_DIR):
+            cdcheck.append(rel)
         elif rel.startswith(RUNTIME_PREFIX):
             runtime.append(rel)
         else:
             game.append(rel)
-    return game, runtime, selftest, gputest, gpusoft, gtetest
+    return game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck
 
 
 def unique(flags):
@@ -114,7 +126,7 @@ def generate(root, build_dir, flags_of, elf, out):
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
-    game, runtime, selftest, gputest, gpusoft, gtetest = pc_sources(root)
+    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -135,6 +147,9 @@ def generate(root, build_dir, flags_of, elf, out):
            description="LINK $out")
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
     n.rule("linkrt", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs -T {ARENA_LD} -lm",
+           description="LINK $out")
+    # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
+    n.rule("linksyms", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     n.newline()
 
@@ -164,6 +179,8 @@ def generate(root, build_dir, flags_of, elf, out):
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gs_objs = objects(gpusoft, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
+    cdt_objs = objects(cdtest, lambda rel: rt_flags)
+    cdc_objs = objects(cdcheck, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -186,6 +203,12 @@ def generate(root, build_dir, flags_of, elf, out):
     if gtetest:
         progs.append(edge(f"{b}/{GTETEST_NAME}", "linkrt", gte_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(gte_objs), "libs": libpcrt}))
+    if cdtest:
+        progs.append(edge(f"{b}/{CDTEST_NAME}", "linkrt", cdt_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(cdt_objs), "libs": libpcrt}))
+    if cdcheck:    # not in `pc`: `make pc-cd` builds it
+        edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, syms, ARENA_LD],
+             variables={"objs": " ".join(cdc_objs), "libs": libpcrt, "syms": syms})
     if progs:
         n.build("pc", "phony", progs)
         n.default("pc")
