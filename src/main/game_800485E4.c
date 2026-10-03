@@ -1013,7 +1013,41 @@ void func_8005DBB4(s32 arg0) {
     }
 }
 
+extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
+extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
+extern s32 D_8008D1A0[]; /* +4 a word */
+extern s8 Game_stage[];  /* the stage number and its sub-number, two bytes */
+extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
+/* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
+void func_8005DC10(s32 arg0) {
+    s32 i;
+    s32 off;
+    s32 val;
+
+    D_80098004 = 0;
+    if (arg0 == 0) {
+        return;
+    }
+    for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
+        if (D_8008D19C[off] == 0xFF) {
+            return;
+        }
+        if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
+            val = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
+            D_80098004 = 3;
+            D_8009878C = arg0;
+            D_80098794 = i;
+            D_8009882C = val;
+            return;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
+#endif
 
 void func_8005DCDC(void);
 void func_8005DE28(void);
