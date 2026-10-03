@@ -422,7 +422,67 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022A94);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Loads the title object's eleven 0x38-byte records from the halfword tables arg0 points to (a zero entry skips its record). */
+extern s8 D_800C356C[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
+extern u8 D_800C4C48[], D_800BBA90[];
+extern s32 D_80098970[], D_80098A78[];
+
+/* One of the eleven 0x38-byte records at D_800BBA90 (PS1-layout). */
+typedef struct {
+    u16 h0; /* the byte at +1 is its high half */
+    u16 h2;
+    s32 w4, w8, wC, w10, w14;
+    u16 h18, h1A, h1C, h1E, h20, h22, h24, h26, h28, h2A, h2C, h2E, h30, h32;
+    u32 p34;
+} TitleRec;
+PS1_LAYOUT(TitleRec, 0x38);
+
+void func_80022FD4(u32 *arg0) {
+    TitleRec *rec = (TitleRec *)D_800BBA90;
+    s32 i;
+
+    if (D_800C356C[0] == -1) {
+        if (D_800C4C48[0] != 0) {
+            return;
+        }
+    } else {
+        D_80098970[0] = 0;
+        D_80098A78[0] = 0;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(arg0);
+    for (i = 0; i < 11; i++, rec++) {
+        u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
+
+        if (src == NULL) {
+            continue;
+        }
+        rec->h0 = src[0];
+        rec->h24 = src[1];
+        rec->h26 = src[2];
+        rec->h2A = src[3];
+        rec->h28 = src[4];
+        rec->h22 = 0;
+        rec->h20 = src[5];
+        rec->h1C = src[6];
+        rec->h1E = src[7];
+        rec->h2C = src[8];
+        rec->h2E = src[9];
+        rec->p34 = PS1_A(src + 0x10);
+        rec->h30 = src[10];
+        if ((rec->h0 >> 8) != 0) {
+            rec->h18 = rec->h1C;
+            rec->h1A = rec->h1E;
+            rec->wC = rec->h1C | (rec->h1E << 16);
+            rec->w4 = rec->w10 = (s16)rec->h1C << 16;
+            rec->w8 = rec->w14 = (s16)rec->h1E << 16;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022FD4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023144);
 
