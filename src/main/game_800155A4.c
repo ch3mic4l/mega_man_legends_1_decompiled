@@ -126,7 +126,15 @@ void func_80017094(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017154);
+void func_80017154(void) {
+    for (D_800988F8 = PS1_A(D_800BFB20); D_800988F8 < PS1_A(D_800BFB20) + 0x10C0; D_800988F8 += 0x10C) {
+        ObjHdr *r = PS1_P(ObjHdr, D_800988F8);
+
+        if (r->flag & r->mask & 1) {
+            D_80089820[r->kind](r);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017210);
 
@@ -134,7 +142,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800172F4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800173B4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017478);
+void func_80017478(void) {
+    for (D_800988F0 = PS1_A(D_800A2D08); D_800988F0 < PS1_A(D_800A2D08) + 0x240; D_800988F0 += 0x24) {
+        ObjHdr *r = PS1_P(ObjHdr, D_800988F0);
+
+        if (r->flag & r->mask & 1) {
+            PS1_P(ObjFn, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[r->kind](r);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017528);
 
