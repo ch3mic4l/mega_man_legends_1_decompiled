@@ -420,6 +420,11 @@ symbol access (what -G0 does for every scalar); `src/main/game.c` mixes this wit
 match), a definition of the word in this file. Needs a compiler-flag insight, not a source reshuffle. The main loop
 `func_80011C90` reads and zeroes the same word the same way, so the answer will probably serve both.
 
+d1trial result (2026-10-02, `d1trial-r2`): the function **matches at `-G0` with `extern volatile s32 Frame_vsync_count;`** (2 differing lines
+without `volatile`, 32 against 40 bytes), against 6 lines at `-G32` plain. So a matching C form exists at `-G0`; what is unresolved is the file
+boundary: the function sits in the G/Z alternation of the first half of `game.c`, between neutral `func_80012350` and gp `func_80012424`, so a `-G0`
+adoption would need a finer cut of `game.c` (not adopted, `docs/compiler.md`).
+
 ### func_800177E0 (`src/main/game_80017618.c`, 0x18 bytes)
 
 Fills words from `arg0` up to and including `arg1` with -1: the constant is hoisted into a register, the store is the loop
@@ -464,17 +469,67 @@ in the 45-minute box. Candidates for `tools/permute.sh`, which has not been run 
 
 Functions of the boot rung (`tools/pc/redux_fncov.py`, `rungs[0]`) that did not match inside the time box. Each entry gives
 the state and the best C, so a later session can resume; every one is a **FUNCTIONAL candidate** (the behaviour is understood,
-the C below is believed equivalent), not committed as FUNCTIONAL because no equivalence-test mechanism exists yet.
+the C below is believed equivalent). Since the user's M7 decision 4 (2026-10-03) boot-rung functions that do not match are committed
+FUNCTIONAL (`#ifdef NON_MATCHING` C, `INCLUDE_ASM` in the `#else`; equivalence by `make nonmatching-check` until the boot-rung RAM compare
+exists); these parked ones can follow once their C is written against the landed declarations.
 The thread functions use kernel prototypes and addresses not committed either: `OpenTh(void (*)(void), u32 sp, u32 gp)`,
 `CloseTh(s32)` in `include/psyq/libapi.h` and `THREAD_ROUTINES` 0x801F8000, `THREAD_SLOTS` 0x801F8100, `THREAD_SLOTS_LAST_BYTE`
 0x801F82FF, `THREAD_CURRENT` 0x801F8300, `THREAD_STACKS` 0x801FEC00, `BIOS_BLOCKS` 0x100, `BIOS_TCB_PTR` 0x110 in
 `include/memmap.h` (the thread slot is `ThreadSlot`, 0x80 bytes: state at +0, a countdown halfword, handle +8, sp +0x10, gp +0x44,
 restore byte +0x70; those types are already in `src/main/game.c`). Add them in the commit that lands the first of these functions.
 
-Note on the committed `[]`-hack matches of this batch (`func_80053A30`, `func_80053788`, `func_80064060`, `func_8006471C`,
-`func_8001A110`, `func_8001AE6C`, `func_80011F04` and the earlier task functions): in the `-G32` files a data word that the code reaches with a full
-`lui`/`lw` address is declared `extern T x[];` and read as `x[0]`, because every small scalar `extern` would go
-gp-relative. The ones landed this way are listed so a later `-G` decision (the `func_800123FC` entry above) can revisit them.
+Per-function notes on the object models of the committed matches of this batch (review decomp6-r1, finding 3). An unsized `extern T x[]`
+read as `x[0]` is a *model* that keeps a full `lui`/`lw` address in a `-G32` file; it is evidence neither of an original array nor of a compiler
+flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or authorises a per-file override (`docs/compiler.md`).
+- `func_80053A30`, `func_80053788` (keep): they walk the five `0xC4` Moji records (`func_80053788` also through strided views of the index and
+  word fields, offsets and strides documented in the source). Real arrays/large aggregates; the scalar globals each touches (`D_80098A58` in
+  the first, three in the second) are still gp-relative. No whole-function `-G0` explanation.
+- `func_80064060` (keep, note): the four records and the handler table are real arrays. The separate `D_80098824[0]` scalar model is provisional:
+  the same object is also reached absolutely in the mixed-addressing start-up function `func_80011F04`, so its absolute use here is not
+  independent proof of a `-G0` boundary.
+- `func_8006471C` (keep, note): the mode byte is `Game_work + 0x5B`, a member of the known `0x210`-byte `Game_work`, not an original one-byte
+  array; the table bases are real data objects. Four destination address words stay gp-relative in the same function.
+- `func_8001A110`, `func_8001AE6C` (keep): both are in the approved `-G0` file `game_80017618.c`; strided sequence fields, command records and a
+  code-address table in the first, a plain `u8 D_80098840` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
+  not an unsized-extern case at all. The native-pointer external `D_80098938` of `func_8001A110` is an acknowledged PC issue, not a new lint site.
+- `func_80011F04` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
+  The function mixes gp-relative `D_80098A8C` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
+  explain it. The models of `D_800D9B00`, `D_80098824`, `D_80098864` and `D_80098934` (sizes, extents) are **provisional**, not established.
+- `func_80012E98` (keep, note): `D_801F8300` is the resident thread-slot address word, beyond the small-data window; its role is a fixed resident
+  address, not a discovered array.
+- `func_800120A8`, `func_8001215C` (keep): two real display-buffer records; the interior `.draw` alias and the backward offset are PS1 layout.
+- `func_800121AC`, `func_80012298`, `func_800122D0`, `func_80012350` (keep): typed pad records, accessed through record pointers; no
+  scalar-extern flag dodge.
+- `func_80012938`, `func_80012F78` (keep): scalar stores are gp-relative. `func_80012F78` has a PC blocker (entry below).
+- `func_8001F740` (keep, note): `Game_stage` is a member of the known `Game_work`; the dispatch table is genuinely indexed. The absolute
+  access of an aggregate member alone does not locate a new file boundary.
+- `func_800133D8`, `func_80013420`, `func_80013578`, `func_8002037C`, `func_80067E18`: back to `INCLUDE_ASM` in the matching build, FUNCTIONAL
+  in the `NON_MATCHING` build (entry below).
+
+### Boot-rung FUNCTIONAL functions: the Z tail of `game.c`, `func_8002037C`, `func_80067E18`
+FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **matching needs the D1 file-boundary decision**.
+- `func_800133D8`, `func_80013420`, `func_80013578` (`src/main/game.c`). They lie after `func_80012F78` in the Z tail whose cut window is
+  `0x80012fa4..0x800131fc` (boundaries 0x80012fa4, 0x80012fc8, 0x80012fec, 0x800130d0, 0x8001319c, 0x800131fc; nothing picks one; `docs/compiler.md`,
+  "D1 amendment, 2026-10-02", "Not adopted"). The d1trial measured `func_800133D8` as a MATCH at `-G0` with plain scalar externs and 6 differing
+  lines at `-G32` plain; the unsized-extern form reached a byte match at `-G32` only by keeping the absolute address, which is the file-boundary
+  question, not a source fact. The C: clear the 12-byte task record, start the main state loop at `func_80013420` (it dispatches on a state byte
+  through a code-address table with `PS1_FN`); `func_80013578` is the title/stage toggle that stores `Game_stage`. Objects inside the gp window are
+  plain scalars; the ones beyond it (`Game_stage`, `D_800C1B61/62/63/92`, `D_800C0C2A`) are incomplete arrays only so the `NON_MATCHING` build
+  links (a scalar is gp-relative and overflows `R_MIPS_GPREL16`).
+- `func_8002037C` (`game_8001F23C.c`) and `func_80067E18` (`game_80064060.c`): scalar-only models (one-word objects, and in the first a code-less
+  address word `D_8009893C = &D_800BEAD8`) at addresses that generated `D_` symbols name separately; that does not prove the original had separate
+  objects. Neither claims a new `-G0` boundary. Matching needs independent object/aggregate evidence or the D1 decision.
+- Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
+  boot-rung RAM compare (M7).
+
+### func_80012F78 (`src/main/game.c`): PC blocker, not a matching problem
+MATCHING on the PS1 (byte-identical). The store of the thread routine `D_80098158 = PS1_A(fn)` is a **code address**, and on the PC build
+`ps1_from_host` accepts only RAM/scratchpad data pointers (or null): the native functions its callers pass (`func_80013420`, `func_800155A4`, and
+the stage code) lie outside those ranges, so it aborts before the thread switch. Registering the functions in `pc_ps1_fn` does not help: that is
+the forward map (PS1 address to native function), this is the inverse. Required: a native-function-to-PS1-address operation (`pc_ps1_fn_addr`,
+M7 study G.1, risk R4) routed through at this store, tested with the forward and inverse mapping. `ps1_from_host` must not be made to accept host
+code pointers or truncate them. The source carries a `TODO(R4, M7 study G.1)` comment at the store. The tier stays MATCHING (it describes the
+PS1 code); it is not FUNCTIONAL (that would need an equivalence test and would not remove this defect). Not runnable boot code until the store is routed.
 
 ### func_80011C90 (`src/main/game.c`, 0x274 bytes)
 The main loop (init, then per frame: wait for the vsync count, `VSync`/`DrawSync`/`ResetGraph`, `PutDispEnv`/`PutDrawEnv`, flip the
@@ -485,7 +540,19 @@ byte before the loop and reloads the count inside (`lbu` outside, `lui/lw` in th
 load and the loop becomes a self-branch; with `volatile` the count's address is hoisted into a register too (the same "plain scalar" problem as
 `func_800123FC`, so it is probably the same compiler-flag question, not a source form); (2) the scratchpad base registers
 are built after `func_80011F04` in the target and at the function entry in ours; (3) `li a0,1` for `VSync` sits before the `lui at/sw` of the count clear in the target.
+Declarations of the best C (reconstructed from the code's use after the trial source was lost; types are unverified, only the
+`[]`-versus-scalar choice matters to the addressing). The score and line counts above are **historical** for the trial source, not re-measured
+with these declarations:
 ```c
+extern volatile s32 Frame_vsync_count[]; /* trial: unsized, read as [0]; the loop needs it volatile (the func_800123FC problem) */
+extern s32 D_800D9BCC[], D_800D9BD0[];   /* two words set from VSync(1) */
+extern s32 D_80098A90;                   /* gp-relative scalar */
+extern s32 D_80098810[];
+extern s32 D_80097864;                   /* the debug flag; at gp itself */
+extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes */
+extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd */
+/* D_80098934 (u32[]), D_800C0C48 (GameDB[]), D_80098A8C, D_80098864 are the declarations in src/main/game.c */
+
 void func_80011C90(void) {
     GameDB *db;
     u32 *row;
@@ -512,18 +579,18 @@ void func_80011C90(void) {
         DrawSync(0);
         ResetGraph(1);
         if (D_80098A8C == 0) {
-            do { PutDispEnv(PS1_P(GameDB, D_80098934.w)); } while (0);
-            PutDrawEnv(&PS1_P(GameDB, D_80098934.w)->draw);
+            do { PutDispEnv(PS1_P(GameDB, D_80098934[0])); } while (0);
+            PutDrawEnv(&PS1_P(GameDB, D_80098934[0])->draw);
         }
         func_80017734();
         if (D_80098810[0] == 0) {
-            DrawOTag(&PS1_P(GameDB, D_80098934.w)->ot[7]);
+            DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
         }
         func_80012298();
         buf = *sp0 ^ 1;
         db = &D_800C0C48[buf];
         *sp0 = buf;
-        D_80098934.w = PS1_A(db);
+        D_80098934[0] = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
@@ -541,7 +608,7 @@ void func_80011C90(void) {
         func_80017B24();
         func_800178FC();
         if (D_80097864 != 0) {
-            __asm__ volatile("break 0x400"); /* maspsx splits the number into the two code fields: break 1,0 */
+            /* debug trap: the original executes a break with codes 1,0 (no C form committed; an unimplemented stub on the PC) */
         }
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
     }
