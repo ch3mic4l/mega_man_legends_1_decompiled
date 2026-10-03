@@ -323,6 +323,16 @@ extern u32 D_80098958;
 extern u8 *D_80098938;
 extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
 
+/* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
+typedef struct {
+    s16 v;
+    u8 id;
+    u8 pad3;
+    u32 w4; /* the chunk loader stores a word here (record type 5) */
+} SndSlot;
+PS1_LAYOUT(SndSlot, 8);
+extern SndSlot D_800C1CC8[5];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
 /* Not attempted for a match (decomp7 time box). */
@@ -336,16 +346,6 @@ extern u32 D_80098A50;            /* the address of the player's actor record */
 extern u8 D_800B51B0[];           /* the player's actor record */
 extern s8 D_80098AFA[]; /* as declared below */
 extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slots, 8 bytes apart (indexed by i * 8) */
-
-/* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
-typedef struct {
-    s16 v;
-    u8 id;
-    u8 pad3;
-    u32 w4; /* the chunk loader stores a word here (record type 5) */
-} SndSlot;
-PS1_LAYOUT(SndSlot, 8);
-extern SndSlot D_800C1CC8[5];
 
 /* One 8-byte sequence slot (four, at D_80098AD0): two bytes and a data address. */
 typedef struct {
@@ -577,14 +577,14 @@ extern u8 Sound_voice_priority[];
 /* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from func_8001A274, the pitch from
  * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
  * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
-void func_8001A744(s16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
+void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
     VoiceAttr attr;
     s32 voice = arg1[3] & 0x1F;
 
     func_8001A274(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]);
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
-    attr.addr = SsUtGetVagAddr(arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
+    attr.addr = SsUtGetVagAddr((s16)arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
     attr.pitch = func_8001A6DC(arg2[6] - arg2[4], arg2[5]);
     attr.adsr1 = *(u16 *)(arg2 + 0x10);
     attr.adsr2 = *(u16 *)(arg2 + 0x12);
@@ -594,7 +594,40 @@ void func_8001A744(s16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A834);
 
+s32 func_8001A834(u8 *cmd, u8 *arg0);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23-33 differing lines (s-register assignment of the loop variables; the loop shape is rotated differently). */
+/* Starts the voices of command arg0's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
+ * first byte's low 6 bits), the tone block (bytes 1..2) and in byte 3 the voice (low 5 bits) and the number of further voices (bits 5-6);
+ * each voice whose func_8001A834 check passes is started with func_8001A744 on the next 0x20-byte tone record of the bank. */
+void func_8001A968(u8 *arg0) {
+    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+    s32 slot = func_8001A1FC(cmd[0] & 0x3F);
+    u8 *tone;
+    s32 voice;
+    s32 n;
+    u16 vab;
+
+    if (slot == -1) {
+        return;
+    }
+    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
+    voice = cmd[3] & 0x1F;
+    n = (cmd[3] & 0x60) >> 5;
+    vab = *(u16 *)&D_800C1CC8[slot];
+    for (; n >= 0; n--, voice++, tone += 0x20) {
+        if ((u16)voice >= 0x18) {
+            break;
+        }
+        if (func_8001A834(cmd, arg0) != 0) {
+            func_8001A744(vab, cmd, tone, PS1_A(arg0));
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
 
