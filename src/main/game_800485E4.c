@@ -195,7 +195,118 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B68);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BAC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
+extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
+s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode);
+s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
+
+/* A queued test of one object against the targets: the object's address, the kind 0..7, an argument and a value. */
+typedef struct {
+    u32 obj;
+    s16 kind;
+    s16 arg;
+    u32 val;
+} HitRec;
+PS1_LAYOUT(HitRec, 12);
+
+/* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
+ * a record about the target itself is skipped; kinds 0 and 2 call func_80052970 (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
+ * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
+ * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 func_80052970 with -1 and mode 1; kinds 5, 7
+ * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
+ * same target is tested again, up to nine times, then the next one. Last empties both queues. */
+void func_80051BE4(void) {
+    u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
+    HitRec *rec;
+    u8 *w;
+    u8 *o;
+    s32 n = 0;
+    s32 hit;
+    u32 a, b, c;
+
+    if (tgt != PS1_P(u32, D_80098898[0])) {
+        do {
+            hit = 0;
+            rec = (HitRec *)D_800BC058;
+            if (rec != PS1_P(HitRec, D_80098894[0])) {
+                do {
+                    hit = 0;
+                    if (rec->obj != *tgt) {
+                        switch ((u32)rec->kind) {
+                        case 0:
+                            hit = func_80052970(rec->obj, *tgt, rec->arg, 0);
+                            break;
+                        case 1:
+                            hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
+                            break;
+                        case 2:
+                            hit = func_80052970(rec->obj, *tgt, rec->arg, 1);
+                            break;
+                        case 3:
+                            hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
+                            break;
+                        case 4:
+                        case 5:
+                        case 6:
+                        case 7:
+                            w = D_8009A784;
+                            o = PS1_P(u8, rec->obj);
+                            a = *(u16 *)(o + 0x38);
+                            b = *(u16 *)(o + 0x3A);
+                            c = *(u16 *)(o + 0x3C);
+                            *(u16 *)(w + 0x18) = a;
+                            *(u16 *)(w + 0x00) = a;
+                            *(u16 *)(w + 0x1A) = b;
+                            *(u16 *)(w + 0x02) = b;
+                            *(u32 *)(w + 0x20) = a << 16;
+                            *(u32 *)(w + 0x08) = a << 16;
+                            *(u32 *)(w + 0x24) = b << 16;
+                            *(u32 *)(w + 0x0C) = b << 16;
+                            *(u16 *)(w + 0x40) = 0;
+                            *(u16 *)(w + 0x42) = 0;
+                            *(u16 *)(w + 0x44) = 0;
+                            *(u16 *)(w + 0x30) = 0;
+                            *(u16 *)(w + 0x32) = 0;
+                            *(u16 *)(w + 0x34) = 0;
+                            *(u16 *)(w + 0x1C) = c;
+                            *(u16 *)(w + 0x04) = c;
+                            *(u32 *)(w + 0x28) = c << 16;
+                            *(u32 *)(w + 0x10) = c << 16;
+                            *(u32 *)(w + 0x74) = *(u32 *)(o + 0x14);
+                            *(u32 *)(w + 0x64) = *(u32 *)(o + 0x44);
+                            if ((rec->kind & 1) == 0) {
+                                hit = func_80052970(PS1_A(w - 0x14), *tgt, -1, 1);
+                            } else {
+                                hit = func_80051F08(PS1_A(w - 0x14), *tgt, rec->obj, -1, rec->val, 1);
+                            }
+                            break;
+                        }
+                    }
+                    if (hit != 0) {
+                        break;
+                    }
+                    rec++;
+                } while (rec != PS1_P(HitRec, D_80098894[0]));
+            }
+            if (hit != 0) {
+                *(s16 *)(PS1_P(u8, *tgt) + 0x7C) = hit;
+                n++;
+                if (n < 9) {
+                    continue;
+                }
+            }
+            n = 0;
+            tgt++;
+        } while (tgt != PS1_P(u32, D_80098898[0]));
+    }
+    D_80098894[0] = PS1_A(D_800BC058);
+    D_80098898[0] = PS1_A(D_800BC360);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051F08);
 
