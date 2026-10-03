@@ -484,9 +484,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028F90);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029608);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029A38);
-
 typedef void SlotFn(u8 *pos, s32 flags);
+extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
+extern u8 D_800BFB20[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 37 differing lines (240 vs 216 bytes: cc1 does not hoist the handler-table address and slot-bit tests the way the original does). */
+/* Runs the handler of every live slot of the two pools D_800BFB20 (16 slots) and D_8009CF88 (32): the slot's flag byte (+0) and mask byte (+6)
+ * both have bit 1 set. The handler gets the position block at +0x88 and the flag byte, as in func_80029B10. */
+void func_80029A38(void) {
+    u32 i;
+    u8 *slot = D_800BFB20;
+
+    for (i = 0; i < 0x10; i++, slot += 0x10C) { /* PS1-layout */
+        s32 f = (s8)slot[0];
+
+        if (f & slot[6] & 2) {
+            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot + 0x88, f);
+        }
+    }
+    slot = D_8009CF88;
+    for (i = 0; i < 0x20; i++, slot += 0x10C) { /* PS1-layout */
+        s32 f = (s8)slot[0];
+
+        if (f & slot[6] & 2) {
+            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot + 0x88, f);
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029A38);
+#endif
+
 /* The head of a pool slot (PS1-layout, 0x48 bytes per slot in the pool at D_800A3B40). */
 typedef struct {
     s8 flag;       /* 0x00 */
@@ -496,7 +525,6 @@ typedef struct {
     u8 pos[1];     /* 0x14: the position block */
 } PoolSlot;
 extern u8 D_800A3B40[];       /* the pool, as bytes */
-extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
