@@ -279,7 +279,40 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A3B4);
 
+extern s8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
+extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
+extern s32 D_80098900, D_80098904[], D_80098908[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling (matches but for one differing line). */
+/* Sets up the scene's three 3-component vectors: bound words 0x93C (and -0x93C), the 0xA0 and 0x60 byte triples, zero angles and the
+ * 0xA0 word triple. The [] externs are objects outside the -G32 gp window that the original reaches through lui. */
+void func_8003A480(void) {
+    D_80098870 = 0x93C;
+    D_80098872[0] = 0x93C;
+    D_80098874[0] = 0x93C;
+    D_80098878[0] = 0x93C;
+    D_8009887A[0] = 0x93C;
+    D_8009887C[0] = -0x93C;
+    D_80098858 = 0xA0;
+    D_80098859[0] = 0xA0;
+    D_8009885A[0] = 0xA0;
+    D_8009885C[0] = 0x60;
+    D_8009885D[0] = 0x60;
+    D_8009885E[0] = 0x60;
+    D_80098880[0] = 0;
+    D_80098882[0] = 0;
+    D_80098884[0] = 0;
+    D_80098860[0] = 0;
+    D_80098861[0] = 0;
+    D_80098862[0] = 0;
+    D_80098900 = 0xA0;
+    D_80098904[0] = 0xA0;
+    D_80098908[0] = 0xA0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A480);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
 
