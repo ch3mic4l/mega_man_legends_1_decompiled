@@ -546,7 +546,57 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002DEEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E3D0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+ * Empties the actor pools (the player pool only when arg0 is nonzero) and numbers their slots: each slot's byte at +1 holds
+ * the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits are cleared too. */
+extern u8 D_800B51B0[], D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
+extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C;
+extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;
+extern s32 D_800988C8[], D_80098838[];
+
+static void Pool_reset(u8 *base, u32 size, u32 count, u32 stride, u32 kind) {
+    u32 i;
+
+    func_800177CC(base, base + size - 4);
+    for (i = 0; i < count; i++) {
+        base[1 + i * stride] = kind | i;
+    }
+}
+
+void func_8002E7A8(s32 arg0) {
+    if (arg0 != 0) {
+        Pool_reset(D_800B51B0, 0xBE8, 2, 0x5F4, 0x00);
+    }
+    D_800989F0 = 0;
+    D_80098A60 = 0;
+    Pool_reset(D_800BFB20, 0x10C0, 0x10, 0x10C, 0x10);
+    D_800987E8 = 0;
+    D_8009880C = 0;
+    Pool_reset(D_8009F108, 0x3C00, 0x10, 0x3C0, 0x20);
+    D_80098B20 = 0;
+    D_80098B64 = 0;
+    Pool_reset(D_800C3580, 0x1690, 4, 0x5A4, 0x40);
+    D_800987CC = 0;
+    D_80098808 = 0;
+    Pool_reset(D_8009CF88, 0x2180, 0x20, 0x10C, 0x60);
+    D_80098838[0] = 0;
+    D_8009883C = 0;
+    D_800988C8[0] = 0;
+    D_800988CC = 0;
+    Pool_reset(D_800A3B40, 0x1200, 0x40, 0x48, 0x80);
+    D_800987EC = 0;
+    D_80098818 = 0;
+    Pool_reset(D_800A2D08, 0x240, 0x10, 0x24, 0xC0);
+    D_800989CC = 0;
+    D_80098A4C = 0;
+    Pool_reset(D_800BF118, 0xA00, 0x20, 0x50, 0xE0);
+    func_800177CC(D_800BBA90, D_800BBA90 + 0x264);
+    func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E7A8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
 
