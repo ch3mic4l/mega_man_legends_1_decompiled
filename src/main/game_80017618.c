@@ -191,7 +191,58 @@ void func_80017994(void) {
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
+extern s16 D_800C1B70;       /* the fade level */
+extern u16 D_8008F168[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
+extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords): x and y of a 128-colour run in D_8008F168 */
+extern u8 D_80097A3A[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base pointers; 284 vs 296 bytes). */
+/* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
+ * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
+void func_800179FC(void) {
+    s32 lvl = D_800C1B70;
+    u32 j;
+    u32 i;
+    u16 *base = D_8008F168;
+    u16 *dst = base + 0x2000;
+
+    for (j = 0; j < 2; j++) {
+        for (i = 0; i < 0x80; i++) {
+            u16 p = base[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))]; /* PS1-layout */
+            s32 r = p & 0x1F;
+            s32 g = (p >> 5) & 0x1F;
+            s32 b = (p >> 10) & 0x1F;
+            s32 m = p & 0x8000;
+
+            if ((u32)lvl < 0x41) {
+                if ((u32)lvl < 0x21) {
+                    r -= 0x12;
+                    g -= 0x12;
+                    b -= 0x12;
+                } else {
+                    r -= 8;
+                    g -= 8;
+                    b -= 8;
+                }
+                if (r < 0) {
+                    r = 0;
+                }
+                if (g < 0) {
+                    g = 0;
+                }
+                if (b < 0) {
+                    b = 0;
+                }
+                p = m | (b << 10) | (g << 5) | r;
+            }
+            dst[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))] = p;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
@@ -592,7 +643,41 @@ void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
     SpuSetKeyOnWithAttr(&attr);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A834);
+s32 SpuGetKeyStatus(s32 voice_bit);
+s32 SquareRoot0(s32 x);
+extern u32 D_80098A50; /* the address of Player_work */
+
+/* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source arg0: a voice that is already keyed on
+ * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
+ * (arg0[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
+ * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
+s32 func_8001A834(u8 *cmd, u8 *arg0) {
+    s32 voice = cmd[3] & 0x1F;
+    s32 st = SpuGetKeyStatus(1 << voice);
+    u8 *pl;
+    s32 dx, dz, d, ax, az;
+
+    if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
+        return 0;
+    }
+    if (arg0[0] != 1) {
+        return 1;
+    }
+    pl = PS1_P(u8, D_80098A50);
+    ax = *(s16 *)(arg0 + 4); /* PS1-layout */
+    dx = *(s16 *)(pl + 0x14);
+    dx = dx - ax;
+    dx = dx * dx;
+    az = *(s16 *)(arg0 + 8);
+    dz = *(s16 *)(pl + 0x18) - az;
+    dz = dz * dz;
+    d = SquareRoot0(dx + dz);
+    if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
+        return 0;
+    }
+    D_800C1CF0[voice] = d;
+    return 1;
+}
 
 s32 func_8001A834(u8 *cmd, u8 *arg0);
 
@@ -2096,7 +2181,48 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E4C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E550);
 
+extern u8 D_800A395C, D_800BC738;
+extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
+extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC744, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
+extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
+void func_800398E0(s32 arg0);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
+/* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
+ * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
+ * func_800398E0(0). */
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
+    s32 x, y, a;
+
+    D_800A395C = 3;
+    x = D_800A39A0;
+    y = D_800A39A4;
+    D_800BC7D0 = arg0 << 16;
+    a = D_800A396C;
+    D_800BC7D4 = arg1 << 16;
+    D_800BC7D8 = arg2 << 16;
+    D_800BC758 = 0;
+    D_800BC754 = 0;
+    D_800BC750 = 0;
+    D_800BC788 = 0;
+    D_800BC784 = 0;
+    D_800BC780 = 0;
+    D_800BC7B8 = 0;
+    D_800BC7B4 = 0;
+    D_800BC7B0 = 0;
+    D_800BC738 = 0;
+    D_800BC740 = x << 16;
+    D_800BC774 = (a & 0xFFF) << 16;
+    D_800BC744 = y << 16;
+    D_800BC748 = D_800A39A8 << 16;
+    D_800BC770 = (D_800A3968 & 0xFFF) << 16;
+    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
+    func_800398E0(0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E6C0);
+#endif
 
 extern s32 D_800BC740;
 extern s32 D_800BC744;
