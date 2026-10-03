@@ -43,6 +43,13 @@
 #define THREAD_CURRENT 0x801F8300
 #define THREAD_STACKS 0x801FEC00
 
+/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; func_800221E0 reads a pointer from its word +0x18. */
+#define STAGE_STG 0x80194000
+
+/* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a
+ * deliberate crash. The native port's ps1_to_host aborts on it, which is the same loud stop. */
+#define ENTRY_NOT_FOUND_TRAP 0x87654321
+
 /* The block (inclusive last byte) of main RAM the stage main step clears with func_800177CC when it loads a new sound bank
  * (a 0x6000-byte work area inside the stage overlay window; its contents are not identified). */
 #define STAGE_CLEAR_FIRST 0x8015C000
