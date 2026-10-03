@@ -254,13 +254,25 @@ void func_8005439C(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 11;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800543B0);
+s32 func_800543B0(u8 *arg0) {
+    *(s32 *)(arg0 + 0x6C) += 1;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800543C8);
+s32 func_800543C8(u8 *arg0) {
+    *(s32 *)(arg0 + 0x6C) += 2;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800543E0);
+s32 func_800543E0(u8 *arg0) {
+    *(s32 *)(arg0 + 0x6C) += 3;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800543F8);
+s32 func_800543F8(u8 *arg0) {
+    *(s32 *)(arg0 + 0x6C) += 5;
+    return 1;
+}
 
 s32 func_80054410(u8 *arg0) {
     return arg0[0] | (arg0[1] << 8);
