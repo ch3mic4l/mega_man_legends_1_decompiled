@@ -459,3 +459,457 @@ it, so these copies may convert without lint sites. Not converted yet.
 ### `func_80108828` (st03, 18 copies, 52 bytes), `func_80112968` (st00, 8 copies, 44 bytes), `func_801073A4` (st00, 7 copies, 76 bytes)
 Several C forms tried (ternary, if/else, explicit casts, temporaries), each within a few lines of the target; no match
 in the 45-minute box. Candidates for `tools/permute.sh`, which has not been run on them.
+
+## Boot-rung batch (decomp6-r1): parked functions
+
+Functions of the boot rung (`tools/pc/redux_fncov.py`, `rungs[0]`) that did not match inside the time box. Each entry gives
+the state and the best C, so a later session can resume; every one is a **FUNCTIONAL candidate** (the behaviour is understood,
+the C below is believed equivalent), not committed as FUNCTIONAL because no equivalence-test mechanism exists yet.
+The thread functions use kernel prototypes and addresses not committed either: `OpenTh(void (*)(void), u32 sp, u32 gp)`,
+`CloseTh(s32)` in `include/psyq/libapi.h` and `THREAD_ROUTINES` 0x801F8000, `THREAD_SLOTS` 0x801F8100, `THREAD_SLOTS_LAST_BYTE`
+0x801F82FF, `THREAD_CURRENT` 0x801F8300, `THREAD_STACKS` 0x801FEC00, `BIOS_BLOCKS` 0x100, `BIOS_TCB_PTR` 0x110 in
+`include/memmap.h` (the thread slot is `ThreadSlot`, 0x80 bytes: state at +0, a countdown halfword, handle +8, sp +0x10, gp +0x44,
+restore byte +0x70; those types are already in `src/main/game.c`). Add them in the commit that lands the first of these functions.
+
+Note on the committed `[]`-hack matches of this batch (`func_80053A30`, `func_80053788`, `func_80064060`, `func_8006471C`,
+`func_8001A110`, `func_8001AE6C`, `func_80011F04` and the earlier task functions): in the `-G32` files a data word that the code reaches with a full
+`lui`/`lw` address is declared `extern T x[];` and read as `x[0]`, because every small scalar `extern` would go
+gp-relative. The ones landed this way are listed so a later `-G` decision (the `func_800123FC` entry above) can revisit them.
+
+### func_80011C90 (`src/main/game.c`, 0x274 bytes)
+The main loop (init, then per frame: wait for the vsync count, `VSync`/`DrawSync`/`ResetGraph`, `PutDispEnv`/`PutDrawEnv`, flip the
+display buffer index in scratchpad byte 0, `ClearOTagR` the four tables, load the per-scene word into scratchpad 0x70, run the
+frame callbacks, `break 1,0` when the debug flag is set, bump the frame halfword at scratchpad 2). Best: **14 differing lines** (score 570
+after the permuter found `do { PutDispEnv(...); } while (0);`; 628 against 620 bytes). What stays: (1) the wait loop: the target loads the scratchpad
+byte before the loop and reloads the count inside (`lbu` outside, `lui/lw` in the loop, branch back to the `lui`). Without `volatile` cc1 hoists the count
+load and the loop becomes a self-branch; with `volatile` the count's address is hoisted into a register too (the same "plain scalar" problem as
+`func_800123FC`, so it is probably the same compiler-flag question, not a source form); (2) the scratchpad base registers
+are built after `func_80011F04` in the target and at the function entry in ours; (3) `li a0,1` for `VSync` sits before the `lui at/sw` of the count clear in the target.
+```c
+void func_80011C90(void) {
+    GameDB *db;
+    u32 *row;
+    s32 buf;
+    u32 lim;
+    u8 *sp1;
+    u8 *sp0;
+
+    __main();
+    if (D_80097864 == 0) {
+        func_80012938();
+    }
+    func_80011F04();
+    func_80012E10(0, func_800131FC);
+    sp1 = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+    sp0 = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    for (;;) {
+        lim = *sp1;
+        do {
+        } while (Frame_vsync_count[0] < lim);
+        Frame_vsync_count[0] = 0;
+        D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
+        D_80098A90 = DrawSync(1);
+        DrawSync(0);
+        ResetGraph(1);
+        if (D_80098A8C == 0) {
+            do { PutDispEnv(PS1_P(GameDB, D_80098934.w)); } while (0);
+            PutDrawEnv(&PS1_P(GameDB, D_80098934.w)->draw);
+        }
+        func_80017734();
+        if (D_80098810[0] == 0) {
+            DrawOTag(&PS1_P(GameDB, D_80098934.w)->ot[7]);
+        }
+        func_80012298();
+        buf = *sp0 ^ 1;
+        db = &D_800C0C48[buf];
+        *sp0 = buf;
+        D_80098934.w = PS1_A(db);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        ClearOTagR(db->ot, 8);
+        ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
+        ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
+        ClearOTagR(D_8009AE48 + (*sp0 << 9), 0x200);
+        row = (u32 *)((u8 *)D_800806EC + D_80098864[0] * 8);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
+        func_80012C80();
+        func_8001A110();
+        func_8001C95C();
+        func_800203A8();
+        func_80053B40();
+        func_80064060();
+        DrawSync(0);
+        func_80017B24();
+        func_800178FC();
+        if (D_80097864 != 0) {
+            __asm__ volatile("break 0x400"); /* maspsx splits the number into the two code fields: break 1,0 */
+        }
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
+    }
+}
+```
+
+### func_80012BC4, func_80012E10, func_80012C80 (`src/main/game.c`, thread set-up, open and scheduler)
+`func_80012BC4` initialises the four thread slots (state, sp from `THREAD_STACKS` + 0x400 each, gp from the BIOS thread-control block, `tcb`
+from the BIOS block table, `sr` 0x40000404) and copies the nine routine words, then points the running-slot word at slot 0. `func_80012E10(idx, fn)`
+opens a thread for a slot (handle from `OpenTh(fn, slot sp, slot gp)` under a critical section, state 2). `func_80012C80` is the scheduler pass
+over the four slots (state 1 counts a halfword down, 2/4/0x7F run `ChangeTh`; a restore byte resets the callbacks; a debug word reopens the thread with the callback address stored at
+0x80098158, a **code address stored with `PS1_A`, which aborts on the PC runtime until the callback survey (R4) has a rule for it**).
+`func_80012E10`: 3 differing lines, the operand order of the `OpenTh` arguments (the slot's sp and gp loads). `func_80012C80`: 8 lines.
+`func_80012BC4`: the register assignment of the first loop; the best C is below. The permuter ran on `func_80012E10` and `func_80012C80` without a zero.
+```c
+extern u32 D_80080870[]; /* the nine thread routine addresses (code addresses, copied verbatim) */
+
+void func_80012BC4(void) {
+    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
+    u32 *dst;
+    s32 i;
+    u32 stack = THREAD_STACKS;
+    u32 off = 0xC0;
+    BiosBlocks *blocks = (BiosBlocks *)MEMMAP_PTR(BIOS_BLOCKS);
+    u32 gp = PS1_P(Tcb, *(u32 *)MEMMAP_PTR(BIOS_TCB_PTR))->gp;
+
+    for (i = 0; i < 4; i++) {
+        slot->state = 0;
+        slot->sp = stack;
+        stack += 0x400;
+        slot->gp = gp;
+        slot->tcb = blocks->tcb + off;
+        off += 0xC0;
+        PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
+        slot->restore = 0;
+        slot++;
+    }
+    dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
+    for (i = 0; i < 9; i++) {
+        *dst++ = D_80080870[i];
+    }
+    D_801F8300[0] = THREAD_SLOTS;
+}
+```
+```c
+extern u8 D_801F8108[], D_801F8110[], D_801F8144[]; /* a slot's handle, sp and gp; incomplete arrays keep absolute addressing */
+
+void func_80012E10(s32 idx, void (*fn)(void)) {
+    ThreadSlot *slot;
+    s32 off;
+
+    EnterCriticalSection();
+    off = idx << 7;
+    slot = (ThreadSlot *)((u8 *)MEMMAP_PTR(THREAD_SLOTS) + off);
+    *(s32 *)(off + D_801F8108) = OpenTh(fn, *(u32 *)(off + D_801F8110), *(u32 *)(off + D_801F8144));
+    ExitCriticalSection();
+    slot->state = 2;
+}
+```
+```c
+s32 func_800123FC(void);
+
+/* One pass of the scheduler over the four slots: run each one that is ready or whose wait is over. */
+#define SLOT_NOW() PS1_P(ThreadSlot, *curp)
+
+void func_80012C80(void) {
+    u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
+
+    D_801F8300[0] = THREAD_SLOTS;
+    do {
+        {
+            ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
+
+            switch (cur->state) {
+            case 1:
+                cur->val--;
+                if ((s16)cur->val != 0) {
+                    goto next;
+                }
+                break;
+            case 2:
+            case 4:
+            case 0x7F:
+                break;
+            default:
+                goto next;
+            }
+        }
+        if (SLOT_NOW()->restore != 0) {
+            StopCallback();
+        }
+        {
+            ThreadSlot *cur = SLOT_NOW();
+
+            cur->state = 0x7F;
+            ChangeTh(cur->handle);
+        }
+        if (SLOT_NOW()->restore != 0) {
+            ResetCallback();
+            VSyncCallback(func_800123FC);
+            SLOT_NOW()->restore = 0;
+        }
+        if (D_800979D8 != 0) {
+            D_800979D8 = 0;
+            EnterCriticalSection();
+            CloseTh(SLOT_NOW()->handle);
+            SLOT_NOW()->handle = OpenTh(PS1_FN(void, D_80098158), SLOT_NOW()->sp, SLOT_NOW()->gp);
+            ExitCriticalSection();
+        }
+    next:
+        *curp += sizeof(ThreadSlot);
+    } while (*curp <= THREAD_SLOTS_LAST_BYTE);
+}
+```
+
+### func_800131FC (`src/main/game.c`, 0x70 bytes)
+The task thread's body: clear two bytes, then loop forever dispatching `D_80080894[state]` with the record and calling `func_80012E98(1)` (yield).
+Near-match (a few lines of register assignment and loop shape in the last build; not re-measured when it was parked). A `PS1_FN` call through a
+code-address table, so no lint site.
+```c
+typedef void StateFn(s8 *rec);
+extern s8 D_80098B1C[], D_80098B1D[];
+extern u32 D_80080894[];
+
+void func_800131FC(void) {
+    D_80098B1C[0] = 0;
+    D_80098B1D[0] = 0;
+    for (;;) {
+        PS1_FN(StateFn, D_80080894[D_80098B1C[0]])(D_80098B1C);
+        func_80012E98(1);
+    }
+}
+```
+
+### func_8001326C (`src/main/game.c`, 0x16C bytes)
+The task 0 entry step (the first-stage start): `SetDispMask(1)`, two TILE and DR_MODE packets set up in a loop, then the clears and the
+`Cd_enqueue_6(0x1D)` and a number of `Game_work` fields. 9 differing lines: the original steps the loop through a pointer biased by +0xE
+(the TILE fields are written relative to it), ours uses the plain element pointer; not reached by the forms tried (index, pointer, biased pointer cast).
+```c
+extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below; incomplete arrays keep absolute addressing */
+extern TILE D_80098A28[];
+extern s32 D_800C1B20[], D_800C1B24[];
+extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
+extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
+void func_80063EF0(void);
+void func_80053788(void);
+void func_800665E8(void);
+void Cd_enqueue_6(s32 arg0);
+
+void func_8001326C(u8 *arg0) {
+    u32 i;
+    TILE *t = D_80098A28;
+
+    SetDispMask(1);
+    for (i = 0; i < 2; i++, t++) {
+        setlen(t, 3);
+        setcode(t, 0x62);
+        t->w = 0x140;
+        t->x0 = 0;
+        t->y0 = 0;
+        t->h = 0xF0;
+        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2, 0, 0), 0);
+    }
+    func_80063EF0();
+    func_80053788();
+    func_800665E8();
+    Cd_enqueue_6(0x1D);
+    D_800C1B6B[0] = 1;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
+    D_800C1B20[0] = 0;
+    D_800C1B24[0] = 0;
+    D_800C1B28[0] = 0;
+    D_800C1B2A[0] = 0;
+    D_800C1B64[0] = 0;
+    D_800C1B65[0] = 0;
+    D_800C1B68[0] = 0;
+    D_800C1B69[0] = 0;
+    D_800C1B80[0] = -1;
+    D_800C1B82[0] = -1;
+    D_800C1B84[0] = -1;
+    D_800C1B86[0] = -1;
+    arg0[0]++;
+}
+```
+
+### func_8001F798 (`src/main/game_8001F23C.c`, 0x88 bytes)
+The per-stage copy of halfwords (a count, a source and a destination, three symbols each indexed by stage * 3). The loop shape and an 8-byte frame
+(unused locals) were tried in several forms (`StageCopy` struct array, three arrays with `stage * 3`, with and without a dummy `u8 pad[8]`); none
+matched the frame and the load order. `func_8001F740` (committed) calls it with the stage byte.
+
+### func_800664BC (`src/main/game_80064060.c`, 0x12C bytes)
+Resets the Game_work fields to the start state (about 25 stores through separate absolute symbols) and picks the byte at `D_800C3570` (0xFF or 2 by
+`Game_stage` and a flag bit). Best: **11 differing lines** with the C below (score 110; the permuter reached score 10 only through a behaviour-preserving
+`new_var = 0` rewrite of the constant stores, which is not worth committing): the flag byte (`D_800C1B92`) must be loaded before the clear stores
+and the `D_800C3558` pointer sits in `v1` with the loaded byte in `v0` in the target; ours picks `a0`/`v1`. All 26 externs are `[]`-hack arrays.
+```c
+extern s32 D_800C1B1C[];
+extern s32 D_800C1B2C[];
+extern s32 D_800C1B30[];
+extern s32 D_800C1B34[];
+extern s32 D_800C1B38[];
+extern s32 D_800C1B3C[];
+extern s32 D_800C1B40[];
+extern s32 D_800C1B44[];
+extern s32 D_800C1B48[];
+extern s32 D_800C1B4C[];
+extern s16 D_800C1B50[];
+extern s16 D_800C1B52[];
+extern s16 D_800C1B54[];
+extern s16 D_800C1B56[];
+extern s16 D_800C1B58[];
+extern s16 D_800C1B5A[];
+extern s32 D_800C1B5C[];
+extern s8 D_800C1B6A[];
+extern s16 D_800C1B70[];
+extern s16 D_800C1B72[];
+extern s32 D_800C1B74[];
+extern s8 D_800C1B88[];
+extern s8 D_800C1B89[];
+extern s8 D_800C1B8A[];
+extern s8 D_800C1B8B[];
+extern s8 D_800C1B8C[];
+extern s8 D_800C1B8D[];
+extern s8 D_800C1B92[];
+extern s32 D_800C3558[];
+extern s8 D_800C3570[];
+extern u16 Game_stage[];
+
+void func_800664BC(void) {
+    u8 *p;
+    s32 flags;
+    s32 var_v0;
+
+    D_800C1B70[0] = 0x80;
+    D_800C1B89[0] = -1;
+    D_800C1B8A[0] = -1;
+    D_800C1B6A[0] = 1;
+    flags = D_800C1B92[0];
+    p = (u8 *)D_800C3558;
+    D_800C1B1C[0] = 0;
+    D_800C1B2C[0] = 0;
+    D_800C1B30[0] = 0;
+    D_800C1B34[0] = 0;
+    D_800C1B38[0] = 0;
+    D_800C1B3C[0] = 0;
+    D_800C1B40[0] = 0;
+    D_800C1B44[0] = 0;
+    D_800C1B48[0] = 0;
+    D_800C1B4C[0] = 0;
+    D_800C1B50[0] = 0;
+    D_800C1B52[0] = 0;
+    D_800C1B54[0] = 0;
+    D_800C1B56[0] = 0;
+    D_800C1B58[0] = 0;
+    D_800C1B5A[0] = 0;
+    D_800C1B5C[0] = 0;
+    D_800C1B88[0] = 0;
+    D_800C1B8B[0] = 0;
+    D_800C1B8C[0] = 0;
+    D_800C1B8D[0] = 0;
+    D_800C1B72[0] = 0;
+    D_800C1B74[0] = 0;
+    var_v0 = 0xFF;
+    if (!(flags & 0x80)) {
+        var_v0 = 2;
+        if (Game_stage[0] == 0) {
+            var_v0 = 0xFF;
+        }
+    }
+    D_800C3570[0] = var_v0;
+    p[0x15] = 1;
+}
+```
+
+### func_80031AA4 (`src/main/game_8001F23C.c`, 0x148 bytes)
+Eight (read, clear, mask) triples of pending-event words at 0x80098xxx. Every access in the target is a full `lui/lw` and `lui at/sw` pair for each
+word, nothing shared. With `x[]` arrays cc1 shares the address (`lui`/`addiu` into a register) and the eight temporaries spill into `s0/s1`: 94 differing lines,
+352 against 328 bytes. The target looks like a function compiled with plain absolute scalar addressing (`-G0` behaviour for 4-byte scalars), the same finding as `func_800123FC`;
+a `-G` decision, not a source reshuffle. Source form tried: eight `u32` temporaries read first, eight stores of 0, then `x &= ~t` for each (the order of the target).
+
+### func_8001F23C (`src/main/game_8001F23C.c`, 0x18C bytes)
+The stage main step: `func_8001F740`, the stage's sound bank load (`D_800893BC[stage]` → an s16 array: bank id, then one id per entry point; `func_800177CC` clears the
+overlay area 0x8015C000..0x80161FFC; two `Cd_enqueue_6` calls; `func_8001D888`, `func_8003A3B4`, `func_8003AD14`), the stage's step through `D_80089714[stage]` (a code
+address: `PS1_FN`), `func_8001D928`, the counter and the clear of the eight-word table in Game_work. Best: **23 differing lines** (score 793; permuter 625):
+the target keeps `bank` in `s0` and the stage in `s1` (ours the reverse), and reads `D_800C1B78` twice with separate `lui` (ours shares the address; the 0x40-byte
+struct form used for the same effect in `func_80011F04`'s neighbours did not unshare it here).
+```c
+/* The part of Game_work (PS1-layout, 0x210 bytes) this routine touches. */
+typedef struct {
+    u8 pad0[0x50];
+    u8 b50;
+    u8 pad51[0x11];
+    u16 s62;
+    u8 pad64[0];
+    u8 b64;
+    u8 b65;
+    u8 pad66[0x10E];
+    u32 tbl[16]; /* 0x174 */
+    u8 pad1B4[0x5C];
+} StepWork;
+PS1_LAYOUT(StepWork, 0x210);
+
+typedef void StepFn(void);
+extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
+extern s8 D_800C1B61[]; /* inside Game_work (+0x51): the entry point index; absolute addressing */
+extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
+typedef struct {
+    s16 v;
+    u8 pad[0x3E]; /* not a real extent: a type over 32 bytes keeps the access off $gp and the address from being hoisted */
+} BankId;
+extern BankId D_800C1B78; /* the loaded sound-bank id */
+extern s16 D_800C1B7A[]; /* the second id; absolute addressing */
+extern StepWork D_800C1B10; /* Game_work */
+extern u16 D_800896D4[]; /* per stage */
+extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
+extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
+void func_8001F740(void);
+void func_80019F94(u16 arg0);
+void func_800177CC(void *first, void *last);
+void Cd_enqueue_6(s16 arg0);
+void func_8001D888(s32 arg0);
+void func_8003A3B4(void);
+void func_8003AD14(void);
+void func_8001D928(s32 arg0);
+void func_80017944(void);
+
+s32 func_8001F23C(void) {
+    s32 bank;
+    s32 stage = Game_stage[0];
+    s32 entry = D_800C1B61[0];
+    u32 *slot;
+    s32 snd;
+    u8 *q;
+    StepWork *w;
+
+    func_8001F740();
+    func_80019F94(D_800896D4[stage]);
+    slot = &D_800893BC[stage];
+    bank = *PS1_P(s16, *slot);
+    w = &D_800C1B10;
+    if (D_800C1B78.v != bank) {
+        D_800C1B78.v = bank;
+        func_800177CC((void *)0x8015C000, (void *)0x80161FFC);
+        Cd_enqueue_6(bank);
+        snd = PS1_P(s16, *slot)[entry + 1];
+        D_800C1B7A[0] = snd;
+        if (snd >= 0) {
+            Cd_enqueue_6(snd);
+        }
+        func_8001D888(0);
+        func_8003A3B4();
+        func_8003AD14();
+    }
+    PS1_FN(StepFn, D_80089714[stage])();
+    func_8001D928(D_800C1B92[0] & 1);
+    w->s62++;
+    if ((u32)(w->b50 - 5) >= 2 && (s8)w->b50 != 0xF) {
+        w->b65 = 1;
+        w->b64 = 1;
+    }
+    stage = 7;
+    q = (u8 *)w + 0x1C;
+    do {
+        *(u32 *)(q + 0x174) = 0; /* PS1-layout: w->tbl[stage] */
+        stage--;
+        q -= 4;
+    } while (stage >= 0);
+    func_80017944();
+    return 0;
+}
+```
