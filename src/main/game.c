@@ -496,8 +496,77 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800130D0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
+typedef void StateFn(s8 *rec);
+extern s8 D_80098B1C[], D_80098B1D[];
+extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
+
+void func_800131FC(void) {
+    D_80098B1C[0] = 0;
+    D_80098B1D[0] = 0;
+    for (;;) {
+        PS1_FN(StateFn, D_80080894[D_80098B1C[0]])(D_80098B1C);
+        func_80012E98(1);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
+#endif
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. The matching attempt stopped
+ * at 9 differing lines: the original steps its loop through a pointer biased by 0xE (docs/hard.md). */
+extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
+extern TILE D_80098A28[];
+extern s32 D_800C1B20[], D_800C1B24[];
+extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
+extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
+void func_80063EF0(void);
+void func_80053788(void);
+void func_800665E8(void);
+void Cd_enqueue_6(s32 arg0);
+
+/* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
+ * clear the stage state, queue the first CD request and step the task record's state byte. */
+void func_8001326C(u8 *arg0) {
+    u32 i;
+
+    SetDispMask(1);
+    for (i = 0; i < 2; i++) {
+        TILE *t = &D_80098A28[i];
+
+        setlen(t, 3);
+        setcode(t, 0x62);
+        t->w = 0x140;
+        t->x0 = 0;
+        t->y0 = 0;
+        t->h = 0xF0;
+        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2, 0, 0), 0);
+    }
+    func_80063EF0();
+    func_80053788();
+    func_800665E8();
+    Cd_enqueue_6(0x1D);
+    D_800C1B6B[0] = 1;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
+    D_800C1B20[0] = 0;
+    D_800C1B24[0] = 0;
+    D_800C1B28[0] = 0;
+    D_800C1B2A[0] = 0;
+    D_800C1B64[0] = 0;
+    D_800C1B65[0] = 0;
+    D_800C1B68[0] = 0;
+    D_800C1B69[0] = 0;
+    D_800C1B80[0] = -1;
+    D_800C1B82[0] = -1;
+    D_800C1B84[0] = -1;
+    D_800C1B86[0] = -1;
+    arg0[0]++;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
