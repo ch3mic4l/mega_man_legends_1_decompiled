@@ -6,7 +6,12 @@
  * Model: one command in flight at a time, and the read stream beside it. Each is a due time on one tick clock that only
  * pc_cd_advance() moves. A command has a first response (INT3) and, for some, a second (INT2); the last response of
  * a command completes it and runs CdSyncCallback. A running read delivers a sector every 60 or 120 ticks: a data
- * sector sets the data buffer and runs CdReadyCallback (INT1); an XA audio sector goes to the XA sink instead. */
+ * sector sets the data buffer and runs CdReadyCallback (INT1); an XA audio sector goes to the XA sink instead.
+ * Timing, the library's blocking and its callback arguments are what the original library did in PCSX-Redux ([R],
+ * cd_model.h; docs/pc-port.md, "Measured record"), except where psx-spx is definite and Redux contradicts it (the seek
+ * state, GetlocP's index, the read rules: each says so at its place). The model is re-entrant: a callback may call the
+ * library, and what falls due while that call waits (a nested callback included) is delivered inside it, as it was in
+ * Redux (Q12). */
 #include "cd_drive.h"
 #include "cd_model.h"
 #include "runtime.h"
@@ -17,7 +22,7 @@
 typedef struct {
     PcCdImage *image;
     uint64_t now;
-    int dispatching;               /* a callback is running */
+    unsigned depth;                /* callbacks running, one inside another */
     unsigned poll_streak;          /* busy polls since something last succeeded */
 
     int inited;                    /* CdInit has run: the motor is on */
@@ -26,11 +31,13 @@ typedef struct {
     s32 loc_lba;                   /* Setloc */
     int loc_pending;               /* Setloc given and not yet used by a seek or read */
     s32 head_lba;                  /* the sector last read or sought to (GetlocP) */
+    int head_valid;                /* ... and there is one (none since Init until a read or a seek) */
     s32 next_lba;                  /* the next sector a read delivers */
-    int read_active;               /* a ReadN/ReadS is running: seeking to its start, or delivering sectors */
-    int read_seeking;              /* ... and it is still in the implicit seek of its start (no sector yet) */
-    int seeking;                   /* a SeekP is between its first and second response */
-    uint64_t read_due;             /* the end of the implicit seek, or the next sector */
+    int read_active;               /* a ReadN/ReadS is running */
+    int read_seeking;              /* ... and still in its implicit seek (a Setloc was pending): until the first sector */
+    int seeking;                   /* SeekP's first response is out and its second is not */
+    int read_stall;                /* a reposition happened: the sector after the next one comes late */
+    uint64_t read_due;             /* the next sector */
 
     int cmd_active;                /* a command whose last response has not been delivered */
     u8 cmd;
@@ -38,10 +45,10 @@ typedef struct {
     uint64_t cmd_due;
     u8 cmd_param[3];
     int cmd_has_pos;               /* SeekP was given a position (the game passes one: the Setloc is implied) */
-    u8 *cmd_result;                /* where the caller of CdControl wants the response bytes */
+    u8 *cmd_result;                /* where the first response of the command in flight goes (the caller's `result`; cleared once written) */
     int cmd_acked;                 /* the first response has been delivered */
 
-    s32 last_intr;                 /* what CdSync reports: the last response of the last completed command */
+    s32 last_intr;                 /* what CdSync reports: 2 for a completed command, 5 for an error */
     u8 last_resp[8];
     u32 last_len;
 
@@ -62,12 +69,15 @@ static Drive g;
 
 /* ---- the host's side ---- */
 
+static void drive_power_on_state(void);
+
 void pc_cd_attach_image(PcCdImage *image) {
     if (g.image != NULL && g.image != image) {
         pc_cd_image_close(g.image);
     }
     g.image = image;
     g.inited = 0;
+    drive_power_on_state();
 }
 
 int pc_cd_open_image(const char *cue_path, char *err, size_t err_size) {
@@ -115,7 +125,10 @@ void pc_cd_drive_set_mix(const CdlATV *volumes) {
 
 /* psx-spx, "CDROM Controller", status code: bit1 motor on, bit5 read, bit6 seek; "only ONE of these bits can be set at a
  * time (ie. Read/Play won't get set until after Seek completion)". So the seek bit is set from the first response of SeekP
- * until its second, and during the implicit seek at the start of a ReadN/ReadS; the read bit from the end of that seek. */
+ * until its second, and during the implicit seek at the start of a ReadN/ReadS (until its first sector); the read bit from the
+ * end of that seek. [R] Redux never shows the seek bit (not in SeekP's responses, not in a read's, and the library holds a
+ * Getstat back until a SeekP is over, so the window cannot be looked at); psx-spx is definite, so the model keeps the state
+ * and the bit, and the difference is a recorded deviation (Q3, Q5). */
 static u8 stat_byte(void) {
     u8 s = 0;
 
@@ -133,23 +146,35 @@ static u8 stat_byte(void) {
 
 static void run_callback(CdlCB cb, u8 intr, u8 *resp) {
     if (cb != NULL) {
-        g.dispatching++;
+        if (g.depth >= PC_CD_NEST_LIMIT) {
+            ps1_fatal("CD callbacks nested %u deep: a callback keeps starting what calls the next one", g.depth);
+        }
+        g.depth++;
         cb(intr, resp);
-        g.dispatching--;
+        g.depth--;
     }
 }
 
-/* A response of the command in flight. `last` completes the command: CdSync reports it and CdSyncCallback runs. */
+/* A response of the command in flight. `last` completes the command: CdSync reports it and CdSyncCallback runs. [R] The
+ * library passes the callback (and CdSync returns) CdlComplete, 2, for every command that ends well, also for those whose
+ * last response is the INT3, with that response's bytes; an INT5 is passed as 5 (Q6). */
 static void respond(u8 intr, const u8 *bytes, u32 len, int last) {
     u8 resp[8] = {0};
     CdlCB cb = g.sync_cb;
 
     memcpy(resp, bytes, len);
     if (g.cmd_result != NULL) {
+        /* [R] Q13: only the command's first response goes through the `result` pointer given to CdControl (a marker left in the
+         * buffer survived Pause's and SeekP's INT2, whose bytes reached the sync callback and CdSync only), so the buffer has to
+         * outlive the call and no longer. */
         memcpy(g.cmd_result, resp, len);
+        g.cmd_result = NULL;
     }
     if (!last) {
         return;
+    }
+    if (intr == PC_CD_INT_ACK) {
+        intr = PC_CD_INT_COMPLETE;
     }
     g.cmd_active = 0;
     g.cmd_result = NULL;
@@ -183,27 +208,30 @@ static int setloc_valid(const u8 *p) {
            pc_cd_from_bcd(p[2]) <= 74;
 }
 
-/* GetlocP (psx-spx): track, index, relative MM SS FF, absolute MM SS FF, all BCD. The track is the one data track, index 1,
- * and its time starts at LBA 0. [A] the position is the sector last read or sought to. */
+/* GetlocP (psx-spx): track, index, relative MM SS FF, absolute MM SS FF, all BCD. [R] Redux answers all zeros until a read
+ * or a seek has given the head a position (a Setloc alone does not), then track 01 and the relative time of the one data
+ * track, which starts at LBA 0, and the absolute time, 2 s later (Q8). The index is the subchannel Q index of the disc
+ * position (psx-spx, "Subchannel Q": index 01 inside the track's data), so 01 whenever there is a position; [R] Redux says 00
+ * when no read is running, which is a recorded deviation. The position is the sector last read or sought to. */
 static void getlocp_response(u8 *out) {
     u8 mm, ss, ff;
     s32 lba = g.head_lba;
 
+    memset(out, 0, 8);
+    if (!g.head_valid) {
+        return;
+    }
     out[0] = pc_cd_to_bcd(1);
     out[1] = pc_cd_to_bcd(1);
     if (lba >= 0 && pc_cd_lba_to_msf(lba - PC_CD_PREGAP, &mm, &ss, &ff) == 0) {
         out[2] = pc_cd_to_bcd(mm);
         out[3] = pc_cd_to_bcd(ss);
         out[4] = pc_cd_to_bcd(ff);
-    } else {
-        out[2] = out[3] = out[4] = 0;
     }
     if (pc_cd_lba_to_msf(lba, &mm, &ss, &ff) == 0) {
         out[5] = pc_cd_to_bcd(mm);
         out[6] = pc_cd_to_bcd(ss);
         out[7] = pc_cd_to_bcd(ff);
-    } else {
-        out[5] = out[6] = out[7] = 0;
     }
 }
 
@@ -244,24 +272,27 @@ static void deliver_command(void) {
                                          (u8)pc_cd_from_bcd(g.cmd_param[2]));
             g.loc_pending = 1;
         } else if (cmd == PC_CD_CMD_READN || cmd == PC_CD_CMD_READS) {
-            /* psx-spx, "Setloc, Read, Pause": with an unprocessed Setloc the drive seeks there (and the Setloc is
-             * processed); without one, a read in progress just continues (its deadline stays), and a paused one resumes
-             * at the most recently received sector, which is returned once more. psx-spx, status code: Read is not set
-             * until the seek has completed. [A] timing: the first sector comes one sector period after the first response,
-             * or after the implicit seek (PC_CD_READ_SEEK_TICKS) when the head has to move. */
+            /* psx-spx, "Setloc, Read, Pause": with an unprocessed Setloc the drive seeks there first (and the Setloc is
+             * processed), and the status shows Seek, not Read, until the seek is over; without one, a read in progress just
+             * continues (its deadline stays), and a paused one resumes at the most recently received sector, which is
+             * returned once more. [R] Redux contradicts those three (no Seek state; a read in progress restarts; a resumed
+             * one goes on with the next sector, Q5); psx-spx is definite, so they stay. [R] timing: the first sector comes
+             * PC_CD_READ_FIRST_PERIODS sector periods after the first response, with or without a Setloc, and that is what
+             * the implicit seek lasts here (the Seek bit shows until the first sector); a Setloc also starts the
+             * reposition stall (the second sector is PC_CD_REPOSITION_PERIODS periods after the first). */
             if (g.loc_pending) {
-                int moved = g.loc_lba != g.next_lba;
-
                 g.next_lba = g.head_lba = g.loc_lba;
+                g.head_valid = 1;
                 g.loc_pending = 0;
                 g.read_active = 1;
-                g.read_seeking = moved;
-                g.read_due = g.now + (moved ? PC_CD_READ_SEEK_TICKS : sector_ticks());
+                g.read_seeking = 1;
+                g.read_stall = 1;
+                g.read_due = g.now + PC_CD_READ_FIRST_PERIODS * sector_ticks();
             } else if (!g.read_active) {
                 g.next_lba = g.head_lba;
                 g.read_active = 1;
                 g.read_seeking = 0;
-                g.read_due = g.now + sector_ticks();
+                g.read_due = g.now + PC_CD_READ_FIRST_PERIODS * sector_ticks();
             }
         } else if (cmd == PC_CD_CMD_GETLOCP) {
             u8 r[8];
@@ -275,20 +306,26 @@ static void deliver_command(void) {
     case PC_CD_CMD_PAUSE: {
         u8 s = stat_byte();    /* psx-spx, Pause: the first response still shows the read in progress */
 
-        /* [A] a Pause during the implicit seek of a read cancels the read (psx-spx: it may fail with INT5 80h "during
-         * certain phases of a seek operation"; which phases is not given). The head stays at the target. */
+        /* [A] a Pause during the implicit seek of a read cancels the read (psx-spx: it may fail with INT5 80h "during certain
+         * phases of a seek operation"; which phases is not given; Redux has no seek phase to try it in, Q5). Whatever the
+         * read's age, no further sector comes; the head stays where it is (at the target, once a seek has started). */
         g.read_active = g.read_seeking = 0;
         g.cmd_due = g.now + PC_CD_PAUSE_SECOND_TICKS;
         g.cmd_phase = 2;
         respond(PC_CD_INT_ACK, &s, 1, 0);
         return;
     }
-    case PC_CD_CMD_SEEKP:
+    case PC_CD_CMD_SEEKP: {
+        s32 target;
+        int near_;
+        u8 st;
+
         /* psx-spx, SeekP (16h): INT3(stat), INT2(stat); seeks to Setloc's position by the subchannel Q position, "will stop
          * any current or pending ReadN or ReadS", the head stays there. [A] the game passes SeekP the position to seek to
          * (Cd_state_seek); psx-spx's SeekP has no parameters, so a given position stands for a Setloc first (an invalid
-         * one is INT5 as Setloc's is). The model has no subchannel, so SeekP and SeekL (15h, not modelled: nobody sends it)
-         * would not differ. */
+         * one is INT5 as Setloc's is). [R] the library sends the Setloc and the SeekP as two commands, the SeekP's first
+         * response one more PC_CD_ACK_TICKS later (Q3, in issue()). The model has no subchannel, so SeekP and SeekL (15h,
+         * not modelled: nobody sends it) would not differ. */
         if (g.cmd_has_pos) {
             if (!setloc_valid(g.cmd_param)) {
                 respond_error(PC_CD_ERR_INVALID_ARG);
@@ -299,19 +336,21 @@ static void deliver_command(void) {
             g.loc_pending = 1;
         }
         g.read_active = g.read_seeking = 0;
+        target = g.loc_pending ? g.loc_lba : g.head_lba;
+        near_ = (target > g.head_lba ? target - g.head_lba : g.head_lba - target) <= PC_CD_SEEK_NEAR_SECTORS;
         if (g.loc_pending) {
             g.next_lba = g.head_lba = g.loc_lba;
+            g.head_valid = 1;
             g.loc_pending = 0;
         }
-        g.seeking = 1;
-        g.cmd_due = g.now + PC_CD_SEEK_SECOND_TICKS;
+        g.read_stall = 1;
+        g.seeking = 1;    /* psx-spx: Seek from the first response to the second ([R] Redux never shows it) */
+        g.cmd_due = g.now + (near_ ? PC_CD_SEEK_NEAR_TICKS : PC_CD_SEEK_SECOND_TICKS);
         g.cmd_phase = 2;
-        {
-            u8 s = stat_byte();
-
-            respond(PC_CD_INT_ACK, &s, 1, 0);
-        }
+        st = stat_byte();
+        respond(PC_CD_INT_ACK, &st, 1, 0);
         return;
+    }
     case PC_CD_CMD_INIT:
         g.cmd_due = g.now + PC_CD_INIT_SECOND_TICKS;
         g.cmd_phase = 2;
@@ -342,13 +381,17 @@ static void deliver_sector(void) {
         ps1_fatal("CD read: %s", g.image == NULL ? "no image" : err);
     }
     g.head_lba = lba;
+    g.head_valid = 1;      /* a read with no Setloc and no seek before it (a drive nothing has positioned) gives the head a position too */
     g.next_lba = lba + 1;
-    g.read_due += sector_ticks();
+    g.read_seeking = 0;    /* the implicit seek is over: this is the first sector */
+    g.read_due += sector_ticks() * (g.read_stall ? PC_CD_REPOSITION_PERIODS : 1u);
+    g.read_stall = 0;
     g.stats.sectors_read++;
     /* psx-spx, "Data/ADPCM Sector Filtering/Delivery", in its order: the ADPCM decoder takes an audio+real-time sector when
      * Setmode bit 6 is set and, with the filter (bit 3) on, file and channel match Setfilter's. Otherwise the data path
      * rejects it whenever the filter is on, whatever its file and channel. With the filter off and bit 6 clear it is an
-     * ordinary data sector (below). [A] neither a sector the decoder takes nor one that is dropped raises INT1. Such a
+     * ordinary data sector (below). [R] Redux raises INT1 for an audio+real-time sector when bit 6 is clear, filter on
+     * or off (Q9); psx-spx's rule above is definite, so it stays. [R] neither a sector the decoder takes nor one that is dropped raises INT1. Such a
      * sector never reaches the CPU data buffer: g.sector, buf_pos and buf_len stay as the last INT1 left them (psx-spx
      * keeps ADPCM delivery apart from the data FIFO), so a CdGetSector still to come reads the sector it was announced for. */
     if (is_xa_audio(g.raw) && ((g.mode & PC_CD_MODE_XA_ADPCM) || (g.mode & PC_CD_MODE_XA_FILTER))) {
@@ -398,10 +441,6 @@ static void deliver_sector(void) {
 void pc_cd_advance(uint32_t ticks) {
     uint64_t target = g.now + ticks;
 
-    if (g.dispatching) {
-        g.now = target;    /* interrupts are held back while a callback runs */
-        return;
-    }
     for (;;) {
         int cmd_due = g.cmd_active && g.cmd_due <= target;
         int read_due = g.read_active && g.read_due <= target;
@@ -418,10 +457,6 @@ void pc_cd_advance(uint32_t ticks) {
         }
         if (take_cmd) {
             deliver_command();
-        } else if (g.read_seeking) {
-            /* the implicit seek of the read is over: Read is set, the first sector is one period away */
-            g.read_seeking = 0;
-            g.read_due += sector_ticks();
         } else {
             deliver_sector();
         }
@@ -451,13 +486,10 @@ static int64_t ticks_to_next_event(void) {
 }
 
 /* Moves the model until `*flag` is non-zero. Loud failure when it cannot be, or does not happen in
- * PC_CD_WAIT_LIMIT_TICKS. (A callback cannot wait: nothing is delivered while it runs.) */
+ * PC_CD_WAIT_LIMIT_TICKS. Also inside a callback ([R] Q12). */
 static void wait_until(const int *flag, int expect, const char *what) {
     uint64_t start = g.now;
 
-    if (g.dispatching) {
-        ps1_fatal("%s: waiting inside a CD callback can never complete: nothing is delivered while a callback runs", what);
-    }
     while ((*flag != 0) != expect) {
         int64_t step = ticks_to_next_event();
 
@@ -488,18 +520,42 @@ static void require_inited(const char *what) {
     }
 }
 
-static void drive_reset_state(void) {
-    g.dispatching = 0;
+/* A drive nothing has happened to: what a freshly attached image has, before the first CdInit. */
+static void drive_power_on_state(void) {
+    g.depth = 0;
     g.poll_streak = 0;
     g.mode = PC_CD_MODE_AFTER_INIT;
     g.filter_file = g.filter_channel = 0;
     g.loc_lba = g.head_lba = g.next_lba = 0;
+    g.head_valid = 0;
     g.loc_pending = 0;
-    g.read_active = g.read_seeking = g.seeking = 0;
+    g.read_active = g.read_seeking = g.seeking = g.read_stall = 0;
     g.cmd_active = 0;
     g.cmd_result = NULL;
     g.buf_valid = 0;
     g.sync_cb = g.ready_cb = NULL;
+    g.last_intr = PC_CD_INT_COMPLETE;
+    g.last_len = 1;
+    memset(g.last_resp, 0, sizeof(g.last_resp));
+}
+
+/* What Init (and so CdInit and both CdReset) does to a drive that already has a state. psx-spx, "Init - Command 0Ah": "Sets
+ * mode=20h, activates drive motor, Standby, abort all commands": the mode, a read in progress and the command in flight.
+ * [R] the head's position and a Setloc still waiting survive it (Q4: GetlocP after CdReset(0), CdReset(1) and CdInit still
+ * answers the sector sought to before, and a ReadS with no Setloc of its own reads from the pending one); the library drops
+ * its callbacks (the model's NULL). [A] the Setfilter values are left alone (psx-spx names only the mode). */
+static void drive_init_state(void) {
+    g.depth = 0;
+    g.poll_streak = 0;
+    g.mode = PC_CD_MODE_AFTER_INIT;
+    g.read_active = g.read_seeking = g.seeking = g.read_stall = 0;
+    g.cmd_active = 0;
+    g.cmd_result = NULL;
+    g.buf_valid = 0;
+    g.sync_cb = g.ready_cb = NULL;
+    g.last_intr = PC_CD_INT_COMPLETE;
+    g.last_len = 1;
+    memset(g.last_resp, 0, sizeof(g.last_resp));
 }
 
 static void issue(u8 cmd, const u8 *param, u32 nparam, u8 *result) {
@@ -517,17 +573,32 @@ static void issue(u8 cmd, const u8 *param, u32 nparam, u8 *result) {
     g.poll_streak = 0;
 }
 
-/* psx-spx, "CDROM Controller Command Summary", Init: INT3(stat), INT2(stat); "Sets mode=20h, activates drive motor, Standby,
- * abort all commands" (so the mode is PC_CD_MODE_AFTER_INIT). Returns once the second response is in. */
+/* The library's CdInit and CdReset: Getstat, Init, Demute (psx-spx, "CDROM Controller Command Summary", Init: INT3(stat),
+ * INT2(stat); "Sets mode=20h, activates drive motor, Standby, abort all commands", so the mode is PC_CD_MODE_AFTER_INIT).
+ * [R] Q4: that sequence, INT3 / INT3 / INT2 / INT3, returns when the Demute's response is in, with no callback set. */
+static void run_init_sequence(const char *what) {
+    drive_init_state();
+    g.inited = 1;
+    pc_cd_advance(PC_CD_ACK_TICKS);    /* Getstat */
+    issue(PC_CD_CMD_INIT, NULL, 0, NULL);
+    wait_until(&g.cmd_active, 0, what);
+    pc_cd_advance(PC_CD_ACK_TICKS);    /* Demute: the model has no mute */
+}
+
+/* [R] Q4/Q10: CdInit, and CdReset(1), store the volumes 0x80 0 0x80 0 (a normal stereo mix: CD-DA left to left and right to
+ * right at full level, the cross volumes off) and apply them, CdReset(0) does the same without the volume stores. A
+ * library after CdInit has its own default callbacks; the model has none (NULL) and CdSyncCallback and CdReadyCallback
+ * return the previous value, NULL, the first time. */
 void pc_cd_drive_init(void) {
     if (g.image == NULL) {
         ps1_fatal("CdInit: no disc image is open (the host calls pc_cd_open_image first)");
     }
-    drive_reset_state();
-    g.inited = 1;
     g.stats = (PcCdStats){0};
-    issue(PC_CD_CMD_INIT, NULL, 0, NULL);
-    wait_until(&g.cmd_active, 0, "CdInit");
+    run_init_sequence("CdInit");
+    g.mix.val0 = 0x80;
+    g.mix.val1 = 0;
+    g.mix.val2 = 0x80;
+    g.mix.val3 = 0;
 }
 
 void pc_cd_drive_reset(s32 mode) {
@@ -535,19 +606,13 @@ void pc_cd_drive_reset(s32 mode) {
         pc_cd_drive_init();
         return;
     }
-    /* [A] CdReset(0): the library's state is reset (no callbacks, nothing in flight, nothing reading); the drive's own
-     * (Setmode, Setfilter, the position) stays, and CdSync reports a completed command. */
-    require_inited("CdReset");
-    g.sync_cb = g.ready_cb = NULL;
-    g.cmd_active = 0;
-    g.cmd_result = NULL;
-    g.read_active = g.read_seeking = g.seeking = 0;
-    g.buf_valid = 0;
-    g.poll_streak = 0;
-    g.last_intr = PC_CD_INT_COMPLETE;
-    g.last_len = 1;
-    memset(g.last_resp, 0, sizeof(g.last_resp));
-    g.last_resp[0] = stat_byte();
+    /* [R] CdReset(0) runs the same Getstat / Init / Demute and so resets the drive's mode and the library's callbacks
+     * (CdSyncCallback and CdReadyCallback then return 0), but not the head's position or a pending Setloc, and leaves the
+     * volumes (Q4, Q10). */
+    if (g.image == NULL) {
+        ps1_fatal("CdReset: no disc image is open (the host calls pc_cd_open_image first)");
+    }
+    run_init_sequence("CdReset");
 }
 
 static u32 param_count(u8 cmd) {
@@ -570,15 +635,18 @@ static u32 param_count(u8 cmd) {
     }
 }
 
+/* [R] Q6: the library's CdControl and CdControlB block. A command issued while another is in flight waits first for that
+ * one's last response and its callback; CdControl then returns 1 after the command's first response (a callback of a
+ * command that ends there ran inside the call), CdControlB after its last. A response due at the same tick as the one
+ * waited for (a near SeekP's INT2) arrives inside the call too. It never returns 0. [R] Q12: the same inside a callback (the
+ * game's ready callbacks issue Pause that way): the first response comes while the callback is still running, a sync callback
+ * it completes runs inside the call, and CdControl's later responses come after the callback returns. */
 int pc_cd_drive_command(u8 cmd, const u8 *param, u8 *result, int blocking) {
     const char *what = blocking ? "CdControlB" : "CdControl";
     u32 n = param_count(cmd);
+    int has_pos = cmd == PC_CD_CMD_SEEKP && param != NULL;
 
     require_inited(what);
-    if (g.cmd_active) {
-        busy_poll(what);
-        return 0;
-    }
     if (n != 0 && param == NULL) {
         ps1_fatal("%s: command 0x%02X takes %u parameter byte(s), the parameter pointer is NULL", what, cmd, n);
     }
@@ -590,10 +658,19 @@ int pc_cd_drive_command(u8 cmd, const u8 *param, u8 *result, int blocking) {
                       unsupported);
         }
     }
-    issue(cmd, param, (cmd == PC_CD_CMD_SEEKP && param != NULL) ? 3 : n, result);
-    g.cmd_has_pos = cmd == PC_CD_CMD_SEEKP && param != NULL;
+    if (g.cmd_active) {
+        wait_until(&g.cmd_active, 0, what);
+    }
+    issue(cmd, param, has_pos ? 3 : n, result);
+    g.cmd_has_pos = has_pos;
+    if (has_pos) {
+        g.cmd_due += PC_CD_ACK_TICKS;    /* the library's Setloc comes first, its response, then SeekP's */
+    }
     if (blocking) {
+        wait_until(&g.cmd_active, 0, what);
+    } else {
         wait_until(&g.cmd_acked, 1, what);
+        pc_cd_advance(0);
     }
     return 1;
 }

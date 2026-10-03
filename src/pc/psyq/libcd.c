@@ -8,7 +8,8 @@
 #include "runtime.h"
 
 /* Initialises the drive and returns 1 when its Init command has completed. [A] with no image open it is a loud
- * failure: the game's loop `while (CdInit() == 0)` would spin forever on a drive that never answers. */
+ * failure: the game's loop `while (CdInit() == 0)` would spin forever on a drive that never answers. [R] it returns 1 after
+ * about 1100 ticks of model time (cd_model.h). */
 s32 CdInit(void) {
     pc_cd_drive_init();
     return 1;
@@ -19,19 +20,21 @@ s32 CdReset(s32 mode) {
     return 1;
 }
 
-/* 1: the command was issued; 0: the drive is busy with the previous one (the game retries). */
+/* [R] Blocks (the original does): waits for a command still in flight, issues this one and waits for its first response,
+ * so it returns 1, never 0 (the game's `while (CdControl(...) == 0)` loops run once). A callback of a command that ends
+ * with that response ran before it returns. Callable from a callback (the game's ready callbacks issue Pause) [R]. */
 s32 CdControl(u8 cmd, u8 *param, u8 *result) {
     return pc_cd_drive_command(cmd, param, result, 0);
 }
 
-/* Like CdControl, and waits for the command's first response (its INT3), which fills `result`. [A] it does not wait for
- * a second response (Pause, SeekP: CdSync does). */
+/* [R] Like CdControl, but waits for the command's last response: Pause's and SeekP's INT2 and their callback come inside
+ * the call (which is why the game's loader may call it after a CdSync). */
 s32 CdControlB(u8 cmd, u8 *param, u8 *result) {
     return pc_cd_drive_command(cmd, param, result, 1);
 }
 
-/* Mode 0 waits for the command in flight, mode 1 polls. Returns the interrupt number the last completed command ended
- * with (2 for a command with a second response, 3 for one without, 5 for an error), 0 while one is in flight. [A] */
+/* Mode 0 waits for the command in flight, mode 1 polls. [R] Returns 2 (CdlComplete) once the last command has ended well,
+ * also when none was ever sent and for a command with a single response, 5 for an error, 0 while one is in flight. */
 s32 CdSync(s32 mode, u8 *result) {
     return pc_cd_drive_sync(mode, result);
 }

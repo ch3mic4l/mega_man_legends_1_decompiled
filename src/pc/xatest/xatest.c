@@ -808,10 +808,13 @@ static void test_through_the_cd_layer(void) {
     int ch, i;
     s32 l[10];
 
-    /* CdMix has not been called: the stored volumes are zero, so the mixed output is silent [A] while the raw output is the decoder's */
+    /* before any CdInit the stored volumes are zero (the model's power-on state); [R] CdInit stores 80h, 0, 80h, 0 (normal stereo,
+     * measured in PCSX-Redux through the game's libcd, docs/pc-port.md "Measured record" Q10), so the mixed output is the raw one */
     pc_cd_get_mix(&vol);
     CHECK(vol.val0 == 0 && vol.val1 == 0 && vol.val2 == 0 && vol.val3 == 0);
     CHECK(CdInit() == 1);
+    pc_cd_get_mix(&vol);
+    CHECK(vol.val0 == 0x80 && vol.val1 == 0 && vol.val2 == 0x80 && vol.val3 == 0);
 
     /* Setmode 0xC8 (double speed, ADPCM, filter), Setfilter file 1 channel 2: the ten stereo 37800 Hz 4-bit sectors 1, 5, .., 37 */
     for (i = 0; i < 10; i++) {
@@ -823,17 +826,9 @@ static void test_through_the_cd_layer(void) {
     CHECK(cap.raw_calls == 10 && raw_matches(l, 10, &rate, &ch) && ch == 2 && rate == 37800);
     CHECK(cap.last_channels == 2 && cap.last_rate == 37800 && cap.rates_seen_changes == 1);
     CHECK(cap.mixed_calls == 10 && cap.mixed_frames == 10u * 2016u);
-    {
-        int silent = 1;
-        u32 n;
+    CHECK(memcmp(cap.mixed, cap.raw, (size_t)cap.mixed_frames * 2 * sizeof(s16)) == 0);
 
-        for (n = 0; n < cap.mixed_frames * 2; n++) {
-            silent &= cap.mixed[n] == 0;
-        }
-        CHECK(silent);
-    }
-
-    /* the volumes are applied after decoding: CdMix(80h, 0, 80h, 0) makes the mixed output equal the raw one, left and right as they are */
+    /* the volumes are applied after decoding: CdMix(80h, 0, 80h, 0), the same values, makes the mixed output equal the raw one, left and right as they are */
     vol.val0 = 0x80;
     vol.val1 = 0;
     vol.val2 = 0x80;

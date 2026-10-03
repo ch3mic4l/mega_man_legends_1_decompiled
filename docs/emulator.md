@@ -309,6 +309,38 @@ failed (CPU exception, timeout, Lua error, an expired DMA wait, a stub that did 
 Redux, no built EXE, an `--out` outside `build/` or not usable, an unusable scratch directory; one line on stderr, no traceback). About 3 s per
 EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.
 
+## libcd probe (`tools/pc/redux_libcd.py`)
+
+`tools/pc/redux_libcd.py` measures the original libcd in PCSX-Redux for the CD model (`docs/pc-port.md`, "CD layer", "Measured record"). Same launch discipline as the libgpu
+probe: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -iso <cue> -exe <built EXE> -run
+-dofile redux/libcd_probe.lua`) in its own process group, a scratch directory under `build/pc/libcd-work`, a timeout (default 900 s), SIGINT to the group, never `pkill`. The
+**disc image is in the drive** (`-iso`, default `build/us/MML.cue`, only read): the library's reads need a real disc. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03`
+(`--exe main|logo`), lets the EXE's crt0 run, and at the function crt0 calls (an Exec breakpoint, `func_80011C90` / `func_800107E8`) loads our stub (`tools/pc/redux/libcd_stub.{S,ld}`,
+assembled under `build/`, at 0x801E0000) and points pc at it. The stub loops over a mailbox (function address, four arguments, a repeat count and delays) and calls one **library
+function** per step (`CdInit`, `CdReset`, `CdControl`, `CdControlB`, `CdSync`, `CdMix`, the two callback setters, `ResetGraph`, and the library's `CdStatus`/`CdLastCom`/`CdMode`/`CdLastPos`
+getters); the library's callbacks are two small entries of the stub that report to Lua (`cb_sync_entry`, `cb_ready_entry`), and the ready one can take sectors with `CdGetSector`
+like the game's ring does (`take`). The Lua side uses `PCSX.addBreakpoint(addr, 'Write'|'Read', 1, ...)` on the four controller ports `0x1F801800..3` (the written value is not
+passed to the callback: the script decodes the `sb` at the pc and reads its register; for a load it notes the destination and reads it two instructions later; the register index
+last written to 0x1F801800 is tracked, since ports 2 and 3 mean different registers per index), `'Exec'` breakpoints at the stub's points (call, return, idle) for the return
+value and the CPU cycle counter (`PCSX.getCPUCycles`, 33,868,800 a second), and for each `take` it matches the bytes that landed against the image to say which sector and offset
+they came from (offsets and counts only; the destination is pre-filled with 0xA5 to count the bytes `CdGetSector` really wrote; the take buffer wraps inside a base and end the plan
+gives, so a long read cannot run over it). **Callbacks that call the library** (`cbctl` steps): the stub's callbacks have stack frames and, when a step's `cbctl` asks, make a library call
+themselves through `cc_run` (`CdControl`/`CdControlB`, a command, optionally after `CdSync(1)` and after a number of earlier callbacks); Lua logs `ccsync`, `ccall`, `cret` and `cbend`
+lines (call and return times and values, where the callback ends), so the order of the nested interrupts and callbacks is visible (`docs/pc-port.md`, "Measured record", Q12).
+The plan (768 steps, 17 cases and the always-run `ctrl` controls after the init steps) and the symbol addresses reach it through `MML_LIBCD_PLAN`, the verdict through `MML_LIBCD_RESULT`; the raw log goes to `build/pc/libcd/<exe>.log` (kept for a failed run too).
+
+The tool parses the log (`parse_log`, tested without Redux in `tests/test_redux_libcd.py`) and prints **one line per step**: the command bytes the library wrote, each interrupt
+as `INT<n>@<ticks>(<response bytes>)` from the command's write (a run of INT1 as its first two and the gaps between them), the callbacks with the interrupt number and result
+bytes the library passed, the return value and how long the call took, the volume stores, the takes, the bytes of the result buffer. Times are model ticks (1/9000 s = 3763.2
+cycles); `--cycles` prints CPU cycles, `--full` one event per line, `--raw` every port access too. `--only CASE` runs the named cases (exact names; the init steps always run),
+`--list` prints the steps. **A PASS needs evidence**: the probe's own `PASS steps=N` is checked against the log (`validate`): the final `done` marker, every step logged with the plan's name, function and
+arguments, every call returned, every step finished (`idle`, status-port count), the plan's expectations (command byte, a response interrupt, **a second response (INT2) where a case measures one, with the response bytes read through port 1** (a SeekP or Init and the `CdSync(0)` that waits for it are one pair: the INT2 may come in either step), INT1, ready and sync callbacks, takes (located in the image where the case's facts name a sector), the volume stores of `CdInit`/`CdReset(1)`/`CdMix`, callback calls paired with returns, **every planned memory look present whole (tag, address, length; the bytes are never judged)**; the per-case audit is in `docs/pc-port.md`, "Measured record"), **every callback entered and left (`cbend`, last-in first-out)**, the sector identification Q9 rests on (header and location, or a stated `ambiguous`), both sync callbacks of Q12's callback-in-callback steps, parameter bytes, callback result bytes, and **a mechanical deletion sweep** over the log shape (`tests/libcd_sweep.py`: every kind of observation removed, and every field that can be unrecovered (a port line's byte or register index) blanked, in every case's measuring steps must fail `validate` unless listed with a reason; volume and parameter bytes count only when recovered, and every Init and `ack`'s SeekP needs a sync callback across the command and its wait; `MML_LIBCD_REAL_LOG=build/pc/libcd/main.log` runs it on a retained capture), and the
+**`ctrl` controls**, which run with every `--only` and install the callbacks they need themselves (the instrumentation seeing 4 index stores, 5 status reads, 3 loads of the response FIFO and 4 loads of port 3 from a stub routine that makes exactly those, a SeekP with its INT2, response bytes and sync callback, a read with INT1,
+ready callback and take, a Pause with its INT2); a selection that needs a callback no earlier step installed is refused before Redux starts (exit 2); anything missing is a FAIL (exit 1) and the raw log is kept. Every output file is checked before Redux starts and written without following a symbolic link; a file with more than one hard link is refused (exit 2).
+Exit 0 the run completed, 1 it failed (CPU exception, timeout, Lua error, a plan the probe did not finish, missing evidence), 2 setup error (no Redux, no built EXE or image, an unknown `--only` case,
+an `--out` outside `build/` or not usable, a symlinked or hard-linked output, an unusable scratch directory; one line on stderr, no traceback), 128+n a terminating signal. About 55 s for the whole plan; needs `make`
+(the EXE and the image: `make disc` for the default one) and `make redux`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.
+
 ## OT map probe (`tools/pc/redux_otmap.py`)
 
 `tools/pc/redux_otmap.py` maps the game's own ordering tables and primitive buffers (`docs/pc-port.md`, "Game ordering tables and

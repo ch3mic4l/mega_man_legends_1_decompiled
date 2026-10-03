@@ -55,8 +55,8 @@ PcCdImage *pc_cd_image(void);
 /* Moves the model forward by `ticks` (1/9000 s; cd_model.h) and delivers what falls due in that time, in order: the
  * responses of the command in flight and the sectors of a read, each followed by its callback (CdSyncCallback for the
  * last response of a command, CdReadyCallback for a data sector). The only place callbacks run from, apart from the
- * busy polls and the blocking calls below, which call it. A callback that calls it (through a busy poll) moves the
- * clock but delivers nothing until it returns: interrupts are held back while a handler runs. */
+ * busy polls and the blocking calls below, which call it. It may be called from a callback (a CdControl or a CdSync poll in
+ * one): what falls due while it moves the clock is delivered inside the callback, nested callbacks included. */
 void pc_cd_advance(u32 ticks);
 uint64_t pc_cd_now(void);    /* ticks since the model was created */
 
@@ -90,8 +90,8 @@ void pc_cd_get_mix(CdlATV *out);
 
 void pc_cd_drive_init(void);                 /* CdInit: power-on state, the Init command, waits for it */
 void pc_cd_drive_reset(s32 mode);            /* CdReset */
-/* 1: issued; 0: the drive is busy with an earlier command (and the model advanced one poll quantum). With `blocking`
- * (CdControlB) it then waits for the command's first response. */
+/* Always 1, after the command's first response (its last with `blocking`, CdControlB); a command in flight is waited for
+ * first (cd_drive.c). `result` gets the first response's bytes and nothing later (Q13), so it need only outlive the call. */
 int pc_cd_drive_command(u8 cmd, const u8 *param, u8 *result, int blocking);
 s32 pc_cd_drive_sync(s32 mode, u8 *result);
 CdlCB pc_cd_drive_set_sync_cb(CdlCB func);
