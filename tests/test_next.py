@@ -705,3 +705,18 @@ def test_unit_g_is_the_files_own(tmp_path):
     assert nxt.unit_g("main/game_80017618", "src/main/game_80017618.c") == 0
     assert nxt.unit_g("main/game", "src/main/game.c") == 32
     assert nxt.unit_g("st05/text", "src/ovl/st05/text.c") == 0
+
+
+def test_rung_names_are_the_asm_and_c_names_of_that_rung_only(tmp_path):
+    p = tmp_path / "f.json"
+    p.write_text(json.dumps({"rungs": [{"name": "boot", "asm_names": ["a"], "c_names": ["c"]},
+                                       {"name": "title", "asm_names": ["a", "b"], "c_names": ["c", "d"]}]}))
+    assert nxt.load_rung(p, "boot") == {"a", "c"}
+    assert nxt.load_rung(p, "title") == {"a", "b", "c", "d"}
+    with pytest.raises(nxt.NextError, match="no rung 'menu'.*boot, title"):
+        nxt.load_rung(p, "menu")
+    with pytest.raises(nxt.NextError, match="redux_fncov.py --json"):
+        nxt.load_rung(tmp_path / "missing.json", "boot")
+    p.write_text("{")
+    with pytest.raises(nxt.NextError, match="not a function-coverage JSON"):
+        nxt.load_rung(p, "boot")
