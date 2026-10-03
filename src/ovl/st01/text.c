@@ -78,7 +78,7 @@ void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_80039820(void);
 void func_80031824(u8 *);
-void func_8002F9C4(StgRec *, s32);
+void func_8002F9C4(StgRec *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
