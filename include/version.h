@@ -11,12 +11,13 @@
 
 /* PC_HOOK(name) marks a spot where the native port diverges from the PS1 code. It expands to nothing on the
  * PS1 build (so it changes no code there); the PC build turns it into a call of pc_hook_<name>(), declared in
- * pc_hooks.h and defined in src/pc/runtime/hooks.c. */
+ * pc_hooks.h and defined in src/pc/runtime/hooks.c. Arguments after the name (PC_HOOK(idle, cond)) are passed on; on the PS1 build they are
+ * not evaluated either. */
 #ifdef VERSION_US
 #define PC_HOOK(...)
 #else
 #include "pc_hooks.h"
-#define PC_HOOK(name) pc_hook_##name()
+#define PC_HOOK(name, ...) pc_hook_##name(__VA_ARGS__)
 #endif
 
 #endif /* VERSION_H */
