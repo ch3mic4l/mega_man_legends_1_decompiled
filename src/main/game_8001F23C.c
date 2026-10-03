@@ -1,7 +1,86 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
+/* The part of Game_work (PS1-layout, 0x210 bytes) this routine touches. */
+typedef struct {
+    u8 pad0[0x50];
+    u8 b50;
+    u8 pad51[0x11];
+    u16 s62;
+    u8 b64;
+    u8 b65;
+    u8 pad66[0x10E];
+    u32 tbl[16]; /* 0x174 */
+    u8 pad1B4[0x5C];
+} StepWork;
+PS1_LAYOUT(StepWork, 0x210);
+
+typedef void StepFn(void);
+extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
+extern s8 D_800C1B61[]; /* inside Game_work (+0x51): the entry point index */
+extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
+extern s16 D_800C1B78[]; /* the loaded sound-bank id */
+extern s16 D_800C1B7A[]; /* the second id */
+extern StepWork D_800C1B10; /* Game_work */
+extern u16 D_800896D4[]; /* per stage */
+extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
+extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
+void func_8001F740(void);
+void func_80019F94(u16 arg0);
+void func_800177CC(void *first, void *last);
+void Cd_enqueue_6(s16 arg0);
+void func_8001D888(s32 arg0);
+void func_8003A3B4(void);
+void func_8003AD14(void);
+void func_8001D928(s32 arg0);
+void func_80017944(void);
+
+/* The stage main step: run the stage's set-up, load its sound bank when it changed, call the stage's step, then count
+ * the frame and clear the eight-word table in Game_work. */
+s32 func_8001F23C(void) {
+    s32 stage = Game_stage[0];
+    s32 entry = D_800C1B61[0];
+    s16 *bank;
+    s32 id, snd, i;
+    StepWork *w = &D_800C1B10;
+
+    func_8001F740();
+    func_80019F94(D_800896D4[stage]);
+    bank = PS1_P(s16, D_800893BC[stage]);
+    id = bank[0];
+    if (D_800C1B78[0] != id) {
+        D_800C1B78[0] = id;
+        func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
+        Cd_enqueue_6(id);
+        snd = bank[entry + 1];
+        D_800C1B7A[0] = snd;
+        if (snd >= 0) {
+            Cd_enqueue_6(snd);
+        }
+        func_8001D888(0);
+        func_8003A3B4();
+        func_8003AD14();
+    }
+    PS1_FN(StepFn, D_80089714[stage])();
+    func_8001D928(D_800C1B92[0] & 1);
+    w->s62++;
+    if ((u32)(w->b50 - 5) >= 2 && (s8)w->b50 != 0xF) {
+        w->b65 = 1;
+        w->b64 = 1;
+    }
+    for (i = 7; i >= 0; i--) {
+        w->tbl[i] = 0;
+    }
+    func_80017944();
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
 
@@ -21,7 +100,31 @@ void func_8001F740(void) {
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped on the loop shape and an 8-byte frame (docs/hard.md). */
+typedef struct {
+    s32 count; /* halfwords to copy */
+    u32 src;   /* PS1 address */
+    u32 dst;   /* PS1 address */
+} StageCopy;
+PS1_LAYOUT(StageCopy, 12);
+extern StageCopy D_80089248[]; /* per stage */
+
+/* Copy the stage's list of halfwords from its source to its destination. */
+void func_8001F798(s32 stage) {
+    StageCopy *c = &D_80089248[stage];
+    u16 *src = PS1_P(u16, c->src);
+    u16 *dst = PS1_P(u16, c->dst);
+    s32 i;
+
+    for (i = 0; i < c->count; i++) {
+        dst[i] = src[i];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F798);
+#endif
 void func_8001F820(void) {
 }
 
@@ -435,7 +538,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800319F4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031A4C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
+/* D_800988C8 and D_80098838 are the first words of two bit-set arrays (declared above). */
+extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C; /* pending bits */
+extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;  /* the words they are cleared from */
+
+/* Take the eight pending-bit words (clearing them) and clear those bits in the eight words they belong to. */
+void func_80031AA4(void) {
+    u32 p0 = D_80098A60, p1 = D_8009880C, p2 = D_80098B64, p3 = D_80098808;
+    u32 p4 = D_800988C8[0], p5 = D_800988CC, p6 = D_80098818, p7 = D_80098A4C;
+
+    D_80098A60 = 0;
+    D_8009880C = 0;
+    D_80098B64 = 0;
+    D_80098808 = 0;
+    D_800988C8[0] = 0;
+    D_800988CC = 0;
+    D_80098818 = 0;
+    D_80098A4C = 0;
+    D_800989F0 &= ~p0;
+    D_800987E8 &= ~p1;
+    D_80098B20 &= ~p2;
+    D_800987CC &= ~p3;
+    D_80098838[0] &= ~p4;
+    D_8009883C &= ~p5;
+    D_800987EC &= ~p6;
+    D_800989CC &= ~p7;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031AA4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031BEC);
 
