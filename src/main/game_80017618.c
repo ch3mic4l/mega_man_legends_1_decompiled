@@ -553,7 +553,44 @@ s32 func_8001A6DC(s32 arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A6DC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A744);
+/* The libspu voice attribute block (SpuVoiceAttr's public layout, 0x40 bytes), only the fields this file sets. */
+typedef struct {
+    u32 voice;       /* 0x00 bit mask of the voice */
+    u32 mask;        /* 0x04 which fields are valid */
+    s16 left;        /* 0x08 volume */
+    s16 right;       /* 0x0A */
+    u8 pad0C[0x8];
+    u16 pitch;       /* 0x14 */
+    u8 pad16[0x6];
+    u32 addr;        /* 0x1C */
+    u8 pad20[0x1A];
+    u16 adsr1;       /* 0x3A */
+    u16 adsr2;       /* 0x3C */
+    u8 pad3E[2];
+} VoiceAttr;
+void SpuSetKeyOnWithAttr(VoiceAttr *attr);
+s32 SsUtGetVagAddr(s16 vab, s16 tone);
+void func_8001A274(s32 a, s32 b, s16 *left, s16 *right, s32 c);
+extern s16 D_800C1CF0[];
+extern u8 Sound_voice_priority[];
+
+/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from func_8001A274, the pitch from
+ * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
+ * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
+void func_8001A744(s16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
+    VoiceAttr attr;
+    s32 voice = arg1[3] & 0x1F;
+
+    func_8001A274(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]);
+    attr.voice = 1 << voice;
+    attr.mask = 0x60093;
+    attr.addr = SsUtGetVagAddr(arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
+    attr.pitch = func_8001A6DC(arg2[6] - arg2[4], arg2[5]);
+    attr.adsr1 = *(u16 *)(arg2 + 0x10);
+    attr.adsr2 = *(u16 *)(arg2 + 0x12);
+    Sound_voice_priority[voice] = arg1[2] & 0xF;
+    SpuSetKeyOnWithAttr(&attr);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A834);
 
