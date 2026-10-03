@@ -1,0 +1,775 @@
+"""tools/pc/closure.py (the closure, the stubs, the R4 table, the report), tools/pc/game_run.py and the C side
+(src/pc/runtime/{r4,missing}.c) on synthetic objects built with the host gcc: no game data, no matching build."""
+import json
+import os
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import closure  # noqa: E402
+import game_run  # noqa: E402
+
+pytestmark = pytest.mark.skipif(shutil.which("gcc") is None or shutil.which("ar") is None, reason="needs the host gcc and ar")
+
+CFLAGS = ["-m64", "-O1", "-fno-builtin", "-fno-stack-protector", "-fno-pie", "-fcommon", "-ffunction-sections", "-fdata-sections", "-c"]
+
+# main member A: c_one is a game function (a root); it calls an asm game function, a library function with no HLE, one with an HLE, a
+# libc function, uses a main data symbol and a helper that reaches another library call. `dead_helper` is no game function and nobody
+# calls it: its reference to `nowhere` must not be an error (the section is never reached).
+MAIN_A = """
+void asm_two(void);
+void lib_x(void);
+void hle_call(void);
+void *memcpy(void *, const void *, unsigned long);
+extern int D_80001000;
+static void live_helper(void) { extern void lib_y(void); lib_y(); }
+int c_one(void) { char a[9], b[9]; asm_two(); lib_x(); hle_call(); memcpy(a, b, 9); live_helper(); return D_80001000; }
+void dead_helper(void) { extern void nowhere(void); nowhere(); }
+"""
+MAIN_B = """
+extern int c_one(void);
+int c_three(void) { return c_one() + 1; }
+int c_four(void) { return c_three(); }
+"""
+OVL = "void func_80100010(void) {}\nint ovl_only;\n"
+
+
+def compile_obj(tmp, name, source):
+    src = tmp / f"{name}.c"
+    src.write_text(source)
+    out = tmp / "obj" / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["gcc", *CFLAGS, str(src), "-o", str(out)], check=True)
+    return out
+
+
+def make_archive(tmp, objs, name="libgame.a"):
+    arch = tmp / name
+    arch.unlink(missing_ok=True)
+    subprocess.run(["ar", "rcs", str(arch), *map(str, objs)], check=True)
+    return arch
+
+
+def members_from(arch, segs):
+    raw = closure.read_archive(arch.read_bytes())
+    assert len(raw) == len(segs)
+    return [(n, s, closure.parse_object(n, d, with_relocs=(s == "main"))) for (n, d), s in zip(raw, segs)]
+
+
+GAME = {"c_one": (0x80010000, 100), "asm_two": (0x80010100, 40), "c_three": (0x80010200, 20), "c_four": (0x80010300, 12),
+        "asm_five": (0x80010400, 300)}
+LIBRARY = {"lib_x": (0x80068000, 60), "lib_y": (0x80068100, 8), "hle_call": (0x80068200, 16), "memcpy": (0x80068300, 30),
+           "lib_z": (0x80068400, 4)}
+TIERS = {"c_one": "matching", "asm_two": "asm", "c_three": "functional", "c_four": "matching", "asm_five": "asm"}
+
+
+def inputs(**over):
+    funcs = {**GAME, **LIBRARY}
+    kw = dict(rt_defs={"hle_call", "pc_missing_func"}, funcs=funcs, addrs={**{n: a for n, (a, _) in funcs.items()}, "entry_marker": 0x80010000},
+              tiers=TIERS, hle={"hle_call"}, libc={"memcpy"}, data_names={"D_80001000"}, entry="entry_marker")
+    kw.update(over)
+    return kw
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("closure")
+    a, b = compile_obj(tmp, "main_a", MAIN_A), compile_obj(tmp, "main_b", MAIN_B)
+    (tmp / "o1").mkdir()
+    (tmp / "o2").mkdir()
+    o1, o2 = tmp / "o1" / "text.o", tmp / "o2" / "text.o"      # two members with the same name, as the overlays' objects
+    subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(o1)], input=OVL, text=True, check=True)
+    subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(o2)], input="int other;\n", text=True, check=True)
+    arch = make_archive(tmp, [a, b, o1, o2])
+    return tmp, arch
+
+
+def run_analyse(built, **over):
+    tmp, arch = built
+    members = members_from(arch, ["main", "main", "st01", "st02"])
+    kw = inputs(**over)
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), **kw)
+
+
+# --- the archive ----------------------------------------------------------------------------------------------------------------
+
+def test_archive_keeps_members_with_the_same_name_and_resolves_long_names(built, tmp_path):
+    tmp, arch = built
+    names = [n for n, _ in closure.read_archive(arch.read_bytes())]
+    assert names == ["main_a", "main_b", "text.o", "text.o"]
+    long = compile_obj(tmp_path, "a_member_with_a_very_long_name_indeed", "int x;")
+    arch2 = make_archive(tmp_path, [long, tmp / "o1" / "text.o"], "l.a")
+    assert [n for n, _ in closure.read_archive(arch2.read_bytes())] == ["a_member_with_a_very_long_name_indeed", "text.o"]
+
+
+def test_not_an_archive_is_a_setup_error():
+    with pytest.raises(closure.SetupError):
+        closure.read_archive(b"not an archive")
+
+
+def test_object_parse_gives_defs_undefs_and_relocs(built):
+    tmp, arch = built
+    objs = dict(zip(["a", "b"], [closure.parse_object(n, d) for n, d in closure.read_archive(arch.read_bytes())[:2]]))
+    assert set(objs["a"].defs) >= {"c_one", "dead_helper"} and "live_helper" not in objs["a"].defs      # a static is local
+    assert {"asm_two", "lib_x", "memcpy", "nowhere", "D_80001000"} <= objs["a"].undefs
+    assert "c_one" in objs["b"].undefs and set(objs["b"].defs) == {"c_three", "c_four"}
+    assert any(sym == "c_one" for rel in objs["b"].relocs.values() for _t, sym in rel)
+
+
+# --- classification, roots, stubs ----------------------------------------------------------------------------------------------
+
+def test_every_class_of_undefined_symbol(built):
+    c = run_analyse(built)
+    assert c.errors == []
+    assert [g.name for g in c.stubs_asm] == ["asm_two", "asm_five"]          # asm_five: no C refers to it, the table needs it
+    assert c.referenced == {"asm_two"}
+    assert [(n, a, s) for n, a, s in c.stubs_lib] == [("lib_x", 0x80068000, 60), ("lib_y", 0x80068100, 8)]     # lib_y: through a helper
+    assert c.externals["runtime"] == ["hle_call"] and c.externals["libc"] == ["memcpy"] and c.externals["data"] == ["D_80001000"]
+    assert c.externals["lib-nohle"] == ["lib_x", "lib_y"] and "nowhere" not in sum(map(list, c.externals.values()), [])      # the dead helper's reference
+    assert c.kind == {"c_one": "c", "asm_two": "stub", "c_three": "c", "c_four": "c", "asm_five": "stub"}
+
+
+def test_library_classes_cover_every_library_function(built):
+    c = run_analyse(built)
+    assert c.library["hle"] == ["hle_call"] and c.library["libc"] == ["memcpy"] and c.library["nohle"] == ["lib_x", "lib_y", "lib_z"]
+
+
+def test_the_walk_starts_at_every_c_game_function_and_the_entry(built):
+    c = run_analyse(built)
+    assert c.walk["roots"] == 3 and c.walk["members"] == 2 and c.walk["main_members"] == 2
+    assert c.entry == {"symbol": "entry_marker", "function": "c_one", "addr": 0x80010000, "kind": "c", "tier": "matching"}
+
+
+def test_an_extra_root_reaches_what_only_a_non_game_function_references(built):
+    c = run_analyse(built, extra_roots=["dead_helper"])
+    assert any("nowhere" in e and "defined nowhere" in e for e in c.errors)
+
+
+def test_r4_table_is_sorted_by_address_and_holds_game_functions_and_hle_library_functions(built):
+    c = run_analyse(built)
+    assert c.r4 == [(0x80010000, "c_one"), (0x80010100, "asm_two"), (0x80010200, "c_three"), (0x80010300, "c_four"),
+                    (0x80010400, "asm_five"), (0x80068200, "hle_call")]
+    assert [a for a, _ in c.r4] == sorted(a for a, _ in c.r4)
+    assert c.r4_lib == [(0x80068000, "lib_x"), (0x80068100, "lib_y"), (0x80068300, "memcpy"), (0x80068400, "lib_z")]
+
+
+# --- the error path ----------------------------------------------------------------------------------------------------------
+
+def test_a_reference_to_an_overlay_symbol_is_an_error(built, tmp_path):
+    src = "extern void func_80100010(void); void ref(void) { func_80100010(); }"
+    ref = compile_obj(tmp_path, "main_c", src)
+    tmp, _arch = built
+    arch = make_archive(tmp_path, [ref, tmp / "o1" / "text.o"], "x.a")
+    members = members_from(arch, ["main", "st01"])
+    kw = inputs(tiers={}, funcs={})
+    c = closure.analyse(members, kw["rt_defs"], {}, {"entry_marker": 0}, {}, set(), set(), set(), extra_roots=["ref"], entry="entry_marker")
+    text = "\n".join(c.errors)
+    assert "func_80100010: referenced by main_c" in text and "defined only by overlay st01" in text
+
+
+def test_an_address_in_an_overlay_window_that_nothing_defines_is_named_as_such(built, tmp_path):
+    ref = compile_obj(tmp_path, "main_d", "extern void func_80123456(void); extern int D_80201000; void ref(void) { func_80123456(); }")
+    arch = make_archive(tmp_path, [ref], "y.a")
+    c = closure.analyse(members_from(arch, ["main"]), set(), {}, {"m": 0}, {}, set(), set(), set(), extra_roots=["ref"], entry="m")
+    assert any("func_80123456" in e and "overlay window" in e for e in c.errors)
+
+
+def test_an_unknown_name_and_a_data_symbol_that_is_not_main_s_are_errors(built):
+    c = run_analyse(built, data_names=set())          # D_80001000 is now unknown
+    assert any(e.startswith("D_80001000: referenced by main_a") and "defined nowhere" in e for e in c.errors)
+
+
+def test_a_c_function_the_archive_does_not_define_and_an_asm_one_it_does_are_errors(built):
+    c = run_analyse(built, tiers={**TIERS, "asm_five": "matching", "c_four": "asm"})
+    text = "\n".join(c.errors)
+    assert "asm_five: C (matching) in the source but libgame.a does not define it" in text
+    assert "c_four: INCLUDE_ASM in the source but libgame.a defines it" in text
+
+
+def test_a_name_both_libgame_and_libpcrt_define_is_an_error(built):
+    c = run_analyse(built, rt_defs={"hle_call", "c_three"})
+    assert any(e.startswith("c_three: defined by both libgame.a and libpcrt.a") for e in c.errors)
+
+
+def test_a_stub_game_function_that_libpcrt_defines_is_an_error_in_any_archive_order(built, tmp_path):
+    rt = {"hle_call", "asm_two"}                       # asm_two is asm in the game sources: it would get a strong stub next to the runtime's
+    c = run_analyse(built, rt_defs=rt)
+    assert any(e.startswith("asm_two: a game function") and "libpcrt.a" in e for e in c.errors)
+    assert not any("asm_five" in e for e in c.errors)
+    tmp, _ = built                                     # the same with the members in the other order: the result does not depend on it
+    swapped = make_archive(tmp_path, [tmp / "obj" / "main_b", tmp / "obj" / "main_a", tmp / "o1" / "text.o", tmp / "o2" / "text.o"])
+    members = members_from(swapped, ["main", "main", "st01", "st02"])
+    kw = inputs(rt_defs=rt)
+    c2 = closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                         kw.pop("data_names"), **kw)
+    assert c2.errors == c.errors
+    assert not run_analyse(built).errors               # and without the collision all is well
+
+
+def test_two_game_functions_at_one_address_are_an_error_naming_both(built):
+    funcs = {**GAME, "asm_five": (GAME["c_one"][0], 300), **LIBRARY}
+    c = run_analyse(built, funcs=funcs, addrs={**{n: a for n, (a, _) in funcs.items()}, "entry_marker": 0x80010000})
+    assert any("asm_five" in e and "c_one" in e and "both game functions at 0x80010000" in e for e in c.errors), c.errors
+    two_asm = {**GAME, "asm_five": GAME["asm_two"]}
+    c = run_analyse(built, funcs={**two_asm, **LIBRARY})
+    assert any("asm_five" in e and "asm_two" in e and "0x80010100" in e for e in c.errors)
+    assert not run_analyse(built).errors
+
+
+def test_the_hle_rule_and_the_archive_must_agree(built):
+    c = run_analyse(built, rt_defs=set())             # hle_call: the rule says it is defined, libpcrt.a does not
+    assert any("hle_call" in e and "libpcrt.a does not" in e for e in c.errors)
+
+
+def test_the_entry_must_be_a_game_function(built):
+    assert any("entry nope: not a symbol" in e for e in run_analyse(built, entry="nope").errors)
+    assert any("is not the address of a game function" in e
+               for e in run_analyse(built, addrs={**inputs()["addrs"], "entry_marker": 0x80010001}).errors)
+
+
+def test_toolchain_symbols_are_a_class_of_their_own(tmp_path):
+    ref = compile_obj(tmp_path, "main_e", "extern void __asan_report_load4(void *); void ref(char *p) { __asan_report_load4(p); }")
+    arch = make_archive(tmp_path, [ref], "z.a")
+    c = closure.analyse(members_from(arch, ["main"]), set(), {"ref": (0x80010000, 4)}, {"ref": 0x80010000, "m": 0x80010000}, {"ref": "matching"},
+                        set(), set(), set(), entry="m")
+    assert c.errors == [] and c.externals["toolchain"] == ["__asan_report_load4"]
+
+
+# --- the outputs ---------------------------------------------------------------------------------------------------------------
+
+def test_write_if_changed_leaves_an_unchanged_file_alone(tmp_path):
+    p = tmp_path / "d" / "f.c"
+    assert closure.write_if_changed(p, "a\n") is True
+    m = p.stat().st_mtime_ns
+    os.utime(p, ns=(m - 10**9, m - 10**9))
+    old = p.stat().st_mtime_ns
+    assert closure.write_if_changed(p, "a\n") is False and p.stat().st_mtime_ns == old
+    assert closure.write_if_changed(p, "b\n") is True and p.read_text() == "b\n"
+
+
+def test_outputs_are_deterministic_and_carry_no_timestamps(built):
+    a, b = run_analyse(built), run_analyse(built)
+    for render in (closure.render_stubs, closure.render_r4):
+        assert render(a) == render(b)
+    inp = {"libgame_members": 4}
+    assert closure.render_json(a, inp) == closure.render_json(b, inp)
+    doc = json.loads(closure.render_json(a, inp))
+    assert doc["schema"] == 1 and doc["game"] == {"functions": 5, "asm": 2, "functional": 1, "matching": 2, "c": 3, "stubs": 2,
+                                                  "stubs_referenced_by_c": 1}
+    assert doc["functions"]["asm_two"] == [0x80010100, 40, "asm", "stub"] and doc["stubs_asm"][1]["referenced_by_c"] is False
+    assert [s["name"] for s in doc["stubs_lib"]] == ["lib_x", "lib_y"]
+
+
+def test_stubs_c_has_one_stub_per_symbol_in_index_order(built):
+    text = closure.render_stubs(run_analyse(built))
+    assert 'PC_MISSING_SECTION unsigned long asm_two(void) { return pc_missing_func(0); }' in text
+    assert 'PC_MISSING_SECTION unsigned long asm_five(void) { return pc_missing_func(1); }' in text
+    assert 'PC_MISSING_SECTION unsigned long lib_y(void) { return pc_missing_lib(1); }' in text
+    assert '{"asm_five", 0x80010400u, 300u},' in text and "const u32 pc_missing_func_count = 2;" in text
+
+
+def test_an_empty_stub_list_still_compiles(tmp_path):
+    c = closure.Closure()
+    stubs, r4 = tmp_path / "stubs.c", tmp_path / "r4_main.c"
+    stubs.write_text(closure.render_stubs(c))
+    r4.write_text(closure.render_r4(c))
+    for f in (stubs, r4):
+        r = subprocess.run(["gcc", "-DVERSION_PC", "-Wall", "-Wextra", "-Werror", "-Iinclude", "-Isrc/pc/runtime", "-c", str(f), "-o",
+                            str(tmp_path / (f.stem + ".o"))], cwd=ROOT, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+
+
+# --- the C side: r4.c, missing.c and the generated files, in one program ----------------------------------------------------
+
+DRIVER = r"""
+#include "missing.h"
+#include "ps1ptr.h"
+#include "r4.h"
+#include "runtime.h"
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern const Ps1FnTable pc_r4_main;
+int c_one(void) { return 1; }
+int c_three(void) { return 3; }
+int c_four(void) { return 4; }
+void hle_call(void) {}
+u32 pc_kernel_current_thread(void) { return 0xFF000000u; }
+
+static jmp_buf jb;
+static char msg[400];
+static void hook(const char *m) { snprintf(msg, sizeof msg, "%s", m); longjmp(jb, 1); }
+
+static int fatal_of_fn(u32 addr) {
+    Ps1FatalHook old = ps1_set_fatal_hook(hook);
+    int fatal = 0;
+    msg[0] = 0;
+    if (setjmp(jb) == 0) { void (*volatile f)(void) = pc_ps1_fn(addr); (void)f; } else { fatal = 1; }
+    ps1_set_fatal_hook(old);
+    return fatal;
+}
+static int fatal_of_addr(void (*fn)(void)) {
+    Ps1FatalHook old = ps1_set_fatal_hook(hook);
+    int fatal = 0;
+    msg[0] = 0;
+    if (setjmp(jb) == 0) { volatile u32 a = pc_ps1_fn_addr(fn); (void)a; } else { fatal = 1; }
+    ps1_set_fatal_hook(old);
+    return fatal;
+}
+#define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s (msg: %s)\n", __LINE__, #c, msg); return 1; } } while (0)
+
+int main(int argc, char **argv) {
+    unsigned long (*stub)(void);
+    if (argc > 1 && !strcmp(argv[1], "libstub")) {
+        extern unsigned long lib_x(void);
+        printf("returned %lu\n", lib_x());
+        return 0;
+    }
+    if (argc > 1 && !strcmp(argv[1], "stub")) {      /* enter a stub: the mode comes from the environment */
+        pc_r4_install(&pc_r4_main);
+        stub = (unsigned long (*)(void))pc_ps1_fn(argc > 2 ? (u32)strtoul(argv[2], 0, 16) : 0);
+        printf("returned %lu\n", stub());
+        return 0;
+    }
+    CHECK(fatal_of_fn(0x80010000u));                                            /* no table: the old abort, whatever the address */
+    CHECK(strstr(msg, "R4: no native function registered for PS1 address 0x80010000"));
+    pc_r4_install(&pc_r4_main);
+    CHECK(pc_ps1_fn(0x80010000u) == (void (*)(void))c_one);
+    CHECK(pc_ps1_fn(0x80010200u) == (void (*)(void))c_three && pc_ps1_fn(0x80010300u) == (void (*)(void))c_four);
+    CHECK(pc_ps1_fn(0x80068200u) == (void (*)(void))hle_call);                 /* an HLE'd library function */
+    CHECK(pc_ps1_fn(0x80010100u) != NULL && pc_ps1_fn(0x80010400u) != NULL);       /* the stubs are legitimate callables */
+    CHECK(pc_ps1_fn(0x80010100u) != pc_ps1_fn(0x80010400u));
+    CHECK(pc_ps1_fn_addr((void (*)(void))c_one) == 0x80010000u && pc_ps1_fn_addr((void (*)(void))c_four) == 0x80010300u);
+    CHECK(pc_ps1_fn_addr(pc_ps1_fn(0x80010100u)) == 0x80010100u);               /* the way back works for a stub too */
+    CHECK(pc_ps1_fn_addr(pc_ps1_fn(0x80068200u)) == 0x80068200u);
+    CHECK(fatal_of_addr((void (*)(void))main) && strstr(msg, "is not in the table"));
+    CHECK(fatal_of_fn(0x80010004u) && strstr(msg, "not a function entry") && strstr(msg, "c_one below") && strstr(msg, "asm_two above"));
+    CHECK(fatal_of_fn(0x80000010u) && strstr(msg, "nearest: - below, c_one above"));
+    CHECK(fatal_of_fn(0x80068300u) && strstr(msg, "memcpy") && strstr(msg, "no HLE"));         /* a library function without an HLE */
+    CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "overlay window") && strstr(msg, "do not exist yet"));
+    CHECK(fatal_of_fn(0x801D8000u) && strstr(msg, "overlay window"));
+    CHECK(strcmp(pc_r4_name(0x80010400u), "asm_five") == 0 && strcmp(pc_r4_name(0x80068400u), "lib_z") == 0 && pc_r4_name(0x80010001u) == NULL);
+    {
+        u32 off = 0;
+        const char *n = pc_r4_host_name((const char *)c_three + 5, &off);
+        CHECK(n != NULL && off < 0x4000);
+    }
+    pc_r4_install(NULL);
+    CHECK(fatal_of_fn(0x80010000u) && strstr(msg, "no native function registered"));
+    CHECK(fatal_of_addr((void (*)(void))c_one) && strstr(msg, "no function table installed"));
+    printf("driver ok\n");
+    return 0;
+}
+"""
+
+
+@pytest.fixture(scope="module")
+def cprog(built, tmp_path_factory):
+    """The driver, r4.c, missing.c, ps1ram.c and the generated stubs.c / r4_main.c linked into one program."""
+    tmp = tmp_path_factory.mktemp("cprog")
+    c = run_analyse(built)
+    (tmp / "stubs.c").write_text(closure.render_stubs(c))
+    (tmp / "r4_main.c").write_text(closure.render_r4(c))
+    (tmp / "driver.c").write_text(DRIVER)
+    rt = ROOT / "src" / "pc" / "runtime"
+    exe = tmp / "prog"
+    cmd = ["gcc", "-m64", "-O2", "-g", "-no-pie", "-fcommon", "-DVERSION_PC", "-Wall", "-Wextra", "-Werror", "-fno-builtin", "-foptimize-sibling-calls",
+           "-I" + str(ROOT / "include"), "-I" + str(rt), "-o", str(exe), str(tmp / "driver.c"), str(tmp / "stubs.c"), str(tmp / "r4_main.c"),
+           str(rt / "r4.c"), str(rt / "missing.c"), str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
+    # the generated r4_main.c declares c_one etc. as void(void); the driver defines them with other types: a separate translation unit
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return exe
+
+
+def run_prog(exe, *args, env=None):
+    def nocore():
+        import resource
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    e = {**os.environ, **(env or {})}
+    e.pop("MML_PC_MISSING", None) if env is None or "MML_PC_MISSING" not in env else None
+    return subprocess.run([str(exe), *args], capture_output=True, text=True, env=e, preexec_fn=nocore, timeout=60)
+
+
+def test_r4_lookup_in_both_directions_and_every_miss(cprog):
+    r = run_prog(cprog)
+    assert r.returncode == 0 and "driver ok" in r.stdout, r.stdout + r.stderr
+
+
+def test_a_game_stub_aborts_with_the_stop_line(cprog):
+    r = run_prog(cprog, "stub", "80010100")
+    assert r.returncode == -signal.SIGABRT
+    assert r.stderr.splitlines()[0] == "pc_missing_func: asm_two (0x80010100, 40 bytes asm)"
+    assert "  thread: 0xFF000000 (the scheduler/main thread)" in r.stderr and "  from:" in r.stderr
+
+
+def test_the_survey_mode_returns_zero_once_per_function(cprog):
+    r = run_prog(cprog, "stub", "80010100", env={"MML_PC_MISSING": "log"})
+    assert r.returncode == 0 and r.stdout == "returned 0\n"
+    assert r.stderr == "pc_missing_func: asm_two (0x80010100, 40 bytes asm)\n"
+
+
+def test_a_library_stub_always_aborts_even_in_survey_mode(cprog):
+    """lib_x has no HLE, so it is not in the R4 table: the driver's `libstub` mode calls the generated stub directly."""
+    for mode in ("abort", "log"):
+        r = run_prog(cprog, "libstub", env={"MML_PC_MISSING": mode})
+        assert r.returncode == -signal.SIGABRT, (mode, r.stdout, r.stderr)
+        assert r.stderr.splitlines()[0] == "pc_missing_lib: lib_x (0x80068000, a Psy-Q library function with no HLE)"
+        assert "returned" not in r.stdout
+
+
+def test_a_bad_survey_value_is_loud(cprog):
+    r = run_prog(cprog, "stub", "80010100", env={"MML_PC_MISSING": "maybe"})
+    assert r.returncode == -signal.SIGABRT and "MML_PC_MISSING=maybe: the values are abort" in r.stderr
+
+
+# --- the closure end to end on a scratch tree ---------------------------------------------------------------------------------
+
+def tiny_elf(tmp):
+    """A 64-bit ELF with the function symbols and one data symbol of GAME/LIBRARY at their addresses (the closure reads names, addresses
+    and sizes only)."""
+    asm = [".text"]
+    for name, (addr, size) in {**GAME, **LIBRARY}.items():
+        asm += [f".globl {name}", f".type {name},@function", f".size {name},{size}", f"{name} = {addr}"]
+    asm += [".globl entry_marker", f"entry_marker = {GAME['c_one'][0]}", ".globl D_80001000", ".type D_80001000,@object", ".size D_80001000,4",
+            "D_80001000 = 0x80001000"]
+    s = tmp / "elf.s"
+    s.write_text("\n".join(asm) + "\n")
+    elf = tmp / "main.elf"
+    subprocess.run(["gcc", "-m64", "-nostdlib", "-static", "-Wl,--no-warn-rwx-segments", "-Wl,-e,0", "-o", str(elf), str(s)], check=True,
+                   capture_output=True)
+    return elf
+
+
+def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(built, tmp_path, monkeypatch, capsys):
+    tmp, arch = built
+    for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/text.c", "src/ovl/st02/text.c"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("int x;\n")
+    # the archive members are named main_a, main_b, text.o, text.o: the real names are `<stem>.o`
+    objs = []
+    for name, src in (("main_a", MAIN_A), ("main_b", MAIN_B)):
+        p = tmp_path / "stage" / f"{name}.o"
+        p.parent.mkdir(exist_ok=True)
+        subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(p)], input=src, text=True, check=True)
+        objs.append(p)
+    ovl = []
+    for d, src in (("st01", OVL), ("st02", "int other;\n")):
+        p = tmp_path / "stage" / d / "text.o"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(p)], input=src, text=True, check=True)
+        ovl.append(p)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/us").mkdir(parents=True)
+    make_archive(tmp_path / "build/pc", objs + ovl)
+    make_archive(tmp_path / "build/pc", [compile_obj(tmp_path / "stage", "rt", "void hle_call(void) {}")], "libpcrt.a")
+    shutil.copy(tiny_elf(tmp_path), tmp_path / "build/us/main.elf")
+    (tmp_path / "objdiff.json").write_text("{}")
+    monkeypatch.setattr(closure, "ROOT", tmp_path)
+    monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: dict(TIERS))
+    monkeypatch.setattr(closure.redux_fncov, "hle_names", lambda *a: {"hle_call"})
+    monkeypatch.setattr(closure, "host_libc_names", lambda: {"memcpy"})
+    assert closure.main(["--entry", "entry_marker"]) == 0
+    out = capsys.readouterr().out
+    assert "5 game functions (3 C, 2 stubs), 2 library stubs, R4 table 6 entries" in out and "3 of 3 files rewritten" in out
+    files = {f: (tmp_path / "build/pc/closure" / f).stat().st_mtime_ns for f in ("stubs.c", "r4_main.c", "closure.json")}
+    assert closure.main(["--entry", "entry_marker"]) == 0
+    assert "0 of 3 files rewritten" in capsys.readouterr().out
+    assert {f: (tmp_path / "build/pc/closure" / f).stat().st_mtime_ns for f in files} == files        # restat: nothing touched
+    # an error: nothing is written, exit 1, the list on stderr
+    monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: {**TIERS, "c_four": "asm"})
+    stubs = (tmp_path / "build/pc/closure/stubs.c").read_text()
+    assert closure.main(["--entry", "entry_marker"]) == 1
+    err = capsys.readouterr().err
+    assert "closure: 1 error(s):" in err and "c_four: INCLUDE_ASM in the source but libgame.a defines it" in err
+    assert (tmp_path / "build/pc/closure/stubs.c").read_text() == stubs
+    # a stale archive is a setup error
+    (tmp_path / "src/main/main_c.c").write_text("int y;\n")
+    assert closure.main(["--entry", "entry_marker"]) == 2 and "stale archive" in capsys.readouterr().err
+
+
+# --- the report ------------------------------------------------------------------------------------------------------------------
+
+FNCOV = {"rungs": [
+    {"name": "boot", "what": "the boot", "asm_names": ["asm_two"], "c_names": ["c_one"], "library": ["hle_call", "lib_x", "memcpy", "mystery"]},
+    {"name": "title", "what": "the title", "asm_names": ["asm_two", "asm_five", "func_80100010"], "c_names": ["c_one", "c_three"],
+     "library": ["hle_call", "lib_x", "lib_y", "memcpy", "mystery"]}]}
+
+
+def test_the_report_counts_per_rung_and_names_the_library_work(built):
+    c = run_analyse(built)
+    doc = json.loads(closure.render_json(c, {}))
+    rows = {r["name"]: r for r in closure.rung_rows(doc, FNCOV)}
+    assert rows["boot"]["entered"] == 2 and rows["boot"]["c"] == 1 and rows["boot"]["stubs"] == ["asm_two"] and rows["boot"]["overlay"] == 0
+    assert rows["title"]["entered"] == 4 and rows["title"]["overlay"] == 1 and rows["title"]["stubs"] == ["asm_five", "asm_two"]      # by size
+    assert rows["title"]["stub_bytes"] == 340 and rows["title"]["functional"] == 1
+    assert rows["boot"]["hle"] == ["hle_call"] and rows["boot"]["libc"] == ["memcpy"] and rows["boot"]["nohle"] == ["lib_x"]
+    assert rows["title"]["nohle"] == ["lib_x", "lib_y"] and rows["boot"]["unknown_lib"] == ["mystery"]
+    text = closure.format_report(doc, FNCOV, "pc_missing_lib: lib_x (0x80068000, a Psy-Q library function with no HLE)\n", limit=1)
+    assert "rung boot: the boot" in text and "stub 1 (40 bytes asm)" in text and "without HLE: lib_x" in text
+    assert "stubs by size (largest 1 of 2; --names for all):" in text and "asm_five:300" in text and "asm_two:40" not in text.split("rung title")[1]
+    assert text.splitlines()[-1].startswith("the last run stopped at pc_missing_lib: lib_x (0x80068000") and "first entered in the boot rung" in text.splitlines()[-1]
+
+
+def test_the_stop_line_of_a_log(built):
+    doc = json.loads(closure.render_json(run_analyse(built), {}))
+    assert "has no stop line" in closure.stop_line("hello\n", doc, FNCOV)
+    assert closure.stop_line("pc_missing_func: asm_five (0x80010400, 300 bytes asm)\n  thread: 0\n", doc, FNCOV).endswith("first entered in the title rung")
+    assert closure.stop_line("pc_missing_func: other (0x1, 1 bytes asm)\n", doc, FNCOV).endswith("was not entered in the coverage run")
+    assert closure.stop_line("ps1: pc_ps1_fn: R4: x\n", doc, FNCOV) == "the last run stopped at ps1: pc_ps1_fn: R4: x"
+    assert closure.stop_line("pc_missing_func: a (0x1, 1 bytes asm)\npc_missing_func: asm_two (0x1, 1 bytes asm)\n", doc, FNCOV).startswith(
+        "the last run stopped at pc_missing_func: asm_two")
+
+
+def test_report_cli_reads_the_json_files(built, tmp_path, monkeypatch, capsys):
+    doc = closure.render_json(run_analyse(built), {})
+    (tmp_path / "c.json").write_text(doc)
+    (tmp_path / "f.json").write_text(json.dumps(FNCOV))
+    (tmp_path / "run.log").write_text("pc_missing_func: asm_two (0x80010100, 40 bytes asm)\n")
+    monkeypatch.setattr(closure, "ROOT", tmp_path)
+    assert closure.main(["--report", "--closure", "c.json", "--fncov", "f.json", "--log", str(tmp_path / "run.log"), "--names"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("closure: 5 game functions of main: 3 C (1 functional), 2 stubs (1 referenced by C code); 2 library stubs")
+    assert out.splitlines()[-1].startswith("the last run stopped at pc_missing_func: asm_two")
+    assert closure.main(["--report", "--closure", "nope.json", "--fncov", "f.json"]) == 2
+    assert "closure.json" in capsys.readouterr().err
+    (tmp_path / "bad.json").write_text("{")
+    assert closure.main(["--report", "--closure", "bad.json", "--fncov", "f.json"]) == 2
+
+
+# --- game_run.py ------------------------------------------------------------------------------------------------------------------
+
+def script(tmp_path, body):
+    p = tmp_path / "prog.sh"
+    p.write_text("#!/bin/sh\n" + textwrap.dedent(body))
+    p.chmod(p.stat().st_mode | stat.S_IXUSR)
+    return p
+
+
+def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
+    abort_line = 'echo "pc_missing_func: func_80012938 (0x80012938, 80 bytes asm)" >&2\nkill -ABRT $$\n'
+    ok, msg = game_run.run(script(tmp_path, abort_line), 10, tmp_path / "log", [])
+    assert ok and msg == "pc-game: stopped at pc_missing_func: func_80012938 (0x80012938, 80 bytes asm)"
+    ok, msg = game_run.run(script(tmp_path, 'echo "pc_missing_lib: __main (0x80067FF8, x)" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
+    assert ok and "pc_missing_lib: __main" in msg
+    ok, msg = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])
+    assert ok and msg == "pc-game: exited with status 0"
+    ok, msg = game_run.run(script(tmp_path, 'echo "ps1: pc_ps1_fn: R4: no native function" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
+    assert not ok and "killed by SIGABRT; last message: ps1: pc_ps1_fn: R4" in msg           # an abort that is not a stop line
+    ok, msg = game_run.run(script(tmp_path, "kill -SEGV $$\n"), 10, tmp_path / "log", [])
+    assert not ok and "killed by SIGSEGV; no stop line" in msg
+    ok, msg = game_run.run(script(tmp_path, "exit 3\n"), 10, tmp_path / "log", [])
+    assert not ok and msg == "pc-game: FAIL (exit status 3)"
+    ok, msg = game_run.run(script(tmp_path, "exec sleep 60\n"), 0.5, tmp_path / "log", [])
+    assert not ok and "hang" in msg
+
+
+def test_a_survey_line_followed_by_another_abort_is_not_a_stop(tmp_path):
+    stub = 'pc_missing_func: earlier (0x80012938, 80 bytes asm)\n'
+    for tail, why in (('ps1: pc_ps1_fn: R4: no native function\n', "not the stub's"),
+                      ("Assertion `x' failed.\n", "not the stub's"),
+                      ('pc_missing_func: later (0x80012A00, 8 bytes asm)\n  thread: 0x0\n', "2 stop lines")):
+        ok, msg = game_run.run(script(tmp_path, f"cat >&2 <<'EOT'\n{stub}{tail}EOT\nkill -ABRT $$\n"), 10, tmp_path / "log", [])
+        assert not ok and why in msg, (tail, msg)
+    ok, msg = game_run.classify(-signal.SIGABRT, "pc_missing_func: earlier (...)\nps1: actual fatal error\n")
+    assert not ok and "ps1: actual fatal error" in msg
+    ok, msg = game_run.classify(-signal.SIGABRT, "pc_missing_func: f (0x80012938, 8 bytes asm)\n  thread: 0x0\n  from: g+0x4 (x)\n  from: 0x1234\n")
+    assert ok and msg == "pc-game: stopped at pc_missing_func: f (0x80012938, 8 bytes asm)"
+    ok, msg = game_run.classify(-signal.SIGABRT, "some game output\npc_missing_lib: __main (0x80067FF8, x)\n  thread: 0x0\n")
+    assert ok
+
+
+def test_game_run_forces_the_aborting_mode(tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_PC_MISSING", "log")
+    ok, msg = game_run.run(script(tmp_path, 'echo "$MML_PC_MISSING"\nexit 0\n'), 10, tmp_path / "log", [])
+    assert ok and (tmp_path / "log").read_text() == "abort\n"
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return "Z" not in Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+
+
+def wait_dead(pid, secs=5):
+    end = time.monotonic() + secs
+    while alive(pid) and time.monotonic() < end:
+        time.sleep(0.05)
+    return not alive(pid)
+
+
+# the leader dies of SIGTERM at once; its descendant ignores SIGTERM and would live on 60 s
+HOLDOUT = """
+(trap '' TERM; exec sleep 60) &
+echo $! > "$1"
+wait
+"""
+
+
+def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(tmp_path):
+    pidfile = tmp_path / "pid"
+    ok, msg = game_run.run(script(tmp_path, HOLDOUT), 0.5, tmp_path / "log", [str(pidfile)], grace=0.3)
+    pid = int(pidfile.read_text())
+    try:
+        assert not ok and "hang" in msg
+        assert wait_dead(pid)
+    finally:
+        if alive(pid):
+            os.kill(pid, signal.SIGKILL)
+
+
+def test_a_descendant_left_behind_by_a_normal_exit_is_killed_too(tmp_path):
+    pidfile = tmp_path / "pid"
+    body = "(trap '' TERM; exec sleep 60) &\necho $! > \"$1\"\nexit 0\n"
+    ok, msg = game_run.run(script(tmp_path, body), 10, tmp_path / "log", [str(pidfile)], grace=0.3)
+    pid = int(pidfile.read_text())
+    try:
+        assert ok and msg == "pc-game: exited with status 0"
+        assert wait_dead(pid)
+    finally:
+        if alive(pid):
+            os.kill(pid, signal.SIGKILL)
+
+
+# readiness handshake: the program (the leader of its own session, so its pid is the child's process-group id) records that pid in "$1.leader"
+# by rename as its first act, so the test can kill the group even when readiness never comes; the descendant (TERM ignored, set before the
+# file appears) writes "<leader pid> <descendant pid>" to "$1" by rename, so that file exists only once the runner's guard is installed
+# (the guard comes before the program starts) and the descendant is armed
+LEADER = 'echo $$ > "$1.leader.tmp"; mv "$1.leader.tmp" "$1.leader"\n'
+READY_HOLDOUT = LEADER + """
+(trap '' TERM; echo "$$ $(exec sh -c 'echo $PPID')" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 60) &
+wait
+"""
+# the same, but readiness is never published: the descendant only records its own pid in "$1.desc" (by rename, after its TERM trap is
+# installed; `$$` inside the subshell would be the leader's pid, so the real one is read the way READY_HOLDOUT does)
+NEVER_READY_HOLDOUT = LEADER + """
+(trap '' TERM; echo "$(exec sh -c 'echo $PPID')" > "$1.desc.tmp"; mv "$1.desc.tmp" "$1.desc"; exec sleep 60) &
+wait
+"""
+
+
+def wait_for_file(path, proc, secs=15):
+    end = time.monotonic() + secs
+    while not path.exists() and proc.poll() is None and time.monotonic() < end:
+        time.sleep(0.05)
+    return path.exists()
+
+
+def start_runner(prog, ready, rel_log):
+    # the runner is a process of its own, in its own session: a signal to it never reaches pytest
+    return subprocess.Popen([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", str(prog), "--timeout", "60",
+                             "--log", rel_log, "--", str(ready)],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+
+
+def stop_runner(runner, ready, log):
+    """Cleanup on every path: SIGTERM the runner (bounded, so its own cleanup runs), SIGKILL the child's group recorded in
+    `<ready>.leader`, then SIGKILL and reap the runner."""
+    if runner.poll() is None:
+        runner.terminate()
+        try:
+            runner.wait(10)
+        except subprocess.TimeoutExpired:
+            pass
+    leader = Path(f"{ready}.leader")
+    if leader.exists():
+        try:
+            os.killpg(int(leader.read_text()), signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if runner.poll() is None:
+        runner.kill()
+    runner.communicate()
+    log.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGINT])
+def test_an_interrupted_runner_stops_the_whole_group_and_exits_128_plus_n(tmp_path, sig):
+    ready = tmp_path / "ready"
+    prog = script(tmp_path, READY_HOLDOUT)
+    rel_log = "build/pc/test_game_run_interrupt.log"
+    log = ROOT / rel_log
+    log.parent.mkdir(parents=True, exist_ok=True)
+    runner = start_runner(prog, ready, rel_log)
+    try:
+        assert wait_for_file(ready, runner), "the runner never got the program and its descendant going"
+        pids = [int(x) for x in ready.read_text().split()]
+        assert len(pids) == 2 and all(alive(pid) for pid in pids)
+        os.kill(runner.pid, sig)
+        out, err = runner.communicate(timeout=30)
+        assert runner.returncode == 128 + sig, (runner.returncode, out, err)
+        assert f"interrupted by {signal.Signals(sig).name}" in err
+        assert all(wait_dead(pid) for pid in pids)
+    finally:
+        stop_runner(runner, ready, log)
+
+
+def test_the_cleanup_kills_the_child_group_when_readiness_never_comes(tmp_path):
+    ready = tmp_path / "ready"
+    desc = Path(f"{ready}.desc")
+    leader = Path(f"{ready}.leader")
+    prog = script(tmp_path, NEVER_READY_HOLDOUT)
+    rel_log = "build/pc/test_game_run_noready.log"
+    log = ROOT / rel_log
+    log.parent.mkdir(parents=True, exist_ok=True)
+    runner = start_runner(prog, ready, rel_log)
+    pids = []
+    try:
+        # the child group exists and its descendant is armed, but readiness is never published: the wait fails
+        assert wait_for_file(desc, runner) and wait_for_file(leader, runner)
+        pids = [int(leader.read_text()), int(desc.read_text())]
+        assert pids[0] != pids[1], "the descendant must be a process of its own"
+        assert all(alive(pid) for pid in pids)
+        assert not wait_for_file(ready, runner, secs=0.5)
+    finally:
+        stop_runner(runner, ready, log)
+        try:
+            assert pids and all(wait_dead(pid) for pid in pids), "the leader or its descendant survived the cleanup"
+        finally:
+            for pid in pids:
+                if alive(pid):
+                    os.kill(pid, signal.SIGKILL)
+
+
+def test_run_restores_the_signal_handlers(tmp_path):
+    before = {s: signal.getsignal(s) for s in game_run.smoke.TERMINATING}
+    ok, _ = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])
+    assert ok and {s: signal.getsignal(s) for s in game_run.smoke.TERMINATING} == before
+
+
+def test_main_turns_an_interruption_into_128_plus_n(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(game_run.Path, "is_file", lambda self: True)
+
+    def interrupted(*a, **k):
+        raise game_run.smoke.Terminated(signal.SIGTERM)
+    monkeypatch.setattr(game_run, "run", interrupted)
+    assert game_run.main(["--program", "build/pc/pc_game", "--log", "build/pc/test_game_run_main.log"]) == 143
+    assert "interrupted by SIGTERM" in capsys.readouterr().err
+
+
+def test_game_run_passes_arguments_and_keeps_the_output(tmp_path):
+    ok, msg = game_run.run(script(tmp_path, 'echo "$1 $2"\nexit 0\n'), 10, tmp_path / "log", ["--frames", "10"])
+    assert ok and (tmp_path / "log").read_text() == "--frames 10\n"
+
+
+def test_game_run_refuses_a_log_outside_build_and_a_missing_program(capsys):
+    assert game_run.main(["--program", "build/pc/no_such_program"]) == 2
+    assert "not found" in capsys.readouterr().err
+    prog = ROOT / "build" / "pc" / "pc_game"
+    if prog.is_file():
+        assert game_run.main(["--log", "/tmp/x.log"]) == 2
+        assert "under build/" in capsys.readouterr().err

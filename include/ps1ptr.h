@@ -43,15 +43,21 @@ u32 ps1_arena_off(const void *p);
 #define PS1_A(p) ps1_from_host((const void *)(p))
 
 /* A PS1 function address read from data, to be called as T, a typedef of a function type: `PS1_FN(ObjCall, e)(obj)`.
- * pc_ps1_fn is the one place a native function table goes (risk R4, M7); until then it aborts with the address. */
+ * pc_ps1_fn is the one place the native function table goes (risk R4; src/pc/runtime/r4.c, docs/pc-port.md, "R4 table"): a
+ * binary search of the table the entry program installed, an abort with the address (and the nearest names) for a miss, and the
+ * same abort in a program without a table. pc_ps1_fn_addr is the way back, for the places that store a code address into
+ * PS1 data: the PS1 address of a native function in the table (an abort for a function that is not in it). */
 void (*pc_ps1_fn(u32 addr))(void);
+u32 pc_ps1_fn_addr(void (*fn)(void));
 #define PS1_FN(T, v) ((T *)pc_ps1_fn((u32)(v)))
+#define PS1_FN_ADDR(f) pc_ps1_fn_addr((void (*)(void))(f))
 
 #else
 
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
 #define PS1_FN(T, v) ((T *)(v))
+#define PS1_FN_ADDR(f) ((u32)(f))
 
 #endif
 

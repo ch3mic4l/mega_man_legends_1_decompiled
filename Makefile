@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -60,7 +60,9 @@ help:
 	@echo "               config/pc_lint_acknowledged.yaml); ~3 s, needs a built tree; not part of make or make check"
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
-	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay; not part of make, make check, make tools or ci_local.sh"
+	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make pc-game   build build/pc/pc_game and run it under a timeout (tools/pc/game_run.py); prints where it stopped (a pc_missing_func/pc_missing_lib"
+	@echo "               stub; any other end is a failure); needs make and make tools first; not part of make, make check or ci_local.sh"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
 	@echo "               (link macros, ClearOTag/ClearOTagR/DrawOTag, the OT walker) and the software-GPU test (GP0/GP1, rasterizer, VRAM,"
 	@echo "               an OT scene; prints its VRAM checksum), the GTE test (hand-derived register and command cases) and the CD test (a synthetic disc"
@@ -226,6 +228,13 @@ PC_JOBS := 3
 pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+# the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (no SDL3 needed) and runs it under a timeout; while main is mostly asm it ends at
+# a closure stub, `pc_missing_func: <name> ...` or `pc_missing_lib: <name> ...`, which is printed (any other end is a failure); never part of make or make check
+pc-game:
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
+	$(PYTHON) tools/pc/game_run.py
 
 pc-test: pc
 	build/pc/pc_selftest
