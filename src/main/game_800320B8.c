@@ -87,7 +87,12 @@ void func_80036470(u8 *arg0) {
     arg0[7] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036478);
+/* PS1-layout: byte fields at 6, 7 and 0xF of an unidentified record */
+void func_80036478(u8 *arg0, u8 arg1, u32 arg2) {
+    arg0[6] = arg1;
+    arg0[0xF] = arg2 >> 4;
+    arg0[7] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003648C);
 
