@@ -1034,7 +1034,64 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CEFC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
+/* the display buffer struct D_80098934 points to: its ordering table head is at +0x78 */
+typedef struct {
+    u8 pad0[0x78];
+    P_TAG ot;
+} DispBuf;
+
+extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
+
+/* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
+ * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
+    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
+    s32 offy = *(s16 *)(rec + 6);
+    s32 tw = *(s16 *)(rec + 8);
+    s32 th = *(s16 *)(rec + 0xA);
+    s32 w, h;
+    POLY_FT4 *p;
+    s32 x0, y0, x1, y1;
+    u32 *disp;
+    u8 u, v;
+
+    if ((size & 0xFFFF) != 0) {
+        w = size & 0xFF;
+        h = (size & 0xFFFF) >> 8;
+    } else {
+        w = tw;
+        h = th;
+    }
+    u = rec[0xC];
+    v = rec[0xD];
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = *(u32 *)rec;
+    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
+    x0 = x + offx;
+    y0 = y + offy;
+    x1 = x0 + w;
+    y1 = y0 + h;
+    p->tpage = *(u16 *)(rec + 0x12);
+    p->x0 = x0;
+    p->y0 = y0;
+    p->x1 = x1;
+    p->y1 = y0;
+    p->x2 = x0;
+    p->y2 = y1;
+    p->x3 = x1;
+    p->y3 = y1;
+    p->u1 = u + tw;
+    p->v1 = v;
+    p->u2 = u;
+    p->v2 = v + th;
+    p->u3 = u + tw;
+    p->v3 = v + th;
+    disp = D_80098934;
+    addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
 
@@ -1156,6 +1213,14 @@ void func_8005DC10(s32 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
 #endif
 
+/* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
+typedef struct {
+    u16 x;
+    u16 y;
+    u16 w;
+    u16 h;
+} RectU16;
+
 void func_8005DCDC(void);
 void func_8005DE28(void);
 
@@ -1166,7 +1231,48 @@ void func_8005DCB4(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
 
+extern s32 D_80098014, D_80098018, D_80098034;
+extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
+extern s16 D_800B51C4[], D_800B51C8[]; /* Player_work: the position halfwords (outside the gp window: [] keeps lui addressing) */
+extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
+void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
+void func_8005E9F8(RectU16 *arg0);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); D_800B51C4/C8 are lui-addressed ([]), so FUNCTIONAL per the [] ruling anyway. */
+/* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
+ * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
+ * 0x36-square frame behind it (func_8005E9F8). */
+void func_8005DE28(void) {
+    RectU16 pos, size, delta, frame;
+
+    if (D_800C1B69[0] != 0) {
+        return;
+    }
+    if ((D_80098004 & 2) == 0) {
+        return;
+    }
+    if (D_8009801C == 0) {
+        D_80098014 = 8;
+        D_80098018 = 0x60;
+    }
+    delta.x = ((D_800B51C4[0] - D_8008D1A4[D_80098794 * 6]) >> 9) - 5;
+    delta.y = ((D_800B51C8[0] - D_8008D1A6[D_80098794 * 6]) >> 9) - 5;
+    D_80098034 = 6;
+    size.x = 0xB;
+    size.y = 0xB;
+    frame.w = 0x36;
+    frame.h = 0x36;
+    pos.x = D_80098014;
+    pos.y = D_80098018;
+    frame.x = D_80098014 + 6;
+    frame.y = D_80098018 - 0x3C;
+    func_8005E144(&pos, &size, &delta, &frame);
+    func_8005E9F8(&frame);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
+#endif
 
 extern s16 D_800986F8;
 extern s16 D_800986FC;
@@ -1179,14 +1285,6 @@ void func_8005DF3C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DF4C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005E144);
-
-/* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
-typedef struct {
-    u16 x;
-    u16 y;
-    u16 w;
-    u16 h;
-} RectU16;
 
 /* a flat four-point polygon (Psy-Q POLY_F4): 0x18 bytes, tag + colour/code word + four (x, y) */
 typedef struct {
@@ -1204,14 +1302,6 @@ typedef struct {
     s16 x3;
     s16 y3;
 } PolyF4;
-
-/* the display buffer struct D_80098934 points to: its ordering table head is at +0x78 */
-typedef struct {
-    u8 pad0[0x78];
-    P_TAG ot;
-} DispBuf;
-
-extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
 
 /* draws a semi-transparent grey rectangle: a POLY_F4 from the scratchpad primitive pointer (+0x70), linked into the
  * ordering table of D_80098934's DispBuf */
