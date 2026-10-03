@@ -457,7 +457,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800238B4);
 
+void func_80024BAC(void *block, s32 mode);
+void func_800267AC(void *block, s32 mode);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 33 differing lines (244 vs 232 bytes): cc1 merges the common call tails of modes 2 and 3 in the original, not in this C. */
+/* Resets the scratchpad halfword at +4 (to 0x400 in the default mode, else 0) and runs the per-mode set-up on the two 0x100-byte blocks that
+ * start at STAGE_CLEAR_LOW_FIRST (contents not identified), the mode being the scratchpad byte at 0x75: 1 and the default use
+ * func_80024BAC (the default takes the second block as mode 1 too), 2 and 3 use func_800267AC. */
+void func_80023C08(void) {
+    u8 mode = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75));
+
+    switch (mode) {
+    case 1:
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 1);
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
+        break;
+    case 2:
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
+        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 2);
+        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 2);
+        break;
+    case 3:
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
+        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 3);
+        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 3);
+        break;
+    default:
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0x400;
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 0);
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023C08);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023CF0);
 
