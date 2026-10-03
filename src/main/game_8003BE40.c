@@ -149,7 +149,70 @@ void func_8003BE6C(void *actor, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_800B51B0[]; /* Player_work: two actor records 0x5F4 apart (PS1-layout) */
+extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
+extern u8 D_800B55D8[], D_800B55E8[], D_800B55F0[]; /* the next-state blocks (PS1-layout) */
+void func_8003C418(u8 *rec);
+
+/* Copies the four halfwords of a table row (at +0, +4, +6, +8) to the record's +0x11C..+0x122. */
+static void Set_pose(u8 *rec, u16 *row) {
+    *(u16 *)(rec + 0x11C) = row[0];
+    *(u16 *)(rec + 0x11E) = row[2];
+    *(u16 *)(rec + 0x120) = row[3];
+    *(u16 *)(rec + 0x122) = row[4];
+}
+
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+
+/* For each of the two players' actor records (whose flags at +0 and +0xA have bit 0 in common): picks the pose halfwords from a table row by
+ * the state byte +0xBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, when bit 4 is set copies
+ * three blocks of the next-state fields (8 bytes from D_800B55E8 to +0x14, 16 from D_800B55D8 to +0x1C, 8 from D_800B55F0 to +0x54) and
+ * clears the bit; then calls func_8003C418. */
+void func_8003C07C(void) {
+    u8 *pl = D_800B51B0;
+    u8 st;
+
+    if ((s8)pl[0] & pl[6] & 1) {
+        st = pl[0xBD];
+        if (!(st & 0x40)) {
+            if (!(st & 0x20)) {
+                Set_pose(pl, D_800C0C26);
+                func_8003C418(pl);
+                goto second;
+            }
+            Set_pose(pl, D_800C0F96);
+        } else {
+            *(u32 *)(pl + 0x11C) = 0;
+            *(u32 *)(pl + 0x120) = 0;
+        }
+        if (st & 0x10) {
+            *(Bytes8 *)(pl + 0x14) = *(Bytes8 *)D_800B55E8;
+            *(Bytes8 *)(pl + 0x1C) = *(Bytes8 *)D_800B55D8;
+            *(Bytes8 *)(pl + 0x24) = *(Bytes8 *)(D_800B55D8 + 8);
+            *(Bytes8 *)(pl + 0x54) = *(Bytes8 *)D_800B55F0;
+            pl[0xBD] &= 0xEF;
+        }
+        func_8003C418(pl);
+    }
+second:
+    pl = D_800B51B0 + 0x5F4;
+    if ((s8)pl[0] & pl[6] & 1) {
+        if (!(pl[0xBD] & 0x40)) {
+            Set_pose(pl, D_800C0FE6);
+        } else {
+            *(u32 *)(pl + 0x11C) = 0;
+            *(u32 *)(pl + 0x120) = 0;
+        }
+        func_8003C418(pl);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
+#endif
 
 void func_8003C4EC(u8 *rec);
 void func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
