@@ -600,7 +600,16 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80110510);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801107AC);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801108A0);
+void func_801108A0(StgRec *arg0, StgFx *arg1) {
+    arg1->kind = 5;
+    arg1->f2 = 0x80;
+    if (arg0->state == 0) {
+        arg1->f3 = 0x42;
+    } else {
+        arg1->f3 = 2;
+    }
+    arg1->f38 = arg0->pos;
+}
 
 void func_801108F8(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 1;
