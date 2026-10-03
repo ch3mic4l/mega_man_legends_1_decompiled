@@ -24,12 +24,18 @@ void func_80017684(s32 *src, s32 *dst, s32 count) {
 void func_800176A4(void *src, void *dst, s32 count) {
     u32 *s = src;
     u32 *d = dst;
+    u32 w0, w1, w2, w3;
 
     do {
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
+        /* a block is read whole before it is stored: the original does, and the ranges may overlap */
+        w0 = s[0];
+        w1 = s[1];
+        w2 = s[2];
+        w3 = s[3];
+        d[0] = w0;
+        d[1] = w1;
+        d[2] = w2;
+        d[3] = w3;
         s += 4;
         d += 4;
     } while (--count != 0);
@@ -44,16 +50,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
 void func_800176DC(void *src, void *dst, s32 blocks) {
     u32 *s = src;
     u32 *d = dst;
+    u32 w0, w1, w2, w3, w4, w5, w6, w7;
 
     do {
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
-        d[4] = s[4];
-        d[5] = s[5];
-        d[6] = s[6];
-        d[7] = s[7];
+        /* a block is read whole before it is stored: the original does, and the ranges may overlap */
+        w0 = s[0];
+        w1 = s[1];
+        w2 = s[2];
+        w3 = s[3];
+        w4 = s[4];
+        w5 = s[5];
+        w6 = s[6];
+        w7 = s[7];
+        d[0] = w0;
+        d[1] = w1;
+        d[2] = w2;
+        d[3] = w3;
+        d[4] = w4;
+        d[5] = w5;
+        d[6] = w6;
+        d[7] = w7;
         s += 8;
         d += 8;
     } while (--blocks != 0);
