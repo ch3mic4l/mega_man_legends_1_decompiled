@@ -1,6 +1,12 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+#include "psyq/libc.h"
+
+void func_8001F070(void);
+
+void func_80115E04(StgRec *);
+
 s16 func_8010BC60(StgRec *, s32);
 
 void func_80053A30(void);
@@ -80,7 +86,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010130C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101470);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101A38);
+void func_80101A38(void) {
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101A60);
 
@@ -92,7 +101,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101F1C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010205C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80102124);
+void func_80102124(void) {
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010214C);
 
@@ -989,7 +1001,14 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115ABC);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115BAC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115CAC);
+void func_80115CAC(StgRec *arg0) {
+    arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+    if (--arg0->sub.f4 == 0) {
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+    }
+    func_80115E04(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115D04);
 
@@ -999,7 +1018,11 @@ void func_80115DE4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115E04);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115EE0);
+void func_80115EE0(StgRec *arg0) {
+    arg0->sub.f4 = (rand() & 0x7F) | 1;
+    arg0->f46 = (rand() & 0xF) + 8;
+    arg0->f66 = (rand() & 0xF) - 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115F34);
 
@@ -1245,7 +1268,16 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8011DC0C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8011DEA8);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8011DF9C);
+void func_8011DF9C(StgRec *arg0, StgFx *arg1) {
+    arg1->kind = 5;
+    arg1->f2 = 0x80;
+    if (arg0->state == 0) {
+        arg1->f3 = 0x42;
+    } else {
+        arg1->f3 = 2;
+    }
+    arg1->f38 = arg0->pos;
+}
 
 void func_8011DFF4(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 1;
