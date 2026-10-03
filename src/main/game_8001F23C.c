@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
 
@@ -74,7 +75,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FE38);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002037C);
+/* one-word and one-byte objects of unknown extent; incomplete arrays keep absolute addressing */
+extern s8 D_800987D4[], D_800987DC[], D_800BEAD8[];
+extern u32 D_8009893C[]; /* the address of D_800BEAD8 (PS1-layout word) */
+
+void func_8002037C(void) {
+    D_800BEAD8[0] = 0;
+    D_8009893C[0] = PS1_A(D_800BEAD8);
+    D_800987D4[0] = 0;
+    D_800987DC[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800203A8);
 
