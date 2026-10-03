@@ -218,57 +218,70 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053B40);
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_800542FC(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 1;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054310(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 2;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054324(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 3;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054338(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 4;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_8005434C(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 5;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054360(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 6;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054374(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 7;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_80054388(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 9;
 }
 
+/* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_8005439C(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 11;
 }
 
+/* PS1-layout: s32 counter at +0x6C of an unidentified record */
 s32 func_800543B0(u8 *arg0) {
     *(s32 *)(arg0 + 0x6C) += 1;
     return 1;
 }
 
+/* PS1-layout: s32 counter at +0x6C of an unidentified record */
 s32 func_800543C8(u8 *arg0) {
     *(s32 *)(arg0 + 0x6C) += 2;
     return 1;
 }
 
+/* PS1-layout: s32 counter at +0x6C of an unidentified record */
 s32 func_800543E0(u8 *arg0) {
     *(s32 *)(arg0 + 0x6C) += 3;
     return 1;
 }
 
+/* PS1-layout: s32 counter at +0x6C of an unidentified record */
 s32 func_800543F8(u8 *arg0) {
     *(s32 *)(arg0 + 0x6C) += 5;
     return 1;
@@ -316,6 +329,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054ADC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054B4C);
 
+/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
 s32 func_80054B88(u32 *arg0) {
     arg0[0] |= 0x08000000;
     arg0[0x6C / 4]++;
@@ -334,6 +348,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
 
+/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
 s32 func_8005531C(u32 *arg0) {
     arg0[0] &= 0xF7FFFFFF;
     arg0[0x6C / 4]++;
@@ -352,12 +367,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800555F4);
 
+/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
 s32 func_8005563C(u32 *arg0) {
     arg0[0] |= 0x20000000;
     arg0[0x6C / 4]++;
     return 1;
 }
 
+/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
 s32 func_80055660(u32 *arg0) {
     arg0[0] &= 0xDFFFFFFF;
     arg0[0x6C / 4]++;
