@@ -238,13 +238,21 @@ void func_8005434C(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 5;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054360);
+void func_80054360(u8 *arg0) {
+    *(s32 *)(arg0 + 0x14) += 6;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054374);
+void func_80054374(u8 *arg0) {
+    *(s32 *)(arg0 + 0x14) += 7;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054388);
+void func_80054388(u8 *arg0) {
+    *(s32 *)(arg0 + 0x14) += 9;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005439C);
+void func_8005439C(u8 *arg0) {
+    *(s32 *)(arg0 + 0x14) += 11;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800543B0);
 
