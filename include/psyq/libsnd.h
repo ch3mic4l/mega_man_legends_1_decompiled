@@ -35,5 +35,6 @@ void SsVabClose(s16 vab_id);
 s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
 s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id);
 void SsVabTransCompleted(s32 mode);
+s16 SsUtKeyOffV(s16 vc);
 
 #endif /* PSYQ_LIBSND_H */
