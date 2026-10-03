@@ -103,6 +103,7 @@ def c_source(commands):
         # a use of the result in the very next instruction must not be able to read the stale register
         "void f_use(u32 *p) { u32 a = gte_cfc2(31); p[0] = a + 3; p[1] = a; }",
         # nothing but the instructions around a sequence changes (the compiler does not reorder or drop asm volatile)
+        "void f_wait(u32 *p) { gte_lwc2(1, p, 4); gte_ld_wait(); gte_rtps(); }",
         "void f_seq(u32 *p) { gte_lwc2(0, p, 0); gte_lwc2(1, p, 4); gte_rtps(); gte_swc2(14, p, 8); }",
     ]
     return "\n".join(lines) + "\n"
@@ -122,7 +123,7 @@ def settings():
 
 def disassemble(obj):
     """{function: [word, ...]} from objdump -d."""
-    text = subprocess.run([OBJDUMP, "-d", "-M", "no-aliases,reg-names=numeric", str(obj)], capture_output=True,
+    text = subprocess.run([OBJDUMP, "-d", "-z", "-M", "no-aliases,reg-names=numeric", str(obj)], capture_output=True,
                           text=True, check=True).stdout
     funcs, cur = {}, None
     for line in text.splitlines():
@@ -163,6 +164,7 @@ def expected_functions(commands):
         "f_lwc2_neg": [mem(LWC2, 4, 23, -8), JR_RA, NOP],
         "f_swc2": [mem(SWC2, 4, 14, 8), JR_RA, NOP],
         "f_swc2_0": [mem(SWC2, 4, 31, 0), JR_RA, NOP],
+        "f_wait": [mem(LWC2, 4, 1, 4), NOP, NOP, COP2_PREFIX | 0x0180001, JR_RA, NOP],
         "f_seq": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), COP2_PREFIX | 0x0180001, mem(SWC2, 4, 14, 8), JR_RA, NOP],
     })
     return exp
@@ -222,7 +224,7 @@ def preprocess(flags, text):
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
            "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_swc2(14, p, 8);\n"
-           "    gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
+           "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")
 
 

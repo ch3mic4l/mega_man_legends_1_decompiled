@@ -17,6 +17,8 @@
  *   gte_mfc2_nd(n), gte_cfc2_nd(n)  the same without the nop
  *   gte_lwc2(n, ptr, off)       LWC2: load data register n from the word at (u8 *)ptr + off (off a constant)
  *   gte_swc2(n, ptr, off)       SWC2: store data register n to the word at (u8 *)ptr + off
+ *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
+ *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
  *   gte_rtps() ... gte_gpl(sf)  one macro per command, with the sf/lm/mx/v/cv fields of the encoding the macro names
  *                               in include/gte_macros.inc (gte_mvmva, gte_sqr, gte_op, gte_gpf, gte_gpl take them)
@@ -29,7 +31,7 @@
  * are the bare instruction, for code that must place something useful in the slot itself (matching a function; the
  * caller then owns the hazard). Other GTE sequences need the caller's own spacing (a command is followed by a
  * delay before its result is read, a loaded register by two instructions before a command uses it: psx-spx,
- * "GTE Overview"); the macros add none.
+ * "GTE Overview"); the macros add none, except that gte_ld_wait() is that spacing after a load (two nops).
  *
  * Three forms:
  *   PS1 (!VERSION_PC && !PERMUTER && !M2CTX): `__asm__ volatile` forms; cc1 2.7.2 emits the instruction word named, nothing
@@ -57,6 +59,7 @@
 #define gte_lwc2(n, ptr, off) __asm__ volatile("lwc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_swc2(n, ptr, off) __asm__ volatile("swc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_cmd(imm25) __asm__ volatile("cop2 %0" : : "i"(imm25))
+#define gte_ld_wait() __asm__ volatile("nop\n\tnop")
 
 #elif defined(VERSION_PC)
 
@@ -77,6 +80,7 @@ void pc_gte_cmd(u32 word);
 #define gte_lwc2(n, ptr, off) pc_gte_lwc2((n), (const void *)((const u8 *)(ptr) + (off)))
 #define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
+#define gte_ld_wait() ((void)0)                 /* the model has no load delay */
 
 #else /* M2CTX or PERMUTER */
 
@@ -97,6 +101,7 @@ void gte_cmd_(u32 imm25);
 #define gte_lwc2(n, ptr, off) gte_lwc2_((n), (const void *)((const u8 *)(ptr) + (off)))
 #define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) gte_cmd_((u32)(imm25))
+#define gte_ld_wait() ((void)0)
 
 #endif
 
