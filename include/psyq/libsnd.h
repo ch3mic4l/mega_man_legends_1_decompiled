@@ -19,5 +19,15 @@ void SsSetTickMode(s32 tick_mode);
 void SsStart(void);
 void SpuSetEnv(void *env);
 s16 SsIsEos(s16 access_num, s16 seq_num);
+/* Volume and reverb as func_8001AEF0 calls them (the Psy-Q names; argument types from the call sites: halfword volumes, the
+ * reverb type and the reserved-voice count as the bytes the game keeps them in). */
+void SsSetMVol(s16 l_vol, s16 r_vol);
+void SsSetMono(void);
+void SsSetStereo(void);
+void SsSetRVol(s16 l_vol, s16 r_vol);
+s16 SsUtSetReverbType(s16 type);
+void SsUtReverbOn(void);
+void SsUtSetReverbDepth(s16 l_depth, s16 r_depth);
+s8 SsSetReservedVoice(s8 voices);
 
 #endif /* PSYQ_LIBSND_H */
