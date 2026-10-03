@@ -513,7 +513,15 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BB70);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BC10);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BC20);
+s32 func_8010BC20(u8 arg0) {
+    switch (arg0) {
+    case 0x39:
+    case 0x4C:
+    case 0x4D:
+        return 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BC60);
 
