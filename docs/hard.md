@@ -446,7 +446,7 @@ layout; decision gate).
 
 ## Stage-overlay duplicate families left (decomp5-r1)
 
-### function-pointer dispatch on a state byte (largest family, ~554 asm copies in the stage overlays; shape: `lbu v0,8(a0)` or `9(a0)`, `sll 2`, `lw` from a table, `jalr`)
+### function-pointer dispatch on a state byte (largest family, ~554 asm copies in the stage overlays; an unsigned state byte at offset 8 or 9 of the record selects a four-byte table entry for an indirect call)
 C matches (`extern void (*D_xxxx[])(StgRec *); D_xxxx[arg0->f08](arg0);`, `f09` for the other half): 265 of the 538
 tried copies matched with the byte offset and 273 are the other offset or another shape. Not committed: every copy
 adds an `extern` whose type contains a pointer, 277 new `extern-ptr` lint sites (C8) in `make pc-check`, each a
