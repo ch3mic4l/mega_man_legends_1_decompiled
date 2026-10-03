@@ -824,7 +824,11 @@ s32 func_8001D878(void) {
     return D_80098AB8[0] & 0x20;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D888);
+void func_8001D888(void) {
+    while (Cd_is_busy() != 0) {
+        func_80012E98(1);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D8C0);
 
