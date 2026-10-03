@@ -62,8 +62,9 @@ typedef struct {
     u8 b1D4, b1D5, b1D6, pad1D7, b1D8, b1D9, b1DA, b1DB, b1DC, pad1DD, b1DE, b1DF;
     u8 pad1E0[0x208 - 0x1E0];
     u32 w208;
-    u32 src20C[8];
+    u32 src20C[8]; /* 0x20C..0x22B */
 } SaveStage;
+PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
 extern u8 Cd_sector_ring[];
 extern u32 D_8009888C;

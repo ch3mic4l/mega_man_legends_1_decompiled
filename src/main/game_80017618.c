@@ -167,6 +167,7 @@ typedef struct {
     u8 pad0[0x74];
     u32 ot1; /* 0x74: the second ordering-table entry of the buffer's eight-entry table */
 } FadeDB;
+PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
 
 /* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
 void func_80017B24(void) {
@@ -283,6 +284,7 @@ typedef struct {
     u32 mask;
     u32 value;
 } SpuEnvRec;
+PS1_LAYOUT(SpuEnvRec, 8);
 
 void func_80019DE0(void) {
     SpuEnvRec env;
@@ -491,14 +493,15 @@ s32 func_8001AE6C(s32 arg0, u16 *arg1) {
  * volume of each active voice, the reserved voice count, and walk the reverb change (type first, depth 30 frames later). */
 typedef struct {
     u8 pad0[2];
-    u16 flags;
-    s16 level4, level6, level8, levelA;
-    u16 fadeC, fadeE, fade10, fade12;
-    CdlATV atv;
-    u8 reserved, reservedPrev, reverbStep, reverbWait;
-    u32 reverb;    /* address of the wanted reverb record: type, left, right depth (C1) */
-    u32 reverbCur; /* the one in effect */
+    u16 flags;                          /* 0x02 */
+    s16 level4, level6, level8, levelA; /* 0x04..0x0A */
+    u16 fadeC, fadeE, fade10, fade12;   /* 0x0C..0x12 */
+    CdlATV atv;                         /* 0x14 */
+    u8 reserved, reservedPrev, reverbStep, reverbWait; /* 0x18..0x1B */
+    u32 reverb;    /* 0x1C: address of the wanted reverb record: type, left, right depth (C1) */
+    u32 reverbCur; /* 0x20: the one in effect */
 } SndCtl;
+PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from D_800AD140), not the size of the whole object */
 extern u8 D_800AD140[];
 extern s8 D_800C1B68[];
 extern s16 D_80098AF8[];

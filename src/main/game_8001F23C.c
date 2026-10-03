@@ -218,8 +218,9 @@ extern u16 D_80097C44[]; /* clut per colour */
 extern u32 D_80098934[];
 typedef struct {
     u8 pad0[0x70];
-    u32 ot0;
+    u32 ot0; /* 0x70: the first ordering-table entry of the display buffer */
 } TextDB;
+PS1_LAYOUT(TextDB, 0x74); /* the view's extent (up to the entry used), not the size of the display buffer */
 
 void func_800203A8(void) {
     u16 held, press;
@@ -555,6 +556,8 @@ extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_8009881
 extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;
 extern s32 D_800988C8[], D_80098838[];
 
+/* PS1-layout: the pools are records of `stride` bytes (the callers' sizes), byte +1 of each is the kind/index byte; the
+ * pool objects are the PS1 RAM arrays above, so the byte arithmetic stays within one pool. */
 static void Pool_reset(u8 *base, u32 size, u32 count, u32 stride, u32 kind) {
     u32 i;
 

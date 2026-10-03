@@ -319,8 +319,9 @@ typedef s32 MojiCmdFn(MojiSlot *);
 typedef void MojiDrawFn(MojiSlot *);
 typedef struct {
     u8 pad0[0x70];
-    u32 ot[4];
+    u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
 } MojiDB;
+PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
  * 0x84 entries before the table's first handler. */
 extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];
