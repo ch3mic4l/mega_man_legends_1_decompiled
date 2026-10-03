@@ -18,6 +18,10 @@ void _96_init(void);
  * game only ever passes the handle of thread 0. Written as a shift so the OT-link mask lint (0xFF000000) stays quiet. */
 #define TH_HANDLE(n) ((0xFFu << 24) | (n))
 s32 ChangeTh(u32 thread);
+/* B0(0Eh) OpenThread(pc, sp, gp) returns the handle, B0(0Fh) CloseThread(handle) (psx-spx, "BIOS Threads"); the game calls them
+ * in a critical section with a routine and the slot's sp and gp. */
+s32 OpenTh(void (*func)(void), u32 sp, u32 gp);
+s32 CloseTh(s32 thread);
 
 /* Kernel events (A0/B0 calls; psx-spx, "BIOS Event Functions") and critical sections (syscalls, not A0/B0 calls;
  * psx-spx, "Interrupt/Exception Handling"). The game's one use is an OpenEvent on class 0xF0000010 with a callback,

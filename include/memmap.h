@@ -28,6 +28,20 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
+/* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
+ * ThreadSlot): the routine table, the 0x80-byte slots, the word holding the address of the running slot, four
+ * 0x400-byte stacks. */
+#define THREAD_ROUTINES 0x801F8000
+#define THREAD_SLOTS 0x801F8100
+#define THREAD_SLOTS_LAST_BYTE 0x801F82FF
+#define THREAD_CURRENT 0x801F8300
+#define THREAD_STACKS 0x801FEC00
+
+/* The BIOS kernel's tables at the bottom of RAM (psx-spx, "BIOS Threads" / "BIOS Memory Map"): the block table (process
+ * and thread control block pointers) and the word holding the address of the current thread control block. */
+#define BIOS_BLOCKS 0x100
+#define BIOS_TCB_PTR 0x110
+
 /* LOGO.EXE's streaming buffers (src/logo/main.c) */
 
 /* two banks of 0x25800 bytes (a 320x240 16bpp frame each), loaded in 20 strips of 0x1E00 */
