@@ -379,7 +379,116 @@ s32 func_8001AE6C(s32 arg0, u16 *arg1) {
     return moving;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+ * The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs of D_80098788 ask for, set the
+ * master, serial-input and CD volumes from the products of the levels and fades (each scaled by 127), the mono/stereo mode, the
+ * volume of each active voice, the reserved voice count, and walk the reverb change (type first, depth 30 frames later). */
+typedef struct {
+    u8 pad0[2];
+    u16 flags;
+    s16 level4, level6, level8, levelA;
+    u16 fadeC, fadeE, fade10, fade12;
+    CdlATV atv;
+    u8 reserved, reservedPrev, reverbStep, reverbWait;
+    u32 reverb;    /* address of the wanted reverb record: type, left, right depth (C1) */
+    u32 reverbCur; /* the one in effect */
+} SndCtl;
+extern u8 D_800AD140[];
+extern s8 D_800C1B68[];
+extern s16 D_80098AF8[];
+extern s8 D_80098AFA[];
+extern u8 D_80098AFC[];
+void func_80070634(s32 voice, s32 l, s32 r);
+void func_80070694(s32 voice, s32 x, s32 l, s32 r);
+void func_80070974(s32 arg0);
+void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+
+void func_8001AEF0(void) {
+    SndCtl *s = (SndCtl *)D_800AD140; /* PS1-layout */
+    s32 v;
+    s32 i;
+    u8 *rev;
+
+    if (func_8001AE6C(D_80098788 & 3, &s->fadeC) == 0) {
+        D_80098788 &= 0xFC;
+    }
+    if (func_8001AE6C((D_80098788 & 0xC) >> 2, &s->fade10) == 0) {
+        D_80098788 &= 0xF3;
+    }
+    if (func_8001AE6C((D_80098788 & 0x30) >> 4, &s->fade12) == 0) {
+        D_80098788 &= 0xCF;
+    }
+    v = D_80098788;
+    D_80098958 |= 0x400;
+    if (func_8001AE6C(v >> 6, &s->fadeE) == 0) {
+        if (D_80098788 & 0x40) {
+            Cd_enqueue_2(0, 1, 0);
+        }
+        D_80098788 &= 0x3F;
+    }
+    v = (s16)s->level4 * (s16)s->fadeC / 127;
+    SsSetMVol(v, v);
+    if (!(s->flags & 0x8000)) {
+        v = (s16)s->level6 * (s16)s->fadeE / 127;
+        SsSetSerialVol(0, v, v);
+        if (D_800C1B68[0] != 0) {
+            s->atv.val0 = 0x7F;
+            s->atv.val1 = 0x7F;
+            s->atv.val2 = 0x7F;
+            s->atv.val3 = 0x7F;
+        } else {
+            s->atv.val0 = 0x7F;
+            s->atv.val1 = 0;
+            s->atv.val2 = 0x7F;
+            s->atv.val3 = 0;
+        }
+        CdMix(&s->atv);
+    }
+    if (D_800C1B68[0] != 0) {
+        SsSetMono();
+    } else {
+        SsSetStereo();
+    }
+    for (i = 0; i < 4; i++) {
+        if (D_80098AF8[i * 4] != -1 && D_80098AFA[i * 8] != -1) {
+            v = (s16)s->levelA * (s16)s->fade12 / 127;
+            if (D_80098AFA[i * 8] == 0) {
+                func_80070634(D_80098AF8[i * 4], v, v);
+            } else {
+                func_80070694(D_80098AF8[i * 4], D_80098AFC[i * 8], v, v);
+            }
+        }
+    }
+    D_80098958 &= ~0x400;
+    if (s->reserved != s->reservedPrev) {
+        func_80070974(0);
+        SsSetReservedVoice(s->reserved);
+    }
+    s->reservedPrev = s->reserved;
+    rev = PS1_P(u8, s->reverb);
+    if (s->reverbStep == 0) {
+        if (s->reverb != s->reverbCur) {
+            SsUtSetReverbType(rev[0]);
+            SsUtReverbOn();
+            s->reverbWait = 0x1E;
+            s->reverbStep++;
+        }
+    } else if (s->reverbStep == 1) {
+        s->reverbWait--;
+        if (s->reverbWait == 0) {
+            if (rev[0] != 0) {
+                SsUtSetReverbDepth(rev[2], rev[2]);
+                SsSetRVol(rev[1], rev[1]);
+            }
+            s->reverbStep = 0;
+            s->reverbCur = s->reverb;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B2F0);
 
