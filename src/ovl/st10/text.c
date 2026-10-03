@@ -3,6 +3,10 @@
 
 #include "psyq/libc.h"
 
+extern u16 Game_stage;
+
+void func_8001A050(s32, void *);
+
 void func_8001EC0C(void);
 void func_8001F070(void);
 
@@ -92,7 +96,11 @@ void func_801009DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100A28);
+void func_80100A28(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        arg0->f04 = 0xFF;
+    }
+}
 
 extern u8 D_80110074[];
 
@@ -563,13 +571,25 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80109E50);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010A2C8);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010A2D0);
+void func_8010A2D0(StgRec *arg0) {
+    func_8001A050(0x144, &arg0->pos);
+}
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010A2F4);
+void func_8010A2F4(StgRec *arg0) {
+    arg0->f0C = 0xA;
+    func_8001A050(0x141, &arg0->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010A324);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010A32C);
+void func_8010A32C(StgRec *arg0) {
+    if (arg0->f0C != 0) {
+        if (arg0->f0C == 1) {
+            func_8001A050(0x142, &arg0->pos);
+        }
+        arg0->f0C--;
+    }
+}
 
 void func_8010A380(void *arg0) {
     func_8010A518(arg0);
@@ -665,7 +685,13 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010CABC);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010CB24);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010CBD0);
+void func_8010CBD0(u8 arg0, u8 arg1) {
+    s32 t;
+    if (Game_stage == 0x105) {
+        t = arg0 * 4 + 0x681;
+        func_8001DA8C(t + arg1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010CC10);
 
