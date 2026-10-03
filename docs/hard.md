@@ -404,3 +404,18 @@ multiplication result is read instead of after; (4) 4 lines, case 5: the VAB bas
 where the original keeps it in a register; (5) 2 lines, case 2: the original stores the rectangle x before loading the
 next global, ours after; (6) the rest, branch-target and size consequences of the above (8 bytes of size difference).
 None of the forms tried matched.
+
+### func_800123FC (`src/main/game.c`, 0x28 bytes)
+
+The VSync callback: adds 1 to `Frame_vsync_count` (0x80098888) and returns it. Target code addresses the word by
+`%hi`/`%lo` symbol form three times (load, store, reload), each with its own `lui`: the word is **not** gp-relative.
+Our `-G32` compile makes any `extern` scalar of at most 32 bytes gp-relative, so the usual forms do not reach it.
+Best: **6 differing lines** (score 430, 32 bytes against 40) with `extern volatile s32 Frame_vsync_count;` (gp-relative
+load, load, store, reload; nothing else got closer). Tried: `extern s32` scalar (24 bytes, gp-relative); unsized
+`extern s32 x[]` with `x[0]++` (28 bytes, one `lui` shared, no reload); the same volatile (shared `addiu` base,
+`sw 0(reg)`, 7 lines); an `extern` struct of 36 bytes with the count as first member, volatile and not (shared base,
+8 to 9 lines). The reload after the store with a fresh `lui` each time looks like a scalar the compiler emitted as a
+bare `lw/sw symbol` (what -G0 does for every scalar); `src/main/game.c` mixes this with gp-relative functions
+(`func_80011C90`, `func_80011F04`), so a per-file `-G0` is not the answer either. Not tried: the permuter (no near
+match), a definition of the word in this file. Needs a compiler-flag insight, not a source reshuffle. The main loop
+`func_80011C90` reads and zeroes the same word the same way, so the answer will probably serve both.
