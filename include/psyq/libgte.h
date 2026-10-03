@@ -27,6 +27,7 @@ typedef struct {
 void InitGeom(void);
 void SetGeomOffset(s32 ofx, s32 ofy);
 void SetGeomScreen(s32 h);
+void SetFarColor(s32 rfc, s32 gfc, s32 bfc); /* the far (fog) colour */
 void SetFogNear(s32 a, s32 h); /* a: the fog start distance, h: the projection distance */
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m); /* rotation matrix of the angles r (0x1000 is a full turn) into m */
 MATRIX *RotMatrixY(s32 r, MATRIX *m);                /* rotation about Y by r (0x1000 is a full turn), as RotMatrix, into m */
