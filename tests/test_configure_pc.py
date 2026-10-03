@@ -270,10 +270,16 @@ def test_xa_programs_and_the_decoder(tmp_path):
         link = [ln for ln in flat.splitlines() if ln.startswith(f"build build/pc/{name}:")][0]
         assert e[f"build/pc/{name}"][0] == "linkrt" and "libSDL3" not in link and "syms.ld" not in link, name
     assert "-Isrc/pc/cd" in e["build/pc/obj/src/pc/xatest/xatest.o"][2]["cflags"].split()
-    # pc_xacheck's output confinement is bound to the repository root baked in at build time (not the cwd); no other unit gets it
+    # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game and pc_cdtest is bound to the repository root baked in at
+    # build time (not the cwd); no other unit gets it
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
-    assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items() if "xacheck" not in k and len(v) > 2)
+    assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
+                   if not any(u in k for u in ("xacheck", "game/pc_main", "cdtest/")) and len(v) > 2)
+    for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest"):
+        key = f"build/pc/obj/src/pc/{unit}.o"
+        if key in e:
+            assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(e[key][2]["cflags"]), unit
     # the player is the only one with SDL3: its objects get the SDL3 include path and wait for the header stamp
     play = e["build/pc/pc_xaplay"]
     assert play[0] == "linksdl" and play[2]["libs"] == "build/pc/libpcrt.a"
@@ -458,7 +464,7 @@ def test_sanitizer_tree_common_symbols_only_for_the_game(tmp_path):
         return text[i:].split("cflags = ", 1)[1].split("\n", 1)[0].split()
     assert "-fcommon" in cflags("src/main/game.o") and "-fno-common" not in cflags("src/main/game.o")
     for obj in ("src/pc/runtime/ps1ram.o", "src/pc/cdtest/cdtest.o", "src/pc/santest/santest.o"):
-        assert cflags(obj)[-1] == "-fno-common", obj
+        assert "-fno-common" in cflags(obj) and "-fcommon" not in cflags(obj)[cflags(obj).index("-fno-common"):], obj
     normal, _ = generate(tmp_path / "n")
     assert "-fno-common" not in normal and "-fsanitize" not in normal and "-U_FORTIFY_SOURCE" not in normal
 

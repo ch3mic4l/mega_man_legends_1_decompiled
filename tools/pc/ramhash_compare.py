@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare two boot-rung RAM page-hash files (docs/pc-port.md, "Boot-rung RAM comparison"; M7 study task 2).
 
-    .venv/bin/python tools/pc/ramhash_compare.py REDUX.json PC.json [--excluded config/pc_ram_excluded.yaml]
+    .venv/bin/python tools/pc/ramhash_compare.py REDUX.json PC.json [--excluded config/pc_ram_excluded.yaml] [--common]
 
 Both files have the schema `tools/pc/redux_ramhash.py` writes (`build_json`): per checkpoint n / kind / frame / state / window / stage /
 512 page hashes of the 2 MiB (4 KiB pages, FNV-1a over 32-bit words). REDUX.json is `build/pc/ramhash/redux.json`; PC.json is what the PC
@@ -26,6 +26,11 @@ Last line `ramhash-compare: N checkpoints, M match, K differ`. Only addresses, c
 
 Each file must start at checkpoint 0 (kind `main`) and continue with contiguous `cd_finish` checkpoints 1, 2, ...; anything else is a
 setup error.
+
+`--common` compares only the checkpoint numbers both files reached (a PC run that stopped early at a closure stub is not a difference
+at the checkpoints it never took): the first file is cut to the second's last number, or the other way round, and the last line then
+says `ramhash-compare: N checkpoints, M match, K differ (common 0..C; first file has A, second B)`. A file that reached no checkpoint
+at all is still a setup error. Without it a checkpoint in one file only is a difference ("missing in the second file").
 
 Exit status: 0 every checkpoint matches, 1 a difference, 2 setup error (an unreadable or malformed file or exclusion list: one
 `ramhash-compare: setup error: ...` line).
@@ -213,6 +218,7 @@ def main(argv=None):
     ap.add_argument("redux", help="build/pc/ramhash/redux.json")
     ap.add_argument("pc", help="the PC side's file (same schema)")
     ap.add_argument("--excluded", default=str(EXCLUDED_FILE), help="config/pc_ram_excluded.yaml")
+    ap.add_argument("--common", action="store_true", help="compare only the checkpoint numbers both files reached")
     args = ap.parse_args(argv)
     try:
         ranges = load_excluded(args.excluded)
@@ -220,11 +226,17 @@ def main(argv=None):
     except SetupError as e:
         print(f"ramhash-compare: setup error: {e}", file=sys.stderr)
         return 2
+    have = (len(a["checkpoints"]), len(b["checkpoints"]))
+    if args.common:
+        last = min(have) - 1
+        a = {**a, "checkpoints": {n: c for n, c in a["checkpoints"].items() if n <= last}}
+        b = {**b, "checkpoints": {n: c for n, c in b["checkpoints"].items() if n <= last}}
     results = compare(a, b, ranges)
     for n, kind, ok, text in results:
         print(f"checkpoint {n} {kind}: {text}")
     match = sum(1 for r in results if r[2])
-    print(f"ramhash-compare: {len(results)} checkpoints, {match} match, {len(results) - match} differ")
+    tail = f" (common 0..{min(have) - 1}; first file has {have[0]}, second {have[1]})" if args.common else ""
+    print(f"ramhash-compare: {len(results)} checkpoints, {match} match, {len(results) - match} differ{tail}")
     return 0 if match == len(results) else 1
 
 

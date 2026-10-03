@@ -149,3 +149,29 @@ def test_missing_and_malformed_inputs(tmp_path, capsys):
     assert "not an ELF file" in capsys.readouterr().err
     elf = main_elf(tmp_path)
     assert gen_syms.main(["--elf", str(elf), "--out", str(tmp_path / "o.ld"), str(tmp_path / "missing.o")]) == 2
+
+
+def bss_elf(tmp_path, start=0x80098158, end=0x800C5688):
+    return asm_object(tmp_path, "bss.o", abs_sym("D_80098158", start) + abs_sym("D_800C5688", end) + abs_sym("main_BSS_END", 0x800D8800, "none"))
+
+
+def test_bss_bounds_are_crt0s_two_symbols(tmp_path):
+    assert gen_syms.bss_bounds(bss_elf(tmp_path)) == (0x80098158, 0x800C5688)      # not main_BSS_END
+    assert gen_syms.bss_bounds(main_elf(tmp_path)) is None                          # the stand-in ELF has neither: nothing is emitted
+    only_start = asm_object(tmp_path, "one.o", abs_sym("D_80098158", 0x80098158))
+    assert gen_syms.bss_bounds(only_start) is None
+    for bad in ((0x800C5688, 0x80098158), (0x80098158, 0x80098158), (0x80098158, 0x80200004), (0x1000, 0x2000)):
+        with pytest.raises(gen_syms.GenError, match="not a range inside RAM"):
+            gen_syms.bss_bounds(bss_elf(tmp_path, *bad))
+    assert gen_syms.bss_bounds(bss_elf(tmp_path, 0x80098158, 0x80200000)) == (0x80098158, 0x80200000)    # the end may be the end of RAM
+
+
+def test_the_two_bss_symbols_are_in_syms_ld_after_the_data_symbols(tmp_path):
+    out = tmp_path / "syms.ld"
+    assert gen_syms.main(["--elf", str(bss_elf(tmp_path)), "--out", str(out)]) == 0
+    lines = [ln for ln in out.read_text().splitlines() if ln.startswith("PROVIDE")]
+    assert lines[-2:] == ["PROVIDE(pc_main_bss_start = ps1ram + 0x98158);", "PROVIDE(pc_main_bss_end = ps1ram + 0xC5688);"]
+    # the end of RAM is expressible, and no ELF without the symbols gets them
+    out2 = tmp_path / "syms2.ld"
+    assert gen_syms.main(["--elf", str(main_elf(tmp_path)), "--out", str(out2)]) == 0
+    assert "pc_main_bss" not in out2.read_text()

@@ -10,6 +10,7 @@
 #include "psyq/libcd.h"
 
 #include "cd_drive.h"
+#include "cd_exe.h"
 #include "cd_image.h"
 #include "cd_iso.h"
 #include "ps1ptr.h"
@@ -132,20 +133,6 @@ static int parse_sym(const char *arg, Sym *s) {
     return s->name != NULL ? 0 : -2;
 }
 
-static u32 le32(const u8 *p) {
-    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
-}
-
-static void sha1_hex_of(const u8 *data, size_t len, char hex[41]) {
-    PcSha1 s;
-    uint8_t d[20];
-
-    pc_sha1_init(&s);
-    pc_sha1_update(&s, data, len);
-    pc_sha1_final(&s, d);
-    pc_sha1_hex(d, hex);
-}
-
 /* The read over the end of the image, with the fatal hook turned into a longjmp. Its own function: the locals that live across
  * the setjmp are all here (volatile), and nothing else in main() can be clobbered by the jump. Returns 1 when the read was
  * refused (a fatal error or a nonzero return), 0 when the HLE reported success. */
@@ -170,6 +157,7 @@ int main(int argc, char **argv) {
     int nsyms = 0, i;
     char err[PC_CD_ERR_SIZE], hex[41];
     PcCdIsoFile file;
+    PcExeHeader exe;
     u32 sectors, t_addr, t_size, image_sectors;
     u8 *buf;
     volatile int zero_before = 0;
@@ -214,28 +202,14 @@ int main(int argc, char **argv) {
     image_sectors = pc_cd_image_sector_count(pc_cd_image());
     CHECK(CdInit() == 1);
 
-    /* the file, found through the ISO 9660 directory by reads through the HLE */
-    if (pc_cd_iso_find(name, &file, err, sizeof(err)) != 0) {
+    /* the file, found through the ISO 9660 directory and read, by reads through the HLE (the call `pc_game` start-up makes too) */
+    if (pc_cd_iso_read_file(name, 0x800, 4u << 20, &file, &buf, err, sizeof(err)) != 0) {
         printf("pc-cdcheck: FAIL (%s: %s)\n", name, err);
         return 1;
     }
     CHECK(file.lba == want_lba);
-    if (file.size < 0x800 || file.size > (4u << 20)) {
-        printf("pc-cdcheck: FAIL (%s: implausible size %u)\n", name, (unsigned)file.size);
-        return 1;
-    }
     sectors = (file.size + PC_CD_ISO_SECTOR - 1) / PC_CD_ISO_SECTOR;
-    buf = malloc((size_t)(sectors + 1) * PC_CD_ISO_SECTOR);
-    if (buf == NULL) {
-        printf("pc-cdcheck: FAIL (out of memory)\n");
-        return 1;
-    }
-    if (pc_cd_hle_read(file.lba, sectors, buf, err, sizeof(err)) != 0) {
-        printf("pc-cdcheck: FAIL (reading %s at LBA %d: %s)\n", name, (int)file.lba, err);
-        free(buf);
-        return 1;
-    }
-    sha1_hex_of(buf, file.size, hex);
+    pc_sha1_hex_of(buf, file.size, hex);
     CHECK(strcmp(hex, want_sha) == 0);
 
     /* a wrong LBA reads other bytes: the hash check can fail */
@@ -248,7 +222,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         CHECK(pc_cd_hle_read(file.lba + 1, sectors, wrong, err, sizeof(err)) == 0);
-        sha1_hex_of(wrong, file.size, hex2);
+        pc_sha1_hex_of(wrong, file.size, hex2);
         CHECK(strcmp(hex2, want_sha) != 0);
         free(wrong);
     }
@@ -264,12 +238,10 @@ int main(int argc, char **argv) {
         (void)CdInit();
     }
 
-    /* the PS-X EXE header (psx-spx, "PSX EXE Files"): "PS-X EXE", text address at +18h, text size at +1Ch, the text at +800h */
-    CHECK(memcmp(buf, "PS-X EXE", 8) == 0);
-    t_addr = le32(buf + 0x18);
-    t_size = le32(buf + 0x1C);
-    CHECK(t_size != 0 && t_size <= file.size - 0x800 && (t_addr & 3) == 0);
-    CHECK((t_addr & PS1_RAM_MASK) + (uint64_t)t_size <= PS1_RAM_SIZE && t_addr - PS1_KSEG0_BASE < PS1_RAM_SIZE);
+    /* the PS-X EXE header (psx-spx, "PSX EXE Files"), checked by the loader's own parser */
+    CHECK(pc_exe_parse(buf, file.size, &exe, err, sizeof(err)) == 0);
+    t_addr = exe.text_addr;
+    t_size = exe.text_size;
     if (n_failed != 0) {
         printf("pc-cdcheck: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         free(buf);

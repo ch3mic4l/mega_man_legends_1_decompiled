@@ -263,11 +263,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gs_objs = objects(gpusoft, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
-    cdt_objs = objects(cdtest, lambda rel: rt_flags)
+    # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
+    # this repository, not to the current directory: the root is baked in
+    root_define = repo_root_define(root)
+    cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
     xat_objs = objects(xatest, lambda rel: rt_flags)
-    # the output confinement of pc_xacheck is bound to this repository, not to the current directory: the root is baked in
-    root_define = repo_root_define(root)
     xac_objs = objects(xacheck, lambda rel: rt_flags + [root_define])
     xap_objs = objects(xaplay, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     pdt_objs = objects(padtest, lambda rel: rt_flags)
@@ -277,7 +278,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
     san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
     tht_objs = objects(threadtest, lambda rel: rt_flags)
-    pcg_objs = objects(pcgame, lambda rel: rt_flags)
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     n.newline()
 

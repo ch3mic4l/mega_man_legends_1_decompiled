@@ -31,6 +31,8 @@
 /* The overlay windows: the SHL arm-weapon overlays load at 0x800D8800, the stage overlays at 0x80100000, SUPPORT at 0x801D8000. An
  * address from here to the end of RAM names overlay code (or data), not main's: pc_ps1_fn's table covers main only (R4). */
 #define PS1_OVL_WINDOW_FIRST 0x800D8800
+/* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
+#define PS1_STAGE_WINDOW 0x80100000
 
 /* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
  * ThreadSlot): the routine table, the 0x80-byte slots, the word holding the address of the running slot, four

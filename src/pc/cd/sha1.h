@@ -19,5 +19,7 @@ void pc_sha1_update(PcSha1 *s, const void *data, size_t len);
 void pc_sha1_final(PcSha1 *s, uint8_t digest[20]);
 /* the 40 lowercase hex digits and a NUL */
 void pc_sha1_hex(const uint8_t digest[20], char out[41]);
+/* the whole of `data` at once: init, update, final, hex */
+void pc_sha1_hex_of(const void *data, size_t len, char out[41]);
 
 #endif /* PC_CD_SHA1_H */
