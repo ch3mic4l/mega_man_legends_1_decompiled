@@ -2,7 +2,7 @@
  * driver, synthetic key events through SDL_PushEvent, and a virtual gamepad (SDL_AttachVirtualJoystick) whose buttons and axes this
  * program sets. After each step the clock moves to the next vblank and port 1's four bytes are compared with the psx-spx table (hand-derived:
  * 0 = pressed). Run by `make pc-test`; no window is ever opened, no game data is read. A real controller or keyboard is the user's [U]
- * check (the pad core has no interactive front end yet: the game's main loop is task 12).
+ * check, which `pc_padinput --interactive` is (below; the game's main loop is task 12).
  *
  * Isolation: the dummy video driver does not hide the machine's controllers from SDL's joystick layer, so the input layer is given an
  * admission filter (pad_sdl.h) that opens only the virtual pads this program attaches and admits by id, hot-plug included. A real
@@ -11,7 +11,17 @@
  *
  *     pc_padinput
  *
- * Prints one summary line `pc-padinput: PASS (N checks, ...)` / `FAIL (...)`; exit 0 / 1 (a check failed) / 2 (SDL3 could not start). */
+ * Prints one summary line `pc-padinput: PASS (N checks, ...)` / `FAIL (...)`; exit 0 / 1 (a check failed) / 2 (SDL3 could not start).
+ *
+ * Interactive mode, for the real keyboard and controller (the user's check of exit test 5; never part of `make pc-test`, an automated run
+ * never uses it):
+ *
+ *     pc_padinput --interactive [--timeout SECONDS]      (default 60; Escape or closing the window ends it earlier)
+ *
+ * It opens a small window on SDL's real video driver (a keyboard needs a focused window), every gamepad SDL reports (no admission filter),
+ * and runs the pad core on the virtual clock at one vblank per 1/60 s: port 1's four bytes are printed whenever they change, with the
+ * buttons they say are held, and shown in the window. It refuses to start unless stdin and stdout are a terminal. Exit 0 (ended by Escape,
+ * the window or the timeout), 2 (usage, no terminal, SDL3 or the window could not start). */
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
 
@@ -22,7 +32,9 @@
 #include <SDL3/SDL.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static int n_checks, n_failed;
 
@@ -453,8 +465,140 @@ static void test_production_enumeration(void) {
     detach_gamepad(&u2);
 }
 
-int main(void) {
+/* --- interactive mode ----------------------------------------------------------------------------------------------------------- */
+
+#define LIVE_DEFAULT_TIMEOUT 60
+#define LIVE_MS_PER_FRAME 16    /* one NTSC vblank is 1/59.94 s */
+
+static const struct {
+    u16 bit;
+    const char *name;
+} live_buttons[] = {
+    {PC_PAD_UP, "UP"},         {PC_PAD_DOWN, "DOWN"},     {PC_PAD_LEFT, "LEFT"},       {PC_PAD_RIGHT, "RIGHT"},
+    {PC_PAD_CROSS, "CROSS"},   {PC_PAD_CIRCLE, "CIRCLE"}, {PC_PAD_SQUARE, "SQUARE"},   {PC_PAD_TRIANGLE, "TRIANGLE"},
+    {PC_PAD_L1, "L1"},         {PC_PAD_R1, "R1"},         {PC_PAD_L2, "L2"},           {PC_PAD_R2, "R2"},
+    {PC_PAD_START, "START"},   {PC_PAD_SELECT, "SELECT"}, {PC_PAD_L3, "L3"},           {PC_PAD_R3, "R3"},
+};
+
+/* the buttons port 1's bytes 2 and 3 say are held (0 = pressed), as "UP CROSS" or "-" */
+static void live_names(char *out, size_t size) {
+    u16 held = (u16)(~(port1[2] | (port1[3] << 8)));
+    size_t n = 0;
+    unsigned k;
+
+    out[0] = '-';
+    out[1] = 0;
+    for (k = 0; k < sizeof(live_buttons) / sizeof(live_buttons[0]); k++) {
+        if (held & live_buttons[k].bit) {
+            n += (size_t)snprintf(out + n, size - n, "%s%s", n != 0 ? " " : "", live_buttons[k].name);
+            if (n >= size) {
+                break;
+            }
+        }
+    }
+}
+
+static int usage_live(const char *why) {
+    fprintf(stderr, "pc-padinput: %s\nusage: pc_padinput --interactive [--timeout SECONDS]   (or no argument: the automated test)\n", why);
+    return 2;
+}
+
+static int interactive(int argc, char **argv) {
+    int timeout = LIVE_DEFAULT_TIMEOUT, i;
+    SDL_Window *window = NULL;
+    SDL_Renderer *renderer = NULL;
+    u8 last[4] = {0xAA, 0xAA, 0xAA, 0xAA};
+    Uint64 start;
+    int running = 1;
+    char names[160], line[240];
+
+    for (i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--timeout") == 0 && i + 1 < argc) {
+            char *end;
+            long v = strtol(argv[++i], &end, 10);
+
+            if (*end != 0 || v < 1 || v > 3600) {
+                return usage_live("--timeout wants a whole number of seconds from 1 to 3600");
+            }
+            timeout = (int)v;
+        } else {
+            return usage_live("unknown or incomplete argument");
+        }
+    }
+    if (!isatty(0) || !isatty(1)) {
+        return usage_live("--interactive needs a terminal on stdin and stdout (it is for a person at a real keyboard or controller)");
+    }
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        fprintf(stderr, "pc-padinput: SDL_Init: %s\n", SDL_GetError());
+        return 2;
+    }
+    if (!SDL_CreateWindowAndRenderer("pc_padinput (Escape quits)", 560, 120, 0, &window, &renderer)) {
+        fprintf(stderr, "pc-padinput: no window: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 2;
+    }
+    pc_pad_reset();
+    pc_clock_reset();
+    ResetCallback();
+    InitPAD(port1, 8, port2, 8);
+    StartPAD();
+    if (pc_pad_sdl_init() != 0) {
+        fprintf(stderr, "pc-padinput: pc_pad_sdl_init failed\n");
+        SDL_Quit();
+        return 2;
+    }
+    printf("pc_padinput --interactive: video driver %s, %d gamepad(s) open, %d s timeout. Escape or closing the window quits.\n",
+           SDL_GetCurrentVideoDriver(), pc_pad_sdl_gamepad_count(), timeout);
+    printf("keys: arrows = D-pad, Z X A S = CROSS CIRCLE SQUARE TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT\n");
+    printf("port 1 bytes (00 41 b2 b3; 0 = pressed) are printed whenever they change\n");
+    fflush(stdout);
+    start = SDL_GetTicks();
+    while (running && SDL_GetTicks() - start < (Uint64)timeout * 1000) {
+        SDL_Event ev;
+
+        SDL_UpdateGamepads();
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_EVENT_QUIT || (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
+                running = 0;
+            }
+            pc_pad_sdl_handle_event(&ev);
+        }
+        pc_clock_advance(pc_clock_ticks_to_vblank());
+        live_names(names, sizeof(names));
+        snprintf(line, sizeof(line), "port 1: %02X %02X %02X %02X  %s", port1[0], port1[1], port1[2], port1[3], names);
+        if (memcmp(last, port1, 4) != 0) {
+            memcpy(last, port1, 4);
+            printf("%s\n", line);
+            fflush(stdout);
+        }
+        SDL_SetRenderDrawColor(renderer, 24, 24, 32, 255);
+        SDL_RenderClear(renderer);
+        SDL_SetRenderDrawColor(renderer, 230, 230, 230, 255);
+        SDL_RenderDebugText(renderer, 12, 16, line);
+        SDL_RenderDebugTextFormat(renderer, 12, 48, "gamepads open: %d   Escape quits", pc_pad_sdl_gamepad_count());
+        SDL_RenderPresent(renderer);
+        SDL_Delay(LIVE_MS_PER_FRAME);
+    }
+    printf("pc_padinput --interactive: %s\n", running ? "timeout" : "ended");
+    pc_pad_sdl_quit();
+    StopPAD();
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}
+
+int main(int argc, char **argv) {
     Uint32 init;
+
+    if (argc > 1) {
+        if (strcmp(argv[1], "--interactive") == 0) {
+            return interactive(argc, argv);
+        }
+        return usage_live("unknown argument");
+    }
 
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");

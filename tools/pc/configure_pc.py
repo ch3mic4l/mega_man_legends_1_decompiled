@@ -74,6 +74,7 @@ PADTEST_DIR = "src/pc/padtest/"
 PADINPUT_DIR = "src/pc/padinput/"
 DATATEST_DIR = "src/pc/datatest/"
 DATACHECK_DIR = "src/pc/datacheck/"
+SANTEST_DIR = "src/pc/santest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -89,6 +90,7 @@ PADTEST_NAME = "pc_padtest"
 PADINPUT_NAME = "pc_padinput"
 DATATEST_NAME = "pc_datatest"
 DATACHECK_NAME = "pc_datacheck"
+SANTEST_NAME = "pc_santest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/sdl"]
 JOBS = 3
 
@@ -101,6 +103,14 @@ GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-
              "-Werror=int-to-pointer-cast", "-Werror=pointer-to-int-cast"]
 OWN_WARN = ["-Wall", "-Wextra", "-Werror"]
 LINK_FLAGS = ["-m64", "-no-pie"]
+# the sanitizer tree (`--sanitize`, build/pc-san): ASan + UBSan on every PC-built object and in every link. UBSan failures abort
+# (no recover), so a finding fails the run; the frame pointer keeps the traces readable.
+SAN_CHECKS = "address,undefined"
+SAN_LINK_FLAGS = [f"-fsanitize={SAN_CHECKS}", "-fno-sanitize-recover=undefined"]
+# the compiler's fortified libc calls (Ubuntu's default _FORTIFY_SOURCE) would answer an overrun before ASan's interceptors see it
+SAN_FLAGS = SAN_LINK_FLAGS + ["-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE"]
+SAN_BUILD_DIR = "build/pc-san"
+SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: the san tree links the normal tree's install
 
 
 class SetupError(Exception):
@@ -112,15 +122,16 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
+    and the sanitizer controls' (built in the sanitizer tree only).
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck)."""
+    padinput, datatest, datacheck, santest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck) = ([] for _ in range(16))
+     padinput, datatest, datacheck, santest) = ([] for _ in range(17))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
-              (DATACHECK_DIR, datacheck), (SDL_SRC_DIR, sdl)]
+              (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -132,7 +143,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck)
+            padinput, datatest, datacheck, santest)
 
 
 def unique(flags):
@@ -151,17 +162,19 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
     ELF (repo-relative). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
-    sdl = f"{b}/sdl3"
+    sdl = SAN_SDL_DIR if sanitize else f"{b}/sdl3"
+    pc_flags = PC_FLAGS + SAN_FLAGS if sanitize else PC_FLAGS
+    link_flags = LINK_FLAGS + SAN_LINK_FLAGS if sanitize else LINK_FLAGS
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck) = pc_sources(root)
+     padinput, datatest, datacheck, santest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -178,16 +191,16 @@ def generate(root, build_dir, flags_of, elf, out):
            description="SDL3 (static, nice 19, at most 3 jobs)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
-    n.rule("link", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
-    n.rule("linkrt", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs -T {ARENA_LD} -lm",
+    n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} -lm",
            description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
-    n.rule("linksyms", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
+    n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
-    n.rule("linksdl", command=f"gcc {' '.join(LINK_FLAGS)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     n.newline()
 
@@ -210,8 +223,10 @@ def generate(root, build_dir, flags_of, elf, out):
                              order_only=order_only))
         return objs
 
-    game_objs = objects(game, lambda rel: PC_FLAGS + GAME_WARN + flags_of(rel))
-    rt_flags = PC_FLAGS + OWN_WARN + RUNTIME_INCLUDES
+    game_objs = objects(game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+    rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES
+    if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
+        rt_flags = rt_flags + ["-fno-common"]
     rt_objs = objects(runtime, lambda rel: rt_flags)
     st_objs = objects(selftest, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     gt_objs = objects(gputest, lambda rel: rt_flags)
@@ -229,6 +244,7 @@ def generate(root, build_dir, flags_of, elf, out):
     pdi_objs = objects(padinput, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     dtt_objs = objects(datatest, lambda rel: rt_flags)
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
+    san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -239,6 +255,7 @@ def generate(root, build_dir, flags_of, elf, out):
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
     progs = []
+    extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
         progs.append(edge(f"{b}/{SELFTEST_NAME}", "link", st_objs,
                           implicit=[libpcrt, libgame, syms, ARENA_LD, *sdl_stamp],
@@ -256,8 +273,8 @@ def generate(root, build_dir, flags_of, elf, out):
         progs.append(edge(f"{b}/{CDTEST_NAME}", "linkrt", cdt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(cdt_objs), "libs": libpcrt}))
     if cdcheck:    # not in `pc`: `make pc-cd` builds it
-        edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, syms, ARENA_LD],
-             variables={"objs": " ".join(cdc_objs), "libs": libpcrt, "syms": syms})
+        extra.append(edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, syms, ARENA_LD],
+             variables={"objs": " ".join(cdc_objs), "libs": libpcrt, "syms": syms}))
     if xatest:
         progs.append(edge(f"{b}/{XATEST_NAME}", "linkrt", xat_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(xat_objs), "libs": libpcrt}))
@@ -274,11 +291,16 @@ def generate(root, build_dir, flags_of, elf, out):
         progs.append(edge(f"{b}/{DATATEST_NAME}", "linkrt", dtt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtt_objs), "libs": libpcrt}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
-        edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
-             variables={"objs": " ".join(dtc_objs), "libs": libpcrt})
+        extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))
+    if santest and sanitize:    # the negative controls: only in the sanitizer tree, and not in `pc` either (`make pc-san-test`)
+        extra.append(edge(f"{b}/{SANTEST_NAME}", "linkrt", san_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(san_objs), "libs": libpcrt}))
     if xacheck:    # not in `pc`: `make pc-xa` builds it
-        edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, ARENA_LD],
-             variables={"objs": " ".join(xac_objs), "libs": libpcrt})
+        extra.append(edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(xac_objs), "libs": libpcrt}))
+    if sanitize:    # `make pc-san` builds everything `make pc-san-test` runs
+        progs += extra
     if progs:
         n.build("pc", "phony", progs)
         n.default("pc")
@@ -289,16 +311,19 @@ def generate(root, build_dir, flags_of, elf, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Write the PC build's ninja file.")
-    ap.add_argument("--build-dir", default="build/pc", help="the PC build tree (default build/pc)")
+    ap.add_argument("--build-dir", default=None, help="the PC build tree (default build/pc; build/pc-san with --sanitize)")
+    ap.add_argument("--sanitize", action="store_true", help="the ASan+UBSan tree: every object and link instrumented (SDL3 shared with build/pc)")
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
     args = ap.parse_args(argv)
+    if args.build_dir is None:
+        args.build_dir = SAN_BUILD_DIR if args.sanitize else "build/pc"
     try:
         elf = Path(args.elf)
         if not (ROOT / elf).is_file():
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
                              f"table and unit settings)")
         text = io.StringIO()
-        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text)
+        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2

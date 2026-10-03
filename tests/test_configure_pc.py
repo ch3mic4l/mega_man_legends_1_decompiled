@@ -23,7 +23,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/cdcheck/cdcheck.c", "src/pc/cd/xa.c", "src/pc/xatest/xatest.c", "src/pc/xacheck/xacheck.c",
         "src/pc/xaplay/xaplay.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c", "src/pc/psyq/libetc.c",
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
-        "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c"]
+        "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
+        "src/pc/santest/santest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -38,9 +39,9 @@ def fake_flags(rel):
     return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
 
 
-def generate(tmp_path, files=TREE, build="build/pc"):
+def generate(tmp_path, files=TREE, build="build/pc", sanitize=False):
     out = io.StringIO()
-    outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out)
+    outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize)
     return out.getvalue(), outputs
 
 
@@ -61,7 +62,7 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
@@ -76,6 +77,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert cdtest == ["src/pc/cdtest/cdtest.c"]
     assert cdcheck == ["src/pc/cdcheck/cdcheck.c"]
     assert datatest == ["src/pc/datatest/datatest.c"] and datacheck == ["src/pc/datacheck/datacheck.c"]
+    assert santest == ["src/pc/santest/santest.c"] and "src/pc/santest/santest.c" not in runtime
     assert xatest == ["src/pc/xatest/xatest.c"] and xacheck == ["src/pc/xacheck/xacheck.c"] and xaplay == ["src/pc/xaplay/xaplay.c"]
     assert "src/pc/cd/xa.c" in runtime
 
@@ -342,13 +344,86 @@ def test_a_different_build_dir_moves_everything(tmp_path):
     assert "build/pc/" not in text
 
 
+# --- the sanitizer tree (`--sanitize`, `make pc-san`) ------------------------------------------------------------------------
+
+def sanitize_text(tmp_path):
+    text, outputs = generate(tmp_path, build="build/pc-san", sanitize=True)
+    return text.replace("$\n    ", ""), outputs
+
+
+def test_sanitizer_tree_instruments_every_object_and_link(tmp_path):
+    text, _ = sanitize_text(tmp_path)
+    flat = text
+    for obj in ("src/main/game.o", "src/ovl/st05/text.o", "src/pc/runtime/ps1ram.o", "src/pc/gtetest/gtetest.o",
+                "src/pc/padinput/padinput.o", "src/pc/santest/santest.o"):
+        i = flat.index(f"build build/pc-san/obj/{obj}:")
+        cflags = flat[i:].split("cflags = ", 1)[1].split("\n", 1)[0]
+        for f in ("-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE"):
+            assert f in cflags.split(), (obj, f)
+        assert "-fsanitize=alignment" not in cflags and "-fno-sanitize=alignment" not in cflags    # alignment stays checked
+    for rule in ("link", "linkrt", "linksyms", "linksdl"):
+        cmd = re.search(rf"^rule {rule}\n  command = (.*)$", text, re.M)[1]
+        assert "-fsanitize=address,undefined -fno-sanitize-recover=undefined" in cmd, rule
+        assert "-U_FORTIFY_SOURCE" not in cmd, rule
+
+
+def test_sanitizer_tree_common_symbols_only_for_the_game(tmp_path):
+    # ASan skips a common symbol: the runtime's and the programs' globals must not be common, the game's keep the PS1 model
+    text, _ = sanitize_text(tmp_path)
+    def cflags(obj):
+        i = text.index(f"build build/pc-san/obj/{obj}:")
+        return text[i:].split("cflags = ", 1)[1].split("\n", 1)[0].split()
+    assert "-fcommon" in cflags("src/main/game.o") and "-fno-common" not in cflags("src/main/game.o")
+    for obj in ("src/pc/runtime/ps1ram.o", "src/pc/cdtest/cdtest.o", "src/pc/santest/santest.o"):
+        assert cflags(obj)[-1] == "-fno-common", obj
+    normal, _ = generate(tmp_path / "n")
+    assert "-fno-common" not in normal and "-fsanitize" not in normal and "-U_FORTIFY_SOURCE" not in normal
+
+
+def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
+    text, outputs = sanitize_text(tmp_path)
+    own = [o for o in outputs if not o.startswith("build/pc/sdl3/")]
+    assert own and all(o.startswith("build/pc-san/") for o in own)
+    assert "build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j 3" in text
+    assert "-Ibuild/pc/sdl3/install/include" in text and "build/pc-san/sdl3" not in text
+    assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in text
+    assert "build/pc/obj" not in text and "build/pc/lib" not in text
+
+
+def test_sanitizer_tree_builds_the_check_programs_and_the_controls_in_pc(tmp_path):
+    text, _ = sanitize_text(tmp_path)
+    pc = [ln for ln in text.splitlines() if ln.startswith("build pc:")][0]
+    for prog in ("pc_selftest", "pc_padinput", "pc_xaplay", "pc_cdcheck", "pc_xacheck", "pc_datacheck", "pc_santest"):
+        assert f"build/pc-san/{prog}" in pc, prog
+    e = edges(text)
+    assert e["build/pc-san/pc_santest"][0] == "linkrt" and e["build/pc-san/pc_santest"][2]["libs"] == "build/pc-san/libpcrt.a"
+    # in the normal tree: no controls program at all, and the check programs stay out of `pc`
+    normal, outputs = generate(tmp_path / "n")
+    assert "pc_santest" not in normal and not any("santest" in o for o in outputs)
+    npc = [ln for ln in normal.splitlines() if ln.startswith("build pc:")][0]
+    assert "pc_cdcheck" not in npc and "pc_xacheck" not in npc and "pc_datacheck" not in npc
+
+
+def test_sanitize_cli_defaults_to_its_own_tree(tmp_path, monkeypatch, capsys):
+    root = make_tree(tmp_path)
+    (root / "build" / "us").mkdir(parents=True)
+    (root / "build" / "us" / "main.elf").write_text("")
+    monkeypatch.setattr(configure_pc, "ROOT", root)
+    monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
+    assert configure_pc.main(["--sanitize"]) == 0
+    assert (root / "build" / "pc-san" / "build.ninja").is_file() and not (root / "build" / "pc" / "build.ninja").exists()
+    assert configure_pc.main([]) == 0
+    assert (root / "build" / "pc" / "build.ninja").is_file()
+    assert "-fsanitize" not in (root / "build" / "pc" / "build.ninja").read_text()
+
+
 def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
     text, _ = generate(tmp_path, [f for f in TREE if "selftest" not in f and "gputest" not in f
                                                   and "gpusoft/" not in f and "gtetest" not in f
                                                   and "cdtest" not in f and "cdcheck" not in f
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
-                                                      and "datacheck" not in f and "/sdl/" not in f])
+                                                      and "datacheck" not in f and "santest" not in f and "/sdl/" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 

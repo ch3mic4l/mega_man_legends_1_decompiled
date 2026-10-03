@@ -264,3 +264,40 @@ def test_an_absolute_cue_outside_the_repository_is_labelled_not_a_crash(tmp_path
 def test_label_of(tmp_path):
     assert cd_check.label_of(cd_check.ROOT / "build/us/MML.cue") == "build/us/MML.cue"
     assert cd_check.label_of(tmp_path / "x.cue") == str(tmp_path / "x.cue")
+
+
+def _tree_in(tree, name, syms=True):
+    d = tree.root / "build" / name
+    d.mkdir(parents=True)
+    if syms:
+        (d / "syms.ld").write_text("")
+    prog = d / "pc_cdcheck"
+    prog.write_text("")
+    prog.chmod(0o755)
+
+
+def test_a_sanitizer_tree_without_the_normal_trees_syms_ld_passes(tmp_path, monkeypatch, capsys):
+    tree = make_tree(tmp_path, monkeypatch)                     # build/pc exists but is empty: no syms.ld, no program
+    _tree_in(tree, "pc-san")
+    assert not (tree.root / "build/pc/syms.ld").exists()
+    rc = cd_check.main(["--no-build", "--program", "build/pc-san/pc_cdcheck", "--out", "build/pc-san/cd"])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert out.splitlines()[-1].startswith("pc-cd: PASS")
+
+
+def test_the_programs_own_trees_syms_ld_is_the_one_that_counts(tmp_path, monkeypatch, capsys):
+    tree = make_tree(tmp_path, monkeypatch, with_pc_outputs=True)   # the normal tree is complete
+    _tree_in(tree, "pc-san", syms=False)
+    assert cd_check.main(["--no-build", "--program", "build/pc-san/pc_cdcheck", "--out", "build/pc-san/cd"]) == 2
+    out = capsys.readouterr().out
+    assert "build/pc-san/syms.ld is missing" in out and not tree.ran_program()
+
+
+def test_the_build_step_uses_the_programs_own_ninja_file(tmp_path, monkeypatch, capsys):
+    tree = make_tree(tmp_path, monkeypatch)
+    _tree_in(tree, "pc-san")
+    assert cd_check.main(["--program", "build/pc-san/pc_cdcheck", "--out", "build/pc-san/cd"]) == 0
+    ninja = [c for c in tree.calls if "ninja" in c][0]
+    assert ninja[ninja.index("-f") + 1] == "build/pc-san/build.ninja"
+    capsys.readouterr()

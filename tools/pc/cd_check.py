@@ -8,7 +8,7 @@ For each image (default: disks/us/MML.cue, and build/us/MML.cue when it exists) 
 finds ROCK_NEO.EXE through the ISO 9660 directory (PVD at LBA 16, root directory; every sector read through CdInit / CdControl /
 CdReadyCallback / CdGetSector), reads it with the game's own pattern (Setmode 0xA0, Setloc, ReadS, a ring of sector slots),
 checks its SHA-1, copies its text segment into ps1ram at the header's load address and compares two main data symbols reached
-through the generated build/pc/syms.ld. Nothing of the game is stored in the repository: this wrapper derives the expected values
+through the generated syms.ld of the program's own tree (build/pc, or build/pc-san for the sanitizer run). Nothing of the game is stored in the repository: this wrapper derives the expected values
 at run time (the SHA-1 and the cue paths from config/disc.us.yaml, the LBA from extract/us/disc.xml, the symbols' addresses from
 build/us/main.elf and their bytes from extract/us/disc/ROCK_NEO.EXE) and hands them to the program on its command line; the bytes
 are never printed. Then two negative runs: a wrong LBA and a wrong SHA-1 must make the program FAIL (exit 1), else the check proves
@@ -16,7 +16,7 @@ nothing. Everything written (the program's output) stays under build/ (an outsid
 
 Last line `pc-cd: PASS (...)` / `pc-cd: FAIL (...)`; exit 0 / 1 a check failed (a run of the program that timed out counts) /
 2 setup error (a missing input, an unusable output path, an unwritable log, a program that itself exits 2). The generated inputs
-(the program, build/pc/syms.ld) are checked after the build step, so the first run on a fresh `make pc` tree builds them.
+(the program, the syms.ld beside it) are checked after the build step, so the first run on a fresh `make pc` tree builds them.
 """
 import argparse
 import hashlib
@@ -41,7 +41,7 @@ CONFIG = "config/disc.us.yaml"
 DISC_XML = "extract/us/disc.xml"
 MAIN_ELF = "build/us/main.elf"
 EXTRACTED_EXE = "extract/us/disc/ROCK_NEO.EXE"
-SYMS_LD = "build/pc/syms.ld"
+SYMS_LD = "syms.ld"            # next to the program: each tree (build/pc, build/pc-san) has its own
 
 
 class SetupError(Exception):
@@ -207,14 +207,15 @@ def check(args):
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
         # builds syms.ld (a dependency of the program) too: it need not exist yet
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j3", str(program.relative_to(ROOT))],
-                           cwd=ROOT)
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j3",
+                            str(program.relative_to(ROOT))], cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")
     if not program.is_file():
         raise SetupError(f"{program}: not built")
-    if not (ROOT / SYMS_LD).is_file():
-        raise SetupError(f"{SYMS_LD} is missing (make pc)")
+    syms_ld = program.parent / SYMS_LD
+    if not syms_ld.is_file():
+        raise SetupError(f"{label_of(syms_ld)} is missing (make pc, or make pc-san for the sanitizer tree)")
 
     log_path = out / "cdcheck.log"
     failures = []

@@ -146,6 +146,23 @@ static void sha1_hex_of(const u8 *data, size_t len, char hex[41]) {
     pc_sha1_hex(d, hex);
 }
 
+/* The read over the end of the image, with the fatal hook turned into a longjmp. Its own function: the locals that live across
+ * the setjmp are all here (volatile), and nothing else in main() can be clobbered by the jump. Returns 1 when the read was
+ * refused (a fatal error or a nonzero return), 0 when the HLE reported success. */
+static int read_over_the_end_fails(u32 image_sectors, u8 *buf, char *err, size_t err_size) {
+    volatile int fatal = 0, rc = 0;
+
+    last_message[0] = 0;
+    expecting = 1;
+    if (setjmp(fatal_jmp) == 0) {
+        rc = pc_cd_hle_read((s32)image_sectors - 2, 6, buf, err, err_size);
+    } else {
+        fatal = 1;
+    }
+    expecting = 0;
+    return fatal || rc != 0;
+}
+
 int main(int argc, char **argv) {
     const char *cue = NULL, *name = NULL, *want_sha = NULL;
     long want_lba = -1;
@@ -240,19 +257,10 @@ int main(int argc, char **argv) {
      * header is not the position asked for, so the HLE can refuse it before the end: either way it is not a short read) */
     {
         u8 raw[PC_CD_SECTOR_SIZE];
-        volatile int fatal = 0, rc = 0;
 
         CHECK(pc_cd_image_read(pc_cd_image(), (s32)image_sectors, raw, err, sizeof(err)) == -1 &&
               strstr(err, "past the end of the image") != NULL);
-        last_message[0] = 0;
-        expecting = 1;
-        if (setjmp(fatal_jmp) == 0) {
-            rc = pc_cd_hle_read((s32)image_sectors - 2, 6, buf, err, sizeof(err));
-        } else {
-            fatal = 1;
-        }
-        expecting = 0;
-        CHECK(fatal || rc != 0);
+        CHECK(read_over_the_end_fails(image_sectors, buf, err, sizeof(err)));
         (void)CdInit();
     }
 

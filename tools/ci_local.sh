@@ -2,23 +2,29 @@
 # Reproducibility check (docs/PLAN.md section 6, rule 7): a fresh worktree of a commit must set up, extract,
 # build and `make check` byte-identically with nothing borrowed from the developer's tree except the disc image.
 #
-# Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--help]
+# Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc] [--help]
 #   --rev REV   commit to test (default HEAD); uncommitted changes in this tree are NOT tested
 #   --dir DIR   worktree location (default ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<shortsha>-<timestamp>); must be
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
+#   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--help]
+Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc] [--help]
 
 Checks that a clean checkout rebuilds byte-identically: `git worktree add --detach` of REV (default HEAD) outside
 the repo, then, in it and each under `nice -n 10`, stopping at the first failure:
   setup -> tools -> extract -> build (make) -> check (make check) -> hygiene (make hygiene) -> clean tree
 The clean-tree step requires `git status --porcelain --untracked-files=all` to succeed and be empty (the maspsx
-patch is hidden by .gitmodules' `ignore = dirty`). `make redux` and `make smoke` are not part of it.
+patch is hidden by .gitmodules' `ignore = dirty`). `make redux` and `make smoke` are not part of it. With --pc (opt-in; never
+in the default run, which stays the matching build's proof) the native PC port is checked too, after hygiene and before the
+clean-tree step (the PC steps write only under build/): pc-check, pc-test (builds SDL3 from the source `make tools` fetched: a
+few minutes), pc-san-test (the ASan+UBSan tree, SDL3 shared), then the disc-image checks pc-cd, pc-xa and pc-data (they use the
+worktree's own extract and the rebuilt image `make check` wrote). Not included: pc-gte, pc-vram and the libgpu/libcd/otmap probes
+(they need `make redux`).
 
 Only the commit is tested: uncommitted changes in this tree are not (a warning says so). The one input taken from
 this tree is a symlink to disks/us/MEGAMAN_LEGENDS.chd (never copied, modified or removed); no gitignored file is
@@ -29,6 +35,7 @@ Options:
   --dir DIR   worktree directory (default ${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci/<shortsha>-<timestamp>);
               must not exist or be empty, and must be outside this repo
   --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
+  --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
   --help      this text
 
 Output: one line per step and one summary line. Each step's full output is in <DIR>.logs/NN-<step>.log (next to
@@ -53,11 +60,13 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
+PC=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rev) [[ $# -ge 2 ]] || die "--rev needs an argument"; REV="$2"; shift 2 ;;
     --dir) [[ $# -ge 2 ]] || die "--dir needs an argument"; DIR="$2"; shift 2 ;;
     --keep) KEEP=1; shift ;;
+    --pc) PC=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown argument: $1" ;;
   esac
@@ -220,6 +229,17 @@ run_step extract extract make extract
 run_step build build make
 run_step check check make check
 run_step hygiene hygiene make hygiene
+PASSED="setup, tools, extract, build, check, hygiene"
+if [[ $PC -eq 1 ]]; then
+  # nice 19 and at most 3 jobs come from the Makefile's PC_JOBS (the machine froze on big parallel builds)
+  run_step pc-check "pc-check" make pc-check
+  run_step pc-test "pc-test" make pc-test
+  run_step pc-san-test "pc-san-test" make pc-san-test
+  run_step pc-cd "pc-cd" make pc-cd
+  run_step pc-xa "pc-xa" make pc-xa
+  run_step pc-data "pc-data" make pc-data
+  PASSED="$PASSED, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data"
+fi
 # the exit status of git status must count: empty output from a failed git is not a clean tree
 # --untracked-files=all: a status.showUntrackedFiles=no config must not hide anything
 CLEAN_TREE_SH='
@@ -237,7 +257,7 @@ CLEAN_TREE_SH='
 run_step clean-tree "clean tree" bash -c "$CLEAN_TREE_SH"
 
 echo "ci_local: worktree size: $(du -sm -- "$DIR" | cut -f1) MB"
-PASSED="setup, tools, extract, build, check, hygiene, clean tree"
+PASSED="$PASSED, clean tree"
 if [[ $KEEP -eq 1 ]]; then
   echo "ci_local: $SHORT: PASS ($PASSED) in $((SECONDS - START))s, worktree kept: $DIR"
 elif remove_worktree; then
