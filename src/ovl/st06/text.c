@@ -1,11 +1,10 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
 
 #include "psyq/libc.h"
 
 void func_800322A8(StgRec *, s32, s32);
-
-void func_8001A050(s32, void *);
 
 void func_8001F070(void);
 
