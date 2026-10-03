@@ -1,6 +1,16 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+void func_80105250(StgRec *);
+void func_80104F9C(StgRec *);
+
+void func_80104F1C(StgRec *);
+
+void func_801048C0(StgRec *);
+
+void func_80104264(StgRec *);
+void func_801042A0(StgRec *);
+
 void func_80104184(StgRec *);
 
 void func_800322A8(StgRec *, s32, s32);
@@ -248,7 +258,12 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103850);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010388C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103894);
+void func_80103894(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 7, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801038E0);
 
@@ -280,7 +295,12 @@ void func_80103B04(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103B50);
+void func_80103B50(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 7, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103B9C);
 
@@ -330,7 +350,17 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104264);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801042A0);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801043E8);
+void func_801043E8(StgRec *arg0) {
+    if (arg0->f03 == 1) {
+        func_80104264(arg0);
+        return;
+    }
+    if (arg0->f08 != 2) {
+        func_801042A0(arg0);
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104448);
 
@@ -342,7 +372,13 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104870);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801048C0);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104A04);
+void func_80104A04(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 2;
+        arg0->f08++;
+    }
+    func_801048C0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104A4C);
 
@@ -358,7 +394,13 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104EC8);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104F1C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104F9C);
+void func_80104F9C(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 2;
+        arg0->f08++;
+    }
+    func_80104F1C(arg0);
+}
 
 void func_80104FE4(u8 *arg0) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
