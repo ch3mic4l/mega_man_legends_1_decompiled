@@ -551,3 +551,9 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80067E6C` (0x18C): 87 differing lines with the `Rec16` form (the target steps pointers through the 16-byte strides of fifteen records). It is
   also the first caller of `func_800176A4` (hand-asm-like, copies 16-byte blocks) in C.
 - `func_8006479C` (0x180) matched at the first attempt (plain gp-relative scalars): MATCHING, not listed here.
+
+### Boot-rung FUNCTIONAL functions: `game_80017618.c` (decomp7-r1)
+`func_80017B24`, `func_80019DE0` and `func_8001DA8C` are `NON_MATCHING` C; the plain `INCLUDE_ASM` stays in the `#else`. Equivalence waits for the boot-rung RAM compare (M7); `make nonmatching-check` is green with them.
+- `func_80017B24` (fade rectangle: fills the TILE and links it and the DR_MODE into the OT of the current buffer): 12 differing lines at best, a register swap between two temporaries. The permuter's best was score 140 after 6 minutes.
+- `func_80019DE0` (sound start-up: fills the five SndSlot records and the four SPU env words, then `SpuSetEnv`/`SsStart`): not attempted for a match.
+- `func_8001DA8C` (set scene flag, then its dependent flags): 12 differing lines. The target keeps the first byte store above the compare, so the branch delay slot is not filled; the permuter's better results read an uninitialised variable. Size 576 vs 580 bytes. The form tried: `u32 n` parameter, `D_800BE378[n >> 3] |= 0x80 >> (n & 7)`.

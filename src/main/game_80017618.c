@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
@@ -57,7 +58,37 @@ void func_80017994(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 12 differing lines (a swap of two registers, permuter best score 140; docs/hard.md). */
+extern s16 D_80098A70; /* nonzero: the fade overlay is drawn */
+extern u16 D_80098A76; /* its colour (one value for r, g and b) */
+extern TILE D_80098A28[]; /* the two full-screen TILEs, one per display buffer */
+extern DR_MODE D_80098A10[]; /* the two draw-mode packets before them */
+extern u32 D_80098934[]; /* the address of the buffer being filled */
+
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot1; /* 0x74: the second ordering-table entry of the buffer's eight-entry table */
+} FadeDB;
+
+/* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
+void func_80017B24(void) {
+    u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+
+    if (D_80098A70 != 0) {
+        FadeDB *db = PS1_P(FadeDB, D_80098934[0]);
+
+        D_80098A28[buf].r0 = D_80098A76;
+        D_80098A28[buf].g0 = D_80098A76;
+        D_80098A28[buf].b0 = D_80098A76;
+        addPrim(&db->ot1, &D_80098A28[buf]);
+        addPrim(&db->ot1, &D_80098A10[buf]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
 
@@ -113,10 +144,86 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
-
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 *D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 D_80098958;
+extern u8 *D_80098938;
+extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Not attempted for a match (decomp7 time box). */
+extern u8 D_800C1010[]; /* the sequence-player table buffer */
+extern u16 D_800AD146; /* as declared below */
+extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD150[], D_800AD152[];
+extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
+extern u32 D_800AD160[];
+extern u8 D_80098840, D_80098788; /* gp-relative scalars */
+extern u32 D_80098A50;            /* the address of the player's actor record */
+extern u8 D_800B51B0[];           /* the player's actor record */
+extern s8 D_80098AFA[]; /* as declared below */
+extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slots, 8 bytes apart (indexed by i * 8) */
+
+/* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
+typedef struct {
+    s16 v;
+    u8 id;
+    u8 pad3[5];
+} SndSlot;
+PS1_LAYOUT(SndSlot, 8);
+extern SndSlot D_800C1CC8[5];
+
+/* The two-word record SpuSetEnv gets. */
+typedef struct {
+    u32 mask;
+    u32 value;
+} SpuEnvRec;
+
+void func_80019DE0(void) {
+    SpuEnvRec env;
+    s32 i;
+
+    SsInit();
+    SsSetTableSize(D_800C1010, 4, 4);
+    SsSetTickMode(1);
+    D_80098938 = D_800BE4F8;
+    D_800AD148[0] = 0x40;
+    D_800AD14A[0] = 0x64;
+    D_80098840 = 4;
+    D_80098788 = 0;
+    D_80098958 = 0;
+    D_800AD144[0] = 0x7F;
+    D_800AD146 = 0x7F;
+    D_800AD152[0] = 0x7F;
+    D_800AD150[0] = 0x7F;
+    D_800AD14E[0] = 0x7F;
+    D_800AD14C[0] = 0x7F;
+    D_800AD158[0] = 0xF;
+    D_800AD159[0] = 0;
+    SsSetSerialAttr(0, 0, 1);
+    SsSetSerialVol(0, 0x7F, 0x7F);
+    D_800AD15A[0] = 0;
+    D_800AD160[0] = 0;
+    D_800AD15C[0] = D_800821F8;
+    for (i = 0; i < 5; i++) {
+        D_800C1CC8[i].v = -1;
+        D_800C1CC8[i].id = 0xFF;
+    }
+    for (i = 0; i < 4; i++) {
+        D_80098AFA[i * 8] = -1;
+        D_80098AD0[i * 8] = 0xFF;
+    }
+    D_80098A50 = PS1_A(D_800B51B0);
+    env.mask = 1;
+    env.value = 0;
+    SpuSetEnv(&env);
+    SsStart();
+    D_80098958 |= 1;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
+#endif
+
 
 void func_80019F94(s32 arg0) {
     D_800AD15C[0] = &D_800821F8[arg0];
@@ -124,7 +231,6 @@ void func_80019F94(s32 arg0) {
 
 typedef void StageHook(s32);
 extern s8 Game_stage;
-extern u32 D_80098958;
 extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 
 void func_80019FB4(void) {
@@ -136,7 +242,6 @@ void func_80019FB4(void) {
     }
 }
 
-extern u8 *D_80098938;
 extern u8 D_800BE6D8[];
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2) {
@@ -190,7 +295,6 @@ s16 func_8001A0A8(s32 idx) {
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
-extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
 extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
 extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
@@ -962,7 +1066,84 @@ s32 func_8001DA58(u32 arg0) {
     return (D_800BE378[idx] & mask) != 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
+ * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
+extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
+extern s8 D_800B531C;
+void func_8001DCD0(s32 arg0);
+
+/* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
+ * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
+ * of 0x500..0x57F set or clear their dependants (n + 0x80 and fixed ones). */
+void func_8001DA8C(u32 n) {
+    s32 i;
+    u32 v;
+    s8 *sum;
+
+    D_800BE378[n >> 3] |= 0x80 >> (n & 7);
+    if ((n - 0x500) < 0x20) {
+        for (i = 0; i < 0x20; i++) {
+            if (D_800B5604[i] == 0) {
+                D_800B5604[i] = n + 1;
+                break;
+            }
+        }
+    }
+    sum = &D_800B531C;
+    if (*sum != 0 && (n - 0x53A) < 3) {
+        *sum = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+    }
+    v = n - 0x500;
+    if (v < 0x80) {
+        if (v < 0x20) {
+            func_8001DA8C(n + 0x80);
+        } else if ((n - 0x520) < 0x20) {
+            if (n == 0x528) {
+                func_8001DA8C(0x582);
+                func_8001DA8C(0x583);
+                func_8001DA8C(0x584);
+                func_8001DA8C(0x585);
+                func_8001DA8C(0x586);
+                func_8001DA8C(0x587);
+                func_8001DA8C(0x5C1);
+                func_8001DA8C(0x5C2);
+            }
+            if (n == 0x53A) {
+                func_8001DCD0(0x5BA);
+                func_8001DA8C(0x5BB);
+            }
+            if (n == 0x53B) {
+                func_8001DCD0(0x5BB);
+                func_8001DA8C(0x5BC);
+            }
+            if (n == 0x53C) {
+                func_8001DCD0(0x5BC);
+            }
+            return;
+        } else if ((n - 0x540) < 4) {
+            func_8001DA8C(n + 0x80);
+        } else if ((n - 0x544) < 0x14) {
+            return;
+        } else if ((n - 0x558) < 0x28) {
+            func_8001DA8C(n + 0x80);
+        }
+    }
+    if (n == 0x2A) {
+        func_8001DA8C(0x580);
+        func_8001DA8C(0x581);
+        func_8001DA8C(0x5C3);
+    }
+    if (n == 0x51) {
+        func_8001DA8C(0x5BA);
+        func_8001DA8C(0x588);
+        func_8001DA8C(0x589);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DCD0);
 
