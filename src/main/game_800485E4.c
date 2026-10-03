@@ -1516,7 +1516,87 @@ void func_80063BA8(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063BC8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
+extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
+void func_80053A08(s32 a, s32 b);
+void func_80053A30(void);
+
+/* Steps the two-phase request in the block D_800987B0 (PS1-layout bytes: +0 active, +1 flags, +2 phase 0..3, +4 and +5 the arguments for
+ * func_80053A08), applied to the first player's record. Phases 0 and 2 start the request: phase 0 also sets the record's state bytes (+9 = 0x10,
+ * +0xA = 0, +0x449 = 1 when flag 0x10), both clear the words +0x184 and +0x44D, call func_80053A08 and move on to phase 1 / 3. Phases 1 and 3 set
+ * or clear bit 1 of the record's flag byte by flag 1 (calling func_80053A30 when the record's +9 is 0xB or 0xC) and, unless D_80098A58
+ * holds the request off, finish: phase 1 also sets bit 1 again unless flag 4, bumps +0xA when +9 is 0x10 unless flag 8 and clears +0x449 on
+ * flag 0x10; phase 3 sets bit 1; both clear the active byte. */
+void func_80063C30(void) {
+    u8 *st = (u8 *)D_800987B0; /* PS1-layout */
+    u8 *pl = D_800B51B0;
+
+    if ((s8)st[0] == 0) {
+        return;
+    }
+    switch ((s8)st[2]) {
+    case 0:
+        pl[9] = 0x10;
+        pl[0xA] = 0;
+        *(u32 *)(pl + 0x184) = 0; /* PS1-layout */
+        pl[0x44D] = 0;
+        st[2] = 1;
+        func_80053A08(st[4], st[5]);
+        if ((st[1] & 0x10) != 0) {
+            pl[0x449] = 1;
+        }
+        break;
+    case 1:
+        if ((st[1] & 1) != 0) {
+            pl[0] &= 0xFD;
+        } else {
+            pl[0] |= 2;
+        }
+        if ((u8)(pl[9] - 0xB) < 2) {
+            func_80053A30();
+        }
+        if ((D_80098A58 & D_8008DD54[st[4]]) != 0) {
+            break;
+        }
+        if ((st[1] & 4) == 0) {
+            pl[0] |= 2;
+        }
+        if ((st[1] & 8) == 0 && pl[9] == 0x10) {
+            pl[0xA]++;
+        }
+        if ((st[1] & 0x10) != 0) {
+            pl[0x449] = 0;
+        }
+        st[0] = 0;
+        break;
+    case 2:
+        *(u32 *)(pl + 0x184) = 0; /* PS1-layout */
+        pl[0x44D] = 0;
+        st[2] = 3;
+        func_80053A08(st[4], st[5]);
+        break;
+    case 3:
+        if ((st[1] & 1) != 0) {
+            pl[0] &= 0xFD;
+        } else {
+            pl[0] |= 2;
+        }
+        if ((u8)(pl[9] - 0xB) < 2) {
+            func_80053A30();
+        }
+        if ((D_80098A58 & D_8008DD54[st[4]]) != 0) {
+            break;
+        }
+        pl[0] |= 2;
+        st[0] = 0;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063C30);
+#endif
 
 extern s32 D_800C3528[]; /* extent unknown; incomplete array preserves absolute addressing */
 
