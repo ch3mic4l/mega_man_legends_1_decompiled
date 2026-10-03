@@ -478,7 +478,92 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021258);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+/* Matching stopped at 5 differing lines (the original leaves a nop after the guard branch of the column loop and scales the row offset inside it). */
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+
+#define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* Draws the tile map's rows y0..y1-1, columns x0..x1: the scratchpad holds the map (PS1-layout: halfword table address at +0x48, origin
+ * bytes +0x40/+0x41, row width +0x44), the view (+0x28, +0x2C), two per-row steps (+0x108, +0x10A, swapped when bit 11 of D_800A3A12 - 0x200 is
+ * clear) and a skip window (rows +0x102..+0x106, columns +0x100..+0x104). Each row's column span is clamped to x0..x1 from the steps;
+ * every nonzero tile outside the skip window goes to func_80021834 with its screen position (x << 9 and y << 9 minus 0x7F00, depth 0x190). */
+void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
+    s32 y, x, i;
+    s32 stepA, stepB, accA, accB, mid, n;
+    s32 skip;
+    s32 row, tile, px;
+    SVECTOR pos;
+
+    if ((((s32)D_800A3A12[0] - 0x200) & 0x800) != 0) {
+        stepA = SP_S16(0x108);
+        stepB = SP_S16(0x10A);
+        n = (SP_S16(0x2C) + 0x100) / 512 - y0 + 0x3E;
+    } else {
+        stepA = SP_S16(0x10A);
+        stepB = SP_S16(0x108);
+        n = (SP_S16(0x2C) + 0x100) / 512 - y0 + 0x41;
+    }
+    mid = (SP_S16(0x28) + 0x100) / 512;
+    pos.pad = 0x190;
+    y = y0;
+    if (y < y1) {
+        accB = n * stepB;
+        accA = n * stepA;
+        do {
+            s32 lo = mid + accA / 4096 + 0x3D;
+            s32 hi = mid + accB / 4096 + 0x42;
+
+            if (lo < x0) {
+                lo = x0;
+            } else if (x1 < lo) {
+                lo = x1;
+            }
+            if (hi < x0) {
+                hi = x0;
+            } else if (x1 < hi) {
+                hi = x1;
+            }
+            skip = 0;
+            if (!(y < SP_S16(0x102))) {
+                skip = y < SP_S16(0x106);
+            }
+            x = lo;
+            pos.vz = (y << 9) - 0x7F00;
+            i = x - SP_U8(0x40);
+            row = (y - SP_U8(0x41)) * SP_U16(0x44);
+            if (x < hi) {
+                px = (x << 9) - 0x7F00;
+                do {
+                    if (skip == 0 || x < SP_S16(0x100) || x >= SP_S16(0x104)) {
+                        pos.vx = px;
+                        tile = *(PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + i + row);
+                        if (tile != 0) {
+                            func_80021834(x, y, tile, &pos);
+                        }
+                    }
+                    px += 0x200;
+                    x++;
+                    i++;
+                } while (x < hi);
+            }
+            y++;
+            accB -= stepB;
+            accA -= stepA;
+        } while (y < y1);
+    }
+}
+
+#undef SP_S16
+#undef SP_U16
+#undef SP_U8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021548);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021834);
 
