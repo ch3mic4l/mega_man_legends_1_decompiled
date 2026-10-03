@@ -791,6 +791,7 @@ void func_800238B4(void) {
             v = *(SVECTOR *)(p + 0xAC);
             gte_lwc2(0, &v, 0);
             gte_lwc2(1, &v, 4);
+            gte_ld_wait();
             gte_rtps();
             gte_swc2(14, &sxy, 0);
             gte_swc2(7, &sz, 0);
@@ -804,6 +805,7 @@ void func_800238B4(void) {
     v.vz = D_800B51C8[0];
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
+    gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
     m = MEMMAP_PTR(SCRATCHPAD(0x1B8));
     gte_swc2(25, m, 0);
