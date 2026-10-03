@@ -10,8 +10,10 @@
 
 #ifdef VERSION_PC
 #include <string.h>
+#include <stdlib.h> /* rand: the PC build needs the Psy-Q generator behind it (0..32767), not the host's */
 #else
 void *memcpy(void *, const void *, unsigned int);
+int rand(void);
 #endif
 
 #endif /* PSYQ_LIBC_H */
