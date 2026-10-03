@@ -1,6 +1,9 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+void func_8001EC0C(void);
+void func_8001F070(void);
+
 s32 func_8001DA58(u32 arg0);
 void func_8001DDE4(s32);
 
@@ -32,7 +35,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_8010074C);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100788);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100AF8);
+void func_80100AF8(void) {
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100B20);
 
@@ -509,7 +515,16 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801135DC);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80113878);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_8011396C);
+void func_8011396C(StgRec *arg0, StgFx *arg1) {
+    arg1->kind = 5;
+    arg1->f2 = 0x80;
+    if (arg0->state == 0) {
+        arg1->f3 = 0x42;
+    } else {
+        arg1->f3 = 2;
+    }
+    arg1->f38 = arg0->pos;
+}
 
 void func_801139C4(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 1;
