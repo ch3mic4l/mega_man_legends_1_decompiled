@@ -894,7 +894,78 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025900);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002626C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
+extern u32 D_80089890[];
+typedef void ModelFn(u8 *data, s32 depth);
+
+/* Walks the 64 groups of 32 twelve-byte records at the pointer in scratchpad word 0x4C; block is the 64-word occupancy bitmap, one bit per record
+ * (bit 31 of the first word is cleared first, each non-empty word is cleared as it is visited). For every set bit the record's two words are
+ * copied to scratchpad 0x140, rotated by the GTE (no translation), the z result scaled down by the byte at scratchpad 0x74 and compared with
+ * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
+ * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
+void func_800267AC(void *block, s32 mode) {
+    u32 *bits = block;
+    u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
+    u8 *end = rec + 0x6000;
+    u32 *vec = MEMMAP_PTR(SCRATCHPAD(0x140));
+    u8 *scale = MEMMAP_PTR(SCRATCHPAD(0x74));
+    u16 *pad = MEMMAP_PTR(SCRATCHPAD(0x146));
+
+    bits[0] &= 0x7FFFFFFF;
+    do {
+        s32 word = bits[0];
+
+        if (word != 0) {
+            u8 *group_end = rec + 0x180;
+
+            bits[0] = 0;
+            do {
+                if (word < 0) {
+                    u32 *r = (u32 *)rec; /* PS1-layout */
+                    u8 *model = PS1_P(u8, (r[2] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                    s32 out[3];
+                    s32 depth;
+                    u32 off;
+                    u32 packed;
+
+                    vec[0] = r[0];
+                    vec[1] = r[1];
+                    gte_lwc2(0, vec, 0);
+                    gte_lwc2(1, vec, 4);
+                    gte_ld_wait();
+                    gte_mvmva(1, 0, 0, 0, 0);
+                    gte_swc2(25, out, 0);
+                    gte_swc2(26, out, 4);
+                    gte_swc2(27, out, 8);
+                    depth = out[2] >> (*scale & 31);
+                    if (depth >= 0x1C21) {
+                        off = 0x20;
+                    } else if (depth >= 0xAF1) {
+                        off = 0x1C;
+                    } else {
+                        off = 0x18;
+                    }
+                    if (*pad == 0) {
+                        off += 0xC;
+                    }
+                    packed = *(u32 *)(model + off); /* PS1-layout */
+                    PS1_FN(ModelFn, D_80089890[mode * 4 + (packed >> 31)])(
+                        PS1_P(u8, (packed & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE), depth);
+                }
+                word <<= 1;
+                rec += 0xC;
+            } while (rec < group_end);
+        } else {
+            rec += 0x180;
+        }
+        bits++;
+    } while (rec < end);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800267AC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002694C);
 
