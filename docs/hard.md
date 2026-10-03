@@ -419,3 +419,14 @@ bare `lw/sw symbol` (what -G0 does for every scalar); `src/main/game.c` mixes th
 (`func_80011C90`, `func_80011F04`), so a per-file `-G0` is not the answer either. Not tried: the permuter (no near
 match), a definition of the word in this file. Needs a compiler-flag insight, not a source reshuffle. The main loop
 `func_80011C90` reads and zeroes the same word the same way, so the answer will probably serve both.
+
+### func_800177E0 (`src/main/game_80017618.c`, 0x18 bytes)
+
+Fills words from `arg0` up to and including `arg1` with -1: the constant is hoisted into `v0`, the store is the loop
+head, and the exit test is `bne a1,a0` against the pointer **before** the increment, which sits in the branch delay
+slot. Best: **4 differing lines** (score 115, 28 bytes against 24) with `do { *arg0 = -1; } while (arg1 != arg0++);`:
+the post-increment compare is copied into a second register (`move`), which also pushes the -1 into `v1`. Tried:
+`while (1) { *arg0 = -1; if (arg1 == arg0) break; arg0++; }` (score 300, `beq` + `j`); `*arg0++ = -1` with
+`arg0 - 1 != arg1` (score 280, 32 bytes). The permuter (10 min, `-j3`, ~10,000 iterations) reached score 15 only with
+a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
+reshuffle that has been found yet.
