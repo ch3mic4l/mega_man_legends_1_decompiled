@@ -210,7 +210,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800130D0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
-
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
@@ -220,7 +219,22 @@ void func_80013418(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
+extern s8 Game_stage[], D_800C1B61[], D_800C1B92[]; /* one-byte objects; incomplete arrays keep absolute addressing */
+void func_800155A4(void);
+
+void func_80013578(u8 *arg0) {
+    arg0[3] ^= 1;
+    if (arg0[3] != 0) {
+        Game_stage[0] = 1;
+    } else {
+        Game_stage[0] = 7;
+    }
+    D_800C1B61[0] = 0;
+    do { /* the wrapper moves the call's address load after the stores (scheduling) */
+        D_800C1B92[0] = -0x80;
+    } while (0);
+    func_80012F78(func_800155A4);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
 
