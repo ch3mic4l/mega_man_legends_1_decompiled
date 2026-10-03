@@ -151,7 +151,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
 
+void func_8003C4EC(u8 *rec);
+void func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: the original addresses each record byte through its own lui-addressed symbol (D_800B51B6, D_800B55F9, ... outside the gp window), which the record walk here does not reproduce. */
+/* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
+ * it with func_8003C4EC, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
+ * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0). */
+void func_8003C2D8(void) {
+    u8 *rec = D_800B51B0;
+    s32 k;
+
+    for (k = 0; k < 2; k++, rec += 0x5F4) { /* PS1-layout */
+        if ((s8)rec[0] & rec[6] & 1) {
+            func_8003C4EC(rec);
+            if (rec[0x449] == 0 && rec[0x110] == 0) {
+                func_800341BC(rec + 0x3E8, 0x20, 0, k * 0x2000, rec[1], rec + 0x188, 0x02000000, 0x800000, 0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C2D8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C418);
 
