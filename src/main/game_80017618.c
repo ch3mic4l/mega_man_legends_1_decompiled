@@ -512,7 +512,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
 #endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 *D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u8 *D_80098938;
 extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
@@ -581,7 +581,7 @@ void func_80019DE0(void) {
     SsSetSerialVol(0, 0x7F, 0x7F);
     D_800AD15A[0] = 0;
     D_800AD160[0] = 0;
-    D_800AD15C[0] = D_800821F8;
+    D_800AD15C[0] = PS1_A(D_800821F8);
     for (i = 0; i < 5; i++) {
         D_800C1CC8[i].v = -1;
         D_800C1CC8[i].id = 0xFF;
@@ -603,7 +603,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
 
 
 void func_80019F94(s32 arg0) {
-    D_800AD15C[0] = &D_800821F8[arg0];
+    D_800AD15C[0] = PS1_A(&D_800821F8[arg0]);
 }
 
 void func_80019FB4(void) {
