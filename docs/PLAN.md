@@ -414,7 +414,7 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M4 Foundation C** | • Headers<br>• `m2ctx`/`decompile`/`diff`/`permute`/`next.py`, `dupes.py`<br>• First units: LOGO game code, main loop and task system, file table/CD reader, chunk loader/overlay dispatch, memory utilities, fixed-point math, pad | • At least 100 main functions MATCHING across at least 8 units, **including the loader**<br>• Workflow proven<br>• **Closed 2026-09-30** (see below) | 6–12 | M3 |
 | **M5 Shiftable + NON_MATCHING PS1 builds** | • Symbolic references everywhere<br>• `make shift` (inserts padding)<br>• `make nonmatching`<br>• `redux/boot_smoke.lua` | Shifted and non-matching images boot to the title and the first stage in PCSX-Redux<br>• **Closed 2026-10-01** (see below) | 2–4 | M3 (can slip past M7) |
 | **M6 PC runtime spike** (gates D3/D8/D10) | • SDL3 (64-bit, static)<br>• `ps1ram` + `--defsym` data symbols, `ps1ptr.h`, `PS1_LAYOUT`<br>• PC libgpu macro layer + `gpu_classic` + software GP0/GP1 rasterizer, GTE, CD/XA, pad (HLE at the Psy-Q API)<br>• `make pc-check`, ASan/UBSan test builds, Redux vectors and traces | A test program:<br>• renders a TIM-textured polygon from an ordering table built with the PC libgpu macros (VRAM equals Redux)<br>• gets GTE results equal to PCSX-Redux<br>• reads ROCK_NEO by LBA, SHA-1 correct, into `ps1ram`<br>• plays an XA file<br>• reads the pad<br>• walks one stage archive's chunks through `PS1_P` and matches a Python reference<br>• `make pc-check` and ASan/UBSan clean<br>• **Exit tests pass 2026-10-02; closes at D4′ after the user's two checks** (see below) | 7–11 | M3, M1 |
-| **M7 PC link bring-up** | • PC entry, task loop, loader and chunk loader as C, missing functions as `pc_missing_func` stubs<br>• `tools/pc/closure.py`<br>• HLE of the remaining library (threads/events, memcard, libsnd stubs)<br>• Memory-card saves (our own format) | A PC binary that links on every commit and climbs the bring-up ladder below as far as the C closure reaches; the first rung is a Redux-comparable RAM image after the first disc read | 4–8 (+3–6 for sound, after the title boots) | M6, M3, M1 |
+| **M7 PC link bring-up** | • PC entry, task loop, loader and chunk loader as C, missing functions as `pc_missing_func` stubs<br>• `tools/pc/closure.py`<br>• HLE of the remaining library (threads/events, memcard, libsnd stubs)<br>• Memory-card saves (our own format) | A PC binary that links on every commit and climbs the bring-up ladder below as far as the C closure reaches; the first rung is a Redux-comparable RAM image after the first disc read (the **boot rung**, D4′); the first milestone is the title screen + New Game menu | 4–8 (+3–6 for sound, after the title boots) | M6, M3, M1 |
 | **M8 Main EXE → 100% C** | Subsystems in the order below; PC frame rungs advance with them | • 100% C, at least 97% MATCHING<br>• All FUNCTIONAL functions tested<br>• The PC build runs the title, menu and first stage frames | 40–80 | M4 |
 | **M9 Overlays → 100% C** | Order below | Per overlay: SHA-1 green, 100% C, play-test passes on PC | 150–300 | M3 (easier after M8) |
 | **M10 Native polish** | • CHD input<br>• Options menu<br>• Build-from-your-own-disc documentation<br>• Optional fixed-window fast path (`ps1ram` at a fixed address; not usable under ASan) | Full playthrough on Linux | 8–15 | M8, M9 |
@@ -494,11 +494,19 @@ listening to a decoded XA stream (`build/pc/pc_xaplay --listen ...`) and a real 
 (GPU scene and VRAM against Redux, GTE vectors, `ROCK_NEO.EXE` by LBA, XA against the Python reference, pad, the data-model walk, `make pc-check` with
 `make check`, ASan/UBSan) pass, as do `make smoke` and `tools/ci_local.sh --pc`; the table there says per test what it proves and what it leaves open
 (for instance: 19 of the 54 acknowledged GPU scenes are our inexact interpolation fit, not a psx-spx rule; the pad test uses host buffers; the two
-walkers are one author's reading of the formats). The D4′ gate row is unchanged until the user decides.
+walkers are one author's reading of the formats). D4′ was decided on 2026-10-03 (gate table: D10 confirmed, first milestone title screen + New Game menu through the boot rung, the function-coverage probe is a repo tool); M6 still closes only after the two checks above and a `tools/ci_local.sh` pass.
 
 **PC bring-up ladder** (M7 climbs it as far as the C closure reaches, M8 finishes it; Redux traces compare at each rung):
 (1) the loader and chunk read leave a `ps1ram` image that matches Redux's RAM hashes after the first disc read; (2) a
 title-screen frame from the task loop, with stubs; (3) the New Game menu; (4) a first-stage frame; (5) controllable.
+
+**First milestone (D4′, 2026-10-03):** the title screen and the New Game menu, reached through the boot rung first (rung 1 below, "boot" in
+`tools/pc/redux_fncov.py`'s output); the first-stage frame comes second. Measured with that tool at `429e228` (asm/C splits and bytes as of that tree; one run, nobody playing, so a lower bound;
+`docs/pc-port.md`, "Function coverage"): the **boot rung** needs 85 game functions entered, 67 of them still asm (19,776 bytes); the **title
+screen** 249 (215 asm, 79,084 bytes); the **menu** 250 (216 asm, 80,448 bytes: the title plus one function, held 300 vsyncs it adds nothing);
+the **first stage** 329 (290 asm, 109,072 bytes). The library functions those runs enter that have no PC HLE: 35 at boot (kernel threads and
+events, memory-card set-up, libgte and libsnd set-up, `rsin`/`rcos`), 55 at the title, 61 in the stage; the kernel threads are used as coroutines
+(`ChangeTh` entered 282 times during boot, 618 more up to the New Game menu and 1,436 in the stage load and first stage in the default run), which no HLE covers yet.
 
 **Rough timeline:**
 - about 1 month to the matching skeleton (M3);
@@ -531,12 +539,13 @@ Parallel worktrees on overlays shorten the long tail.
 | D2 | Memory model | M6 (**superseded 2026-10-01**: x86-64 real pointers; the NOBITS window is gone; replaced by D10) |
 | D3 | GPU backend | M6 (**decided 2026-10-01**: own `gpu_classic` + own software GP0/GP1 rasterizer; GL/SDL_GPU later behind the same interface) |
 | D4 | **Retired.** There is no hybrid. A checkpoint D4′ replaces it: confirm the data model and the M6 exit tests; choose the first PC milestone (title frame / New Game menu / first stage) | End of M6 |
+| D4′ | Checkpoint at the end of M6 (**decided 2026-10-03**; exit tests in `docs/pc-port.md`, "M6 exit review"): (1) **D10 confirmed as tested**, the per-format relocation fallback stays in the plan as written (no format of the seven walks needed it; the open items are callbacks (R4), overlay-window targets of native overlay objects and the first consumers, none cured by relocation); (2) **first PC milestone: title screen + New Game menu**, reached through the **boot rung first** (rung 0: boot up to the title overlay's load, a `ps1ram` image comparable with Redux's), the first stage second; (3) **the function-coverage probe is a repo tool** (`tools/pc/redux_fncov.py`, `docs/pc-port.md`, "Function coverage"). Measured at `429e228` (asm/C splits and bytes as of that tree), one smoke run in which nobody plays (a lower bound): boot 85 game functions entered (67 asm, 19,776 B), title 249 (215 asm, 79,084 B), menu 250 (216 asm, 80,448 B: held 300 vsyncs it adds nothing beyond the one function, `func_8001456C`, 1,364 B), first stage 329 (290 asm, 109,072 B); library functions entered without a PC HLE: 35 / 55 / 61 | End of M6 |
 | D5 | Windows build: MinGW-w64 x86_64 spike (no fixed-address placement) | M11 |
 | D6 | Project license | Before publishing |
 | D7 | Disc rebuild method (in-place patching vs mkpsxiso) | Only if files grow (**decided 2026-10-01**: keep `ROCK_NEO.EXE` at 825,344 bytes by giving up zero fill after `.bss`, budget 0x13178 bytes; in-place patching stays; mkpsxiso only if a build exceeds the budget) |
 | D8 | PC/game boundary: HLE at the Psy-Q API (own platform layer) vs register-level LLE | M6 (**decided 2026-10-01**: HLE at the Psy-Q API, verified by Redux trace-and-compare; library code stays `INCLUDE_ASM`) |
 | D9 | libsnd/libspu: native HLE (the interpreter option is gone) | After the title boots; open |
-| D10 | PC data model: how stored PS1 addresses are followed (**decided 2026-10-01**: translate at access with a host-chosen 2 MiB `ps1ram`; a fixed 0x80000000 mapping rejected because it fails under ASan) | M6 |
+| D10 | PC data model: how stored PS1 addresses are followed (**decided 2026-10-01**: translate at access with a host-chosen 2 MiB `ps1ram`; a fixed 0x80000000 mapping rejected because it fails under ASan) | M6 (**confirmed at D4′ 2026-10-03** as tested; the per-format relocation fallback stays as written) |
 
 ---
 
