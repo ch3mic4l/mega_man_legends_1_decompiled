@@ -58,7 +58,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B3C0);
+typedef struct {
+    s32 x;
+    s32 y;
+    s32 z;
+} Vec3i;
+
+void func_8004B3C0(Vec3i *arg0) {
+    if (arg0 != NULL) {
+        s32 x = arg0->x;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = x;
+        x = arg0->y;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = x;
+        x = arg0->z;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = x;
+        return;
+    }
+    *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
+    *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
+    *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 
@@ -285,7 +304,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005531C);
+s32 func_8005531C(u32 *arg0) {
+    arg0[0] &= 0xF7FFFFFF;
+    arg0[0x6C / 4]++;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055344);
 
@@ -305,7 +328,11 @@ s32 func_8005563C(u32 *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055660);
+s32 func_80055660(u32 *arg0) {
+    arg0[0] &= 0xDFFFFFFF;
+    arg0[0x6C / 4]++;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055688);
 
