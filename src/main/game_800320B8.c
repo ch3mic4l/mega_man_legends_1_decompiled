@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "gte.h"
 #include "psyq/libgte.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
@@ -147,7 +148,45 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003545C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800354E0);
 
+extern u32 D_800BE478[]; /* 24 stored addresses of objects (C1) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. A handwritten asm function (GTE), no C form was tried to match. */
+/* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
+ * 24 objects whose bit (31 - n of D_80098798, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
+ * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two dead stack slots; not kept. */
+void func_80035508(void) {
+    u32 *sp = MEMMAP_PTR(SCRATCHPAD(8));
+    u32 bits;
+    s32 i;
+
+    gte_ctc2(0, sp[0]);
+    gte_ctc2(1, sp[1]);
+    gte_ctc2(2, sp[2]);
+    gte_ctc2(3, sp[3]);
+    gte_ctc2(4, sp[4]);
+    gte_ctc2(5, sp[5]);
+    gte_ctc2(6, sp[6]);
+    gte_ctc2(7, sp[7]);
+    bits = D_80098798[0] & ~0xFFu;
+    if (bits == 0) {
+        return;
+    }
+    for (i = 0; i < 0x18; i++, bits <<= 1) {
+        if (bits > 0x7FFFFFFF) {
+            u8 *obj = PS1_P(u8, D_800BE478[i]);
+
+            gte_lwc2(0, obj, 0xBC);
+            gte_lwc2(1, obj, 0xC0);
+            gte_rtps();
+            *(s32 *)(obj + 0xBC) = 0; /* PS1-layout */
+            *(s32 *)(obj + 0xC0) = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80035508);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800355F0);
 
