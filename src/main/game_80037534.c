@@ -86,7 +86,27 @@ void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     func_80037FB4(arg0, arg1, arg2, arg3);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
+s32 SquareRoot0(s32 x);
+s32 ratan2(s32 y, s32 x);
+
+/* Aims the scene camera: copies the 16-byte vector arg0 to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target arg1
+ * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
+ * (x, y, z, pad) word groups. */
+void func_80038370(s32 *arg0, s32 *arg1) {
+    s32 dx, dz, sq, dist, yaw;
+    u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
+
+    memcpy(D_800A39A0, arg0, 16);
+    dx = arg0[0] - arg1[0];
+    dz = arg0[2] - arg1[2];
+    sq = dx * dx + dz * dz;
+    dist = SquareRoot0(sq);
+    if (dist != 0) {
+        dist = (sq / dist + dist) >> 1;
+    }
+    yaw = ratan2(arg1[0] - arg0[0], arg1[2] - arg0[2]) + 0x800;
+    func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384A4);
 
