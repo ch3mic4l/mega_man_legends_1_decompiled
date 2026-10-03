@@ -1,4 +1,17 @@
 #include "common.h"
+#include "ps1ptr.h"
+#include "psyq/libapi.h"
+
+/* The record D_801F8300 points at (the pointer lives in high RAM, past the EXE image): a go flag, then a value. */
+typedef struct {
+    s16 go;
+    s16 val;
+} ThreadMsg;
+PS1_LAYOUT(ThreadMsg, 4);
+
+extern s32 D_800979D8;
+extern u32 D_801F8300[]; /* one word, the address of a ThreadMsg; incomplete array keeps absolute addressing */
+extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_A */
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
 
@@ -36,13 +49,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E98);
+void func_80012E98(s16 val) {
+    ThreadMsg *msg = PS1_P(ThreadMsg, D_801F8300[0]);
+
+    msg->val = val;
+    msg->go = 1;
+    ChangeTh(TH_HANDLE(0));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012ECC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F78);
+void func_80012F78(void (*fn)(void)) {
+    D_80098158 = PS1_A(fn);
+    D_800979D8 = 1;
+    ChangeTh(TH_HANDLE(0));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FA4);
 
