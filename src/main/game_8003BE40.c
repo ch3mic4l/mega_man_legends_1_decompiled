@@ -1,6 +1,11 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE40);
+extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
+void func_8003BE6C(void *actor, s32 arg1);
+
+void func_8003BE40(s32 arg0) {
+    func_8003BE6C(D_800B51B0, arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 
