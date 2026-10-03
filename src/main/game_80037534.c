@@ -77,7 +77,74 @@ void func_80037F60(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
+extern s32 D_80098688, D_8009868C, D_80098690;
+extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
+extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
+void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
+MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
+s32 rsin(s32 a);
+s32 rcos(s32 a);
+
+#define MUL12(a, b) ((s32)((u32)(a) * (u32)(b)) >> 12)
+
+/* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles arg2 (yaw) and arg3 (pitch) from the distance
+ * arg1: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
+ * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
+void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3) {
+    s32 dist, p[4]; /* a VECTOR: ApplyMatrixLV writes four words */
+    MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
+    s32 *cp = MEMMAP_PTR(SCRATCHPAD(0x08));
+    s32 *ip = (s32 *)inv;
+    s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
+    s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
+    s32 i;
+    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
+
+    D_80098678[0] = vec[0];
+    D_80098678[1] = vec[1];
+    D_80098678[2] = vec[2];
+    D_80098678[3] = vec[3];
+    D_800A3A10[0].vx = -arg3 & 0xFFF;
+    D_80098688 = arg1;
+    D_8009868C = arg2;
+    D_80098690 = arg3;
+    D_800A3A10[0].vy = arg2 & 0xFFF;
+    D_800A3A10[0].vz = 0;
+    RotMatrixYXZ(&D_800A3A10[0], rot);
+    TransposeMatrix(rot, inv);
+    dist = arg1 << sh;
+    p[0] = (-vec[0] << sh) + MUL12(MUL12(dist, rsin(arg2)), rcos(arg3));
+    p[1] = (-vec[1] << sh) + MUL12(dist, rsin(arg3));
+    p[2] = (-vec[2] << sh) + MUL12(MUL12(dist, rcos(arg2)), rcos(arg3));
+    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    for (i = 0; i < 8; i++) {
+        cp[i] = ip[i];
+    }
+    p[0] = MUL12(MUL12(arg1, rsin(arg2)), rcos(arg3)) - vec[0];
+    p[1] = MUL12(arg1, rsin(arg3)) - vec[1];
+    for (i = 0; i < 4; i++) {
+        D_800A3A00[i] = D_800A39F0[i];
+    }
+    neg[0] = -p[0];
+    neg[1] = -p[1];
+    D_800A39F0[0] = (s16)-p[0];
+    p[2] = MUL12(MUL12(arg1, rcos(arg2)), rcos(arg3)) - vec[2];
+    D_800A39F0[1] = (s16)-p[1];
+    neg[2] = -p[2];
+    D_800A39F0[2] = (s16)-p[2];
+    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)p);
+    sp[0] = p[0];
+    sp[1] = p[1];
+    sp[2] = p[2];
+}
+#undef MUL12
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
+#endif
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
@@ -118,7 +185,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];
-extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_80098678, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
+extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
     D_80098698;
 extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D48, D_80097D4C, D_80097D50,
     D_80097D54;
@@ -186,7 +253,7 @@ void func_80038648(void) {
     D_80098674 = 0;
     D_80098680 = 0;
     D_8009867C = 0;
-    D_80098678 = 0;
+    D_80098678[0] = 0;
     D_80098690 = 0;
     D_8009868C = 0;
     D_80098688 = 0;
