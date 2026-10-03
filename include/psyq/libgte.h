@@ -19,6 +19,11 @@ typedef struct {
     s32 t[3];
 } MATRIX;
 
+/* a colour with its code byte */
+typedef struct {
+    u8 r, g, b, cd;
+} CVECTOR;
+
 /* the 32-bit vector (the pad word keeps it 16 bytes) */
 typedef struct {
     s32 vx, vy, vz, pad;
@@ -27,11 +32,17 @@ typedef struct {
 void InitGeom(void);
 void SetGeomOffset(s32 ofx, s32 ofy);
 void SetGeomScreen(s32 h);
+void SetBackColor(s32 rbk, s32 gbk, s32 bbk); /* the back colour added by the light calculations */
+void SetColorMatrix(MATRIX *m); /* the colour matrix (its rows are the three light colours); the translation part is not used */
+void SetLightMatrix(MATRIX *m); /* the light matrix (its rows are the three light directions); the translation part is not used */
 void SetFarColor(s32 rfc, s32 gfc, s32 bfc); /* the far (fog) colour */
 void SetFogNear(s32 a, s32 h); /* a: the fog start distance, h: the projection distance */
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m); /* rotation matrix of the angles r (0x1000 is a full turn) into m */
 MATRIX *RotMatrixY(s32 r, MATRIX *m);                /* rotation about Y by r (0x1000 is a full turn), as RotMatrix, into m */
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */
+void OuterProduct0(VECTOR *v0, VECTOR *v1, VECTOR *v2); /* v2 = v0 x v1 (cross product, 32-bit components) */
+s32 VectorNormal(VECTOR *v0, VECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
+void NormalColorCol(SVECTOR *v0, CVECTOR *v1, CVECTOR *v2); /* v2 = the colour v1 lit by the normal v0 (light matrix, colour matrix, back colour) */
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 
