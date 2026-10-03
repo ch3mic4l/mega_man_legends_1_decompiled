@@ -478,7 +478,16 @@ void func_80012E98(s16 val) {
     ChangeTh(TH_HANDLE(0));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012ECC);
+/* Ends the running thread: frees its slot, closes its thread (critical section around the kernel call) and switches to the main thread. */
+void func_80012ECC(void) {
+    u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
+
+    PS1_P(ThreadSlot, *curp)->state = 0;
+    EnterCriticalSection();
+    CloseTh(PS1_P(ThreadSlot, *curp)->handle);
+    ExitCriticalSection();
+    ChangeTh(TH_HANDLE(0));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
 
@@ -671,11 +680,130 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
 #endif
 
+extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
+extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
+extern s32 D_80098864[]; /* the scene number */
+extern u8 D_800808A4[], D_800808A8[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
+void func_8002E7A8(s32 arg0);
+void func_8003697C(void);
+void func_8002CFA4(void);
+void func_800371A0(u8 *a, u8 *b);
+void func_80015428(u8 *arg0);
+void func_80017C30(s32 arg0);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* The scene start object: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
+ * step 1 starts the scene (kind 2). The step is the byte at +1. */
+void func_800135DC(u8 *arg0) {
+    switch ((s8)arg0[1]) {
+    case 0:
+        if (D_80098A72[0] == 0) {
+            D_80098810[0] = 1;
+            D_80098864[0] = 0;
+            func_8002E7A8(1);
+            func_8003697C();
+            func_8002CFA4();
+            func_800371A0(D_800808D0, D_800808A8);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
+            arg0[1]++;
+        }
+        break;
+    case 1:
+        D_80098810[0] = 0;
+        *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
+        func_80015428(arg0);
+        func_80017C30(2);
+        arg0[0] = 2;
+        arg0[1] = 1;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
+#endif
 
+void func_80053A30(void);
+void func_80013FB8(void);
+void func_80014394(void);
+void func_80013F8C(u8 *arg0);
+void func_80013F60(u8 *arg0);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Jump table in the object's rodata (docs/rodata.md): a switch cannot match until the table placement is solved. */
+/* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
+ * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1. */
+void func_800136B8(u8 *arg0) {
+    u16 timer;
+
+    switch ((s8)arg0[1]) {
+    case 0:
+        if (D_80098A72[0] != 0) {
+            break;
+        }
+        func_80017C30(2);
+        arg0[1]++;
+        /* fall through */
+    case 1:
+        func_80053A30();
+        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
+        arg0[1]++;
+        func_80013FB8();
+        break;
+    case 2:
+        func_80013FB8();
+        func_80013F60(arg0);
+        break;
+    case 3:
+        func_80013FB8();
+        func_80014394();
+        timer = *(u16 *)(arg0 + 4) - 1; /* PS1-layout */
+        *(u16 *)(arg0 + 4) = timer;
+        if ((timer << 16) == 0) {
+            arg0[1]++;
+            func_80017C30(10);
+        }
+        break;
+    case 4:
+        func_80053A30();
+        func_80013FB8();
+        func_80013F8C(arg0);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800136B8);
+#endif
 
+extern u8 D_800979DC[], D_800979EC[]; /* the two blocks func_80038370 takes (extents unknown) */
+extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+void func_800175D8(void);
+void func_800175FC(void);
+void func_80016FD4(void);
+void func_80038370(u8 *a, u8 *b);
+void func_80028DE0(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Register allocation only (the ordering-table address math is scheduled differently); equivalence is the RAM compare (M7). */
+/* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
+ * the scratchpad byte 0 selects) behind slot 4 of the buffer's small table, so the small table's chain continues through it. */
+void func_800137D4(void) {
+    GameDB *db;
+    u8 *ot;
+
+    func_800175D8();
+    func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
+    func_80016FD4();
+    func_80038370(D_800979DC, D_800979EC);
+    func_800175FC();
+    func_80028DE0();
+    ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
+    db = PS1_P(GameDB, D_80098934[0]);
+    addPrims(&db->ot[4], ot + 0x3FFC, ot);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);
+#endif
 
 void func_80013890(u8* p) {
     p[0] = 0;
