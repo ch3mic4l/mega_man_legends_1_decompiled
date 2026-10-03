@@ -94,7 +94,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E18);
+/* four separate one-word objects (the original addresses each by its own symbol); incomplete arrays keep absolute addressing */
+extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
+
+void func_80067E18(void) {
+    D_800BE428[0] = 0x3F00;
+    D_800BE42C[0] = 0x18;
+    D_800BE430[0] = 0x80;
+    D_800BE434[0] = 0;
+}
 
 void func_80067E4C(void) {
     func_8001DA8C(0x4C0);
