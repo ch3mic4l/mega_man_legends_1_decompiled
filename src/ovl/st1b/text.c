@@ -1,6 +1,16 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+#include "psyq/libc.h"
+
+void func_8010758C(StgRec *);
+
+void func_8010603C();
+void func_8010617C(StgRec *);
+
+void func_80105108();
+void func_80105290(StgRec *);
+
 void func_8001DF10(void *);
 extern u8 D_8010D938[];
 
@@ -474,7 +484,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801051F4);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105290);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801052F8);
+void func_801052F8(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        func_80105108();
+    }
+    func_80105290(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010533C);
 
@@ -535,7 +550,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801060F8);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010617C);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801061E4);
+void func_801061E4(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        func_8010603C();
+    }
+    func_8010617C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106228);
 
@@ -601,7 +621,14 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107244);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107334);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107434);
+void func_80107434(StgRec *arg0) {
+    arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+    if (--arg0->sub.f4 == 0) {
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+    }
+    func_8010758C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010748C);
 
@@ -611,7 +638,11 @@ void func_8010756C(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010758C);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107668);
+void func_80107668(StgRec *arg0) {
+    arg0->sub.f4 = (rand() & 0x7F) | 1;
+    arg0->f46 = (rand() & 0xF) + 8;
+    arg0->f66 = (rand() & 0xF) - 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801076BC);
 
@@ -720,7 +751,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109844);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801098A4);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801098F0);
+void func_801098F0(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 4, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010993C);
 
