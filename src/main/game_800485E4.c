@@ -1229,11 +1229,46 @@ void func_8005DCB4(void) {
     func_8005DE28();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
-
-extern s32 D_80098014, D_80098018, D_80098034;
 extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
 extern s16 D_800B51C4[], D_800B51C8[]; /* Player_work: the position halfwords (outside the gp window: [] keeps lui addressing) */
+extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed (the [] ruling) and the 9-byte stack copies are struct copies. */
+/* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
+ * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
+ * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
+void func_8005DCDC(void) {
+    s8 dx[9], dy[9];
+    u8 *row = D_8008D19C + D_80098794 * 12;
+    u8 *bits;
+    u32 w, h, cx, cy, x, y;
+    s32 i;
+
+    for (i = 0; i < 9; i++) {
+        dx[i] = D_80098038[i];
+        dy[i] = D_80098044[i];
+    }
+    if (D_80098004 & 1) {
+        w = row[2];
+        h = row[3];
+        cx = (D_800B51C4[0] - *(s16 *)(row + 8)) >> 9; /* PS1-layout: row +8, +10 are D_8008D1A4/6 */
+        cy = (D_800B51C8[0] - *(s16 *)(row + 10)) >> 9;
+        bits = PS1_P(u8, D_8009882C);
+        for (i = 0; i < 9; i++) {
+            x = cx + dx[i];
+            y = cy + dy[i];
+            if (x < w && y < h) {
+                bits[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
+            }
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
+#endif
+
+extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
 void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
 void func_8005E9F8(RectU16 *arg0);
