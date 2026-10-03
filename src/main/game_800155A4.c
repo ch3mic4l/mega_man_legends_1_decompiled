@@ -1,6 +1,32 @@
 #include "common.h"
+#include "memmap.h"
+#include "ps1ptr.h"
+
+/* The slot header the four object loops below share (flag bit 0 = live, mask bit 0 = enabled). */
+typedef struct {
+    s8 flag;
+    u8 pad1;
+    u8 kind;
+    u8 pad3;
+    u8 sub;
+    u8 pad5;
+    u8 mask;
+} ObjHdr;
+PS1_LAYOUT(ObjHdr, 7);
+typedef void (*ObjFn)(ObjHdr *);
 
 extern s16 D_80098A72;
+extern u8 D_80098788;
+extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0;
+extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[];
+extern ObjFn D_80089820[];
+extern u32 D_800C1B1C[];
+extern s8 D_800C1B89, D_800C1B8A;
+extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
+extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern u8 D_800C3570;
+void func_80012E98();
+void func_8001B314();
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800155A4);
 
@@ -20,7 +46,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015FE8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016160);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016434);
+void func_80016434(s32 arg0) {
+    if (arg0 == 2) {
+        D_800C356C = 3;
+        D_800C356E = 0x18;
+        D_800C3562 = -1;
+        D_800C3570 = 0xFF;
+        D_800C1B89 = 0x1B;
+        D_800C356F = 0;
+        D_800C3560 = 0;
+        D_800C3564 = 0;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        D_800C1B8A = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800164B4);
 
@@ -32,7 +72,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016798);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800169AC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016BC0);
+void func_80016BC0(void) {
+    u32 v = D_800C1B1C[0] + 1;
+
+    D_800C1B1C[0] = v;
+    if (v > 0xA4CB7F) {
+        D_800C1B1C[0] = 0xA4CB7F;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016BF4);
 
@@ -48,15 +95,36 @@ void func_80016D38(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016D64);
+void func_80016D64(void) {
+    while (D_80098788 != 0) {
+        func_80012E98(1);
+    }
+    func_8001B314();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016DAC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016FD4);
+void func_80016FD4(void) {
+    for (D_80098820 = PS1_A(D_8009F108); D_80098820 < PS1_A(D_8009F108) + 0x3C00; D_80098820 += 0x3C0) {
+        ObjHdr *r = PS1_P(ObjHdr, D_80098820);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017094);
+        if (r->flag & r->mask & 1) {
+            PS1_P(ObjFn, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[r->kind])[r->sub](r);
+        }
+    }
+}
+
+void func_80017094(void) {
+    for (D_800989D0 = PS1_A(D_800C3580); D_800989D0 < PS1_A(D_800C3580) + 0x1690; D_800989D0 += 0x5A4) {
+        ObjHdr *r = PS1_P(ObjHdr, D_800989D0);
+
+        if (r->flag & r->mask & 1) {
+            PS1_P(ObjFn, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[r->kind])[r->sub](r);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80017154);
 
