@@ -5,6 +5,9 @@
  * comments; the total size is unknown, sizeof here only ends at the last field seen). The same layout is used by
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
+/* Four halfwords: position (x, y, z) and a fourth, as the record keeps them at 0x14. */
+typedef struct { s16 x, y, z, w; } StgPos;
+
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
     u16 flags;   /* 0 */
@@ -24,7 +27,10 @@ typedef struct {
     u8 state;       /* 0x0A */
     u8 padB[0x3];
     u8 f0E;         /* 0x0E */
-    u8 padF[0x35];
+    u8 f0F;         /* 0x0F */
+    u8 pad10[0x4];
+    StgPos pos;     /* 0x14 */
+    u8 pad1C[0x28];
     s16 f44;        /* 0x44 */
     s16 f46;        /* 0x46 */
     s16 f48;        /* 0x48 */
@@ -48,5 +54,25 @@ typedef struct {
     s16 f366;       /* 0x366 */
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x368, stgrec_partial_end);
+
+/* Partial overlay of the short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the
+ * comments, total size unknown). */
+typedef struct {
+    u8 kind;       /* 0x00 */
+    u8 pad1;
+    u8 f2;         /* 0x02 */
+    u8 f3;         /* 0x03 */
+    u8 pad4[0x14];
+    s32 f18;       /* 0x18 */
+    s16 f1C;       /* 0x1C */
+    s16 f1E;       /* 0x1E */
+    s16 f20;       /* 0x20 */
+    u8 pad22[2];
+    s16 f24;       /* 0x24 */
+    u16 f26;       /* 0x26 */
+    u8 pad28[0x10];
+    StgPos f38;    /* 0x38 */
+} StgFx;
+STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
 
 #endif /* OVL_STGREC_H */
