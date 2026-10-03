@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
 
 extern u8 D_80122060[];
 
@@ -13,8 +14,6 @@ void func_80032538(u8 *arg0);
 
 void func_80032488(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
-
-void func_8001A050(s32, void *);
 
 void func_8010534C(StgRec *);
 void func_80105388(StgRec *);
