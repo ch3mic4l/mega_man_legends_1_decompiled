@@ -1,6 +1,11 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+void func_8001EAE8(void *);
+extern u8 D_80130610[];
+
+s32 func_8003648C(void *, void *);
+
 s32 func_8001DA58(u32 arg0);
 void func_8001DDE4(s32);
 
@@ -326,7 +331,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105C10);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105D30);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105DA0);
+void func_80105DA0(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_8001EAE8(D_80130610);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105DD8);
 
@@ -1225,9 +1234,15 @@ void func_80120638(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80120658);
+s32 func_80120658(u8 *arg0) {
+    /* PS1-layout: a sub-record at +0xCC of an unidentified record */
+    return func_8003648C(arg0 + 0xCC, arg0) != 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8012067C);
+s32 func_8012067C(u8 *arg0) {
+    /* PS1-layout: a sub-record at +0xCC of an unidentified record */
+    return func_8003648C(arg0 + 0xCC, arg0) == 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801206A0);
 
@@ -1374,7 +1389,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80125628);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80125840);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80125B34);
+void func_80125B34(StgRec *arg0) {
+    arg0->f00 |= 2;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80125B50);
 
