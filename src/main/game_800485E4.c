@@ -1137,7 +1137,87 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C978);
 void func_8005C9B4(void) {
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching: 100 differing lines on a first attempt (the original addresses each gauge block through its own lui-addressed symbol). */
+extern u32 D_80098B18;
+extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
+extern u8 D_8008D570[], D_8008D37C[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
+extern u16 D_800B5260[]; /* outside the gp window: [] keeps lui addressing */
+extern s16 D_800B521E[];
+void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
+
+/* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
+ * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
+ * (D_8008D570 by D_80098020). State +0xD picks the gauge block s5 (1: block 4; 2 and 3 count +9 down through D_8008D7C8 / D_8009802C and then go
+ * to state 1 / 0). The block's five sprites are drawn around the value D_800B5260 >> 4, then the fill of D_800B521E: one D_8008D5E8 per 16
+ * units, stepping up by 5, and a D_8008D5FC for the rest. */
+void func_8005C9BC(u8 *obj) {
+    s32 x, y, blk, top, lo, units, rest, i;
+    u8 *b;
+
+    D_80098B18 |= 1;
+    if (obj[0xE] != 0) {
+        x = *(s16 *)(obj + 0x14); /* PS1-layout */
+        y = *(s16 *)(obj + 0x16);
+    } else {
+        x = 8;
+        y = 0x88;
+    }
+    obj[8]++;
+    if ((s8)obj[8] >= 0xC) {
+        obj[8] = 0;
+    }
+    if (obj[0xC] != 0) {
+        func_8005D298(D_8008D570 + D_80098020[(s8)obj[8]] * 20, x, y, 0);
+    }
+    if (obj[0xC] == 1) {
+        obj[0xC] = 0;
+    }
+    blk = 0;
+    switch (obj[0xD]) {
+    case 1:
+        blk = 4;
+        break;
+    case 2:
+        blk = D_8008D7C8[(s8)obj[9]];
+        obj[9]--;
+        if ((s8)obj[9] == 0) {
+            obj[0xD] = 1;
+        }
+        break;
+    case 3:
+        blk = D_8009802C[(s8)obj[9]];
+        obj[9]--;
+        if ((s8)obj[9] == 0) {
+            obj[0xD] = 0;
+        }
+        break;
+    }
+    b = D_8008D37C + blk * 100;
+    top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
+    lo = (s16)(y - top);
+    func_8005D298(b, x, lo, 0);
+    func_8005D298(b + 0x28, x, y, 0);
+    func_8005D298(b + 0x14, x, lo, (u16)(*(u16 *)(b + 0x1C) | (top << 8)));
+    func_8005D298(b + 0x3C, x, y, 0);
+    if ((s16)D_800B521E[0] > 0) {
+        units = (s16)D_800B521E[0] >> 4;
+        rest = (s16)D_800B521E[0] - units * 16;
+        if (units != 0) {
+            for (i = 0, lo = y; (u32)i < (u32)units; i++, lo -= 5) {
+                func_8005D298(D_8008D5E8, x, (s16)lo, 0);
+            }
+        }
+        if (rest != 0) {
+            func_8005D298(D_8008D5FC, x, (s16)(y - units * 5), 0);
+        }
+    }
+    func_8005D298(b + 0x50, x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
 
