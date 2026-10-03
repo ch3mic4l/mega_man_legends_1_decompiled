@@ -3,6 +3,9 @@
 
 #include "psyq/libc.h"
 
+void func_80113A68(StgRec *);
+void func_80113AA4(StgRec *);
+
 void func_80113988(StgRec *);
 
 void func_8010BB90(StgRec *);
@@ -781,7 +784,17 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80113A68);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80113AA4);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80113BEC);
+void func_80113BEC(StgRec *arg0) {
+    if (arg0->f03 == 1) {
+        func_80113A68(arg0);
+        return;
+    }
+    if (arg0->f08 != 2) {
+        func_80113AA4(arg0);
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80113C4C);
 
