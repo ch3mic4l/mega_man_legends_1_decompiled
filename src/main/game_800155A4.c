@@ -16,6 +16,38 @@ PS1_LAYOUT(ObjHdr, 7);
 typedef void (*ObjFn)(ObjHdr *);
 typedef s32 (*ObjFnR)(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
 
+/* Partial overlays of the actor record (PS1-layout: offsets in the comments, total size unknown) and of the spawn
+ * record it is initialised from. */
+typedef struct { s16 x, y, z, w; } Pos16;
+typedef struct { s32 x, y, z, w; } Pos32;
+typedef struct {
+    u8 pad0[8];
+    u8 kind;        /* 0x08 */
+    u8 pad9[0xB];
+    Pos16 pos;      /* 0x14 */
+    Pos32 fix;      /* 0x1C */
+    Pos16 pos2;     /* 0x2C: x, y, z */
+    Pos32 fix2;     /* 0x34: x, y, z */
+    u8 pad44[0x10];
+    Pos16 rot;      /* 0x54 */
+    u16 pad5C;
+    s16 rot2y;      /* 0x5E */
+    u8 pad60[0x14];
+    u8 flagA;       /* 0x74 */
+    u8 flagB;       /* 0x75 */
+    u8 pad76[0x3B2];
+    Pos32 savedFix; /* 0x428 */
+    Pos16 savedPos; /* 0x438 */
+    Pos16 savedRot; /* 0x440 */
+} ActorRec;
+
+typedef struct {
+    u8 pad0[8];
+    u16 x, y, z;    /* 0x08 */
+    u8 padE[4];
+    u16 rot;        /* 0x12 */
+} SpawnRec;
+
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
@@ -27,6 +59,8 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
 extern u8 D_800C3570;
 void func_80012E98();
+s32 func_800665FC(s32);
+void func_80015DB4(void);
 void func_8001B314();
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800155A4);
@@ -41,7 +75,24 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800158F0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015EE8);
+void func_80015EE8(ActorRec *a, SpawnRec *b, s32 arg2) {
+    a->pos.x = a->pos2.x = b->x;
+    a->pos.y = a->pos2.y = b->y;
+    a->pos.z = a->pos2.z = b->z;
+    a->fix.x = a->fix2.x = (s16)b->x << 16;
+    a->fix.y = a->fix2.y = (s16)b->y << 16;
+    a->fix.z = a->fix2.z = (s16)b->z << 16;
+    a->rot.y = a->rot2y = b->rot;
+    if (arg2 != 0) {
+        a->flagB = 0;
+        a->flagA = 0;
+    }
+    if (a->kind == 3) {
+        a->savedPos = a->pos;
+        a->savedFix = a->fix;
+        a->savedRot = a->rot;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015FE8);
 
@@ -63,7 +114,18 @@ void func_80016434(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800164B4);
+void func_800164B4(u8 *arg0) {
+    switch ((s8)arg0[1]) {
+    case 0:
+        arg0[1] += func_800665FC(1);
+        break;
+    case 1:
+        arg0[0] = 3;
+        arg0[1] = 2;
+        break;
+    }
+    func_80015DB4();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016528);
 
