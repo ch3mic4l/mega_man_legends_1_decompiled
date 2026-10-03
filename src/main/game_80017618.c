@@ -142,6 +142,8 @@ void func_800178FC(void) {
     LoadImage(&D_80097A30, D_800B1168 + 0x2000);
 }
 
+/* For each of the first 0x2000 halfwords of the image at D_800B1168 (0x4000 bytes): a nonzero one that is exactly 0x8000 becomes 0, the
+ * others get bit 15 set. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017944);
 
 extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
@@ -189,7 +191,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017E94);
+extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
+extern s8 D_80098A68;
+typedef void ModeFn(void);
+
+void func_80017E94(void) {
+    PS1_FN(ModeFn, D_80082140[D_80098A68])();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
 
@@ -446,6 +454,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A238);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A274);
 
+extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A63C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A6DC);
@@ -598,7 +608,9 @@ void func_8001AEF0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B2F0);
+void func_8001B2F0(s16 arg0) {
+    SsUtKeyOffV(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B314);
 
@@ -1647,7 +1659,28 @@ void func_8001D8C0(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D928);
+extern s32 D_800BE438[16];
+extern s32 D_800989F8, D_800989FC, D_80098A00;
+extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); its first word is cleared here */
+
+void func_8001D928(s32 arg0) {
+    s32 i;
+    s32 *p;
+
+    if (arg0 == 0) {
+        p = D_800BE438;
+        i = 15;
+        do {
+            *p = 0;
+            i--;
+            p++;
+        } while (i >= 0);
+    }
+    *(s32 *)D_800C4C48 = 0;
+    D_800989F8 = 0;
+    D_800989FC = 0;
+    D_80098A00 = 0;
+}
 
 extern u8 D_800C1B63[]; /* inside Game_work (+0x53) */ /* extent unknown; incomplete array preserves absolute addressing */
 
@@ -1751,9 +1784,52 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DD88);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DDC0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DDE4);
+extern s16 D_800B521E;
+extern u8 D_800C4C49, D_800C4C50, D_800C4C51, D_800C4C52, D_800C4C53;
+extern s32 D_800C4C4C, D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DE84);
+void func_8001DDE4(s8 arg0) {
+    u8 *q;
+    s32 *p;
+    s32 i;
+
+    if (D_800B521E >= 0) {
+        i = 15;
+        q = D_800C4C48;
+        p = (s32 *)(q + 0x3C);
+        *q = 1;
+        D_800C4C51 = 0;
+        D_800C4C50 = 0;
+        D_800C4C49 = arg0;
+        D_800C4C58 = 0;
+        D_800C4C54 = 0;
+        D_800C4C64 = 0;
+        D_800C4C60 = 0;
+        D_800C4C5C = 0;
+        D_800C4C4C = 0;
+        D_800C4C53 = 0;
+        D_800C4C52 = 0;
+        D_800C4CEC = 0;
+        do {
+            p[9] = 0;
+            i--;
+            p--;
+        } while (i >= 0);
+    }
+}
+
+extern s8 D_800C1B6A;
+extern u16 D_800C0C2A;
+
+/* Nonzero when the flag D_800C1B6A is set or the event D_800C4C49 + 0x380 is, and bit 3 of the pad word D_800C0C2A is held. */
+s32 func_8001DE84(void) {
+    if (D_800C1B6A != 0 || func_8001DA58(D_800C4C49 + 0x380) != 0) {
+        if (D_800C0C2A & 8) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_8001DEDC(void) {
 }
