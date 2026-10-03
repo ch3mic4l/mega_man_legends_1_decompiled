@@ -94,6 +94,8 @@ against overlapping accesses rejects.
 
 ### func_800177CC (`src/main/game_80017618.c`, 0x14 bytes)
 
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C zeroing first..last inclusive; the match state below stands).
+
 Clears memory a word at a time from a start pointer up to and including an end pointer: a word store of zero, then a
 branch that compares the end pointer with the start pointer's old value, with the pointer increment in the branch delay
 slot. The closest C is `do { *first = 0; } while (last != first++);` (`u32 *first, *last`), which cc1 compiles with an
@@ -204,6 +206,8 @@ translation needs the origin of this trap (an abort-style stub) identified.
 
 ### func_800176A4 (`src/main/game_80017618.c`, 0x38 bytes)
 
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C, a do-while of four-word copies; the match state below stands).
+
 Copies `count` blocks of 4 words (16 bytes) from the first argument's pointer to the second's, looping with a do-while (count is
 not tested before the first pass). The original loads the four words of a block into four temporaries straight from the
 source pointer (no copy of either pointer), stores them, then advances the source pointer, decrements the count and
@@ -218,6 +222,8 @@ struct-assignment form) reported a best of 255 that just deleted the loop body, 
 forms tried matched. The original may be hand-written assembly or use a form not found.
 
 ### func_800176DC (`src/main/game_80017618.c`, 0x58 bytes)
+
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C, a do-while of eight-word copies; the match state below stands).
 
 Counterpart of `func_800176A4` (same file; see that entry) for blocks of 8 words (32 bytes). The original loads all 8 words
 into 8 temporaries, stores all 8, then advances the pointers and the count like `func_800176A4`. A 32-byte struct
@@ -341,6 +347,8 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the f
 
 ### func_8001BB4C (`src/main/game_80017618.c`, 0xCA4 bytes)
 
+FUNCTIONAL since decomp7-r1: the typed rewrite in the file (record words as `rec[]`, the work block as `w[]`, `PS1_P` on every stored address, `Cd_*` names for the states 0..2 and 4) replaces the byte-order transcription below; the byte match was not retried. Its matching history stands.
+
 The loader's chunk dispatcher: an outer switch on `Cd_state` (states 0 to 3: start the first read, wait, forward the
 request, then the record reader), whose last state loops while the current sector's flag in `Cd_ring_flags` is 1, and
 runs an inner switch on `D_800989C8` (ten sub-states: read a record header from the sector buffer `Cd_sector_ring`,
@@ -406,6 +414,8 @@ next global, ours after; (6) the rest, branch-target and size consequences of th
 None of the forms tried matched.
 
 ### func_800123FC (`src/main/game.c`, 0x28 bytes)
+
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C with the volatile count; the match state below stands).
 
 The VSync callback: adds 1 to `Frame_vsync_count` (0x80098888) and returns it. Target code addresses the word by
 its full symbol address three times (load, update-store, reload), each time building the address afresh: the word is **not** gp-relative.
@@ -557,3 +567,12 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80017B24` (fade rectangle: fills the TILE and links it and the DR_MODE into the OT of the current buffer): 12 differing lines at best, a register swap between two temporaries. The permuter's best was score 140 after 6 minutes.
 - `func_80019DE0` (sound start-up: fills the five SndSlot records and the four SPU env words, then `SpuSetEnv`/`SsStart`): not attempted for a match.
 - `func_8001DA8C` (set scene flag, then its dependent flags): 12 differing lines. The target keeps the first byte store above the compare, so the branch delay slot is not filled; the permuter's better results read an uninitialised variable. Size 576 vs 580 bytes. The form tried: `u32 n` parameter, `D_800BE378[n >> 3] |= 0x80 >> (n & 7)`.
+
+### Boot-rung FUNCTIONAL functions: the loader, the sound mixer and the text/message code (decomp7-r1)
+All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
+Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `func_800203A8` (the debug text queue, 0x450), `func_8001AEF0`
+(the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `func_8003BE6C` (the actor record reset, 0x210),
+`func_80017B24`, `func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` and `func_8001AEF0` call code
+through three `u32` tables (`D_8008A91C`, `D_8008AAC4`, `D_8008AAE4`, and `D_80087680` for the CD states), written with `PS1_FN`, which on the PC
+aborts until the native-function-to-address operation exists (R4); the first two are indexed by the opcode itself from a base 0x84 entries before the
+table's first handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).

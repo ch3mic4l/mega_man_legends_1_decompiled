@@ -330,7 +330,16 @@ void func_80012350(PadState *pad, s32 mask, s32 i) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matches only at -G0 with the
+ * volatile count (docs/hard.md): the VSync callback adds 1 to the frame's vsync count and returns it. */
+s32 func_800123FC(void) {
+    Frame_vsync_count[0] += 1;
+    return Frame_vsync_count[0];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012424);
 
