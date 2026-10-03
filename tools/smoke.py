@@ -444,6 +444,7 @@ def smoke(cue, elf, timeout, frames=450, screenshots=None, log=None, redux=REDUX
             env = dict(os.environ, MML_SMOKE_RESULT=str(result_path), MML_SMOKE_SYMS=str(syms_path.resolve()),
                        MML_SMOKE_LIVE_FRAMES=str(frames))
             env.pop("MML_SMOKE_SHOTS", None)          # only ever the validated --screenshots directory
+            env.pop("MML_SMOKE_MENU_DWELL", None)     # the plain smoke has no dwell (only redux_fncov.py --menu-dwell)
             if shots:
                 env["MML_SMOKE_SHOTS"] = str(shots)
             cmd = redux_command(redux, cue, Path(script).resolve(), (work / "mc1.mcd", work / "mc2.mcd"))

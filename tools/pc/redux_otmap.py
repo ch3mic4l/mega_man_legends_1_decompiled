@@ -276,6 +276,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_OTMAP_LOG=str(probe_log), MML_OTMAP_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
+        env.pop("MML_SMOKE_MENU_DWELL", None)
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
         text = result.read_text() if result.is_file() else ""

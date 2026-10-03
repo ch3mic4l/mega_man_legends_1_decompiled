@@ -22,7 +22,9 @@
 --       -iso build/us/MML.cue -run -dofile redux/boot_smoke.lua
 -- Environment: MML_SMOKE_RESULT (required, the result file), MML_SMOKE_SYMS (required, smoke_syms.lua),
 -- MML_SMOKE_LIVE_FRAMES (default 450), MML_SMOKE_SHOTS (optional directory: raw PPM screenshots of the frames the
--- script looks at; they are game frames, keep them under build/), MML_SMOKE_VERBOSE=1 (a status line every 60 frames).
+-- script looks at; they are game frames, keep them under build/), MML_SMOKE_VERBOSE=1 (a status line every 60 frames),
+-- MML_SMOKE_MENU_DWELL (optional, vsyncs, default 0 = off: when the New Game menu is up, hold it that long with no input in an
+-- extra state DWELL before STAGE; tools/pc/redux_fncov.py --menu-dwell uses it to tell the menu's own work from the stage load).
 --
 -- Result file (one line, rewritten every 60 frames and at every state change, so a run killed from outside still
 -- leaves its last state behind):
@@ -42,6 +44,7 @@ local SYMS_PATH = assert(os.getenv("MML_SMOKE_SYMS"), "MML_SMOKE_SYMS not set")
 local LIVE_FRAMES = tonumber(os.getenv("MML_SMOKE_LIVE_FRAMES") or "450")
 local SHOTS_DIR = os.getenv("MML_SMOKE_SHOTS")
 local VERBOSE = os.getenv("MML_SMOKE_VERBOSE") == "1"
+local MENU_DWELL = tonumber(os.getenv("MML_SMOKE_MENU_DWELL") or "0") or 0
 
 -- Frame deadlines, in vsyncs spent in the state (not since boot). Measured on the original disc (interpreter, no input
 -- until the menu): the title overlay and Game_stage 1 at ~1,800 vsyncs from boot, the menu ~500 later (START taps
@@ -249,10 +252,15 @@ function STEP.MENU()
     -- START on the title opens the New Game menu: Game_stage 0 with the same overlay. Tap until it holds.
     if game_stage() == 0 and window_word() == TITLE_WORD then
         S.seen.menu = S.frame
-        enter("STAGE")
+        enter(MENU_DWELL > 0 and "DWELL" or "STAGE")
         return
     end
     if S.state_frame % TAP_EVERY == 30 then tap(BUTTON.START) end
+end
+
+function STEP.DWELL()
+    -- Only with MML_SMOKE_MENU_DWELL: the menu stays up for that many vsyncs, no input, then the STAGE taps start as usual.
+    if S.state_frame >= MENU_DWELL then enter("STAGE") end
 end
 
 function STEP.STAGE()

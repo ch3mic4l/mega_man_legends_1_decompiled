@@ -362,6 +362,38 @@ little later). The runner exits 1 for a log without that line (cut-off run, fina
 with an `error` line or a non-zero error count, with no LIVE frame and chain, or with an `end` frame count that is not the sum of the
 phases.
 
+## Function coverage probe (`tools/pc/redux_fncov.py`)
+
+`tools/pc/redux_fncov.py` measures which functions the game enters on its way to the title screen, the New Game menu and the first
+stage (`docs/pc-port.md`, "Function coverage"). Like the OT map probe it runs `redux/boot_smoke.lua` (the same boot, liveness and
+failure rules) with `MML_SMOKE_PROBE` set, here to `redux/fncov_probe.lua`, which is passive (Exec breakpoints, reads of RAM and
+registers, no writes) and gets its address list from `MML_FNCOV_LIST`, `Game_stage` and ROCK_NEO's gp (`_gp`) from a generated
+`fncov_syms.lua` (`MML_FNCOV_SYMS`), and writes `MML_FNCOV_LOG`.
+
+- **One breakpoint per function entry, split into passes.** Every breakpoint is an FFI callback and LuaJIT allows about 600 of
+  them (a 620-breakpoint pass worked; the runner's default is `--pass-size 600`), so the ~1,860 addresses are split into balanced
+  passes, each a full boot of ~2 minutes. The probe counts only while `gp` is ROCK_NEO's (LOGO.EXE, which runs first, has another gp
+  and its own code at the same addresses). A breakpoint is an *entry*: a jump into the middle of a function is not seen.
+- **Phases.** Hits are keyed by smoke state, `Game_stage` (signed byte) and the word at `0x80100000`, so the two stage overlays
+  (`st01` with word `0x14`, `st00` with `0x13`, both linked at `0x80100000`) are told apart; SUPPORT is told by its address
+  (`0x801D8000`). An entry at an address that is no function of the overlay loaded then is counted as such, not as a function. The log has counts, not
+  times, so the tool orders the phases by the smoke's known sequence (state; then the window word: the previous load's leftover, the title
+  overlay's `0x14`, the stage overlay's `0x13`; in MENU the wait for START, `Game_stage` 1, before the menu flag frame, 0) for the per-phase
+  "new" column, which counts functions not entered in an earlier phase; the rungs do not depend on this order.
+- **The menu dwell.** `--menu-dwell N` sets `MML_SMOKE_MENU_DWELL` for the boot script: when the New Game menu flag appears the script
+  enters a state `DWELL`, holds it N vsyncs with no input (no deadline), then enters `STAGE`, whose CROSS taps start 30 vsyncs
+  later as always. Unset or 0, the script goes straight to `STAGE` and is the smoke `make smoke` runs; `tools/smoke.py` and
+  `tools/pc/redux_otmap.py` drop an `MML_SMOKE_MENU_DWELL` from the caller's environment, as they do `MML_SMOKE_SHOTS`.
+- **Clean run.** The log's last line, `end errors=N hits=M vsyncs=V`, is written only by the final dump (`MML_SMOKE.on_finish`,
+  as in the OT map probe); a pass counts only with that line, no `error` line, as many breakpoints as addresses, hit lines that add
+  up to `hits`, and a passing smoke (a pass whose functions are never entered is valid, as every smaller `--pass-size` has some; a run with no
+  entry in any pass is not). A smoke that fails, a timeout (per pass, default 600 s), or a CPU exception stops the run with
+  exit 1 and keeps that pass's raw log under `build/pc/fncov/`.
+- **What it says and does not.** One run in which nobody plays: the title opening, the START tap, (optionally a dwell), the first
+  stage's opening. A function not entered is not shown to be unneeded; one entered only by a jump into its middle is missed (a probe
+  on entries); a function reached through a table or a callback is seen, as it is entered; library functions are listed only if game code calls them
+  directly. The universe (ELFs, C sources, `objdump`) is described in the tool's docstring.
+
 ## GTE vector comparison (`make pc-gte`, `tools/pc/redux_gte.py`)
 
 `tools/pc/redux_gte.py` runs the vectors of `tools/pc/gte_vectors.py` on PCSX-Redux's GTE and on `src/pc/gte/` and compares every
