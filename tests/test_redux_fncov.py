@@ -124,9 +124,9 @@ def test_defined_functions_reads_definitions_at_file_scope_only():
 
 def test_hle_names_come_from_src_pc_psyq():
     names = rf.hle_names()
-    assert {"VSync", "DrawOTag", "CdControl", "InitPAD"} <= names
+    assert {"VSync", "DrawOTag", "CdControl", "InitPAD", "ChangeTh"} <= names   # ChangeTh: the kernel HLE (M7 task 4)
     assert "wait_vblanks" not in names                 # static
-    assert "ChangeTh" not in names and "SsInit" not in names      # the library functions with no HLE (D9, M7)
+    assert "SsInit" not in names                       # a library function with no HLE (D9)
 
 
 # --- objdump parsing and the universe -----------------------------------------------------------------------------------------
