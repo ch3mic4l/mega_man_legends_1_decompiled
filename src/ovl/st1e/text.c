@@ -1,6 +1,21 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+#include "ps1ptr.h"
+
+extern u32 D_801098F0;
+extern s16 D_801098F4;
+
+extern u32 D_801098E8;
+extern s16 D_801098EC;
+
+extern u32 D_80109908;
+extern s16 D_8010990C;
+void func_8002D320(s32, s32, s32);
+s32 func_8002D404(s32, s32, s32, s32);
+extern u32 D_80109900;
+extern s16 D_80109904;
+
 void func_80101AF0();
 void func_80101C0C(StgRec *);
 
@@ -146,9 +161,15 @@ void func_80101EA4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101EC4);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101F54);
+void func_80101F54(StgRec *arg0) {
+    D_801098EC = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
+}
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101FB0);
+void func_80101FB0(StgRec *arg0) {
+    D_801098F4 = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010200C);
 
@@ -164,15 +185,26 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102468);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010258C);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010264C);
+void func_8010264C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x16, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102698);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102708);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102760);
+void func_80102760(StgRec *arg0) {
+    D_80109904 = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
+}
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801027BC);
+void func_801027BC(StgRec *arg0) {
+    D_8010990C = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102818);
 
