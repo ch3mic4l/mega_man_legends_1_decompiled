@@ -1,13 +1,12 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
 
 extern u16 Game_stage;
 void func_8001DA8C(s32 arg0);
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
-
-void func_8001A050(s32, void *);
 
 void func_8001DEE4(void);
 void func_8001E4C4(void *, void *);
