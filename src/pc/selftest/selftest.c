@@ -95,6 +95,24 @@ static int arena_off_is_fatal(const void *p) {
     return fatal;
 }
 
+typedef void SelfFn(void);
+
+/* a PS1 function address has no native function yet (R4): PS1_FN aborts with the address, wherever it points */
+static int fn_is_fatal(u32 addr) {
+    volatile int fatal = 0;
+    Ps1FatalHook old = ps1_set_fatal_hook(on_fatal);
+
+    last_message[0] = 0;
+    if (setjmp(fatal_jmp) == 0) {
+        void (*volatile f)(void) = PS1_FN(SelfFn, addr);
+        (void)f;
+    } else {
+        fatal = 1;
+    }
+    ps1_set_fatal_hook(old);
+    return fatal;
+}
+
 static void test_translation(void) {
     u32 offs[] = {0, 1, 0x1234, 0xC1B60, PS1_RAM_SIZE - 1};
     unsigned i;
@@ -153,6 +171,17 @@ static void test_errors(void) {
         snprintf(want, sizeof(want), "0x%08x", bad[i]);
         CHECK(strstr(last_message, want) != NULL);   /* the message names the value */
     }
+    {
+        u32 code[] = {PS1_KSEG0_BASE + 0x17618, PS1_KSEG0_BASE + 0x100000, PS1_KSEG1_BASE + 0x10000, 0, 0xDEADBEEF};
+
+        for (i = 0; i < sizeof(code) / sizeof(code[0]); i++) {
+            char want[80];
+
+            CHECK(fn_is_fatal(code[i]));
+            snprintf(want, sizeof(want), "R4: no native function registered for PS1 address 0x%08X", code[i]);
+            CHECK(strstr(last_message, want) != NULL);
+        }
+    }
     CHECK(from_host_is_fatal(&local));
     CHECK(from_host_is_fatal(ps1ram + PS1_RAM_SIZE));          /* one past: the next object, not RAM */
     CHECK(from_host_is_fatal(moved(ps1ram, -1)));
@@ -161,8 +190,9 @@ static void test_errors(void) {
     CHECK(strstr(last_message, "0x1") != NULL);                /* %p of the pointer */
 }
 
-/* the default path (no hook) must abort, with the message on stderr: run it in a child */
-static void test_abort(void) {
+/* the default path (no hook) must abort, with the message on stderr: run it in a child (WHICH 0: ps1_to_host of a bad
+ * address, 1: a call through PS1_FN) */
+static void abort_case(int which, const char *needle) {
     int fds[2];
     pid_t pid;
     char buf[256] = "";
@@ -180,7 +210,11 @@ static void test_abort(void) {
         setrlimit(RLIMIT_CORE, &no_core);   /* the abort is expected: no core dump */
         close(fds[0]);
         dup2(fds[1], 2);
-        ps1_to_host(0xDEADBEEF);
+        if (which == 0) {
+            ps1_to_host(0xDEADBEEF);
+        } else {
+            PS1_FN(SelfFn, PS1_KSEG0_BASE + 0x17618)();
+        }
         _exit(0);   /* not reached */
     }
     close(fds[1]);
@@ -191,7 +225,12 @@ static void test_abort(void) {
     close(fds[0]);
     CHECK(pid > 0);
     CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
-    CHECK(n > 0 && strstr(buf, "0xdeadbeef") != NULL);
+    CHECK(n > 0 && strstr(buf, needle) != NULL);
+}
+
+static void test_abort(void) {
+    abort_case(0, "0xdeadbeef");
+    abort_case(1, "R4: no native function registered for PS1 address 0x80017618");
 }
 
 static void test_symbols(void) {

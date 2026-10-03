@@ -453,6 +453,8 @@ adds an `extern` whose type contains a pointer, 277 new `extern-ptr` lint sites 
 function-pointer table in ps1ram data. How the PC build names these tables (a `u32` field plus a function lookup, or
 a native definition in `config/pc_native_data.yaml`) is the M6 function-address question (`docs/pc-port.md`, the
 callback survey), not a per-function decision. Do it in bulk with `famapply.py --shape` once that is decided.
+Update (d1amend r2): `PS1_FN(T, v)` now exists (`include/ps1ptr.h`): the table is a `u32[]` and the entry is called through
+it, so these copies may convert without lint sites. Not converted yet.
 
 ### `func_80108828` (st03, 18 copies, 52 bytes), `func_80112968` (st00, 8 copies, 44 bytes), `func_801073A4` (st00, 7 copies, 76 bytes)
 Several C forms tried (ternary, if/else, explicit casts, temporaries), each within a few lines of the target; no match

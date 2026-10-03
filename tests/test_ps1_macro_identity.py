@@ -116,6 +116,20 @@ P_PAIRS = [
          "        cur_p_cursor += 1;\n"
          "    }\n"
          "}\n"),
+    Pair("fn_call",  # PS1_FN: a table of code addresses, the selected entry called (u32 entries vs pointer entries)
+         "extern u32 tbl_fn_call[];\n"
+         "typedef void FnCallT(s32 *);\n"
+         "void f_fn_call(s32 *o, s32 k) { PS1_FN(FnCallT, tbl_fn_call[k])(o); }\n",
+         "typedef void FnCallT(s32 *);\n"
+         "extern FnCallT *tbl_fn_call[];\n"
+         "void f_fn_call(s32 *o, s32 k) { tbl_fn_call[k](o); }\n"),
+    Pair("fn_ret",  # PS1_FN returning a value, entry in a stored field
+         "typedef struct { u32 fn; s32 v; } FnRetA;\n"
+         "typedef s32 FnRetT(s32, s32);\n"
+         "s32 f_fn_ret(FnRetA *h, s32 a) { return PS1_FN(FnRetT, h->fn)(a, h->v); }\n",
+         "typedef s32 FnRetT(s32, s32);\n"
+         "typedef struct { FnRetT *fn; s32 v; } FnRetB;\n"
+         "s32 f_fn_ret(FnRetB *h, s32 a) { return h->fn(a, h->v); }\n"),
     Pair("a_store",  # PS1_A: the address of a table element stored into a slot
          "extern u32 slot_a_store[];\n"
          "extern s32 tab_a_store[];\n"
@@ -603,4 +617,4 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     covered = {m for m in macros if any(re.search(rf"\b{m}\(", p.a) for p in CLASSIC + SET_PAIRS)}
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
     p_text = " ".join(p.a for p in P_PAIRS)
-    assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text)
+    assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)

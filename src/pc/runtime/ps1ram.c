@@ -54,6 +54,11 @@ void *ps1_to_host(u32 addr) {
     ps1_fatal("ps1_to_host: address 0x%08x is not in PS1 RAM (KSEG0/KSEG1) or the scratchpad", addr);
 }
 
+/* R4 (docs/pc-port.md, "Callbacks and resident targets"): no native function is registered for any PS1 address yet. */
+void (*pc_ps1_fn(u32 addr))(void) {
+    ps1_fatal("pc_ps1_fn: R4: no native function registered for PS1 address 0x%08X", addr);
+}
+
 u32 ps1_from_host(const void *p) {
     uintptr_t a = (uintptr_t)p;
 

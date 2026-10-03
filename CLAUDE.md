@@ -132,7 +132,7 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
   `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
 - **PC portability (from M6; `include/ps1ptr.h`, `include/psyq/libc.h` and `make pc-check` exist, `PS1_LAYOUT`, `NATIVE_ONLY` and
   `BUF_PTR()` are planned, `docs/PLAN.md` §2.7):** the PC build is x86-64 with real pointers, so new C follows C1–C8. **C1** an address read verbatim from
-  disc/EXE is a `u32` field, followed with `PS1_P(T, v)` (plain cast on the PS1). **C2** a struct the game creates
+  disc/EXE is a `u32` field, followed with `PS1_P(T, v)` (plain cast on the PS1); a stored *code* address is called with `PS1_FN(FnType, v)(...)`. **C2** a struct the game creates
   may hold `T *`. **C3** layout contract per object: `PS1_LAYOUT(Type, size)` for `ps1ram`-backed types,
   `NATIVE_ONLY(Type)` for natively defined ones. **C4** libc through `include/psyq/libc.h`, not hand declarations.
   **C5** no literal `0x80…`/`0x1F8…` address in `src/**` outside `include/memmap.h` (`MEMMAP_PTR`, `SCRATCHPAD`,

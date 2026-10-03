@@ -191,6 +191,13 @@ the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer'
 pointer (including a `PRIM_BUF` buffer, which lives in the arena but is not PS1 RAM, and one-past-the-end of either image)
 is fatal. The fatal path is on in every build type (no `assert`, no `NDEBUG`).
 
+`PS1_FN(T, v)` (`include/ps1ptr.h`) is for a PS1 *function* address read from data (a dispatch-table entry, a callback slot),
+called as `T`, a typedef of a function type (`typedef void ObjCall(ObjHdr *);`): `PS1_FN(ObjCall, tbl[k])(obj)`. On the PS1 it is `((T *)(v))`, the same expansion as
+`PS1_P` (identity cases in `tests/test_ps1_macro_identity.py`). On the PC `PS1_P` would map a code address to a pointer into
+`ps1ram` *data*, and the call would crash without a word; `PS1_FN` goes through `pc_ps1_fn(u32)` (`ps1ram.c`) instead, which
+today always aborts with "R4: no native function registered for PS1 address 0x%08X". It is the one place a native function
+table goes later (R4, M7); none exists yet. Tables of code addresses are `u32[]`, never arrays of function pointers.
+
 Decisions:
 - **KSEG1 is accepted**, as a mirror of RAM: code that wants an uncached view of a buffer (DMA, GPU) addresses it at
   0xA0000000 on the real machine, and it is the same bytes. The way back is always KSEG0.
@@ -357,7 +364,8 @@ natively linked): the 31 stage overlays' `.data` holds 7,648 words equal to the 
 dispatch tables; 37 more in the SHL overlays, 13 in SUPPORT), 390 equal to main function entries, and the heads of the stage
 overlays (and SUPPORT) hold 4,504 (73) pointers into their own chunk; they become C initialisers once the overlay is C (M7).
 **R4 stays open** for disc data in the unscanned representations and for callbacks that runtime code stores into main
-objects. What would close it: the consumer code of each kind (EBD loader at 0x8002FA38, the MDT consumer, STG and IDX consumers
+objects. A function address read from data is called through `PS1_FN` ("Address translation"), which aborts with the address
+until the native function table exists. What would close it: the consumer code of each kind (EBD loader at 0x8002FA38, the MDT consumer, STG and IDX consumers
 at 0x8003777C, 0x800219C4, 0x80022278, 0x8003A67C, 0x8003AC28) read for what is done with each field, or a PCSX-Redux trace
 of the loaded words that are used as a jump or memory base.
 
