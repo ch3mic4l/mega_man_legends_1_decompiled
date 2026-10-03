@@ -146,7 +146,7 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 - **Per-function loop (from M4):** (a function that is only a one-call wrapper: `tools/wrappers.py` (commands table) does it in bulk) `.venv/bin/python tools/next.py` → `.venv/bin/python tools/decompile.py` →
   `ninja && .venv/bin/python tools/diff.py` → `tools/permute.sh` (near-matches only) → `make check` → commit.
   Time box: 45 min plus 30 min permuter, then make it FUNCTIONAL (if the PC build needs it now)
-  or log it in `docs/hard.md` and move on.
+  or log it in `docs/hard.md` and move on. Boot-rung functions (the list of `tools/pc/redux_fncov.py`) go FUNCTIONAL-first (a short match attempt, then `NON_MATCHING` C; D-M7 in `docs/PLAN.md`).
   `tools/diff.py` can't see `.rodata` layout drift (per-function, unlinked objects): after any function that
   carries rodata (jump table, string, const data) becomes C, `make check` must pass before the commit.
 
