@@ -142,7 +142,10 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_8010291C);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_8010299C);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801029E4);
+void func_801029E4(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801029F8);
 
