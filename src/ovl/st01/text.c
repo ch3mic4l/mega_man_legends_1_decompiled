@@ -166,8 +166,8 @@ INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002DC);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
 /* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
- * state 1 and shifts two screen values, then counts f10 up; from 0x898 on it sets a flag, and after 0x899 it ticks every third
- * frame until the screen value reaches -11. */
+ * state 1 and shifts two screen values; it only reads the counter f10 (advanced elsewhere): at 0x898 it sets a flag, and from 0x899 on it
+ * ticks every third frame until the screen value reaches -11. */
 void func_801002E4(TitleCtl *c) {
     StgRec *o;
     if (c->f10 == 0) {
