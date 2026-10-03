@@ -50,7 +50,99 @@ void func_80014AC0(u8 *arg0, u8 *arg1) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80014AC0", func_80014BCC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80014AC0", func_800150E0);
+typedef struct { u8 b[8]; } B8;   /* byte-aligned 8- and 16-byte records, as the original copies them */
+typedef struct { u32 w[4]; } B16;
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
+void func_80014BCC(u8 *rec, u8 *sub);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032488(u8 *arg0);
+
+/* One step of a stage object's motion record (rec, with its flag group sub at +0x348): copies the previous values (the angle byte +0xAC to +0xAD,
+ * sub +0x13 to +0x14, the 8-byte groups at +0x14 and +0x54 and the vector at +0x1C), runs the script step func_80014BCC when the countdown
+ * (s16 at sub +6) is 0 and counts it down otherwise, adds the speeds (+0x4C..+0x50) to the velocity (+0x44..+0x48) and either moves the position
+ * words (+0x1C..+0x24, 12-bit fixed) and the angles (+0x14..+0x18 from +0x1E..+0x26) when sub +0x12 is set or rotates the offset through
+ * func_8002FEA4. Adds the deltas in sub +8..+0xE to +0x56 and +0x158..+0x15C. A live sound request (s8 +0xD, kind s8 +0xE 0..4) plays a
+ * sound: kinds 0..2 once the countdown (s8 +0xF) is 0 (restarting it at 0x12, 0xA, 8), kinds 3 and 4 at once and clear the request. Last, copies
+ * sub +0x13 to the record's +0x110 when it changed and refreshes the animation with func_80032488 (or func_800322A8 when the angle byte changed). */
+void func_800150E0(u8 *rec, u8 *sub) {
+    s32 ax, ay, az;
+
+    rec[0xAD] = rec[0xAC];
+    sub[0x14] = sub[0x13];
+    *(B8 *)(rec + 0x2C) = *(B8 *)(rec + 0x14); /* PS1-layout */
+    *(B16 *)(rec + 0x34) = *(B16 *)(rec + 0x1C);
+    *(B8 *)(rec + 0x5C) = *(B8 *)(rec + 0x54);
+    if (*(s16 *)(sub + 6) == 0) {
+        func_80014BCC(rec, sub);
+    } else {
+        (*(s16 *)(sub + 6))--;
+    }
+    *(u16 *)(rec + 0x44) += *(u16 *)(rec + 0x4C);
+    *(u16 *)(rec + 0x46) += *(u16 *)(rec + 0x4E);
+    *(u16 *)(rec + 0x48) += *(u16 *)(rec + 0x50);
+    if (sub[0x12] != 0) {
+        *(s32 *)(rec + 0x1C) += *(s16 *)(rec + 0x44) << 12;
+        *(s32 *)(rec + 0x20) += *(s16 *)(rec + 0x46) << 12;
+        *(s32 *)(rec + 0x24) += *(s16 *)(rec + 0x48) << 12;
+        ax = *(s16 *)(rec + 0x1E);
+        ay = *(s16 *)(rec + 0x22);
+        az = *(s16 *)(rec + 0x26);
+        *(s16 *)(rec + 0x14) = ax;
+        *(s16 *)(rec + 0x16) = ay;
+        *(s16 *)(rec + 0x18) = az;
+    } else {
+        func_8002FEA4(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+    }
+    *(u16 *)(rec + 0x56) += *(u16 *)(sub + 8);
+    *(u16 *)(rec + 0x158) += *(u16 *)(sub + 0xA);
+    *(u16 *)(rec + 0x15A) += *(u16 *)(sub + 0xC);
+    *(u16 *)(rec + 0x15C) += *(u16 *)(sub + 0xE);
+    if (((s8 *)rec)[0xD] != 0) {
+        switch ((s8)rec[0xE]) {
+        case 0:
+            if (((s8 *)rec)[0xF] == 0) {
+                func_8001A008(0xD6, 0, 0);
+                rec[0xF] = 0x12;
+            } else {
+                ((s8 *)rec)[0xF]--;
+            }
+            break;
+        case 1:
+            if (((s8 *)rec)[0xF] == 0) {
+                func_8001A008(0xD7, 0, 0);
+                rec[0xF] = 0xA;
+            } else {
+                ((s8 *)rec)[0xF]--;
+            }
+            break;
+        case 2:
+            if (((s8 *)rec)[0xF] == 0) {
+                func_8001A008(0xD7, 0, 0);
+                rec[0xF] = 8;
+            } else {
+                ((s8 *)rec)[0xF]--;
+            }
+            break;
+        case 3:
+            func_8001A008(0xDA, 0, 0);
+            rec[0xD] = 0;
+            break;
+        case 4:
+            func_8001A008(0xD9, 0, 0);
+            rec[0xD] = 0;
+            break;
+        }
+    }
+    if (sub[0x13] != sub[0x14]) {
+        rec[0x110] = sub[0x13];
+    }
+    if (rec[0xAD] != rec[0xAC]) {
+        func_800322A8(rec, rec[0xAC], 0);
+    } else {
+        func_80032488(rec);
+    }
+}
 
 void func_80031824(u8 *arg0);
 
