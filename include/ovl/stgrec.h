@@ -13,17 +13,20 @@ typedef struct {
     u16 flags;   /* 0 */
     u8 pad2;
     u8 cnt;      /* 3 */
-    u8 pad4[2];
+    s16 f4;      /* 4 */
     s16 f6;      /* 6 */
 } StgSub;
 STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
 typedef struct {
-    u8 pad0[0x2];
+    u8 f00;         /* 0x00 */
+    u8 pad1[0x1];
     u8 f02;         /* 0x02 */
     u8 pad3[0x1];
     u8 f04;         /* 0x04 */
-    u8 pad5[0x5];
+    u8 pad5[0x3];
+    u8 f08;         /* 0x08 */
+    u8 f09;         /* 0x09 */
     u8 state;       /* 0x0A */
     u8 padB[0x3];
     u8 f0E;         /* 0x0E */
@@ -38,7 +41,8 @@ typedef struct {
     s16 f56;        /* 0x56 */
     u8 pad58[0xC];
     s16 f64;        /* 0x64 */
-    u8 pad66[0x41];
+    s16 f66;        /* 0x66 */
+    u8 pad68[0x3F];
     s8 fA7;         /* 0xA7 */
     u8 padA8[0x4];
     s8 fAC;         /* 0xAC */
