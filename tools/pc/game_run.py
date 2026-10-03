@@ -2,7 +2,7 @@
 """Runs `build/pc/pc_game` and says where it stopped (`make pc-game`; docs/pc-port.md, "Closure", "How to read a stop line").
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
-                                          [--log build/pc/pc_game.log] [-- ARG ...]
+                                          [--log build/pc/pc_game.log] [--frames 600] [-- ARG ...]
 
 The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
 `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
@@ -16,10 +16,14 @@ way for a run to end today and the progress meter of the decomp lane. The progra
 off (the distribution's crash handler takes a second per abort), under a wall-clock timeout; its output (both streams) goes to the log
 (under build/), and `tools/pc/closure.py --report --log FILE` reads it.
 
+The program also gets `--frames N` (default 600, `--frames 0` for none; not added when ARG ... has its own): the game's frame loop ends the run
+by itself, exit 0 and a `pc_game: frames N reached` line, after N passes (docs/pc-port.md, "Idle hook"). A stop at a `pc_missing_*` stub
+before that is the same stop as ever.
+
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
                                              `thread:`/`from:` lines: exit 0
-  `pc-game: exited with status 0`            the program returned: exit 0
+  `pc-game: exited with status 0`            the program returned: exit 0 (a ` (pc_game: frames N reached)` follows when the frame bound ended it)
   `pc-game: setup error: ...`                the program's exit status 2 with its setup-error line: exit 2 (not a failure of the code)
   `pc-game: FAIL (...)`                      anything else: an abort with another message (`ps1: ...`, a runtime contract, also one after
                                              a stop line), a second stop line (a returning stub), another signal, another exit status,
@@ -44,11 +48,13 @@ import smoke  # noqa: E402  (its group cleanup and signal guard)
 import yaml  # noqa: E402
 
 STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
+FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
 DISC_CONFIG = "config/disc.us.yaml"
 DEFAULT_CUE = "disks/us/MML.cue"
 EXE_NAME = "ROCK_NEO.EXE"
+DEFAULT_FRAMES = 600
 # what an aborting stub prints after its stop line (src/pc/runtime/missing.c, `where`): the thread and the frames, indented
 CONTINUATION = ("  thread:", "  from:")
 
@@ -81,6 +87,11 @@ def disc_args(cue, extra, root=ROOT):
     return ["--cue", str(path), *(["--exe-sha1", sha] if "--exe-sha1" not in extra else [])]
 
 
+def frames_args(frames, extra):
+    """[--frames N] for the program: none when `frames` is 0 or `extra` already has its own."""
+    return [] if frames == 0 or "--frames" in extra else ["--frames", str(frames)]
+
+
 def classify(returncode, output):
     """(ok, one-line message) for a finished run: `returncode` as subprocess reports it (negative: a signal), `output` its text.
     A stop is an abort whose output holds exactly one `pc_missing_*` line followed by nothing but that stub's own `thread:`/`from:` lines:
@@ -96,7 +107,8 @@ def classify(returncode, output):
             return False, f"pc-game: FAIL (SIGABRT, but not the stub's: after {lines[stops[0]].split(' (')[0]} came: {after[-1]})"
         return True, f"pc-game: stopped at {lines[stops[0]]}"
     if returncode == 0:
-        return True, "pc-game: exited with status 0"
+        frames = FRAMES_RE.findall(output)
+        return True, "pc-game: exited with status 0" + (f" ({frames[-1]})" if frames else "")
     if returncode == 2 and SETUP_RE.search(output):
         return False, "pc-game: setup error: " + SETUP_RE.findall(output)[-1][len("pc_game: setup error: "):]
     if returncode < 0:
@@ -150,6 +162,8 @@ def main(argv=None):
     ap.add_argument("--cue", default=DEFAULT_CUE, help="the disc image's CUE sheet (default disks/us/MML.cue)")
     ap.add_argument("--timeout", type=float, default=20.0, help="wall-clock seconds (default 20)")
     ap.add_argument("--log", default="build/pc/pc_game.log", help="its output (must be under build/)")
+    ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES,
+                    help=f"end the run after this many passes of the game's frame loop (default {DEFAULT_FRAMES}, 0 = no bound)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -162,7 +176,9 @@ def main(argv=None):
         return 2
     log.parent.mkdir(parents=True, exist_ok=True)
     try:
-        extra = [*a.args, *disc_args(a.cue, a.args)]
+        if a.frames < 0:
+            raise SetupError("--frames must be 0 or more")
+        extra = [*a.args, *disc_args(a.cue, a.args), *frames_args(a.frames, a.args)]
         ok, msg = run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-game: {e}" if str(e).startswith("skipped") else f"pc-game: error: {e}", file=sys.stderr)

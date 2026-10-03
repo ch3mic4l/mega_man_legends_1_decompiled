@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--cue FILE] [--exe-sha1 HEX] [--ramhash FILE [--checkpoints N] [--margin N]]
+ *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -10,6 +10,11 @@
  * (`func_80011C90`), is called. The closure's stubs stop the run at the first game function that is still asm or the first Psy-Q library
  * call that has no HLE: `pc_missing_func: <name> ...` / `pc_missing_lib: <name> ...` on stderr, then abort (docs/pc-port.md, "How to
  * read a stop line"; `make pc-game` runs this and prints that line).
+ *
+ * --frames N (N >= 1) ends the run, exit 0 and the line `pc_game: frames N reached` on stdout, when N passes of the game's frame loop have
+ * completed (PC_HOOK(frame) at the top of the loop of `main`: the call that starts pass N, so the N passes ran whole; docs/pc-port.md,
+ * "Idle hook"). The wait at the top of every pass spends one vertical blank of model time per spin (PC_HOOK(idle)), so the clock, the
+ * VSyncCallback function and the CD events run. Without --frames the loop is unbounded (the --timeout of the runner is the only end).
  *
  * --ramhash FILE writes the PC side of the boot-rung RAM comparison (src/pc/runtime/ramhash.c): checkpoint 0 just before `main`, one per
  * entry of Cd_request_finish (PC_HOOK(checkpoint)), the file rewritten at each so an aborting run leaves the checkpoints it reached;
@@ -53,16 +58,24 @@ extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
 
 static PcRamhash *ramhash;
+static u32 frame_limit;                  /* --frames, 0 = none */
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--ramhash FILE [--checkpoints N] [--margin N]]\n");
+    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]\n");
     return 2;
 }
 
 static int setup_error(const char *what, const char *why) {
     fprintf(stderr, "pc_game: setup error: %s: %s\n", what, why);
     return 2;
+}
+
+/* the frame bound is met: say so and end the program normally */
+static void on_frames_reached(void) {
+    printf("pc_game: frames %u reached\n", frame_limit);
+    fflush(stdout);
+    exit(0);
 }
 
 static int parse_count(const char *s, int *out) {
@@ -116,6 +129,10 @@ int main(int argc, char **argv) {
             if (strlen(want_sha) != 40) {
                 return usage("--exe-sha1 is not 40 hex digits");
             }
+        } else if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
+            if (pc_hooks_parse_frames(argv[++i], &frame_limit) != 0) {
+                return usage("--frames is not a count of at least 1");
+            }
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
             ramhash_file = argv[++i];
         } else if (strcmp(argv[i], "--checkpoints") == 0 && i + 1 < argc) {
@@ -147,6 +164,7 @@ int main(int argc, char **argv) {
         }
         pc_hooks_set_checkpoint(on_cd_finish);
     }
+    pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);
     pc_kernel_init();
     pc_clock_reset();
