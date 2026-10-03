@@ -913,10 +913,11 @@ s32 func_8002FE74(u32 arg0) {
 s32 *func_80030058(s32 *out, s16 ang, s16 a2, s16 a3, s32 d);
 void func_80030150(s32 *fix, s16 *pos);
 
-/* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 3-word offset that is added to the
- * fixed-point position at +0x1C; func_80030150 then refreshes the 16-bit position at +0x14 from it. */
+/* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 4-word vector (the fourth
+ * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
+ * 16-bit position at +0x14 from it. */
 void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3) {
-    s32 off[3];
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
 
     func_80030058(off, *(s16 *)(arg0 + 0x56), arg1, arg2, arg3); /* PS1-layout */
     *(s32 *)(arg0 + 0x1C) += off[0];
@@ -932,7 +933,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FFC4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 31 differing lines (s-register order of the arguments; the permuter reached 675 of 1277 in 5 min). */
 /* Turns the offset (d, a3, -a2), each in 20.12 fixed point from a halfword, by the angle `ang` about Y into the four words at `out`
- * (func_8002FEA4's three-word offset). A negative a2 flips a2 and d and adds half a turn (0x800) to the angle first. Returns out. */
+ * (func_8002FEA4's offset: the pad word is the fourth). A negative a2 flips a2 and d and adds half a turn (0x800) to the angle first. Returns out. */
 s32 *func_80030058(s32 *out, s16 ang, s16 a2, s16 a3, s32 d) {
     VECTOR v, r;
     MATRIX m;
