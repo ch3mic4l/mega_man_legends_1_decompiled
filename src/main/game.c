@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libapi.h"
+#include "psyq/libgpu.h"
 
 /* The record D_801F8300 points at (the pointer lives in high RAM, past the EXE image): a go flag, then a value. */
 typedef struct {
@@ -8,6 +9,55 @@ typedef struct {
     s16 val;
 } ThreadMsg;
 PS1_LAYOUT(ThreadMsg, 4);
+
+/* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
+ * raw read is at +0..+7; func_800121AC derives the rest each frame. */
+typedef struct {
+    u8 id;           /* 0x00, 0xFF = no pad */
+    u8 info;         /* 0x01, high nibble = pad type */
+    u16 raw;         /* 0x02, buttons, active low */
+    u32 data;        /* 0x04, the stick/extra bytes */
+    u8 pad08[0x1C];
+    u8 type;         /* 0x24 */
+    u8 flags;        /* 0x25 */
+    u16 now;         /* 0x26, pressed buttons (active high) */
+    union {
+        struct {
+            u16 prev;    /* 0x28, `now` of the previous frame */
+            u16 pressed; /* 0x2A, went down this frame */
+        } e;
+        u32 clear;       /* the no-pad path clears both with one word store */
+    } edge;
+    u16 released;    /* 0x2C, went up this frame */
+    u16 held;        /* 0x2E, buttons counted as held (func_80012350) */
+    u32 data2;       /* 0x30 */
+    u8 pad34[2];
+    u8 flag36;       /* 0x36 */
+    u8 pad37;
+    u8 state[6];     /* 0x38, per tracked button: 0 idle, 1 down, 2 released early */
+    u8 pad3E[2];
+    u8 count[6];     /* 0x40 */
+    u8 pad46[0x168 - 0x46];
+} PadState;
+PS1_LAYOUT(PadState, 0x168);
+
+/* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48): the display environment, the
+ * drawing environment and an eight-entry ordering table. The symbol the code reaches them by is the DRAWENV of the
+ * first, D_800C0C5C, so the base is 0x14 below it. */
+typedef struct {
+    DISPENV disp;
+    DRAWENV draw;
+    u32 ot[8];
+} GameDB;
+PS1_LAYOUT(GameDB, 0x90);
+STATIC_ASSERT(sizeof(DISPENV) == 0x14, dispenv_is_draw_offset);
+
+extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
+
+extern u8 D_800C0C00[], D_800C0D68[]; /* two PadState; incomplete arrays keep absolute addressing */
+void func_800122D0(PadState *pad);
+
+void func_80012350(PadState *pad, s32 mask, s32 i);
 
 extern s32 D_800979D8;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadMsg; incomplete array keeps absolute addressing */
@@ -21,19 +71,73 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800120A8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001215C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800121AC);
+void func_800121AC(PadState *pad) {
+    u16 t; /* a u16 temporary is what steers the register choice */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012298);
+    if (pad->id == 0xFF) {
+        pad->type = 0xFF;
+        pad->flags = 0;
+        pad->now = 0;
+        pad->data2 = 0;
+        pad->edge.clear = 0;
+        return;
+    }
+    pad->type = pad->info >> 4;
+    pad->edge.e.prev = pad->now;
+    pad->data2 = pad->data;
+    pad->now = ~pad->raw;
+    pad->edge.e.pressed = pad->now & ~pad->edge.e.prev;
+    pad->released = pad->edge.e.prev & ~pad->now;
+    func_800122D0(pad);
+    if ((pad->flags & 3) == 1) {
+        pad->flag36 = 1;
+    }
+    if ((pad->flags & 3) == 2) {
+        pad->flag36 = 0;
+    }
+    t = ((pad->flags & 1) * 2) | (pad->flags & 0xFD);
+    pad->flags = t;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800122D0);
+void func_80012298(void) {
+    func_800121AC((PadState *)D_800C0C00);
+    func_800121AC((PadState *)D_800C0D68);
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012350);
+void func_800122D0(PadState *pad) {
+    func_80012350(pad, 0x10, 0);
+    func_80012350(pad, 0x40, 1);
+    func_80012350(pad, 0x80, 2);
+    func_80012350(pad, 0x20, 3);
+    func_80012350(pad, 0x400, 4);
+    func_80012350(pad, 0x800, 5);
+}
+
+void func_80012350(PadState *pad, s32 mask, s32 i) {
+    if (!(pad->held & mask) && (pad->edge.e.pressed & mask) == mask) {
+        pad->count[i] = 0;
+        if (pad->state[i] == 0) {
+            pad->state[i] = 1;
+            return;
+        }
+        pad->state[i] = 2;
+        pad->held |= mask;
+    } else if (pad->state[i] != 0) {
+        if (pad->state[i] == 2 || pad->count[i]++ >= 6) {
+            pad->state[i] = 0;
+            pad->held &= ~mask;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012424);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
+
+extern s32 D_800988D8;
+s32 func_8001246C(void);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012938);
 
