@@ -278,6 +278,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012ECC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
 
 void func_80012F78(void (*fn)(void)) {
+    /* TODO(R4, M7 study G.1): a native function has no PS1 address. This store needs the native-function-to-PS1-address
+     * operation (pc_ps1_fn_addr); ps1_from_host takes data pointers only and must not be taught code pointers. */
     D_80098158 = PS1_A(fn);
     D_800979D8 = 1;
     ChangeTh(TH_HANDLE(0));
