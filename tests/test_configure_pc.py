@@ -276,7 +276,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     assert "pkg-config" in rule and "src/pc/runtime/arena.ld" in rule
 
 
-def test_thread_test_program_links_the_runtime_only(tmp_path):
+def test_thread_test_program_links_the_runtime_and_the_game_archive(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
     flat = text.replace("$\n    ", "")
@@ -284,7 +284,8 @@ def test_thread_test_program_links_the_runtime_only(tmp_path):
     assert "obj/src/pc/runtime/coro.o" in rt and "obj/src/pc/psyq/libkernel.o" in rt and "threadtest" not in rt
     pt = e["build/pc/pc_threadtest"]
     link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_threadtest:")][0]
-    assert pt[0] == "linkrt" and pt[2]["libs"] == "build/pc/libpcrt.a" and "libSDL3" not in link and "syms.ld" not in link
+    assert pt[0] == "linkgame" and pt[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and pt[2]["syms"] == "build/pc/syms.ld"
+    assert "libSDL3" not in link and "-Wl,--gc-sections" in flat.split("rule linkgame")[1].split("rule ")[0]
     assert "build/pc/pc_threadtest" in e["pc"][1].split()
 
 

@@ -3,7 +3,10 @@
  * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once in PCSX-Redux): the handle values 0xFF000000/1/2, ChangeTh
  * returning 1 on both sides, the TCB status word 0x40000404 the game's slot set-up writes at TCB+0x94 through the table at KUSEG 0x110,
  * the scheduler / task / helper interleaving, the restart pattern (CloseTh + OpenTh on the same slot), the memory card's 8 events;
- * no Redux log is read (`redux_kernel.py` is a later task). Prints one summary line; exit 0 if every check passed, 1 otherwise.
+ * no Redux log is read (`redux_kernel.py` is a later task). One game function runs here, the FUNCTIONAL `func_80012BC4` (the slot
+ * set-up), against the HLE's block: the program links `libgame.a` and `syms.ld` under --gc-sections (only what that function names is
+ * kept), the thread slots and the routine table live in `ps1ram` at their PS1 addresses. Prints one summary line; exit 0 if every
+ * check passed, 1 otherwise.
  *
  *     pc_threadtest */
 #include "psyq/libapi.h"
@@ -265,6 +268,68 @@ static void scheduler_setup(void) {
     for (k = 1; k <= 4; k++) {
         *(u32 *)(tcb_bytes(k) + 0x94) = TCB_SR;
     }
+}
+
+/* The game's slot set-up (func_80012BC4, FUNCTIONAL): it reads the TCB table base from the kernel variable at KUSEG 0x110 (through its KSEG0
+ * alias, the one ps1_to_host takes) and the gp of TCB 0, then fills four 0x80-byte slots, writes SR into TCBs 1..4 (the fourth one is the
+ * reserved slot behind the 4-entry table), copies the nine routine words and makes slot 0 the running one. */
+extern void func_80012BC4(void);
+
+/* main's nine-word routine table (D_80080870) and a distinct value per word */
+#define ROUTINE_SRC (PS1_KSEG0_BASE + 0x80870u)
+#define ROUTINE_WORD(i) (PS1_KSEG0_BASE + 0x10000u + 0x111u * (i))
+#define SLOT_BYTES 0x80u
+#define SLOT_STATE 0x00u
+#define SLOT_SP 0x10u
+#define SLOT_TCB 0x0Cu
+#define SLOT_GP 0x44u
+#define SLOT_RESTORE 0x70u
+
+static u32 ram_word(u32 addr) {
+    return *(u32 *)ps1_to_host(addr);
+}
+
+static void test_game_slot_setup(void) {
+    u32 base, i, k;
+    u8 *slots;
+    u32 *routines;
+
+    pc_kernel_init();
+    base = kvar(0x110);
+    pc_kernel_tcb(0)->reg[28] = GP_ARG;             /* the gp the game reads: TCB 0, +0x78 */
+    memset(ps1_to_host(THREAD_SLOTS), 0xAA, 4 * SLOT_BYTES);       /* every field the set-up owns must be written, not left as it was */
+    for (i = 0; i < 9; i++) {
+        *(u32 *)ps1_to_host(ROUTINE_SRC + 4 * i) = ROUTINE_WORD(i);      /* the routine words (main's table) */
+        *(u32 *)ps1_to_host(THREAD_ROUTINES + 4 * i) = 0;
+    }
+    *(u32 *)ps1_to_host(THREAD_CURRENT) = 0;
+
+    func_80012BC4();
+
+    slots = ps1_to_host(THREAD_SLOTS);
+    for (i = 0; i < 4; i++) {
+        u8 *s = slots + i * SLOT_BYTES;
+
+        CHECK(*(u16 *)(s + SLOT_STATE) == 0);
+        CHECK(*(u32 *)(s + SLOT_SP) == THREAD_STACKS + 0x400u * i);
+        CHECK(*(u32 *)(s + SLOT_GP) == GP_ARG);
+        CHECK(*(u32 *)(s + SLOT_TCB) == base + 0xC0u * (i + 1));
+        CHECK(s[SLOT_RESTORE] == 0);
+        CHECK(*(u32 *)(s + 0x14) == 0xAAAAAAAAu);         /* what it does not own stays */
+    }
+    for (k = 1; k <= 4; k++) {
+        CHECK(tcb_word(k, 0x94) == TCB_SR);
+    }
+    CHECK(tcb_word(0, 0x94) == 0);                       /* the main thread's SR is not written */
+    CHECK(tcb_word(0, 0) == 0x4000 && tcb_word(3, 0) == 0x1000 && tcb_word(3, 0x78) == 0);     /* nothing else of the table changed */
+    routines = ps1_to_host(THREAD_ROUTINES);
+    for (i = 0; i < 9; i++) {
+        CHECK(routines[i] == ROUTINE_WORD(i));
+    }
+    CHECK(ram_word(THREAD_ROUTINES + 9 * 4) == 0);        /* exactly nine words */
+    CHECK(ram_word(THREAD_CURRENT) == THREAD_SLOTS);
+    CHECK(kvar(0x110) == base && pc_kernel_current_thread() == H_MAIN);
+    pc_kernel_init();
 }
 
 static void test_three_contexts(void) {
@@ -751,6 +816,7 @@ int main(void) {
     test_handles();
     test_round_trips();
     test_restart();
+    test_game_slot_setup();
     test_three_contexts();
     test_self_close();
     test_events();
@@ -767,7 +833,7 @@ int main(void) {
         printf("pc-threadtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
     }
-    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, resources across 300 more, 3 contexts, events, critical sections, guard page)\n",
+    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, resources across 300 more, 3 contexts, events, critical sections, guard page, the game's slot set-up)\n",
            n_checks);
     return 0;
 }

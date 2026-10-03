@@ -37,7 +37,8 @@ Host `gcc -m64` compiles
     synthetic image, no SDL3) and the pad-input test program `src/pc/padinput/` (M6 exit test 5: synthetic key events and a
     virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3);
   * the thread-and-event test program `src/pc/threadtest/` (the coroutines, the kernel HLE and its block in `ps1ram`; no SDL3, no game
-    code, no game data), linked with `libpcrt.a` and `arena.ld` only.
+    data), linked with `libpcrt.a`, `libgame.a`, `syms.ld` and `arena.ld` under `--gc-sections`: it also runs the FUNCTIONAL
+    `func_80012BC4` (the game's slot set-up) against the HLE's block, the one game function it names.
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -203,6 +204,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
     n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
            description="LINK $out")
+    # the thread test: the runtime archive, the game archive and the data symbols, with the unreferenced sections dropped: the objects are
+    # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
+    n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $syms -T {ARENA_LD} -lm",
+           description="LINK $out")
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
     n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
@@ -296,8 +301,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         progs.append(edge(f"{b}/{DATATEST_NAME}", "linkrt", dtt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtt_objs), "libs": libpcrt}))
     if threadtest:
-        progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkrt", tht_objs, implicit=[libpcrt, ARENA_LD],
-                          variables={"objs": " ".join(tht_objs), "libs": libpcrt}))
+        progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkgame", tht_objs, implicit=[libpcrt, libgame, syms, ARENA_LD],
+                          variables={"objs": " ".join(tht_objs), "libs": f"{libpcrt} {libgame}", "syms": syms}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))
