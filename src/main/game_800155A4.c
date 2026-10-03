@@ -463,6 +463,18 @@ void func_80017528(void) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. The original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
+void func_800175D8(void) {
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175D8);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); see func_800175D8: the stack switch is not done natively. */
+void func_800175FC(void) {
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175FC);
+#endif
