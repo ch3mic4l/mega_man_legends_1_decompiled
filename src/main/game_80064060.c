@@ -1,5 +1,7 @@
 #include "common.h"
 
+void func_8001DA8C(s32 arg0);
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064060);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
@@ -94,6 +96,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E18);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E4C);
+void func_80067E4C(void) {
+    func_8001DA8C(0x4C0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E6C);
