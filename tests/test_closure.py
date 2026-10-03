@@ -783,3 +783,71 @@ def test_game_run_passes_a_frame_bound_unless_told_otherwise():
     assert game_run.frames_args(25, ["--cue", "x"]) == ["--frames", "25"]
     assert game_run.frames_args(0, []) == []                                   # --frames 0: no bound
     assert game_run.frames_args(600, ["--frames", "7"]) == []                  # the program's own argument wins
+
+
+# --- a Psy-Q library function whose name the host libm exports with another signature (ccos) ----------------------------------
+
+# the integer cosine of libgte; include/psyq/libgte.h maps the game's `ccos` to psyq_ccos under VERSION_PC. The caller is a game function.
+CCOS_CALLER = """
+int psyq_ccos(int);
+int c_cos(int a) { return (psyq_ccos(a) << 7) >> 12; }
+"""
+CCOS_FUNCS = {"c_cos": (0x80010500, 40), "ccos": (0x8007A230, 0xC4)}
+
+
+def ccos_inputs(**over):
+    funcs = {**GAME, **LIBRARY, **CCOS_FUNCS}
+    kw = dict(rt_defs={"hle_call", "pc_missing_func"}, funcs=funcs, addrs={**{n: a for n, (a, _) in funcs.items()}, "entry_marker": 0x80010000},
+              tiers={**TIERS, "c_cos": "functional"}, hle={"hle_call"}, libc={"memcpy", "ccos"}, data_names={"D_80001000"}, entry="entry_marker")
+    kw.update(over)
+    return kw
+
+
+def ccos_analyse(tmp, source, **over):
+    objs = [compile_obj(tmp, "main_a", MAIN_A), compile_obj(tmp, "main_b", MAIN_B), compile_obj(tmp, "ccos_caller", source)]
+    members = members_from(make_archive(tmp, objs, "ccos.a"), ["main", "main", "main"])
+    kw = ccos_inputs(**over)
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), **kw)
+
+
+def test_the_native_name_of_a_host_colliding_library_function_gets_a_missing_lib_stub(tmp_path):
+    c = ccos_analyse(tmp_path, CCOS_CALLER)           # the host really exports `ccos` (libc has it), as libm does
+    assert c.errors == []
+    assert ("psyq_ccos", 0x8007A230, 0xC4) in c.stubs_lib and not any(n == "ccos" for n, _a, _s in c.stubs_lib)
+    assert "psyq_ccos" in c.externals["lib-nohle"] and "psyq_ccos" not in c.externals.get("libc", [])      # not classed as a host function
+    assert "ccos" in c.library["nohle"] and "ccos" not in c.library["libc"]                               # the library function has no HLE
+    assert (0x8007A230, "ccos") in c.r4_lib                                                                # its PS1 identity is kept
+    text = closure.render_stubs(c)
+    assert 'unsigned long psyq_ccos(void) { return pc_missing_lib(' in text and '{"psyq_ccos", 0x8007A230u, 196u}' in text
+
+
+def test_the_native_name_defined_by_the_runtime_is_the_hle(tmp_path):
+    c = ccos_analyse(tmp_path, CCOS_CALLER, rt_defs={"hle_call", "pc_missing_func", "psyq_ccos"})
+    assert c.errors == [] and not any(n == "psyq_ccos" for n, _a, _s in c.stubs_lib)
+    assert "psyq_ccos" in c.externals["runtime"] and "ccos" in c.library["hle"]
+    assert (0x8007A230, "psyq_ccos") in c.r4                                                             # the R4 entry is the native function
+
+
+def test_a_direct_reference_to_the_colliding_name_is_an_error(tmp_path):
+    c = ccos_analyse(tmp_path, CCOS_CALLER.replace("psyq_ccos", "ccos"))      # without the header's mapping: the host libm's would be linked
+    assert any(e.startswith("ccos: referenced by") and "native name psyq_ccos" in e for e in c.errors), c.errors
+
+
+def test_an_integer_ccos_call_reaches_the_missing_lib_handler_not_libm(tmp_path):
+    """Linked with -lm, as the game is: the call must stop at pc_missing_lib (later the integer HLE), not run libm's complex cosine."""
+    c = ccos_analyse(tmp_path, CCOS_CALLER)
+    (tmp_path / "stubs.c").write_text(closure.render_stubs(c))
+    (tmp_path / "driver.c").write_text(
+        '#include <stdio.h>\nint c_cos(int);\nunsigned pc_kernel_current_thread(void) { return 0xFF000000u; }\nint main(void) { printf("returned %d\\n", c_cos(0x400)); return 0; }\n')
+    rt = ROOT / "src" / "pc" / "runtime"
+    exe = tmp_path / "prog"
+    cmd = ["gcc", "-m64", "-O2", "-no-pie", "-fcommon", "-DVERSION_PC", "-I" + str(ROOT / "include"), "-I" + str(rt), "-o", str(exe),
+           str(tmp_path / "driver.c"), str(tmp_path / "ccos_caller.c"), str(tmp_path / "stubs.c"), str(rt / "missing.c"), str(rt / "r4.c"),
+           str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
+    # the stubs of the other classes (asm_two ...) are not reached by this driver; they are defined by stubs.c as well
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    r = run_prog(exe)
+    assert r.returncode == -signal.SIGABRT and r.stderr.splitlines()[0].startswith("pc_missing_lib: psyq_ccos (0x8007A230"), r.stdout + r.stderr
+    assert "returned" not in r.stdout

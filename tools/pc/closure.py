@@ -25,7 +25,9 @@ is classified:
   toolchain  a sanitizer/compiler runtime symbol (`__asan_*`, `__ubsan_*`, ...)
   lib-nohle  a Psy-Q library function of main with no HLE: a stub that always aborts (`pc_missing_lib`); this REPLACES the study's
              "error" rule, because the R4 table makes every game function reachable and a hard error would hold the link until
-             the whole game's library calls have an HLE (docs/pc-port.md, "Closure"). It is listed apart.
+             the whole game's library calls have an HLE (docs/pc-port.md, "Closure"). It is listed apart. A library function whose
+             name the host libm exports with another signature (`ccos`) is called by a native name (`psyq_ccos`, NATIVE_ALIASES): the
+             stub carries that name and the function's address; a reference to the original name is an error.
 Anything else is an error, listed, exit 1 and nothing written: a data symbol that is not main's, an overlay symbol (an address in an
 overlay window, or a name only an overlay member of `libgame.a` defines: the overlays must not enter the main link, their name
 clashes are task 14's), an unknown name, a symbol both libgame and libpcrt define, a function whose source tier says C and which
@@ -69,6 +71,12 @@ OVERLAY_WINDOW_FIRST = 0x800D8800        # include/memmap.h PS1_OVL_WINDOW_FIRST
 RAM_END = 0x80200000
 TOOLCHAIN_PREFIXES = ("__asan_", "__ubsan_", "__sanitizer_", "__lsan_", "__tsan_", "__msan_", "__gcov_", "__sancov_", "__stack_chk")
 ADDR_NAME = re.compile(r"^(?:func|D|jtbl)_([0-9A-F]{8})(?:$|_)")
+# A Psy-Q library function whose original name the host libc/libm also exports with another signature (ccos: the integer cosine of
+# libgte against libm's complex cosine). Under VERSION_PC the game calls the native name (include/psyq/libgte.h maps it), so the
+# call can never resolve to the host function; the closure knows the native name as the library function's alias: it takes that
+# function's PS1 identity (address, size), is never a libc name, and its stub (or HLE: a definition of the native name in libpcrt.a)
+# carries the native name.
+NATIVE_ALIASES = {"psyq_ccos": "ccos"}
 STOP_RE = re.compile(r"^(pc_missing_(?:func|lib): .*|ps1: .*)$", re.M)
 
 
@@ -230,11 +238,11 @@ class Closure:
         self.walk = {}
 
 
-def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry="main_TEXT_START"):
+def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry="main_TEXT_START", aliases=NATIVE_ALIASES):
     """The closure. `members`: [(name, segment, Obj)] of libgame.a in archive order (`segment` "main" or an overlay id; the objects of
     other segments need `defs` only). `rt_defs`: names libpcrt.a defines. `funcs`: {main's function symbol: (addr, size)}; `addrs`:
     {every symbol: address}; `tiers`: {game function name: tier} (redux_fncov.source_tiers); `hle`: the HLE rule's names; `libc`: host
-    names; `data_names`: gen_syms's data symbols. Returns a Closure; its `errors` list is empty on success."""
+    names; `data_names`: gen_syms's data symbols; `aliases`: {native name: the library function it stands for} (NATIVE_ALIASES). Returns a Closure; its `errors` list is empty on success."""
     c = Closure()
     err = c.errors.append
     main_members = [(i, m) for i, m in enumerate(members) if m[1] == "main"]
@@ -244,6 +252,8 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
         if name in tiers:
             c.game[name] = Game(name, addr, size, tiers[name])
     library = {n: v for n, v in funcs.items() if n not in c.game}
+    alias_of = {lib: native for native, lib in aliases.items() if lib in library}      # library function -> its native name
+    aliases = {native: lib for native, lib in aliases.items() if lib in library}
 
     # what libgame's main members define, and the overlay members' names (to be refused)
     main_defs, overlay_defs = {}, {}
@@ -344,6 +354,14 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
                 err(f"{name}: a C game function the walk did not find")
             else:
                 c.referenced.add(name)
+        elif name in aliases:
+            if name in hle:
+                err(f"{name}: the HLE rule says src/pc/psyq defines it, libpcrt.a does not")
+            else:
+                classes["lib-nohle"].add(name)     # the native name of a library function, no HLE (a definition would be in rt_defs)
+        elif name in alias_of:
+            err(f"{name}: referenced by {where[0]} ({where[1]}): a library function the host libc/libm also exports with another "
+                f"signature; the game must call its native name {alias_of[name]} (include/psyq/libgte.h)")
         elif name in library:
             if name in libc:
                 classes["libc"].add(name)
@@ -366,16 +384,17 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
 
     # the library classification, the stubs and the R4 table
     for name in sorted(library):
-        k = "hle" if name in rt_defs else "libc" if name in libc else "nohle"
+        native = alias_of.get(name, name)
+        k = "hle" if native in rt_defs or name in rt_defs else "libc" if name in libc and name not in alias_of else "nohle"
         c.library[k].append(name)
     c.stubs_asm = sorted((g for n, g in c.game.items() if c.kind[n] == "stub"), key=lambda g: g.addr)
-    c.stubs_lib = sorted((n, library[n][0], library[n][1]) for n in classes["lib-nohle"])
+    c.stubs_lib = sorted((n, *library[aliases.get(n, n)]) for n in classes["lib-nohle"])
     r4 = dict(by_addr)
     for name in c.library["hle"]:
         addr = library[name][0]
         if addr in r4:
             err(f"{name} and {r4[addr]} are both functions at 0x{addr:08X}")
-        r4[addr] = name
+        r4[addr] = alias_of[name] if alias_of.get(name) in rt_defs else name
     c.r4 = sorted(r4.items())
     c.r4_lib = sorted((library[n][0], n) for n in c.library["nohle"] + c.library["libc"])
     return c
