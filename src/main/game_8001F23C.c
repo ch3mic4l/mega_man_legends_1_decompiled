@@ -460,9 +460,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029608);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029A38);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B10);
+typedef void SlotFn(u8 *pos, s32 flags);
+/* The head of a pool slot (PS1-layout, 0x48 bytes per slot in the pool at D_800A3B40). */
+typedef struct {
+    s8 flag;       /* 0x00 */
+    u8 pad1[5];
+    u8 mask;       /* 0x06 */
+    u8 pad7[0xD];
+    u8 pos[1];     /* 0x14: the position block */
+} PoolSlot;
+extern u8 D_800A3B40[];       /* the pool, as bytes */
+extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
+/* Runs the handler of every live slot of the 64-slot pool at D_800A3B40: the slot's flag byte and its mask byte both have bit 1 set. The
+ * handler gets the slot's position block and, still in a1, the flag byte. */
+void func_80029B10(void) {
+    u32 i;
+    PoolSlot *slot = (PoolSlot *)D_800A3B40; /* 64 slots of 0x48 bytes, declared above as bytes */
+
+    for (i = 0; i < 0x40; i++, slot = (PoolSlot *)((u8 *)slot + 0x48)) { /* PS1-layout */
+        s32 f = slot->flag;
+
+        if (f & slot->mask & 2) {
+            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot->pos, f);
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B10);
+#endif
+
+extern u8 D_800BF118[]; /* 32 slots of 0x50 bytes, declared above as bytes */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
+/* The same dispatch over the 32-slot pool at D_800BF118 (0x50 bytes per slot). */
+void func_80029B94(void) {
+    u32 i;
+    PoolSlot *slot = (PoolSlot *)D_800BF118;
+
+    for (i = 0; i < 0x20; i++, slot = (PoolSlot *)((u8 *)slot + 0x50)) { /* PS1-layout */
+        s32 f = slot->flag;
+
+        if (f & slot->mask & 2) {
+            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot->pos, f);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B94);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029C18);
 
@@ -658,7 +707,20 @@ s32 func_8002FE74(u32 arg0) {
     return var_a0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FEA4);
+void func_80030058(s32 *out, s16 a, s16 b, s16 c, s32 d);
+void func_80030150(s32 *fix, s16 *pos);
+
+/* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 3-word offset that is added to the
+ * fixed-point position at +0x1C; func_80030150 then refreshes the 16-bit position at +0x14 from it. */
+void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3) {
+    s32 off[3];
+
+    func_80030058(off, *(s16 *)(arg0 + 0x56), arg1, arg2, arg3); /* PS1-layout */
+    *(s32 *)(arg0 + 0x1C) += off[0];
+    *(s32 *)(arg0 + 0x20) += off[1];
+    *(s32 *)(arg0 + 0x24) += off[2];
+    func_80030150((s32 *)(arg0 + 0x1C), (s16 *)(arg0 + 0x14));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FF34);
 
