@@ -206,17 +206,44 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800534E0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800536B0);
 
-/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area): flags word at +0, index at +6, words at +0x48 and
- * +0x6C, a halfword at +0xC2. */
+/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area), the message windows: flags word at +0, delay counter at +4,
+ * index at +6, window origin x/y at +8/+0xA, glyph cursor at +0x10/+0x12 and the draw position at +0x14 (an address in the
+ * text), line height at +0x38, layer at +0x3D, colour at +0x3E, speed at +0x3F, the text start at +0x48 and the parse
+ * position at +0x6C (both addresses), window size in 12-pixel cells at +0x7E/+0x7F, a halfword at +0xC2. */
 typedef struct {
     u32 flags;
-    u8 pad4[2];
+    s16 cnt;
     s16 idx;
-    u8 pad8[0x40];
+    u16 x, y;
+    u8 padC[4];
+    u16 cx, cy;
+    s32 draw;
+    u8 pad18[0x38 - 0x18];
+    u16 lineh;
+    u8 pad3A[2];
+    u8 colorSet;
+    s8 layer;
+    u8 color;
+    u8 speed;
+    u8 pad40[8];
     s32 w48;
     u8 pad4C[0x20];
     s32 w6C;
-    u8 pad70[0x52];
+    u8 pad70[1];
+    s8 b71;
+    u8 pad72[1];
+    u8 b73;
+    u8 pad74[4];
+    u8 shade;
+    u8 pad79[3];
+    u8 endIdx;
+    u8 pad7D[1];
+    u8 wcells, hcells;
+    u8 pad80[0xB8 - 0x80];
+    u16 hB8, hBA;
+    u8 padBC[2];
+    u16 hBE;
+    u8 padC0[2];
     u16 sC2;
 } MojiSlot;
 PS1_LAYOUT(MojiSlot, 0xC4);
@@ -284,7 +311,165 @@ void func_80053A30(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+ * The message windows, once a frame: for each active record, run the text script (a byte below 0x84 is a glyph, the rest
+ * index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a clip rectangle. */
+typedef s32 MojiCmdFn(MojiSlot *);
+typedef void MojiDrawFn(MojiSlot *);
+typedef struct {
+    u8 pad0[0x70];
+    u32 ot[4];
+} MojiDB;
+/* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
+ * 0x84 entries before the table's first handler. */
+extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];
+extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
+extern u16 D_80097F30[];  /* clut per colour */
+extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
+extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s32 D_80098824;
+extern u32 D_80098934[];
+s32 func_8001D878(void);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+/* link a primitive into layer `layer` of the current DispBuf's ordering table */
+#define MOJI_LINK(layer, p) addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[layer], p)
+
+void func_80053B40(void) {
+    MojiSlot *r;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u8 *buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    DR_AREA *area;
+    DR_MODE *mode;
+    SPRT *spr;
+    RECT rect;
+    u8 cmd;
+    s32 idx;
+
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
+        return;
+    }
+    D_80098A58 &= 0x3043FFFF;
+    D_80098B2C = 0;
+    for (r = D_800BB6B8; r < D_800BB6B8 + 5; r++) {
+        idx = r - D_800BB6B8;
+        if ((s32)r->flags >= 0) {
+            D_80098A58 &= ~(0x10000 >> r->idx);
+        } else {
+            D_80098A58 |= 1u << 31;
+            D_80098A58 |= 0x8000000 >> idx;
+            if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
+                r->hB8 = D_800C0C26[0];
+                r->hBA = D_800C0C2A[0];
+            } else {
+                r->hB8 = 0;
+                r->hBA = 0;
+            }
+            if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && (r->flags & 0x40000)) {
+                if (func_8001D878()) {
+                    r->flags &= ~0x40000;
+                    Cd_enqueue_2(0, 1, 0);
+                }
+            }
+            for (;;) {
+                for (;;) {
+                    cmd = *PS1_P(u8, r->w6C);
+                    if (cmd >= 0x84) {
+                        if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
+                            continue;
+                        }
+                        break;
+                    }
+                    r->cnt--;
+                    if (r->cnt <= 0) {
+                        if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && !(r->flags & 0x40000)) {
+                            r->cnt = r->speed >> 1;
+                        } else {
+                            r->cnt = r->speed;
+                        }
+                        r->w6C++;
+                        if (!(r->flags & 0x60000000)) {
+                            if (!(r->flags & 0x40000)) {
+                                func_8001A008(0x84, 0, 0x64);
+                            }
+                            r->flags |= 0x40000000;
+                        }
+                    }
+                    if (r->cnt != 0) {
+                        break;
+                    }
+                    r->flags |= 0x40000000;
+                }
+                if (r->speed != 0 || (r->flags & 0x10000000)) {
+                    break;
+                }
+            }
+            /* the clip rectangle of the whole screen, then the glyphs of this stretch */
+            area = PS1_P(DR_AREA, *prim_ptr);
+            *prim_ptr = PS1_A(area + 1);
+            SetDrawArea(area, &D_80097F50[*buf]);
+            MOJI_LINK(r->layer, area);
+            r->shade = 0x80;
+            r->draw = r->w48;
+            r->cx = r->x;
+            r->b73 = 0;
+            r->hBE = 0;
+            r->color = r->colorSet;
+            r->cy = r->y + r->lineh;
+            while (r->draw != r->w6C) {
+                cmd = *PS1_P(u8, r->draw);
+                if (cmd < 0x84) {
+                    if (!(r->flags & 0x100000)) {
+                        spr = PS1_P(SPRT, *prim_ptr);
+                        *prim_ptr = PS1_A(spr + 1);
+                        ((u8 *)spr)[3] = 4;
+                        spr->code = 0x64;
+                        spr->r0 = r->shade;
+                        spr->g0 = r->shade;
+                        spr->b0 = r->shade;
+                        spr->x0 = r->cx;
+                        spr->y0 = r->cy;
+                        spr->w = 12;
+                        spr->h = 12;
+                        spr->clut = D_80097F30[r->color];
+                        spr->u0 = (cmd % 21) * 12;
+                        spr->v0 = (cmd / 21) * 12;
+                        MOJI_LINK(r->layer, spr);
+                        r->cx += D_8008AE7C[cmd];
+                    }
+                    r->draw++;
+                } else {
+                    PS1_FN(MojiDrawFn, D_8008AAC4[cmd])(r);
+                }
+            }
+            /* the window's own clip rectangle for what the handlers draw after this */
+            area = PS1_P(DR_AREA, *prim_ptr);
+            rect.x = r->x;
+            rect.y = r->y + (*buf << 8);
+            rect.w = r->wcells * 12;
+            rect.h = r->hcells * 12;
+            *prim_ptr = PS1_A(area + 1);
+            SetDrawArea(area, &rect);
+            MOJI_LINK(r->layer, area);
+            if (r->flags & 0x4000000) {
+                PS1_FN(MojiDrawFn, D_8008AAE4[r->endIdx])(r);
+            }
+        }
+        if (r != &D_800BB6B8[4]) {
+            D_80098B2C |= r->b71 << (idx * 8);
+        }
+        r->flags &= 0xAF7FFFFF;
+    }
+    mode = PS1_P(DR_MODE, *prim_ptr);
+    *prim_ptr = PS1_A(mode + 1);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    MOJI_LINK(3, mode);
+    D_80098960++;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053B40);
+#endif
 
 /* PS1-layout: s32 counter at +0x14 of an unidentified record */
 void func_800542FC(u8 *arg0) {
