@@ -180,7 +180,12 @@ s32 func_800399EC(s32 arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A38);
+/* Empties the ring and queues arg0 (the callers pass the address of a record). */
+void func_80039A38(s32 arg0) {
+    D_80097D6C = 0;
+    D_80097D70 = 0;
+    func_800399EC(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 
