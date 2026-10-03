@@ -1,14 +1,44 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "psyq/libapi.h"
+#include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 
-/* The record D_801F8300 points at (the pointer lives in high RAM, past the EXE image): a go flag, then a value. */
+/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
+ * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
+ * func_80012E98 hands a value to the scheduler. */
 typedef struct {
-    s16 go;
-    s16 val;
-} ThreadMsg;
-PS1_LAYOUT(ThreadMsg, 4);
+    u16 state;      /* 0x00 */
+    u16 val;        /* 0x02 */
+    u8 pad4[4];
+    s32 handle;     /* 0x08, the OpenTh handle */
+    u32 tcb;        /* 0x0C, the thread's TCB */
+    u32 sp;         /* 0x10 */
+    u8 pad14[0x30];
+    u32 gp;         /* 0x44 */
+    u8 pad48[0x28];
+    u8 restore;     /* 0x70, set while the VSync callback is stopped */
+    u8 pad71[0xF];
+} ThreadSlot;
+PS1_LAYOUT(ThreadSlot, 0x80);
+
+/* The part of a kernel thread control block the setup touches (psx-spx, "BIOS Threads"; 0xC0 bytes each). */
+typedef struct {
+    u8 pad0[0x78];
+    u32 gp;         /* 0x78 */
+    u8 pad7C[0x18];
+    u32 sr;         /* 0x94 */
+    u8 pad98[0xC0 - 0x98];
+} Tcb;
+PS1_LAYOUT(Tcb, 0xC0);
+
+typedef struct {
+    u32 pcb;        /* 0x00 */
+    u8 pad4[0xC];
+    u32 tcb;        /* 0x10, the same word as the one at 0x110 */
+} BiosBlocks;
+
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; func_800121AC derives the rest each frame. */
@@ -60,7 +90,7 @@ void func_800122D0(PadState *pad);
 void func_80012350(PadState *pad, s32 mask, s32 i);
 
 extern s32 D_800979D8;
-extern u32 D_801F8300[]; /* one word, the address of a ThreadMsg; incomplete array keeps absolute addressing */
+extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_A */
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
@@ -182,10 +212,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
 
 void func_80012E98(s16 val) {
-    ThreadMsg *msg = PS1_P(ThreadMsg, D_801F8300[0]);
+    ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
 
     msg->val = val;
-    msg->go = 1;
+    msg->state = 1;
     ChangeTh(TH_HANDLE(0));
 }
 
@@ -212,15 +242,78 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
+typedef struct {
+    s8 state; /* 0x00, indexes D_80080950 */
+    s8 sub;   /* 0x01 */
+    u8 pad2[10];
+} TaskRec;
+PS1_LAYOUT(TaskRec, 12);
+
+extern TaskRec D_80098AA8[]; /* one 12-byte record; incomplete array keeps absolute addressing */
+extern s32 D_80098AAC[], D_80098AB0[]; /* the record's other two words */
+void func_80013420(void);
+
+void func_800133D8(void) {
+    *(s32 *)D_80098AA8 = 0; /* the record's first word */
+    D_80098AAC[0] = 0;
+    D_80098AB0[0] = 0;
+    func_80012F78(func_80013420);
+}
 
 void func_80013418(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
-
-extern s8 Game_stage[], D_800C1B61[], D_800C1B92[]; /* one-byte objects; incomplete arrays keep absolute addressing */
+extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
+extern s32 D_80098AB4[];
+extern s16 D_80098A70[], D_80098A72[];
+extern u16 D_800C0C2A[];
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[]; /* one-byte objects; incomplete arrays keep absolute addressing */
 void func_800155A4(void);
+void func_8005C258(void);
+void func_8001D888(s32 arg0);
+void func_80019FB4(void);
+void func_80053A30(void);
+void func_80063BA8(void);
+void func_80017994(void);
+void func_80063EF0(void);
+void Cd_enqueue_6(s32 arg0);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_80031AA4(void);
+
+typedef void TaskFn(TaskRec *r);
+
+void func_80013420(void) {
+    TaskRec *r = D_80098AA8;
+
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+    D_80098AB4[0] = 0;
+    D_800C1B62[0] = 0;
+    D_800C1B63[0] = 0;
+    D_800C1B92[0] = 0;
+    func_8005C258();
+    Cd_enqueue_6(0x14);
+    func_8001D888(1);
+    func_80019FB4();
+    func_80053A30();
+    func_80063BA8();
+    func_80063EF0();
+    func_80017994();
+    for (;;) {
+        if (r->state == 2 && (D_800C0C2A[0] & 0x4008)) {
+            func_8001A008(0x82, 1, 0);
+            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
+                r->sub = 1;
+            } else {
+                r->sub = 0;
+            }
+            r->state = 4;
+        }
+        PS1_FN(TaskFn, D_80080950[r->state])(r);
+        func_80031AA4();
+        func_80012E98(1);
+    }
+}
+
 
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
