@@ -3,6 +3,7 @@
 #include "memmap.h"
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
+#include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
@@ -91,11 +92,64 @@ void func_80012350(PadState *pad, s32 mask, s32 i);
 
 extern s32 D_800979D8;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
+extern GameDB D_800C0C48[]; /* the two display buffers */
+extern u32 D_80098934[]; /* the address of the buffer being filled */
+extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_A */
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011F04);
+extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
+extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
+extern s32 D_800D9B00[], D_80098824[], D_80098864[];
+extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables, filled below */
+void Cd_loader_init(void);
+void func_800177CC(void *first, void *last);
+void func_8006479C(void);
+void func_80019DE0(void);
+void func_800120A8(void);
+void func_80012BC4(void);
+s32 func_800123FC(void);
+void func_8002037C(void);
+
+void func_80011F04(void) {
+    s32 a;
+
+    ResetCallback();
+    Cd_loader_init();
+    ResetGraph(3);
+    D_80098A8C = 1;
+    SetVideoMode(0);
+    InitGeom();
+    SetGeomOffset(0xA0, 0x78);
+    SetGeomScreen(0x180);
+    func_800177CC(D_800C0C00, D_800C0C00 + 0x4C8);
+    func_800177CC(D_800C0D68, D_800C0D68 + 0x4C8);
+    func_800177CC(D_800C0FC0, D_800C0FC0 + 0x4C8);
+    InitPAD(D_800C0C00, 8, D_800C0D68, 8);
+    D_800C0C34[0] = 0x4001;
+    D_800C0D9C[0] = 0x4001;
+    a = 0;
+    StartPAD();
+    func_8006479C();
+    func_80019DE0();
+    ChangeClearPAD(0);
+    func_800120A8();
+    func_80012BC4();
+    D_80098934[0] = PS1_A(D_800C0C48);
+    D_800D9B00[0] = 0;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+    VSyncCallback(func_800123FC);
+    D_80098824[0] = 0;
+    D_80098864[0] = 0;
+    do {
+        D_800BAEB0[a >> 6] = rcos(a);
+        D_800BBCF8[a >> 6] = rsin(a);
+        a += 0x40;
+    } while (a < 0x1000);
+    func_8002037C();
+}
 
 void func_8001215C(GameDB *db);
 
