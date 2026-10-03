@@ -128,7 +128,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Register allocation only (8 differing lines, permuter best 65). */
+/* Clears in dst (64 words) every bit set in src. */
+void func_8001782C(s32 *src, s32 *dst) {
+    s32 *end = src + 0x40;
+    s32 ones = -1;
+    s32 a, b;
+
+    do {
+        a = *src;
+        b = *dst;
+        a = a & b;
+        *dst = b & (a ^ ones);
+        src++;
+        dst++;
+    } while (src != end);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
 
@@ -144,7 +163,25 @@ void func_800178FC(void) {
 
 /* For each of the first 0x2000 halfwords of the image at D_800B1168 (0x4000 bytes): a nonzero one that is exactly 0x8000 becomes 0, the
  * others get bit 15 set. */
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017944);
+void func_80017944(void) {
+    s32 i = 0x2000;
+    s32 bit = 0x8000;
+    u16 *p = (u16 *)D_800B1168;
+    u16 v;
+
+    do {
+        v = *p;
+        if (v != 0) {
+            if (v == bit) {
+                *p = 0;
+            } else {
+                *p = v | 0x8000;
+            }
+        }
+        i++;
+        p++;
+    } while (i < 0x4000);
+}
 
 extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
@@ -456,9 +493,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A274);
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A63C);
+/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting. */
+s32 func_8001A63C(s32 arg0) {
+    s32 scale = 0x1000;
+    s32 mul;
 
+    if (arg0 >= 0) {
+        mul = D_80082C70[arg0 % 12];
+        scale <<= arg0 / 12;
+    } else {
+        arg0 = -arg0;
+        mul = D_80082CA0[arg0 % 12];
+        scale >>= arg0 / 12;
+    }
+    scale *= mul;
+    return scale >> 16;
+}
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
+/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128. */
+s32 func_8001A6DC(s32 arg0, s32 arg1) {
+    s32 a, b, d;
+
+    a = func_8001A63C(arg0);
+    b = func_8001A63C(arg0 + 1);
+    d = b - a;
+    d *= arg1;
+    return a + d / 128;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A6DC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A744);
 
