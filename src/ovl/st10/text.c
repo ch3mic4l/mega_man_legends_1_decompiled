@@ -1,6 +1,13 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+#include "psyq/libc.h"
+
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+void func_80108834(StgRec *);
+
 extern u8 D_80110054[];
 
 extern u8 D_80110084[];
@@ -123,7 +130,10 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100BD4);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100C10);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100E38);
+void func_80100E38(void) {
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100E60);
 
@@ -492,7 +502,14 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801084EC);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801085DC);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801086DC);
+void func_801086DC(StgRec *arg0) {
+    arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+    if (--arg0->sub.f4 == 0) {
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+    }
+    func_80108834(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80108734);
 
@@ -502,7 +519,11 @@ void func_80108814(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80108834);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80108910);
+void func_80108910(StgRec *arg0) {
+    arg0->sub.f4 = (rand() & 0x7F) | 1;
+    arg0->f46 = (rand() & 0xF) + 8;
+    arg0->f66 = (rand() & 0xF) - 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80108964);
 
