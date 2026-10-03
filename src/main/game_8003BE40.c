@@ -8,7 +8,145 @@ void func_8003BE40(s32 arg0) {
     func_8003BE6C(D_800B51B0, arg0);
 }
 
+/* The part of an actor record (PS1-layout) holding 16 halfwords copied from a 32-byte row, and 16 derived ones. */
+typedef struct {
+    u8 pad0[0x124];
+    u16 src[16];
+    u16 out[16];
+} CornerRec;
+PS1_LAYOUT(CornerRec, 0x164);
+void func_800425FC(CornerRec *rec, s32 row);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+ * Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record (D_800B51B0) is told apart by address.
+ * With arg1 == 0 the record starts from defaults; otherwise its fields come from the save image staged in Cd_sector_ring. */
+typedef struct {
+    u8 b0, pad1, b2, b3;
+    s16 h4;
+    u8 b6, pad7;
+    u32 w8, wC;
+    u8 pad10[0x6E - 0x10];
+    s16 h6E;
+    u8 pad70[4];
+    u8 b74, b75, b76, b77;
+    u32 addr78;
+    u8 pad7C[0xB0 - 0x7C];
+    s16 hB0;
+    u8 padB2[0xBD - 0xB2];
+    u8 bBD;
+    u8 padBE[0x110 - 0xBE];
+    u8 b110, b111;
+    u8 pad112[0x16A - 0x112];
+    u8 b16A, b16B, b16C;
+    u8 pad16D[3];
+    u8 b170, b171, b172, b173;
+    u8 pad174[0x184 - 0x174];
+    u32 w184;
+    u8 pad188[0x449 - 0x188];
+    u8 b449;
+    u8 pad44A[2];
+    u8 b44C, pad44D, b44E, b44F;
+    u32 w450;
+    u32 w454[8];
+    u32 w474[32];
+    u32 w4F4[64];
+} ActorInit;
+PS1_LAYOUT(ActorInit, 0x5F4);
+
+/* The save image staged in Cd_sector_ring: the fields func_8003BE6C copies out (PS1-layout offsets from the ring's start). */
+typedef struct {
+    u8 pad0[0x1CE];
+    u16 h1CE;
+    u8 pad1D0[4];
+    u8 b1D4, b1D5, b1D6, pad1D7, b1D8, b1D9, b1DA, b1DB, b1DC, pad1DD, b1DE, b1DF;
+    u8 pad1E0[0x208 - 0x1E0];
+    u32 w208;
+    u32 src20C[8];
+} SaveStage;
+
+extern u8 Cd_sector_ring[];
+extern u32 D_8009888C;
+extern u8 D_80097D90[];
+extern u8 D_800B51B0[];
+extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+void func_800177CC(void *first, void *last);
+void func_800176DC(void *src, void *dst, s32 blocks);
+void func_80037534(u8 *arg0);
+void func_80037594(void);
+
+void func_8003BE6C(void *actor, s32 arg1) {
+    ActorInit *a = actor;
+    SaveStage *sv = (SaveStage *)Cd_sector_ring;
+
+    D_8009888C = 1u << 31; /* a flag word; bit 31 only */
+    if (D_800C1B92[0] & 0x80) {
+        a->b0 = 0;
+        a->b6 = 0;
+    } else {
+        a->b0 = 3;
+        a->b6 = 3;
+        a->b2 = 0;
+        a->b3 = 0;
+        a->h4 = 0;
+        a->wC = 0;
+        a->w8 = 0;
+    }
+    a->addr78 = PS1_A(D_80097D90);
+    a->bBD = 0;
+    a->b75 = 0;
+    a->b74 = 0;
+    a->b77 = 0;
+    a->b76 = 0;
+    a->w184 = 0;
+    a->b110 = 0;
+    a->b111 = 0;
+    a->b449 = 0;
+    if ((u8 *)a == D_800B51B0) {
+        a->b2 = 0;
+    } else {
+        a->b2 = 1;
+    }
+    func_800425FC((CornerRec *)a, D_800C1B64[0]);
+    if (arg1 == 0) {
+        a->hB0 = 0x50;
+        a->h6E = 0x50;
+        a->b16A = 0;
+        a->b16B = 0;
+        a->b16C = 0;
+        a->b170 = 0;
+        a->b172 = 0;
+        a->b171 = 0;
+        a->b173 = 1;
+        a->b44C = 0;
+        a->b44E = 0;
+        a->w450 = 0;
+        func_800177CC(&a->w454[0], &a->w454[1]);
+        func_800177CC(&a->w474[0], &a->w474[16]);
+        func_80037534((u8 *)a);
+    } else {
+        a->hB0 = sv->h1CE;
+        a->h6E = sv->h1CE;
+        a->b16A = sv->b1D4;
+        a->b16B = sv->b1D5;
+        a->b16C = sv->b1D6;
+        a->b170 = sv->b1D8;
+        a->b171 = sv->b1D9;
+        a->b172 = sv->b1DA;
+        a->b173 = sv->b1DB;
+        a->b44C = sv->b1DC;
+        a->b44E = sv->b1DE;
+        a->b44F = sv->b1DF;
+        a->w450 = sv->w208;
+        func_800176DC(sv->src20C, a->w454, 1);
+        func_800176DC(Cd_sector_ring + 0x1C80, a->w474, 4); /* PS1-layout */
+        func_800176DC(Cd_sector_ring + 0x22C, a->w4F4, 8); /* PS1-layout */
+        func_80037594();
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
 
@@ -254,13 +392,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800424D4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042528);
 
-/* The part of an actor record (PS1-layout) holding 16 halfwords copied from a 32-byte row, and 16 derived ones. */
-typedef struct {
-    u8 pad0[0x124];
-    u16 src[16];
-    u16 out[16];
-} CornerRec;
-PS1_LAYOUT(CornerRec, 0x164);
 
 extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
 
