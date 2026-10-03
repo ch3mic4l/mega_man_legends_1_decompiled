@@ -3,6 +3,8 @@
 
 #include "psyq/libc.h"
 
+extern u16 Game_stage;
+
 void func_80107EC8(StgRec *);
 
 s16 func_801054AC(StgRec *, s32);
@@ -29,7 +31,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801005F0);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100690);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100708);
+void func_80100708(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100724);
 
@@ -660,7 +666,13 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010DED4);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010DF3C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010DFE8);
+void func_8010DFE8(u8 arg0, u8 arg1) {
+    s32 t;
+    if (Game_stage == 0x105) {
+        t = arg0 * 4 + 0x681;
+        func_8001DA8C(t + arg1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010E028);
 
