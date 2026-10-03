@@ -2,7 +2,7 @@
 
 void func_80117758(void *arg0);
 
-void func_80107110(s32 arg0);
+s32 func_80107110(s32 arg0);
 
 void func_801022DC(s32 arg0, s32 arg1);
 
@@ -288,8 +288,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010579C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105818);
 
-void func_801058F8(void) {
-    func_80107110(0x1);
+s32 func_801058F8(void) {
+    return func_80107110(0x1);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105918);
