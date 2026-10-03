@@ -48,7 +48,153 @@ void func_80014AC0(u8 *arg0, u8 *arg1) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* Runs a stage object's motion script until a step ends it. sub holds the script's address (u32 at +0), the read index in halfwords (u16 at +4)
+ * and the countdown (s16 at +6); rec is the object record. Each step is an opcode halfword (1..27) and its operand halfwords: the position and
+ * angle setters (1..4: +0x14/+0x16/+0x18 and the 16.16 words +0x1C/+0x20/+0x24 made from them), the speed and offset setters (5..12), the
+ * deltas kept in sub (+8, +0xA, +0xC, +0xE), the move-by-angle flag (sub +0x12), the sound request (+0xD/+0xE/+0xF), the three halfwords
+ * at +0x158, a jump (26) and a stop that puts the record in state 2 (27). Opcode 0 ends the step: the countdown becomes the operand - 1.
+ * An opcode outside 0..27 loops on the same word. */
+void func_80014BCC(u8 *rec, u8 *sub) {
+    u16 *code = PS1_P(u16, *(u32 *)sub); /* PS1-layout: the script address is a stored word */
+    u16 i = *(u16 *)(sub + 4);
+
+    for (;; *(u16 *)(sub + 4) = i) {
+        u16 op = code[i];
+
+        switch (op) {
+        case 0:
+            *(s16 *)(sub + 6) = code[i + 1] - 1;
+            i += 2;
+            *(u16 *)(sub + 4) = i;
+            return;
+        case 1:
+            *(u16 *)(rec + 0x14) = code[i + 1];
+            *(u16 *)(rec + 0x16) = code[i + 2];
+            *(s32 *)(rec + 0x1C) = *(s16 *)(rec + 0x14) << 16;
+            *(u16 *)(rec + 0x18) = code[i + 3];
+            *(s32 *)(rec + 0x20) = *(s16 *)(rec + 0x16) << 16;
+            *(s32 *)(rec + 0x24) = *(s16 *)(rec + 0x18) << 16;
+            i += 4;
+            break;
+        case 2:
+            *(u16 *)(rec + 0x14) = code[i + 1];
+            *(s32 *)(rec + 0x1C) = *(s16 *)(rec + 0x14) << 16;
+            i += 2;
+            break;
+        case 3:
+            *(u16 *)(rec + 0x16) = code[i + 1];
+            *(s32 *)(rec + 0x20) = *(s16 *)(rec + 0x16) << 16;
+            i += 2;
+            break;
+        case 4:
+            *(u16 *)(rec + 0x18) = code[i + 1];
+            *(s32 *)(rec + 0x24) = *(s16 *)(rec + 0x18) << 16;
+            i += 2;
+            break;
+        case 5:
+            rec[0xAC] = (s8)code[i + 1];
+            i += 2;
+            break;
+        case 6:
+            *(u16 *)(rec + 0x44) = code[i + 1];
+            i += 2;
+            break;
+        case 7:
+            *(u16 *)(rec + 0x4C) = code[i + 1];
+            i += 2;
+            break;
+        case 8:
+            *(u16 *)(rec + 0x46) = code[i + 1];
+            i += 2;
+            break;
+        case 9:
+            *(u16 *)(rec + 0x4E) = code[i + 1];
+            i += 2;
+            break;
+        case 10:
+            *(u16 *)(rec + 0x48) = code[i + 1];
+            i += 2;
+            break;
+        case 11:
+            *(u16 *)(rec + 0x50) = code[i + 1];
+            i += 2;
+            break;
+        case 12:
+            *(u16 *)(rec + 0x56) = code[i + 1];
+            i += 2;
+            break;
+        case 13:
+            *(u16 *)(sub + 8) = code[i + 1];
+            i += 2;
+            break;
+        case 14:
+            sub[0x13] = (s8)code[i + 1];
+            i += 2;
+            break;
+        case 15:
+            sub[0x12] = 0;
+            i += 1;
+            break;
+        case 16:
+            sub[0x12] = 1;
+            i += 1;
+            break;
+        case 17:
+            rec[0xD] = 1;
+            rec[0xF] = 0;
+            rec[0xE] = (s8)code[i + 1];
+            i += 2;
+            break;
+        case 18:
+            rec[0xD] = 0;
+            i += 1;
+            break;
+        case 19:
+            *(u16 *)(rec + 0x158) = code[i + 1];
+            *(u16 *)(rec + 0x15A) = code[i + 2];
+            *(u16 *)(rec + 0x15C) = code[i + 3];
+            i += 4;
+            break;
+        case 20:
+            *(u16 *)(rec + 0x158) = code[i + 1];
+            i += 2;
+            break;
+        case 21:
+            *(u16 *)(rec + 0x15A) = code[i + 1];
+            i += 2;
+            break;
+        case 22:
+            *(u16 *)(rec + 0x15C) = code[i + 1];
+            i += 2;
+            break;
+        case 23:
+            *(u16 *)(sub + 0xA) = code[i + 1];
+            i += 2;
+            break;
+        case 24:
+            *(u16 *)(sub + 0xC) = code[i + 1];
+            i += 2;
+            break;
+        case 25:
+            *(u16 *)(sub + 0xE) = code[i + 1];
+            i += 2;
+            break;
+        case 26:
+            i = code[i + 1];
+            break;
+        case 27:
+            rec[8] = 2;
+            return;
+        default:
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80014AC0", func_80014BCC);
+#endif
 
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
