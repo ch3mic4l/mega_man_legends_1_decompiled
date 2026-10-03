@@ -82,7 +82,7 @@ import time  # noqa: E402
 import smoke  # noqa: E402
 
 PROGRAMS = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-            "pc_padinput", "pc_datatest", "pc_threadtest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+            "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
 
 
 def alive(pid):
@@ -326,5 +326,5 @@ def test_a_ubsan_report_in_a_log_is_caught(tmp_path, monkeypatch, capsys):
 
 def test_a_wrapper_that_leaves_no_log_is_a_failure(tmp_path, monkeypatch, capsys):
     root, build = fake_wrappers(tmp_path, monkeypatch, None)
-    assert len(run_wrappers_of(build).failed) == 3
+    assert len(run_wrappers_of(build).failed) == len(san_test.WRAPPERS)
     assert "no log" in capsys.readouterr().out

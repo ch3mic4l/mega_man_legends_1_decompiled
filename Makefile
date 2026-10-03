@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -78,6 +78,8 @@ help:
 	@echo "make pc-data   M6 exit test 6: archives of CDDATA/DAT read from disks/us/MML.cue (and build/us/MML.cue) through the CD HLE, their chunks loaded into"
 	@echo "               ps1ram, the C walks (PS1_P) equal tools/pc/datawalk.py line for line, one stage archive plus --all (tools/pc/data_check.py; needs"
 	@echo "               make extract and make; not part of make, make check, make pc-test or ci_local.sh)"
+	@echo "make pc-gtelib  rsin and rcos with ROCK_NEO.EXE's text in ps1ram on 36,876 inputs against a reference read from the extracted EXE's table (tools/pc/gtelib_check.py;"
+	@echo "               needs make extract and make; not part of make, make check, make pc-test)"
 	@echo "make pc-san   the PC build with ASan+UBSan in build/pc-san/ (configure_pc.py --sanitize; every test and check program, SDL3 shared with build/pc and not"
 	@echo "               instrumented; nice -j$(PC_JOBS)); not part of make, make check or ci_local.sh's default"
 	@echo "make pc-san-test  make pc-san, then tools/pc/san_test.py: 11 negative controls (the sanitizers must stop each), every make pc-test program, the GTE replay"
@@ -247,6 +249,7 @@ pc-test: pc
 	build/pc/pc_padtest
 	build/pc/pc_padinput
 	build/pc/pc_datatest
+	build/pc/pc_libgtetest
 	build/pc/pc_threadtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
@@ -290,6 +293,13 @@ pc-xa:
 pc-data:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/data_check.py
+
+# the library's real sine/cosine table (docs/pc-port.md, "libgte set-up and libsys"): rsin and rcos on 36,876 inputs, with ROCK_NEO.EXE's text in ps1ram,
+# against a reference read from the extracted EXE's table at run time; needs make extract and make; builds only pc_libgtetest (no SDL3); never
+# part of make, make check, make pc-test
+pc-gtelib:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/gtelib_check.py
 
 redux:
 	tools/build_redux.sh

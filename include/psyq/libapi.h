@@ -24,6 +24,11 @@ s32 ChangeTh(u32 thread);
 u32 OpenTh(void (*entry)(void), u32 sp, u32 gp);
 s32 CloseTh(u32 handle);
 
+/* FlushCache (A0 call 44h): the game's two code loaders call it after copying code. __main: the start-up hook `main` calls first
+ * (it runs static constructors; the game has none). Both are no-ops on the PC build (src/pc/psyq/libsys.c). */
+void FlushCache(void);
+void __main(void);
+
 /* Memory card BIOS calls (A0 calls; psx-spx, "BIOS Memory Card Functions": InitCard(pad_enable), StartCard, _bu_init): the
  * game's start-up opens its events first, then initialises the card driver and starts it. */
 void InitCARD(s32 pad_enable);

@@ -7,7 +7,7 @@
 #   --dir DIR   worktree location (default ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<shortsha>-<timestamp>); must be
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
-#   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data
+#   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -22,7 +22,7 @@ The clean-tree step requires `git status --porcelain --untracked-files=all` to s
 patch is hidden by .gitmodules' `ignore = dirty`). `make redux` and `make smoke` are not part of it. With --pc (opt-in; never
 in the default run, which stays the matching build's proof) the native PC port is checked too, after hygiene and before the
 clean-tree step (the PC steps write only under build/): pc-check, pc-test (builds SDL3 from the source `make tools` fetched: a
-few minutes), pc-san-test (the ASan+UBSan tree, SDL3 shared), then the disc-image checks pc-cd, pc-xa and pc-data (they use the
+few minutes), pc-san-test (the ASan+UBSan tree, SDL3 shared), then the disc-image checks pc-cd, pc-xa, pc-data and pc-gtelib (they use the
 worktree's own extract and the rebuilt image `make check` wrote). Not included: pc-gte, pc-vram and the libgpu/libcd/otmap probes
 (they need `make redux`).
 
@@ -238,7 +238,8 @@ if [[ $PC -eq 1 ]]; then
   run_step pc-cd "pc-cd" make pc-cd
   run_step pc-xa "pc-xa" make pc-xa
   run_step pc-data "pc-data" make pc-data
-  PASSED="$PASSED, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data"
+  run_step pc-gtelib "pc-gtelib" make pc-gtelib
+  PASSED="$PASSED, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib"
 fi
 # the exit status of git status must count: empty output from a failed git is not a clean tree
 # --untracked-files=all: a status.showUntrackedFiles=no config must not hide anything

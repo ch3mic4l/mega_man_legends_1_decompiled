@@ -25,7 +25,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
-        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c"]
+        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
+        "src/pc/libgtetest/libgtetest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -63,13 +64,15 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
-                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libkernel.c", "src/pc/runtime/clock.c",
+                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsys.c",
+                       "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
                        "src/pc/runtime/r4.c"]
+    assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert pcgame == ["src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert sdl == ["src/pc/sdl/pad_sdl.c"]      # the SDL3 input is not runtime: it needs the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
@@ -130,7 +133,9 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/psyq/libcd.o",
         "build/pc/obj/src/pc/psyq/libetc.o",
         "build/pc/obj/src/pc/psyq/libgpu.o",
+            "build/pc/obj/src/pc/psyq/libgte.o",
         "build/pc/obj/src/pc/psyq/libkernel.o",
+            "build/pc/obj/src/pc/psyq/libsys.o",
         "build/pc/obj/src/pc/runtime/clock.o",
         "build/pc/obj/src/pc/runtime/coro.o",
         "build/pc/obj/src/pc/runtime/missing.o",
@@ -292,6 +297,19 @@ def test_thread_test_program_links_the_runtime_and_the_game_archive(tmp_path):
     assert pt[0] == "linkgame" and pt[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and pt[2]["syms"] == "build/pc/syms.ld"
     assert "libSDL3" not in link and "-Wl,--gc-sections" in flat.split("rule linkgame")[1].split("rule ")[0]
     assert "build/pc/pc_threadtest" in e["pc"][1].split()
+
+
+def test_libgte_test_program_links_the_runtime_and_the_symbols(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    rt = e["build/pc/libpcrt.a"][1]
+    assert "obj/src/pc/psyq/libgte.o" in rt and "obj/src/pc/psyq/libsys.o" in rt and "libgtetest" not in rt
+    prog = e["build/pc/pc_libgtetest"]
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_libgtetest:")][0]
+    assert prog[0] == "linksyms" and prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["syms"] == "build/pc/syms.ld"
+    assert "libSDL3" not in link and "libgame.a" not in link and "arena.ld" in link
+    assert "build/pc/pc_libgtetest" in e["pc"][1].split()
 
 
 def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
@@ -524,7 +542,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 38 and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 41 and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

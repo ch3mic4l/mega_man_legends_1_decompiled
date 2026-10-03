@@ -14,9 +14,10 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys")
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py ("The C walk"); last line `pc-data: PASS (...)`
+make pc-gtelib  # needs make extract and make: rsin/rcos with ROCK_NEO.EXE's text in ps1ram against a reference read from the extracted EXE's table ("libgte set-up and libsys"); last line `pc-gtelib: PASS (...)`
 make pc-san     # the same build with ASan+UBSan in build/pc-san/ (`configure_pc.py --sanitize`; "Sanitizers"; SDL3 shared with build/pc)
 make pc-san-test # make pc-san, then tools/pc/san_test.py: negative controls, every make pc-test program, the GTE replay, pc-cd/pc-xa/pc-data on the sanitized programs; last line `pc-san: PASS (...)`
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
@@ -25,8 +26,8 @@ make pc-check   # the separate host-compile + lint check of the game sources (do
 None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `make`, `make check`, `make tools` or the default
 `tools/ci_local.sh` (`make tools` only downloads and unpacks the source tarball). **Reproducibility run:** `tools/ci_local.sh --pc`
 (opt-in; the default stays the matching build's proof) adds, in the fresh worktree after `make hygiene` and before the clean-tree
-step: `make pc-check`, `make pc-test`, `make pc-san-test`, `make pc-cd`, `make pc-xa`, `make pc-data`. They need nothing the
-worktree does not have: SDL3's source comes from `make tools`, the three disc-image checks use the worktree's own `make extract` and the
+step: `make pc-check`, `make pc-test`, `make pc-san-test`, `make pc-cd`, `make pc-xa`, `make pc-data`, `make pc-gtelib`. They need nothing the
+worktree does not have: SDL3's source comes from `make tools`, the four disc-image checks use the worktree's own `make extract` and the
 image `make check` rebuilt, and no PC step writes outside `build/` (the clean-tree step proves it). `make pc-gte`, `make pc-vram` and the
 libgpu/libcd/otmap probes are left out: they need `make redux` (30-60 min of build). The cost is the first SDL3 build (minutes, 3 jobs). Parallelism is capped at 3 jobs under `nice -n 19` on
 purpose: a big parallel build once froze this machine. `ninja -f build/pc/build.ninja libs` builds the archives and the
@@ -86,7 +87,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `build.ninja` | `tools/pc/configure_pc.py`'s output (own generator, apart from `configure.py`) |
 | `obj/<src path>.o` | one object per PC-built `src/**/*.c` (LOGO's is not built) |
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
-| `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c` |
+| `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c`, `psyq/libkernel.c`, `psyq/libgte.c`, `psyq/libsys.c` |
 | `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
@@ -97,6 +98,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `pc_padinput` | M6 exit test 5 (`src/pc/padinput/`): `libpcsdl.a`, `libpcrt.a`, `arena.ld` and the static SDL3, on the dummy video driver |
 | `pc_datatest` | the chunk-loader and walk test (`src/pc/datatest/`): `libpcrt.a` and `arena.ld` only, archives built from a formula; `pc_datatest DIR` also writes every walk case's archive there (for `tests/test_data_check.py`) |
 | `pc_datacheck` | the data exit-test program (`src/pc/datacheck/`): as `pc_datatest`; built by `make pc-data`, not part of the `pc` target; its output is under `build/pc/data/` |
+| `pc_libgtetest` | the libgte/libsys/rsin-rcos test (`src/pc/libgtetest/`): `libpcrt.a`, `syms.ld` and `arena.ld`, no SDL3, no game data; `--real EXE OUT` is `make pc-gtelib`'s C side, its output is under `build/pc/gtelib/` |
 | `pc_cdcheck` | the CD exit-test program (`src/pc/cdcheck/`): as above plus `syms.ld`; built by `make pc-cd`, not part of the `pc` target; its output is under `build/pc/cd/` |
 
 `build/pc-san/` (`make pc-san`) has the same layout (objects, archives, `syms.ld`, every program above including the three check programs) plus `pc_santest` (the negative controls); its SDL3 is `build/pc/sdl3`'s.
@@ -559,12 +561,12 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
 1. 12 **negative controls** (`pc_santest CONTROL`, `src/pc/santest/`, built only here): `none` must pass; a heap, a stack, a global and a scratchpad overrun
    and a heap use after free (ASan), a leak (LeakSanitizer), an out-of-bounds index, a shift by the type's width, a division by zero a misaligned load
    (UBSan) and an overrun inside a coroutine (ASan) must each stop with the report they name. A tree that finds nothing proves nothing unless the sanitizers are live in it.
-2. `pc_selftest`, `pc_gputest`, `pc_gpusoft`, `pc_gtetest`, `pc_cdtest`, `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest`, `pc_padinput`, `pc_datatest`, `pc_threadtest`: exit 0, their own PASS line, no sanitizer text on stderr.
+2. `pc_selftest`, `pc_gputest`, `pc_gpusoft`, `pc_gtetest`, `pc_cdtest`, `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest`, `pc_padinput`, `pc_datatest`, `pc_threadtest`, `pc_libgtetest`: exit 0, their own PASS line, no sanitizer text on stderr.
 3. `pc_gtetest --replay` on `make pc-gte`'s stream (seed 1, 60,000 vectors, 11.7 million operations; `--gte-count N` for fewer; written under `build/pc-san/gte/`), whose
    output must equal the normal build's replay byte for byte (when `build/pc/pc_gtetest` exists).
-4. `pc-cd`, `pc-xa` and `pc-data` through their wrappers (`--program build/pc-san/<program> --out build/pc-san/<dir> --no-build`) on the sanitized
+4. `pc-cd`, `pc-xa`, `pc-data` and `pc-gtelib` through their wrappers (`--program build/pc-san/<program> --out build/pc-san/<dir> --no-build`) on the sanitized
    programs and the disc image(s); skipped, loudly and in the last line, without `disks/us/MML.cue` and `extract/us/disc.xml` (`--no-disc` skips on purpose).
-   The check programs' stderr goes to the wrappers' logs (`cdcheck.log`, `xacheck.log`, `datacheck.log`), not to their own output, so `san_test.py` scans those
+   The check programs' stderr goes to the wrappers' logs (`cdcheck.log`, `xacheck.log`, `datacheck.log`, `gtelib.log`), not to their own output, so `san_test.py` scans those
    logs for sanitizer reports (a CD negative run can end with a leak report and still exit with the code the wrapper expects: the verdict would be a PASS).
    `cd_check.py` takes the `syms.ld` and `build.ninja` beside the selected `--program`, so the sanitizer tree needs no `build/pc` output.
 
@@ -2145,7 +2147,7 @@ of the original library (the list in "Assumptions" says what it would settle).
 
 M7 task `m7-coro`: the BIOS kernel calls the boot rung makes, as far as they are real (threads, events, critical sections), and the coroutine layer under the threads. Sources: the M7 design study (`.team/m7-design-r1-report.md`, A and B: counts and values measured once
 in PCSX-Redux; no Redux log is read by the test), the game's own asm for the kernel block (the two functions that read the kernel area), psx-spx for the handle forms. Values neither settles are marked [A]. Not modelled here, by design: the memory-card events' timing (a completion
-is a function of the clock, `DeliverEvent` from `pc_clock_advance`; it needs the card HLE and its own Redux measurement, study B.3), the exception event's callback (the PC has no CPU exceptions: it never runs), `FlushCache` (a no-op, a later task), libspu's internal event traffic
+is a function of the clock, `DeliverEvent` from `pc_clock_advance`; it needs the card HLE and its own Redux measurement, study B.3), the exception event's callback (the PC has no CPU exceptions: it never runs), `FlushCache` (a no-op: "libgte set-up and libsys"), libspu's internal event traffic
 (it vanishes when libspu is stubbed at its API).
 
 ### Sources in the tree
@@ -2208,7 +2210,29 @@ critical-section balance (also across a switch); a 128 KiB local on the default 
 ### What R4 still owes
 
 `OpenTh` and `OpenEvent` take native function pointers. A thread entry or an event callback that asm-era code reads from a ps1ram word (`OpenEvent(0xF0000010, 0x1000, 0x1000, 0x8001246C)` is a literal address in asm today) is a `u32` and goes through `PS1_FN` at that call site, which needs the address-to-function table
-(`pc_ps1_fn`, "Callbacks and resident targets"); the table now exists ("R4 table", generated by `tools/pc/closure.py`); there is one `/* R4 */` comment at each of the two places, to be resolved with `PS1_FN` when `pc_game` runs the threads. Also not done: the entry point's call of `pc_kernel_init`, `FlushCache`, the memory-card calls (`InitCARD`, `StartCARD`, `_bu_init`), and the Redux probe of the kernel calls.
+(`pc_ps1_fn`, "Callbacks and resident targets"); the table now exists ("R4 table", generated by `tools/pc/closure.py`); there is one `/* R4 */` comment at each of the two places, to be resolved with `PS1_FN` when `pc_game` runs the threads. Also not done: the Redux probe of the kernel calls (`FlushCache` and the memory-card set-up calls are no-ops now: "libgte set-up and libsys").
+
+## libgte set-up and libsys
+
+M7 task `m7-libgte`: ten boot-rung library calls that had no HLE (study `.team/m7-design-r1-report.md` C.1-C.3, C.5 items 2-3; the boot rung's calls without an HLE went from 27 to 17). `src/pc/psyq/libgte.c` and `src/pc/psyq/libsys.c` are in `libpcrt.a`; the prototypes are `include/psyq/libgte.h` and `include/psyq/libapi.h` (written from the game's use and psx-spx, no Sony header). Values marked [M] were measured once in PCSX-Redux on ROCK_NEO.EXE's own calls (the study; registers and values only, no library code consulted); [A] is an assumption.
+
+| call | PC behaviour | basis |
+|---|---|---|
+| `InitGeom` | real: seven `ctc2` writes through the PC GTE's register path (`include/gte.h`): `OFX = OFY = 0`, `H = 0x3E8`, `DQA = 0xFFFFEF9E`, `DQB = 0x01400000`, `ZSF3 = 0x155`, `ZSF4 = 0x100` | OFX, OFY, H, DQA [M]; **DQB, ZSF3, ZSF4 are [A]**: they were already at those values when ROCK_NEO.EXE called it (LOGO had called `InitGeom`), so the recording does not show that the library writes them |
+| `SetGeomOffset(x, y)` | real: `OFX = x << 16`, `OFY = y << 16` | [M] (0xA0, 0x78 left 0x00A00000, 0x00780000) |
+| `SetGeomScreen(h)` | real: `H = h` | [M] (0x180) |
+| `rsin(a)`, `rcos(a)` | real: a native C table lookup (below) | [M], 32-bit range |
+| `__main` | no-op | **[A]**: the game is assumed to have no static constructors. Observed [M]: it returned its `v0` unchanged (not a result). Evidence for "nothing to run", none conclusive: the library body is 8 bytes (`config/symbols.us.main.psyq.txt`: size 0x8), too small for a constructor loop but enough for a tail call into one, and main's ELF has no `.ctors`/`.dtors` section, but that ELF is our reconstruction and says nothing about the original. Crt0's other work (EXE load, bss clear) is the PC entry point's (`src/pc/game/pc_main.c`, a later task) |
+| `FlushCache` | no-op | [A]: the instruction cache holds code the PC does not run; the two game callers are loaders that flush after a code copy |
+| `InitCARD(pad_enable)`, `StartCARD`, `_bu_init` | no-ops | declared `void`; the one call site (`src/main/game_80064060.c`, boot) ignores any result [R]; the boot rung never waits for a card event (study B.3). The memory-card saves (PLAN M7) are a later `libcard` HLE; these three become real there |
+
+**`rsin` / `rcos`.** The library's table is a quarter wave in main's data: 1,025 `s16` at the data symbol `D_80092348` (the generated `syms.ld` places it in `ps1ram` at the PS1 offset; splat's name, no C object owns it yet, so the name moves with the data's conversion). Entry `i` is `round(4096 sin(2 pi i / 4096))` for `i = 0..1024`, so `[1024] = 4096`. The rule: `x = a & 0xFFF` (the angle as an unsigned 32-bit value, 4,096 steps per turn, so a negative or oversized angle wraps); `x <= 1024` reads `t[x]`, `x <= 2048` reads `t[2048 - x]`, `x <= 3072` reads `-t[x - 2048]`, else `-t[4096 - x]`; `rcos(a) = rsin(a + 1024)`, the addition wrapping unsigned. **Derived from observation, not transcribed:** the original `rsin`/`rcos` were run in a throwaway interpreter (scratch only, nothing kept) on every angle in -9000..8999, the 32-bit extremes and 20,000 random 32-bit angles, and each result compared with this rule applied to the table's bytes: no difference. The table equals round-to-nearest `4096 sin` at all 1,025 entries (checked in the scratch run), so a `sin()` formula would agree today, but the lookup reads the table: no dependence on the host libm's rounding, and the data stays the one thing the lookup and the game share. The return type is `s32` (the game passes 0..8191 and uses the 4.12 result).
+
+**Tests.**
+- `pc_libgtetest` (`src/pc/libgtetest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a` and `syms.ld`, no game data): the set-up calls from a state where the seven registers hold garbage and the others distinct values, every control register read back through `pc_gte_cfc2` (the seven written ones equal the table above, the other 25 unchanged; a second `InitGeom` changes nothing more; `SetGeomOffset` with the game's values, signs and the extremes; `SetGeomScreen`); the no-ops assigned to pointers of the declared types and the GTE untouched; `rsin`/`rcos` on a table **built in the test and written through the library's own symbol** (round-to-nearest of the sine, then a pseudo-random table that is no sine at all, so the lookup must read the table): every input -20000..20000, the 32-bit edges and 20,000 random angles against a reference built differently (a full 4,096-entry sine mirrored out of the same quarter table), and by-hand spot values. Four mutations of `libgte.c` (a quarter turn off by one, a missing negation, a shift by 15, a wrong `H`) each fail it.
+- `make pc-gtelib` (`tools/pc/gtelib_check.py`; needs `make extract` and `make`; not part of `make`, `make check` or `make pc-test`; part of `tools/ci_local.sh --pc` and `make pc-san-test`): `pc_libgtetest --real EXE OUT` loads ROCK_NEO.EXE's text into `ps1ram` (so the library's own table is in place) and writes `(angle, rsin, rcos)` for 36,876 angles: -16384..16383 (eight turns, negative included; the game passes 0..8191), 12 edges, 4,096 pseudo-random 32-bit angles. The wrapper reads the table's address from `build/us/main.elf` and its 1,025 halfwords from `extract/us/disc/ROCK_NEO.EXE` at run time (the EXE's SHA-1 per `config/disc.us.yaml`), builds the reference, and compares; three mutated references (an entry off by one, the third quadrant not negated, the cosine one step short of a quarter turn) must each differ, or the comparison proves nothing. The result file is under `build/pc/gtelib/` (derived values, gitignored); the log and the output name angles and counts, never table values; the output-path rules are `pc-cd`'s (`cd_check.under_build`, a no-follow log, a result file removed first if it is a plain single-link file, else a setup error). Tests of the wrapper and, on a synthetic EXE built from the formula, of the C side: `tests/test_gtelib_check.py`.
+
+**What retires the assumptions.** DQB, ZSF3 and ZSF4: the cold-start probe (study task 3, C.5 item 2) runs the original `InitGeom` after garbage was written to the registers. `__main`: study task 3 (`redux_kernel.py`, the kernel-call probe) also counts the functions entered and the RAM stores made between `__main`'s entry and its return in Redux (facts only); none of either retires the assumption, any of either means the PC needs the constructor list. (The M7 task list lives in `.team/m7-design-r1-report.md`, not in the repo, so the item is recorded here.) `FlushCache`: nothing to measure (it has no effect on the PC); it only matters if the PC ever runs code it loaded. The card calls: the `libcard` HLE and its Redux probe (study B.3, task 19).
 
 ## Function coverage
 
@@ -2338,8 +2362,7 @@ an error (the abort names the accepted values). `make pc-game` forces `MML_PC_MI
   (SIGTERM, SIGKILL 2 s later, also when the leader already exited) and the runner exits 128+n.
 
 [M] Today (`make pc-game`): `pc-game: stopped at pc_missing_lib: __main (0x80067FF8, a Psy-Q library function with no HLE)`. The boot rung is all C,
-so the first stop is not a game function: the C `func_80011C90` calls `__main` first (the library's constructor call, which the PC program does not
-need to run: an HLE that returns). The study expected `pc_missing_func: func_80011C90`; that was written before decomp7.
+so the first stop is not a game function: the C `func_80011C90` calls `__main` first (the library's constructor call; the HLE is a no-op, [A] "libgte set-up and libsys"). The study expected `pc_missing_func: func_80011C90`; that was written before decomp7.
 
 **`closure.py --report [--log FILE]`.** [S] Per rung of the function-coverage JSON (default `build/pc/fncov/default.json`, from
 `tools/pc/redux_fncov.py --json`): the main game functions the rung enters, how many are C (any tier; how many FUNCTIONAL), how many are stubs
