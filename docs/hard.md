@@ -582,3 +582,8 @@ until the forward registration (`pc_ps1_fn`: a table mapping a PS1 code address 
 indirect call. The inverse operation (`pc_ps1_fn_addr`, native function to PS1 address) is a separate prerequisite, for the `func_80012F78` store
 only (entry above). The first two tables of `func_80053B40` are indexed by the opcode itself from a base 0x84 entries before the table's first
 handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
+
+### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
+`func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
+- `func_8010049C` cannot byte-match: its `switch` table lives in the overlay's `.data` (`jtbl_80100004`), while cc1 emits its own `.rodata` table.
+- `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.

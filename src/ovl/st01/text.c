@@ -95,7 +95,37 @@ void func_80100030(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80100D58);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* Set up the title's draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, the word of
+ * its table entry at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run the follow-ups. */
+void func_80100098(void) {
+    s32 i = D_800C1B61[0];
+    s32 o;
+    s32 x, y, w, h;
+    func_80022FD4(PS1_P(void, D_80100D5C[i]));
+    o = D_800C1B61[0] * 8;
+    w = D_80164006[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = D_80164007[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = D_80164004[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = D_80164005[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST; /* the start of the work area memmap.h names for the stage clear */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80100DA4[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    func_800371A0(&D_80100E20[D_80100EF8[i] * 2], &D_80100DA8[i * 10]);
+    func_8005DC10(0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100098);
+#endif
 
 /* Run the handler the current entry D_800C1B61 selects on the title controller. */
 void func_801001EC(void) {
@@ -133,7 +163,39 @@ INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002D4);
 
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002DC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
+ * state 1 and shifts two screen values, then counts f10 up; from 0x898 on it sets a flag, and after 0x899 it ticks every third
+ * frame until the screen value reaches -11. */
+void func_801002E4(TitleCtl *c) {
+    StgRec *o;
+    if (c->f10 == 0) {
+        D_800BBA9C = 0x82;
+        D_800BBA90 &= 0xFD;
+        D_800BBB20 -= 0x38;
+        D_800BBAE8 -= 0x10;
+        o = PS1_P(StgRec, c->obj);
+        o->f09 = 1;
+        o->state = 0;
+        c->f0C = 3;
+    }
+    if (c->f10 == 0x898) {
+        D_800BBA90 |= 2;
+    }
+    if (c->f06 == 0 && c->f10 >= 0x899) {
+        if (--c->f0C == 0) {
+            c->f0C = 3;
+            D_800BBA9C--;
+            if (D_800BBA9C == -11) {
+                c->f06++;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002E4);
+#endif
 
 void func_80100400(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
@@ -149,7 +211,72 @@ void func_8010045C(TitleCtl *c) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
+ * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
+ * once the vsync counter is zero, hands the game over to the main task loop. */
+void func_8010049C(TitleCtl *c) {
+    switch (c->state) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001E6C0(0, 0, 0);
+            c->state++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x2000001E);
+        c->state++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            c->f0C = 5;
+            c->state++;
+        }
+        return;
+    case 3:
+        if (--c->f0C == 0) {
+            c->state++;
+        }
+        return;
+    case 4:
+        func_80017C30(2);
+        func_80100400(c);
+        c->state++;
+        /* fall through */
+    case 5:
+        if (D_80098A72 == 0) {
+            if (PS1_P(u8, c->cb)[0] == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(10);
+                c->state = 10;
+            }
+        }
+        /* fall through */
+    case 10:
+        func_8010045C(c);
+        func_8001EC0C();
+        func_8001F070();
+        if (c->state == 10 && D_80098A72 == 0) {
+            func_8002EE90(0x56, 0x80);
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+            D_800A395C = 1;
+            func_80039820();
+            D_800C1B92[0] &= 0x7F;
+            c->f00 = 0;
+            D_80098AA9 = 0;
+            D_80098AA8++;
+            func_80012F78(func_80013420);
+        }
+        return;
+    default:
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010049C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801006A0);
 
@@ -224,6 +351,72 @@ void func_801008FC(StgRec *o) {
     o->f08++;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
+ * a one-line quad through func_80100A70 at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
+ * func_800319F4 ends the object. */
+void func_80100920(StgRec *o) {
+    s32 i, c;
+    s32 base = o->pos.w;
+    for (i = 0; i < 0x10; i++) {
+        c = i << 3;
+        func_80100A70(o, 0x20 + i, base + i, (c << 16) | ((c << 8) | 0x02000000) | c);
+    }
+    for (i = 0; i < 0x90; i++) {
+        func_80100A70(o, 0x30 + i, base + 0x10 + i, 0x02808080);
+    }
+    for (i = 0; i < 0x10; i++) {
+        c = (0x10 - i) << 3;
+        func_80100A70(o, 0xC0 + i, base + 0xA0 + i, (c << 16) | ((c << 8) | 0x02000000) | c);
+    }
+    o->f0B++;
+    if (o->f0B >= 3) {
+        o->f0B = 0;
+        o->pos.w++;
+    }
+    if (o->pos.w >= 0x400) {
+        func_800319F4((u8 *)o);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100920);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* One textured, semi-transparent quad (POLY_FT4) two screen rows high, from x 0x20 to 0x11F, at screen row `row`, texture
+ * page and v chosen by `depth` (0..0x3FF, anything else draws nothing), colour `color`; linked into entry 0x78 of the display buffer. */
+void func_80100A70(StgRec *o, s32 row, s32 depth, u32 color) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *p;
+    if (depth < 0 || depth >= 0x400) {
+        return;
+    }
+    p = PS1_P(POLY_FT4, *prim_ptr);
+    *prim_ptr = PS1_A(p + 1);
+    setlen(p, 9);
+    *(u32 *)&p->r0 = color | 0x2C000000;
+    p->clut = 0x7C00;
+    p->tpage = (0x15 + (depth >> 8)) | 0x20;
+    p->v3 = depth;
+    p->v2 = depth;
+    p->v1 = depth;
+    p->v0 = depth;
+    p->u3 = 0xFF;
+    p->u1 = 0xFF;
+    p->u2 = 0;
+    p->u0 = 0;
+    p->x2 = 0x20;
+    p->x0 = 0x20;
+    p->x3 = 0x11F;
+    p->x1 = 0x11F;
+    p->y1 = row;
+    p->y0 = row;
+    p->y3 = row + 1;
+    p->y2 = row + 1;
+    addPrim(&PS1_P(TitleDB, D_80098934[0])->ot, p);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100A70);
+#endif
