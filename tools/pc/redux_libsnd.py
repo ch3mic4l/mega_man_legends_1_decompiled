@@ -1,0 +1,563 @@
+#!/usr/bin/env python3
+"""Measure the sound-library calls the game makes in PCSX-Redux (docs/pc-port.md, "libsnd/libspu stubs"; M7 task 6).
+
+    .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
+                                              [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
+
+Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
+with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 24
+libsnd/libspu functions the boot, title and stage rungs call without an HLE (WATCHED below) and one on the return address of every
+`jal` to them in main.elf (jal + 8), and logs every call (a0..a3, the caller, whether the caller is game code or library code) and
+its return value v0. At every SsVabOpenHeadSticky it reads the VAB head's header fields as numbers (file size, programs, tones,
+VAGs, the sum of the VAG size table), counts the bytes the call changed in the head in place (offset ranges only) and puts a Read
+breakpoint on the head, so every later load from it is counted per offset with the pc's side (game code or library code). Facts
+only: addresses, arguments, return values, sizes, counts and offsets, never memory contents.
+
+This tool prints, per smoke state, the calls per function and the distinct return values; the SsSetReservedVoice sequence; per VAB
+the header numbers, the in-place change and the number of SsVabTransBodyPartly calls until it returned the id (against the two
+counts the header implies); the head reads per phase (offset runs and counts). The raw log goes to --out/libsnd.log; --out/libsnd.json
+holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: the contract check of src/pc/psyq/libsnd.c).
+
+The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
+is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
+process group of its own with a wall-clock timeout. --log and the final log and JSON must resolve under build/ and not be
+symlinks, checked before anything starts. Redux's stdout is captured in the private scratch directory and written to --log (and
+the final log and JSON) afterwards through redux_libcd.write_output_file, which opens without following a link and checks the open
+descriptor before it truncates: a link substituted during the run is a setup error and its target stays unchanged.
+
+Exit status: 0 the run completed, 1 the smoke failed or the probe's log is malformed, incomplete or reports an error, 2 setup error
+(no Redux, disc image or ELF, a function missing from the ELF, an --out, --log or output outside build/ or a symlink), 128+n a
+terminating signal n.
+"""
+import argparse
+import collections
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import redux_fncov  # noqa: E402
+import redux_libcd  # noqa: E402
+import smoke  # noqa: E402
+
+REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
+SCRIPT = ROOT / "redux" / "boot_smoke.lua"
+PROBE = ROOT / "redux" / "libsnd_probe.lua"
+BUILD = ROOT / "build"
+DEFAULT_OUT = BUILD / "pc" / "libsnd"
+SCRATCH_PARENT = BUILD / "pc" / "libsnd-work"
+SCHEMA = 1
+
+# The 24 library calls without an HLE in the boot, title and stage rungs (`closure.py --report --names`, the M7 study C.4).
+WATCHED = (
+    "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SsSetSerialVol", "SpuSetEnv", "SsStart", "SsSetMVol",
+    "SsSetStereo", "SsSetReservedVoice", "SsUtSetReverbType", "SsUtReverbOn", "SpuSetKey", "SsUtKeyOffV", "func_80070974",
+    "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted", "SpuGetKeyStatus", "SpuSetKeyOnWithAttr",
+    "SsUtGetVagAddr", "SsVabClose", "SsSetRVol", "SsUtSetReverbDepth",
+)
+VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
+RESERVED = "SsSetReservedVoice"
+MORE = 0xFFFFFFFE           # SsVabTransBodyPartly's "more is expected": -2
+CHUNK = 0x800               # the size the game passes per SsVabTransBodyPartly call
+STATE_ORDER = ("LOGO", "TITLE", "MENU", "DWELL", "STAGE", "LIVE")
+
+
+class SetupError(Exception):
+    pass
+
+
+# --- the symbols handed to the probe ---------------------------------------------------------------------------------------
+
+def merge_ranges(ranges):
+    """[(lo, hi)] sorted with touching or overlapping ranges joined (hi exclusive)."""
+    out = []
+    for lo, hi in sorted(ranges):
+        if out and lo <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def probe_symbols(funcs, tiers, calls, symbols):
+    """The chunk the probe loads, as a dict: Funcs {name: addr}, Sites [(return address, name)], Lib [(lo, hi)] (main's functions
+    that are in no C unit: the Psy-Q library), Game_stage, Main_gp, Vab_open, Vab_close. `funcs`: elf_functions' result, `tiers`:
+    the game functions' names, `calls`: objdump_calls' result, `symbols`: smoke.elf_symbols' result. A watched function or a
+    symbol missing from the ELF is a SetupError."""
+    by_name = {n: (a, s) for n, a, s in funcs}
+    missing = [n for n in WATCHED if n not in by_name]
+    data = {n: a for n, a, _, _ in symbols}
+    for need in ("Game_stage", "_gp"):
+        if need not in data:
+            missing.append(need)
+    if missing:
+        raise SetupError("symbol(s) not in the ELF: " + ", ".join(missing))
+    fn_addr = {n: by_name[n][0] for n in WATCHED}
+    rev = {a: n for n, a in fn_addr.items()}
+    sites = sorted({(src + 8, rev[t]) for src, t in calls if t in rev})
+    lib = merge_ranges((a, a + s) for n, a, s in funcs if n not in tiers and s)
+    return {"Funcs": fn_addr, "Sites": sites, "Lib": lib, "Game_stage": data["Game_stage"], "Main_gp": data["_gp"],
+            "Vab_open": VAB_OPEN, "Vab_close": VAB_CLOSE}
+
+
+def lua_text(syms):
+    """The text of the chunk MML_LIBSND_SYMS names."""
+    lines = ["-- generated by tools/pc/redux_libsnd.py from the build's ELF; do not edit", "return {",
+             f"    Game_stage = 0x{syms['Game_stage']:08X},", f"    Main_gp = 0x{syms['Main_gp']:08X},",
+             f"    Vab_open = \"{syms['Vab_open']}\",", f"    Vab_close = \"{syms['Vab_close']}\",", "    Funcs = {"]
+    lines += [f"        {n} = 0x{a:08X}," for n, a in sorted(syms["Funcs"].items())]
+    lines += ["    },", "    Sites = {"]
+    lines += [f"        {{ addr = 0x{a:08X}, fn = \"{n}\" }}," for a, n in syms["Sites"]]
+    lines += ["    },", "    Lib = {"]
+    lines += [f"        {{ 0x{lo:08X}, 0x{hi:08X} }}," for lo, hi in syms["Lib"]]
+    lines += ["    },", "}"]
+    return "\n".join(lines) + "\n"
+
+
+# --- the log ---------------------------------------------------------------------------------------------------------------
+
+HEX = r"0x[0-9a-f]{8}"
+PHASE = r"(?P<phase>[A-Z]+/win=0x[0-9a-f]+/gs=-?\d+)"
+LINE_RES = {
+    "libsnd": re.compile(r"libsnd (?P<version>\d+)$"),
+    "call": re.compile(rf"call (?P<seq>\d+) {PHASE} (?P<fn>\w+) a0=(?P<a0>{HEX}) a1=(?P<a1>{HEX}) a2=(?P<a2>{HEX}) a3=(?P<a3>{HEX}) "
+                       rf"ra=(?P<ra>{HEX}) from=(?P<from>game|lib)$"),
+    "ret": re.compile(rf"ret (?P<seq>\d+) v0=(?P<v0>{HEX})$"),
+    "vab": re.compile(rf"vab (?P<seq>\d+) id=(?P<id>\d+) head=(?P<head>{HEX}) form=(?P<form>[01]) ver=(?P<ver>\d+) "
+                      rf"fsize=(?P<fsize>\d+) ps=(?P<ps>\d+) ts=(?P<ts>\d+) vs=(?P<vs>\d+) vagtab=(?P<vagtab>0x[0-9a-f]+) "
+                      rf"vagsum8=(?P<vagsum8>\d+) vagn=(?P<vagn>\d+) hsize=(?P<hsize>\d+) changed=(?P<changed>\d+) "
+                      rf"ranges=(?P<ranges>-|0x[0-9a-f]+-0x[0-9a-f]+(?:,0x[0-9a-f]+-0x[0-9a-f]+)*)$"),
+    "headread": re.compile(rf"headread {PHASE} id=(?P<id>\d+) from=(?P<from>game|lib) off=(?P<off>0x[0-9a-f]+) w=(?P<w>\d+) "
+                           rf"n=(?P<n>\d+)$"),
+    "phase": re.compile(rf"phase {PHASE} frames=(?P<frames>\d+)$"),
+    "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
+    "end": re.compile(r"end errors=(?P<errors>\d+) calls=(?P<calls>\d+) rets=(?P<rets>\d+)$"),
+}
+
+
+def parse_log(text):
+    """The probe's log -> {'version', 'calls': [dict], 'vabs': [dict], 'reads': [dict], 'frames': {phase: n}, 'errors': [text],
+    'end': dict or None, 'after_end': bool}. A call dict has seq, phase, state, fn, args [a0..a3], ra, from and v0 (None until its
+    `ret` line). A line that is not in the format, a `ret` for a call that was not logged or twice, and a `vab` for a call that is
+    not a SsVabOpenHeadSticky are a ValueError naming it."""
+    out = {"version": None, "calls": [], "vabs": [], "reads": [], "frames": {}, "errors": [], "end": None, "after_end": False}
+    by_seq = {}
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        m = LINE_RES.get(line.split(None, 1)[0], None)
+        m = m.match(line) if m else None
+        if not m:
+            raise ValueError(f"line {n}: not a libsnd line: {line!r}")
+        d = m.groupdict()
+        word = line.split(None, 1)[0]
+        if out["end"] is not None:
+            out["after_end"] = True
+        if word == "libsnd":
+            out["version"] = int(d["version"])
+        elif word == "call":
+            seq = int(d["seq"])
+            if seq in by_seq:
+                raise ValueError(f"line {n}: call {seq} logged twice")
+            c = {"seq": seq, "phase": d["phase"], "state": d["phase"].split("/")[0], "fn": d["fn"],
+                 "args": [int(d[k], 16) for k in ("a0", "a1", "a2", "a3")], "ra": int(d["ra"], 16), "from": d["from"], "v0": None}
+            by_seq[seq] = c
+            out["calls"].append(c)
+        elif word == "ret":
+            c = by_seq.get(int(d["seq"]))
+            if c is None:
+                raise ValueError(f"line {n}: ret for call {d['seq']}, which was not logged")
+            if c["v0"] is not None:
+                raise ValueError(f"line {n}: call {d['seq']} returned twice")
+            c["v0"] = int(d["v0"], 16)
+        elif word == "vab":
+            c = by_seq.get(int(d["seq"]))
+            if c is None or c["fn"] != VAB_OPEN:
+                raise ValueError(f"line {n}: vab line for call {d['seq']}, which is not a {VAB_OPEN} call")
+            ranges = [] if d["ranges"] == "-" else [tuple(int(x, 16) for x in r.split("-")) for r in d["ranges"].split(",")]
+            out["vabs"].append({"seq": c["seq"], "id": int(d["id"]), "head": int(d["head"], 16), "form_ok": d["form"] == "1",
+                                "ver": int(d["ver"]), "fsize": int(d["fsize"]), "ps": int(d["ps"]), "ts": int(d["ts"]),
+                                "vs": int(d["vs"]), "vagtab": int(d["vagtab"], 16), "vagsum8": int(d["vagsum8"]),
+                                "vagn": int(d["vagn"]), "hsize": int(d["hsize"]), "changed": int(d["changed"]),
+                                "ranges": ranges})
+        elif word == "headread":
+            out["reads"].append({"phase": d["phase"], "id": int(d["id"]), "from": d["from"], "off": int(d["off"], 16),
+                                 "w": int(d["w"]), "n": int(d["n"])})
+        elif word == "phase":
+            out["frames"][d["phase"]] = int(d["frames"])
+        elif word == "error":
+            out["errors"].append(d["text"])
+        elif word == "end":
+            out["end"] = {"errors": int(d["errors"]), "calls": int(d["calls"]), "rets": int(d["rets"])}
+    if out["version"] != 1:
+        raise ValueError("no `libsnd 1` header line (an empty or foreign log)")
+    return out
+
+
+def validate_log(log):
+    """[problem, ...]: why a parsed log cannot be a finished, clean measurement (empty = fine)."""
+    out = []
+    end = log["end"]
+    if end is None:
+        out.append("no `end` line: the probe's final dump was never written (cut-off run, or the log could not be written)")
+    elif log["after_end"]:
+        out.append("lines after the `end` line")
+    if log["errors"] or (end and end["errors"]):
+        n = end["errors"] if end else len(log["errors"])
+        out.append(f"the probe recorded {n} error(s): " + "; ".join(log["errors"] or ["(texts missing)"]))
+    if end is not None:
+        rets = sum(1 for c in log["calls"] if c["v0"] is not None)
+        if end["calls"] != len(log["calls"]) or end["rets"] != rets:
+            out.append(f"the `end` line counts {end['calls']} call(s) and {end['rets']} return(s), the log holds "
+                       f"{len(log['calls'])} and {rets}")
+    live = sum(n for ph, n in log["frames"].items() if ph.startswith("LIVE/"))
+    if live == 0:
+        out.append("no LIVE frame: the smoke's first stage was never observed")
+    if not log["calls"]:
+        out.append("no call was logged (no game code called a watched function while gp was ROCK_NEO's)")
+    unwatched = sorted({c["fn"] for c in log["calls"]} - set(WATCHED))
+    if unwatched:
+        out.append("call(s) of a function that is not watched: " + ", ".join(unwatched))
+    unreturned = [c for c in log["calls"] if c["v0"] is None]
+    if unreturned:
+        # every call must show its return: the contract check compares returns, so a call without one is evidence the probe
+        # lost (a return site not watched, a pending entry dropped), never a call that "need not return"
+        out.append(f"{len(unreturned)} call(s) without a recorded return: " + ", ".join(
+            f"#{c['seq']} {c['fn']}" for c in unreturned[:5]) + (", ..." if len(unreturned) > 5 else ""))
+    opened = {v["seq"] for v in log["vabs"]}
+    lost = [c["seq"] for c in log["calls"] if c["fn"] == VAB_OPEN and c["seq"] not in opened]
+    if lost:
+        out.append(f"{VAB_OPEN} call(s) without a `vab` line (no return seen): " + ", ".join(map(str, lost[:5])))
+    return out
+
+
+# --- the analysis ----------------------------------------------------------------------------------------------------------
+
+def s32(v):
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def state_order(state):
+    return STATE_ORDER.index(state) if state in STATE_ORDER else len(STATE_ORDER)
+
+
+def counts(log):
+    """{state: {fn: {'n': calls, 'game': from game code, 'rets': {v0 (signed): n}, 'unreturned': n}}}."""
+    out = collections.OrderedDict()
+    for c in log["calls"]:
+        per = out.setdefault(c["state"], {}).setdefault(c["fn"], {"n": 0, "game": 0, "rets": collections.Counter(), "unreturned": 0})
+        per["n"] += 1
+        per["game"] += c["from"] == "game"
+        if c["v0"] is None:
+            per["unreturned"] += 1
+        else:
+            per["rets"][s32(c["v0"])] += 1
+    return out
+
+
+def transfers(log):
+    """[{'id', 'open_seq', 'calls': SsVabTransBodyPartly calls until the first that did not return -2 (None: none did),
+    'final': that return (signed) or None, 'sizes': the distinct a2 (size) arguments, 'buffers': the first buffer address}] per
+    SsVabOpenHeadSticky, in order. A transfer of an id belongs to the latest open of that id before it; one that never finished
+    has calls = how many were made."""
+    opens = []
+    cur = {}
+    for c in log["calls"]:
+        if c["fn"] == VAB_OPEN:
+            t = {"id": c["args"][1] & 0xFFFF, "open_seq": c["seq"], "calls": 0, "final": None,
+                 "sizes": [], "first_buffer": None, "done": False}
+            opens.append(t)
+            cur[t["id"]] = t
+        elif c["fn"] == VAB_TRANS:
+            t = cur.get(c["args"][2] & 0xFFFF)
+            if t is None or t["done"]:
+                continue
+            t["calls"] += 1
+            if t["first_buffer"] is None:
+                t["first_buffer"] = c["args"][0]
+            if c["args"][1] not in t["sizes"]:
+                t["sizes"].append(c["args"][1])
+            if c["v0"] is not None and c["v0"] != MORE:
+                t["final"] = s32(c["v0"])
+                t["done"] = True
+    return opens
+
+
+def implied_counts(vab):
+    """The two body sizes a header implies, as the number of 0x800-byte calls: from the file size minus the head, and from the sum
+    of the VAG size table."""
+    def ceil_div(a, b):
+        return -(-a // b)
+    return {"fsize_minus_head": ceil_div(max(vab["fsize"] - vab["hsize"], 0), CHUNK), "vag_sum": ceil_div(vab["vagsum8"], CHUNK)}
+
+
+def head_read_runs(reads):
+    """{(phase, id, from): {'distinct': offsets, 'total': reads, 'runs': [(lo, hi, reads)]}}: the offsets read (each load's bytes
+    off .. off + w - 1) joined into runs of touching ranges."""
+    groups = collections.defaultdict(list)
+    for r in reads:
+        groups[(r["phase"], r["id"], r["from"])].append(r)
+    out = {}
+    for key, rs in groups.items():
+        rs = sorted(rs, key=lambda r: r["off"])
+        runs = []
+        for r in rs:
+            lo, hi = r["off"], r["off"] + r["w"]
+            if runs and lo <= runs[-1][1]:
+                runs[-1] = [runs[-1][0], max(runs[-1][1], hi), runs[-1][2] + r["n"]]
+            else:
+                runs.append([lo, hi, r["n"]])
+        out[key] = {"distinct": len({(r["off"], r["w"]) for r in rs}), "total": sum(r["n"] for r in rs),
+                    "runs": [(lo, hi - 1, n) for lo, hi, n in runs]}
+    return out
+
+
+def describe(log, frames_note=""):
+    lines = []
+    c = counts(log)
+    states = sorted(c, key=state_order)
+    lines.append("calls per smoke state (n = calls, g = from game code, returns: v0 value and how often)")
+    for st in states:
+        nframes = sum(n for ph, n in log["frames"].items() if ph.split("/")[0] == st)
+        lines.append(f"[{st}] {nframes} vsync(s)")
+        for fn in WATCHED:
+            e = c[st].get(fn)
+            if not e:
+                continue
+            rets = " ".join(f"v0={v} (x{k})" for v, k in sorted(e["rets"].items()))
+            tail = f" UNRETURNED {e['unreturned']}" if e["unreturned"] else ""
+            lines.append(f"  {fn}: n={e['n']} g={e['game']} ret: {rets or '-'}{tail}")
+    lines.append("")
+    rv = [x for x in log["calls"] if x["fn"] == RESERVED]
+    lines.append(f"{RESERVED}: " + (", ".join(f"({x['args'][0]:#x}) -> {s32(x['v0']) if x['v0'] is not None else '?'} [{x['state']}, {x['from']}]"
+                                               for x in rv) or "never called"))
+    lines.append("")
+    tr = transfers(log)
+    by_seq = {v["seq"]: v for v in log["vabs"]}
+    for t in tr:
+        v = by_seq.get(t["open_seq"])
+        ret = next((s32(x["v0"]) for x in log["calls"] if x["seq"] == t["open_seq"] and x["v0"] is not None), None)
+        if v is None:
+            lines.append(f"VAB id {t['id']}: open call {t['open_seq']} has no header line")
+            continue
+        imp = implied_counts(v)
+        ok = " ".join(f"{k}={n}{'*' if n == t['calls'] else ''}" for k, n in imp.items())
+        lines.append(f"VAB id {t['id']} head 0x{v['head']:08x}: open returned {ret}; fsize={v['fsize']} ps={v['ps']} ts={v['ts']} "
+                     f"vs={v['vs']} vagtab=0x{v['vagtab']:x} vagsum8={v['vagsum8']} vagn={v['vagn']} hsize={v['hsize']}; "
+                     f"{v['changed']} byte(s) of the head changed in place" +
+                     (f" ({len(v['ranges'])} range(s), 0x{v['ranges'][0][0]:x}..0x{v['ranges'][-1][1]:x})" if v["ranges"] else ""))
+        lines.append(f"    transfer: {t['calls']} SsVabTransBodyPartly call(s) of size(s) "
+                     f"{','.join(f'{s:#x}' for s in t['sizes']) or '-'} until it returned "
+                     f"{t['final'] if t['final'] is not None else 'nothing but -2 (unfinished)'}; the header implies {ok} (* = equal)")
+    lines.append("")
+    runs = head_read_runs(log["reads"])
+    for key in sorted(runs, key=lambda k: (state_order(k[0].split("/")[0]), k[0], k[1], k[2])):
+        phase, vid, side = key
+        r = runs[key]
+        shown = ", ".join(f"0x{lo:x}-0x{hi:x} x{n}" for lo, hi, n in r["runs"][:10]) + (f", ... ({len(r['runs'])} runs)" if len(r["runs"]) > 10 else "")
+        lines.append(f"head reads [{phase}] id {vid} by {side}: {r['distinct']} distinct load(s), {r['total']} read(s): {shown}")
+    if not runs:
+        lines.append("head reads: none")
+    return "\n".join(lines)
+
+
+def to_json(log, redux_note=""):
+    """The sequence and the analysis as a dict (written to libsnd.json)."""
+    tr = transfers(log)
+    runs = head_read_runs(log["reads"])
+    return {
+        "schema": SCHEMA,
+        "calls": [{"seq": c["seq"], "phase": c["phase"], "state": c["state"], "fn": c["fn"], "args": c["args"], "ra": c["ra"],
+                   "from": c["from"], "v0": c["v0"]} for c in log["calls"]],
+        "vabs": log["vabs"],
+        "transfers": tr,
+        "implied": {str(v["seq"]): implied_counts(v) for v in log["vabs"]},
+        "head_reads": [{"phase": k[0], "id": k[1], "from": k[2], "distinct": r["distinct"], "total": r["total"], "runs": r["runs"]}
+                       for k, r in sorted(runs.items())],
+        "frames": log["frames"],
+    }
+
+
+# --- running ---------------------------------------------------------------------------------------------------------------
+
+def under_build(path, what):
+    p = Path(path).resolve()
+    build = BUILD.resolve()
+    if p == build or not p.is_relative_to(build):
+        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
+    return p
+
+
+def checked_destination(path, what):
+    """The path of a file this tool writes: under build/ after resolving, not a directory, not a symlink itself and, when it
+    exists, a plain file with exactly one hard link (a second name would let the truncating write reach a file outside build/).
+    Checked before Redux starts or any file is opened; the writes themselves go through redux_libcd.write_output_file, which
+    checks the open descriptor again."""
+    p = Path(path)
+    if p.is_symlink():
+        raise SetupError(f"{what} {p} is a symbolic link: every output of this tool is a plain file under build/")
+    p = under_build(p, what)
+    if p.is_dir():
+        raise SetupError(f"{what} {p} is a directory")
+    try:
+        redux_libcd.check_output_file(p, what)
+    except redux_libcd.SetupError as e:
+        raise SetupError(str(e)) from e
+    return p
+
+
+def write_output(path, text, what):
+    """Replace `path` with `text` through redux_libcd.write_output_file (no symlink followed, a plain file with one link checked on
+    the open descriptor before the truncation)."""
+    try:
+        redux_libcd.write_output_file(path, text, what)
+    except redux_libcd.SetupError as e:
+        raise SetupError(str(e)) from e
+
+
+def universe(elf):
+    """(funcs, tiers, calls, symbols) read from the ELF and the C sources, for probe_symbols."""
+    funcs = redux_fncov.elf_functions(elf)
+    tiers = set(redux_fncov.source_tiers("main"))
+    try:
+        calls = redux_fncov.objdump_calls(elf)
+    except redux_fncov.SetupError as e:
+        raise SetupError(str(e)) from e
+    return funcs, tiers, calls, smoke.elf_symbols(elf)
+
+
+def redux_command(redux, cue, script, memcards):
+    return smoke.redux_command(redux, cue, script, memcards)
+
+
+def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
+    """Returns (ok, message, log text)."""
+    cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
+    for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
+                    ("boot script", SCRIPT), ("probe script", PROBE)):
+        if not p.is_file():
+            raise SetupError(f"no {what}: {p}")
+    out = under_build(out, "--out")
+    final_log = checked_destination(out / "libsnd.log", "the final log")
+    checked_destination(out / "libsnd.json", "the JSON file")
+    if log:
+        log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
+    try:
+        funcs, tiers, calls, symbols = universe(elf)
+    except redux_fncov.SetupError as e:
+        raise SetupError(str(e)) from e
+    syms = probe_symbols(funcs, tiers, calls, symbols)
+    try:
+        out.mkdir(parents=True, exist_ok=True)      # before anything inside it (--log may sit directly in --out) is opened
+        if log and not log.parent.is_dir():
+            raise SetupError(f"--log {log}: the directory {log.parent} does not exist")
+        parent = under_build(SCRATCH_PARENT, "the scratch directory")
+        parent.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix="mml-libsnd-", dir=parent))
+    except OSError as e:
+        raise SetupError(f"{e.filename or out}: {e.strerror or e}") from e
+    try:
+        smoke_syms = work / "smoke_syms.lua"
+        smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
+        probe_syms_path = work / "libsnd_syms.lua"
+        probe_syms_path.write_text(lua_text(syms))
+        result, probe_log, redux_out = work / "result.txt", work / "libsnd.log", work / "redux.log"
+        env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
+                   MML_SMOKE_PROBE=str(PROBE), MML_LIBSND_LOG=str(probe_log), MML_LIBSND_SYMS=str(probe_syms_path))
+        env.pop("MML_SMOKE_SHOTS", None)
+        env.pop("MML_SMOKE_MENU_DWELL", None)
+        cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
+        # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (smoke.run_group opens
+        # its log with a plain open("wb"), which follows links); --log is published by publish() through write_output().
+        def publish():
+            """The probe log (kept for a failed or interrupted run too: it is the diagnostic) and Redux's stdout to --log."""
+            log_text = probe_log.read_text(errors="replace") if probe_log.is_file() else ""
+            write_output(final_log, log_text, "the final log")
+            if log:
+                # undecodable bytes become U+FFFD (write_output_file takes text)
+                write_output(log, redux_out.read_text(errors="replace") if redux_out.is_file() else "", "--log")
+            return log_text
+
+        try:
+            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=redux_out)
+        except smoke.Terminated:
+            # SIGINT/SIGTERM: Redux is stopped; keep what it printed and what the probe logged, then propagate the signal (a refused
+            # destination is reported but does not replace the signal's exit status)
+            try:
+                publish()
+            except SetupError as e:
+                print(f"redux_libsnd: not published: {e}", file=sys.stderr)
+            raise
+        text = result.read_text() if result.is_file() else ""
+        log_text = publish()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    res = smoke.parse_result(text)
+    if r.exception:
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text
+    if r.timed_out:
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text
+    if res["kind"] != "PASS" or r.returncode != 0:
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text
+
+
+def write_json(path, log):
+    """Write the sequence and the analysis; the destination was checked before the run."""
+    write_output(path, json.dumps(to_json(log), indent=1, sort_keys=True) + "\n", "the JSON file")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cue", default=str(ROOT / "build/us/MML.cue"))
+    ap.add_argument("--elf", default=str(ROOT / "build/us/main.elf"))
+    ap.add_argument("--frames", type=int, default=450, help="frames the first stage runs after it is reached (default 450)")
+    ap.add_argument("--timeout", type=float, default=300.0, help="wall-clock seconds for the whole run")
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="log and JSON (default build/pc/libsnd; must be under build/)")
+    ap.add_argument("--redux", default=str(REDUX))
+    ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
+    ap.add_argument("--grace", type=float, default=5.0)
+    args = ap.parse_args(argv)
+    try:
+        with smoke.terminate_guard() as guard:
+            ok, msg, text = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
+            guard.check()
+        print(f"== libsnd: {msg}")
+        raw = Path(args.out) / "libsnd.log"
+        try:
+            log = parse_log(text)
+        except ValueError as e:
+            print(f"redux_libsnd: malformed probe log: {e} (raw log: {raw})", file=sys.stderr)
+            return 1
+        print(describe(log))
+        if not ok:
+            print(f"redux_libsnd: FAILED: {msg}", file=sys.stderr)
+            return 1
+        problems = validate_log(log)
+        if problems:
+            for pr in problems:
+                print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
+            return 1
+        write_json(Path(args.out) / "libsnd.json", log)
+        print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
+        return 0
+    except SetupError as e:
+        print(f"redux_libsnd: setup error: {e}", file=sys.stderr)
+        return 2
+    except smoke.SetupError as e:
+        print(f"redux_libsnd: setup error: {e}", file=sys.stderr)
+        return 2
+    except smoke.Terminated as e:
+        print(f"redux_libsnd: stopped by signal {e.signum}; Redux stopped and the scratch directory removed", file=sys.stderr)
+        return 128 + e.signum
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,282 @@
+"""tools/pc/libsnd_check.py: the replay file, the comparison in each return type's width, the acknowledged list, the output safety
+rules, and (when build/pc/pc_sndtest is built) the whole check on a synthetic recording through the real C stubs."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+sys.path.insert(0, str(ROOT / "tools"))
+import libsnd_check as lc  # noqa: E402
+
+PROGRAM = ROOT / "build/pc/pc_sndtest"
+
+
+def c(seq, fn, args=(0, 0, 0, 0), v0=0, side="game"):
+    return {"seq": seq, "phase": "LOGO/win=0x0/gs=0", "state": "LOGO", "fn": fn, "args": list(args), "ra": 0x80015000, "from": side, "v0": v0}
+
+
+# one bank: 2 programs, 2 VAGs of 0x1000 bytes (4 transfer calls)
+VAB = {"seq": 3, "id": 3, "head": 0x80118000, "form_ok": True, "ver": 7, "fsize": 3616 + 0x2000, "ps": 2, "ts": 16, "vs": 2, "vagtab": 0xC20,
+       "vagsum8": 0x2000, "vagn": 2, "hsize": 3616, "changed": 0, "ranges": []}
+
+
+def doc(calls=None, vabs=None):
+    calls = calls if calls is not None else [
+        c(1, "SsInit", v0=60),
+        c(2, "SpuSetKey", (0, 0xFFFFFF, 0, 0x200), side="lib"),
+        c(3, "SsVabOpenHeadSticky", (0x80118000, 3, 0x28000, 0x7F), v0=3),
+        c(4, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0), v0=0xFFFFFFFE),
+        c(5, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0), v0=0xFFFFFFFE),
+        c(6, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0), v0=0xFFFFFFFE),
+        c(7, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0), v0=3),
+        c(8, "SsVabTransCompleted", (1, 0, 0, 0), v0=1),
+        c(9, "SsSetReservedVoice", (0xF, 0, 0, 0), v0=15),
+        c(10, "SsUtSetReverbType", (2, 0, 0, 0), v0=2),
+        c(11, "SsUtKeyOffV", (0x16, 0, 0, 0), v0=0),
+        c(12, "SpuGetKeyStatus", (0x20000, 0, 0, 0), v0=0),
+        c(13, "SsVabClose", (3, 0, 0, 0), v0=7),
+    ]
+    return {"schema": 1, "calls": calls, "vabs": vabs if vabs is not None else [VAB]}
+
+
+def test_signed_takes_the_low_bits_as_two_complement():
+    assert lc.signed(0xFFFFFFFE, 16) == -2 and lc.signed(0xFFFE, 16) == -2 and lc.signed(0x7FFF, 16) == 0x7FFF
+    assert lc.signed(0xFFFFFF0F, 8) == 15 and lc.signed(0x80, 8) == -128 and lc.signed(0xFFFFFFFF, 32) == -1
+
+
+def test_the_function_tables_cover_the_24_stubs_once():
+    assert len(lc.RETURN_BITS) + len(lc.VOID) == 24 and not set(lc.RETURN_BITS) & set(lc.VOID)
+
+
+def test_game_calls_keeps_the_games_own_calls_only_and_refuses_a_foreign_name():
+    calls = lc.game_calls(doc())
+    assert [x["seq"] for x in calls] == [1] + list(range(3, 14))
+    with pytest.raises(lc.SetupError, match="SsPlayBack"):
+        lc.game_calls(doc([c(1, "SsPlayBack")]))
+
+
+def test_replay_text_puts_a_head_line_before_each_open_and_hex_arguments():
+    text = lc.replay_text(doc(), lc.game_calls(doc())).splitlines()
+    i = text.index("call 3 SsVabOpenHeadSticky 80118000 3 28000 7f")
+    assert text[i - 1] == f"head 80118000 2 2 2 {0x2000} {3616 + 0x2000}"
+    assert text[0] == "call 1 SsInit 0 0 0 0" and not any(ln.startswith("call 2 ") for ln in text)
+
+
+def test_replay_text_refuses_an_open_without_a_header_measurement_or_with_a_foreign_form():
+    with pytest.raises(lc.SetupError, match="no header measurement"):
+        lc.replay_text(doc(vabs=[]), lc.game_calls(doc(vabs=[])))
+    bad = dict(VAB, form_ok=False)
+    with pytest.raises(lc.SetupError, match="VAB form"):
+        lc.replay_text(doc(vabs=[bad]), lc.game_calls(doc(vabs=[bad])))
+
+
+def test_parse_results():
+    assert lc.parse_results("ret 1 void\nret 3 -2\nret 4 15\n") == {1: None, 3: -2, 4: 15}
+    for bad in ("ret 1\n", "bogus 1 2\n", "ret x 1\n"):
+        with pytest.raises(ValueError):
+            lc.parse_results(bad)
+
+
+def test_compare_uses_each_return_types_width_and_ignores_void_stubs():
+    calls = lc.game_calls(doc())
+    results = {1: None, 3: 3, 4: -2, 5: -2, 6: -2, 7: 3, 8: 1, 9: 15, 10: 2, 11: 0, 12: 0, 13: None}
+    diffs, compared, ignored, missing = lc.compare(calls, results)
+    assert diffs == [] and missing == [] and ignored == {"SsInit": 1, "SsVabClose": 1}
+    assert compared["SsVabTransBodyPartly"] == 4 and compared["SsVabOpenHeadSticky"] == 1
+    results[4] = 0xFFFE            # the same -2 in 16 bits is equal; 0xFFFF is not
+    assert lc.compare(calls, results)[0] == []
+    results[4] = -1
+    (d,), *_ = lc.compare(calls, results)
+    assert d[0]["seq"] == 4 and d[1] == -1 and d[2] == -2
+
+
+def test_compare_reports_missing_and_void_that_returned_a_value():
+    calls = lc.game_calls(doc())
+    diffs, compared, ignored, missing = lc.compare(calls, {1: None})
+    assert 3 in missing
+    diffs, compared, ignored, missing = lc.compare(calls[:1], {1: 5})
+    assert missing == [1]
+
+
+def ack_entry(count=2, ours=0, redux=(1,)):
+    return {"reason": "stub 0; the game's path is the same", "count": count, "ours": ours, "redux": list(redux) if redux != "nonzero" else redux}
+
+
+def test_judge_acknowledges_a_listed_count_and_fails_anything_else():
+    def d(seq, fn, ours=0, redux=1):
+        return (c(seq, fn), ours, redux)
+
+    acks = {"SpuGetKeyStatus": ack_entry()}
+    lines, n_ack, n_bad = lc.judge([d(1, "SpuGetKeyStatus"), d(2, "SpuGetKeyStatus")], acks)
+    assert (n_ack, n_bad) == (2, 0) and lines[0].startswith("ACK    SpuGetKeyStatus: 2 call(s)")
+    lines, n_ack, n_bad = lc.judge([d(1, "SpuGetKeyStatus")], acks)
+    assert (n_ack, n_bad) == (0, 1) and lines[0].startswith("DIFF   call #1 SpuGetKeyStatus: ours 0 Redux 1 (listed as 2")
+    assert "found 1 such of 1" in lines[0]
+    lines, n_ack, n_bad = lc.judge([d(5, "SsUtKeyOffV")], acks)
+    assert n_bad == 1 and "call #5 SsUtKeyOffV: ours 0 Redux 1" in lines[0] and "note:  SpuGetKeyStatus is in the acknowledged list" in lines[1]
+
+
+@pytest.mark.parametrize("ours, redux", [(-1, 1), (5, 1), (0, 0), (0, 2), (0, -1)])
+def test_a_difference_outside_the_entry_is_a_diff_even_when_the_count_matches(ours, redux):
+    acks = {"SpuGetKeyStatus": ack_entry(count=2)}
+    diffs = [(c(1, "SpuGetKeyStatus"), 0, 1), (c(2, "SpuGetKeyStatus"), ours, redux)]
+    lines, n_ack, n_bad = lc.judge(diffs, acks)
+    # the permitted one alone is one call, the entry says two: nothing is acknowledged
+    assert (n_ack, n_bad) == (0, 2), lines
+    assert all(ln.startswith("DIFF") for ln in lines)
+
+
+def test_the_permitted_differences_are_acknowledged_and_the_others_stay_diffs():
+    acks = {"SpuGetKeyStatus": ack_entry(count=1)}
+    diffs = [(c(1, "SpuGetKeyStatus"), 0, 1), (c(2, "SpuGetKeyStatus"), -1, 1)]
+    lines, n_ack, n_bad = lc.judge(diffs, acks)
+    assert (n_ack, n_bad) == (1, 1)
+    assert lines[0].startswith("ACK    SpuGetKeyStatus: 1 call(s)") and "call #2 SpuGetKeyStatus: ours -1 Redux 1" in lines[1]
+
+
+def test_the_shipped_list_rejects_a_changed_stub_return_with_the_same_count():
+    acks = lc.load_acknowledged(lc.ACK_FILE)
+    n = acks["SsUtGetVagAddr"]["count"]
+    same = [(c(i, "SsUtGetVagAddr"), 0, 0x8000 + i) for i in range(n)]
+    assert lc.judge(same, acks)[1:] == (n, 0)
+    changed = [(c(i, "SsUtGetVagAddr"), -1, 0x8000 + i) for i in range(n)]        # the stub now returns -1: the reason no longer holds
+    lines, n_ack, n_bad = lc.judge(changed, acks)
+    assert (n_ack, n_bad) == (0, n) and all(ln.startswith("DIFF") for ln in lines[:n])
+
+
+def test_nonzero_permits_any_reference_value_but_zero_and_only_the_listed_stub_value():
+    acks = {"SsUtGetVagAddr": ack_entry(count=2, redux="nonzero")}
+    ok = [(c(1, "SsUtGetVagAddr"), 0, 0x8D60), (c(2, "SsUtGetVagAddr"), 0, 0x16280)]
+    assert lc.judge(ok, acks)[1:] == (2, 0)
+    for ours, redux in ((-1, 0x8D60), (0, 0)):
+        lines, n_ack, n_bad = lc.judge([ok[0], (c(2, "SsUtGetVagAddr"), ours, redux)], acks)
+        assert (n_ack, n_bad) == (0, 2)
+
+
+def test_the_shipped_acknowledged_list_loads():
+    acks = lc.load_acknowledged(lc.ACK_FILE)
+    assert set(acks) <= set(lc.RETURN_BITS) and all(a["count"] >= 1 and a["reason"] for a in acks.values())
+    assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1]
+    assert acks["SsUtGetVagAddr"]["ours"] == 0 and acks["SsUtGetVagAddr"]["redux"] == "nonzero"
+
+
+@pytest.mark.parametrize("text", [
+    "functions: []\n", "other: {}\n", "functions:\n  SsInit:\n    reason: x\n    count: 1\n    ours: 0\n    redux: [1]\n",  # a void stub
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n", "functions:\n  SpuGetKeyStatus:\n    reason: ''\n    count: 1\n    ours: 0\n    redux: [1]\n",
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 0\n    ours: 0\n    redux: [1]\n",
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: true\n    ours: 0\n    redux: [1]\n",
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: 0\n    redux: [1]\n    extra: 1\n", "{",
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n",                                    # no ours / redux
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: 0\n",                    # no redux
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    redux: [1]\n",                  # no ours
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: '0'\n    redux: [1]\n",   # ours not an integer
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: 0\n    redux: []\n",      # an empty list
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: 0\n    redux: any\n",     # not nonzero
+    "functions:\n  SpuGetKeyStatus:\n    reason: x\n    count: 1\n    ours: 1\n    redux: [1]\n",     # not a difference
+    "functions:\n  SsUtGetVagAddr:\n    reason: x\n    count: 1\n    ours: 0\n    redux: nonzero\n    extra: 1\n",
+    "functions:\n  SsUtKeyOffV:\n    reason: x\n    count: 1\n    ours: 99999\n    redux: [1]\n",     # wider than 16 bits
+])
+def test_a_malformed_acknowledged_list_is_a_setup_error(tmp_path, text):
+    p = tmp_path / "a.yaml"
+    p.write_text(text)
+    with pytest.raises(lc.SetupError):
+        lc.load_acknowledged(p)
+
+
+def test_load_json_refuses_a_foreign_file(tmp_path):
+    p = tmp_path / "x.json"
+    for text in ("{", "[]", json.dumps({"schema": 2, "calls": [], "vabs": []}), json.dumps({"schema": 1, "calls": []})):
+        p.write_text(text)
+        with pytest.raises(lc.SetupError):
+            lc.load_json(p)
+
+
+def test_write_new_replaces_a_plain_file_and_refuses_a_link(tmp_path):
+    p = tmp_path / "a"
+    p.write_text("old")
+    lc.write_new(p, "new")
+    assert p.read_text() == "new"
+    outside = tmp_path / "outside"
+    outside.write_text("keep")
+    link = tmp_path / "l"
+    link.symlink_to(outside)
+    with pytest.raises(lc.SetupError):
+        lc.write_new(link, "x")
+    assert outside.read_text() == "keep"
+    hard = tmp_path / "h"
+    hard.hardlink_to(outside)
+    with pytest.raises(lc.SetupError):
+        lc.write_new(hard, "x")
+
+
+def test_main_refuses_paths_outside_build_and_a_missing_recording(capsys, tmp_path):
+    assert lc.main(["--out", str(tmp_path / "elsewhere"), "--no-build"]) == 2
+    assert "not under" in capsys.readouterr().out
+    assert lc.main(["--json", str(ROOT / "build" / "pc" / "libsnd-no-such" / "libsnd.json"), "--no-build"]) == 2
+    assert "is missing" in capsys.readouterr().out
+
+
+needs_program = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_sndtest is not built (make pc)")
+
+
+@pytest.fixture(autouse=True)
+def scratch():
+    yield
+    shutil.rmtree(ROOT / "build" / "pc" / "libsnd-pytest", ignore_errors=True)
+
+
+def run_check(tmp_path, document, *extra):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(document))
+    ack = tmp_path / "ack.yaml"
+    ack.write_text(yaml.safe_dump({"functions": {}}) if not extra else extra[0])
+    r = subprocess.run([sys.executable, str(ROOT / "tools/pc/libsnd_check.py"), "--no-build", "--json", str(work / "libsnd.json"),
+                        "--out", str(work), "--acknowledged", str(ack)], capture_output=True, text=True)
+    return r.returncode, r.stdout
+
+
+@needs_program
+def test_the_whole_check_passes_on_a_recording_the_stubs_reproduce(tmp_path):
+    rc, out = run_check(tmp_path, doc())
+    assert rc == 0, out
+    assert out.splitlines()[-1].startswith("pc-libsnd: PASS (12 game calls replayed, 10 returns compared")
+
+
+@needs_program
+def test_the_whole_check_fails_with_the_call_number_when_a_return_differs(tmp_path):
+    d = doc()
+    d["calls"][6]["v0"] = 0xFFFFFFFE         # the 4th transfer call: Redux says "more", the stubs complete the bank
+    rc, out = run_check(tmp_path, d)
+    assert rc == 1 and "call #7 SsVabTransBodyPartly: ours 3 Redux -2" in out and out.splitlines()[-1].startswith("pc-libsnd: FAIL (1 of")
+
+
+@needs_program
+def test_a_transfer_that_needs_one_call_more_than_the_header_implies_is_caught(tmp_path):
+    d = doc()
+    d["calls"][5]["v0"] = 3                  # Redux finished a call early
+    rc, out = run_check(tmp_path, d)
+    assert rc == 1 and "call #6 SsVabTransBodyPartly: ours -2 Redux 3" in out
+
+
+@needs_program
+def test_an_acknowledged_difference_passes_and_a_wrong_count_fails(tmp_path):
+    d = doc()
+    d["calls"][11]["v0"] = 1                 # SpuGetKeyStatus: Redux 1, stub 0
+    ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 1, "ours": 0, "redux": [1]}}})
+    rc, out = run_check(tmp_path, d, ack)
+    assert rc == 0 and "ACK    SpuGetKeyStatus: 1 call(s)" in out and out.splitlines()[-1].endswith("1 acknowledged)")
+    ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 2, "ours": 0, "redux": [1]}}})
+    rc, out = run_check(tmp_path, d, ack)
+    assert rc == 1 and "listed as 2" in out and "found 1 such of 1" in out
+    # the same count, but the reference value is not one the entry names
+    d["calls"][11]["v0"] = 2
+    ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 1, "ours": 0, "redux": [1]}}})
+    rc, out = run_check(tmp_path, d, ack)
+    assert rc == 1 and "DIFF   call #12 SpuGetKeyStatus: ours 0 Redux 2" in out

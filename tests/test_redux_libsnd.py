@@ -1,0 +1,595 @@
+"""tools/pc/redux_libsnd.py and redux/libsnd_probe.lua without Redux: the log format and its parser, its validation, the analysis (the
+counts per state, the VAB transfers against the sizes the header implies, the head-read runs), the symbol hand-over to the Lua side,
+the JSON file, the rule that outputs stay under build/, the runner with Redux mocked (smoke.run_group), and static checks of the Lua
+file."""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+sys.path.insert(0, str(ROOT / "tools"))
+import redux_libsnd as rl  # noqa: E402
+import smoke  # noqa: E402
+
+LOGO = "LOGO/win=0x80010160/gs=0"
+LIVE = "LIVE/win=0x13/gs=0"
+
+
+def call(seq, phase, fn, a=(0, 0, 0, 0), ra=0x80015000, side="game"):
+    return (f"call {seq} {phase} {fn} a0=0x{a[0]:08x} a1=0x{a[1]:08x} a2=0x{a[2]:08x} a3=0x{a[3]:08x} ra=0x{ra:08x} from={side}\n")
+
+
+def ret(seq, v0):
+    return f"ret {seq} v0=0x{v0 & 0xFFFFFFFF:08x}\n"
+
+
+# one bank: id 3, 2 programs, 2 VAGs of 0x1000 bytes each (the transfer takes 4 calls of 0x800), a head of 0xE20 bytes
+HEAD = 0x80118000
+LOG = (
+    "libsnd 1\n"
+    + call(1, LOGO, "SsInit", (16, 0x80090000, 0, 0x2000)) + ret(1, 60)
+    + call(2, LOGO, "SpuSetKey", (0, 0xFFFFFF, 0, 0x200), side="lib", ra=0x80068500) + ret(2, 0)
+    + call(3, LOGO, "SsSetReservedVoice", (0xF, 0, 0, 0)) + ret(3, 15)
+    + call(4, LOGO, "SsVabOpenHeadSticky", (HEAD, 3, 0x28000, 0x7F)) + ret(4, 3)
+    + "vab 4 id=3 head=0x80118000 form=1 ver=7 fsize=11808 ps=2 ts=16 vs=2 vagtab=0xc20 vagsum8=8192 vagn=2 hsize=3616 "
+      "changed=100 ranges=0x28-0x2f,0x38-0x3f\n"
+    + call(5, LOGO, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0)) + ret(5, -2)
+    + call(6, LOGO, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0)) + ret(6, -2)
+    + call(7, LOGO, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0)) + ret(7, -2)
+    + call(8, LOGO, "SsVabTransBodyPartly", (0x80119000, 0x800, 3, 0)) + ret(8, 3)
+    + call(9, LIVE, "SpuGetKeyStatus", (0x20000, 0, 0, 0)) + ret(9, 1)
+    + "headread LIVE/win=0x13/gs=0 id=3 from=game off=0x862 w=2 n=5\n"
+    + "headread LIVE/win=0x13/gs=0 id=3 from=game off=0x864 w=2 n=1\n"
+    + "headread LIVE/win=0x13/gs=0 id=3 from=lib off=0x0 w=4 n=2\n"
+    + f"phase {LOGO} frames=10\n"
+    + f"phase {LIVE} frames=450\n"
+    + "end errors=0 calls=9 rets=9\n"
+)
+BODY = LOG.rsplit("end errors=", 1)[0]
+
+
+def test_parse_log_calls_returns_vabs_reads_and_frames():
+    log = rl.parse_log(LOG)
+    assert log["version"] == 1 and len(log["calls"]) == 9
+    c = log["calls"][0]
+    assert (c["seq"], c["state"], c["fn"], c["args"], c["from"], c["v0"]) == (1, "LOGO", "SsInit", [16, 0x80090000, 0, 0x2000], "game", 60)
+    assert log["calls"][1]["from"] == "lib" and log["calls"][2]["v0"] == 15
+    assert log["calls"][4]["v0"] == 0xFFFFFFFE
+    v, = log["vabs"]
+    assert v["seq"] == 4 and v["id"] == 3 and v["head"] == HEAD and v["form_ok"] and v["ps"] == 2 and v["vagtab"] == 0xC20
+    assert v["vagsum8"] == 8192 and v["ranges"] == [(0x28, 0x2F), (0x38, 0x3F)]
+    assert log["reads"][0] == {"phase": LIVE, "id": 3, "from": "game", "off": 0x862, "w": 2, "n": 5}
+    assert log["frames"] == {LOGO: 10, LIVE: 450} and log["end"] == {"errors": 0, "calls": 9, "rets": 9} and not log["after_end"]
+
+
+def test_a_vab_line_without_changed_bytes_has_no_ranges():
+    text = LOG.replace("changed=100 ranges=0x28-0x2f,0x38-0x3f", "changed=0 ranges=-")
+    assert rl.parse_log(text)["vabs"][0]["ranges"] == []
+
+
+@pytest.mark.parametrize("text, what", [
+    ("", "no `libsnd 1`"),
+    ("libsnd 2\n", "no `libsnd 1`"),
+    ("libsnd 1\nbogus\n", "line 2"),
+    ("libsnd 1\n" + call(1, LOGO, "SsInit") + call(1, LOGO, "SsInit"), "call 1 logged twice"),
+    ("libsnd 1\nret 5 v0=0x00000000\n", "ret for call 5, which was not logged"),
+    ("libsnd 1\n" + call(1, LOGO, "SsInit") + ret(1, 0) + ret(1, 0), "returned twice"),
+    ("libsnd 1\n" + call(1, LOGO, "SsInit") + "vab 1 id=0 head=0x80118000 form=1 ver=7 fsize=1 ps=1 ts=1 vs=1 vagtab=0x820 vagsum8=1 "
+     "vagn=1 hsize=1 changed=0 ranges=-\n", "not a SsVabOpenHeadSticky call"),
+    ("libsnd 1\n" + call(1, LOGO, "SsInit").replace("from=game", "from=somewhere"), "not a libsnd line"),
+])
+def test_parse_log_refuses_what_it_does_not_know(text, what):
+    with pytest.raises(ValueError, match=re.escape(what)):
+        rl.parse_log(text)
+
+
+def test_validate_log_accepts_a_finished_clean_log():
+    assert rl.validate_log(rl.parse_log(LOG)) == []
+
+
+@pytest.mark.parametrize("text, what", [
+    (BODY, "no `end` line"),
+    (LOG + "phase X/win=0x1/gs=0 frames=1\n", "lines after the `end` line"),
+    (BODY + "error 1 handler error: boom\nend errors=1 calls=9 rets=9\n", "recorded 1 error(s): handler error: boom"),
+    (BODY + "end errors=4 calls=9 rets=9\n", "recorded 4 error(s)"),
+    (BODY + "end errors=0 calls=8 rets=9\n", "counts 8 call(s)"),
+    (BODY + "end errors=0 calls=9 rets=8\n", "9 call(s)"),
+    (LOG.replace(f"phase {LIVE} frames=450\n", ""), "no LIVE frame"),
+    ("libsnd 1\n" + f"phase {LIVE} frames=3\nend errors=0 calls=0 rets=0\n", "no call was logged"),
+    (LOG.replace("SsInit", "SsPlayBack"), "not watched: SsPlayBack"),
+    (re.sub(r"vab 4 id=3.*\n", "", LOG), "without a `vab` line"),
+    (LOG.replace(ret(8, 3), ""), "1 call(s) without a recorded return: #8 SsVabTransBodyPartly"),
+    (LOG.replace(ret(1, 60), "").replace(ret(5, -2), ""), "2 call(s) without a recorded return: #1 SsInit, #5 SsVabTransBodyPartly"),
+])
+def test_validate_log_names_every_reason_a_log_is_not_a_measurement(text, what):
+    log = rl.parse_log(text)
+    assert any(what in p for p in rl.validate_log(log)), rl.validate_log(log)
+
+
+def test_counts_group_by_state_and_function_with_signed_returns():
+    c = rl.counts(rl.parse_log(LOG))
+    assert list(c) == ["LOGO", "LIVE"]
+    assert c["LOGO"]["SsVabTransBodyPartly"] == {"n": 4, "game": 4, "rets": {-2: 3, 3: 1}, "unreturned": 0}
+    assert c["LOGO"]["SpuSetKey"]["game"] == 0 and c["LIVE"]["SpuGetKeyStatus"]["rets"] == {1: 1}
+
+
+def test_an_unreturned_call_is_counted_as_such():
+    log = rl.parse_log("libsnd 1\n" + call(1, LOGO, "SsStart"))
+    assert rl.counts(log)["LOGO"]["SsStart"]["unreturned"] == 1
+
+
+def test_transfers_count_calls_until_the_first_return_that_is_not_more():
+    t, = rl.transfers(rl.parse_log(LOG))
+    assert t["id"] == 3 and t["calls"] == 4 and t["final"] == 3 and t["done"] and t["sizes"] == [0x800] and t["first_buffer"] == 0x80119000
+
+
+def test_transfers_of_two_ids_are_kept_apart_and_a_reopen_starts_again():
+    text = ("libsnd 1\n"
+            + call(1, LOGO, "SsVabOpenHeadSticky", (HEAD, 0, 0, 0)) + ret(1, 0)
+            + call(2, LOGO, "SsVabOpenHeadSticky", (HEAD, 3, 0, 0)) + ret(2, 3)
+            + call(3, LOGO, "SsVabTransBodyPartly", (0, 0x800, 3, 0)) + ret(3, -2)
+            + call(4, LOGO, "SsVabTransBodyPartly", (0, 0x800, 0, 0)) + ret(4, 0)
+            + call(5, LOGO, "SsVabTransBodyPartly", (0, 0x800, 3, 0)) + ret(5, 3)
+            + call(6, LOGO, "SsVabOpenHeadSticky", (HEAD, 0, 0, 0)) + ret(6, 0)
+            + call(7, LOGO, "SsVabTransBodyPartly", (0, 0x800, 0, 0)) + ret(7, -2))
+    a, b, c = rl.transfers(rl.parse_log(text))
+    assert (a["id"], a["calls"], a["final"]) == (0, 1, 0)
+    assert (b["id"], b["calls"], b["final"]) == (3, 2, 3)
+    assert (c["id"], c["calls"], c["final"], c["done"]) == (0, 1, None, False)
+
+
+def test_implied_counts_are_ceil_of_the_body_over_0x800():
+    vab = {"fsize": 3616 + 0x1001, "hsize": 3616, "vagsum8": 0x1001}
+    assert rl.implied_counts(vab) == {"fsize_minus_head": 3, "vag_sum": 3}
+    assert rl.implied_counts({"fsize": 3616, "hsize": 3616, "vagsum8": 0}) == {"fsize_minus_head": 0, "vag_sum": 0}
+    assert rl.implied_counts({"fsize": 10, "hsize": 3616, "vagsum8": 0x800}) == {"fsize_minus_head": 0, "vag_sum": 1}
+
+
+def test_head_read_runs_join_touching_loads_per_phase_and_side():
+    runs = rl.head_read_runs(rl.parse_log(LOG)["reads"])
+    assert runs[(LIVE, 3, "game")] == {"distinct": 2, "total": 6, "runs": [(0x862, 0x865, 6)]}
+    assert runs[(LIVE, 3, "lib")]["runs"] == [(0, 3, 2)]
+    gap = rl.head_read_runs([{"phase": LIVE, "id": 0, "from": "game", "off": 0x10, "w": 4, "n": 1},
+                             {"phase": LIVE, "id": 0, "from": "game", "off": 0x20, "w": 2, "n": 3}])
+    assert gap[(LIVE, 0, "game")]["runs"] == [(0x10, 0x13, 1), (0x20, 0x21, 3)]
+
+
+def test_describe_prints_facts_without_ambiguous_return_formatting():
+    text = rl.describe(rl.parse_log(LOG))
+    assert "[LOGO] 10 vsync(s)" in text and "SsVabTransBodyPartly: n=4 g=4 ret: v0=-2 (x3) v0=3 (x1)" in text
+    assert "SsSetReservedVoice: (0xf) -> 15 [LOGO, game]" in text
+    assert "VAB id 3 head 0x80118000: open returned 3; fsize=11808 ps=2" in text
+    assert "transfer: 4 SsVabTransBodyPartly call(s) of size(s) 0x800 until it returned 3" in text
+    assert "fsize_minus_head=4* vag_sum=4*" in text
+    assert "head reads [LIVE/win=0x13/gs=0] id 3 by game: 2 distinct load(s), 6 read(s): 0x862-0x865 x6" in text
+
+
+def test_to_json_holds_the_sequence_and_the_analysis():
+    d = rl.to_json(rl.parse_log(LOG))
+    assert d["schema"] == 1 and len(d["calls"]) == 9 and d["calls"][4]["v0"] == 0xFFFFFFFE and d["calls"][0]["from"] == "game"
+    assert d["vabs"][0]["id"] == 3 and d["transfers"][0]["calls"] == 4 and d["implied"] == {"4": {"fsize_minus_head": 4, "vag_sum": 4}}
+    assert d["head_reads"][0]["runs"] and d["frames"][LIVE] == 450
+    json.dumps(d)
+
+
+# --- the symbol hand-over --------------------------------------------------------------------------------------------------------
+
+def elf_world(skip=()):
+    funcs = [(n, 0x80070000 + 0x40 * i, 0x30) for i, n in enumerate(rl.WATCHED) if n not in skip]
+    funcs += [("func_80011C90", 0x80011C90, 0x100), ("Psyq_lib", 0x80068000, 0x20), ("Psyq_lib2", 0x80068020, 0x20)]
+    symbols = [("Game_stage", 0x800B0000, 4, "data"), ("_gp", 0x80097864, 0, "data")]
+    # a game function (in a C unit) calls SsInit and SpuSetKey; a library function (not in tiers) calls SsStart
+    calls = [(0x80011D00, funcs[0][1]), (0x80011D10, funcs[12][1]), (0x80068010, funcs[6][1])]
+    return funcs, {"func_80011C90"}, calls, symbols
+
+
+def test_probe_symbols_has_every_watched_function_the_return_sites_and_the_library_ranges():
+    syms = rl.probe_symbols(*elf_world())
+    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 24
+    assert syms["Game_stage"] == 0x800B0000 and syms["Main_gp"] == 0x80097864
+    assert (0x80011D00 + 8, "SsInit") in syms["Sites"] and (0x80011D10 + 8, "SpuSetKey") in syms["Sites"]
+    # the library range holds the non-C functions (the 24 watched ones too) and touching ones are one range
+    assert (0x80068000, 0x80068040) in syms["Lib"]
+    assert all(lo < hi for lo, hi in syms["Lib"]) and syms["Lib"] == sorted(syms["Lib"])
+
+
+def test_probe_symbols_reports_a_missing_function_or_symbol():
+    with pytest.raises(rl.SetupError, match="SsStart"):
+        rl.probe_symbols(*elf_world(skip=("SsStart",)))
+    funcs, tiers, calls, symbols = elf_world()
+    with pytest.raises(rl.SetupError, match="_gp"):
+        rl.probe_symbols(funcs, tiers, calls, symbols[:1])
+
+
+def test_merge_ranges_joins_touching_and_overlapping_ranges():
+    assert rl.merge_ranges([(10, 20), (0, 5), (5, 8), (18, 30), (40, 41)]) == [(0, 8), (10, 30), (40, 41)]
+    assert rl.merge_ranges([]) == []
+
+
+def test_lua_text_is_a_chunk_with_the_numbers_of_the_elf():
+    text = rl.lua_text(rl.probe_symbols(*elf_world()))
+    assert text.startswith("-- generated") and "return {" in text and "Game_stage = 0x800B0000," in text and "Main_gp = 0x80097864," in text
+    for name in rl.WATCHED:
+        assert re.search(rf"^\s*{name} = 0x[0-9A-F]{{8}},$", text, re.M), name
+    assert re.search(r'\{ addr = 0x80011D08, fn = "SsInit" \},', text) and re.search(r"\{ 0x[0-9A-F]{8}, 0x[0-9A-F]{8} \},", text)
+
+
+def test_the_outputs_stay_under_build(tmp_path, monkeypatch):
+    monkeypatch.setattr(rl, "BUILD", tmp_path / "build")
+    (tmp_path / "build").mkdir()
+    assert rl.under_build(tmp_path / "build" / "pc" / "libsnd", "--out") == (tmp_path / "build" / "pc" / "libsnd").resolve()
+    for bad in (tmp_path, tmp_path / "build", tmp_path / "elsewhere", tmp_path / "build" / ".." / "x"):
+        with pytest.raises(rl.SetupError, match="not under"):
+            rl.under_build(bad, "--out")
+
+
+# --- the runner and the CLI, with Redux mocked -------------------------------------------------------------------------------
+
+class Fake:
+    def __init__(self, log_text=LOG, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None,
+                 stdout=b"redux says hello\n", during=None):
+        self.log_text, self.result, self.returncode = log_text, result, returncode
+        self.timed_out, self.exception = timed_out, exception
+        self.stdout, self.during = stdout, during
+        self.calls, self.logs = [], []
+
+    def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+        self.calls.append((cmd, env, timeout))
+        self.logs.append(log)
+        if log is not None:
+            Path(log).write_bytes(self.stdout)      # what smoke.run_group does with its log argument
+        if self.during:
+            self.during()
+        if self.log_text is not None:
+            Path(env["MML_LIBSND_LOG"]).write_text(self.log_text)
+        if self.result is not None:
+            Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
+        run = smoke.Run()
+        run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        return run
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "us").mkdir(parents=True)
+    for name in ("MML.cue", "main.elf"):
+        (build / "us" / name).write_bytes(b"x")
+    monkeypatch.setattr(rl, "BUILD", build)
+    monkeypatch.setattr(rl, "DEFAULT_OUT", build / "pc" / "libsnd")
+    monkeypatch.setattr(rl, "SCRATCH_PARENT", build / "pc" / "libsnd-work")
+    monkeypatch.setattr(rl, "universe", lambda elf: elf_world())
+    names = set(smoke.SMOKE_SYMBOLS) | set(smoke.SMOKE_RANGES.values())
+    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [(n, 0x80070000 + 0x40 * i, 0x20, "func") for i, n in enumerate(sorted(names))])
+    redux = tmp_path / "redux"
+    redux.write_text("")
+    return dict(build=build, redux=redux, args=["--redux", str(redux), "--cue", str(build / "us" / "MML.cue"),
+                                                 "--elf", str(build / "us" / "main.elf")])
+
+
+def run_main(world, capsys, fake, *extra):
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(smoke, "run_group", fake)
+        rc = rl.main([*world["args"], *extra])
+    finally:
+        mp.undo()
+    cap = capsys.readouterr()
+    return rc, cap.out, cap.err
+
+
+def test_a_clean_run_exits_0_writes_the_log_and_the_json(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--frames", "300")
+    assert rc == 0 and err == "" and "== libsnd: smoke PASS" in out and "9 calls, 1 VAB open(s)" in out
+    (cmd, env, timeout), = fake.calls
+    assert env["MML_SMOKE_LIVE_FRAMES"] == "300" and env["MML_SMOKE_PROBE"] == str(rl.PROBE) and timeout == 300.0
+    assert "nice" in cmd and "-no-ui" in cmd and "-interpreter" in cmd
+    d = world["build"] / "pc" / "libsnd"
+    assert (d / "libsnd.log").read_text() == LOG
+    assert json.loads((d / "libsnd.json").read_text())["transfers"][0]["calls"] == 4
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+def test_the_symbols_handed_to_lua_are_the_elfs(world, capsys):
+    seen = {}
+
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        seen["probe"] = Path(env["MML_LIBSND_SYMS"]).read_text()
+        return Fake()(cmd, cwd, env, timeout, log=log)
+
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and "SsVabOpenHeadSticky = 0x" in seen["probe"] and "Main_gp = 0x80097864," in seen["probe"]
+
+
+def test_a_failed_smoke_is_exit_1_and_the_log_is_kept(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(result="FAIL stage reason=timeout", returncode=1))
+    assert rc == 1 and "did not pass" in err
+    assert (world["build"] / "pc" / "libsnd" / "libsnd.log").read_text() == LOG
+    assert not (world["build"] / "pc" / "libsnd" / "libsnd.json").exists()
+
+
+def test_a_timeout_and_a_cpu_exception_are_exit_1(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(timed_out=True, returncode=-9, result=None))
+    assert rc == 1 and "wall-clock timeout" in err
+    rc, out, err = run_main(world, capsys, Fake(exception="Exception: AdEL", result=None))
+    assert rc == 1 and "CPU exception" in err
+
+
+def test_a_malformed_or_missing_log_is_exit_1(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(log_text="libsnd 1\nnonsense\n"))
+    assert rc == 1 and "malformed probe log" in err and "libsnd.log" in err
+    rc, out, err = run_main(world, capsys, Fake(log_text=None))
+    assert rc == 1 and "malformed probe log" in err
+
+
+def test_an_incomplete_log_or_one_with_probe_errors_is_exit_1_and_writes_no_json(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(log_text=BODY))
+    assert rc == 1 and "no `end` line" in err and not (world["build"] / "pc" / "libsnd" / "libsnd.json").exists()
+    text = BODY + "error 1 handler error: libsnd_probe.lua:99: attempt to index a nil value\nend errors=7 calls=9 rets=9\n"
+    rc, out, err = run_main(world, capsys, Fake(log_text=text))
+    assert rc == 1 and "recorded 7 error(s)" in err and "attempt to index a nil value" in err
+    assert (world["build"] / "pc" / "libsnd" / "libsnd.log").read_text() == text
+
+
+def test_a_call_without_a_return_is_exit_1_even_when_the_end_counts_agree_and_writes_no_json(world, capsys):
+    # one transfer return removed and the end marker lowered to match: internally consistent, yet incomplete evidence
+    text = LOG.replace(ret(7, -2), "").replace("end errors=0 calls=9 rets=9", "end errors=0 calls=9 rets=8")
+    assert rl.validate_log(rl.parse_log(text)) == ["1 call(s) without a recorded return: #7 SsVabTransBodyPartly"]
+    rc, out, err = run_main(world, capsys, Fake(log_text=text))
+    assert rc == 1 and "without a recorded return: #7 SsVabTransBodyPartly" in err and "libsnd.log" in err
+    assert not (world["build"] / "pc" / "libsnd" / "libsnd.json").exists()
+
+
+def test_an_out_outside_build_is_a_setup_error(world, capsys, tmp_path):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--out", str(tmp_path / "elsewhere"))
+    assert rc == 2 and "not under" in err and fake.calls == []
+
+
+def test_a_log_option_outside_build_or_a_symlink_is_refused_before_anything_starts(world, capsys, tmp_path):
+    fake = Fake()
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("keep me")
+    rc, out, err = run_main(world, capsys, fake, "--log", str(target))
+    assert rc == 2 and "--log" in err and "not under" in err and fake.calls == [] and target.read_text() == "keep me"
+    (world["build"] / "pc").mkdir(parents=True)
+    link = world["build"] / "pc" / "redux.txt"
+    link.symlink_to(target)
+    rc, out, err = run_main(world, capsys, fake, "--log", str(link))
+    assert rc == 2 and "is a symbolic link" in err and fake.calls == [] and target.read_text() == "keep me"
+
+
+@pytest.mark.parametrize("name", ["libsnd.log", "libsnd.json"])
+def test_a_final_output_that_is_a_symlink_is_refused_and_untouched(world, capsys, tmp_path, name):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    d = world["build"] / "pc" / "libsnd"
+    d.mkdir(parents=True)
+    (d / name).symlink_to(outside)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "symbolic link" in err and fake.calls == [] and outside.read_text() == "keep me"
+
+
+def test_a_directory_where_an_output_goes_is_a_setup_error(world, capsys):
+    (world["build"] / "pc" / "libsnd" / "libsnd.json").mkdir(parents=True)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "is a directory" in err and fake.calls == []
+
+
+@pytest.mark.parametrize("missing", ["redux", "cue", "elf"])
+def test_a_missing_input_is_a_setup_error(world, capsys, missing):
+    if missing == "redux":
+        world["redux"].unlink()
+    else:
+        (world["build"] / "us" / {"cue": "MML.cue", "elf": "main.elf"}[missing]).unlink()
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "setup error" in err and fake.calls == []
+
+
+def test_a_terminating_signal_is_128_plus_n(world, capsys):
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        raise smoke.Terminated(15)
+
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 128 + 15 and "stopped by signal 15" in err
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+def test_an_interrupted_run_keeps_redux_stdout_and_the_probe_log_and_removes_scratch(world, capsys):
+    dest = world["build"] / "pc" / "redux.txt"
+    dest.parent.mkdir(parents=True)
+    dest.write_text("an older run\n")
+
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        Path(log).write_bytes(b"partial stdout\n")
+        Path(env["MML_LIBSND_LOG"]).write_text(LOG)
+        raise smoke.Terminated(2)
+
+    rc, out, err = run_main(world, capsys, fake, "--log", str(dest))
+    assert rc == 128 + 2 and "stopped by signal 2" in err
+    assert dest.read_text() == "partial stdout\n"
+    assert (world["build"] / "pc" / "libsnd" / "libsnd.log").read_text() == LOG
+    assert not (world["build"] / "pc" / "libsnd" / "libsnd.json").exists()
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+def test_an_interrupted_run_does_not_follow_a_link_at_the_log_and_still_exits_128_plus_n(world, capsys, tmp_path):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    dest = world["build"] / "pc" / "redux.txt"
+    dest.parent.mkdir(parents=True)
+
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        Path(log).write_bytes(b"partial\n")
+        dest.symlink_to(outside)
+        raise smoke.Terminated(15)
+
+    rc, out, err = run_main(world, capsys, fake, "--log", str(dest))
+    assert rc == 128 + 15 and outside.read_text() == "keep me" and "not published" in err
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+# --- redux/libsnd_probe.lua (static: the real run needs Redux) ---------------------------------------------------------------------
+
+LUA = (ROOT / "redux" / "libsnd_probe.lua").read_text()
+
+
+def lua_code(text):
+    return "\n".join(re.sub(r"--.*", "", ln) for ln in text.splitlines())
+
+
+def test_the_probe_counts_failures_and_ends_with_a_marker_in_the_final_hook():
+    code = lua_code(LUA)
+    assert "note_error(" in code and code.count("nerrors") >= 3
+    assert "handler error" in code and "cannot write the log" in code and "cannot open the log" in code
+    assert 'w("end errors=%d calls=%d rets=%d' in code and re.search(r"SMOKE\.on_finish\s*=", code) and "P.finished = true" in code
+
+
+def test_the_probe_takes_every_address_from_the_generated_symbols():
+    code = lua_code(LUA)
+    for key in ("SYMS.Funcs", "SYMS.Sites", "SYMS.Lib", "SYMS.Game_stage", "SYMS.Main_gp"):
+        assert key in code, key
+    literals = {int(m, 16) for m in re.findall(r"0x[0-9A-Fa-f]{5,8}", code)}
+    # RAM mask and size, the head cap, KSEG0's base and the overlay window word, the 'pBAV' form word
+    assert literals <= {0x1FFFFF, 0x200000, 0x20000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x56414270}, sorted(hex(x) for x in literals)
+
+
+def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
+    text = lua_code((ROOT / "redux" / "libsnd_probe.lua").read_text())
+    i = text.index("PENDING_CAP then")
+    assert "note_error(" in text[i:i + 400] and "was never seen" in text[i:i + 400]
+
+
+def test_the_probe_is_passive_it_writes_no_memory_and_no_registers():
+    code = lua_code(LUA)
+    assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=)", code)
+    assert "MML_LIBSND_LOG" in code and "MML_LIBSND_SYMS" in code
+
+
+# --- hard-linked outputs ----------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["libsnd.log", "libsnd.json", "--log"])
+def test_a_hard_linked_output_is_refused_before_redux_starts_and_the_target_is_untouched(world, capsys, tmp_path, name):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    d = world["build"] / "pc" / "libsnd"
+    d.mkdir(parents=True)
+    extra = []
+    if name == "--log":
+        dest = world["build"] / "pc" / "redux.txt"
+        extra = ["--log", str(dest)]
+    else:
+        dest = d / name
+    os.link(outside, dest)
+    assert outside.stat().st_nlink == 2
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, *extra)
+    assert rc == 2 and "2 hard links" in err and fake.calls == [] and outside.read_text() == "keep me"
+
+
+def test_a_plain_existing_output_with_one_link_is_replaced(world, capsys):
+    d = world["build"] / "pc" / "libsnd"
+    d.mkdir(parents=True)
+    for name in ("libsnd.log", "libsnd.json"):
+        (d / name).write_text("old")
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0 and (d / "libsnd.log").read_text() == LOG and json.loads((d / "libsnd.json").read_text())["schema"] == 1
+
+
+def test_the_writes_do_not_follow_a_link_that_appears_after_the_check(world, tmp_path):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    dest = world["build"] / "pc" / "libsnd"
+    dest.mkdir(parents=True)
+    (dest / "libsnd.log").symlink_to(outside)
+    with pytest.raises(rl.SetupError):
+        rl.write_output(dest / "libsnd.log", "overwritten", "the final log")
+    (dest / "libsnd.log").unlink()
+    os.link(outside, dest / "libsnd.log")
+    with pytest.raises(rl.SetupError, match="hard link"):
+        rl.write_output(dest / "libsnd.log", "overwritten", "the final log")
+    with pytest.raises(rl.SetupError, match="hard link"):
+        rl.write_json(dest / "libsnd.log", rl.parse_log(LOG))
+    assert outside.read_text() == "keep me"
+
+
+# --- --log: Redux's stdout reaches the destination only through write_output() ------------------------------------------------
+
+def test_the_runner_is_never_handed_the_requested_log_and_the_log_gets_redux_stdout(world, capsys):
+    dest = world["build"] / "pc" / "redux.txt"
+    fake = Fake(stdout=b"line 1\nline \xff 2\n")
+    rc, out, err = run_main(world, capsys, fake, "--log", str(dest))
+    assert rc == 0 and fake.logs and all(p is not None and Path(p).resolve() != dest.resolve() for p in fake.logs)
+    assert dest.read_text() == "line 1\nline \ufffd 2\n"
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+def test_without_log_the_scratch_file_still_takes_the_stdout_and_nothing_else_is_written(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and fake.logs[0] is not None
+    assert sorted(p.name for p in (world["build"] / "pc").iterdir()) == ["libsnd", "libsnd-work"]
+
+
+@pytest.mark.parametrize("how", ["symlink", "hardlink"])
+def test_a_link_substituted_after_validation_and_before_the_runner_is_finished_leaves_the_target_unchanged(world, capsys, tmp_path, how):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    dest = world["build"] / "pc" / "redux.txt"
+    dest.parent.mkdir(parents=True)
+
+    def substitute():
+        if how == "symlink":
+            dest.symlink_to(outside)
+        else:
+            os.link(outside, dest)
+
+    fake = Fake(during=substitute)
+    rc, out, err = run_main(world, capsys, fake, "--log", str(dest))
+    assert rc == 2 and "--log" in err and outside.read_text() == "keep me"
+    assert (world["build"] / "pc" / "libsnd" / "libsnd.log").read_text() == LOG     # the diagnostic is kept
+    assert list((world["build"] / "pc" / "libsnd-work").glob("mml-libsnd-*")) == []
+
+
+def test_a_link_substituted_during_the_symbol_preparation_is_not_followed_either(world, capsys, tmp_path, monkeypatch):
+    outside = tmp_path / "outside"
+    outside.write_text("keep me")
+    dest = world["build"] / "pc" / "redux.txt"
+    dest.parent.mkdir(parents=True)
+
+    def universe(elf):
+        dest.symlink_to(outside)
+        return elf_world()
+
+    monkeypatch.setattr(rl, "universe", universe)
+    rc, out, err = run_main(world, capsys, Fake(), "--log", str(dest))
+    assert rc == 2 and outside.read_text() == "keep me"
+
+
+def test_a_failed_run_still_publishes_the_log(world, capsys):
+    dest = world["build"] / "pc" / "redux.txt"
+    dest.parent.mkdir(parents=True)
+    rc, out, err = run_main(world, capsys, Fake(result="FAIL state=MENU", returncode=1, stdout=b"boom\n"), "--log", str(dest))
+    assert rc == 1 and dest.read_text() == "boom\n"
+
+
+def test_a_clean_out_with_the_log_directly_inside_it_works(world, capsys):
+    d = world["build"] / "pc" / "new-run"
+    assert not d.exists()
+    rc, out, err = run_main(world, capsys, Fake(), "--out", str(d), "--log", str(d / "redux.log"))
+    assert rc == 0 and err == "" and (d / "redux.log").read_text() == "redux says hello\n" and (d / "libsnd.log").read_text() == LOG
+
+
+def test_a_log_in_a_missing_directory_is_exit_2_before_redux_starts(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--log", str(world["build"] / "pc" / "nowhere" / "redux.txt"))
+    assert rc == 2 and "does not exist" in err and fake.calls == []

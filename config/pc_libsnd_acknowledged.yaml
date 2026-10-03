@@ -1,0 +1,21 @@
+# Differences between the libsnd/libspu stubs (src/pc/psyq/libsnd.c, libspu.c) and the original library as PCSX-Redux ran it, kept on
+# purpose (tools/pc/libsnd_check.py, `make pc-libsnd`; docs/pc-port.md, "libsnd/libspu stubs"). A function listed here is compared as
+# usual; a call that differs must be one of the listed count, return exactly `ours` and differ from a listed `redux` value, else the check fails.
+#
+# functions:
+#   "<name>":
+#     reason: why the stub does not return what the original did, and what the game does with the value
+#     count:  calls of the recorded run (boot, title, menu, first stage) whose return differs; a changed count is a DIFF
+#     ours:   the one value the stub may return in such a call (signed, in the stub's C width); any other value is a DIFF
+#     redux:  the reference values the original may have returned in such a call: a list of integers, or `nonzero` (any value but 0)
+functions:
+  SpuGetKeyStatus:
+    reason: "the stub returns 0 (voice off, [A]); the original returned 1 once, for the voice the menu keyed on and nothing keyed off. The game's path after the call is the same (it compares the result with 1 only to let a lower-priority command lose); a key-on shadow in the stub would reproduce all four, and is not built because the title, menu and first stage do not need it"
+    count: 1
+    ours: 0
+    redux: [1]
+  SsUtGetVagAddr:
+    reason: "the original returns an SPU memory address of the tone's sample, the stub 0 ([A]: no SPU memory is laid out); the game stores the value into a stack record that only SpuSetKeyOnWithAttr takes, which this build does not run on a voice; retired by the SPU model"
+    count: 4
+    ours: 0
+    redux: nonzero

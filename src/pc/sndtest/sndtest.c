@@ -1,0 +1,497 @@
+/* Test of the libsnd/libspu stubs (`make pc-test`, `make pc-san-test`; docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound). No
+ * SDL3, no game data: the VAB heads are built here from the public layout (src/pc/psyq/libsnd.c) and written to ps1ram; the numbers of
+ * the counts are hand-derived (ceil(body / 0x800)) or the recorded numbers of the game's own banks (sizes and counts only, no bytes).
+ * Prints one summary line; exit 0 if every check passed, 1 otherwise.
+ *
+ * `pc_sndtest --replay IN OUT` is the C side of tools/pc/libsnd_check.py: it feeds a recorded call sequence to the stubs and writes what
+ * each returned. IN has one line per call, `call <seq> <fn> <a0> <a1> <a2> <a3>` (the registers as 8 hex digits), and a `head <addr>
+ * <ps> <vs> <vagn> <vagsum8> <fsize>` line before each SsVabOpenHeadSticky call: a synthetic head with those numbers is written at
+ * the address (a KSEG0 address in ps1ram) first. OUT gets `ret <seq> <value>` (a signed decimal) or `ret <seq> void` for a stub whose C
+ * declaration has no result. */
+#include "psyq/libsnd.h"
+#include "psyq/libspu.h"
+
+#include "ps1ptr.h"
+#include "runtime.h"
+#include "snd.h"
+
+#include <errno.h>
+#include <inttypes.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int n_checks, n_failed;
+
+static void check_eq(int64_t got, int64_t want, const char *what, int line) {
+    n_checks++;
+    if (got != want) {
+        n_failed++;
+        fprintf(stderr, "sndtest.c:%d: FAILED: %s = %lld, want %lld\n", line, what, (long long)got, (long long)want);
+    }
+}
+
+#define EQ(got, want) check_eq((int64_t)(got), (int64_t)(want), #got, __LINE__)
+
+/* ---- synthetic VAB heads -------------------------------------------------------------------------------------------------- */
+
+#define HEAD_BASE 0x00100000u          /* the heads go here in ps1ram (the offset, not an address) */
+#define VAB_SLOT 0x10A20u              /* the largest head */
+#define ALL_VOICES ((1u << 24) - 1)    /* the SPU's 24 voices, as a mask */
+
+static void put16(u8 *p, u32 v) {
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+}
+
+static void put32(u8 *p, u32 v) {
+    put16(p, v);
+    put16(p + 2, v >> 16);
+}
+
+/* A head with `ps` programs and `vs` VAGs whose sizes (in units of 8 bytes) are `sizes8[0..vs-1]`; the file size is the head's plus
+ * the body's unless `fsize` is nonzero. Returns the host pointer. Everything else in the head is a filler that is not zero, so that
+ * a stub that read the wrong place would notice. */
+static u8 *make_head(u32 slot, u32 ps, u32 vs, const u16 *sizes8, u32 fsize) {
+    u8 *h = ps1ram + HEAD_BASE + slot * VAB_SLOT;
+    u32 hsize = 0x20 + 0x800 + 0x200 * ps + 0x200, body = 0, i;
+
+    memset(h, 0xA5, hsize);
+    put32(h, 0x56414270u);
+    put32(h + 4, 7);
+    put32(h + 8, 0);
+    for (i = 0; i < 256; i++) {
+        u32 v = i < vs ? sizes8[i] : 0;
+
+        put16(h + hsize - 0x200 + 2 * i, v);
+        body += 8 * v;
+    }
+    put32(h + 0x0C, fsize ? fsize : hsize + body);
+    put16(h + 0x10, 0);
+    put16(h + 0x12, ps);
+    put16(h + 0x14, ps * 8);
+    put16(h + 0x16, vs);
+    return h;
+}
+
+/* the calls of a complete transfer through 0x800-byte steps, or -1 if it ends with a return that is not the id within `limit` */
+static int transfer_calls(s16 id, int limit) {
+    int n;
+
+    for (n = 1; n <= limit; n++) {
+        s16 r = SsVabTransBodyPartly(NULL, 0x800, id);
+
+        if (r != -2) {
+            return r == id ? n : -1;
+        }
+    }
+    return -1;
+}
+
+static void test_transfer_counts(void) {
+    u16 s1[1] = {0x100};                    /* 0x800 bytes: one call exactly */
+    u16 s2[1] = {0x101};                    /* 0x808: one unit (8 bytes) over */
+    u16 s3[1] = {0x0FF};                    /* 0x7F8: one unit under */
+    u16 s4[2] = {0x100, 0x100};             /* 0x1000: two calls exactly */
+    u16 s5[3] = {0x80, 0x80, 1};            /* three VAGs, 0x808 in all: two calls */
+    u16 s6[1] = {1};                        /* the smallest body: 8 bytes */
+    u16 big[35];
+    u16 big3[15];
+    u32 i;
+    u8 *h;
+
+    pc_snd_reset();
+    h = make_head(0, 1, 1, s1, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, 0x1010), 0);
+    EQ(transfer_calls(0, 10), 1);
+    h = make_head(0, 1, 1, s2, 0);
+    EQ(SsVabOpenHeadSticky(h, 1, 0x1010), 1);
+    EQ(transfer_calls(1, 10), 2);
+    h = make_head(0, 1, 1, s3, 0);
+    EQ(SsVabOpenHeadSticky(h, 2, 0x1010), 2);
+    EQ(transfer_calls(2, 10), 1);
+    h = make_head(0, 2, 2, s4, 0);
+    EQ(SsVabOpenHeadSticky(h, 3, 0x1010), 3);
+    EQ(transfer_calls(3, 10), 2);
+    h = make_head(0, 3, 3, s5, 0);
+    EQ(SsVabOpenHeadSticky(h, 4, 0x1010), 4);
+    EQ(transfer_calls(4, 10), 2);
+    h = make_head(0, 1, 1, s6, 0);
+    EQ(SsVabOpenHeadSticky(h, 5, 0x1010), 5);
+    EQ(transfer_calls(5, 10), 1);
+    h = make_head(0, 1, 0, NULL, 0);        /* no VAG at all: complete at once */
+    EQ(SsVabOpenHeadSticky(h, 6, 0x1010), 6);
+    EQ(transfer_calls(6, 10), 1);
+
+    /* the numbers of the game's own banks (sizes and counts only; the sizes are spread evenly): ps 6, 35 VAGs, 143,856 bytes ->
+     * 71 calls, and ps 7, 15 VAGs, 337,104 bytes -> 165 calls */
+    for (i = 0; i < 35; i++) {
+        big[i] = (u16)(143856 / 8 / 35 + (i < 143856 / 8 % 35 ? 1 : 0));
+    }
+    h = make_head(0, 6, 35, big, 149520);
+    EQ(SsVabOpenHeadSticky(h, 0, 0x1010), 0);
+    EQ(transfer_calls(0, 200), 71);
+    for (i = 0; i < 15; i++) {
+        big3[i] = (u16)(337104 / 8 / 15 + (i < 337104 / 8 % 15 ? 1 : 0));
+    }
+    h = make_head(0, 7, 15, big3, 343280);
+    EQ(SsVabOpenHeadSticky(h, 3, 0x1010), 3);
+    EQ(transfer_calls(3, 200), 165);
+
+    /* the call before the last returns -2, the last the id, and a call after it -1 */
+    h = make_head(0, 1, 2, s4, 0);
+    EQ(SsVabOpenHeadSticky(h, 7, 0x1010), 7);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), 7);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 7), -1);
+    EQ(pc_snd_vab_remaining(7), 0);
+}
+
+static void test_interleaved_ids(void) {
+    u16 a[1] = {0x180};     /* 0xC00: 2 calls */
+    u16 b[3] = {0x200, 0x200, 0x200};       /* 0x3000: 6 calls */
+    u8 *ha, *hb;
+
+    pc_snd_reset();
+    ha = make_head(0, 1, 1, a, 0);
+    hb = make_head(1, 1, 3, b, 0);
+    EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
+    EQ(SsVabOpenHeadSticky(hb, 3, 0x2010), 3);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);        /* bank 0 finishes with its 2nd call, whatever bank 3 did between */
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 3), 3);
+    EQ(pc_snd_vab_open(0), 1);
+    EQ(pc_snd_vab_open(3), 1);
+    SsVabClose(0);
+    EQ(pc_snd_vab_open(0), 0);
+    EQ(pc_snd_vab_open(3), 1);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -1);       /* a closed bank */
+    /* a re-open starts the count again */
+    EQ(SsVabOpenHeadSticky(ha, 0, 0x1010), 0);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+}
+
+static void test_other_sizes(void) {
+    u16 a[1] = {0x400};     /* 0x2000 */
+    u8 *h;
+
+    pc_snd_reset();
+    h = make_head(0, 1, 1, a, 0);
+    EQ(SsVabOpenHeadSticky(h, 1, 0x1010), 1);
+    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), -2);      /* [A] the bytes of a call count: 0x1000 twice is the body */
+    EQ(SsVabTransBodyPartly(NULL, 0x1000, 1), 1);
+    EQ(SsVabOpenHeadSticky(h, 2, 0x1010), 2);
+    EQ(SsVabTransBodyPartly(NULL, 0, 2), -1);           /* [A] no bytes: refused, not an endless -2 */
+    EQ(SsVabTransBodyPartly(NULL, -4, 2), -1);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 9), -1);       /* never opened */
+    EQ(SsVabTransBodyPartly(NULL, 0x800, -1), -1);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 16), -1);
+}
+
+static void test_rejects(void) {
+    u16 a[1] = {0x100};
+    u8 *h;
+
+    pc_snd_reset();
+    h = make_head(0, 1, 1, a, 0);
+    EQ(SsVabOpenHeadSticky(h, 16, 0), -1);               /* an id out of range */
+    EQ(SsVabOpenHeadSticky(h, -1, 0), -1);
+    EQ(pc_snd_vab_open(16), 0);
+    put32(h, 0x56414271u);                               /* not 'pBAV' */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    EQ(pc_snd_vab_open(0), 0);
+    h = make_head(0, 1, 1, a, 0);
+    put16(h + 0x12, 0);                                  /* no program */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    h = make_head(0, 1, 1, a, 0);
+    put16(h + 0x12, 129);                                /* more than 128 programs */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    h = make_head(0, 1, 1, a, 0);
+    put16(h + 0x16, 256);                                /* more VAGs than the table has */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    h = make_head(0, 1, 1, a, 0xC1F);                    /* a file one byte smaller than its head (0xC20) */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    EQ(pc_snd_vab_open(0), 0);
+    h = make_head(0, 1, 1, a, 0xC20);                    /* exactly the head: accepted (a body of the table's sum, whatever the file says) */
+    EQ(SsVabOpenHeadSticky(h, 0, 0), 0);
+    h = make_head(0, 128, 1, a, 0);                      /* the largest head */
+    EQ(SsVabOpenHeadSticky(h, 15, 0), 15);
+    /* a failed open does not disturb a bank that is open */
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    h = make_head(0, 1, 1, a, 0);
+    put32(h, 0);
+    EQ(SsVabOpenHeadSticky(h, 0, 0), -1);
+    EQ(pc_snd_vab_open(0), 1);                           /* [A] the earlier open stays */
+}
+
+/* the stubs leave the head alone (Decision 3 option (a)) and read nothing of the transfer buffer */
+static void test_head_untouched(void) {
+    u16 a[2] = {0x100, 0x100};
+    u8 *h = make_head(0, 2, 2, a, 0);
+    u8 copy[0x1220];
+    u32 hsize = 0x20 + 0x800 + 0x400 + 0x200;
+
+    pc_snd_reset();
+    memcpy(copy, h, hsize);
+    EQ(SsVabOpenHeadSticky(h, 0, 0x1010), 0);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), -2);
+    EQ(SsVabTransBodyPartly(NULL, 0x800, 0), 0);
+    SsVabClose(0);
+    EQ(memcmp(copy, h, hsize), 0);
+}
+
+static void test_simple_returns_and_records(void) {
+    SpuVoiceAttrHead attr = {0x20000, 0x60093};
+
+    pc_snd_reset();
+    EQ(SsVabTransCompleted(1), 1);
+    EQ(SsVabTransCompleted(0), 1);
+    EQ(pc_snd_record(PC_SND_SsVabTransCompleted)->calls, 2);
+    EQ(pc_snd_record(PC_SND_SsVabTransCompleted)->arg[0], 0);
+
+    EQ(pc_snd_reserved_voices(), 0);
+    EQ(SsSetReservedVoice(0x0F), 15);
+    EQ(pc_snd_reserved_voices(), 15);
+    EQ(SsSetReservedVoice(0x0F), 15);
+    EQ(SsSetReservedVoice(0), 0);
+    EQ(SsSetReservedVoice(24), 24);
+    EQ(pc_snd_reserved_voices(), 24);
+    EQ(pc_snd_record(PC_SND_SsSetReservedVoice)->calls, 4);
+
+    EQ(SsUtSetReverbType(0), 0);
+    EQ(SsUtSetReverbType(2), 2);
+    EQ(SsUtKeyOffV(0x16), 0);
+    EQ(SsUtKeyOffV(0x17), 0);
+    EQ(SpuGetKeyStatus(0x20000), 0);
+    EQ(SpuGetKeyStatus(1 << 20), 0);
+    EQ(SsUtGetVagAddr(0, 8), 0);
+    EQ(SsUtGetVagAddr(3, 9), 0);
+    EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[0], 3);
+    EQ(pc_snd_record(PC_SND_SsUtGetVagAddr)->arg[1], 9);
+
+    SsInit();
+    SsSetTableSize(NULL, 4, 4);
+    SsSetTickMode(1);
+    SsSetSerialAttr(0, 0, 1);
+    SsSetSerialVol(0, 0x7F, 0x7F);
+    SpuSetEnv(NULL);
+    SsStart();
+    SsSetMVol(0x7F, 0x7F);
+    SsSetStereo();
+    SsUtReverbOn();
+    SpuSetKey(0, ALL_VOICES);
+    func_80070974(0);
+    SpuSetKeyOnWithAttr(&attr);
+    SsSetRVol(0x40, 0x40);
+    SsUtSetReverbDepth(0x40, 0x41);
+    SsVabClose(9);                                      /* a bank that was never open: ignored */
+
+    EQ(pc_snd_record(PC_SND_SsInit)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SsSetTableSize)->arg[0], 4);
+    EQ(pc_snd_record(PC_SND_SsSetTableSize)->arg[1], 4);
+    EQ(pc_snd_record(PC_SND_SsSetTickMode)->arg[0], 1);
+    EQ(pc_snd_record(PC_SND_SsSetSerialAttr)->arg[2], 1);
+    EQ(pc_snd_record(PC_SND_SsSetSerialVol)->arg[1], 0x7F);
+    EQ(pc_snd_record(PC_SND_SpuSetEnv)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SsStart)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SsSetMVol)->arg[1], 0x7F);
+    EQ(pc_snd_record(PC_SND_SsSetStereo)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SsUtReverbOn)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SpuSetKey)->arg[1], (s32)ALL_VOICES);
+    EQ(pc_snd_record(PC_SND_func_80070974)->calls, 1);
+    EQ(pc_snd_record(PC_SND_SpuSetKeyOnWithAttr)->arg[0], 0x20000);
+    EQ(pc_snd_record(PC_SND_SpuSetKeyOnWithAttr)->arg[1], 0x60093);
+    EQ(pc_snd_record(PC_SND_SsSetRVol)->arg[0], 0x40);
+    EQ(pc_snd_record(PC_SND_SsUtSetReverbDepth)->arg[1], 0x41);
+    EQ(pc_snd_record(PC_SND_SsVabClose)->calls, 1);
+
+    pc_snd_reset();
+    EQ(pc_snd_record(PC_SND_SsInit)->calls, 0);
+    EQ(pc_snd_reserved_voices(), 0);
+}
+
+static void test_names(void) {
+    int i;
+
+    for (i = 0; i < PC_SND_COUNT; i++) {
+        EQ(pc_snd_find(pc_snd_name((PcSndFn)i)), i);
+    }
+    EQ(PC_SND_COUNT, 24);
+    EQ(pc_snd_find("SsUtGetVagAddr"), PC_SND_SsUtGetVagAddr);
+    EQ(pc_snd_find("SsPlayBack"), -1);
+    EQ(pc_snd_find(""), -1);
+}
+
+/* ---- loud failure: a head that is not in ps1ram ---------------------------------------------------------------------------- */
+
+static jmp_buf fatal_jmp;
+static char last_message[240];
+static int expecting;
+
+static void on_fatal(const char *message) {
+    if (!expecting) {
+        fprintf(stderr, "sndtest.c: unexpected ps1_fatal: %s\n", message);
+        printf("pc-sndtest: FAIL (unexpected fatal: %s)\n", message);
+        exit(1);
+    }
+    snprintf(last_message, sizeof(last_message), "%s", message);
+    longjmp(fatal_jmp, 1);
+}
+
+static void test_head_outside_ram(void) {
+    static u8 outside[0x1000];
+    Ps1FatalHook old = ps1_set_fatal_hook(on_fatal);
+    u8 *end_of_ram = ps1ram + PS1_RAM_SIZE - 0x10;       /* the 0x20-byte header does not fit */
+
+    pc_snd_reset();
+    memset(outside, 0, sizeof(outside));
+    expecting = 1;
+    if (setjmp(fatal_jmp) == 0) {
+        SsVabOpenHeadSticky(outside, 0, 0);
+        EQ(1, 0);                                        /* not reached */
+    } else {
+        EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
+    }
+    if (setjmp(fatal_jmp) == 0) {
+        SsVabOpenHeadSticky(end_of_ram, 0, 0);
+        EQ(1, 0);
+    } else {
+        EQ(strstr(last_message, "outside ps1ram") != NULL, 1);
+    }
+    expecting = 0;
+    ps1_set_fatal_hook(old);
+}
+
+/* ---- the replay -------------------------------------------------------------------------------------------------------------- */
+
+static int replay(const char *in_path, const char *out_path) {
+    FILE *in = fopen(in_path, "r"), *out = fopen(out_path, "w");
+    char line[512];
+    u8 *head = NULL;
+    int n = 0;
+
+    if (!in || !out) {
+        fprintf(stderr, "pc-sndtest: cannot open %s: %s\n", !in ? in_path : out_path, strerror(errno));
+        return 2;
+    }
+    pc_snd_reset();
+    while (fgets(line, sizeof(line), in)) {
+        unsigned seq, a[4], hs, ps, vs, vagn, fsize;
+        unsigned long long vagsum8;
+        char fn[64];
+
+        if (sscanf(line, "head %x %u %u %u %llu %u", &hs, &ps, &vs, &vagn, &vagsum8, &fsize) == 6) {
+            u16 sizes[255];
+            u32 i, total = (u32)(vagsum8 / 8), each = vagn ? total / vagn : 0, extra = vagn ? total % vagn : 0;
+
+            if (vagn > 255 || ps == 0 || ps > 128 || (ps1_to_host(hs) < (void *)ps1ram)) {
+                fprintf(stderr, "pc-sndtest: bad head line: %s", line);
+                return 2;
+            }
+            for (i = 0; i < vagn; i++) {
+                sizes[i] = (u16)(each + (i < extra ? 1 : 0));
+            }
+            head = ps1_to_host(hs);
+            {
+                u32 hsize = 0x20 + 0x800 + 0x200 * ps + 0x200, k;
+
+                memset(head, 0xA5, hsize);
+                put32(head, 0x56414270u);
+                put32(head + 0x0C, fsize);
+                put16(head + 0x12, ps);
+                put16(head + 0x14, 0);
+                put16(head + 0x16, vs);
+                for (k = 0; k < 256; k++) {
+                    put16(head + hsize - 0x200 + 2 * k, k < vagn ? sizes[k] : 0);
+                }
+            }
+            continue;
+        }
+        if (sscanf(line, "call %u %63s %x %x %x %x", &seq, fn, &a[0], &a[1], &a[2], &a[3]) != 6) {
+            fprintf(stderr, "pc-sndtest: bad line: %s", line);
+            return 2;
+        }
+        {
+            s32 which = pc_snd_find(fn);
+            int has = 1;
+            s32 ret = 0;
+            SpuVoiceAttrHead attr = {0, 0};
+
+            switch (which) {
+            case PC_SND_SsSetReservedVoice: ret = SsSetReservedVoice((s8)a[0]); break;
+            case PC_SND_SsUtSetReverbType: ret = SsUtSetReverbType((s16)a[0]); break;
+            case PC_SND_SsUtKeyOffV: ret = SsUtKeyOffV((s16)a[0]); break;
+            case PC_SND_SsVabOpenHeadSticky:
+                ret = SsVabOpenHeadSticky(head ? PS1_P(u8, a[0]) : NULL, (s16)a[1], (s32)a[2]);
+                break;
+            case PC_SND_SsVabTransBodyPartly: ret = SsVabTransBodyPartly(NULL, (s32)a[1], (s16)a[2]); break;
+            case PC_SND_SsVabTransCompleted: ret = SsVabTransCompleted((s32)a[0]); break;
+            case PC_SND_SpuGetKeyStatus: ret = SpuGetKeyStatus((s32)a[0]); break;
+            case PC_SND_SsUtGetVagAddr: ret = SsUtGetVagAddr((s16)a[0], (s16)a[1]); break;
+            case PC_SND_SsInit: SsInit(); has = 0; break;
+            case PC_SND_SsSetTableSize: SsSetTableSize(NULL, (s16)a[1], (s16)a[2]); has = 0; break;
+            case PC_SND_SsSetTickMode: SsSetTickMode((s32)a[0]); has = 0; break;
+            case PC_SND_SsSetSerialAttr: SsSetSerialAttr((s32)a[0], (s32)a[1], (s32)a[2]); has = 0; break;
+            case PC_SND_SsSetSerialVol: SsSetSerialVol((s32)a[0], (s32)a[1], (s32)a[2]); has = 0; break;
+            case PC_SND_SpuSetEnv: SpuSetEnv(NULL); has = 0; break;
+            case PC_SND_SsStart: SsStart(); has = 0; break;
+            case PC_SND_SsSetMVol: SsSetMVol((s16)a[0], (s16)a[1]); has = 0; break;
+            case PC_SND_SsSetStereo: SsSetStereo(); has = 0; break;
+            case PC_SND_SsUtReverbOn: SsUtReverbOn(); has = 0; break;
+            case PC_SND_SpuSetKey: SpuSetKey((s32)a[0], a[1]); has = 0; break;
+            case PC_SND_func_80070974: func_80070974((s32)a[0]); has = 0; break;
+            case PC_SND_SpuSetKeyOnWithAttr: SpuSetKeyOnWithAttr(&attr); has = 0; break;
+            case PC_SND_SsVabClose: SsVabClose((s16)a[0]); has = 0; break;
+            case PC_SND_SsSetRVol: SsSetRVol((s16)a[0], (s16)a[1]); has = 0; break;
+            case PC_SND_SsUtSetReverbDepth: SsUtSetReverbDepth((s16)a[0], (s16)a[1]); has = 0; break;
+            default:
+                fprintf(stderr, "pc-sndtest: not a sound call: %s\n", fn);
+                return 2;
+            }
+            if (has) {
+                fprintf(out, "ret %u %d\n", seq, (int)ret);
+            } else {
+                fprintf(out, "ret %u void\n", seq);
+            }
+            n++;
+        }
+    }
+    fclose(in);
+    if (fclose(out) != 0) {
+        fprintf(stderr, "pc-sndtest: cannot write %s\n", out_path);
+        return 2;
+    }
+    printf("pc-sndtest: replayed %d calls\n", n);
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 4 && strcmp(argv[1], "--replay") == 0) {
+        return replay(argv[2], argv[3]);
+    }
+    if (argc != 1) {
+        fprintf(stderr, "usage: pc_sndtest [--replay IN OUT]\n");
+        return 2;
+    }
+    test_transfer_counts();
+    test_interleaved_ids();
+    test_other_sizes();
+    test_rejects();
+    test_head_untouched();
+    test_simple_returns_and_records();
+    test_names();
+    test_head_outside_ram();
+    if (n_failed) {
+        printf("pc-sndtest: FAIL (%d of %d checks)\n", n_failed, n_checks);
+        return 1;
+    }
+    printf("pc-sndtest: PASS (%d checks)\n", n_checks);
+    return 0;
+}
