@@ -9,7 +9,8 @@ one `jal` with its `nop` delay slot, the frame's undoing and `jr ra` / `nop`. It
 `sp`, so it forwards `a0..a3` unchanged and returns the callee's `v0`: its C is
 `<ret> f(<args>) { [return] callee(<args>); }` with the callee's own signature.
 
-The signature comes from `config/wrapper_sigs.yaml` (an allow-list: callee -> `ret`, `args`, `source`, where the
+The signature comes from `config/wrapper_sigs.yaml` (an allow-list: callee, or `<unit>:<callee>` for an
+overlay-local function (an overlay's addresses repeat in other overlays) -> `ret`, `args`, `source`, where the
 entry says where the signature was established: the callee's own C, or its asm's use of the argument registers and
 of `v0` by its callers). A wrapper whose callee is not listed is only reported (`--dry-run` groups them by callee).
 
@@ -92,6 +93,12 @@ def load_sigs(root, path=SIGS):
     return sigs
 
 
+def lookup(sigs, unit, callee):
+    """The allow-list entry of `callee` as called from `unit`: a unit-scoped `<unit>:<callee>` entry first (an
+    overlay-local function: the same address is a different function in another overlay), else the plain name."""
+    return sigs.get(f"{unit}:{callee}") or sigs.get(callee)
+
+
 def load_units(root):
     """{source path: unit name, object path} from objdiff.json."""
     path = Path(root) / "objdiff.json"
@@ -159,7 +166,7 @@ def header_declares(root, callee):
 def apply(root, text, cands, sigs):
     """`text` with each candidate's INCLUDE_ASM line made C, and the prototypes missing: the new text."""
     for c in cands:
-        sig = sigs[c["callee"]]
+        sig = lookup(sigs, c["unit"], c["callee"])
         line = f'INCLUDE_ASM("{c["folder"]}", {c["func"]});\n'
         if text.count(line) != 1:
             raise WrapperError(f"{c['source']}: {c['func']}'s INCLUDE_ASM line is not there exactly once")
@@ -225,7 +232,7 @@ def select(cands, sigs, max_total=None, per_unit=None):
     """The candidates with a listed callee, cut by --per-unit and --max."""
     out, per = [], collections.Counter()
     for c in cands:
-        if c["callee"] not in sigs:
+        if not lookup(sigs, c["unit"], c["callee"]):
             continue
         if per_unit is not None and per[c["unit"]] >= per_unit:
             continue
@@ -237,11 +244,12 @@ def select(cands, sigs, max_total=None, per_unit=None):
 
 
 def report_dry(cands, sigs, out):
-    listed = [c for c in cands if c["callee"] in sigs]
-    other = [c for c in cands if c["callee"] not in sigs]
+    listed = [c for c in cands if lookup(sigs, c["unit"], c["callee"])]
+    other = [c for c in cands if not lookup(sigs, c["unit"], c["callee"])]
     print(f"wrappers: {len(cands)} candidates, {len(listed)} with a listed callee, {len(other)} without", file=out)
     for title, group in (("listed", listed), ("not listed", other)):
-        by = collections.Counter(c["callee"] for c in group)
+        by = collections.Counter(f"{c['unit']}:{c['callee']}" if f"{c['unit']}:{c['callee']}" in sigs else c["callee"]
+                                 for c in group)
         for callee, n in sorted(by.items(), key=lambda kv: (-kv[1], kv[0])):
             print(f"  {title}: {callee} x{n}", file=out)
     by_unit = collections.defaultdict(list)

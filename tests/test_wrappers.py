@@ -160,3 +160,19 @@ def test_one_function_that_does_not_build_is_rejected(tree, capsys):
 
 def test_unknown_unit(tree):
     assert wrappers.main(["--unit", "nope"], root=tree) == 2
+
+
+def test_unit_scoped_entry(tree, capsys):
+    (tree / "config/wrapper_sigs.yaml").write_text(
+        'callees:\n  "st99/text:func_80099999": {ret: void, args: ["void *"], source: t}\n'
+        '  "st98/text:func_80031824": {ret: s32, args: [], source: t}\n'
+        "  func_80031824: {ret: void, args: [\"u8 *\"], source: t}\n")
+    sigs = wrappers.load_sigs(tree)
+    assert wrappers.lookup(sigs, "st99/text", "func_80099999")["args"] == ["void *"]
+    assert wrappers.lookup(sigs, "st98/text", "func_80099999") is None
+    assert wrappers.lookup(sigs, "st98/text", "func_80031824")["ret"] == "s32"  # the scoped entry wins
+    assert wrappers.lookup(sigs, "st99/text", "func_80031824")["ret"] == "void"
+    rc, _ = run(tree, lambda root, f, u: True, argv=["--per-unit", "9"])
+    text = (tree / "src/ovl/st99/text.c").read_text()
+    assert "void func_80100080(void *arg0) {\n    func_80099999(arg0);\n}\n" in text
+    assert "void func_80099999(void *arg0);\n" in text
