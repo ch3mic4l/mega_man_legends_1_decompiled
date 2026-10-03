@@ -141,8 +141,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
 
-/* four separate one-word objects (the original addresses each by its own symbol); incomplete arrays keep absolute addressing */
-extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* Matching: scalar models are unsupported (docs/hard.md, func_80067E18); needs object evidence or the D1 decision. */
+extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
 
 void func_80067E18(void) {
     D_800BE428[0] = 0x3F00;
@@ -150,6 +152,9 @@ void func_80067E18(void) {
     D_800BE430[0] = 0x80;
     D_800BE434[0] = 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E18);
+#endif
 
 void func_80067E4C(void) {
     func_8001DA8C(0x4C0);

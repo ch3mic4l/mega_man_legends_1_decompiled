@@ -296,6 +296,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 typedef struct {
     s8 state; /* 0x00, indexes D_80080950 */
     s8 sub;   /* 0x01 */
@@ -303,25 +306,31 @@ typedef struct {
 } TaskRec;
 PS1_LAYOUT(TaskRec, 12);
 
-extern TaskRec D_80098AA8[]; /* one 12-byte record; incomplete array keeps absolute addressing */
-extern s32 D_80098AAC[], D_80098AB0[]; /* the record's other two words */
+extern TaskRec D_80098AA8; /* one 12-byte record */
+extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void func_80013420(void);
 
 void func_800133D8(void) {
-    *(s32 *)D_80098AA8 = 0; /* the record's first word */
-    D_80098AAC[0] = 0;
-    D_80098AB0[0] = 0;
+    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
+    D_80098AAC = 0;
+    D_80098AB0 = 0;
     func_80012F78(func_80013420);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
+#endif
 
 void func_80013418(void) {
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
-extern s32 D_80098AB4[];
-extern s16 D_80098A70[], D_80098A72[];
+extern s32 D_80098AB4;
+extern s16 D_80098A70, D_80098A72[];
+/* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
-extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[]; /* one-byte objects; incomplete arrays keep absolute addressing */
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
 void func_800155A4(void);
 void func_8005C258(void);
 void func_8001D888(s32 arg0);
@@ -337,10 +346,10 @@ void func_80031AA4(void);
 typedef void TaskFn(TaskRec *r);
 
 void func_80013420(void) {
-    TaskRec *r = D_80098AA8;
+    TaskRec *r = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    D_80098AB4[0] = 0;
+    D_80098AB4 = 0;
     D_800C1B62[0] = 0;
     D_800C1B63[0] = 0;
     D_800C1B92[0] = 0;
@@ -355,7 +364,7 @@ void func_80013420(void) {
     for (;;) {
         if (r->state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
+            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70 == 0)) {
                 r->sub = 1;
             } else {
                 r->sub = 0;
@@ -368,7 +377,7 @@ void func_80013420(void) {
     }
 }
 
-
+/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {
@@ -377,11 +386,14 @@ void func_80013578(u8 *arg0) {
         Game_stage[0] = 7;
     }
     D_800C1B61[0] = 0;
-    do { /* the wrapper moves the call's address load after the stores (scheduling) */
-        D_800C1B92[0] = -0x80;
-    } while (0);
+    D_800C1B92[0] = -0x80;
     func_80012F78(func_800155A4);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
 

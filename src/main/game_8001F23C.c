@@ -82,16 +82,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FE38);
 
-/* one-word and one-byte objects of unknown extent; incomplete arrays keep absolute addressing */
-extern s8 D_800987D4[], D_800987DC[], D_800BEAD8[];
-extern u32 D_8009893C[]; /* the address of D_800BEAD8 (PS1-layout word) */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* Matching: scalar models are unsupported (docs/hard.md, func_8002037C); needs object evidence or the D1 decision. */
+extern s8 D_800987D4, D_800987DC;
+extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
+extern u32 D_8009893C; /* the address of D_800BEAD8 (PS1-layout word) */
 
 void func_8002037C(void) {
     D_800BEAD8[0] = 0;
-    D_8009893C[0] = PS1_A(D_800BEAD8);
-    D_800987D4[0] = 0;
-    D_800987DC[0] = 0;
+    D_8009893C = PS1_A(D_800BEAD8);
+    D_800987D4 = 0;
+    D_800987DC = 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002037C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800203A8);
 
