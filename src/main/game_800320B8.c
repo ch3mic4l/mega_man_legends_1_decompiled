@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "gte.h"
 #include "psyq/libgte.h"
+#include "psyq/libetc.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
 
@@ -107,7 +108,34 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003354C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
+/* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
+ * target picks: 0x20 words, copied to scratchpad 0x180) into 25 vectors of three halfwords and a skipped pad halfword at scratchpad 0x120:
+ * the frame is a stream of 75 little-endian 12-bit fields; the first vector (the root) is then sign-extended. */
+void func_80033A28(u8 *arg0) {
+    u32 *tab = PS1_P(u32, *(u32 *)(arg0 + 0xA0)); /* PS1-layout */
+    u32 *frames = PS1_P(u32, tab[arg0[0xAC]]);
+    u8 *in = MEMMAP_PTR(SCRATCHPAD(0x180));
+    u16 *out = MEMMAP_PTR(SCRATCHPAD(0x120));
+    s32 k;
+
+    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(arg0 + 0x98))]), (s32 *)in, 0x20);
+    for (k = 0; k < 75; k++) {
+        u32 bit = k * 12;
+        u32 v = (in[bit >> 3] | (in[(bit >> 3) + 1] << 8)) >> (bit & 7);
+
+        out[(k / 3) * 4 + k % 3] = v & 0xFFF;
+    }
+    out[0] = (s16)(out[0] << 4) >> 4;
+    out[1] = (s16)(out[1] << 4) >> 4;
+    out[2] = (s16)(out[2] << 4) >> 4;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033A28);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033D80);
 
@@ -138,7 +166,48 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800341BC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003430C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s32 D_80097D08;
+extern u8 D_800A2F4E[], D_80097D00[], D_800B51B0[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
+extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
+void func_80034EB8(void);
+s32 func_800358F0(u8 *arg0);
+void func_800346AC(u32 *pi, u32 *pj);
+
+/* Runs func_80034EB8 and func_800358F0 (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
+ * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
+ * set bit 7 and the high bytes of the words at +2 differ, calls func_800346AC with the two indices (it may move them). The frame counts
+ * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. */
+void func_8003450C(void) {
+    u32 i, j;
+    u32 n;
+
+    D_800D9BE4[0] = VSync(1);
+    func_80034EB8();
+    D_80097D08 = func_800358F0(D_800B51B0);
+    n = D_800988E0[0];
+    D_800988E0[0] = 0;
+    if (n < 2) {
+        return;
+    }
+    D_800D9BF4[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    for (i = 0; i < n - 1; i++) {
+        for (j = i + 1; j < n; j++) {
+            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
+            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+
+            if (((D_80097D00[ci] << cj) & 0x80) != 0
+                && (*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) != (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+                func_800346AC(&i, &j);
+            }
+        }
+    }
+    D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003450C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800346AC);
 
@@ -199,7 +268,51 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800358F0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80035C90);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800B51B0[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
+
+/* The squared distance (in half units) from the point (px, pz) to each live record of one pool, stored at +0x80 + 4 * player: -1 past
+ * 0x10000000, else shifted left by 2. */
+static void Near_pool(u8 *rec, s32 count, s32 stride, s32 px, s32 pz, s32 slot) {
+    s32 i;
+
+    for (i = 0; i < count; i++, rec += stride) {
+        u32 d;
+        s32 dx, dz;
+
+        if ((rec[0] | 1) == 0) { /* always false: the original ors the flag byte with 1 */
+            continue;
+        }
+        dx = (*(s16 *)(rec + 0x14) - px) >> 1; /* PS1-layout */
+        dz = (*(s16 *)(rec + 0x18) - pz) >> 1;
+        d = dx * dx + dz * dz;
+        if (d > 0x10000000) {
+            *(s32 *)(rec + 0x80 + slot) = -1;
+        } else {
+            *(s32 *)(rec + 0x80 + slot) = d << 2;
+        }
+    }
+}
+
+/* For both players, the distance of every record of the three pools to the player's position (the halfwords at +0x14 and +0x18 of its
+ * record in Player_work, 0x5F4 apart): see Near_pool. */
+void func_8003606C(void) {
+    s32 p;
+
+    for (p = 0; p < 2; p++) {
+        u8 *pl = D_800B51B0 + p * 0x5F4;
+        s32 px = *(s16 *)(pl + 0x14);
+        s32 pz = *(s16 *)(pl + 0x18);
+
+        Near_pool(D_8009F108, 16, 0x3C0, px, pz, p * 4);
+        Near_pool(D_800C3580, 4, 0x5A4, px, pz, p * 4);
+        Near_pool(D_8009CF88, 32, 0x10C, px, pz, p * 4);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003606C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036294);
 
@@ -250,6 +363,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036C50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036D40);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
+void func_800176DC(void *src, void *dst, s32 blocks);
+
+typedef struct {
+    u32 w[10];
+} Blk28; /* 0x28 bytes, copied whole */
+PS1_LAYOUT(Blk28, 0x28);
+
+/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record p to D_800BC7F8 (and from there
+ * to D_8009A350) and to D_800C0DC0, sets the far colour from p's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
+ * distance 0x180), and puts byte +0x23 at scratchpad 0x78. */
+void func_800371A0(u8 *src, u8 *p) {
+    func_800176DC(src, D_800BADB0, 8);
+    *(Blk28 *)D_800BC7F8 = *(Blk28 *)p;
+    *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
+    SetFarColor(p[0x20], p[0x21], p[0x22]);
+    SetFogNear(*(u16 *)(p + 0x24), 0x180); /* PS1-layout */
+    *(Blk28 *)D_800C0DC0 = *(Blk28 *)p;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = p[0x23];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800371A0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80037440);
