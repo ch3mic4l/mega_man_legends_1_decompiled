@@ -3,6 +3,8 @@
 #include "memmap.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "psyq/libetc.h"
+#include "gte.h"
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
@@ -84,7 +86,75 @@ s32 func_8001F23C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
+extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
+extern u8 D_800C4C48[];
+extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
+void func_8001F5E4(void);
+void func_8002EE90(s32 a, s32 b);
+void func_80031AA4(void);
+void func_8002CFA4(void);
+void func_80051B40(void);
+void func_80033EBC(void);
+void func_800629E0(void);
+void func_800179FC(void);
+void func_8001DCD0(u32 arg0);
+
+/* The stage main step of the second kind (as func_8001F23C, without the frame counters): unless D_800C356C is -1 it queues the stage's
+ * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
+ * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
+ * by the mode byte at +0x44E, runs the per-frame calls and returns 0. */
+s32 func_8001F3C8(void) {
+    s32 stage = Game_stage[0];
+    s32 entry = D_800C1B61[0];
+    u8 *p = D_800B51B0;
+    s32 snd;
+
+    func_8001F740();
+    if (D_800C356C[0] != -1) {
+        snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        if (snd >= 0 && D_800C1B7A[0] != snd) {
+            Cd_enqueue_6(snd);
+            D_800C1B7A[0] = snd;
+        }
+        func_8001F5E4();
+        func_8001D888(0);
+        func_8002EE90(0x3FE, 0x80);
+        func_80031AA4();
+    }
+    PS1_FN(StepFn, D_80089790[stage])();
+    if (D_800C4C48[0] == 0) {
+        s32 skip = D_800C356C[0] == -1;
+
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
+        if (!skip) {
+            *(s32 *)(p + 8) = 0; /* PS1-layout */
+            p[0xBD] &= 0xBF;
+        }
+    }
+    if ((s8)p[0x44E] >= 0) {
+        if ((s8)p[0x44E] != 0) {
+            p[0x170] = ((s8)p[0x44F] != 0) ? p[0x172] : 0;
+            p[0x171] = p[0x173];
+        } else {
+            p[0x170] = 0;
+            p[0x171] = 0;
+        }
+    }
+    func_8002CFA4();
+    func_80051B40();
+    func_80033EBC();
+    func_800629E0();
+    func_800179FC();
+    ((u8 *)&D_800C1B10)[0x7E] = 0; /* PS1-layout */
+    func_8001DCD0(0x1FF);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 
@@ -416,7 +486,62 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_8009886C, D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
+extern u8 D_800C0DC0[];
+void func_8002235C(void *arg0, SVECTOR *arg1);
+
+/* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
+ * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
+ * STG chunk), takes the pointer at its +0x18 and calls func_8002235C on the record behind it (+8) and the point, with the
+ * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
+ * of scratchpad 0x30 is put back after each call. */
+void func_800221E0(void) {
+    s32 n = D_8009886C;
+    s32 i;
+    u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
+    u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
+    u32 *depth = MEMMAP_PTR(SCRATCHPAD(0x138));
+
+    for (i = 0; (u32)i < (u32)n; i++) {
+        u32 w = D_800BBE50[i];
+        SVECTOR v;
+        s32 out[3];
+        u8 *rec;
+        u32 p;
+        s32 z;
+
+        v.vx = ((w >> 24) << 9) - 0x7F00;
+        v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
+        v.vy = -((s32)(w & 0x1F00) >> 1);
+        v.pad = 0;
+        gte_lwc2(0, &v, 0);
+        gte_lwc2(1, &v, 4);
+        gte_mvmva(1, 0, 0, 0, 0);
+        if (w & 0x80) {
+            rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
+        } else {
+            rec = MEMMAP_PTR(STAGE_STG);
+        }
+        p = *(u32 *)(rec + 0x18); /* PS1-layout */
+        gte_swc2(25, out, 0);
+        gte_swc2(26, out, 4);
+        gte_swc2(27, out, 8);
+        z = out[2];
+        *depth = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16;
+        gte_ctc2(5, tr1[0]);
+        gte_ctc2(6, tr1[1]);
+        gte_ctc2(7, tr1[2]);
+        func_8002235C(PS1_P(u8, p) + 8, &v);
+        gte_ctc2(5, tr2[0]);
+        gte_ctc2(6, tr2[1]);
+        gte_ctc2(7, tr2[2]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800221E0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 
@@ -607,7 +732,52 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002831C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800289A0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s8 Game_stage[];
+extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
+extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
+void func_8002831C(u8 *obj);
+void func_80028F90(u8 *obj);
+
+/* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
+ * byte +0 and +6 share bit 1 gets func_8002831C (stage 0x17) or func_80028F90; the frame counts the two passes took (VSync(1) differences,
+ * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+void func_80028DE0(void) {
+    s32 i;
+    u8 *obj;
+
+    if (D_80098824 != 0) {
+        return;
+    }
+    D_800D9BE4[0] = VSync(1);
+    for (i = 3; i >= 0; i--) {
+        obj = D_800C3580 + i * 0x5A4;
+        if ((obj[0] & obj[6] & 2) != 0) {
+            if (Game_stage[0] == 0x17) {
+                func_8002831C(obj);
+            } else {
+                func_80028F90(obj);
+            }
+        }
+    }
+    D_800D9BFC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE4[0] = VSync(1);
+    for (i = 15; i >= 0; i--) {
+        obj = D_8009F108 + i * 0x3C0;
+        if ((obj[0] & obj[6] & 2) != 0) {
+            if (Game_stage[0] == 0x17) {
+                func_8002831C(obj);
+            } else {
+                func_80028F90(obj);
+            }
+        }
+    }
+    D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028DE0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028F90);
 
@@ -942,9 +1112,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F928);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F998);
 
-void func_8002FA38(u8 *rec, u32 table, s32 mode);
+s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
 
-void func_8002F9C4(u8 *arg0, s32 arg1) {
+void func_8002F9C4(u8 *arg0, u8 *arg1) {
     func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1);
 }
 
@@ -952,7 +1122,68 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+s32 func_8002FE74(u32 arg0);
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
+typedef struct {
+    u8 cls;
+    u8 b1;
+    u8 b2;
+    u8 pad3;
+    u32 p4; /* PS1 addresses */
+    u32 p8;
+    u32 pC;
+} EntryRec;
+PS1_LAYOUT(EntryRec, 16);
+
+/* Looks the record rec up in the table at the PS1 address `table` (a count word, then 16-byte entries): the entry whose class byte is
+ * the class func_8002FE74 gives for rec's byte +1 (0x60 becomes 0x10 when rec's byte +2 is 0x80 or more), whose byte +1 is rec's byte +2 and,
+ * when key is not null, whose byte +2 is *key. A hit copies from the entry into rec: classes 0x20 and 0x40 copy 0x18 words from the entry's
+ * +4 (+0x10) to rec +0xF8 and set rec +0x88 (the entry's +4), +0x90 (its +0xC), +0x9C (the word the entry's +8 points to) and +0xA0 (that
+ * address + 4); 0x10 and 0x60 set +0x88; 0x80 and 0xE0 set +0x14; any other class only counts as found. Returns 1 for a hit; no hit
+ * stores 0 to the trap address (the PS1 faults there) and returns 0. */
+s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
+    u32 *tbl = PS1_P(u32, table);
+    s32 n = tbl[0];
+    EntryRec *e = (EntryRec *)(tbl + 1);
+    s32 cls = func_8002FE74(rec[1]);
+    s32 i;
+
+    if (cls == 0x60 && rec[2] >= 0x80) {
+        cls = 0x10;
+    }
+    for (i = 0; i < n; i++, e++) {
+        if (cls != e->cls || rec[2] != e->b1 || (key != 0 && *key != e->b2)) {
+            continue;
+        }
+        switch (cls) {
+        case 0x20:
+        case 0x40:
+            func_80017684(PS1_P(s32, e->p4 + 0x10), (s32 *)(rec + 0xF8), 0x18);
+            *(u32 *)(rec + 0x9C) = *PS1_P(u32, e->p8); /* PS1-layout */
+            *(u32 *)(rec + 0xA0) = e->p8 + 4;
+            *(u32 *)(rec + 0x88) = e->p4;
+            *(u32 *)(rec + 0x90) = e->pC;
+            break;
+        case 0x10:
+        case 0x60:
+            *(u32 *)(rec + 0x88) = e->p4;
+            break;
+        case 0x80:
+        case 0xE0:
+            *(u32 *)(rec + 0x14) = e->p4;
+            break;
+        }
+        return 1;
+    }
+    *(s32 *)MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP) = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA38);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FBF4);
 
