@@ -7,6 +7,11 @@
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "stgpos.h"
 
+/* An 8-byte entry of the per-stage tables at the start of an overlay's data (indexed by D_800C1B62, handed to
+ * func_8001E4C4); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
+typedef struct { u32 f0, f4; } StgEnt8;
+STATIC_ASSERT(sizeof(StgEnt8) == 8, stgent8_size);
+
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
     u16 flags;   /* 0 */
