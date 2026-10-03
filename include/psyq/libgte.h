@@ -45,5 +45,15 @@ s32 VectorNormal(VECTOR *v0, VECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
 void NormalColorCol(SVECTOR *v0, CVECTOR *v1, CVECTOR *v2); /* v2 = the colour v1 lit by the normal v0 (light matrix, colour matrix, back colour) */
 s32 rsin(s32 a);
 s32 rcos(s32 a);
+/* The library's other cosine, same 4.12 angle and result. Its name is the libm complex cosine's, so the host gcc takes the declaration for a
+ * conflicting builtin; the pragma keeps the name (the closure links the call to the library function's stub under that name). */
+#ifdef VERSION_PC
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wbuiltin-declaration-mismatch"
+#endif
+s32 ccos(s32 a);
+#ifdef VERSION_PC
+#pragma GCC diagnostic pop
+#endif
 
 #endif /* PSYQ_LIBGTE_H */

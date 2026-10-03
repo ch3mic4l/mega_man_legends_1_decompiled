@@ -4,6 +4,7 @@
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
+#include "psyq/libgte.h"
 #include "stgqueue.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
@@ -709,7 +710,84 @@ s32 func_8001A1FC(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A238);
 
+extern s8 D_800C1B68[];
+s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (the long run of scaled stores). */
+/* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `srcAddr` the address of the 12-byte
+ * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
+ * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
+ * the cosine of the source's bearing from the player (D_80098A50's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
+ * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
+ * D_800AD148 and D_800AD150 (7-bit, / 127). */
+void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
+    u8 *src = PS1_P(u8, srcAddr);
+    s32 s1 = (u16)vol * 129;
+    s32 w, ang, c, k;
+    u32 l, r;
+    u8 *act;
+
+    if (src[0] == 0) {
+        w = *(s32 *)(src + 4);
+        if (w > 0) {
+            *left = (u16)s1 * (0x80 - (u16)w) / 128;
+            *right = s1;
+        } else {
+            *left = s1;
+            *right = (u16)s1 * (u16)(w + 0x80) / 128;
+        }
+        if (D_800C1B68[0] != 0) {
+            l = (u16)*left;
+            r = (u16)*right;
+            if (r < l) {
+                *right = l;
+            } else {
+                *left = r;
+            }
+        }
+        *left = (u16)*left * (0x80 - *(s32 *)(src + 8)) / 128;
+        *right = (u16)*right * (0x80 - *(s32 *)(src + 8)) / 128;
+    } else if (src[0] == 1) {
+        if ((s16)dist == 0) {
+            *right = s1;
+            *left = s1;
+            return;
+        }
+        act = PS1_P(u8, D_80098A50);
+        ang = func_8001E83C(*(s16 *)(act + 0x14), *(s16 *)(act + 0x18), *(s16 *)(src + 4), *(s16 *)(src + 8)); /* PS1-layout */
+        k = (*(s16 *)(act + 0x56) - ang) & 0xFFF;
+        c = (ccos(k) << 7) >> 12;
+        if (c < 0) {
+            c = -c;
+        }
+        if (k < 0x800) {
+            *left = s1;
+            *right = (u16)s1 * c / 128;
+        } else {
+            *left = (u16)s1 * c / 128;
+            *right = s1;
+        }
+        if (D_800C1B68[0] != 0) {
+            l = (u16)*left;
+            r = (u16)*right;
+            if (r < l) {
+                *right = l;
+            } else {
+                *left = r;
+            }
+        }
+        *left = (u16)*left * (0x1388 - (s16)dist) / 5000;
+        *right = (u16)*right * (0x1388 - (s16)dist) / 5000;
+    }
+    *left = (u16)*left * D_800AD148[0] / 127;
+    *right = (u16)*right * D_800AD148[0] / 127;
+    *left = (u16)*left * D_800AD150[0] / 127;
+    *right = (u16)*right * D_800AD150[0] / 127;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A274);
+#endif
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
