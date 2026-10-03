@@ -16,6 +16,5 @@ rules:
   otmask:
     src/main/game_80017618.c: {"0xFFFFFF": 1}
   extern-ptr:
-    src/main/game_800155A4.c: {"D_80089858": 1}
     src/main/game_80017618.c: {"Cd_cur_request": 1, "Cd_request_tail": 1, "D_80087670": 1, "D_800987A4": 1, "D_80098938": 1, "D_800AD15C": 1}
     src/main/game_800320B8.c: {"D_80098A80": 1}

@@ -81,8 +81,7 @@ extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], D_8009CF88[], D_800A3B40[];
-extern u32 D_80089820[];
-extern ObjFn D_80089858[];
+extern u32 D_80089820[], D_80089858[];
 extern u32 D_800C1B1C[];
 extern s8 D_800C1B89, D_800C1B8A;
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -257,21 +256,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016DAC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
 
 void func_80016FD4(void) {
+    /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor D_80098820 holds a slot's address */
     for (D_80098820 = PS1_A(D_8009F108); D_80098820 < PS1_A(D_8009F108) + 0x3C00; D_80098820 += 0x3C0) {
         ObjHdr *r = PS1_P(ObjHdr, D_80098820);
 
         if (r->flag & r->mask & 1) {
-            PS1_P(ObjFn, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[r->kind])[r->sub](r);
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[r->kind])[r->sub])(r);
         }
     }
 }
 
 void func_80017094(void) {
+    /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor D_800989D0 holds a slot's address */
     for (D_800989D0 = PS1_A(D_800C3580); D_800989D0 < PS1_A(D_800C3580) + 0x1690; D_800989D0 += 0x5A4) {
         ObjHdr *r = PS1_P(ObjHdr, D_800989D0);
 
         if (r->flag & r->mask & 1) {
-            PS1_P(ObjFn, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[r->kind])[r->sub](r);
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[r->kind])[r->sub])(r);
         }
     }
 }
@@ -310,35 +311,38 @@ void func_80017210(void) {
 }
 
 void func_800172F4(void) {
+    /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor D_800988E4 holds a slot's address */
     for (D_800988E4 = PS1_A(D_800A3B40); D_800988E4 < PS1_A(D_800A3B40) + 0x1200; D_800988E4 += 0x48) {
         ObjHdr *r = PS1_P(ObjHdr, D_800988E4);
 
         if (r->flag & r->mask & 1) {
             if (r->kind < 0x80) {
-                PS1_P(ObjFn, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[r->kind](r);
+                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[r->kind])(r);
             }
         }
     }
 }
 
 void func_800173B4(void) {
+    /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor D_800988E4 holds a slot's address */
     for (D_800988E4 = PS1_A(D_800A3B40); D_800988E4 < PS1_A(D_800A3B40) + 0x1200; D_800988E4 += 0x48) {
         ObjHdr *r = PS1_P(ObjHdr, D_800988E4);
 
         if (r->flag & r->mask & 1) {
             if (r->kind >= 0x80) {
-                D_80089858[r->kind](r);
+                PS1_FN(ObjCall, D_80089858[r->kind])(r);
             }
         }
     }
 }
 
 void func_80017478(void) {
+    /* PS1-layout: D_800A2D08 is 16 slots of 0x24 bytes, an ObjHdr at +0; the cursor D_800988F0 holds a slot's address */
     for (D_800988F0 = PS1_A(D_800A2D08); D_800988F0 < PS1_A(D_800A2D08) + 0x240; D_800988F0 += 0x24) {
         ObjHdr *r = PS1_P(ObjHdr, D_800988F0);
 
         if (r->flag & r->mask & 1) {
-            PS1_P(ObjFn, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[r->kind](r);
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[r->kind])(r);
         }
     }
 }
