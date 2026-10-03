@@ -15,8 +15,6 @@ typedef struct {
 PS1_LAYOUT(ObjHdr, 7);
 /* Handler types. Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
-typedef void (*ObjFn)(ObjHdr *);
-typedef s32 (*ObjFnR)(ObjHdr *);
 typedef void ObjCall(ObjHdr *);
 typedef s32 ObjCallR(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
 typedef void StateCall(s8 *);
@@ -140,9 +138,9 @@ void func_80015EE8(ActorRec *a, SpawnRec *b, s32 arg2) {
     a->pos.x = a->pos2.x = b->x;
     a->pos.y = a->pos2.y = b->y;
     a->pos.z = a->pos2.z = b->z;
-    a->fix.x = a->fix2.x = (s16)b->x << 16;
-    a->fix.y = a->fix2.y = (s16)b->y << 16;
-    a->fix.z = a->fix2.z = (s16)b->z << 16;
+    a->fix.x = a->fix2.x = (s32)(s16)b->x * 65536;
+    a->fix.y = a->fix2.y = (s32)(s16)b->y * 65536;
+    a->fix.z = a->fix2.z = (s32)(s16)b->z * 65536;
     a->rot.y = a->rot2y = b->rot;
     if (arg2 != 0) {
         a->flagB = 0;
@@ -348,11 +346,12 @@ void func_80017478(void) {
 }
 
 void func_80017528(void) {
+    /* PS1-layout: D_800BF118 is 32 slots of 0x50 bytes, an ObjHdr at +0; the cursor D_80098924 holds a slot's address */
     for (D_80098924 = PS1_A(D_800BF118); D_80098924 < PS1_A(D_800BF118) + 0xA00; D_80098924 += 0x50) {
         ObjHdr *r = PS1_P(ObjHdr, D_80098924);
 
         if (r->flag & r->mask & 1) {
-            PS1_P(ObjFn, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[r->kind](r);
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[r->kind])(r);
         }
     }
 }
