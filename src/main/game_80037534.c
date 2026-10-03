@@ -2,6 +2,8 @@
 #include "psyq/libc.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
+#include "psyq/libgte.h"
+#include "memmap.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -112,7 +114,107 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384A4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
+extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];
+extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_80098678, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
+    D_80098698;
+extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D48, D_80097D4C, D_80097D50,
+    D_80097D54;
+extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
+extern u8 D_80097D58[];
+void func_800177CC(void *first, void *last);
+void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
+void func_80039A38(s32 arg0);
+void func_800397E8(void);
+
+#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
+
+/* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
+ * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
+ * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
+ * record queue (func_80039A38) and the mode (func_800397E8). */
+void func_80038648(void) {
+    u8 *b = (u8 *)D_800A3958;
+    s32 x = D_800B51C4[0];
+    s32 y = D_800B51C6[0];
+    s32 z = D_800B51C8[0];
+    s32 i;
+
+    func_800177CC(b, b + 0xE0);
+    b[0] = 1;
+    CAMW(0x3C) = 0x200;
+    CAMW(0x24) = 0x200;
+    CAMW(0xC) = 0x200;
+    CAMW(0x44) = 0x30;
+    CAMW(0x2C) = 0x30;
+    CAMW(0x14) = 0x30;
+    CAMW(0x5C) = 0x96;
+    b[1] = 0;
+    b[2] = 0;
+    b[3] = 0;
+    CAMW(4) = 0;
+    CAMW(8) = 0;
+    CAMW(0x18) = 0;
+    CAMW(0x20) = 0;
+    CAMW(0x1C) = 0;
+    CAMW(0x40) = 0;
+    CAMW(0x28) = 0;
+    CAMW(0x10) = 0;
+    CAMW(0xE0) = 0;
+    CAMW(0x88) = x;
+    CAMW(0x68) = x;
+    CAMW(0x48) = x;
+    CAMW(0x98) = x;
+    CAMW(0x8C) = y;
+    CAMW(0x6C) = y;
+    CAMW(0x4C) = y;
+    CAMW(0x9C) = y;
+    CAMW(0x90) = z;
+    CAMW(0x70) = z;
+    CAMW(0x50) = z;
+    CAMW(0xA0) = z;
+    b[5] = 0;
+    b[6] = 0;
+    b[7] = 0;
+    b[4] = 1;
+    b[0xA] = 0xFF;
+    D_80098668 = 0;
+    D_8009866C = 0;
+    D_80098670 = 0;
+    D_80098674 = 0;
+    D_80098680 = 0;
+    D_8009867C = 0;
+    D_80098678 = 0;
+    D_80098690 = 0;
+    D_8009868C = 0;
+    D_80098688 = 0;
+    D_80098694 = 0;
+    D_80097D28 = 0;
+    for (i = 0; i < 16; i++) {
+        (D_8009A598 - 15)[i] = 0;
+    }
+    D_80097D30 = 0x30;
+    D_80097D38 = 0x300;
+    D_80097D3C = 0xA;
+    D_80097D40 = 0x14;
+    D_80097D44 = 3;
+    D_80097D48 = 0x3C;
+    D_80097D4C = 1;
+    D_80097D50 = 1;
+    D_80098698 = 0;
+    D_80097D2C = 0x200;
+    D_80097D34 = 0x200;
+    D_80097D54 = 0x4B0;
+    func_80037FB4((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
+    func_80039A38(PS1_A(D_80097D58));
+    func_800397E8();
+}
+#undef CAMW
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
 
@@ -416,11 +518,134 @@ void func_8003A480(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A480);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+void func_8003A918(u8 *arg0);
+
+/* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
+ * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
+ * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
+void func_8003A538(void) {
+    MATRIX m;
+    u32 *e;
+    s32 k;
+
+    SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
+    m.m[0][0] = (u16)D_80098870;
+    m.m[0][1] = (u16)D_80098872[0];
+    m.m[0][2] = (u16)D_80098874[0];
+    m.m[1][0] = (u16)D_80098878[0];
+    m.m[1][1] = (u16)D_8009887A[0];
+    m.m[1][2] = (u16)D_8009887C[0];
+    m.m[2][0] = (u16)D_80098880[0];
+    m.m[2][1] = (u16)D_80098882[0];
+    m.m[2][2] = (u16)D_80098884[0];
+    SetLightMatrix(&m);
+    m.m[0][0] = (u8)D_80098858 << 4;
+    m.m[0][1] = (u8)D_8009885C[0] << 4;
+    m.m[0][2] = (u8)D_80098860[0] << 4;
+    m.m[1][0] = (u8)D_80098859[0] << 4;
+    m.m[1][1] = (u8)D_8009885D[0] << 4;
+    m.m[1][2] = (u8)D_80098861[0] << 4;
+    m.m[2][0] = (u8)D_8009885A[0] << 4;
+    m.m[2][1] = (u8)D_8009885E[0] << 4;
+    m.m[2][2] = (u8)D_80098862[0] << 4;
+    SetColorMatrix(&m);
+    for (e = (u32 *)D_8013A004; e[0] != 0; e += 2) {
+        u32 *rec = PS1_P(u32, (e[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+
+        for (k = 6; k < 12; k++) {
+            u32 *hdr = PS1_P(u32, (rec[k] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+            u32 n = (hdr[0] & 0x3F00) >> 7;
+            u8 *item = (u8 *)hdr + (hdr[0] & 0xFF) * 4 + 4;
+            u32 j;
+
+            for (j = 0; j < n; j += 2, item += 8) {
+                func_8003A918(item);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
+ * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
+ * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a
+ * mid-grey colour and the result replaces the low 24 bits of the flags word. */
+void func_8003A918(u8 *item) {
+    SVECTOR v[3];
+    CVECTOR in, out;
+    VECTOR e1, e2, n, ns;
+    u32 w = *(u32 *)(item + 4); /* PS1-layout */
+    u32 cnt = w >> 24;
+    u32 *prim = PS1_P(u32, (w & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+
+    in.r = 0x80;
+    in.g = 0x80;
+    in.b = 0x80;
+    in.cd = 0;
+    for (; cnt != 0; cnt--, prim += 4) {
+        u32 flags = prim[0];
+        u32 a, b, c;
+        s32 ax, m, s;
+
+        if ((flags & 0x05000000) == 0x04000000) {
+            continue;
+        }
+        a = prim[1];
+        b = prim[2];
+        c = prim[3];
+        v[0].vx = (s8)a;
+        v[0].vy = -(s32)((a >> 8) & 0xFF);
+        v[0].vz = (s8)(a >> 16);
+        v[1].vx = (s8)(a >> 24);
+        v[1].vy = -(s32)(b & 0xFF);
+        v[1].vz = (s8)(b >> 8);
+        v[2].vx = (s8)(b >> 16);
+        v[2].vy = -(s32)(b >> 24);
+        v[2].vz = (s8)c;
+        e1.vx = v[1].vx - v[0].vx;
+        e1.vy = v[1].vy - v[0].vy;
+        e1.vz = v[1].vz - v[0].vz;
+        e2.vx = v[2].vx - v[0].vx;
+        e2.vy = v[2].vy - v[0].vy;
+        e2.vz = v[2].vz - v[0].vz;
+        OuterProduct0(&e1, &e2, &n);
+        ax = n.vx < 0 ? -n.vx : n.vx;
+        m = (n.vy < 0 ? -n.vy : n.vy) < ax ? n.vx : n.vy; /* the larger of x and y by magnitude */
+        if ((n.vz < 0 ? -n.vz : n.vz) >= (m < 0 ? -m : m)) {
+            m = n.vz;
+        }
+        if (m < 0) {
+            m = -m;
+        }
+        s = 0;
+        if (m >= 0x6883) {
+            do {
+                m >>= 1;
+                s++;
+            } while (m >= 0x6883);
+        }
+        ns.vx = n.vx >> s;
+        ns.vy = n.vy >> s;
+        ns.vz = n.vz >> s;
+        VectorNormal(&ns, &e1);
+        v[0].vx = e1.vx;
+        v[0].vy = e1.vy;
+        v[0].vz = e1.vz;
+        NormalColorCol(&v[0], &in, &out);
+        prim[0] = (out.r | (out.g << 8) | (out.b << 16)) | ((flags >> 24) << 24);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
 
