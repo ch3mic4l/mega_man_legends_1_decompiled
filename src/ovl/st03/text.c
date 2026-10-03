@@ -3,6 +3,13 @@
 
 #include "psyq/libc.h"
 
+void func_80103AB0(s32);
+
+s32 func_8003648C(void *, void *);
+
+void func_8010FB38(StgRec *);
+void func_8010FB74(StgRec *);
+
 void func_8010FA58(StgRec *);
 
 void func_8001EC0C(void);
@@ -48,13 +55,23 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101064);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801010C8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101114);
+void func_80101114(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80103AB0(0x15);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101158);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101160);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801011AC);
+void func_801011AC(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80103AB0(0x15);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801011F0);
 
@@ -66,9 +83,19 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801012BC);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801012C4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101308);
+void func_80101308(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80103AB0(0x15);
+        arg0->f04 = 0xFF;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010134C);
+void func_8010134C(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80103AB0(0x1A);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101390);
 
@@ -218,7 +245,9 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80106E54);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801070B4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801071E0);
+void func_801071E0(StgRec *arg0) {
+    arg0->f00 &= 0xFD;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801071F4);
 
