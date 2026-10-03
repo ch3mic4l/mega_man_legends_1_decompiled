@@ -12,7 +12,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c` alone **0** (amendment 2026-09-30, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c` and `src/main/game_800155A4.c` **0** (amendments 2026-09-30 and 2026-10-02, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -189,6 +189,27 @@ main, unsigned char) and vary one axis.
   - Open: the file probably ends with a different original `-G32` file (the two `$gp` users are at its end). Not split
     now; those functions stay `INCLUDE_ASM` (an explicit `%gp_rel` in assembler is fine at `-G0`). Revisit when the
     tail is decompiled.
+
+- *D1 amendment, 2026-10-02: `src/main/game_800155A4.c` is also compiled at `-G0`, the rest of main stays `-G32`
+  (provisional).* Decided by the user ("adopt (a) only") after the `d1trial` measurement. Evidence, measured on the
+  binary and the C:
+  - The file has no `$gp` reference at all and 18 zone-absolute ones (globals inside the small-data window reached by
+    `%hi/%lo`), the same arrangement as the loader file.
+  - Of the 9 functions tried, 8 match at `-G0` with plain scalar externs; none of the 7 that use zone globals matches at
+    `-G32` (4 to 26 differing lines, with or without the incomplete-array form). The four object-loop siblings
+    (`func_80016FD4`, `func_80017094`, `func_80017154`, `func_80017478`) are the clearest case: the original reloads the
+    global at every access, and the incomplete-array form builds the address once.
+  - The file's two existing incomplete-array hacks (`D_80098A72[]` in `func_80016D0C`/`func_80016D38`) become plain
+    scalar externs and still match.
+  - Mechanism: `units.main.files: {src/main/game_800155A4.c: {g: 0}}`, no code change (`configure.unit_compiler`); the
+    `-G` tripwire names the file as "own -G, not probed" next to the loader file.
+  - **Not adopted** (own `-G0` file only when someone is about to decompile there): the tails of
+    `game_8001F23C.c` (cut window 0x8002831c..0x80028de0) and `game.c` (0x80012fa4..0x800131fc), the Z runs of
+    `game_800485E4.c`. A per-file `-G0` for a file that contains `$gp` functions is not a candidate: the `$gp`
+    functions fail at `-G0`.
+  - Open: some "absolute" objects must be `-G`-independent (large or unsized in the source), so main-wide `-G` stays
+    "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `func_8006259C`
+    (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
 ### -fno-expensive-optimizations, observed and not adopted
 
