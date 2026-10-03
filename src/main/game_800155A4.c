@@ -13,8 +13,13 @@ typedef struct {
     u8 mask;
 } ObjHdr;
 PS1_LAYOUT(ObjHdr, 7);
+/* Handler types. Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
+ * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
 typedef void (*ObjFn)(ObjHdr *);
-typedef s32 (*ObjFnR)(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
+typedef s32 (*ObjFnR)(ObjHdr *);
+typedef void ObjCall(ObjHdr *);
+typedef s32 ObjCallR(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
+typedef void StateCall(s8 *);
 
 /* Partial overlays of the actor record (PS1-layout: offsets in the comments, total size unknown) and of the spawn
  * record it is initialised from. */
@@ -68,7 +73,7 @@ void func_8001DCD0(s32);
 void func_80013420(void);
 void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
-extern void (*D_80082114[])(s8 *);
+extern u32 D_80082114[];
 void func_80031AA4(void);
 void func_80016BC0(void);
 void func_80016BF4(void);
@@ -76,7 +81,8 @@ extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], D_8009CF88[], D_800A3B40[];
-extern ObjFn D_80089820[], D_80089858[];
+extern u32 D_80089820[];
+extern ObjFn D_80089858[];
 extern u32 D_800C1B1C[];
 extern s8 D_800C1B89, D_800C1B8A;
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -93,7 +99,7 @@ void func_800155A4(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     *(s32 *)state = 0; /* the state byte is the low byte of a word */
     while (1) {
-        D_80082114[*state](state);
+        PS1_FN(StateCall, D_80082114[*state])(state);
         func_80031AA4();
         func_80016BC0();
         func_80016BF4();
@@ -271,16 +277,19 @@ void func_80017094(void) {
 }
 
 void func_80017154(void) {
+    /* PS1-layout: D_800BFB20 is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor D_800988F8 holds a slot's address */
     for (D_800988F8 = PS1_A(D_800BFB20); D_800988F8 < PS1_A(D_800BFB20) + 0x10C0; D_800988F8 += 0x10C) {
         ObjHdr *r = PS1_P(ObjHdr, D_800988F8);
 
         if (r->flag & r->mask & 1) {
-            D_80089820[r->kind](r);
+            PS1_FN(ObjCall, D_80089820[r->kind])(r);
         }
     }
 }
 
 void func_80017210(void) {
+    /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor D_800988F8
+     * holds a slot's address */
     D_800988F8 = PS1_A(D_8009CF88);
     if (D_800988F8 < PS1_A(D_8009CF88) + 0x2180) {
         do {
@@ -290,9 +299,9 @@ void func_80017210(void) {
                 u8 k = r->kind;
 
                 if (k < 0x80) {
-                    PS1_P(ObjFnR, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[k](r);
+                    PS1_FN(ObjCallR, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[k])(r);
                 } else {
-                    D_80089820[k](r);
+                    PS1_FN(ObjCall, D_80089820[k])(r);
                 }
             }
             D_800988F8 += 0x10C;
