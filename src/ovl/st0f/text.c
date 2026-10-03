@@ -1,5 +1,7 @@
 #include "common.h"
 
+void func_80031824(u8 *arg0);
+
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010005C);
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801000CC);
@@ -98,7 +100,9 @@ INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100FB0);
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101170);
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010132C);
+void func_8010132C(u8 *arg0) {
+    func_80031824(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010134C);
 
