@@ -1,5 +1,11 @@
 #include "common.h"
 
+void func_80031A4C(u8 *arg0);
+
+void func_800318D8(u8 *arg0);
+
+void func_8003187C(u8 *arg0);
+
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801002E8);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100350);
@@ -92,7 +98,9 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101C4C);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101C94);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101D1C);
+void func_80101D1C(u8 *arg0) {
+    func_8003187C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101D3C);
 
@@ -132,7 +140,9 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103368);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103580);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103798);
+void func_80103798(u8 *arg0) {
+    func_800318D8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801037B8);
 
@@ -180,7 +190,9 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104470);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801044F8);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801045F8);
+void func_801045F8(u8 *arg0) {
+    func_800318D8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104618);
 
@@ -220,7 +232,9 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80105A5C);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80105E98);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80105EF4);
+void func_80105EF4(u8 *arg0) {
+    func_80031A4C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80105F14);
 
@@ -240,7 +254,9 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80106920);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801069B8);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801069F4);
+void func_801069F4(u8 *arg0) {
+    func_80031A4C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80106A14);
 
