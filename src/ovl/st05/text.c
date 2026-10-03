@@ -1254,7 +1254,10 @@ s32 func_80124494(u8 *arg0) {
     return func_8003648C(arg0 + 0xCC, arg0) != 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801244B8);
+s32 func_801244B8(u8 *arg0) {
+    /* PS1-layout: a sub-record at +0xCC of an unidentified record */
+    return func_8003648C(arg0 + 0xCC, arg0) == 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801244DC);
 
@@ -1309,7 +1312,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125724);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125880);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125C54);
+void func_80125C54(u8 *arg0) {
+    func_80052528(arg0);
+    func_800318D8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125C84);
 
@@ -1419,7 +1425,13 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012897C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801289E4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128A90);
+void func_80128A90(u8 arg0, u8 arg1) {
+    s32 t;
+    if (Game_stage == 0x105) {
+        t = arg0 * 4 + 0x681;
+        func_8001DA8C(t + arg1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128AD0);
 
