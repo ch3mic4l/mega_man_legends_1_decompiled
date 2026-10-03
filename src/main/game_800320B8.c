@@ -247,6 +247,7 @@ void func_80035508(void) {
 
             gte_lwc2(0, obj, 0xBC);
             gte_lwc2(1, obj, 0xC0);
+            gte_ld_wait();
             gte_rtps();
             *(s32 *)(obj + 0xBC) = 0; /* PS1-layout */
             *(s32 *)(obj + 0xC0) = 0;

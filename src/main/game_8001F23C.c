@@ -603,6 +603,7 @@ void func_800221E0(void) {
         v.pad = 0;
         gte_lwc2(0, &v, 0);
         gte_lwc2(1, &v, 4);
+        gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         if (w & 0x80) {
             rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
