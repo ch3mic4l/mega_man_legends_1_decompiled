@@ -894,7 +894,10 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115D38);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115DF4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115E34);
+void func_80115E34(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115E48);
 
@@ -918,9 +921,15 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116750);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116A08);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116A54);
+void func_80116A54(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116A68);
+void func_80116A68(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
 void func_80116A7C(u8 *arg0) {
     func_80031A4C(arg0);
@@ -1012,7 +1021,10 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801181E4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80118264);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801182AC);
+void func_801182AC(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801182C0);
 
