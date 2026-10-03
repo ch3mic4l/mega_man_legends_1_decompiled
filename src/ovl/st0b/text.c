@@ -1,7 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
-
-void func_8001A050(s32, void *);
+#include "stgqueue.h"
 
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
