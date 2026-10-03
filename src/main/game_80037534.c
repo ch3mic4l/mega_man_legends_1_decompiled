@@ -64,11 +64,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037F60);
+extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
+extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
+void func_80037CD8(u16 arg0);
+
+void func_80037F60(void) {
+    while (D_80097D24 != 0) {
+        func_80037CD8(D_8009A376[D_80097D24]);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038324);
+extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
+
+/* Copies the 16-byte vector to D_800A39A0 and passes all four arguments on to func_80037FB4. */
+void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    memcpy(D_800A39A0, arg0, 16);
+    func_80037FB4(arg0, arg1, arg2, arg3);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
 
@@ -94,9 +109,51 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800395E8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039630);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800397E8);
+extern s32 D_800A396C[], D_800A3964[], D_800A3968[]; /* single words of the camera block; [] for the NON_MATCHING link (outside the gp window) */
+extern s32 D_80097D2C;
+extern s8 D_800A3962[], D_800B55FD[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+void func_800397E8(void) {
+    D_800A396C[0] = 0x30;
+    D_80097D2C = 0x200;
+    D_800A3964[0] = 0x200;
+    D_800A3962[0] = -1;
+    D_800B55FD[0] = 0;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800397E8);
+#endif
+
+extern s8 D_800A3959[];
+extern s32 D_800A39A0[], D_800A39A4[], D_800A39A8[], D_800A39B4[], D_800A39C0[], D_800A39C4[], D_800A39C8[], D_800A39E0[], D_800A39E4[], D_800A39E8[];
+extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[], D_800B5206[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+void func_80039820(void) {
+    D_800A396C[0] = 0x30;
+    D_80097D2C = 0x200;
+    D_800A3964[0] = 0x200;
+    D_800A3962[0] = -1;
+    D_800A3959[0] = 0;
+    D_800B55FD[0] = 0;
+    D_800A39B4[0] = 0x96;
+    D_800A39E0[0] = D_800B51C4[0];
+    D_800A39C0[0] = D_800B51C4[0];
+    D_800A39A0[0] = D_800B51C4[0];
+    D_800A39E4[0] = D_800B51C6[0];
+    D_800A39C4[0] = D_800B51C6[0];
+    D_800A39A4[0] = D_800B51C6[0];
+    D_800A39E8[0] = D_800B51C8[0];
+    D_800A39C8[0] = D_800B51C8[0];
+    D_800A39A8[0] = D_800B51C8[0];
+    D_800A3968[0] = D_800B5206[0] + 0x800;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039820);
+#endif
 
 extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute addressing */
 
@@ -108,7 +165,20 @@ void func_800398E0(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800398F8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800399EC);
+extern s32 D_80097D6C;
+extern u32 D_80097D70;
+extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
+
+s32 func_800399EC(s32 arg0) {
+    u32 n = D_80097D70;
+
+    if (n >= 8) {
+        return 0;
+    }
+    D_80097D70 = n + 1;
+    D_8009869C[(D_80097D6C + n) & 7] = arg0;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A38);
 
