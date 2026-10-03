@@ -566,6 +566,8 @@ def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
     assert ok and "pc_missing_lib: __main" in msg
     ok, msg = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])
     assert ok and msg == "pc-game: exited with status 0"
+    ok, msg = game_run.run(script(tmp_path, 'echo "pc_game: frames 600 reached"\nexit 0\n'), 10, tmp_path / "log", [])
+    assert ok and msg == "pc-game: exited with status 0 (pc_game: frames 600 reached)"          # the frame bound ended it
     ok, msg = game_run.run(script(tmp_path, 'echo "ps1: pc_ps1_fn: R4: no native function" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
     assert not ok and "killed by SIGABRT; last message: ps1: pc_ps1_fn: R4" in msg           # an abort that is not a stop line
     ok, msg = game_run.run(script(tmp_path, "kill -SEGV $$\n"), 10, tmp_path / "log", [])
@@ -773,3 +775,11 @@ def test_game_run_refuses_a_log_outside_build_and_a_missing_program(capsys):
     if prog.is_file():
         assert game_run.main(["--log", "/tmp/x.log"]) == 2
         assert "under build/" in capsys.readouterr().err
+
+
+def test_game_run_passes_a_frame_bound_unless_told_otherwise():
+    assert game_run.DEFAULT_FRAMES == 600
+    assert game_run.frames_args(600, []) == ["--frames", "600"]
+    assert game_run.frames_args(25, ["--cue", "x"]) == ["--frames", "25"]
+    assert game_run.frames_args(0, []) == []                                   # --frames 0: no bound
+    assert game_run.frames_args(600, ["--frames", "7"]) == []                  # the program's own argument wins

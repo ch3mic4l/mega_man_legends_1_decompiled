@@ -136,9 +136,11 @@ void func_80011C90(void) {
     sp1 = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
     sp0 = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
+        PC_HOOK(frame);
         /* wait until `scratchpad[1]` vsyncs have passed since the last frame */
         lim = *sp1;
         do {
+            PC_HOOK(idle, Frame_vsync_count[0] < lim);
         } while (Frame_vsync_count[0] < lim);
         Frame_vsync_count[0] = 0;
         D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);

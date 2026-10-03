@@ -362,6 +362,31 @@ little later). The runner exits 1 for a log without that line (cut-off run, fina
 with an `error` line or a non-zero error count, with no LIVE frame and chain, or with an `end` frame count that is not the sum of the
 phases.
 
+## libsnd probe (`tools/pc/redux_libsnd.py`)
+
+`tools/pc/redux_libsnd.py` measures the sound-library calls the game makes (`docs/pc-port.md`, "libsnd/libspu stubs"). Like the OT map
+probe it runs `redux/boot_smoke.lua` (title, New Game menu, first stage, `--frames` live frames, default 450, ~50 s) with
+`MML_SMOKE_PROBE` set to `redux/libsnd_probe.lua`; the probe is passive (Exec and Read breakpoints, no memory or register write) and gets
+its addresses from a generated `libsnd_syms.lua` (`MML_LIBSND_SYMS`: the 24 functions, the return site `jal + 8` of every call to them in
+main.elf, main's non-C functions as the library's text ranges, `Game_stage`, gp), the log path from `MML_LIBSND_LOG`. A call is
+logged at the function's entry (`a0..a3`, `ra`, `from=game|lib` by whether the caller's pc is in the library's text) and its `v0` at the
+return site, matched to the pending call by `ra`. At each `SsVabOpenHeadSticky` it reads the VAB header as numbers (file size, programs,
+tones, VAGs, the sum of the VAG size table), counts the head bytes the call changed in place (offset ranges only) and puts a Read
+breakpoint on the head that lives until `SsVabClose`; every load from it is counted per (phase, id, caller side, offset, width).
+Facts only: addresses, arguments, return values, sizes, counts and offsets; never memory contents.
+
+The tool prints the calls and the distinct returns per smoke state, the `SsSetReservedVoice` sequence, per bank the header numbers, the
+in-place change and the number of `SsVabTransBodyPartly` calls against the two counts the header implies, and the head reads per phase.
+The raw log goes to `build/pc/libsnd/libsnd.log`, the full ordered call sequence and the analysis to `libsnd.json`
+(`tools/pc/libsnd_check.py`, `make pc-libsnd`, reads it). A run counts only if the smoke passes and the probe finished cleanly (the `end`
+line, written by the final dump `boot_smoke.lua`'s `finish()` triggers through `MML_SMOKE.on_finish`; no `error` line; **every logged call
+has its `ret` line** (a call without one is evidence the probe lost, never a call that "need not return": the run fails naming the
+sequence numbers and functions, and the probe reports a pending-call list that overflows its 64 entries as an `error` line instead of
+dropping the oldest quietly); every open has its `vab` line); every output stays under `build/` (an `--out`, `--log` or output that
+resolves outside, is a symlink or, when it exists, is not a plain file with exactly one hard link is exit 2, checked before Redux starts;
+the writes go through `redux_libcd.write_output_file`, which opens without following a link and checks the open descriptor before the
+truncation; Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (`smoke.run_group` opens its log with a plain `open("wb")`, which follows links), and `--log` is published from it through the same call after the run, failed and interrupted (SIGINT/SIGTERM) runs included (the probe log `libsnd.log` too), so a link put there during the run is refused and its target stays unchanged; `--out` is created before anything inside it is opened); exit 0 / 1 / 2 / 128+n as the other probes. `tests/test_redux_libsnd.py`: Redux mocked.
+
 ## Function coverage probe (`tools/pc/redux_fncov.py`)
 
 `tools/pc/redux_fncov.py` measures which functions the game enters on its way to the title screen, the New Game menu and the first

@@ -13,7 +13,7 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
      FAIL with the report they name, and the `none` control must pass: a tree where the sanitizers found nothing proves nothing unless
      they are live in it;
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
-     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest), each must exit 0 with its own PASS line and no sanitizer report;
+     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest), each must exit 0 with its own PASS line and no sanitizer report;
   3. `pc_gtetest --replay` on the vector stream of `make pc-gte` (seed 1, `--gte-count` vectors, default all 60,000: 11.7 million
      operations; written under build/pc-san/gte/), and its output must equal the normal build's replay of the same stream byte for byte
      (build/pc/pc_gtetest, when built; else only the sanitizer run counts, and the line says so);
@@ -372,8 +372,8 @@ def main(argv=None):
         except cd_check.SetupError as e:
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_santest", "pc_cdcheck", "pc_xacheck",
-                 "pc_datacheck"]
+                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_santest",
+                 "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
             raise SetupError(f"not built in {args.build_dir}: {', '.join(missing)} (run `make pc-san`)")
@@ -410,6 +410,7 @@ def main(argv=None):
         check_program(rep, "pc_datatest", [str(build / "pc_datatest")], env, t, r"pc-datatest: PASS")
         check_program(rep, "pc_threadtest", [str(build / "pc_threadtest")], env, t, r"pc-threadtest: PASS")
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
+        check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
         run_replay(rep, build, env, t, count)
 
         disc = "ran"

@@ -82,7 +82,8 @@ import time  # noqa: E402
 import smoke  # noqa: E402
 
 PROGRAMS = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-            "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+            "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_santest", "pc_cdcheck", "pc_xacheck",
+            "pc_datacheck"]
 
 
 def alive(pid):

@@ -1,6 +1,6 @@
 /* Test of the PC virtual clock, the libetc and pad HLE and the pad core (`make pc-test`): mask -> buffer bytes, the buffers' lengths and
  * states, the vblank count over spans, the order inside a vblank, VSync's modes, the CD layer's waits counting toward vblanks, and the
- * re-entrancy rules of src/pc/runtime/clock.h. No SDL3, no game code, no game data: the disc is a synthetic image built here. Every
+ * re-entrancy rules of src/pc/runtime/clock.h, and the game's idle and frame hooks (src/pc/runtime/hooks.c). No SDL3, no game code, no game data: the disc is a synthetic image built here. Every
  * expected value is hand-derived from psx-spx's pad bit table, the measured buffer bytes (.team/m6-design-r2-report.md E) or the model's
  * definition (vblank k falls at tick 150 * k), not computed by the code under test. Prints one summary line; exit 0 if every check
  * passed, 1 otherwise.
@@ -9,11 +9,13 @@
 #include "psyq/libapi.h"
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"
+#include "pc_hooks.h"
 
 #include "cd_drive.h"
 #include "cd_image.h"
 #include "cd_model.h"
 #include "clock.h"
+#include "hooks.h"
 #include "pad.h"
 #include "runtime.h"
 
@@ -1020,6 +1022,161 @@ static void on_alarm(int sig) {
     _exit(1);
 }
 
+/* PC_HOOK(idle) and PC_HOOK(frame) (src/pc/runtime/hooks.c; M7 task 12). They live in this program because the clock is what the idle hook
+ * spends and what this program already measures span by span; the callbacks the hook must deliver are counted with vblank_fn. */
+static int limit_calls;
+static u32 limit_seen_completed;
+
+static void on_limit(void) {
+    limit_calls++;
+    limit_seen_completed = pc_hooks_frames_completed();
+}
+
+/* the game's wait (src/main/game.c): a counter only the vblank callback raises, spun on until it reaches `lim` */
+static volatile s32 game_count;
+
+static s32 game_vblank_fn(void) {
+    game_count += 1;
+    return game_count;
+}
+
+static void test_idle_and_frame_hooks(void) {
+    static const u32 offsets[] = {0, 1, 37, 149, 150, 151};
+    u32 i, k, v0, calls;
+    uint64_t t;
+
+    watch_buf = NULL;
+    /* one idle call is one vblank, from any point inside a span, with the callback run once and the time on the boundary after */
+    for (i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        fresh();
+        pc_clock_set_vblank_fn(vblank_fn);
+        align_to_boundary();
+        pc_clock_advance(offsets[i]);     /* 150 and 151 hold a vblank of their own: the log starts after them */
+        reset_events();
+        for (k = 1; k <= 5; k++) {
+            t = pc_clock_now();
+            v0 = pc_clock_vblanks();
+            calls = (u32)fn_calls;
+            pc_hook_idle(1);
+            CHECK(pc_clock_vblanks() - v0 == 1);
+            CHECK((u32)fn_calls - calls == 1);
+            CHECK(pc_clock_now() % PC_CLOCK_VBLANK_TICKS == 0);
+            CHECK(pc_clock_now() > t && pc_clock_now() - t <= PC_CLOCK_VBLANK_TICKS);
+        }
+        CHECK(nev == 5 && events_in_time_order());
+        CHECK(evlog[4].vblanks == pc_clock_vblanks());      /* the callback saw the counter already raised */
+    }
+    /* a boundary due and not yet handled (a pc_cd_advance made behind the clock's back) is the one the hook handles: still one vblank,
+     * no time moved */
+    fresh();
+    reset_events();
+    pc_clock_set_vblank_fn(vblank_fn);
+    pc_clock_advance(pc_clock_ticks_to_vblank() - 1);
+    pc_cd_advance(1);                                       /* the boundary passes unseen */
+    CHECK(pc_clock_vblanks() == 0 && pc_clock_ticks_to_vblank() == 0);
+    t = pc_clock_now();
+    pc_hook_idle(1);
+    CHECK(pc_clock_vblanks() == 1 && fn_calls == 1 && pc_clock_now() == t);
+    pc_hook_idle(1);
+    CHECK(pc_clock_vblanks() == 2 && fn_calls == 2 && pc_clock_now() == t + PC_CLOCK_VBLANK_TICKS);
+    /* vblank handling off (StopCallback): time still reaches the boundary, but there is no counter and no callback */
+    CHECK(pc_clock_set_vblank_enabled(0) == 1);
+    t = pc_clock_now();
+    pc_hook_idle(1);
+    CHECK(pc_clock_vblanks() == 2 && fn_calls == 2 && pc_clock_now() == t + PC_CLOCK_VBLANK_TICKS);
+    pc_clock_set_vblank_enabled(1);
+
+    /* the game's own wait, as written in func_80011C90: `lim` vsyncs of the callback end it after exactly `lim` idle calls */
+    for (i = 1; i <= 3; i++) {
+        fresh();
+        game_count = 0;
+        pc_clock_set_vblank_fn(game_vblank_fn);
+        k = 0;
+        do {
+            pc_hook_idle(game_count < (s32)i);
+            k++;
+        } while (game_count < (s32)i && k < 10);
+        CHECK(k == i && game_count == (s32)i);
+    }
+    /* a wait already satisfied (count equal to or above the limit, or a limit of 0): no time, no vblank, no callback, from any point in a
+     * span, and the loop is left after its one pass */
+    {
+        static const s32 starts[][2] = {{2, 2}, {3, 2}, {0, 0}, {5, 0}};   /* count, limit */
+        u32 off;
+
+        for (i = 0; i < sizeof(starts) / sizeof(starts[0]); i++) {
+            for (off = 0; off < 3; off++) {
+                fresh();
+                pc_clock_set_vblank_fn(game_vblank_fn);
+                align_to_boundary();
+                pc_clock_advance(off * 70);
+                game_count = starts[i][0];                  /* after the set-up: its vblanks raised the count */
+                t = pc_clock_now();
+                v0 = pc_clock_vblanks();
+                k = 0;
+                do {
+                    pc_hook_idle(game_count < starts[i][1]);
+                    k++;
+                } while (game_count < starts[i][1] && k < 10);
+                CHECK(k == 1 && game_count == starts[i][0]);
+                CHECK(pc_clock_now() == t && pc_clock_vblanks() == v0);
+            }
+        }
+        pc_hook_idle(0);                                    /* the call itself, plain */
+    }
+    pc_clock_set_vblank_fn(NULL);
+
+    /* the frame bound: the n-th call of PC_HOOK(frame) finds n - 1 passes completed; the limit's call comes once */
+    pc_hooks_set_frame_limit(0, NULL);
+    CHECK(pc_hooks_frames_completed() == 0);
+    pc_hook_frame();
+    CHECK(pc_hooks_frames_completed() == 0);            /* the start of pass 0: nothing completed */
+    pc_hook_frame();
+    CHECK(pc_hooks_frames_completed() == 1);
+    for (i = 0; i < 100; i++) {
+        pc_hook_frame();                                 /* no bound: no callback (it is NULL here) */
+    }
+    CHECK(pc_hooks_frames_completed() == 101);
+    limit_calls = 0;
+    pc_hooks_set_frame_limit(3, on_limit);              /* resets the count */
+    CHECK(pc_hooks_frames_completed() == 0);
+    pc_hook_frame();
+    pc_hook_frame();
+    pc_hook_frame();
+    CHECK(pc_hooks_frames_completed() == 2 && limit_calls == 0);   /* three passes started, two complete */
+    pc_hook_frame();
+    CHECK(pc_hooks_frames_completed() == 3 && limit_calls == 1 && limit_seen_completed == 3);
+    pc_hook_frame();                                     /* a handler that returns: counting goes on, the bound is not met twice */
+    CHECK(pc_hooks_frames_completed() == 4 && limit_calls == 1);
+    pc_hooks_set_frame_limit(1, on_limit);
+    pc_hook_frame();
+    CHECK(limit_calls == 1);
+    pc_hook_frame();
+    CHECK(limit_calls == 2 && limit_seen_completed == 1);
+    pc_hooks_set_frame_limit(0, NULL);
+    CHECK(pc_hooks_frames_completed() == 0);
+
+    /* --frames: a count from 1 to 2^31 - 1, digits only */
+    {
+        static const struct { const char *text; int ok; u32 value; } cases[] = {
+            {"1", 1, 1}, {"10", 1, 10}, {"600", 1, 600}, {"007", 1, 7}, {"2147483647", 1, 2147483647u},
+            {"0", 0, 0}, {"", 0, 0}, {"-1", 0, 0}, {"+5", 0, 0}, {" 5", 0, 0}, {"5 ", 0, 0}, {"5x", 0, 0}, {"abc", 0, 0}, {"0x10", 0, 0},
+            {"2147483648", 0, 0}, {"4294967296", 0, 0}, {"99999999999999999999999", 0, 0},
+        };
+        u32 out;
+
+        for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            out = 0xDEADBEEFu;
+            if (cases[i].ok) {
+                CHECK(pc_hooks_parse_frames(cases[i].text, &out) == 0 && out == cases[i].value);
+            } else {
+                CHECK(pc_hooks_parse_frames(cases[i].text, &out) == -1 && out == 0xDEADBEEFu);
+            }
+        }
+        CHECK(pc_hooks_parse_frames(NULL, &out) == -1);
+    }
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/padtest-work";
     struct stat st;
@@ -1047,6 +1204,7 @@ int main(int argc, char **argv) {
     test_cd_and_clock();
     test_zero_tick_cd();
     test_reentrancy();
+    test_idle_and_frame_hooks();
 
     if (n_failed != 0) {
         printf("pc-padtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

@@ -42,6 +42,8 @@ Host `gcc -m64` compiles
   * the libgte test program `src/pc/libgtetest/` (the set-up calls through the GTE's register path, `rsin`/`rcos` on synthetic tables
     placed at the table's data symbol; its `--real` mode is `make pc-gtelib`'s C side), linked with `libpcrt.a`, `syms.ld` and
     `arena.ld`: no SDL3, no game code in the repository;
+  * the sound-stub test program `src/pc/sndtest/` (the libsnd/libspu stubs on synthetic VAB heads; its `--replay` mode is
+    `tools/pc/libsnd_check.py`'s C side), linked with `libpcrt.a` and `arena.ld`: no SDL3, no game code, no game data;
   * the game program `src/pc/game/` (`pc_game`, in the `pc` target): the entry point, `libgame.a`, `libpcrt.a`, `syms.ld` and the
     closure's stubs and R4 table. `tools/pc/closure.py` (the `closure` rule) reads `libgame.a`, `libpcrt.a` and the matching ELF
     and writes `<build>/closure/{stubs.c,r4_main.c,closure.json}` (rewritten only when their content changes: `restat`); both
@@ -77,6 +79,7 @@ GPUTEST_DIR = "src/pc/gputest/"
 GPUSOFT_DIR = "src/pc/gpusoft/"
 GTETEST_DIR = "src/pc/gtetest/"
 LIBGTETEST_DIR = "src/pc/libgtetest/"
+SNDTEST_DIR = "src/pc/sndtest/"
 CDTEST_DIR = "src/pc/cdtest/"
 CDCHECK_DIR = "src/pc/cdcheck/"
 XATEST_DIR = "src/pc/xatest/"
@@ -96,6 +99,7 @@ GPUTEST_NAME = "pc_gputest"
 GPUSOFT_NAME = "pc_gpusoft"
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
+SNDTEST_NAME = "pc_sndtest"
 CDTEST_NAME = "pc_cdtest"
 CDCHECK_NAME = "pc_cdcheck"
 XATEST_NAME = "pc_xatest"
@@ -139,17 +143,17 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's and the libgte test's.
+    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's and the sound-stub test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest)."""
+    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = ([] for _ in range(20))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest) = ([] for _ in range(21))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SDL_SRC_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -161,7 +165,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest)
+            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest)
 
 
 def unique(flags):
@@ -192,7 +196,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -280,6 +284,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     tht_objs = objects(threadtest, lambda rel: rt_flags)
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
+    snt_objs = objects(sndtest, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -343,6 +348,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if libgtetest:
         progs.append(edge(f"{b}/{LIBGTETEST_NAME}", "linksyms", lgt_objs, implicit=[libpcrt, syms, ARENA_LD],
                           variables={"objs": " ".join(lgt_objs), "libs": libpcrt, "syms": syms}))
+    if sndtest:
+        progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
     if pcgame:
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[libpcrt, libgame, libpcstubs, syms, ARENA_LD],
                           variables={"objs": " ".join(pcg_objs), "libs": f"{libpcrt} {libgame} {libpcstubs}", "syms": syms}))
