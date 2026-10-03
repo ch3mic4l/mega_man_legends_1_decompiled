@@ -2,13 +2,39 @@
 #include "psyq/libc.h"
 #include "ps1ptr.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037534);
+/* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
+ * D_80089EAC[slot] points at, and val is that entry's second halfword. */
+typedef struct {
+    s8 f0;
+    s8 idx;
+    s8 f2;
+    s8 f3;
+    s8 f4;
+    u8 pad5;
+    s16 val;
+} PlayerSlot;
+PS1_LAYOUT(PlayerSlot, 8);
+
+extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
+
+void func_80037534(u8 *arg0) {
+    PlayerSlot *slot;
+    s32 i;
+
+    slot = (PlayerSlot *)(arg0 + 0x4F4); /* PS1-layout */
+    for (i = 0; i < 0x10; i++, slot++) {
+        slot->f0 = 0;
+        slot->idx = 0;
+        slot->f2 = 0;
+        slot->f3 = 0;
+        slot->f4 = 0;
+        slot->val = PS1_P(s16, D_80089EAC[i])[slot->idx * 4 + 1];
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037594);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800375D4);
-
-extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
 
 s16 func_80037604(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F5) * 4 + 1];
@@ -196,7 +222,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B278);
+extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
+void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
+
+void func_8003B278(s32 arg0) {
+    s32 *p;
+    s32 n;
+
+    if (arg0 == 0) {
+        s32 fill = -1;
+
+        n = 0x37F;
+        p = D_800BE1B4;
+        do {
+            *p-- = fill;
+        } while (--n >= 0);
+    } else {
+        func_800176DC(D_800B6230, D_800BD3B8, 0x70);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B2D4);
 
