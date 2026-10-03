@@ -39,10 +39,17 @@
 
 /* The block (inclusive last byte) of main RAM the stage main step clears with func_800177CC when it loads a new sound bank
  * (a 0x6000-byte work area inside the stage overlay window; its contents are not identified). */
-#define STAGE_CLEAR_LOW_FIRST 0x8015BC00
-#define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 #define STAGE_CLEAR_FIRST 0x8015C000
 #define STAGE_CLEAR_LAST 0x80161FFC
+
+/* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
+#define STAGE_CLEAR_LOW_FIRST 0x8015BC00
+#define STAGE_CLEAR_LOW_LAST 0x8015BFFC
+
+/* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
+ * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
+#define VAB_AREA 0x8014B000
+#define SEQ_AREA 0x8013B000
 
 /* The BIOS kernel's tables at the bottom of RAM (psx-spx, "BIOS Threads" / "BIOS Memory Map"): the block table (process
  * and thread control block pointers) and the word holding the address of the current thread control block. */

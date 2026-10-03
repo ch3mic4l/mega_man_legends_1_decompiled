@@ -29,5 +29,11 @@ s16 SsUtSetReverbType(s16 type);
 void SsUtReverbOn(void);
 void SsUtSetReverbDepth(s16 l_depth, s16 r_depth);
 s8 SsSetReservedVoice(s8 voices);
+/* Sound banks (VAB) as the chunk loader func_8001BB4C calls them: open the head at an address, send the body in 0x800-byte
+ * parts until the bank id comes back, close. Argument types from the call sites (the bank id a halfword). */
+void SsVabClose(s16 vab_id);
+s16 SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
+s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id);
+void SsVabTransCompleted(s32 mode);
 
 #endif /* PSYQ_LIBSND_H */
