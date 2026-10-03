@@ -239,7 +239,12 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108194);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801082F8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801083DC);
+void func_801083DC(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108404);
 
@@ -265,7 +270,12 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801089C8);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108B9C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108CCC);
+void func_80108CCC(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108CF4);
 
@@ -279,7 +289,12 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108EC0);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801090E8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80109288);
+void func_80109288(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801092B0);
 
@@ -409,9 +424,25 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C0B4);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C13C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C204);
+void func_8010C204(u8 *arg0, u8 arg1) {
+    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+    if (arg1) {
+        *(s8 *)(arg0 + 0x107) = 0;
+    } else {
+        *(s8 *)(arg0 + 0x107) = -1;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C224);
+void func_8010C224(u8 *arg0, u8 arg1) {
+    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+    if (arg1) {
+        *(s8 *)(arg0 + 0xFF) = 0;
+        *(s8 *)(arg0 + 0x103) = 0;
+    } else {
+        *(s8 *)(arg0 + 0xFF) = -1;
+        *(s8 *)(arg0 + 0x103) = -1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C24C);
 
