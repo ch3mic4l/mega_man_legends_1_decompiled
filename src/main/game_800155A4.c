@@ -68,6 +68,10 @@ void func_8001DCD0(s32);
 void func_80013420(void);
 void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
+extern void (*D_80082114[])(s8 *);
+void func_80031AA4(void);
+void func_80016BC0(void);
+void func_80016BF4(void);
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
@@ -83,7 +87,19 @@ s32 func_800665FC(s32);
 void func_80015DB4(void);
 void func_8001B314(void);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800155A4);
+void func_800155A4(void) {
+    s8 *state = &D_800C1B10;
+
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+    *(s32 *)state = 0; /* the state byte is the low byte of a word */
+    while (1) {
+        D_80082114[*state](state);
+        func_80031AA4();
+        func_80016BC0();
+        func_80016BF4();
+        func_80012E98(1);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015634);
 
