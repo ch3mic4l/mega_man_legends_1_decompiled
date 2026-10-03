@@ -287,7 +287,76 @@ void func_80017E94(void) {
     PS1_FN(ModeFn, D_80082140[D_80098A68])();
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s16 D_80098A72;
+extern u8 D_80098A69;
+void func_80012E98(s32 arg0);
+void func_80012ECC(void);
+
+typedef struct {
+    u8 b0;
+    s8 mode; /* +1, also D_80098A69 */
+    u8 pad2[2];
+    u8 b4;
+    u8 pad5[3];
+    s16 h8;
+    s16 hA;
+    u16 hC;
+    u16 hE;
+} FadeCtl; /* the head of the block at D_80098A68 (PS1-layout) */
+
+/* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
+ * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
+ * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls func_80012ECC. */
+void func_80017ED0(void) {
+    FadeCtl *c = (FadeCtl *)&D_80098A68;
+
+    if (D_80098A72 > 0) {
+        D_80098A69 = 0;
+        D_80098A76 = 0xFF;
+    } else {
+        D_80098A69 = 1;
+        D_80098A76 = 0;
+    }
+    c->b4 = 0;
+    c->h8 = 1;
+    for (;;) {
+        switch (c->mode) {
+        case 0:
+            c->hE -= c->hC;
+            if ((s16)c->hE <= 0) {
+                c->hE = 0;
+                c->mode = 2;
+                c->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+            }
+            break;
+        case 1:
+            c->hE += c->hC;
+            if ((s16)c->hE >= 0x100) {
+                c->hE = 0xFF;
+                c->mode = 2;
+                c->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+            }
+            break;
+        case 2:
+            if ((s16)c->hC == 0) {
+                if (c->hA == 1) {
+                    c->h8 = 0;
+                }
+                c->hA = 0;
+                func_80012ECC();
+            } else {
+                c->hC = (s16)c->hC - 1;
+            }
+            break;
+        }
+        func_80012E98(1);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
 
@@ -2180,7 +2249,54 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E460);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E4C4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
+extern u32 D_800C4C6C[];
+extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
+void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
+
+/* Works out the camera's position (arg a) and the object's (arg b), each as 16.16 sums shifted down: a is the current vector plus its
+ * offset, or, while D_800BC733 is set, the target object's position (the table D_800C4C6C, indexed by D_800BC739) plus the offset, which
+ * is stored back as the current vector. Then calls func_80038324 (object byte +8 zero) or func_800384A4. */
+void func_8001E550(void) {
+    s32 a[3];
+    s32 b[3];
+    s32 z, c;
+    u8 *obj = D_800BC730;
+
+    if (D_800BC733 == 0) {
+        s32 x = D_800BC740 + D_800BC7D0;
+        s32 y = D_800BC744 + D_800BC7D4;
+
+        a[0] = x >> 16;
+        a[1] = y >> 16;
+        z = D_800BC748 + D_800BC7D8;
+    } else {
+        u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
+
+        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
+        D_800BC744 = *(s32 *)(t + 0x20) + D_800BC7E4;
+        a[0] = D_800BC740 >> 16;
+        a[1] = D_800BC744 >> 16;
+        z = *(s32 *)(t + 0x24) + D_800BC7E8;
+        D_800BC748 = z;
+    }
+    a[2] = z >> 16;
+    if (obj[8] == 0) {
+        func_80038324(a, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+        return;
+    }
+    b[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
+    b[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
+    c = *(s32 *)(obj + 0xA8);
+    b[2] = (*(s32 *)(obj + 0x78) + c) >> 16;
+    func_800384A4(a, b, c, obj);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E550);
+#endif
 
 extern u8 D_800A395C, D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
@@ -2247,7 +2363,61 @@ void func_8001E810(s32 arg0, s32 arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E83C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
+u8 *func_80031734(void);
+
+/* Allocates an actor of class c (0x20, 0x40, 0x60 or 0xE0; anything else gives 0) from its pool, marks it live (byte +0 = 1, byte +2 = b, flag
+ * 0x20 of +6) and fills it from the spawn extra block d: the classes 0x20/0x40/0x60 take the word +0 to +0x14, the halfwords +4 and +6 to +0x18
+ * and +0x56, clear +0x54 and +0x58 and make the 16.16 position +0x1C/+0x20/+0x24 from the halfwords +0, +2 and +4; class 0xE0 copies the two
+ * words to +0x38 and +0x3C. The actor's address goes to the slot a of the table D_800C4C6C. Returns the actor (0 if the pool is full). */
+u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
+    u8 *act;
+
+    switch (c) {
+    case 0x20:
+        act = func_80031418();
+        break;
+    case 0x40:
+        act = func_80031498();
+        break;
+    case 0x60:
+        act = func_80031518();
+        break;
+    case 0xE0:
+        act = func_80031734();
+        break;
+    default:
+        return 0;
+    }
+    if (act == 0) {
+        return 0;
+    }
+    act[0] = 1;
+    act[2] = b;
+    act[6] |= 0x20;
+    if (c == 0xE0) {
+        *(s32 *)(act + 0x38) = *(s32 *)d; /* PS1-layout */
+        *(s32 *)(act + 0x3C) = *(s32 *)(d + 4);
+    } else {
+        *(s32 *)(act + 0x14) = *(s32 *)d;
+        *(s16 *)(act + 0x54) = 0;
+        *(s16 *)(act + 0x58) = 0;
+        *(u16 *)(act + 0x18) = *(u16 *)(d + 4);
+        *(u16 *)(act + 0x56) = *(u16 *)(d + 6);
+        *(s32 *)(act + 0x1C) = *(s16 *)d << 16;
+        *(s32 *)(act + 0x20) = *(s16 *)(d + 2) << 16;
+        *(s32 *)(act + 0x24) = *(s16 *)(d + 4) << 16;
+    }
+    D_800C4C6C[a] = PS1_A(act);
+    return act;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E968);
+#endif
 
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
 
