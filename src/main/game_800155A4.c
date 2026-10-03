@@ -1,6 +1,6 @@
 #include "common.h"
 
-extern s16 D_80098A72[];
+extern s16 D_80098A72;
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800155A4);
 
@@ -37,13 +37,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016BC0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016BF4);
 
 void func_80016D0C(u8 *arg0) {
-    if (D_80098A72[0] == 0) {
+    if (D_80098A72 == 0) {
         arg0[1]++;
     }
 }
 
 void func_80016D38(u8 *arg0) {
-    if (D_80098A72[0] == 0) {
+    if (D_80098A72 == 0) {
         arg0[1]++;
     }
 }
