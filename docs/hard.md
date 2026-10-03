@@ -253,6 +253,8 @@ delay slot remain.
 
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C from `.team/ldr-b2-r1-noexp.c`, the state table called through `PS1_FN` on the `u32` entries; the match state below stands).
+
 The per-frame CD supervisor: on an error flag it resets the drive, in the "reading" state it polls the status and, when
 the sector position passes `D_800989B0`, either queues the next chunk (`Cd_enqueue_4_id`) or pauses the drive
 (`Cd_pause_drive`); then it calls through the state table `D_80087680` with the current request's first word. Not matching
@@ -333,6 +335,8 @@ the position conversion's argument register directly in the original where cc1 m
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
+
+FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).
 
 Same as `func_8001CC7C` for the ring-buffer reader: it first clears the ten ring flags `Cd_ring_flags` (filled from the
 top with a byte pointer), resets the write index `Cd_ring_write_idx`, then sets up the position and size exactly like

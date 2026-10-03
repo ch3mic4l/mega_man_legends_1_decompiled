@@ -1156,7 +1156,49 @@ c3:
 
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matches only under
+ * -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor: after an error reset the drive; while reading, poll the
+ * status and, once the position reaches the end of the request's range, queue the next chunk or pause; then run the state
+ * handler of the current request. */
+typedef void CdStateFn(void);
+extern u8 D_80098A9D[]; /* the position bytes of the last result */
+extern u32 D_80087680[]; /* per request kind: code address of its state handler */
+extern u32 D_800989B0, D_800989D8, D_800989B8, D_800989C0;
+void Cd_enqueue_4_id(u32 arg0);
+
+void func_8001C95C(void) {
+    if (Cd_error_flags != 0) {
+        D_80098964 = 0;
+        Cd_mode = 0;
+        Cd_error_flags = 0;
+        D_800989C8 = 0;
+        Cd_state = 0;
+        CdSyncCallback(NULL);
+        CdReadyCallback(NULL);
+        while (CdReset(0) == 0) {
+        }
+    }
+    if (D_800988D0 == 2) {
+        Cd_control_b_retry(1, NULL, &D_80098A98);
+        D_80098AB8[0] = D_80098A98;
+        if (D_80098A98 & 0x20) {
+            Cd_control_b_retry(0x11, NULL, &D_80098A98);
+            D_800989D8 = CdPosToInt(D_80098A9D);
+            if (D_800989D8 >= D_800989B0) {
+                if (D_800989C0 & 0x40000000) {
+                    Cd_enqueue_4_id(D_800989B8);
+                } else {
+                    Cd_pause_drive();
+                }
+            }
+        }
+    }
+    PS1_FN(CdStateFn, D_80087680[Cd_cur_request->kind])(); /* the table holds code addresses (C1) */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
+#endif
 
 
 void Cd_request_finish(void) {
@@ -1279,7 +1321,38 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not matched (docs/hard.md).
+ * Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file
+ * `file` and install Cd_ready_cb_ring. */
+extern u8 D_80098814[]; /* the read position (CdlLOC) */
+extern s32 D_80098A7C;
+extern s32 D_8009881C;
+void Cd_ready_cb_ring(u8 intr, u8 *result);
+
+void func_8001CF98(s32 file) {
+    s32 i;
+    s32 lba;
+
+    for (i = 0; i < 10; i++) {
+        Cd_ring_flags[i] = 0;
+    }
+    lba = Cd_file_table[file].lba;
+    D_800988C0 = 1;
+    D_80098B42 = 7;
+    Cd_error_flags = 0;
+    D_80098828 = 0;
+    D_80098964 = 0;
+    Cd_ring_write_idx = 0;
+    D_80098A7C = lba;
+    CdIntToPos(lba, D_80098814);
+    D_8009881C = Cd_file_table[file].size;
+    CdReadyCallback(Cd_ready_cb_ring);
+    Cd_control_b_retry(6, D_80098814, &D_80098A98);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
+#endif
 
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
