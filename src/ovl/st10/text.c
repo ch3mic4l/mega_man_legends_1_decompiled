@@ -1,11 +1,10 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
 
 #include "psyq/libc.h"
 
 extern u16 Game_stage;
-
-void func_8001A050(s32, void *);
 
 void func_8001EC0C(void);
 void func_8001F070(void);
