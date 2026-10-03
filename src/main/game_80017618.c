@@ -284,7 +284,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
 
+typedef void StageHook(s32);
+extern s8 Game_stage;
+extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
+extern u32 D_80098958;
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001B33C(u8 *unused); /* the callers pass the VAB area; the routine ignores it */
+extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
+extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 8 differing lines (how the table id is tested and kept in a0; permuter 5 min found nothing). */
+/* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
+ * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit. */
+void func_80019D18(void) {
+    u32 hook = D_800823A0[Game_stage];
+    u32 table;
+    u16 id = 0;
+
+    if (hook != 0) {
+        PS1_FN(StageHook, hook)(0);
+    }
+    table = D_80082320[Game_stage];
+    if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61]) != 0xFFFF) {
+        func_8001A008(id, 0, 0);
+    } else {
+        func_8001B33C(0);
+    }
+    D_80098958 &= ~0x800;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
+#endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 *D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -380,10 +411,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
 void func_80019F94(s32 arg0) {
     D_800AD15C[0] = &D_800821F8[arg0];
 }
-
-typedef void StageHook(s32);
-extern s8 Game_stage;
-extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 
 void func_80019FB4(void) {
     u32 hook = D_800823A0[Game_stage];
@@ -680,7 +707,32 @@ void func_8001B2F0(s16 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B314);
 
+void func_80070114(s32 voice);
+void _SsSndPlay_8007013c(s32 voice, s32 seq);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
+/* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
+ * otherwise with its sequence number. */
+void func_8001B33C(u8 *unused) {
+    s32 i;
+    s32 mode;
+    s16 *voice = D_80098AF8;
+    u8 *seq = D_80098AFC;
+
+    for (i = 0; i < 4; i++, voice += 4, seq += 8) { /* PS1-layout: 8 bytes per slot */
+        if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
+            if (mode == 0) {
+                func_80070114(*voice);
+            } else {
+                _SsSndPlay_8007013c(*voice, *seq);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
+#endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
@@ -1754,7 +1806,32 @@ void func_8001D974(void) {
     D_800C1B63[0] += 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D990);
+typedef void RecFn(u8 *rec);
+void func_8001DA8C(u32 n);
+extern s8 D_800C356C;    /* nonzero: skip the stage hook below */
+extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
+extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
+
+/* Per-frame step of the record at D_800C4C48 (byte 0: nonzero while a transition is running, byte 1: its mode, 0xFF = none). While idle
+ * it runs the stage's routine; then the mode's handler gets the record; when the transition has ended it clears the mode's flag 0x380 + mode. */
+void func_8001D990(void) {
+    u8 *rec = D_800C4C48;
+
+    if (rec[0] == 0) {
+        if (D_800C356C == 0) {
+            PS1_FN(ModeFn, D_80088FA8[Game_stage])();
+        }
+        if (rec[0] == 0) {
+            return;
+        }
+    }
+    if (rec[1] != 0xFF) {
+        PS1_FN(RecFn, D_80089024[rec[1]])(rec);
+    }
+    if (rec[0] == 0) {
+        func_8001DA8C(rec[1] + 0x380);
+    }
+}
 
 s32 func_8001DA58(u32 arg0) {
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
@@ -1771,7 +1848,7 @@ s32 func_8001DA58(u32 arg0) {
  * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
 extern s8 D_800B531C;
-void func_8001DCD0(s32 arg0);
+void func_8001DCD0(u32 arg0);
 
 /* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
  * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
@@ -1844,7 +1921,36 @@ void func_8001DA8C(u32 n) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 22 differing lines (register allocation of the two search loops and where the flag store lands). */
+extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
+extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
+
+/* Clears scenario flag arg0; for the flags 0x500..0x51F it also removes its entry (arg0 - 0x4FF) from the two lists at D_800B5604
+ * (0x20 bytes) and D_800B5600 (3 bytes). */
+void func_8001DCD0(u32 arg0) {
+    s32 i;
+    u8 *flag = &D_800BE378[arg0 >> 3];
+
+    *flag &= ~(0x80 >> (arg0 & 7));
+    if (arg0 - 0x500 < 0x20) {
+        for (i = 0; i < 0x20; i++) {
+            if (D_800B5604[i] == arg0 - 0x4FF) {
+                D_800B5604[i] = 0;
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (D_800B5600[i] == arg0 - 0x4FF) {
+                D_800B5600[i] = 0;
+                break;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DCD0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DD88);
 
@@ -1946,7 +2052,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E83C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E968);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EAE8);
+u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
+
+/* Spawns an actor from a spawn record (kind +0, +1, class +3, extra block +0xC). For classes 0x20, 0x40, 0x60 and 0xE0 the new
+ * actor also gets bytes +3 and +4 from the record's +4 and +2 and the word at +0xC from its +8. Returns the actor (0 if none). */
+u8 *func_8001EAE8(u8 *arg0) {
+    u8 *act;
+    s32 cls;
+
+    act = func_8001E968(arg0[0], arg0[1], arg0[3], arg0 + 0xC); /* PS1-layout */
+    if (act == 0) {
+        return 0;
+    }
+    cls = arg0[3];
+    switch (cls) {
+    case 0x20:
+    case 0x40:
+    case 0x60:
+    case 0xE0:
+        act[3] = arg0[4];
+        act[4] = arg0[2];
+        *(s32 *)(act + 0xC) = *(s32 *)(arg0 + 8);
+        break;
+    }
+    return act;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EB98);
 
