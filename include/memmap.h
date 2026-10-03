@@ -50,8 +50,8 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
-/* Two 16-byte blocks (a header word, a data pointer, a count; contents not identified) that func_8002D004 hands to func_8002D0D0 with a packed
- * offset: the stage's two palette-shift tables, judging by the 6x(0x2A) and 0x3300 strides. Names tentative. */
+/* Two 16-byte blocks (a header word and two data pointers, read by func_8002D0D0; the fourth word is not used there) that func_8002D004
+ * hands to func_8002D0D0 with a packed offset (rows of 0x3300, columns of 0x2A). What they describe is not identified. Names tentative. */
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 
