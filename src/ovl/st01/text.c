@@ -102,7 +102,26 @@ void func_801001EC(void) {
     PS1_FN(TitleFn, D_80100F08[D_800C1B61[0]])(&D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010022C);
+/* Controller state 0 starts a sound and moves to 1; state 1 waits for the vsync counter to be zero, plays sound 0x47 and
+ * moves on. */
+void func_8010022C(TitleCtl *c) {
+    s32 st = c->state;
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        func_80017C30(8);
+        c->state++;
+    }
+    if (D_80098A72 == 0) {
+        func_8001DDE4(0x47);
+        D_80098A8C = 0;
+        c->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002BC);
 
@@ -134,15 +153,76 @@ INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010049C);
 
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801006A0);
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801006A8);
+/* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
+ * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */
+void func_801006A8(StgRec *o) {
+    switch (o->state) {
+    case 0:
+        o->f0C = 4;
+        o->f0D = 5;
+        o->state++;
+        break;
+    case 1:
+        if (--o->f0C <= 0) {
+            o->f0C = 4;
+            o->pos.x--;
+        }
+        if (--o->f0D <= 0) {
+            o->pos.y++;
+            o->f0D = 5;
+            if (o->pos.y >= 0xDC) {
+                o->state++;
+            }
+        }
+        break;
+    case 2:
+        if (--o->f0C <= 0) {
+            o->pos.x--;
+            o->f0C = 4;
+            if (o->pos.x < -0x121) {
+                o->f0C = 0x1E;
+                o->state++;
+            }
+        }
+        break;
+    case 3:
+        if (--o->f0C <= 0) {
+            func_80031824((u8 *)o);
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010080C);
+/* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
+ * f09 selects from the table at D_80100F8C. */
+void func_8010080C(StgRec *o) {
+    if (o->f08 == 0) {
+        func_8002F9C4(o, 0);
+        o->f158 = 0x200020;
+        *(u32 *)&o->f15C = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
+        o->f15E = 0x4210;
+        o->f56 = 0x400;
+        o->f78 = 0;
+        o->f10 = 0;
+        o->f00 |= 2;
+        o->f08++;
+    }
+    PS1_FN(TitleObjFn, D_80100F8C[o->f09])(o);
+    func_800322A8(o, 0, 0);
+}
 
 void func_801008C0(StgRec *o) {
     PS1_FN(TitleObjFn, D_80101094[o->f08])(o);
 }
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801008FC);
+/* Start of the second part of the animation: clear f09/f0A/f0B, set pos.w to -0xBE (the first strip row) and advance f08. */
+void func_801008FC(StgRec *o) {
+    o->f09 = 0;
+    o->state = 0;
+    o->f0B = 0;
+    o->pos.w = -0xBE;
+    o->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100920);
 
