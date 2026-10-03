@@ -393,7 +393,33 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022FD4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023144);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002366C);
+/* Wraps a scrolling background's two 32-bit coordinates (at +4 and +8) into [0, size << 21), the sizes being the halfwords at +0x24 and
+ * +0x26 (the first is only wrapped while the byte at +1 is set), then copies the halfwords at +6 and +0xA to +0xC and +0xE. */
+void func_8002366C(u8 *arg0) {
+    s32 lim;
+    s32 a, b;
+
+    if (arg0[1] != 0) {
+        lim = *(s16 *)(arg0 + 0x24) << 21; /* PS1-layout */
+        while (*(s32 *)(arg0 + 4) >= lim) {
+            *(s32 *)(arg0 + 4) -= lim;
+        }
+        while (*(s32 *)(arg0 + 4) < 0) {
+            *(s32 *)(arg0 + 4) += lim;
+        }
+    }
+    lim = *(s16 *)(arg0 + 0x26) << 21;
+    while (*(s32 *)(arg0 + 8) >= lim) {
+        *(s32 *)(arg0 + 8) -= lim;
+    }
+    while (*(s32 *)(arg0 + 8) < 0) {
+        *(s32 *)(arg0 + 8) += lim;
+    }
+    a = *(s16 *)(arg0 + 6);
+    b = *(s16 *)(arg0 + 0xA);
+    *(s16 *)(arg0 + 0xC) = a;
+    *(s16 *)(arg0 + 0xE) = b;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
 
@@ -543,7 +569,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CA10);
 
+/* A 12-byte queue record at D_800ACE00 (PS1-layout; only the words used here). */
+typedef struct {
+    u8 pad0[6];
+    s16 f6;   /* 0x06: bits 0-11 and 12-15 hold two packed values */
+    u16 f8;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
+    s16 fA;   /* 0x0A */
+} QueueRec;
+extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
+extern s32 D_800987D8[];      /* the queue's length; outside the gp window: [] */
+void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not matched (the original walks the records by three separate pointers; one attempt, 38 differing lines); the [] scalar would keep it FUNCTIONAL anyway. */
+/* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. */
+void func_8002CB18(void) {
+    s32 i;
+    s32 n = D_800987D8[0];
+    QueueRec *rec = D_800ACE00;
+
+    for (i = 0; i < n; i++, rec++) {
+        s32 v = rec->f6;
+        s32 w = rec->f8;
+
+        rec->f6 = w >> 14;
+        func_8002CBDC(rec, w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, rec->fA);
+    }
+    D_800987D8[0] = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CB18);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CBDC);
 
@@ -564,7 +620,18 @@ void func_8002CFA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CFA4);
 #endif
 
+void func_8002D0D0(u8 *block, u32 offset);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 30 differing lines: the original keeps the quotient remainder and the multiply-high word in a2/a3 as extra call arguments (the callee overwrites both), which C cannot reproduce. */
+/* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
+void func_8002D004(s32 arg0, u32 arg1, u32 arg2) {
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), (arg1 / 6) * 0x3300 | (arg1 % 6) * 0x2A);
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), (arg2 / 6) * 0x3300 | (arg2 % 6) * 0x2A);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D0D0);
 
