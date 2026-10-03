@@ -346,7 +346,32 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042238);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042314);
+void func_8002D004(u8 *rec, s32 a, s32 b);
+
+/* Clears an actor record's work fields (its first argument is forwarded to func_8002D004 in a0). If the record is live (bit 0) it is
+ * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. */
+void func_80042314(u8 *arg0) {
+    func_8002D004(arg0, 0, 0);
+    arg0[0x449] = 0; /* PS1-layout */
+    arg0[0x111] = 0;
+    arg0[0x71] = 0;
+    arg0[0x73] = 0;
+    *(s32 *)(arg0 + 0x188) = 0;
+    *(s32 *)(arg0 + 0x18C) = 0;
+    *(s32 *)(arg0 + 0x190) = 0;
+    *(s32 *)(arg0 + 0x194) = 0;
+    arg0[0x168] = 0;
+    arg0[0x169] = 0;
+    if (arg0[0] & 1) {
+        arg0[0] = 3;
+        arg0[6] = 3;
+        if (arg0[8] == 3) {
+            arg0[9] = 3;
+            return;
+        }
+    }
+    arg0[0xBD] = 8;
+}
 
 void func_800423A0(u8 *arg0) {
     arg0[0x174] = 0;
