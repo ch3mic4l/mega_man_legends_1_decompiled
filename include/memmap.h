@@ -28,6 +28,14 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
+/* The BIOS kernel's variables the game reads through KUSEG (`lw rX, 0x108($zero)`, so offsets into ps1ram, not KSEG0 addresses): the
+ * word at 0x108 points to the process control block (word 0 of it: the current thread's TCB), the word at 0x110 to the table of thread
+ * control blocks (the game steps through it 0xC0 bytes at a time). The native port keeps its own copy of the block at
+ * PS1_KERNEL_BLOCK (docs/pc-port.md, "Kernel and events"): the PCB, then the TCB table. */
+#define PS1_KVAR_PCB 0x108
+#define PS1_KVAR_TCB 0x110
+#define PS1_KERNEL_BLOCK 0x80000800
+
 /* LOGO.EXE's streaming buffers (src/logo/main.c) */
 
 /* two banks of 0x25800 bytes (a 320x240 16bpp frame each), loaded in 20 strips of 0x1E00 */

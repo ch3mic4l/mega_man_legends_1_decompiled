@@ -14,7 +14,7 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events")
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py ("The C walk"); last line `pc-data: PASS (...)`
 make pc-san     # the same build with ASan+UBSan in build/pc-san/ (`configure_pc.py --sanitize`; "Sanitizers"; SDL3 shared with build/pc)
@@ -557,10 +557,10 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
 
 **What `san_test.py` runs** (one line per program, last line `pc-san: PASS (...)` / `pc-san: FAIL (...)`; exit 0 / 1 / 2 a tree not built):
 
-1. 11 **negative controls** (`pc_santest CONTROL`, `src/pc/santest/`, built only here): `none` must pass; a heap, a stack, a global and a scratchpad overrun
-   and a heap use after free (ASan), a leak (LeakSanitizer), an out-of-bounds index, a shift by the type's width, a division by zero and a misaligned load
-   (UBSan) must each stop with the report they name. A tree that finds nothing proves nothing unless the sanitizers are live in it.
-2. `pc_selftest`, `pc_gputest`, `pc_gpusoft`, `pc_gtetest`, `pc_cdtest`, `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest`, `pc_padinput`, `pc_datatest`: exit 0, their own PASS line, no sanitizer text on stderr.
+1. 12 **negative controls** (`pc_santest CONTROL`, `src/pc/santest/`, built only here): `none` must pass; a heap, a stack, a global and a scratchpad overrun
+   and a heap use after free (ASan), a leak (LeakSanitizer), an out-of-bounds index, a shift by the type's width, a division by zero a misaligned load
+   (UBSan) and an overrun inside a coroutine (ASan) must each stop with the report they name. A tree that finds nothing proves nothing unless the sanitizers are live in it.
+2. `pc_selftest`, `pc_gputest`, `pc_gpusoft`, `pc_gtetest`, `pc_cdtest`, `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest`, `pc_padinput`, `pc_datatest`, `pc_threadtest`: exit 0, their own PASS line, no sanitizer text on stderr.
 3. `pc_gtetest --replay` on `make pc-gte`'s stream (seed 1, 60,000 vectors, 11.7 million operations; `--gte-count N` for fewer; written under `build/pc-san/gte/`), whose
    output must equal the normal build's replay byte for byte (when `build/pc/pc_gtetest` exists).
 4. `pc-cd`, `pc-xa` and `pc-data` through their wrappers (`--program build/pc-san/<program> --out build/pc-san/<dir> --no-build`) on the sanitized
@@ -2141,6 +2141,75 @@ refuses without `--listen`. Checked headless only: the refusal, the argument err
 
 PAL, analog pads and DualShock modes, rumble, a second pad, the memory-card library (its own `VSync(-1)` time-outs), the real pad protocol and its timing (the HLE is at the Psy-Q API, D8), pacing to real time, the idle hook that ends the main loop's spin on `Frame_vsync_count` (task 12), and a Redux probe
 of the original library (the list in "Assumptions" says what it would settle).
+
+## Kernel and events
+
+M7 task `m7-coro`: the BIOS kernel calls the boot rung makes, as far as they are real (threads, events, critical sections), and the coroutine layer under the threads. Sources: the M7 design study (`.team/m7-design-r1-report.md`, A and B: counts and values measured once
+in PCSX-Redux; no Redux log is read by the test), the game's own asm for the kernel block (the two functions that read the kernel area), psx-spx for the handle forms. Values neither settles are marked [A]. Not modelled here, by design: the memory-card events' timing (a completion
+is a function of the clock, `DeliverEvent` from `pc_clock_advance`; it needs the card HLE and its own Redux measurement, study B.3), the exception event's callback (the PC has no CPU exceptions: it never runs), `FlushCache` (a no-op, a later task), libspu's internal event traffic
+(it vanishes when libspu is stubbed at its API).
+
+### Sources in the tree
+
+| File | What |
+|---|---|
+| `src/pc/runtime/coro.{h,c}` | `pc_coro_new/switch/destroy/release_all/current/main`; one ucontext section is the only backend-specific code (a Windows fiber backend replaces that section, not the API); in `libpcrt.a` |
+| `src/pc/runtime/kernel.h` | the kernel block's types (`PcPcb`, `PcTcb`, `PS1_LAYOUT`), the constants, `pc_kernel_init`, the accessors the tests use |
+| `src/pc/psyq/libkernel.c` | `OpenTh`, `ChangeTh`, `CloseTh`, `EnterCriticalSection`, `ExitCriticalSection`, `OpenEvent`, `EnableEvent`, `DisableEvent`, `CloseEvent`, `TestEvent`, `DeliverEvent` and `pc_kernel_init` (prototypes in `include/psyq/libapi.h`, written from the game's use and psx-spx, no Sony header; `OpenEvent`, `EnableEvent`, `ChangeTh` and the critical sections have exactly the types the `decomp` branch's header gives them, so the merge is a textual conflict only) |
+| `include/memmap.h` | `PS1_KVAR_PCB` (0x108), `PS1_KVAR_TCB` (0x110): offsets into `ps1ram` (KUSEG), and `PS1_KERNEL_BLOCK`; `include/psyq/libapi.h` also has `TH_HANDLE(n)`, the thread handle encoding |
+| `src/pc/threadtest/threadtest.c` | `pc_threadtest`, `make pc-test` and `make pc-san-test` |
+
+### Threads: coroutines
+
+The game's threads are a cooperative scheduler: one scheduler thread (the program's main thread, handle `0xFF000000`) and at most two more contexts (`0xFF000001` the task slot, `0xFF000002` the CD helper); a task runs until it calls `ChangeTh(main)`, there is no switch between two tasks and none
+from library code, `ChangeTh` returns 1 on both sides (measured: 282 calls at boot, 618 up to the menu). One round trip per game frame. So any coroutine mechanism does, and the choice is about sanitizers and portability, not speed (ucontext 318 ns per switch, 614 ns with the ASan annotations, at about
+300 switches per second of game time). D-M7: ucontext behind `pc_coro`.
+
+- `OpenTh(entry, sp, gp)` makes a suspended coroutine (256 KiB `mmap` stack, a guard page below it) and returns the lowest free handle `0xFF000001..3`; the PS1 `sp` and `gp` are recorded in the TCB (+0x7C, +0x78) and never used. A restart (`CloseTh` then `OpenTh` on the same slot) gets the same handle
+  again [A: the lowest free slot; the real kernel's table is small, 4 here]. A fifth thread (a fourth task) is a loud failure. Handles are `TH_HANDLE(n)`. `OpenTh` changes only the fields it owns (status, gp, sp) and `CloseTh` only the status: SR, which the scheduler writes before it opens any thread, stays across opens, switches, closes and reopens.
+- `ChangeTh(h)` switches to `h`, returns 1 when this thread is resumed; to the running thread it does nothing. The first run of a thread starts its entry from the top; an entry that returns is a loud failure.
+- `CloseTh(h)` frees a thread that is not running; the main thread and the running one cannot be closed. A thread suspended mid-function is destroyed without unwinding (the restart pattern abandons one that way: the game's `func_80012F78` yields and never comes back), its stack just freed.
+- Stack: 256 KiB (the PS1's were 1-4 KiB; native and sanitizer frames are several times larger). The guard page makes an overrun a SIGSEGV instead of a silent write into the next mapping.
+- **ASan.** The switches carry `__sanitizer_start_switch_fiber`/`finish_switch_fiber` (the first entry passes no fake stack; the main coroutine's bounds are learnt at its first switch away), the stack is `__asan_unpoison_memory_region`'d when handed out and when freed, an `atexit` walk (`pc_coro_release_all`) frees a coroutine the game never closed (so a leak report
+  means something; the one running when `exit` is called stays). **Fake stacks.** With `detect_stack_use_after_return=1` (`make pc-san-test` sets it) ASan gives each stack that ran a function with address-taken locals a separate fake stack (about 2.8 MiB); only a fiber leaving definitely, `__sanitizer_start_switch_fiber(NULL, ...)`, frees it. An abandoned
+  coroutine cannot make that call and must not be resumed (its game frames would run), so the survivor does the protocol for it (`san_retire`): a start/finish pair into the doomed coroutine's sanitizer context (its saved fake stack and bounds), the terminal start with NULL, and the finish back, all on the survivor's own stack; then the ordinary stack is unmapped.
+  `CloseTh`/`pc_coro_destroy` and the `atexit` walk both go through it. Without it, 400 restarts left 400 fake stacks mapped (review r1). ASan prints one line, `ASan doesn't fully support makecontext/swapcontext...`, at start-up of every sanitized program that creates a coroutine; `san_test.py`'s report pattern does not match it, and it is not a finding. Measured: ASan's own `swapcontext`
+  interceptor already clears the shadow of the stack it switches to, so the abandon-and-reuse case is silent with or without our unpoison call (the call stays for a backend without that interceptor); the same interceptor means poison of a *suspended* coroutine's frames does not survive a switch: an overrun is caught
+  while a coroutine runs, not by a stale redzone. UBSan has no interaction.
+
+### Critical sections
+
+No-ops with a signed nesting counter (`pc_kernel_critical_depth()`; 0 when balanced). The PC has no asynchronous interrupts: `src/pc/runtime/clock.c` calls the vblank and CD callbacks only inside `pc_clock_advance`, so game code is never preempted and a section is atomic by construction. The counter is for
+the tests; an `ExitCriticalSection` without an `Enter` makes it negative and is not a failure (a switch can sit between the two halves; the net balances). `EnterCriticalSection` returns 1 for the outermost section, 0 for a nested one [A: the real call reports whether interrupts were on; the game ignores it].
+
+### Events
+
+A table of `PC_KERNEL_EVENTS` (32) [A: the game keeps at most 9 open] entries, no timing. Each entry is in one of psx-spx's EvCB states ("BIOS Event Functions", "Control Blocks"): **disabled** (0x1000: just opened, or after `DisableEvent`), **busy** (0x2000: enabled, waiting) or **ready** (0x4000: a delivery happened, `TestEvent` has not taken it).
+`OpenEvent(class, spec, mode, func)` returns `0xF1000000 + lowest free index` (disabled); `EnableEvent` makes the event busy (a delivery that was ready is forgotten), `DisableEvent` makes it disabled, `CloseEvent` frees it, all return 1; `TestEvent` returns 1 and makes a *ready* event busy again, 0 for every other state (a disabled event reports nothing); a handle that is not open is
+a loud failure. `DeliverEvent(class, spec)` reaches every *busy* event of that class and spec: in callback mode (`0x1000`) the function is called if there is one and the event stays busy (a callback event is never ready; with a NULL function nothing happens); in flag mode (`0x2000`) it becomes ready; another mode value does nothing [A]. A disabled or ready event is left as it is. [A: the game does not exercise delivery before the memory-card screens.] With libspu and the memory card stubbed nothing
+delivers, so every `TestEvent` returns 0 and the exception callback never runs: exactly what the boot rung needs. Later the memory-card HLE calls `DeliverEvent` from the clock; a `redux_libcard.py` measures the class/spec/tick values then (study B.3).
+
+### The kernel block
+
+Two game functions read the BIOS kernel area (the only two `($zero)`-based accesses in the EXE): the slot set-up (`func_80012BC4`) loads the word at KUSEG 0x110, reads the gp word of TCB 0 (+0x78) and writes the status word `0x40000404` at `base + 0xC0 * k + 0x94` for k = 1..4 (a loop counter that starts at 0 but an offset that starts at 0xC0: the main thread's SR is not written, and the fourth write lands one TCB *past* a 4-entry table; the loop does not tell the table size, the disc's `SYSTEM.CNF` names 4 TCBs); the exception callback
+(`func_8001246C`) loads the word at 0x108, then word 0 of what that points to, and copies the 0xC0 bytes of that TCB (+0x88 and +0x98 are read). So: **0x108 holds the address of the process control block, whose word 0 is the running thread's TCB; 0x110 holds the address of the TCB table** (the study's
+text said "0x110 follows the current thread": the asm shows it is the table base and stays put; the current thread is the PCB's word 0). On the PC both are words of `ps1ram` pointing into a block at `PS1_KERNEL_BLOCK` (0x80000800: inside the kernel area the Redux comparison masks, away from the BIOS vectors): a 0x10-byte
+`PcPcb`, then 4 `PcTcb` of 0xC0 bytes and one reserved TCB-sized slot (`PC_KERNEL_BLOCK_SIZE`; the game's fourth SR write lands in it and nothing reads it back; `PS1_LAYOUT`; the offsets the game uses are asserted at compile time, the other field names are psx-spx's order and unread). `pc_kernel_init()` builds it (zero, the words, TCB 0 in use and current, the others free); the entry point calls it once before any game code,
+nothing calls it from a constructor. `ChangeTh` writes the PCB's word 0. The TCBs' registers are not saved (the coroutine holds the context); only status, gp, sp and what the game writes there are meaningful, and the HLE keeps what the game wrote (SR above all: psx-spx has `OpenTh` leave SR alone and `CloseTh` only mark the TCB free). Free/in-use status words `0x1000`/`0x4000` are [A] (psx-spx).
+
+### Test
+
+`pc_threadtest` (`make pc-test`, `make pc-san-test`; no SDL3, no game data; the facts are hand-coded from the study, no Redux log needed): 1,000 scheduler/task round trips with an order counter and the return value 1 on both sides; the restart pattern (600 restarts through two entries, each starting from the top, a yield resuming where it
+stopped, the same handle every time, nothing running after the abandon; frames that write a big local array on the reused stack); three live contexts (handles `TH_HANDLE(n)` against the written-out `0xFF000001/2/3`, the fixed interleaving `A0B0A1B1A2B2`, the PCB word and the table base seen from inside each thread, the SR word `0x40000404` written the way `func_80012BC4` does **before** the threads are opened (k = 1..4, the fourth into the reserved slot) and still there after the opens, the switches, a close and a reopen; gp and sp recorded);
+the table limits and every loud failure (bad handle, closing the main thread, closing the running one, a fourth task); the event table (the memory card's 8 events and the exception event with their handles, nothing delivered → 0, deliver → 1 then 0, ready → disable → test is 0, ready → enable → test is 0, disabled and closed events not delivered, handle reuse, the callback mode never ready, a callback event with a NULL function staying busy, the full table);
+resources across repeated abandonment (320 restarts of a thread suspended with a live address-taken local, and 40 coroutines parked then given back by `pc_coro_release_all`: the address space in `/proc/self/maps` must not grow by more than 4 MiB; under ASan with `detect_stack_use_after_return=1` the unfixed code grew it by 2.8 MiB per restart, and both checks fail with `san_retire` disabled);
+critical-section balance (also across a switch); a 128 KiB local on the default stack; the guard page in a child process (the byte just below the stack kills the child with SIGSEGV, the lowest usable byte does not; an entry that returns aborts; each child has a 20 s deadline, a hanging one is killed and reaped, `EINTR` retried, and a control child that hangs proves the watchdog); a thread left suspended at exit (no leak under LeakSanitizer). `pc-threadtest: PASS (N checks; ...)`.
+`pc_santest coro-overrun` (the twelfth negative control) overruns a local inside a coroutine and must be reported by ASan with the coroutine's own frame; the `none` control also runs a clean coroutine.
+
+### What R4 still owes
+
+`OpenTh` and `OpenEvent` take native function pointers. A thread entry or an event callback that asm-era code reads from a ps1ram word (`OpenEvent(0xF0000010, 0x1000, 0x1000, 0x8001246C)` is a literal address in asm today) is a `u32` and goes through `PS1_FN` at that call site, which needs the address-to-function table
+(`pc_ps1_fn`, "Callbacks and resident targets"); there is one `/* R4 */` comment at each of the two places and no table yet. Also not done: the entry point's call of `pc_kernel_init`, `FlushCache`, the memory-card calls (`InitCARD`, `StartCARD`, `_bu_init`), and the Redux probe of the kernel calls.
 
 ## Function coverage
 

@@ -8,11 +8,12 @@ object compiled with `-fsanitize=address,undefined -fno-sanitize-recover=undefin
 nonzero), every link with the same, SDL3 not instrumented (the normal tree's static install is linked). This runs them:
 
   1. the negative controls (`pc_santest CONTROL`, src/pc/santest/): a heap and a stack and a global and a scratchpad overrun, a heap
-     use after free, a leak, an out-of-bounds index, a shift by the type's width, a division by zero and a misaligned load must each
+     use after free, a leak, an out-of-bounds index, a shift by the type's width, a division by zero, a misaligned load and an overrun inside a
+     coroutine must each
      FAIL with the report they name, and the `none` control must pass: a tree where the sanitizers found nothing proves nothing unless
      they are live in it;
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
-     pc_padtest, pc_padinput, pc_datatest), each must exit 0 with its own PASS line and no sanitizer report;
+     pc_padtest, pc_padinput, pc_datatest, pc_threadtest), each must exit 0 with its own PASS line and no sanitizer report;
   3. `pc_gtetest --replay` on the vector stream of `make pc-gte` (seed 1, `--gte-count` vectors, default all 60,000: 11.7 million
      operations; written under build/pc-san/gte/), and its output must equal the normal build's replay of the same stream byte for byte
      (build/pc/pc_gtetest, when built; else only the sanitizer run counts, and the line says so);
@@ -73,6 +74,7 @@ CONTROLS = [
     ("shift", r"runtime error: shift exponent 32 is too large"),
     ("divide-by-zero", r"runtime error: division by zero"),
     ("misaligned", r"runtime error: load of misaligned address"),
+    ("coro-overrun", r"AddressSanitizer: stack-buffer-overflow"),
 ]
 SANITIZER_REPORT = re.compile(r"AddressSanitizer|LeakSanitizer|runtime error:|UndefinedBehaviorSanitizer")
 
@@ -369,7 +371,7 @@ def main(argv=None):
         except cd_check.SetupError as e:
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-                 "pc_padinput", "pc_datatest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
             raise SetupError(f"not built in {args.build_dir}: {', '.join(missing)} (run `make pc-san`)")
@@ -404,6 +406,7 @@ def main(argv=None):
         check_program(rep, "pc_padtest", [str(build / "pc_padtest"), f"{w}/padtest-work"], env, t, r"pc-padtest: PASS")
         check_program(rep, "pc_padinput", [str(build / "pc_padinput")], env, t, r"pc-padinput: PASS")
         check_program(rep, "pc_datatest", [str(build / "pc_datatest")], env, t, r"pc-datatest: PASS")
+        check_program(rep, "pc_threadtest", [str(build / "pc_threadtest")], env, t, r"pc-threadtest: PASS")
         run_replay(rep, build, env, t, count)
 
         disc = "ran"

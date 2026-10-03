@@ -27,6 +27,8 @@ def test_environment_defaults_and_an_existing_value_wins(monkeypatch):
     monkeypatch.setenv("UBSAN_OPTIONS", "halt_on_error=0")
     env = san_test.environment()
     assert "detect_leaks=1" in env["ASAN_OPTIONS"]
+    # the fake stacks of abandoned coroutines (pc_threadtest's resource test) exist only with this option
+    assert "detect_stack_use_after_return=1" in env["ASAN_OPTIONS"]
     assert env["UBSAN_OPTIONS"] == "halt_on_error=0"
 
 
@@ -80,7 +82,7 @@ import time  # noqa: E402
 import smoke  # noqa: E402
 
 PROGRAMS = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-            "pc_padinput", "pc_datatest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+            "pc_padinput", "pc_datatest", "pc_threadtest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
 
 
 def alive(pid):
