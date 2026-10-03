@@ -943,7 +943,34 @@ void func_8005C720(u8 *arg0) {
     PS1_FN(RecFn, D_8008D7B4[arg0[4]])(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C75C);
+void func_8005D528(u8 *rec);
+
+/* Idle timer of the actor record arg0 (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
+ * +0x18), the frames the control is held (+0xA, reset when the byte +0xC is 0) and the frames Player_work's two position pairs stay equal
+ * (+0xB); past 0x96 frames, 0x5A frames still, or 0x3C of both, it runs func_8005D528 on the record. */
+void func_8005C75C(u8 *arg0) {
+    u8 *pw;
+
+    if (arg0[0xF] == 0) {
+        pw = D_800B51B0;
+        if ((u32)(arg0[0xD] - 1) < 2) {
+            *(u16 *)(arg0 + 0x18) += 1; /* PS1-layout */
+            if (arg0[0xC] != 0) {
+                arg0[0xA]++;
+            } else {
+                arg0[0xA] = 0;
+            }
+            if (*(s32 *)(pw + 0x14) == *(s32 *)(pw + 0x2C) && *(s16 *)(pw + 0x18) == *(s16 *)(pw + 0x30)) {
+                arg0[0xB]++;
+            } else {
+                arg0[0xB] = 0;
+            }
+        }
+        if (*(s16 *)(arg0 + 0x18) >= 0x96 || (s8)arg0[0xB] >= 0x5A || ((s8)arg0[0xA] >= 0x3C && (s8)arg0[0xB] >= 0x3C)) {
+            func_8005D528(arg0);
+        }
+    }
+}
 
 void func_8005C858(void) {
 }
