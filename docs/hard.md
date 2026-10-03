@@ -141,6 +141,8 @@ pinning the pointer, cc1 loads through the stack pointer itself (4 differing lin
 undiscovered form or original translation-unit configuration remains possible (the original may be hand-written
 assembly). Keep as `INCLUDE_ASM`.
 
+Current status (decomp8): FUNCTIONAL, an empty `NON_MATCHING` body (native no-op) in `src/main/game_800155A4.c`; same status, saved-word difference and `PC_HOOK` recommendation as `func_800175D8` below (it is the restoring half of that pair).
+
 ### func_800354E0 (`src/main/game_800320B8.c`, 0x28 bytes)
 
 Clears one bit of a global word: the argument selects a bit counted from the top (the top bit shifted right by the
@@ -195,6 +197,8 @@ result: 6 differing lines (score 380, 20 bytes against 32): cc1 folds the consta
 high half), emits no filler slot, and moves the last half of the new value into the return's delay slot. None of the forms
 tried matched; the permuter was not run (the differences are address-build and scheduling, not expression shape). The
 original may be hand-written assembly. Keep as `INCLUDE_ASM`.
+
+Current status (decomp8): FUNCTIONAL. `src/main/game_800155A4.c` has an empty `NON_MATCHING` body (a native no-op) with this entry's `INCLUDE_ASM` in the `#else`, so the matching build is unchanged. The original saves the stack pointer in `D_80098B44` and switches to the scratchpad stack (0x1F800400); its partner `func_800175FC` restores the pointer. The no-op is an intentional machine-state difference, not RAM equivalence: `D_80098B44` is not written and the scratchpad stack is never used (no other reference to the saved word was found in the main and overlay assembly; the call sites use no return value). The `NON_MATCHING` no-ops also run in the PS1 non-matching build (`make nonmatching-check`), not only in the PC build. `D_80098B44` is outside the excluded stack range of `config/pc_ram_excluded.yaml`; any comparison exception must be narrow and justified on its own, never a whole data page. Review r1 recommends making the adaptation explicit with a `PC_HOOK` boundary when the native runtime integrates, keeping the PS1 code.
 
 ### func_80017860 (`src/main/game_80017618.c`, 0xC bytes)
 
