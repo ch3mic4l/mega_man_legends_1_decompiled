@@ -569,14 +569,16 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 ### Boot-rung FUNCTIONAL functions: `game_80017618.c` (decomp7-r1)
 `func_80017B24`, `func_80019DE0` and `func_8001DA8C` are `NON_MATCHING` C; the plain `INCLUDE_ASM` stays in the `#else`. Equivalence waits for the boot-rung RAM compare (M7); `make nonmatching-check` is green with them.
 - `func_80017B24` (fade rectangle: fills the TILE and links it and the DR_MODE into the OT of the current buffer): 12 differing lines at best, a register swap between two temporaries. The permuter's best was score 140 after 6 minutes.
-- `func_80019DE0` (sound start-up: fills the five SndSlot records and the four SPU env words, then `SpuSetEnv`/`SsStart`): not attempted for a match.
+- `func_80019DE0` (sound start-up: fills the five SndSlot records and the two-word `SpuEnvRec`, then `SpuSetEnv`/`SsStart`): not attempted for a match.
 - `func_8001DA8C` (set scene flag, then its dependent flags): 12 differing lines. The target keeps the first byte store above the compare, so the branch delay slot is not filled; the permuter's better results read an uninitialised variable. Size 576 vs 580 bytes. The form tried: `u32 n` parameter, `D_800BE378[n >> 3] |= 0x80 >> (n & 7)`.
 
 ### Boot-rung FUNCTIONAL functions: the loader, the sound mixer and the text/message code (decomp7-r1)
 All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
 Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `func_800203A8` (the debug text queue, 0x450), `func_8001AEF0`
 (the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `func_8003BE6C` (the actor record reset, 0x210),
-`func_80017B24`, `func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` and `func_8001AEF0` call code
-through three `u32` tables (`D_8008A91C`, `D_8008AAC4`, `D_8008AAE4`, and `D_80087680` for the CD states), written with `PS1_FN`, which on the PC
-aborts until the native-function-to-address operation exists (R4); the first two are indexed by the opcode itself from a base 0x84 entries before the
-table's first handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
+`func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`D_8008A91C`,
+`D_8008AAC4`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
+until the forward registration (`pc_ps1_fn`: a table mapping a PS1 code address to its native function) exists (R4); `func_8001AEF0` contains no
+indirect call. The inverse operation (`pc_ps1_fn_addr`, native function to PS1 address) is a separate prerequisite, for the `func_80012F78` store
+only (entry above). The first two tables of `func_80053B40` are indexed by the opcode itself from a base 0x84 entries before the table's first
+handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
