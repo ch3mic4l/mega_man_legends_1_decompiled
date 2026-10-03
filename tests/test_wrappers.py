@@ -1,6 +1,8 @@
 """tools/wrappers.py: recognising the 8-instruction one-call wrapper, the allow-list, the generated C and prototype,
 and the verify-or-revert loop (ninja and diff.py replaced by fakes). The .s files are invented here, no game data."""
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -106,21 +108,45 @@ def test_generated_c_and_prototypes(tree):
     assert 'INCLUDE_ASM("%s", func_80100080);' % FOLDER in text and "func_801000C0" in text
 
 
-def test_prototype_skipped_only_for_the_file_own_declaration(tree):
+def test_prototype_is_always_emitted_once_per_callee(tree):
     sigs = wrappers.load_sigs(tree)
     cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
     src = (tree / "src/ovl/st99/text.c").read_text()
-    for above in ("void func_80031824(u8 *p);", "void func_80031824(u8 *p) {}"):
+    # an active, a commented, an inactive (#if 0) and a later declaration all leave the prototype in
+    for above in ("void func_80031824(u8 *p);", "void func_80031824(u8 *p) {}", "/* void func_80031824(u8 *p); */",
+                  "#if 0\nvoid func_80031824(u8 *p);\n#endif"):
         text = wrappers.apply(tree, src.replace('#include "common.h"\n', f'#include "common.h"\n{above}\n', 1),
-                              cands, sigs)
-        assert text.count("func_80031824(u8 *arg0);") == 0 and text.count(above) == 1
-    # a declaration only in a comment or below the use does not count
-    for hidden in ("/* void func_80031824(u8 *p); */", "// void func_80031824(u8 *p);"):
-        text = wrappers.apply(tree, src.replace('#include "common.h"\n', f'#include "common.h"\n{hidden}\n', 1),
                               cands, sigs)
         assert text.count("void func_80031824(u8 *arg0);") == 1
     text = wrappers.apply(tree, src + "void func_80031824(u8 *p) {}\n", cands, sigs)
     assert text.count("void func_80031824(u8 *arg0);") == 1
+
+
+def test_inactive_declaration_does_not_hide_the_prototype_from_the_host_compiler(tree, tmp_path):
+    """The reviewed failure: a pointer-returning callee declared only inside `#if 0` above the wrapper."""
+    gcc = shutil.which("gcc")
+    if not gcc:
+        pytest.skip("no host gcc")
+    sigs = wrappers.load_sigs(tree)
+    cands = [c for c in wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
+             if c["callee"] == "func_80032100"]
+    assert len(cands) == 1
+    src = (tree / "src/ovl/st99/text.c").read_text().replace(
+        '#include "common.h"\n', '#include "common.h"\n#if 0\nu8 *func_80032100(void);\n#endif\n', 1)
+    text = wrappers.apply(tree, src, cands, sigs)
+    stub = tmp_path / "stub"
+    stub.mkdir()
+    (stub / "common.h").write_text("typedef unsigned char u8;\ntypedef int s32;\n#define INCLUDE_ASM(a, b)\n")
+    c = tmp_path / "wrapper.c"
+    c.write_text(text)
+    cmd = [gcc, "-m64", "-fsyntax-only", "-Werror", "-Wint-to-pointer-cast", "-Wimplicit-function-declaration",
+           "-I", str(stub), str(c)]
+    assert subprocess.run(cmd, capture_output=True, text=True).returncode == 0
+    # the control: without the prototype the same wrapper is rejected by gcc
+    bare = text.replace("u8 *func_80032100(void);\n", "")
+    assert "u8 *func_80032100(void);" not in bare
+    c.write_text(bare)
+    assert subprocess.run(cmd, capture_output=True, text=True).returncode != 0
 
 
 def test_bad_sigs(tmp_path):

@@ -16,10 +16,10 @@ entry says where the signature was established: the callee's own C, or its asm's
 of `v0` by its callers). A wrapper whose callee is not listed is only reported (`--dry-run` groups them by callee).
 
 For each source file with candidates the tool replaces the wrapper's `INCLUDE_ASM(...)` line with the C, adds the
-callee's prototype once after `#include "common.h"` (not when the file itself declares or defines it above; a
-declaration in a header is never relied on, since which headers the unit sees and which of their declarations are
-active is the compiler's business: a redundant compatible prototype is valid C, a conflicting one fails the build and
-the function is reported), builds the unit's object with ninja and checks every function with
+callee's prototype once after `#include "common.h"` (always: an existing declaration in the file or a header is
+never relied on, since it may sit in an inactive `#if 0` block or a header the unit does not see, and which
+declarations are active is the compiler's business: a redundant compatible prototype is valid C, a conflicting one
+fails the build and the function is reported), builds the unit's object with ninja and checks every function with
 `tools/diff.py FUNC --unit UNIT`. A function that is not MATCH is taken out again (the file is rewritten with the
 rest, rebuilt, and the survivors are checked again against that new object, until every kept function matches the
 final object) and reported; the exit status is then 1. Output: names and addresses only; a failed build prints the
@@ -183,32 +183,24 @@ def prototype(callee, sig):
     return signature(callee, sig) + ";\n"
 
 
-def strip_comments(text):
-    """`text` with C comments replaced by spaces of the same length (newlines kept), so offsets stay valid."""
-    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
-
-
-def declared_before(text, callee, pos):
-    """Whether the C text before `pos` already declares or defines `callee` (comments ignored)."""
-    pat = re.compile(rf"^[A-Za-z_][\w \t\*]*\b{callee}\s*\(", re.M)
-    return any(m.start() < pos for m in pat.finditer(strip_comments(text)))
-
-
 def apply(root, text, cands, sigs):
-    """`text` with each candidate's INCLUDE_ASM line made C, and the prototypes missing: the new text."""
+    """`text` with each candidate's INCLUDE_ASM line made C, and the callees' prototypes added: the new text.
+
+    Every callee gets its prototype (once per call), whatever the text already declares: a declaration found by
+    reading the source can sit in an inactive `#if 0` block or a header, and only the compiler knows what is visible."""
+    declared = set()
     for c in cands:
         sig = lookup(sigs, c["unit"], c["callee"])
         line = f'INCLUDE_ASM("{c["folder"]}", {c["func"]});\n'
         if text.count(line) != 1:
             raise WrapperError(f"{c['source']}: {c['func']}'s INCLUDE_ASM line is not there exactly once")
-        pos = text.index(line)
-        need = not declared_before(text, c["callee"], pos)
         text = text.replace(line, wrapper_c(c["func"], c["callee"], sig, c.get("consts"), c.get("ret0", False)))
-        if need:
+        if c["callee"] not in declared:
             inc = '#include "common.h"\n'
             if inc not in text:
                 raise WrapperError(f"{c['source']}: no `#include \"common.h\"` to put the prototype after")
             text = text.replace(inc, inc + "\n" + prototype(c["callee"], sig), 1)
+            declared.add(c["callee"])
     return text
 
 
