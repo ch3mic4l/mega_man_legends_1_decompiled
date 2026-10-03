@@ -4,7 +4,7 @@
 extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
 void func_800150E0(u8 *rec, u8 *sub);
-void func_8002F9C4(u8 *arg0, s32 arg1);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
 
 /* Sets up a stage object record: marks it live (bit 1 of byte 0), loads the stage bank, clears the position/velocity words and looks
  * up the record's data pointer in the table of its kind (s8 at +0xC) by its index (+3). A record without data goes straight to step 2;
