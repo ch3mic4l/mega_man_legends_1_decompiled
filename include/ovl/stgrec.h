@@ -5,8 +5,7 @@
  * comments; the total size is unknown, sizeof here is the end of the last field seen, rounded up to the 4-byte alignment). The same layout is used by
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
-/* Four halfwords: position (x, y, z) and a fourth, as the record keeps them at 0x14. */
-typedef struct { s16 x, y, z, w; } StgPos;
+#include "stgpos.h"
 
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
