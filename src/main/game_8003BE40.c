@@ -344,7 +344,46 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042154);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
 
+extern u8 D_800C1B93[]; /* inside Game_work: a flag byte (outside the gp window) */
+s32 func_8004324C(u8 *rec);
+s16 func_8001B2F0(s32 voice);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte (tested as plain C) with D_800C1B93 declared [] (a scalar outside the gp window); kept FUNCTIONAL per the [] ruling. */
+/* Per-frame check of an actor record: marks the record (+0x449 = -1, +0xBD |= 0x40) and, while it is live (bit 0 of byte 0) and in kind 1
+ * with sub-kind 0 (or 0xE with D_800C1B93 set) asks func_8004324C whether it is still wanted. A record that ends (not live, wanted no more, or
+ * kind 3) has its halfword at +0xB4 cleared, the sound voices 0x16 and 0x17 keyed off, and returns 1; otherwise 0. */
+s32 func_80042238(u8 *arg0) {
+    s32 k;
+
+    *(s8 *)(arg0 + 0x449) = -1; /* PS1-layout */
+    arg0[0xBD] |= 0x40;
+    if (!(arg0[0] & 1)) {
+        goto done;
+    }
+    if (arg0[8] == 1) {
+        k = arg0[9];
+        if (k == 0 || (k == 0xE && D_800C1B93[0] != 0)) {
+            if (func_8004324C(arg0) == 0) {
+                goto done;
+            }
+        }
+        if ((*(u32 *)(arg0 + 8) & 0xFFFF00) == 0x20D00) {
+            arg0[0xA] = 6;
+        }
+    }
+    if (arg0[8] != 3) {
+        return 0;
+    }
+done:
+    *(s16 *)(arg0 + 0xB4) = 0;
+    func_8001B2F0(0x16);
+    func_8001B2F0(0x17);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042238);
+#endif
 
 void func_8002D004(u8 *rec, s32 a, s32 b);
 
