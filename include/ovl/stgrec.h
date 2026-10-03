@@ -50,7 +50,9 @@ typedef struct {
     s16 f66;        /* 0x66 */
     u8 pad68[0xC];
     u8 f74;         /* 0x74 */
-    u8 pad75[0x13];
+    u8 pad75[0x3];
+    s32 f78;        /* 0x78 */
+    u8 pad7C[0xC];
     s32 f88;        /* 0x88 */
     u8 pad8C[0x1A];
     s8 fA6;         /* 0xA6 */
@@ -59,7 +61,11 @@ typedef struct {
     s8 fAC;         /* 0xAC */
     u8 padAD[0x1D];
     u8 fCA;         /* 0xCA */
-    u8 padCB[0x27D];
+    u8 padCB[0x8D];
+    u32 f158;       /* 0x158 */
+    u16 f15C;       /* 0x15C */
+    u16 f15E;       /* 0x15E */
+    u8 pad160[0x1E8];
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
     u8 pad352[0xA];
