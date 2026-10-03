@@ -1,5 +1,7 @@
 #include "common.h"
 
+void func_80101B84(void *arg0);
+
 void func_8001DA8C(s32 arg0);
 
 void func_800319F4(u8 *arg0);
@@ -99,7 +101,11 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101B28);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101B84);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101BD8);
+void func_80101BD8(u8 *arg0) {
+    /* PS1-layout: halfword at +0x516 of an unidentified record */
+    *(s16 *)(arg0 + 0x516) = 0;
+    func_80101B84(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101BF8);
 
