@@ -67,6 +67,10 @@ typedef struct {
 
 static Drive g;
 
+/* The time hook (pc_cd_set_time_hook): where the drive's own waits and polls move time. Not part of Drive: a new image or a
+ * power-on does not remove it. */
+static PcCdTimeHook time_hook;
+
 /* ---- the host's side ---- */
 
 static void drive_power_on_state(void);
@@ -96,6 +100,23 @@ PcCdImage *pc_cd_image(void) {
 
 uint64_t pc_cd_now(void) {
     return g.now;
+}
+
+PcCdTimeHook pc_cd_set_time_hook(PcCdTimeHook hook) {
+    PcCdTimeHook old = time_hook;
+
+    time_hook = hook;
+    return old;
+}
+
+/* The time the drive's own calls spend (a wait, a busy poll, the library's Getstat and Demute): the hook when one is installed
+ * (the virtual clock, which moves the model itself and also counts vblanks), else the model alone. */
+static void step_ticks(uint32_t ticks) {
+    if (time_hook != NULL) {
+        time_hook(ticks);
+    } else {
+        pc_cd_advance(ticks);
+    }
 }
 
 PcCdXaSink pc_cd_set_xa_sink(PcCdXaSink sink, void *user) {
@@ -499,7 +520,7 @@ static void wait_until(const int *flag, int expect, const char *what) {
         if (g.now - start + (uint64_t)step > PC_CD_WAIT_LIMIT_TICKS) {
             ps1_fatal("%s: not complete after %u ticks of model time", what, (unsigned)PC_CD_WAIT_LIMIT_TICKS);
         }
-        pc_cd_advance((uint32_t)step);
+        step_ticks((uint32_t)step);
     }
 }
 
@@ -509,7 +530,7 @@ static void busy_poll(const char *what) {
         ps1_fatal("%s: the drive stayed busy for %u polls in a row (model time %llu ticks)", what, PC_CD_POLL_LIMIT,
                   (unsigned long long)g.now);
     }
-    pc_cd_advance(PC_CD_POLL_TICKS);
+    step_ticks(PC_CD_POLL_TICKS);
 }
 
 /* ---- the Psy-Q layer's side ---- */
@@ -579,10 +600,10 @@ static void issue(u8 cmd, const u8 *param, u32 nparam, u8 *result) {
 static void run_init_sequence(const char *what) {
     drive_init_state();
     g.inited = 1;
-    pc_cd_advance(PC_CD_ACK_TICKS);    /* Getstat */
+    step_ticks(PC_CD_ACK_TICKS);    /* Getstat */
     issue(PC_CD_CMD_INIT, NULL, 0, NULL);
     wait_until(&g.cmd_active, 0, what);
-    pc_cd_advance(PC_CD_ACK_TICKS);    /* Demute: the model has no mute */
+    step_ticks(PC_CD_ACK_TICKS);    /* Demute: the model has no mute */
 }
 
 /* [R] Q4/Q10: CdInit, and CdReset(1), store the volumes 0x80 0 0x80 0 (a normal stereo mix: CD-DA left to left and right to
@@ -670,7 +691,7 @@ int pc_cd_drive_command(u8 cmd, const u8 *param, u8 *result, int blocking) {
         wait_until(&g.cmd_active, 0, what);
     } else {
         wait_until(&g.cmd_acked, 1, what);
-        pc_cd_advance(0);
+        step_ticks(0);
     }
     return 1;
 }

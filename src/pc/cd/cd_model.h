@@ -12,7 +12,7 @@
  *
  * Time unit: one CD tick = 1/9000 s. 9000 is the smallest round number in which both sector periods and both video
  * frame periods are whole: 75 sectors/s = 120 ticks, 150 sectors/s = 60 ticks, one NTSC vsync (1/60 s) = 150 ticks,
- * one PAL vsync (1/50 s) = 180 ticks. The caller of pc_cd_advance() (task 10's virtual clock, the tests) converts. */
+ * one PAL vsync (1/50 s) = 180 ticks. The caller of pc_cd_advance() (the virtual clock, src/pc/runtime/clock.c, and the tests) converts. */
 
 #define PC_CD_TICKS_PER_SECOND 9000u
 

@@ -7,8 +7,9 @@
  * Written for this project from observed usage (docs/legal.md); only what the C code calls is declared. */
 
 void ResetCallback(void);
-void VSync(s32 mode);
+s32 VSync(s32 mode);
 void VSyncCallback(s32 (*func)(void));
+void StopCallback(void);
 void SetVideoMode(s32 mode);
 
 #endif /* PSYQ_LIBETC_H */

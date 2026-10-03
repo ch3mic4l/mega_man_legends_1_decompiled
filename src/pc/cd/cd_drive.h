@@ -60,6 +60,14 @@ PcCdImage *pc_cd_image(void);
 void pc_cd_advance(u32 ticks);
 uint64_t pc_cd_now(void);    /* ticks since the model was created */
 
+/* Where the drive's own time goes. pc_cd_advance() above moves the model and nothing else. A blocking call (CdSync(0), CdControl,
+ * CdControlB, CdInit, CdReset) and a busy poll spend time inside the drive, and with a hook installed they spend it through the
+ * hook instead: hook(ticks) must move the model by at least `ticks` (it calls pc_cd_advance, once or in pieces) and may do more
+ * around it. The virtual clock (src/pc/runtime/clock.c) installs itself so that this time also counts toward vblanks. The
+ * default, no hook, is pc_cd_advance itself. Returns the previous hook; the hook survives a new image and a power-on. */
+typedef void (*PcCdTimeHook)(u32 ticks);
+PcCdTimeHook pc_cd_set_time_hook(PcCdTimeHook hook);
+
 /* An audio sector the drive does not hand to the CPU. */
 typedef struct {
     s32 lba;

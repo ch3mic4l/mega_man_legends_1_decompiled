@@ -65,7 +65,8 @@ help:
 	@echo "               (link macros, ClearOTag/ClearOTagR/DrawOTag, the OT walker) and the software-GPU test (GP0/GP1, rasterizer, VRAM,"
 	@echo "               an OT scene; prints its VRAM checksum), the GTE test (hand-derived register and command cases) and the CD test (a synthetic disc"
 	@echo "               image: cue parser, drive model, XA routing, ISO 9660; no game data), the XA decoder test (hand-derived sound groups, the CdMix matrix, the path through the"
-	@echo "               CD layer) and the SDL3 XA player on SDL's dummy audio driver; one summary line each"
+	@echo "               CD layer), the SDL3 XA player on SDL's dummy audio driver, the clock-and-pad test (virtual vsync clock, VSync, pad buffers; synthetic"
+	@echo "               image) and the SDL3 pad-input test (M6 exit test 5: key events and a virtual gamepad, dummy video driver); one summary line each"
 	@echo "make pc-cd     M6 exit test 3: ROCK_NEO.EXE read by LBA from disks/us/MML.cue (and build/us/MML.cue) through the CD HLE, SHA-1 checked,"
 	@echo "               text loaded into ps1ram, two main data symbols read through syms.ld (tools/pc/cd_check.py; needs make extract and make;"
 	@echo "               not part of make, make check, make pc-test or ci_local.sh)"
@@ -227,6 +228,8 @@ pc-test: pc
 	build/pc/pc_cdtest
 	build/pc/pc_xatest
 	build/pc/pc_xaplay --dummy $$(cat build/pc/xatest-work/play.args)
+	build/pc/pc_padtest
+	build/pc/pc_padinput
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-port.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh

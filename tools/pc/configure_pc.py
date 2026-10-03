@@ -14,7 +14,10 @@ Host `gcc -m64` compiles
     references it);
   * the runtime `src/pc/**` (not the test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
     (the address translation and arena, `src/pc/gpu/` the ordering-table walker and the software GPU, `src/pc/gte/`
-    the GTE, `src/pc/cd/` the disc image reader and the CD drive model, `src/pc/psyq/` the Psy-Q HLE);
+    the GTE, `src/pc/cd/` the disc image reader and the CD drive model, `src/pc/runtime/` also the virtual clock and the
+    pad core, `src/pc/psyq/` the Psy-Q HLE);
+  * the SDL3 input `src/pc/sdl/` (keyboard and gamepad into the pad core), with the SDL3 headers, into `libpcsdl.a`: a
+    separate archive, so that `libpcrt.a` and the programs without SDL3 never need the headers;
   * the self-test program `src/pc/selftest/`, linked with both archives, `syms.ld`, `arena.ld` and the static SDL3;
   * the GPU test program `src/pc/gputest/` (synthetic ordering tables), the software-GPU test program
     `src/pc/gpusoft/` (synthetic scenes, VRAM checked), the GTE test program `src/pc/gtetest/` (hand-derived
@@ -25,7 +28,10 @@ Host `gcc -m64` compiles
   * the XA test program `src/pc/xatest/` (the decoder on hand-built sound groups and a synthetic image, no SDL3), the XA
     exit-test program `src/pc/xacheck/` (`make pc-xa`: every channel of an XA file through the CD layer and the decoder,
     no SDL3; not part of the `pc` target) and the XA player `src/pc/xaplay/` (the CD layer, the decoder and an SDL3 audio
-    stream; linked with the static SDL3 and `libpcrt.a` only).
+    stream; linked with the static SDL3 and `libpcrt.a` only);
+  * the clock-and-pad test program `src/pc/padtest/` (the virtual clock, the libetc and pad HLE and the pad core on a
+    synthetic image, no SDL3) and the pad-input test program `src/pc/padinput/` (M6 exit test 5: synthetic key events and a
+    virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3).
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -60,6 +66,9 @@ CDCHECK_DIR = "src/pc/cdcheck/"
 XATEST_DIR = "src/pc/xatest/"
 XACHECK_DIR = "src/pc/xacheck/"
 XAPLAY_DIR = "src/pc/xaplay/"
+PADTEST_DIR = "src/pc/padtest/"
+PADINPUT_DIR = "src/pc/padinput/"
+SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
@@ -70,7 +79,9 @@ CDCHECK_NAME = "pc_cdcheck"
 XATEST_NAME = "pc_xatest"
 XACHECK_NAME = "pc_xacheck"
 XAPLAY_NAME = "pc_xaplay"
-RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd"]
+PADTEST_NAME = "pc_padtest"
+PADINPUT_NAME = "pc_padinput"
+RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/sdl"]
 JOBS = 3
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
@@ -90,38 +101,29 @@ class SetupError(Exception):
 
 def pc_sources(root):
     """Repo-relative paths of every `src/**/*.c`, sorted: game sources (not LOGO's, not src/pc/) first, then the
-    runtime (src/pc/ without the test programs' directories), then the self-test's, the GPU test's, the software-GPU
-    test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit test's and the XA player's.
-    Returns (game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay)."""
+    runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
+    GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
+    test's, the XA player's, the clock-and-pad test's and the pad-input test's.
+    Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
+    padinput)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
-    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay = ([] for _ in range(11))
+    (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
+     padinput) = ([] for _ in range(14))
+    by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
+              (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
+              (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
             continue
-        if rel.startswith(SELFTEST_DIR):
-            selftest.append(rel)
-        elif rel.startswith(GPUTEST_DIR):
-            gputest.append(rel)
-        elif rel.startswith(GPUSOFT_DIR):
-            gpusoft.append(rel)
-        elif rel.startswith(GTETEST_DIR):
-            gtetest.append(rel)
-        elif rel.startswith(CDTEST_DIR):
-            cdtest.append(rel)
-        elif rel.startswith(CDCHECK_DIR):
-            cdcheck.append(rel)
-        elif rel.startswith(XATEST_DIR):
-            xatest.append(rel)
-        elif rel.startswith(XACHECK_DIR):
-            xacheck.append(rel)
-        elif rel.startswith(XAPLAY_DIR):
-            xaplay.append(rel)
-        elif rel.startswith(RUNTIME_PREFIX):
-            runtime.append(rel)
+        for prefix, bucket in by_dir:
+            if rel.startswith(prefix):
+                bucket.append(rel)
+                break
         else:
-            game.append(rel)
-    return game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay
+            (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
+    return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
+            padinput)
 
 
 def unique(flags):
@@ -149,7 +151,8 @@ def generate(root, build_dir, flags_of, elf, out):
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
-    game, runtime, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay = pc_sources(root)
+    (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
+     padinput) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -212,10 +215,14 @@ def generate(root, build_dir, flags_of, elf, out):
     root_define = repo_root_define(root)
     xac_objs = objects(xacheck, lambda rel: rt_flags + [root_define])
     xap_objs = objects(xaplay, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
+    pdt_objs = objects(padtest, lambda rel: rt_flags)
+    sdlin_objs = objects(sdl_src, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
+    pdi_objs = objects(padinput, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
+    libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdlin_objs) if sdl_src else None
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
     syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py"])
     n.newline()
@@ -246,6 +253,12 @@ def generate(root, build_dir, flags_of, elf, out):
     if xaplay:
         progs.append(edge(f"{b}/{XAPLAY_NAME}", "linksdl", xap_objs, implicit=[libpcrt, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(xap_objs), "libs": libpcrt}))
+    if padtest:
+        progs.append(edge(f"{b}/{PADTEST_NAME}", "linkrt", pdt_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(pdt_objs), "libs": libpcrt}))
+    if padinput and libpcsdl:
+        progs.append(edge(f"{b}/{PADINPUT_NAME}", "linksdl", pdi_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
+                          variables={"objs": " ".join(pdi_objs), "libs": f"{libpcsdl} {libpcrt}"}))
     if xacheck:    # not in `pc`: `make pc-xa` builds it
         edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, ARENA_LD],
              variables={"objs": " ".join(xac_objs), "libs": libpcrt})

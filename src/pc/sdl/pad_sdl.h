@@ -1,0 +1,45 @@
+#ifndef PC_PAD_SDL_H
+#define PC_PAD_SDL_H
+
+#include "pad.h"
+
+#include <SDL3/SDL.h>
+
+/* Keyboard and gamepad input for the pad core (docs/pc-port.md, "Clock and pad"): SDL3 events and gamepad state become the 16-bit
+ * button mask of src/pc/runtime/pad.h. The frontend owns the event loop: it calls SDL_PollEvent and hands every event to
+ * pc_pad_sdl_handle_event; the core asks pc_pad_sdl_mask() at each vblank (pc_pad_sdl_init installs it as the pad source).
+ * SDL must have been initialised with SDL_INIT_GAMEPAD (which brings in the events subsystem). Digital pad only (id 0x41):
+ * no analog values, no rumble, no DualShock mode. One mapping table per kind lives in pad_sdl.c.
+ *
+ * Mapping (an [A] choice, psx-spx has none; the table in the doc):
+ *   keyboard: arrows = D-pad, Z X A S = CROSS CIRCLE SQUARE TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT
+ *   gamepad: SOUTH/EAST/WEST/NORTH = CROSS/CIRCLE/SQUARE/TRIANGLE, shoulders = L1/R1, BACK/START = SELECT/START, D-pad = D-pad,
+ *            stick clicks = L3/R3, triggers = L2/R2 above 50 %, left stick as a second D-pad past the dead zone. */
+
+/* [A] a trigger counts as pressed from this SDL axis value on (the axis runs 0..32767: this is 50.0015 %, "more than half") and
+ * the left stick counts as a direction from this distance from the centre on (the dead zone is below it) */
+#define PC_PAD_SDL_TRIGGER_MIN 16384
+#define PC_PAD_SDL_STICK_MIN 16384
+/* gamepads opened at once; their buttons are ORed (any pad drives port 1) */
+#define PC_PAD_SDL_MAX_GAMEPADS 4
+
+/* Test-only admission filter. By default (NULL) every gamepad SDL reports is opened, at init and when one is plugged in. A program that
+ * must not depend on what is attached to the machine (src/pc/padinput/padinput.c: the headless input test) installs a filter before
+ * pc_pad_sdl_init: it is asked once for each gamepad (init's enumeration and every SDL_EVENT_GAMEPAD_ADDED) and a device it refuses is
+ * never opened. The game's front end never sets one. The filter stays until it is set again (pc_pad_sdl_quit leaves it). */
+typedef bool (*PcPadSdlAdmit)(SDL_JoystickID id, void *user);
+void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user);
+
+/* Opens the gamepads that are present (those the filter admits), clears the keyboard state, installs pc_pad_sdl_mask as the pad core's source. 0, or -1. */
+int pc_pad_sdl_init(void);
+/* Closes the gamepads and removes the source. */
+void pc_pad_sdl_quit(void);
+/* Takes keyboard events (SDL_EVENT_KEY_DOWN/UP), gamepad hot-plug (SDL_EVENT_GAMEPAD_ADDED/REMOVED) and window focus loss (releases every key);
+ * any other event is ignored. */
+void pc_pad_sdl_handle_event(const SDL_Event *event);
+/* The mask now: the held keys ORed with every open gamepad's current state (SDL's state as of its last update). */
+u16 pc_pad_sdl_mask(void);
+/* The gamepads open now. */
+int pc_pad_sdl_gamepad_count(void);
+
+#endif /* PC_PAD_SDL_H */
