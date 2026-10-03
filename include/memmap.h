@@ -39,6 +39,8 @@
 
 /* The block (inclusive last byte) of main RAM the stage main step clears with func_800177CC when it loads a new sound bank
  * (a 0x6000-byte work area inside the stage overlay window; its contents are not identified). */
+#define STAGE_CLEAR_LOW_FIRST 0x8015BC00
+#define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 #define STAGE_CLEAR_FIRST 0x8015C000
 #define STAGE_CLEAR_LAST 0x80161FFC
 
