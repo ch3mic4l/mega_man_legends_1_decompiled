@@ -97,7 +97,100 @@ extern u32 D_80098934[]; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_A */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. The matching attempt
+ * stopped at 14 differing lines: the wait loop's volatile scalar (the func_800123FC problem), docs/hard.md. */
+/* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
+ * addressing for the NON_MATCHING link only, no layout claim. */
+extern volatile s32 Frame_vsync_count[]; /* vsyncs since the last frame ended: the VSync callback adds 1 */
+extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
+extern s32 D_80098A90;                   /* the last DrawSync(1) result */
+extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
+extern s32 D_80097864;                   /* the debug flag; at gp itself */
+extern s32 D_80098864[];                 /* the scene number */
+extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
+extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
+void __main(void);
+void func_80012938(void);
+void func_80012E10(s32 idx, void (*fn)(void));
+void func_800131FC(void);
+void func_80012C80(void);
+void func_80017734(void);
+void func_8001A110(void);
+void func_8001C95C(void);
+void func_800203A8(void);
+void func_80053B40(void);
+void func_80064060(void);
+void func_80017B24(void);
+void func_800178FC(void);
+void func_80011F04(void);
+void func_80012298(void);
+
+void func_80011C90(void) {
+    GameDB *db;
+    u32 *row;
+    s32 buf;
+    u32 lim;
+    u8 *sp1;
+    u8 *sp0;
+
+    __main();
+    if (D_80097864 == 0) {
+        func_80012938();
+    }
+    func_80011F04();
+    func_80012E10(0, func_800131FC);
+    sp1 = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+    sp0 = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    for (;;) {
+        /* wait until `scratchpad[1]` vsyncs have passed since the last frame */
+        lim = *sp1;
+        do {
+        } while (Frame_vsync_count[0] < lim);
+        Frame_vsync_count[0] = 0;
+        D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
+        D_80098A90 = DrawSync(1);
+        DrawSync(0);
+        ResetGraph(1);
+        if (D_80098A8C == 0) {
+            PutDispEnv(PS1_P(GameDB, D_80098934[0]));
+            PutDrawEnv(&PS1_P(GameDB, D_80098934[0])->draw);
+        }
+        func_80017734();
+        if (D_80098810[0] == 0) {
+            DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
+        }
+        func_80012298();
+        /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
+        buf = *sp0 ^ 1;
+        db = &D_800C0C48[buf];
+        *sp0 = buf;
+        D_80098934[0] = PS1_A(db);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        ClearOTagR(db->ot, 8);
+        ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
+        ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
+        ClearOTagR(D_8009AE48 + (*sp0 << 9), 0x200);
+        row = D_800806EC + D_80098864[0] * 2;
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
+        func_80012C80();
+        func_8001A110();
+        func_8001C95C();
+        func_800203A8();
+        func_80053B40();
+        func_80064060();
+        DrawSync(0);
+        func_80017B24();
+        func_800178FC();
+        if (D_80097864 != 0) {
+            /* the original executes `break 1,0` here (a debugger trap); no C form, a no-op on the PC */
+        }
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) += 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
+#endif
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
@@ -259,11 +352,119 @@ INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_80080870[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
+
+/* Initialise the four thread slots (state free, sp from the stack area, gp from the BIOS thread block, the TCB of each
+ * slot with the status register set), copy the routine table and make slot 0 the running one. */
+void func_80012BC4(void) {
+    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
+    u32 *dst;
+    s32 i;
+    u32 stack = THREAD_STACKS;
+    u32 off = sizeof(Tcb);
+    BiosBlocks *blocks = (BiosBlocks *)MEMMAP_PTR(BIOS_BLOCKS);
+    u32 gp = PS1_P(Tcb, *(u32 *)MEMMAP_PTR(BIOS_TCB_PTR))->gp;
+
+    for (i = 0; i < 4; i++) {
+        slot->state = 0;
+        slot->sp = stack;
+        stack += 0x400;
+        slot->gp = gp;
+        slot->tcb = blocks->tcb + off;
+        off += sizeof(Tcb);
+        PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
+        slot->restore = 0;
+        slot++;
+    }
+    dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
+    for (i = 0; i < 9; i++) {
+        *dst++ = D_80080870[i];
+    }
+    D_801F8300[0] = THREAD_SLOTS;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+s32 func_800123FC(void);
+typedef void ThreadFn(void);
+
+#define SLOT_NOW() PS1_P(ThreadSlot, *curp)
+
+/* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
+ * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
+ * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158. */
+void func_80012C80(void) {
+    u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
+
+    D_801F8300[0] = THREAD_SLOTS;
+    do {
+        {
+            ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
+
+            switch (cur->state) {
+            case 1:
+                cur->val--;
+                if ((s16)cur->val != 0) {
+                    goto next;
+                }
+                break;
+            case 2:
+            case 4:
+            case 0x7F:
+                break;
+            default:
+                goto next;
+            }
+        }
+        if (SLOT_NOW()->restore != 0) {
+            StopCallback();
+        }
+        {
+            ThreadSlot *cur = SLOT_NOW();
+
+            cur->state = 0x7F;
+            ChangeTh(cur->handle);
+        }
+        if (SLOT_NOW()->restore != 0) {
+            ResetCallback();
+            VSyncCallback(func_800123FC);
+            SLOT_NOW()->restore = 0;
+        }
+        if (D_800979D8 != 0) {
+            D_800979D8 = 0;
+            EnterCriticalSection();
+            CloseTh(SLOT_NOW()->handle);
+            SLOT_NOW()->handle = OpenTh(PS1_FN(ThreadFn, D_80098158), SLOT_NOW()->sp, SLOT_NOW()->gp);
+            ExitCriticalSection();
+        }
+    next:
+        *curp += sizeof(ThreadSlot);
+    } while (*curp <= THREAD_SLOTS_LAST_BYTE);
+}
+#undef SLOT_NOW
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready. */
+void func_80012E10(s32 idx, void (*fn)(void)) {
+    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
+
+    EnterCriticalSection();
+    slot->handle = OpenTh(fn, slot->sp, slot->gp);
+    ExitCriticalSection();
+    slot->state = 2;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
+#endif
 
 void func_80012E98(s16 val) {
     ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
