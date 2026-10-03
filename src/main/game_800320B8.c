@@ -32,7 +32,38 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003234C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 18 differing lines (the original's frame is 8 bytes larger and the control byte lives in two registers; not understood). */
+/* Animation tick: counts the record's delay (byte +0xA5) down; at 0 reads the current entry's control byte (+3): negative with the low 7 bits
+ * selecting another entry (jump) or -1 (restart this entry's delay from its byte +1), otherwise the next entry (8 bytes on). Then reloads the pose. */
+void func_80032488(u8 *arg0) {
+    u8 *entry = PS1_P(u8, *(u32 *)(arg0 + 0x98)); /* PS1-layout */
+    s32 op;
+    u32 next;
+
+    arg0[0xA5] -= 1;
+    if (arg0[0xA5] == 0) {
+        op = (s8)entry[3];
+        if (op < 0) {
+            if (op == -1) {
+                arg0[0xA5] = entry[1];
+            } else {
+                next = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
+                *(u32 *)(arg0 + 0x98) = next;
+                *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next);
+            }
+        } else {
+            entry = PS1_P(u8, *(u32 *)(arg0 + 0x98));
+            *(u32 *)(arg0 + 0x98) = PS1_A(entry) + 8;
+            *(u32 *)(arg0 + 0xA4) = *(u32 *)(entry + 8);
+        }
+    }
+    func_80033A28(arg0);
+    func_8003346C(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
 
