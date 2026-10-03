@@ -178,7 +178,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800519E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
 
+extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] for the NON_MATCHING link */
+extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared pointer variables; kept FUNCTIONAL (unsized externs for scalars). */
+void func_80051B40(void) {
+    D_80098894[0] = PS1_A(D_800BC058);
+    D_80098898[0] = PS1_A(D_800BC360);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B40);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B68);
 
@@ -190,7 +201,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051F08);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052528);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052644);
+/* If the record arg1 has its flag byte (+0x76) set and the word at +0xC0 equals arg0, clears both. */
+void func_80052644(s32 arg0, s8 *arg1) {
+    if (arg1[0x76] != 0 && arg0 == *(s32 *)(arg1 + 0xC0)) { /* PS1-layout */
+        arg1[0x76] = 0;
+        *(s32 *)(arg1 + 0xC0) = 0; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052674);
 
@@ -874,7 +891,12 @@ void func_8005C258(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C2B8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C720);
+extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+typedef void RecFn(u8 *);
+
+void func_8005C720(u8 *arg0) {
+    PS1_FN(RecFn, D_8008D7B4[arg0[4]])(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C75C);
 
@@ -884,7 +906,11 @@ void func_8005C858(void) {
 void func_8005C860(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C868);
+extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
+
+void func_8005C868(u8 *arg0) {
+    PS1_FN(RecFn, D_8008D7C0[arg0[4]])(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
 
@@ -989,7 +1015,13 @@ void func_8005DBB4(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCB4);
+void func_8005DCDC(void);
+void func_8005DE28(void);
+
+void func_8005DCB4(void) {
+    func_8005DCDC();
+    func_8005DE28();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
 
