@@ -18,13 +18,93 @@ void func_80017684(s32 *src, s32 *dst, s32 count) {
     } while (--count != 0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Copies `count` blocks of 16 bytes
+ * (a do-while: at least one block); no match found, docs/hard.md. */
+void func_800176A4(void *src, void *dst, s32 count) {
+    u32 *s = src;
+    u32 *d = dst;
+
+    do {
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
+        s += 4;
+        d += 4;
+    } while (--count != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Copies `blocks` blocks of 32 bytes
+ * (a do-while: at least one block); no match found, docs/hard.md. */
+void func_800176DC(void *src, void *dst, s32 blocks) {
+    u32 *s = src;
+    u32 *d = dst;
+
+    do {
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
+        d[4] = s[4];
+        d[5] = s[5];
+        d[6] = s[6];
+        d[7] = s[7];
+        s += 8;
+        d += 8;
+    } while (--blocks != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match.
+ * Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168) 0x4000 bytes
+ * on, then clears the set. */
+extern u32 D_80098868;
+extern u8 D_800AD168[];
+
+void func_80017734(void) {
+    u32 mask = D_80098868;
+    u8 *page = D_800AD168;
+    s32 i;
+
+    for (i = 0; i < 32; i++) {
+        if (mask & 1) {
+            func_800176DC(page, page + 0x4000, 0x10);
+        }
+        page += 0x200;
+        mask >>= 1;
+    }
+    D_80098868 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Zeroes the words from `first` up to
+ * and including `last`; no match found, docs/hard.md. */
+void func_800177CC(void *first, void *last) {
+    u32 *p = first;
+    u32 *end = last;
+
+    for (;;) {
+        *p = 0;
+        if (p == end) {
+            break;
+        }
+        p++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 
@@ -168,10 +248,19 @@ extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slot
 typedef struct {
     s16 v;
     u8 id;
-    u8 pad3[5];
+    u8 pad3;
+    u32 w4; /* the chunk loader stores a word here (record type 5) */
 } SndSlot;
 PS1_LAYOUT(SndSlot, 8);
 extern SndSlot D_800C1CC8[5];
+
+/* One 8-byte sequence slot (four, at D_80098AD0): two bytes and a data address. */
+typedef struct {
+    u8 id, b1;
+    u8 pad2[2];
+    u32 addr;
+} SeqSlot;
+PS1_LAYOUT(SeqSlot, 8);
 
 /* The two-word record SpuSetEnv gets. */
 typedef struct {
@@ -704,7 +793,317 @@ void Cd_state_dispatch(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matching attempts: docs/hard.md (88 differing lines at best).
+ * The loader's chunk dispatcher: Cd_state 0..2 start the read (as Cd_state_read_buffer does), state 3 consumes the sectors the
+ * ring holds, one by one: sub-state D_800989C8 0 reads a record header (type, size, count and up to eight parameters, as words)
+ * into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then take the data sectors: copies to RAM,
+ * image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the request.
+ * Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
+extern RECT D_8009BE48; /* the rectangle LoadImage is given */
+extern s32 D_800C5604[];
+extern s32 D_800987A8; /* the ring slot being consumed */
+extern u32 D_80098A54; /* the current record's type */
+void func_8001B33C(u8 *vab_area);
+void func_8001CF98(s32 file);
+
+/* row of the 16-row texture-page rotation the image records use: y shifted by the page it is in */
+static u32 Ldr_page_row(u32 y) {
+    u32 k = y + ((y & 0x100) >> 4);
+
+    k -= 0xF0;
+    k -= y & 0x100;
+    return k;
+}
+
+void func_8001BB4C(void) {
+    s32 *w;
+    u8 *data;
+    u32 *rec;
+    u8 *dst;
+    u8 *src;
+    SeqSlot *seq = (SeqSlot *)D_80098AD0; /* PS1-layout */
+    u32 type;
+    u32 x;
+    u32 k;
+
+    switch (Cd_state) {
+    case 0:
+        if (D_80098964 == 0) {
+            Cd_pause_drive();
+        }
+        Cd_state += 1;
+    case 1:
+        if (D_80098964 == 0) {
+            return;
+        }
+        Cd_set_mode(0xA0);
+        Cd_state += 1;
+    case 2:
+        if (D_80098828 != 0) {
+            D_80098828 -= 1;
+            return;
+        }
+        func_8001CF98(Cd_cur_request->file);
+        D_800988D0 = 0;
+        D_800987A8 = 0;
+        D_80098828 = 0;
+        Cd_state += 1;
+    case 3:
+        D_80098828 += 1;
+        if (D_80098828 == 0x96) {
+            Cd_error_flags |= 2;
+            return;
+        }
+        while (Cd_ring_flags[D_800987A8] == 1) {
+            w = D_800C5604;
+            data = Cd_sector_ring[D_800987A8].data;
+            rec = (u32 *)data;
+            switch (D_800989C8) {
+            case 0:
+                type = rec[0];
+                D_80098A54 = type;
+                if (type == (u32)-1) {
+                    Cd_state = 4;
+                    return;
+                }
+                w[0] = rec[1];
+                w[1] = rec[2];
+                switch (type) {
+                case 0:
+                    w[2] = rec[3];
+                    w[1] -= 1;
+                    break;
+                case 1:
+                    w[2] = rec[3];
+                    w[3] = rec[4];
+                    w[4] = rec[5];
+                    w[5] = rec[6];
+                    w[6] = rec[7];
+                    w[7] = rec[8];
+                    w[8] = rec[9];
+                    w[9] = rec[10];
+                    w[13] = 0;
+                    w[12] = 0;
+                    if (rec[3] != (u32)-1) {
+                        x = rec[3];
+                        if (x < 0x140) {
+                            k = Ldr_page_row(rec[4]);
+                            func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
+                            k = Ldr_page_row(rec[4]);
+                            D_80098868 |= 1 << k;
+                        } else {
+                            D_8009BE48.x = x;
+                            D_8009BE48.y = rec[4];
+                            D_8009BE48.w = rec[5];
+                            D_8009BE48.h = rec[6];
+                            LoadImage(&D_8009BE48, data + 0x100);
+                        }
+                    }
+                    D_8009BE48.w = 0x20;
+                    D_8009BE48.h = 0x20;
+                    w[1] -= 1;
+                    break;
+                case 3:
+                    w[2] = rec[3];
+                    w[3] = rec[4];
+                    w[4] = rec[5];
+                    w[5] = rec[6];
+                    w[13] = 0;
+                    w[12] = 0;
+                    D_8009BE48.w = 0x20;
+                    D_8009BE48.h = 0x20;
+                    break;
+                case 4:
+                case 9:
+                case 10:
+                    x = rec[3];
+                    if (x < 0x100) {
+                        k = Ldr_page_row(rec[4]);
+                        func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
+                        k = Ldr_page_row(rec[4]);
+                        D_80098868 |= 1 << k;
+                    } else {
+                        D_8009BE48.x = x;
+                        D_8009BE48.y = rec[4];
+                        if (D_80098A54 != 10) {
+                            D_8009BE48.w = rec[5];
+                            D_8009BE48.h = rec[6];
+                        } else {
+                            D_8009BE48.h = (rec[5] * rec[6]) >> 6;
+                            D_8009BE48.w = 0x40;
+                        }
+                        LoadImage(&D_8009BE48, data + 0x100);
+                    }
+                    D_800989C8 = 0;
+                    goto next;
+                case 5:
+                    w[2] = rec[3];
+                    w[3] = rec[4];
+                    w[4] = rec[5];
+                    w[5] = rec[6];
+                    w[6] = rec[3] * 0x1820 + VAB_AREA;
+                    *(u8 *)&w[7] = 1;
+                    if (rec[3] == 4) {
+                        if (D_800C1CC8[4].id == rec[4]) {
+                            *(u8 *)&w[7] = 0;
+                        }
+                        if (D_80098958 & 0x800) {
+                            func_8001B33C(MEMMAP_PTR(VAB_AREA));
+                            *(u8 *)&w[7] = 1;
+                        }
+                    }
+                    if (*(u8 *)&w[7] == 1) {
+                        D_800C1CC8[rec[3]].id = rec[4];
+                        D_800C1CC8[rec[3]].w4 = rec[5];
+                        if (D_800C1CC8[rec[3]].v != -1) {
+                            SsVabClose(D_800C1CC8[rec[3]].v);
+                        }
+                    }
+                    w[1] -= 1;
+                    break;
+                case 7:
+                    w[4] = seq[rec[3]].addr = rec[5] + SEQ_AREA;
+                    *(u8 *)&w[5] = 0;
+                    if (seq[rec[3]].id != rec[4]) {
+                        seq[rec[3]].id = rec[4];
+                        *(u8 *)&w[5] = 1;
+                    }
+                    break;
+                case 8:
+                    w[5] = seq[rec[3]].addr = rec[6] + SEQ_AREA;
+                    *(u8 *)&w[6] = 0;
+                    if (seq[rec[3]].id != rec[4]) {
+                        seq[rec[3]].id = rec[4];
+                        seq[rec[3]].b1 = rec[5];
+                        *(u8 *)&w[6] = 1;
+                    }
+                    break;
+                }
+                D_800989C8 = D_80098A54 + 1;
+                break;
+            case 1: /* plain data: w[0] bytes to the address in w[2] */
+                if ((u32)w[0] >= 0x800) {
+                    func_800176DC(data, PS1_P(u8, w[2]), 0x40);
+                    w[0] -= 0x800;
+                    w[2] += 0x800;
+                } else {
+                    dst = PS1_P(u8, w[2]);
+                    src = data;
+                    while (w[0] != 0) {
+                        *dst++ = *src++;
+                        w[0] -= 1;
+                    }
+                }
+                w[1] -= 1;
+                if (w[1] == 0) {
+                    D_800989C8 = 0;
+                }
+                break;
+            case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
+                D_8009BE48.x = w[6] + (w[12] << 5);
+                D_8009BE48.y = w[7] + (w[13] << 5);
+                LoadImage(&D_8009BE48, data);
+                w[12] += 1;
+                if (w[12] == (s32)((u32)w[8] >> 5)) {
+                    w[12] = 0;
+                    w[13] += 1;
+                    if (w[13] == (s32)((u32)w[9] >> 5)) {
+                        D_800989C8 = 0;
+                    }
+                }
+                break;
+            case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
+                D_8009BE48.x = w[2] + (w[12] << 5);
+                D_8009BE48.y = w[3] + (w[13] << 5);
+                LoadImage(&D_8009BE48, data);
+                w[12] += 1;
+                if (w[12] == w[4]) {
+                    w[12] = 0;
+                    w[13] += 1;
+                    if (w[13] == w[5]) {
+                        D_800989C8 = 0;
+                    }
+                }
+                break;
+            case 6: /* a sound bank: header copy, then the body through the SPU */
+                if (*(u8 *)&w[7] == 0) {
+                    w[1] -= 1;
+                    if (w[1] == 0) {
+                        D_800989C8 = 0;
+                    }
+                } else if (w[5] >= 0x800) {
+                    func_800176DC(data, PS1_P(u8, w[6]), 0x40);
+                    w[6] += 0x800;
+                    w[5] -= 0x800;
+                } else if (w[5] != 0) {
+                    func_80017684((s32 *)data, PS1_P(s32, w[6]), w[5] / 4);
+                    w[5] = 0;
+                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
+                } else {
+                    if (SsVabTransBodyPartly(data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                        D_800989C8 = 0;
+                    }
+                    SsVabTransCompleted(1);
+                }
+                break;
+            case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
+                if ((u32)w[0] >= 0x800) {
+                    if (*(u8 *)&w[5] != 0) {
+                        func_800176DC(data, PS1_P(u8, w[4]), 0x40);
+                    }
+                    w[0] -= 0x800;
+                    w[4] += 0x800;
+                } else {
+                    if (*(u8 *)&w[5] != 0) {
+                        dst = PS1_P(u8, w[4]);
+                        src = data;
+                        while (w[0] != 0) {
+                            *dst++ = *src++;
+                            w[0] -= 1;
+                        }
+                    }
+                    D_800989C8 = 0;
+                }
+                break;
+            case 9: /* the same for type 8: address w[5], flag w[6] */
+                if ((u32)w[0] >= 0x800) {
+                    if (*(u8 *)&w[6] != 0) {
+                        func_800176DC(data, PS1_P(u8, w[5]), 0x40);
+                    }
+                    w[0] -= 0x800;
+                    w[5] += 0x800;
+                } else {
+                    if (*(u8 *)&w[6] != 0) {
+                        dst = PS1_P(u8, w[5]);
+                        src = data;
+                        while (w[0] != 0) {
+                            *dst++ = *src++;
+                            w[0] -= 1;
+                        }
+                    }
+                    D_800989C8 = 0;
+                }
+                break;
+            default:
+                break;
+            }
+        next:
+            Cd_ring_flags[D_800987A8] = 0;
+            D_800987A8 += 1;
+            if (D_800987A8 == 10) {
+                D_800987A8 = 0;
+            }
+        }
+        break;
+    case 4:
+        Cd_request_finish();
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
+#endif
 
 
 void Cd_sync_cb_advance(void) {
