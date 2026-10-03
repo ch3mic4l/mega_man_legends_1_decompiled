@@ -62,7 +62,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800666D8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066714);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066750);
+/* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
+s32 func_80066750(u8 *arg0) {
+    *(s16 *)arg0 = 0;
+    *(s32 *)(arg0 + 4) = 0;
+    arg0[4] = 0;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
 
