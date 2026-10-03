@@ -46,6 +46,10 @@
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 
+/* The table (a count word, then entries) the entry lookup func_8002FA38 searches for the stage-bank wrapper func_8002F9C4 (contents not
+ * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
+#define ENTRY_TABLE_STAGE 0x8016C000
+
 /* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
  * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
 #define VAB_AREA 0x8014B000
