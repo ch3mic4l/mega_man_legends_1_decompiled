@@ -19,11 +19,18 @@ typedef struct {
     s32 t[3];
 } MATRIX;
 
+/* the 32-bit vector (the pad word keeps it 16 bytes) */
+typedef struct {
+    s32 vx, vy, vz, pad;
+} VECTOR;
+
 void InitGeom(void);
 void SetGeomOffset(s32 ofx, s32 ofy);
 void SetGeomScreen(s32 h);
 void SetFogNear(s32 a, s32 h); /* a: the fog start distance, h: the projection distance */
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m); /* rotation matrix of the angles r (0x1000 is a full turn) into m */
+MATRIX *RotMatrixY(s32 r, MATRIX *m);                /* rotation about Y by r (0x1000 is a full turn), as RotMatrix, into m */
+VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 
