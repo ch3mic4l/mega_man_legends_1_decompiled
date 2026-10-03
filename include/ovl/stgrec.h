@@ -2,7 +2,7 @@
 #define OVL_STGREC_H
 
 /* Partial overlay of the stage-object record the overlays' state handlers work on (PS1-layout: offsets in the
- * comments; the total size is unknown, sizeof here only ends at the last field seen). The same layout is used by
+ * comments; the total size is unknown, sizeof here is the end of the last field seen, rounded up to the 4-byte alignment). The same layout is used by
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 /* Four halfwords: position (x, y, z) and a fourth, as the record keeps them at 0x14. */
@@ -22,16 +22,18 @@ typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad1[0x1];
     u8 f02;         /* 0x02 */
-    u8 pad3[0x1];
+    u8 f03;         /* 0x03 */
     u8 f04;         /* 0x04 */
     u8 pad5[0x3];
     u8 f08;         /* 0x08 */
     u8 f09;         /* 0x09 */
     u8 state;       /* 0x0A */
-    u8 padB[0x3];
+    u8 f0B;         /* 0x0B */
+    s8 f0C;         /* 0x0C */
+    s8 f0D;         /* 0x0D */
     u8 f0E;         /* 0x0E */
     u8 f0F;         /* 0x0F */
-    u8 pad10[0x4];
+    s32 f10;        /* 0x10 */
     StgPos pos;     /* 0x14 */
     u8 pad1C[0x28];
     s16 f44;        /* 0x44 */
@@ -42,11 +44,16 @@ typedef struct {
     u8 pad58[0xC];
     s16 f64;        /* 0x64 */
     s16 f66;        /* 0x66 */
-    u8 pad68[0x3F];
+    u8 pad68[0xC];
+    u8 f74;         /* 0x74 */
+    u8 pad75[0x31];
+    s8 fA6;         /* 0xA6 */
     s8 fA7;         /* 0xA7 */
     u8 padA8[0x4];
     s8 fAC;         /* 0xAC */
-    u8 padAD[0x29B];
+    u8 padAD[0x1D];
+    u8 fCA;         /* 0xCA */
+    u8 padCB[0x27D];
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
     u8 pad352[0xA];
@@ -56,8 +63,14 @@ typedef struct {
     s16 f362;       /* 0x362 */
     u8 pad364[0x2];
     s16 f366;       /* 0x366 */
+    u8 pad368[0x1D];
+    s8 f385;        /* 0x385 */
+    u8 pad386[0x1];
+    u8 f387;        /* 0x387 */
+    u8 pad388[0xD];
+    u8 f395;        /* 0x395 */
 } StgRec;
-STATIC_ASSERT(sizeof(StgRec) == 0x368, stgrec_partial_end);
+STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
 
 /* Partial overlay of the short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the
  * comments, total size unknown). */
