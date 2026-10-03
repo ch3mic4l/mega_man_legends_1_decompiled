@@ -2082,7 +2082,33 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EB98);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EC0C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F070);
+/* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
+ * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC
+ * holds the address of the current record. */
+void func_8001F070(void) {
+    u8 *cur = PS1_P(u8, D_800C4CEC);
+    s32 n;
+    u8 b;
+
+    D_800C4C5C++;
+    D_800C4C60++;
+    D_800C4C64++;
+    n = ++D_800C4C58;
+    if (*(s16 *)(cur + 2) != -1 && *(s16 *)(cur + 2) == n) { /* PS1-layout */
+        D_800C4CEC = PS1_A(cur + 8);
+        if (D_800C4C50 != cur[8]) {
+            D_800C4C60 = 0;
+            D_800C4C64 = 0;
+        }
+        D_800C4C50 = cur[8];
+        if (D_800C4C51 != cur[9]) {
+            D_800C4C64 = 0;
+        }
+        b = cur[9];
+        D_800C4C58 = 0;
+        D_800C4C51 = b;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F158);
 
