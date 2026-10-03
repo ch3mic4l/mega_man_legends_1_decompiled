@@ -408,38 +408,38 @@ None of the forms tried matched.
 ### func_800123FC (`src/main/game.c`, 0x28 bytes)
 
 The VSync callback: adds 1 to `Frame_vsync_count` (0x80098888) and returns it. Target code addresses the word by
-`%hi`/`%lo` symbol form three times (load, store, reload), each with its own `lui`: the word is **not** gp-relative.
+its full symbol address three times (load, update-store, reload), each time building the address afresh: the word is **not** gp-relative.
 Our `-G32` compile makes any `extern` scalar of at most 32 bytes gp-relative, so the usual forms do not reach it.
-Best: **6 differing lines** (score 430, 32 bytes against 40) with `extern volatile s32 Frame_vsync_count;` (gp-relative
-load, load, store, reload; nothing else got closer). Tried: `extern s32` scalar (24 bytes, gp-relative); unsized
-`extern s32 x[]` with `x[0]++` (28 bytes, one `lui` shared, no reload); the same volatile (shared `addiu` base,
-`sw 0(reg)`, 7 lines); an `extern` struct of 36 bytes with the count as first member, volatile and not (shared base,
-8 to 9 lines). The reload after the store with a fresh `lui` each time looks like a scalar the compiler emitted as a
-bare `lw/sw symbol` (what -G0 does for every scalar); `src/main/game.c` mixes this with gp-relative functions
+Best: **6 differing lines** (score 430, 32 bytes against 40) with `extern volatile s32 Frame_vsync_count;` (every access
+gp-relative, in the same load, update, store, reload order; nothing else got closer). Tried: `extern s32` scalar (24 bytes, gp-relative); unsized
+`extern s32 x[]` with `x[0]++` (28 bytes, the address built once and shared, no reload); the same volatile (a shared
+base register, 7 lines); an `extern` struct of 36 bytes with the count as first member, volatile and not (shared base,
+8 to 9 lines). Rebuilding the address for each access looks like a scalar the compiler emitted as a plain
+symbol access (what -G0 does for every scalar); `src/main/game.c` mixes this with gp-relative functions
 (`func_80011C90`, `func_80011F04`), so a per-file `-G0` is not the answer either. Not tried: the permuter (no near
 match), a definition of the word in this file. Needs a compiler-flag insight, not a source reshuffle. The main loop
 `func_80011C90` reads and zeroes the same word the same way, so the answer will probably serve both.
 
 ### func_800177E0 (`src/main/game_80017618.c`, 0x18 bytes)
 
-Fills words from `arg0` up to and including `arg1` with -1: the constant is hoisted into `v0`, the store is the loop
-head, and the exit test is `bne a1,a0` against the pointer **before** the increment, which sits in the branch delay
-slot. Best: **4 differing lines** (score 115, 28 bytes against 24) with `do { *arg0 = -1; } while (arg1 != arg0++);`:
-the post-increment compare is copied into a second register (`move`), which also pushes the -1 into `v1`. Tried:
-`while (1) { *arg0 = -1; if (arg1 == arg0) break; arg0++; }` (score 300, `beq` + `j`); `*arg0++ = -1` with
+Fills words from `arg0` up to and including `arg1` with -1: the constant is hoisted into a register, the store is the loop
+head, and the exit test compares the end pointer with the destination pointer **before** the increment (the increment
+sits in the branch delay slot). Best: **4 differing lines** (score 115, 28 bytes against 24) with `do { *arg0 = -1; } while (arg1 != arg0++);`:
+the post-increment compare is copied into a second register first, which also pushes the -1 into another register. Tried:
+`while (1) { *arg0 = -1; if (arg1 == arg0) break; arg0++; }` (score 300, a branch on equality plus an unconditional jump); `*arg0++ = -1` with
 `arg0 - 1 != arg1` (score 280, 32 bytes). The permuter (10 min, `-j3`, ~10,000 iterations) reached score 15 only with
 a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
 reshuffle that has been found yet.
 
 Second pass on `func_800123FC` (decomp batch 2, 30 min box): cc1 itself does not decide this. For a `volatile` scalar at `-G32`
-`return ++x;` already compiles to the target's shape in cc1's text (`lw x; addu; sw x; lw x`, one reload); the `lui`-per-access
-form comes from `as`. Our `-G32` link turns it gp-relative because cc1 emits `.extern x,4` and our maspsx patch
+`return ++x;` already compiles to the target's shape in cc1's text (load, add, store, one reload); building the address
+afresh for each access comes from `as`. Our `-G32` link turns it gp-relative because cc1 emits `.extern x,4` and our maspsx patch
 (`tools/maspsx-patches/0001`) treats `0 < size <= G` as small, so the target needs an `.extern` that is absent, size 0 or above 32
-while the access stays a plain scalar `lw sym`. Everything that changes the size changes the access too: `extern volatile int x[N]`,
-a struct, a union and a `*(volatile int *)&x` of an incomplete struct all give `la x` plus a shared base register (9 lines
+while the access stays a plain scalar load. Everything that changes the size changes the access too: `extern volatile int x[N]`,
+a struct, a union and a `*(volatile int *)&x` of an incomplete struct all give a load of the symbol's address plus a shared base register (9 lines
 or more); `__attribute__((section))` on an extern is ignored. A definition in the unit is not an option (the symbol list
 already defines it). So no source form for the `-G32` object exists that I found; the remaining explanations are in the
-tooling: the original unit was not compiled at `-G32` (a `-G0` or `-G4`-class `game.c` piece: its neighbours show
-`%hi/%lo` for most D_ symbols too; `func_80011C90` mixes both), which is a D1/segment-split question for the orchestrator, not
+tooling: the original unit was not compiled at `-G32` (a `-G0`, or at least a threshold strictly below 4 bytes, `game.c` piece: hypothesis only, a 4-byte scalar is still gp-relative at `-G4` and `-G32` and absolute at `-G0` (reviewer's probe); its neighbours show
+full-address access for most D_ symbols too; `func_80011C90` mixes both), which is a D1/segment-split question for the orchestrator, not
 a source one. Not pursued: splitting `game.c` at this function with a `files:` `-G0` entry (new splat segment, changes the object
 layout; decision gate).
