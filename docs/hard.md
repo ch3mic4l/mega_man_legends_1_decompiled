@@ -430,3 +430,16 @@ the post-increment compare is copied into a second register (`move`), which also
 `arg0 - 1 != arg1` (score 280, 32 bytes). The permuter (10 min, `-j3`, ~10,000 iterations) reached score 15 only with
 a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
 reshuffle that has been found yet.
+
+Second pass on `func_800123FC` (decomp batch 2, 30 min box): cc1 itself does not decide this. For a `volatile` scalar at `-G32`
+`return ++x;` already compiles to the target's shape in cc1's text (`lw x; addu; sw x; lw x`, one reload); the `lui`-per-access
+form comes from `as`. Our `-G32` link turns it gp-relative because cc1 emits `.extern x,4` and our maspsx patch
+(`tools/maspsx-patches/0001`) treats `0 < size <= G` as small, so the target needs an `.extern` that is absent, size 0 or above 32
+while the access stays a plain scalar `lw sym`. Everything that changes the size changes the access too: `extern volatile int x[N]`,
+a struct, a union and a `*(volatile int *)&x` of an incomplete struct all give `la x` plus a shared base register (9 lines
+or more); `__attribute__((section))` on an extern is ignored. A definition in the unit is not an option (the symbol list
+already defines it). So no source form for the `-G32` object exists that I found; the remaining explanations are in the
+tooling: the original unit was not compiled at `-G32` (a `-G0` or `-G4`-class `game.c` piece: its neighbours show
+`%hi/%lo` for most D_ symbols too; `func_80011C90` mixes both), which is a D1/segment-split question for the orchestrator, not
+a source one. Not pursued: splitting `game.c` at this function with a `files:` `-G0` entry (new splat segment, changes the object
+layout; decision gate).
