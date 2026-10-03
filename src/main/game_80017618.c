@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
+#include "stgqueue.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
@@ -126,9 +127,10 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2) {
     D_80098938 = q;
 }
 
-void func_8001A050(s16 arg0, s32 *arg1) {
+void func_8001A050(s16 arg0, StgPos *arg1) {
     u8 *p = D_80098938;
     u8 *q;
+    s32 *pos = (s32 *)arg1;
 
     if (p == D_800BE6D8) {
         return;
@@ -136,8 +138,8 @@ void func_8001A050(s16 arg0, s32 *arg1) {
     p[0] = 1;
     q = D_80098938;
     *(s16 *)(q + 2) = arg0;
-    *(s32 *)(q + 4) = arg1[0];
-    *(s32 *)(q + 8) = arg1[1];
+    *(s32 *)(q + 4) = pos[0];
+    *(s32 *)(q + 8) = pos[1];
     q += 0x14;
     D_80098938 = q;
 }
