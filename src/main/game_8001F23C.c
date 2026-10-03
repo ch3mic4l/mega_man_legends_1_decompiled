@@ -11,10 +11,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F6C4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F740);
+typedef void StageFn(void);
+extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
+extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
+void func_8001F798(s32 stage);
+
+void func_8001F740(void) {
+    func_8001F798(Game_stage[0]);
+    PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F798);
-
 void func_8001F820(void) {
 }
 
