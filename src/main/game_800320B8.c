@@ -264,7 +264,113 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80035724);
 void func_800358E8(void) {
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s32 D_800988E0[], D_80098564, D_80098568;
+extern u8 D_80097D00[], D_8009A300[];
+void func_80036D40(u8 *blk);
+void func_80036C50(u32 id, u32 addr);
+s32 func_80036294(void);
+
+/* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15) and the link word (object id in
+ * the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
+typedef struct {
+    s16 x, y, z;
+    u16 flags;
+    u32 link;
+} NearRec;
+PS1_LAYOUT(NearRec, 12);
+extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
+
+/* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
+ * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
+ * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
+ * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
+ * in squared distance count; one whose object word has none of the bits of (pl[1] + 1) set goes to func_80036C50 at once, the others compete
+ * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
+ * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns func_80036294's result, else 0. */
+s32 func_800358F0(u8 *pl) {
+    u32 i, n;
+    s32 best;
+    u32 bestd;
+    u32 mask;
+    u32 s5;
+    SVECTOR pos, loc;
+    u8 *p;
+    s32 k, id;
+    u32 link, a3, d2;
+    s32 dx, dy, dz;
+
+    p = D_8009A300;
+    for (k = 0; k < 4; k++, p += 0x14) {
+        func_80036D40(p);
+    }
+    bestd = 0x3D0900;
+    s5 = pl[1];
+    n = D_800988E0[0];
+    best = -1;
+    mask = s5 != 0 ? D_80097D00[3] : D_80097D00[2];
+    pos = *(SVECTOR *)(pl + 0x14); /* PS1-layout */
+    for (i = 0; i < n; i++) {
+        if (((mask << (D_800A2F48[i].flags >> 13)) & 0x80) == 0) {
+            continue;
+        }
+        link = D_800A2F48[i].link;
+        a3 = *(u32 *)(PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4);
+        id = link >> 24;
+        if ((a3 & 0x80) != 0 || id >= 0x80) {
+            continue;
+        }
+        if ((D_800A2F48[i].flags & 0x600) != 0) {
+            loc.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
+            loc.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
+            loc.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
+            i++;
+        } else {
+            loc = *(SVECTOR *)&D_800A2F48[i];
+        }
+        dx = pos.vx - loc.vx;
+        dy = pos.vy - loc.vy;
+        dz = pos.vz - loc.vz;
+        if ((u32)(dx + 0x7D0) > 0xFA0 || (u32)(dy + 0x7D0) > 0xFA0 || (u32)(dz + 0x7D0) > 0xFA0) {
+            continue;
+        }
+        d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > 0x3D0900) {
+            continue;
+        }
+        if ((a3 & (s5 + 1)) == 0) {
+            func_80036C50(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
+            continue;
+        }
+        if (d2 < bestd) {
+            best = i;
+            bestd = d2;
+        }
+    }
+    if (D_80098568 != 0) {
+        D_80098568--;
+    }
+    if (best < 0) {
+        return 0;
+    }
+    id = D_800A2F48[best].link >> 24;
+    if (id >= 0x80) {
+        return 0;
+    }
+    if (D_80098568 == 0) {
+        if (id != D_80098564) {
+            D_80098568 = 0x18;
+            D_80098564 = id;
+        }
+    } else if (id != D_80098564) {
+        return 0;
+    }
+    return func_80036294();
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800358F0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80035C90);
 
