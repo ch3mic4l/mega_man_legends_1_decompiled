@@ -22,7 +22,11 @@ void func_80047BD8(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047BF8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047C64);
+void func_80047CD8();
+
+void func_80047C64(void) {
+    func_80047CD8();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047C84);
 
