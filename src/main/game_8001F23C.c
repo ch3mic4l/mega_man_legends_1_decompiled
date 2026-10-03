@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "psyq/libgpu.h"
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
@@ -202,7 +203,162 @@ void func_8002037C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002037C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+ * The debug text: once a frame, draw the strings queued in the buffer at D_800BEAD8 (each a record of x (2 bytes), y, colour,
+ * then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control codes: 7 toggles the
+ * cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits step a
+ * cursor, D_800987DC, through 0..0x1E with auto-repeat. */
+extern s32 D_80098A58, D_80098824;
+extern u16 D_800C0D8E[], D_800C0D92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s8 D_80097C40, D_80098340, D_80098344;
+extern u8 D_80098348, D_8009834C;
+extern u8 D_80089888[]; /* colours of the cycling palette (5) */
+extern u16 D_80097C44[]; /* clut per colour */
+extern u32 D_80098934[];
+typedef struct {
+    u8 pad0[0x70];
+    u32 ot0;
+} TextDB;
+
+void func_800203A8(void) {
+    u16 held, press;
+    u8 *p;
+    s32 x, x0, y, col0, col, c;
+    SPRT_8 *spr;
+    DR_MODE *mode;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
+        return;
+    }
+    held = D_800C0D8E[0];
+    press = D_800C0D92[0];
+    if (held & 1) {
+        if (press & 0x10) {
+            D_80097C40 = 0;
+            D_800987DC++;
+        } else if (held & 0x10) {
+            if (D_80097C40 < 0x10) {
+                D_80097C40++;
+            } else {
+                D_800987DC++;
+            }
+        } else if (press & 0x40) {
+            D_80097C40 = 0;
+            D_800987DC--;
+        } else if (held & 0x40) {
+            if (D_80097C40 < 0x10) {
+                D_80097C40++;
+            } else {
+                D_800987DC--;
+            }
+        }
+        if (D_800987DC >= 0x1F) {
+            D_800987DC = 0;
+        }
+        if (D_800987DC < 0) {
+            D_800987DC = 0x1E;
+        }
+    }
+    if (D_8009893C == PS1_A(D_800BEAD8)) {
+        return;
+    }
+    D_80098348++;
+    if ((s8)D_80098348 == 10) {
+        D_80098348 = 0;
+        D_8009834C++;
+        if ((s8)D_8009834C == 5) {
+            D_8009834C = 0;
+        }
+    }
+    p = (u8 *)D_800BEAD8;
+    while (p < PS1_P(u8, D_8009893C)) {
+        x = (p[0] << 8) | p[1];
+        x0 = x;
+        y = p[2];
+        col0 = p[3];
+        p += 4;
+        for (;;) {
+            c = *p;
+            switch (c <= 0x20 ? c : -1) {
+            case 0:
+                D_80098340 = 0;
+                p++;
+                goto next_record;
+            case 7:
+                D_80098340 ^= 1;
+                D_80098344 = D_8009834C;
+                p++;
+                continue;
+            case 8:
+                x -= 8;
+                p++;
+                continue;
+            case 9:
+                x += 0x20;
+                p++;
+                continue;
+            case 0xA:
+                x = x0;
+                /* fall through */
+            case 0xB:
+                y += 8;
+                p++;
+                continue;
+            case 0xC:
+            case 0xD:
+                p++;
+                continue;
+            case 0x20:
+                x += 8;
+                p++;
+                continue;
+            default:
+                break;
+            }
+            if (D_80098340 == 0) {
+                col = col0;
+            } else {
+                col = D_80089888[D_80098344];
+                D_80098344++;
+                if (D_80098344 == 5) {
+                    D_80098344 = 0;
+                }
+            }
+            if (c < 0x5F) {
+                *p = c - 0x21;
+            } else {
+                *p = c - 0x5F;
+                col += 8;
+            }
+            spr = PS1_P(SPRT_8, *prim_ptr);
+            *prim_ptr = PS1_A(spr + 1);
+            ((u8 *)spr)[3] = 3;
+            spr->code = 0x74;
+            spr->r0 = 0x80;
+            spr->g0 = 0x80;
+            spr->b0 = 0x80;
+            spr->x0 = x;
+            spr->y0 = y;
+            spr->u0 = ((*p & 1) << 3) - 0x10;
+            spr->v0 = (*p & 0xFE) << 2;
+            spr->clut = D_80097C44[col & 0xFF];
+            addPrim(&PS1_P(TextDB, D_80098934[0])->ot0, spr);
+            x += 8;
+            p++;
+        }
+    next_record:;
+    }
+    mode = PS1_P(DR_MODE, *prim_ptr);
+    *prim_ptr = PS1_A(mode + 1);
+    SetDrawMode(mode, 0, 0, 0x1F, NULL);
+    addPrim(&PS1_P(TextDB, D_80098934[0])->ot0, mode);
+    D_8009893C = PS1_A(D_800BEAD8);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800203A8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800207F8);
 
