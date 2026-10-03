@@ -394,6 +394,28 @@ registers, no writes) and gets its address list from `MML_FNCOV_LIST`, `Game_sta
   on entries); a function reached through a table or a callback is seen, as it is entered; library functions are listed only if game code calls them
   directly. The universe (ELFs, C sources, `objdump`) is described in the tool's docstring.
 
+## RAM hash probe (`tools/pc/redux_ramhash.py`)
+
+`tools/pc/redux_ramhash.py` takes the Redux side of the boot-rung RAM comparison (`docs/pc-port.md`, "Boot-rung RAM comparison"). Like the
+OT map and function-coverage probes it runs `redux/boot_smoke.lua` with `MML_SMOKE_PROBE` set, here to `redux/ramhash_probe.lua`,
+which is passive (Exec breakpoints, reads of RAM and registers, no writes). Its addresses come from a generated `ramhash_syms.lua`
+(`MML_RAMHASH_SYMS`: `Game_stage`, `Main_entry` = `func_80011C90`, `Cd_request_finish`, `Main_gp` = the ELF's `_gp`), the hash module from
+`MML_RAMHASH_FNV` (`redux/ramhash_fnv.lua`), the log from `MML_RAMHASH_LOG`, the selection from `MML_RAMHASH_MAX` and `MML_RAMHASH_MARGIN`.
+
+- **Checkpoints.** One Exec breakpoint on `main`'s entry (the first time, gp ROCK_NEO's) and one on `Cd_request_finish` (every entry with
+  that gp, after `main`). At each the probe hashes the 2 MiB in 512 pages inside the breakpoint handler (~0.5 million words, a few tens of
+  ms in LuaJIT) and keeps the frame, the smoke state, the word at `0x80100000` and `Game_stage`. It stops taking checkpoints at the cap
+  or, by default, one request after the first one with the title word `0x14`; the breakpoints stay set and then only return.
+- **Output.** `ramhash 1`, a `hash` line, one `cp` line per checkpoint (the 512 hashes comma-separated), `error` lines, and a last line
+  `end errors=N checkpoints=M` written only by the final dump (`MML_SMOKE.on_finish`, as the other probes); intermediate dumps every 300
+  vsyncs. The runner exits 1 for a missing `end` line, an `error` line, a malformed or short checkpoint, checkpoint numbers or kinds out
+  of order, or the wrong number of checkpoints for the selection.
+- **Two runs.** The default is `--runs 2`: the logs must be identical in every hash and in frame, state, window word and stage. A run
+  that differs is a failure naming the checkpoint and the page ranges (`redux_ramhash.py`'s determinism check; ~1 min each, ~2 min total).
+- **Cost and confinement.** Each run is a whole boot smoke (`--frames` default 450). Everything is written under `build/pc/ramhash/`
+  (`redux.json`, `run<k>.log`) and a scratch directory under `build/pc/ramhash-work`; an outside or symlinked `--out`/`--log` is exit 2,
+  as in `redux_otmap.py`. Redux runs under `nice -n 10` in its own process group with a wall-clock timeout per run.
+
 ## GTE vector comparison (`make pc-gte`, `tools/pc/redux_gte.py`)
 
 `tools/pc/redux_gte.py` runs the vectors of `tools/pc/gte_vectors.py` on PCSX-Redux's GTE and on `src/pc/gte/` and compares every

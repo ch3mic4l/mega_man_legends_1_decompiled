@@ -3,7 +3,7 @@
  * way it names, and `none` to pass. Built only in the sanitizer tree (build/pc-san/pc_santest); no game data.
  *
  *     pc_santest CONTROL      CONTROL: none | heap-overflow | heap-use-after-free | stack-overflow | global-overflow | scratch-overflow |
- *                             index-bounds | leak | shift | divide-by-zero | misaligned
+ *                             index-bounds | leak | shift | divide-by-zero | misaligned | coro-overrun
  *
  * The ASan controls overrun with memset (UBSan does not see inside it, so the report is ASan's own); `index-bounds` is UBSan's -fsanitize=bounds.
  * Every access goes through a volatile index or pointer so that the compiler can neither fold it away nor reject it. */
@@ -12,12 +12,35 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "coro.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
 static volatile int sink;
 static int global_array[8];
 static void *volatile leaked;
+
+/* a coroutine's entry, run on its own stack: `overrun` makes the stack-overflow control's mistake there (the fiber annotations must leave
+ * the sanitizer able to see a coroutine's frames), `clean` is the same switch without one (the clean control runs it) */
+static volatile int coro_overrun;
+
+static void coro_entry(void) {
+    int local[8];
+    volatile size_t zero = 0;
+
+    memset(local, 0, sizeof(local) + (coro_overrun ? zero + 1 : zero));
+    sink = local[0];
+    pc_coro_switch(pc_coro_current(), pc_coro_main());
+}
+
+static void run_coro(int overrun) {
+    PcCoro *c;
+
+    coro_overrun = overrun;
+    c = pc_coro_new(coro_entry, 0);
+    pc_coro_switch(pc_coro_main(), c);
+    pc_coro_destroy(c);
+}
 
 int main(int argc, char **argv) {
     const char *what = argc == 2 ? argv[1] : NULL;
@@ -36,6 +59,7 @@ int main(int argc, char **argv) {
         p[n - 1] = local[n - 1] + global_array[n - 1];
         sink = p[n - 1] + (int)g_scratch[PS1_SCRATCH_SIZE - 1];
         free(p);
+        run_coro(0);
     } else if (strcmp(what, "heap-overflow") == 0) {
         unsigned char *p = malloc(8 * sizeof(int));
 
@@ -72,6 +96,8 @@ int main(int argc, char **argv) {
         uint32_t *volatile p = (uint32_t *)(bytes + 1);
 
         sink = (int)*p;
+    } else if (strcmp(what, "coro-overrun") == 0) {
+        run_coro(1);
     } else {
         fprintf(stderr, "pc-santest: unknown control %s\n", what);
         return 2;

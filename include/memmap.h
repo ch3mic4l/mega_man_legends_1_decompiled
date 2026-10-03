@@ -51,10 +51,14 @@
 #define VAB_AREA 0x8014B000
 #define SEQ_AREA 0x8013B000
 
-/* The BIOS kernel's tables at the bottom of RAM (psx-spx, "BIOS Threads" / "BIOS Memory Map"): the block table (process
- * and thread control block pointers) and the word holding the address of the current thread control block. */
-#define BIOS_BLOCKS 0x100
-#define BIOS_TCB_PTR 0x110
+/* The BIOS kernel's variables the game reads through KUSEG (`lw rX, 0x108($zero)`, so offsets into ps1ram, not KSEG0 addresses): the
+ * word at 0x108 points to the process control block (word 0 of it: the current thread's TCB), the word at 0x110 to the table of thread
+ * control blocks (the game steps through it 0xC0 bytes at a time). The native port keeps its own copy of the block at
+ * PS1_KERNEL_BLOCK (docs/pc-port.md, "Kernel and events"): the PCB, then the TCB table. C code reads the words through their KSEG0
+ * alias, MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB): ps1_to_host takes only KSEG0/KSEG1 and the scratchpad. */
+#define PS1_KVAR_PCB 0x108
+#define PS1_KVAR_TCB 0x110
+#define PS1_KERNEL_BLOCK 0x80000800
 
 /* LOGO.EXE's streaming buffers (src/logo/main.c) */
 

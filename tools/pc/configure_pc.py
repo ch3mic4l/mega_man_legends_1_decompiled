@@ -35,7 +35,9 @@ Host `gcc -m64` compiles
     stream; linked with the static SDL3 and `libpcrt.a` only);
   * the clock-and-pad test program `src/pc/padtest/` (the virtual clock, the libetc and pad HLE and the pad core on a
     synthetic image, no SDL3) and the pad-input test program `src/pc/padinput/` (M6 exit test 5: synthetic key events and a
-    virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3).
+    virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3);
+  * the thread-and-event test program `src/pc/threadtest/` (the coroutines, the kernel HLE and its block in `ps1ram`; no SDL3, no game
+    code, no game data), linked with `libpcrt.a` and `arena.ld` only.
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -75,6 +77,7 @@ PADINPUT_DIR = "src/pc/padinput/"
 DATATEST_DIR = "src/pc/datatest/"
 DATACHECK_DIR = "src/pc/datacheck/"
 SANTEST_DIR = "src/pc/santest/"
+THREADTEST_DIR = "src/pc/threadtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -91,6 +94,7 @@ PADINPUT_NAME = "pc_padinput"
 DATATEST_NAME = "pc_datatest"
 DATACHECK_NAME = "pc_datacheck"
 SANTEST_NAME = "pc_santest"
+THREADTEST_NAME = "pc_threadtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/sdl"]
 JOBS = 3
 
@@ -122,16 +126,16 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    and the sanitizer controls' (built in the sanitizer tree only).
+    the sanitizer controls' (built in the sanitizer tree only) and the thread test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest)."""
+    padinput, datatest, datacheck, santest, threadtest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest) = ([] for _ in range(17))
+     padinput, datatest, datacheck, santest, threadtest) = ([] for _ in range(18))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
-              (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (SDL_SRC_DIR, sdl)]
+              (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -143,7 +147,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest)
+            padinput, datatest, datacheck, santest, threadtest)
 
 
 def unique(flags):
@@ -174,7 +178,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -245,6 +249,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     dtt_objs = objects(datatest, lambda rel: rt_flags)
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
     san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
+    tht_objs = objects(threadtest, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -290,6 +295,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if datatest:
         progs.append(edge(f"{b}/{DATATEST_NAME}", "linkrt", dtt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtt_objs), "libs": libpcrt}))
+    if threadtest:
+        progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkrt", tht_objs, implicit=[libpcrt, ARENA_LD],
+                          variables={"objs": " ".join(tht_objs), "libs": libpcrt}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))

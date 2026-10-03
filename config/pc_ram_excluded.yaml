@@ -1,0 +1,44 @@
+# Pages of the 2 MiB of RAM that the boot-rung comparison does not compare (docs/pc-port.md, "Boot-rung RAM comparison";
+# tools/pc/ramhash_compare.py reads this file; M7 study H.2, D-M7 in docs/PLAN.md).
+#
+# The comparison is exact: the PC's RAM image at each checkpoint (the first entry of `main`, then every entry of Cd_request_finish up
+# to the title overlay's load and one more) must have the same FNV-1a page hash as Redux's (`tools/pc/redux_ramhash.py`), page by page,
+# except the pages listed here and the pages the comparer's window rule excludes. Everything excluded is a difference that is
+# understood and cannot be removed on the PC, never one that is merely inconvenient: a page that merely differs is a bug to fix.
+#
+# Format: `version: 1` and `ranges:`, a list of mappings with exactly these keys (anything else, or a malformed entry, is exit 2):
+#   lo      first byte of the range, an integer (hex is fine), a multiple of 0x1000, inside 0x80000000-0x801FFFFF
+#   hi      last byte of the range (one less than a multiple of 0x1000), >= lo
+#   class   the H.2 class of exclusions the range belongs to:
+#             kernel          the BIOS/kernel area: tables and BIOS data (the HLE keeps its own kernel block in ps1ram, a different one)
+#             stack           stack pages: native stacks (pc_coro) differ from the PS1's, and the PS1's hold return addresses
+#             pointer-extern  a page holding the pointer-bearing externs or the kernel TCB records (host-sized slots), when one is found
+#             sound-staging   SPU/VAB staging pages the PC's sound stubs do not fill (no entry today; needs the writer identified)
+#             host-value      a page where the game stores a host-specific value
+#   reason  one line: what the range is and the evidence for excluding it
+# Ranges may not overlap. Ranges are page-granular for now; word or 64-byte exclusions arrive with the line-narrowing step.
+#
+# Not in this file, because it is a rule in code (`ramhash_compare.py`, `window_pages`): H.2 item 4, the window leftovers. The stage
+# overlay window (0x80100000-0x801B7FFF) is not compared at a checkpoint where neither side's word at 0x80100000 is a loaded chunk's id
+# (0x14 the title, 0x13 the first stage); there Redux still holds LOGO.EXE's stale bytes and the PC holds zero. Once either side has a
+# chunk in it, both words must be that id and every window page is compared: the pages the chunk does not cover are Redux's LOGO
+# leftovers and stay differences (no "Redux's hash did not change" inference: a chunk that restores the same bytes would hide a missing
+# copy on the PC). They are excluded later only on independently established loaded/written ranges (the 64-byte/known-range step).
+#
+# Evidence for the ranges below: the Redux page hashes of `redux_ramhash.py` (run twice, identical page for page) and the study's H.1.
+# The pointer-extern class has no entry yet: the seven externs (study F) and the TCB records are single words inside pages the game
+# also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word once the line-narrowing
+# step exists. The sound-staging class has no entry either: the two pages that change at the first CD request (0x801B8000, 0x801D8000)
+# are the mode-0 primitive-buffer bases (docs/pc-port.md, "Game ordering tables and primitive buffers"), so a missing write there is a
+# graphics bug, not a stub. Add an entry only with the evidence (the writer, the span, what the PC holds there and why).
+
+version: 1
+ranges:
+  - lo: 0x80000000
+    hi: 0x8000FFFF
+    class: kernel
+    reason: "kernel area (BIOS tables and data, 0x80000000-0x8000FFFF): at checkpoint 0 these pages are not the EXE's and the PC has no BIOS; pages 0x80000000, 0x80007000-0x80009000, 0x8000B000 and 0x8000E000 change between checkpoints"
+  - lo: 0x801F0000
+    hi: 0x801FFFFF
+    class: stack
+    reason: "the stack region below the top of RAM (the initial sp is 0x801FFFxx): the PS1 stack and the PC's native coroutine stacks differ by construction; 0x801F8000, 0x801FE000-0x801FFFFF change between checkpoints"

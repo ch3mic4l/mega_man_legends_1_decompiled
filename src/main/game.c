@@ -13,7 +13,7 @@ typedef struct {
     u16 state;      /* 0x00 */
     u16 val;        /* 0x02 */
     u8 pad4[4];
-    s32 handle;     /* 0x08, the OpenTh handle */
+    u32 handle;     /* 0x08, the OpenTh handle */
     u32 tcb;        /* 0x0C, the thread's TCB */
     u32 sp;         /* 0x10 */
     u8 pad14[0x30];
@@ -33,13 +33,6 @@ typedef struct {
     u8 pad98[0xC0 - 0x98];
 } Tcb;
 PS1_LAYOUT(Tcb, 0xC0);
-
-typedef struct {
-    u32 pcb;        /* 0x00 */
-    u8 pad4[0xC];
-    u32 tcb;        /* 0x10, the same word as the one at 0x110 */
-} BiosBlocks;
-
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; func_800121AC derives the rest each frame. */
@@ -373,15 +366,17 @@ void func_80012BC4(void) {
     s32 i;
     u32 stack = THREAD_STACKS;
     u32 off = sizeof(Tcb);
-    BiosBlocks *blocks = (BiosBlocks *)MEMMAP_PTR(BIOS_BLOCKS);
-    u32 gp = PS1_P(Tcb, *(u32 *)MEMMAP_PTR(BIOS_TCB_PTR))->gp;
+    /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), which
+     * ps1_to_host does not translate, so the KSEG0 alias of the same word is used. Entry 0's gp is every slot's gp. */
+    u32 tcbs = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB);
+    u32 gp = PS1_P(Tcb, tcbs)->gp;
 
     for (i = 0; i < 4; i++) {
         slot->state = 0;
         slot->sp = stack;
         stack += 0x400;
         slot->gp = gp;
-        slot->tcb = blocks->tcb + off;
+        slot->tcb = tcbs + off;
         off += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;

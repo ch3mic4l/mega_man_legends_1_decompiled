@@ -1,0 +1,47 @@
+#ifndef PC_CORO_H
+#define PC_CORO_H
+
+#include "common.h"
+
+#include <stddef.h>
+
+/* Coroutines for the kernel-thread HLE (docs/pc-port.md, "Kernel and events"). A coroutine is a native stack and the place a
+ * function stopped on it; pc_coro_switch hands the one CPU from one coroutine to another, so exactly one runs at any time and
+ * nothing is preempted. The game's threads are cooperative (a task runs until it calls ChangeTh back to the scheduler), which is
+ * all this has to model.
+ *
+ * The first backend is POSIX ucontext (src/pc/runtime/coro.c, the section "ucontext backend": the only code that knows about it);
+ * a Windows fiber backend later replaces that section, not the API. Under ASan the switches carry the fiber annotations.
+ *
+ * pc_coro_main() is the coroutine of the host thread (the PS1 main thread); it needs no creation and cannot be destroyed. A
+ * coroutine's entry is never called with arguments and must not return: a return is a loud failure (a kernel thread that returns
+ * is undefined on the PS1 too). Destroying a coroutine that is suspended mid-function is supported: its frames never unwind (the
+ * game's restart pattern abandons a thread that way), its stack is just freed. Single-threaded: call from one host thread. */
+typedef struct PcCoro PcCoro;
+
+/* the default stack of pc_coro_new(entry, 0): the PS1's stacks were 1-4 KiB, native (and sanitizer) frames are several times larger */
+#define PC_CORO_STACK_SIZE (256 * 1024)
+
+PcCoro *pc_coro_main(void);
+PcCoro *pc_coro_current(void);
+
+/* Creates a suspended coroutine that starts at `entry` on its first switch-to. `stack` bytes (rounded up to a page; 0 means
+ * PC_CORO_STACK_SIZE) of a fresh mapping with an inaccessible guard page below it. A failure to map is loud (ps1_fatal). */
+PcCoro *pc_coro_new(void (*entry)(void), size_t stack);
+
+/* Suspends `from` (which must be the current coroutine) and runs `to`; returns when something switches back to `from`. Switching to
+ * the current coroutine is a no-op. */
+void pc_coro_switch(PcCoro *from, PcCoro *to);
+
+/* Frees the stack and the record. Neither the current coroutine nor the main one may be destroyed (loud failure). Under ASan the
+ * coroutine's fake stack is retired too (coro.c, san_retire), without running a single abandoned frame. */
+void pc_coro_destroy(PcCoro *c);
+
+/* Destroys every coroutine except the running one: what the atexit hook does with threads the game never closed; public so a test
+ * can look at the resources before and after. */
+void pc_coro_release_all(void);
+
+/* The lowest usable byte of the stack (the guard page lies right below it), for the guard test; NULL for the main coroutine. */
+const u8 *pc_coro_stack_low(const PcCoro *c);
+
+#endif /* PC_CORO_H */

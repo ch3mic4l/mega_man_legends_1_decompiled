@@ -24,7 +24,7 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/xaplay/xaplay.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c", "src/pc/psyq/libetc.c",
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
-        "src/pc/santest/santest.c"]
+        "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -62,12 +62,12 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
-                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c",
-                       "src/pc/runtime/ps1ram.c"]
+                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libkernel.c", "src/pc/runtime/clock.c",
+                       "src/pc/runtime/coro.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c"]
     assert sdl == ["src/pc/sdl/pad_sdl.c"]      # the SDL3 input is not runtime: it needs the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
@@ -78,6 +78,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert cdcheck == ["src/pc/cdcheck/cdcheck.c"]
     assert datatest == ["src/pc/datatest/datatest.c"] and datacheck == ["src/pc/datacheck/datacheck.c"]
     assert santest == ["src/pc/santest/santest.c"] and "src/pc/santest/santest.c" not in runtime
+    assert threadtest == ["src/pc/threadtest/threadtest.c"] and "src/pc/threadtest/threadtest.c" not in runtime
     assert xatest == ["src/pc/xatest/xatest.c"] and xacheck == ["src/pc/xacheck/xacheck.c"] and xaplay == ["src/pc/xaplay/xaplay.c"]
     assert "src/pc/cd/xa.c" in runtime
 
@@ -126,7 +127,9 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/psyq/libcd.o",
         "build/pc/obj/src/pc/psyq/libetc.o",
         "build/pc/obj/src/pc/psyq/libgpu.o",
+        "build/pc/obj/src/pc/psyq/libkernel.o",
         "build/pc/obj/src/pc/runtime/clock.o",
+        "build/pc/obj/src/pc/runtime/coro.o",
         "build/pc/obj/src/pc/runtime/pad.o",
         "build/pc/obj/src/pc/runtime/ps1ram.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
@@ -271,6 +274,18 @@ def test_xa_programs_and_the_decoder(tmp_path):
     assert "||" in obj
     rule = text[text.index("rule linksdl"):].split("\n\n")[0].replace("$\n      ", "")
     assert "pkg-config" in rule and "src/pc/runtime/arena.ld" in rule
+
+
+def test_thread_test_program_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    rt = e["build/pc/libpcrt.a"][1]
+    assert "obj/src/pc/runtime/coro.o" in rt and "obj/src/pc/psyq/libkernel.o" in rt and "threadtest" not in rt
+    pt = e["build/pc/pc_threadtest"]
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_threadtest:")][0]
+    assert pt[0] == "linkrt" and pt[2]["libs"] == "build/pc/libpcrt.a" and "libSDL3" not in link and "syms.ld" not in link
+    assert "build/pc/pc_threadtest" in e["pc"][1].split()
 
 
 def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
@@ -423,7 +438,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "cdtest" not in f and "cdcheck" not in f
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
-                                                      and "datacheck" not in f and "santest" not in f and "/sdl/" not in f])
+                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "/sdl/" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -456,7 +471,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 30 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 33 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
