@@ -3,6 +3,21 @@
 
 #include "psyq/libc.h"
 
+#include "ps1ptr.h"
+
+extern u32 D_80113E9C;
+extern s16 D_80113EA0;
+
+extern u32 D_80113E94;
+extern s16 D_80113E98;
+
+extern u32 D_80113EB4;
+extern s16 D_80113EB8;
+void func_8002D320(s32, s32, s32);
+s32 func_8002D404(s32, s32, s32, s32);
+extern u32 D_80113EAC;
+extern s16 D_80113EB0;
+
 void func_8001DEE4(void);
 void func_8001E4C4(void *, void *);
 extern s32 D_800989FC;
@@ -574,15 +589,40 @@ void func_801061E4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106228);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106284);
+void func_80106284(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x15, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801062D0);
+void func_801062D0(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x16, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010631C);
+void func_8010631C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x17, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106368);
+void func_80106368(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x18, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801063B4);
+void func_801063B4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 0x19, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106400);
 
