@@ -46,8 +46,28 @@ typedef struct {
     u16 x, y, z;    /* 0x08 */
     u8 padE[4];
     u16 rot;        /* 0x12 */
+    u8 clear14;     /* 0x14 */
 } SpawnRec;
 
+extern ActorRec D_800B51B0;
+extern SpawnRec D_800C3558;
+void func_80015EE8(ActorRec *, SpawnRec *, s32);
+void func_80016D64(void);
+void func_80038648(void);
+void func_8001F3C8(void);
+extern s8 D_800C1B10;
+extern u16 D_800C1B1A, D_800C0C26, D_80098910;
+extern s16 D_80098A70, D_80098AA8;
+void func_80053A30(void);
+void func_80063BA8(void);
+void func_80063EF0(void);
+void func_800665E8(void);
+void func_8001B33C(void);
+void func_80017C30(s32);
+void func_8001DCD0(s32);
+void func_80013420(void);
+void func_80012F78(void (*)(void));
+void Cd_enqueue_2(s32, s32, s32);
 extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
@@ -61,7 +81,7 @@ extern u8 D_800C3570;
 void func_80012E98();
 s32 func_800665FC(s32);
 void func_80015DB4(void);
-void func_8001B314();
+void func_8001B314(void);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800155A4);
 
@@ -69,7 +89,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015634);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015734);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015840);
+void func_80015840(u8 *arg0) {
+    SpawnRec *spawn = &D_800C3558;
+
+    switch ((s8)arg0[1]) {
+    case 0:
+        if (D_800C356D == 0) {
+            arg0[0x51] = D_800C356F;
+            arg0[0x52] = arg0[0x53];
+            func_80015EE8(&D_800B51B0, spawn, 1);
+        }
+        func_80016D64();
+        /* fallthrough */
+    case 1:
+        func_80038648();
+        func_8001F3C8();
+        spawn->clear14 = 0;
+        arg0[0] = 3;
+        arg0[1] = 0;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800158F0);
 
@@ -144,7 +184,32 @@ void func_80016BC0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016BF4);
+void func_80016BF4(void) {
+    if (D_800C1B10 >= 3 && D_800C1B10 != 6 && D_80098910 == 0) {
+        if ((D_800C0C26 & 9) == 9) {
+            s16 held = D_800C1B1A;
+
+            D_800C1B1A++;
+            if (held >= 0x3D) {
+                *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+                func_80053A30();
+                func_80063BA8();
+                func_80063EF0();
+                func_800665E8();
+                func_8001B314();
+                func_8001B33C();
+                Cd_enqueue_2(0, 1, 0);
+                D_80098A70 = 0;
+                func_80017C30(8);
+                func_8001DCD0(0x1FE);
+                D_80098AA8 = 1;
+                func_80012F78(func_80013420);
+            }
+        } else {
+            D_800C1B1A = 0;
+        }
+    }
+}
 
 void func_80016D0C(u8 *arg0) {
     if (D_80098A72 == 0) {
