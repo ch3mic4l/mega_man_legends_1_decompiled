@@ -3,6 +3,15 @@
 
 #include "psyq/libc.h"
 
+extern u16 Game_stage;
+void func_8001DA8C(s32 arg0);
+
+void func_80052528(u8 *arg0);
+
+void func_80105C18(s32);
+
+s32 func_8003648C(void *, void *);
+
 void func_8001EC0C(void);
 void func_8001F070(void);
 
@@ -265,13 +274,23 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801075B4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107660);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801076A4);
+void func_801076A4(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80105C18(0x1A);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801076E8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107794);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801077D8);
+void func_801077D8(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_80105C18(0x1A);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010781C);
 
@@ -329,7 +348,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80109AE4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80109D44);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80109E70);
+void func_80109E70(StgRec *arg0) {
+    arg0->f00 &= 0xFD;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80109E84);
 
@@ -1176,7 +1197,9 @@ void func_80122C34(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80122C54);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80122E60);
+void func_80122E60(StgRec *arg0) {
+    arg0->f00 &= 0xFD;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80122E74);
 
@@ -1226,7 +1249,10 @@ void func_80124474(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80124494);
+s32 func_80124494(u8 *arg0) {
+    /* PS1-layout: a sub-record at +0xCC of an unidentified record */
+    return func_8003648C(arg0 + 0xCC, arg0) != 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801244B8);
 
