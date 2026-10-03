@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
+#include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
 #include "stgqueue.h"
 
@@ -36,7 +37,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001786C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800178FC);
+extern RECT D_80097A28, D_80097A30; /* the two destination rectangles */
+extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 bytes on */
+
+void func_800178FC(void) {
+    LoadImage(&D_80097A28, D_800B1168);
+    LoadImage(&D_80097A30, D_800B1168 + 0x2000);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017944);
 
@@ -860,7 +867,7 @@ s32 func_8001D878(void) {
     return D_80098AB8[0] & 0x20;
 }
 
-void func_8001D888(void) {
+void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
     while (Cd_is_busy() != 0) {
         func_80012E98(1);
     }
