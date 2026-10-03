@@ -16,10 +16,15 @@ entry says where the signature was established: the callee's own C, or its asm's
 of `v0` by its callers). A wrapper whose callee is not listed is only reported (`--dry-run` groups them by callee).
 
 For each source file with candidates the tool replaces the wrapper's `INCLUDE_ASM(...)` line with the C, adds the
-callee's prototype once after `#include "common.h"` (not when the file declares or defines it above, or a header
-under `include/` declares it), builds the unit's object with ninja and checks every function with
+callee's prototype once after `#include "common.h"` (not when the file itself declares or defines it above; a
+declaration in a header is never relied on, since which headers the unit sees and which of their declarations are
+active is the compiler's business: a redundant compatible prototype is valid C, a conflicting one fails the build and
+the function is reported), builds the unit's object with ninja and checks every function with
 `tools/diff.py FUNC --unit UNIT`. A function that is not MATCH is taken out again (the file is rewritten with the
-rest) and reported; the exit status is then 1. Output: names and addresses only.
+rest, rebuilt, and the survivors are checked again against that new object, until every kept function matches the
+final object) and reported; the exit status is then 1. Output: names and addresses only; a failed build prints the
+unit, the source, the function names and the path of a log under `build/wrappers/` (the compiler's own text is
+kept there, never printed).
 
 Usage: wrappers.py [--dry-run] [--unit NAME ...] [--max N] [--per-unit N] [--sigs FILE]
   --unit NAME   only this unit (as in objdiff.json: `st05/text`, `main/game_80043F34`; repeatable)
@@ -178,16 +183,15 @@ def prototype(callee, sig):
     return signature(callee, sig) + ";\n"
 
 
+def strip_comments(text):
+    """`text` with C comments replaced by spaces of the same length (newlines kept), so offsets stay valid."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+
+
 def declared_before(text, callee, pos):
-    """Whether the C text before `pos` already declares or defines `callee`."""
+    """Whether the C text before `pos` already declares or defines `callee` (comments ignored)."""
     pat = re.compile(rf"^[A-Za-z_][\w \t\*]*\b{callee}\s*\(", re.M)
-    return any(m.start() < pos for m in pat.finditer(text))
-
-
-def header_declares(root, callee):
-    pat = re.compile(rf"^[A-Za-z_][\w \t\*]*\b{callee}\s*\(", re.M)
-    inc = Path(root) / "include"
-    return inc.is_dir() and any(pat.search(h.read_text()) for h in sorted(inc.rglob("*.h")))
+    return any(m.start() < pos for m in pat.finditer(strip_comments(text)))
 
 
 def apply(root, text, cands, sigs):
@@ -198,7 +202,7 @@ def apply(root, text, cands, sigs):
         if text.count(line) != 1:
             raise WrapperError(f"{c['source']}: {c['func']}'s INCLUDE_ASM line is not there exactly once")
         pos = text.index(line)
-        need = not declared_before(text, c["callee"], pos) and not header_declares(root, c["callee"])
+        need = not declared_before(text, c["callee"], pos)
         text = text.replace(line, wrapper_c(c["func"], c["callee"], sig, c.get("consts"), c.get("ret0", False)))
         if need:
             inc = '#include "common.h"\n'
@@ -219,36 +223,63 @@ def diff_matches(root, func, unit):
     return r.returncode == 0
 
 
+MAX_NAMES = 10
+
+
+def names(funcs):
+    """At most MAX_NAMES function names for a message."""
+    funcs = list(funcs)
+    return ", ".join(funcs[:MAX_NAMES]) + (f" and {len(funcs) - MAX_NAMES} more" if len(funcs) > MAX_NAMES else "")
+
+
+def save_log(root, unit, log):
+    """Keep a failed build's compiler text under build/wrappers/ (ignored by git); return its path relative to `root`."""
+    rel = Path("build/wrappers") / (re.sub(r"[^\w.-]", "_", unit) + ".log")
+    (Path(root) / rel).parent.mkdir(parents=True, exist_ok=True)
+    (Path(root) / rel).write_text(log)
+    return rel
+
+
 def convert_file(root, src, cands, sigs, build=ninja_build, matches=diff_matches):
-    """Convert one file's candidates and keep the ones that match: (kept, rejected) function names."""
+    """Convert one file's candidates and keep the ones that match: (kept, rejected) function names.
+
+    Build, diff, take out what fails, and repeat on the smaller set until the object built from exactly the kept
+    functions has every one of them MATCH (taking one out changes the final object, so the survivors are checked
+    again). A failing build never prints the compiler's text: the error names the unit, the file and the functions,
+    and the path of the log (the log of the last build that failed)."""
     path = Path(root) / src
     original = path.read_text()
+    unit = cands[0]["unit"]
     rejected = []
 
     def write_build(keep):
         path.write_text(apply(root, original, keep, sigs) if keep else original)
-        return build(root, cands[0]["object"])
+        ok, log = build(root, cands[0]["object"])
+        return ok, ("" if ok else str(save_log(root, unit, log)))
 
     try:
         keep = list(cands)
-        ok, log = write_build(keep)
-        if not ok:
-            # a failed build does not say which function: try each alone
-            good = [c for c in keep if write_build([c])[0]]
-            if not good and len(keep) > 1:
-                raise WrapperError(f"{src}: build failed with every function alone:\n{log[-1500:]}")
-            rejected += [c["func"] for c in keep if c not in good]
-            keep = good
+        while True:
             ok, log = write_build(keep)
             if not ok:
-                raise WrapperError(f"{src}: build failed:\n{log[-1500:]}")
-        bad = [c for c in keep if not matches(root, c["func"], c["unit"])]
-        if bad:
+                if not keep:
+                    raise WrapperError(f"{unit} ({src}): the unmodified file does not build; log: {log}")
+                # a failed build does not say which function: try each alone
+                good = [c for c in keep if write_build([c])[0]]
+                if not good and len(keep) > 1:
+                    raise WrapperError(f"{unit} ({src}): build failed with each of {names(c['func'] for c in keep)} "
+                                       f"alone; log: {log}")
+                if len(good) == len(keep):
+                    raise WrapperError(f"{unit} ({src}): build failed with {names(c['func'] for c in keep)} together, "
+                                       f"not alone; log: {log}")
+                rejected += [c["func"] for c in keep if c not in good]
+                keep = good
+                continue
+            bad = [c for c in keep if not matches(root, c["func"], c["unit"])]
+            if not bad:
+                break
             rejected += [c["func"] for c in bad]
             keep = [c for c in keep if c not in bad]
-            ok, log = write_build(keep)
-            if not ok:
-                raise WrapperError(f"{src}: build failed after reverting {rejected}:\n{log[-1500:]}")
     except BaseException:
         path.write_text(original)
         raise

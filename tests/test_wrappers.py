@@ -37,6 +37,8 @@ def tree(tmp_path):
     (tmp_path / "config/wrapper_sigs.yaml").write_text(SIGS)
     (tmp_path / "include").mkdir()
     (tmp_path / "include/common.h").write_text("void func_80032000_unrelated(void);\ns32 func_80032000(s32 a, u8 *b);\n")
+    # declared only in a header the source never includes: it must not suppress the prototype
+    (tmp_path / "include/unused.h").write_text("u8 *func_80032100(void);\n")
     (tmp_path / "objdiff.json").write_text(json.dumps({"units": [
         {"name": "st99/text", "base_path": "build/st99.o",
          "metadata": {"source_path": "src/ovl/st99/text.c"}},
@@ -92,13 +94,33 @@ def test_generated_c_and_prototypes(tree):
     sigs = wrappers.load_sigs(tree)
     cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
     text = wrappers.apply(tree, (tree / "src/ovl/st99/text.c").read_text(), cands, sigs)
-    assert text.startswith('#include "common.h"\n\nu8 *func_80032100(void);\n\nvoid func_80031824(u8 *arg0);\n')
+    assert text.startswith('#include "common.h"\n\nu8 *func_80032100(void);\n\ns32 func_80032000(s32 arg0, u8 *arg1);\n'
+                           '\nvoid func_80031824(u8 *arg0);\n')
     assert "void func_80100000(u8 *arg0) {\n    func_80031824(arg0);\n}\n" in text
     assert text.count("void func_80031824(u8 *arg0);") == 1
     assert "s32 func_80100040(s32 arg0, u8 *arg1) {\n    return func_80032000(arg0, arg1);\n}\n" in text
     assert "u8 *func_80100060(void) {\n    return func_80032100();\n}\n" in text
-    assert text.count("func_80032000(s32") == 0  # declared by a header: no prototype added
+    # a header's declaration (here common.h's, or unused.h's, which the source never includes) is never relied on
+    assert text.count("s32 func_80032000(s32 arg0, u8 *arg1);") == 1
+    assert text.count("u8 *func_80032100(void);") == 1
     assert 'INCLUDE_ASM("%s", func_80100080);' % FOLDER in text and "func_801000C0" in text
+
+
+def test_prototype_skipped_only_for_the_file_own_declaration(tree):
+    sigs = wrappers.load_sigs(tree)
+    cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
+    src = (tree / "src/ovl/st99/text.c").read_text()
+    for above in ("void func_80031824(u8 *p);", "void func_80031824(u8 *p) {}"):
+        text = wrappers.apply(tree, src.replace('#include "common.h"\n', f'#include "common.h"\n{above}\n', 1),
+                              cands, sigs)
+        assert text.count("func_80031824(u8 *arg0);") == 0 and text.count(above) == 1
+    # a declaration only in a comment or below the use does not count
+    for hidden in ("/* void func_80031824(u8 *p); */", "// void func_80031824(u8 *p);"):
+        text = wrappers.apply(tree, src.replace('#include "common.h"\n', f'#include "common.h"\n{hidden}\n', 1),
+                              cands, sigs)
+        assert text.count("void func_80031824(u8 *arg0);") == 1
+    text = wrappers.apply(tree, src + "void func_80031824(u8 *p) {}\n", cands, sigs)
+    assert text.count("void func_80031824(u8 *arg0);") == 1
 
 
 def test_bad_sigs(tmp_path):
@@ -160,6 +182,32 @@ def test_one_function_that_does_not_build_is_rejected(tree, capsys):
     assert "void func_80100000(u8 *arg0)" in (tree / "src/ovl/st99/text.c").read_text()
 
 
+def test_survivor_is_rechecked_against_the_final_object(tree, capsys):
+    """A function that matches while 80100020 is converted but not once 80100020 is taken out is rejected too."""
+    def matches(root, f, u):
+        text = (tree / "src/ovl/st99/text.c").read_text()
+        if f == "func_80100020":
+            return False
+        if f == "func_80100040":  # only matches while 80100020 is still C
+            return "void func_80100020(u8 *arg0)" in text
+        return True
+    rc, built = run(tree, matches, argv=["--per-unit", "5"])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "REVERTED (not MATCH or not building): func_80100020, func_80100040" in out
+    assert "2 converted: func_80100000, func_80100060" in out
+    text = (tree / "src/ovl/st99/text.c").read_text()
+    assert 'INCLUDE_ASM("%s", func_80100040);' % FOLDER in text
+    assert built[-1] == text
+
+
+def test_all_rejected_leaves_the_original(tree):
+    before = (tree / "src/ovl/st99/text.c").read_text()
+    rc, built = run(tree, lambda root, f, u: False, argv=["--per-unit", "5"])
+    assert rc == 1
+    assert (tree / "src/ovl/st99/text.c").read_text() == before and built[-1] == before
+
+
 def test_unknown_unit(tree):
     assert wrappers.main(["--unit", "nope"], root=tree) == 2
 
@@ -203,3 +251,31 @@ def test_constant_wrappers_end_to_end(tree):
     assert rc == 0
     text = (tree / "src/ovl/st99/text.c").read_text()
     assert "void func_80100080(s32 arg0) {\n    func_80031824(arg0, 0x1);\n}\n" in text
+
+
+PAYLOAD = "Error: SECRET_ASM_PAYLOAD addiu $sp, $sp, -0x18 /tmp/x.s:12"
+
+
+@pytest.mark.parametrize("build_ok", [
+    lambda text: False,                                                  # nothing builds
+    lambda text: "func_80031824(arg0);" not in text or "func_80032000" not in text,  # builds alone, not together
+])
+def test_build_failure_message_has_no_compiler_text(tree, capsys, build_ok):
+    def build(root, obj):
+        text = (Path(root) / "src/ovl/st99/text.c").read_text()
+        return build_ok(text), PAYLOAD
+
+    rc = wrappers.main(["--per-unit", "5"], root=tree, build=build, matches=lambda root, f, u: True)
+    cap = capsys.readouterr()
+    assert rc == 2
+    assert "SECRET_ASM_PAYLOAD" not in cap.out + cap.err
+    err = cap.err
+    assert "st99/text" in err and "src/ovl/st99/text.c" in err and "func_8010000" in err
+    assert "build/wrappers/st99_text.log" in err
+    assert PAYLOAD in (tree / "build/wrappers/st99_text.log").read_text()  # kept for the human
+    assert len(err) < 600
+
+
+def test_many_function_names_are_bounded():
+    assert wrappers.names(f"f{i}" for i in range(25)).endswith("and 15 more")
+    assert wrappers.names(["a", "b"]) == "a, b"
