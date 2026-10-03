@@ -1,0 +1,52 @@
+#ifndef OVL_STGREC_H
+#define OVL_STGREC_H
+
+/* Partial overlay of the stage-object record the overlays' state handlers work on (PS1-layout: offsets in the
+ * comments; the total size is unknown, sizeof here only ends at the last field seen). The same layout is used by
+ * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
+ * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
+/* The flag/counter group at 0x348 of the record (8 bytes). */
+typedef struct {
+    u16 flags;   /* 0 */
+    u8 pad2;
+    u8 cnt;      /* 3 */
+    u8 pad4[2];
+    s16 f6;      /* 6 */
+} StgSub;
+STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
+
+typedef struct {
+    u8 pad0[0x2];
+    u8 f02;         /* 0x02 */
+    u8 pad3[0x1];
+    u8 f04;         /* 0x04 */
+    u8 pad5[0x5];
+    u8 state;       /* 0x0A */
+    u8 padB[0x3];
+    u8 f0E;         /* 0x0E */
+    u8 padF[0x35];
+    s16 f44;        /* 0x44 */
+    s16 f46;        /* 0x46 */
+    s16 f48;        /* 0x48 */
+    u8 pad4A[0xC];
+    s16 f56;        /* 0x56 */
+    u8 pad58[0xC];
+    s16 f64;        /* 0x64 */
+    u8 pad66[0x41];
+    s8 fA7;         /* 0xA7 */
+    u8 padA8[0x4];
+    s8 fAC;         /* 0xAC */
+    u8 padAD[0x29B];
+    StgSub sub;     /* 0x348 */
+    s16 f350;       /* 0x350 */
+    u8 pad352[0xA];
+    s16 f35C;       /* 0x35C */
+    s16 f35E;       /* 0x35E */
+    s16 f360;       /* 0x360 */
+    s16 f362;       /* 0x362 */
+    u8 pad364[0x2];
+    s16 f366;       /* 0x366 */
+} StgRec;
+STATIC_ASSERT(sizeof(StgRec) == 0x368, stgrec_partial_end);
+
+#endif /* OVL_STGREC_H */
