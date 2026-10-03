@@ -50,6 +50,11 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
+/* Two 16-byte blocks (a header word, a data pointer, a count; contents not identified) that func_8002D004 hands to func_8002D0D0 with a packed
+ * offset: the stage's two palette-shift tables, judging by the 6x(0x2A) and 0x3300 strides. Names tentative. */
+#define SHIFT_BLOCK_A 0x800F7820
+#define SHIFT_BLOCK_B 0x800F7830
+
 /* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
  * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
 #define VAB_AREA 0x8014B000
