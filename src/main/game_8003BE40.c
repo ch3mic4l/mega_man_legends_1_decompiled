@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 
 extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
 void func_8003BE6C(void *actor, s32 arg1);
@@ -253,4 +254,41 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800424D4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042528);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800425FC);
+/* The part of an actor record (PS1-layout) holding 16 halfwords copied from a 32-byte row, and 16 derived ones. */
+typedef struct {
+    u8 pad0[0x124];
+    u16 src[16];
+    u16 out[16];
+} CornerRec;
+PS1_LAYOUT(CornerRec, 0x164);
+
+extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
+
+void func_800425FC(CornerRec *rec, s32 row) {
+    u16 *p;
+    u16 *base;
+    u32 i;
+
+    i = 0;
+    base = D_8008A04C;
+    p = (u16 *)((u8 *)base + (row << 5));
+    for (; i < 16; i++) {
+        rec->src[i] = *p++;
+    }
+    rec->out[0] = rec->src[0] | rec->src[1];
+    rec->out[1] = rec->src[0];
+    rec->out[2] = rec->src[4] | rec->src[5];
+    rec->out[3] = rec->src[5];
+    rec->out[4] = rec->src[4] | rec->src[5];
+    rec->out[5] = rec->src[4];
+    rec->out[6] = rec->src[0] | rec->src[1];
+    rec->out[7] = rec->src[0];
+    rec->out[8] = rec->src[0] | rec->src[1];
+    rec->out[9] = rec->src[1];
+    rec->out[10] = rec->src[4] | rec->src[5];
+    rec->out[11] = rec->src[4];
+    rec->out[12] = rec->src[4] | rec->src[5];
+    rec->out[13] = rec->src[5];
+    rec->out[14] = rec->src[0] | rec->src[1];
+    rec->out[15] = rec->src[1];
+}
