@@ -1455,7 +1455,160 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D464);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D4B8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_800BE6D8[]; /* the queued effect records (addresses; this file's view of the list) */
+extern s32 D_800988FC[]; /* their count */
+extern u8 D_800C0DC0[];
+
+#define LOAD_GTE_CTRL(m) \
+    gte_ctc2(0, (m)[0]); \
+    gte_ctc2(1, (m)[1]); \
+    gte_ctc2(2, (m)[2]); \
+    gte_ctc2(3, (m)[3]); \
+    gte_ctc2(4, (m)[4]); \
+    gte_ctc2(5, (m)[5]); \
+    gte_ctc2(6, (m)[6]); \
+    gte_ctc2(7, (m)[7])
+
+/* Draws the effect records queued in D_800BE6D8 (count in D_800988FC, reset to 0) as primitives built in place in the records themselves. The
+ * identity matrix is stored at scratchpad 0x100 and the camera matrix and translation (scratchpad 0x08..0x24) loaded into the GTE. Per record:
+ * type 1 (top three bits of byte 7): the position (words +8, +0x10) is rotated, dropped when its depth is beyond the limit (halfword at scratchpad 6,
+ * times 4) or under 0xC0 or its projection is off the 0x400 x 0x400 window; otherwise the record becomes a POLY_FT4 whose corners come from
+ * projecting the position -+ the radius (+0x18) with the identity matrix (so the radius is in screen units), linked at depth / 8 (tag length 9),
+ * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
+ * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
+ * preceded by the two-word primitive at +0x14. */
+void func_8002D50C(void) {
+    u32 n = D_800988FC[0];
+    u32 *id = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 *cam = MEMMAP_PTR(SCRATCHPAD(8));
+    u16 *limit = MEMMAP_PTR(SCRATCHPAD(6));
+    u32 *fog = MEMMAP_PTR(SCRATCHPAD(0xE0));
+    u32 *ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)));
+    u32 i;
+
+    id[0] = 0x1000;
+    id[1] = 0;
+    id[2] = 0x1000;
+    id[3] = 0;
+    id[4] = 0x1000;
+    id[5] = 0;
+    id[6] = 0;
+    id[7] = 0;
+    D_800988FC[0] = 0;
+    LOAD_GTE_CTRL(cam);
+    for (i = 0; i < n; i++) {
+        u8 *rec = PS1_P(u8, D_800BE6D8[i]);
+        u32 vw[6];
+        s16 *vh = (s16 *)vw;
+        s32 mac[3];
+        u32 s0, s1;
+
+        vw[2] = vw[3] = vw[4] = vw[5] = 0; /* the original leaves the unused halves as they were on the stack */
+        if ((rec[7] >> 5) == 1) {
+            s32 r, a0, a1, a3;
+            u32 *slot;
+
+            vw[0] = *(u32 *)(rec + 8); /* PS1-layout */
+            vw[1] = *(u32 *)(rec + 0x10);
+            gte_lwc2(0, vw, 0);
+            gte_lwc2(1, vw, 4);
+            gte_ld_wait();
+            gte_mvmva(1, 0, 0, 0, 0);
+            gte_swc2(25, mac, 0);
+            gte_swc2(26, mac, 4);
+            gte_swc2(27, mac, 8);
+            if ((s32)(*limit << 2) < mac[2] || mac[2] < 0xC0) {
+                continue;
+            }
+            gte_rtps();
+            gte_swc2(14, &s0, 0);
+            if ((u16)((s0 & 0xFFFF) + 0x160) > 0x400 || (u16)((s0 >> 16) + 0x88) > 0x400) {
+                continue;
+            }
+            LOAD_GTE_CTRL(id);
+            r = *(s32 *)(rec + 0x18);
+            a0 = mac[0];
+            a1 = mac[1];
+            a3 = mac[2];
+            vh[0] = a0 - r;
+            vh[1] = a1 - r;
+            vh[4] = a0 + r;
+            vh[5] = a1 + r;
+            vh[8] = a0;
+            vh[9] = a1;
+            vh[10] = a3;
+            vh[6] = a3;
+            vh[2] = a3;
+            gte_lwc2(0, vw, 0);
+            gte_lwc2(1, vw, 4);
+            gte_lwc2(2, vw, 8);
+            gte_lwc2(3, vw, 12);
+            gte_lwc2(4, vw, 16);
+            gte_lwc2(5, vw, 20);
+            gte_ld_wait();
+            gte_rtpt();
+            slot = &ot[a3 >> 3];
+            if ((*(u32 *)(rec + 0x20) & 8) != 0) {
+                setlen(rec, 9);
+                addPrim(slot, rec);
+            } else {
+                u32 rgb;
+
+                *fog = (u32)D_800C0DC0[(a3 / 0x200) & 0x1F] << 16;
+                gte_lwc2(6, rec, 4);
+                gte_ld_wait();
+                gte_dpcs();
+                setlen(rec, 9);
+                addPrim(slot, rec);
+                gte_swc2(22, &rgb, 0);
+                *(u32 *)(rec + 4) = rgb;
+                *(u32 *)(rec + 0xC) |= *fog;
+            }
+            gte_swc2(12, rec, 8);
+            gte_swc2(12, &s0, 0);
+            gte_swc2(13, rec, 0x20);
+            gte_swc2(13, &s1, 0);
+            *(u32 *)(rec + 0x10) = ((s32)(s16)(s0 >> 16) << 16) | (u16)s1;
+            *(u32 *)(rec + 0x18) = ((s32)(s16)(s1 >> 16) << 16) | (u16)s0;
+            LOAD_GTE_CTRL(cam);
+        } else {
+            u32 *slot;
+
+            vw[0] = *(u32 *)(rec + 8);
+            vw[1] = *(u32 *)(rec + 0x10);
+            vw[2] = *(u32 *)rec;
+            vh[6] = (u16)vh[3];
+            gte_lwc2(0, vw, 0);
+            gte_lwc2(1, vw, 4);
+            gte_lwc2(2, vw, 8);
+            gte_lwc2(3, vw, 12);
+            gte_lwc2(4, vw, 16);
+            gte_lwc2(5, vw, 20);
+            gte_ld_wait();
+            gte_rtpt();
+            setlen(rec + 0x14, 2);
+            catPrim(rec + 0x14, rec);
+            *(u32 *)(rec + 0x1C) = 0;
+            gte_swc2(17, mac, 0);
+            gte_swc2(18, mac, 4);
+            gte_swc2(19, mac, 8);
+            if ((s32)(*limit << 2) < mac[0] || mac[0] < 0xC0) {
+                continue;
+            }
+            slot = &ot[(mac[0] + mac[1]) >> 4];
+            setlen(rec, 4);
+            addPrims(slot, rec + 0x14, rec);
+            gte_swc2(12, rec, 8);
+            gte_swc2(13, rec, 0x10);
+        }
+    }
+}
+#undef LOAD_GTE_CTRL
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D50C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D9A0);
 
