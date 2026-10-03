@@ -87,7 +87,39 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 
+extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
+extern u8 D_800B531B[];
+extern s16 D_80089200[], D_80089204[], D_80089208[]; /* sound ids by a Player_work setting */
+extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested for each of the three */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 17 differing lines (212 vs 224 bytes); every object is outside the -G32 gp window, so the [] ruling applies anyway. */
+/* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
+ * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
+void func_8001F5E4(void) {
+    s32 id;
+
+    id = D_80089200[D_800B531A[0]];
+    if (D_800C1B80[0] != id) {
+        D_800C1B80[0] = id;
+        Cd_enqueue_6(id);
+    }
+    id = D_80089204[(s8)D_800B531B[0] >> 1];
+    if (D_800C1B82[0] != id) {
+        D_800C1B82[0] = id;
+        Cd_enqueue_6(id);
+    }
+    if (D_800B5322[0] >= 2) {
+        id = D_80089208[D_800B5322[0]];
+        if (D_800C1B84[0] != id) {
+            D_800C1B84[0] = id;
+            Cd_enqueue_6(id);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F6C4);
 
