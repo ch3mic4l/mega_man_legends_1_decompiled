@@ -1042,6 +1042,8 @@ typedef struct {
 
 extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the [] ruling does not allow as a new MATCHING body. */
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
  * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
@@ -1092,6 +1094,9 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
 
