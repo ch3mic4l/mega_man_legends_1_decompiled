@@ -1224,6 +1224,7 @@ void Cd_request_finish(void) {
     CdRequest *p = Cd_request_queue;
     CdRequest *tail;
 
+    PC_HOOK(checkpoint);
     while (p->kind != 0) {
         p->kind = p[1].kind;
         p->file = p[1].file;
