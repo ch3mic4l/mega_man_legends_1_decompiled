@@ -146,7 +146,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A0A8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A110);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A1FC);
+extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
+
+s32 func_8001A1FC(s32 arg0) {
+    s32 i;
+    s32 off;
+
+    for (i = 0, off = 0; i < 5; i++, off += 8) {
+        if (D_800C1CCA[off] == arg0) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A238);
 
@@ -871,9 +883,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E550);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E6C0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E7E4);
+extern s32 D_800BC740;
+extern s32 D_800BC744;
+extern s32 D_800BC748;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E810);
+void func_8001E7E4(s32 arg0, s32 arg1, s32 arg2) {
+    D_800BC740 = arg0 << 16;
+    D_800BC744 = arg1 << 16;
+    D_800BC748 = arg2 << 16;
+}
+
+extern s32 D_800BC770;
+extern s32 D_800BC774;
+extern s32 D_800BC778;
+
+void func_8001E810(s32 arg0, s32 arg1, s32 arg2) {
+    D_800BC770 = arg0 << 16;
+    D_800BC774 = arg1 << 16;
+    D_800BC778 = arg2 << 16;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E83C);
 
