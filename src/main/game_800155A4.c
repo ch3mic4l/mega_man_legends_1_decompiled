@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 
 /* The slot header the four object loops below share (flag bit 0 = live, mask bit 0 = enabled). */
 typedef struct {
@@ -239,7 +240,77 @@ void func_80015840(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800158F0);
 
+void func_800175D8(void);
+void func_800679B8(void);
+void func_80017478(void);
+void func_8003C07C(void);
+void func_8003606C(void);
+void func_8005C2B8(void);
+void func_80017094(void);
+void func_80016FD4(void);
+void func_80017210(void);
+void func_800172F4(void);
+void func_80017528(void);
+void func_80051BE4(void);
+void func_8003C2D8(void);
+void func_80017154(void);
+void func_800173B4(void);
+void func_80038894(void);
+void func_8003450C(void);
+void func_80037F60(void);
+void func_8005DCB4(void);
+void func_800238B4(void);
+void func_80023144(void);
+void func_80027678(void);
+void func_800175FC(void);
+void func_80028DE0(void);
+extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
+extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
+
+/* The display buffer's head: the ordering-table slots at +0x70.., slot 4 is at +0x80. */
+typedef struct {
+    u8 pad0[0x80];
+    P_TAG ot4;
+} FrameBuf;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: it is the 24-call frame sequence of func_800137D4's kind and the ordering-table link math is scheduled as there. */
+/* The per-frame update of the main game state: the fixed sequence of the actor, camera, sound and effect steps, bracketed by the stack switch
+ * pair func_800175D8 / func_800175FC (the middle two being the pool steps), then links the big ordering table of the current buffer (the one
+ * scratchpad byte 0 selects) behind slot 4 of the buffer's small table, as func_800137D4 does for the title scene. */
+void func_80015DB4(void) {
+    u8 *ot;
+
+    func_800175D8();
+    func_800679B8();
+    func_80017478();
+    func_8003C07C();
+    func_8003606C();
+    func_8005C2B8();
+    func_80017094();
+    func_80016FD4();
+    func_80017210();
+    func_800172F4();
+    func_80017528();
+    func_80051BE4();
+    func_8003C2D8();
+    func_80017154();
+    func_800173B4();
+    func_80038894();
+    func_8003450C();
+    func_80037F60();
+    func_8005DCB4();
+    func_800238B4();
+    func_80023144();
+    func_80027678();
+    func_800175FC();
+    func_80028DE0();
+    ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
+    addPrims(&PS1_P(FrameBuf, D_80098934[0])->ot4, ot + 0x3FFC, ot);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
+#endif
 
 void func_80015EE8(ActorRec *a, SpawnRec *b, s32 arg2) {
     a->pos.x = a->pos2.x = b->x;
