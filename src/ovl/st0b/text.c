@@ -1,5 +1,7 @@
 #include "common.h"
 
+void func_800319F4(u8 *arg0);
+
 void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
@@ -802,7 +804,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80116728);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80116A2C);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80116A68);
+void func_80116A68(u8 *arg0) {
+    func_800319F4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80116A88);
 
