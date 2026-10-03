@@ -1,11 +1,30 @@
 #include "common.h"
 #include "memmap.h"
+#include "ps1ptr.h"
+#include "psyq/libgte.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800321C8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800322A8);
+void func_80033A28(u8 *arg0);
+void func_8003346C(u8 *arg0);
+
+/* Selects animation arg1 of the record and its entry arg2 (8-byte steps), caches their addresses and reloads the pose. */
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2) {
+    u32 anim;
+    u32 entry;
+
+    anim = PS1_P(u32, *(u32 *)(arg0 + 0x90))[arg1]; /* PS1-layout */
+    arg2 = arg2 * 8;
+    arg0[0xAC] = arg1;
+    *(u32 *)(arg0 + 0x94) = anim;
+    entry = anim + arg2;
+    *(u32 *)(arg0 + 0x98) = entry;
+    *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, entry);
+    func_80033A28(arg0);
+    func_8003346C(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
 
@@ -34,7 +53,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800333B4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003340C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003346C);
+void func_80033598(u8 *arg0, MATRIX *m);
+
+/* Builds the rotation matrix of the yaw word at +0x56 of the record and hands it on. */
+void func_8003346C(u8 *arg0) {
+    SVECTOR r;
+    MATRIX m;
+
+    r.vx = 0;
+    r.vy = *(u16 *)(arg0 + 0x56); /* PS1-layout */
+    r.vz = 0;
+    RotMatrix(&r, &m);
+    func_80033598(arg0, &m);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800334C4);
 
@@ -48,7 +79,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033A28);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033D80);
 
+extern s32 D_80098560, D_80098564, D_80098568;
+extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+void func_80033EBC(void) {
+    D_800988E0[0] = 0;
+    D_80098798[0] = 0xFF;
+    D_8009A306[0] = 0;
+    D_8009A31A[0] = 0;
+    D_8009A32E[0] = 0;
+    D_8009A342[0] = 0;
+    D_80098560 = 0;
+    D_80098564 = 0;
+    D_80098568 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033EBC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033F04);
 
@@ -98,7 +148,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003648C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800364B0);
 
+extern u16 D_800BC81C[]; /* the fog start distance; [] for the NON_MATCHING link (outside the gp window) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+void func_8003697C(void) {
+    *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
+    SetFogNear(D_800BC81C[0], 0x180);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003697C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800369C0);
 
