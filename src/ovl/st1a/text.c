@@ -1171,7 +1171,10 @@ void func_801226BC(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801226D0);
+void func_801226D0(u8 *arg0) {
+    /* PS1-layout: byte counter at +8 of an unidentified record */
+    arg0[8]++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801226E4);
 
