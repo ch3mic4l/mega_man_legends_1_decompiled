@@ -2412,10 +2412,14 @@ void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
  * offset, or, while D_800BC733 is set, the target object's position (the table D_800C4C6C, indexed by D_800BC739) plus the offset, which
  * is stored back as the current vector. Then calls func_80038324 (object byte +8 zero) or func_800384A4. */
 void func_8001E550(void) {
-    s32 a[3];
+    s32 a[4]; /* a VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
     s32 b[3];
     s32 z, c;
     u8 *obj = D_800BC730;
+
+    /* The original leaves this fourth stack word uninitialised, so a[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+     * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
+    a[3] = 0;
 
     if (D_800BC733 == 0) {
         s32 x = D_800BC740 + D_800BC7D0;
