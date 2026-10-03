@@ -1095,7 +1095,130 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028DE0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028F90);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
+typedef struct {
+    u8 ntri, nquad, nvert, pad;
+    u32 tri;  /* address of the ntri 12-byte triangle records */
+    u32 quad; /* address of the nquad 12-byte quad records */
+    u32 w;    /* the high half is or-ed into the first texture word of every primitive, the low half into the second */
+    u32 vtx;  /* address of the nvert 8-byte vertices */
+} ModelHead;
+PS1_LAYOUT(ModelHead, 0x14);
+
+/* Draws a model block: projects its vertices three at a time with the GTE (screen xy to scratchpad 0x100, z to the halfwords at 0x300), then
+ * builds one textured triangle (POLY_FT3, code 0x24) per triangle record and one textured quad (POLY_FT4, code 0x2C) per quad record that
+ * faces the camera (NCLIP > 0) in the primitive buffer at the pointer in scratchpad 0x70, and links it into the ordering table at the pointer in
+ * scratchpad 0x3C at the slot of its average z (AVSZ3 / AVSZ4, halved). A record is three (four) halfword texture words, then the vertex
+ * indices as four bytes; the colour word is scratchpad 0xE4, the scratchpad word 0xE0 is or-ed into the first texture word. */
+void func_80029608(ModelHead *arg0) {
+    u32 nvert = arg0->nvert;
+    u32 w = arg0->w;
+    u32 i, n;
+    u32 *sxy = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u16 *sz = MEMMAP_PTR(SCRATCHPAD(0x300));
+    u32 *prim_ptr = MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)));
+    u32 color = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    u8 *vtx = PS1_P(u8, arg0->vtx);
+    u8 *rec;
+
+    for (i = 0; i < nvert; i += 3) {
+        s32 z[3];
+
+        gte_lwc2(0, vtx, 0);
+        gte_lwc2(1, vtx, 4);
+        gte_lwc2(2, vtx, 8);
+        gte_lwc2(3, vtx, 12);
+        gte_lwc2(4, vtx, 16);
+        gte_lwc2(5, vtx, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_swc2(12, &sxy[i], 0);
+        gte_swc2(13, &sxy[i], 4);
+        gte_swc2(14, &sxy[i], 8);
+        gte_swc2(17, z, 0);
+        gte_swc2(18, z, 4);
+        gte_swc2(19, z, 8);
+        sz[i] = z[0];
+        sz[i + 1] = z[1];
+        sz[i + 2] = z[2];
+        vtx += 0x18;
+    }
+    rec = PS1_P(u8, arg0->tri);
+    for (n = arg0->ntri; n != 0; n--, rec += 0xC) {
+        u32 idx = *(u32 *)(rec + 8); /* PS1-layout */
+        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF;
+        s32 mac0, otz;
+        POLY_FT3 *p;
+
+        gte_mtc2(12, sxy[a]);
+        gte_mtc2(14, sxy[c]);
+        gte_mtc2(13, sxy[b]);
+        gte_ld_wait();
+        gte_nclip();
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            p = PS1_P(POLY_FT3, *prim_ptr);
+            *prim_ptr = PS1_A(p + 1);
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            gte_mtc2(17, sz[a]);
+            gte_mtc2(18, sz[b]);
+            gte_mtc2(19, sz[c]);
+            gte_ld_wait();
+            gte_avsz3();
+            gte_swc2(7, &otz, 0);
+            setlen(p, 7);
+            addPrim(&ot[(u32)otz >> 1], p);
+            *(u32 *)&p->r0 = color | 0x24000000;
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+        }
+    }
+    rec = PS1_P(u8, arg0->quad);
+    for (n = arg0->nquad; n != 0; n--, rec += 0xC) {
+        u32 idx = *(u32 *)(rec + 8);
+        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF, d = idx >> 24;
+        s32 mac0, otz;
+        POLY_FT4 *p;
+
+        gte_mtc2(12, sxy[a]);
+        gte_mtc2(14, sxy[c]);
+        gte_mtc2(13, sxy[b]);
+        gte_ld_wait();
+        gte_nclip();
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            p = PS1_P(POLY_FT4, *prim_ptr);
+            *prim_ptr = PS1_A(p + 1);
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            *(u32 *)&p->x3 = sxy[d];
+            gte_mtc2(16, sz[a]);
+            gte_mtc2(17, sz[b]);
+            gte_mtc2(18, sz[c]);
+            gte_mtc2(19, sz[d]);
+            gte_ld_wait();
+            gte_avsz4();
+            gte_swc2(7, &otz, 0);
+            setlen(p, 9);
+            addPrim(&ot[(u32)otz >> 1], p);
+            *(u32 *)&p->r0 = color | 0x2C000000;
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+            *(u32 *)&p->u3 = *(u16 *)(rec + 6);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029608);
+#endif
 
 typedef void SlotFn(u8 *pos, s32 flags);
 extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
