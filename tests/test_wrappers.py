@@ -1,0 +1,162 @@
+"""tools/wrappers.py: recognising the 8-instruction one-call wrapper, the allow-list, the generated C and prototype,
+and the verify-or-revert loop (ninja and diff.py replaced by fakes). The .s files are invented here, no game data."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import wrappers  # noqa: E402
+
+FOLDER = "asm/us/ovl/st99/nonmatchings/text"
+SIGS = """callees:
+  func_80031824: {ret: void, args: ["u8 *"], source: "test"}
+  func_80032000: {ret: s32, args: ["s32", "u8 *"], source: "test"}
+  func_80032100: {ret: u8 *, args: [], source: "test"}
+"""
+
+
+def wrapper_s(name, callee, addr=0x80100000, extra=None):
+    body = ["addiu      $sp, $sp, -0x18", "sw         $ra, 0x10($sp)", f"jal        {callee}", " nop",
+            "lw         $ra, 0x10($sp)", "addiu      $sp, $sp, 0x18", "jr         $ra", " nop"]
+    if extra:
+        body.insert(2, extra)
+    out = f"nonmatching {name}, 0x20\n\nglabel {name}\n"
+    for i, line in enumerate(body):
+        out += f"    /* {i * 4:X} {addr + 4 * i:08X} 00000000 */  {line}\n"
+    return out + f"endlabel {name}\n"
+
+
+@pytest.fixture
+def tree(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/wrapper_sigs.yaml").write_text(SIGS)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/common.h").write_text("void func_80032000_unrelated(void);\ns32 func_80032000(s32 a, u8 *b);\n")
+    (tmp_path / "objdiff.json").write_text(json.dumps({"units": [
+        {"name": "st99/text", "base_path": "build/st99.o",
+         "metadata": {"source_path": "src/ovl/st99/text.c"}},
+        {"name": "other", "base_path": "build/other.o", "metadata": {}}]}))
+    d = tmp_path / FOLDER
+    d.mkdir(parents=True)
+    (d / "func_80100000.s").write_text(wrapper_s("func_80100000", "func_80031824"))
+    (d / "func_80100020.s").write_text(wrapper_s("func_80100020", "func_80031824"))
+    (d / "func_80100040.s").write_text(wrapper_s("func_80100040", "func_80032000"))
+    (d / "func_80100060.s").write_text(wrapper_s("func_80100060", "func_80032100"))
+    (d / "func_80100080.s").write_text(wrapper_s("func_80100080", "func_80099999"))
+    (d / "func_801000A0.s").write_text(wrapper_s("func_801000A0", "func_80031824", extra="move       $a1, $zero"))
+    (d / "func_801000C0.s").write_text("glabel func_801000C0\n    /* 0 80100000 00000000 */  jr $ra\n"
+                                       "    /* 4 80100004 00000000 */   nop\n")
+    lines = ['#include "common.h"', ""]
+    for n in ("80100000", "80100020", "80100040", "80100060", "80100080", "801000A0", "801000C0"):
+        lines += [f'INCLUDE_ASM("{FOLDER}", func_{n});', ""]
+    (tmp_path / "src/ovl/st99").mkdir(parents=True)
+    (tmp_path / "src/ovl/st99/text.c").write_text("\n".join(lines))
+    return tmp_path
+
+
+def test_wrapper_callee_shape():
+    assert wrapper_callee_of("func_x", "func_80031824") == "func_80031824"
+    assert wrapper_callee_of("func_x", "func_80031824", extra="move       $a1, $zero") is None
+    assert wrappers.wrapper_callee("glabel f\n") is None
+
+
+def wrapper_callee_of(name, callee, **kw):
+    return wrappers.wrapper_callee(wrapper_s(name, callee, **kw))
+
+
+def test_candidates_and_dry_run(tree, capsys):
+    sigs = wrappers.load_sigs(tree)
+    cands = wrappers.find_candidates(tree, wrappers.load_units(tree))
+    assert [(c["func"], c["callee"]) for c in cands] == [
+        ("func_80100000", "func_80031824"), ("func_80100020", "func_80031824"),
+        ("func_80100040", "func_80032000"), ("func_80100060", "func_80032100"),
+        ("func_80100080", "func_80099999")]
+    assert [c["func"] for c in wrappers.select(cands, sigs)] == ["func_80100000", "func_80100020",
+                                                                  "func_80100040", "func_80100060"]
+    assert [c["func"] for c in wrappers.select(cands, sigs, max_total=1)] == ["func_80100000"]
+    assert [c["func"] for c in wrappers.select(cands, sigs, per_unit=3)][-1] == "func_80100040"
+    before = (tree / "src/ovl/st99/text.c").read_text()
+    assert wrappers.main(["--dry-run"], root=tree) == 0
+    out = capsys.readouterr().out
+    assert "5 candidates, 4 with a listed callee, 1 without" in out
+    assert "not listed: func_80099999 x1" in out
+    assert (tree / "src/ovl/st99/text.c").read_text() == before
+
+
+def test_generated_c_and_prototypes(tree):
+    sigs = wrappers.load_sigs(tree)
+    cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
+    text = wrappers.apply(tree, (tree / "src/ovl/st99/text.c").read_text(), cands, sigs)
+    assert text.startswith('#include "common.h"\n\nu8 *func_80032100(void);\n\nvoid func_80031824(u8 *arg0);\n')
+    assert "void func_80100000(u8 *arg0) {\n    func_80031824(arg0);\n}\n" in text
+    assert text.count("void func_80031824(u8 *arg0);") == 1
+    assert "s32 func_80100040(s32 arg0, u8 *arg1) {\n    return func_80032000(arg0, arg1);\n}\n" in text
+    assert "u8 *func_80100060(void) {\n    return func_80032100();\n}\n" in text
+    assert text.count("func_80032000(s32") == 0  # declared by a header: no prototype added
+    assert 'INCLUDE_ASM("%s", func_80100080);' % FOLDER in text and "func_801000C0" in text
+
+
+def test_bad_sigs(tmp_path):
+    (tmp_path / "config").mkdir()
+    for body in ("callees:\n  f: {ret: void, args: []}\n", "callees:\n  f: {ret: void, args: [], source: ' '}\n",
+                 "callees:\n  f: {ret: void, args: u8, source: x}\n"):
+        (tmp_path / "config/wrapper_sigs.yaml").write_text(body)
+        with pytest.raises(wrappers.WrapperError):
+            wrappers.load_sigs(tmp_path)
+    with pytest.raises(wrappers.WrapperError):
+        wrappers.load_sigs(tmp_path / "nowhere")
+
+
+def run(tree, matches, build_ok=lambda keep: True, argv=()):
+    built = []
+
+    def build(root, obj):
+        text = (Path(root) / "src/ovl/st99/text.c").read_text()
+        built.append(text)
+        return build_ok(text), "log"
+
+    rc = wrappers.main(list(argv), root=tree, build=build, matches=matches)
+    return rc, built
+
+
+def test_all_kept(tree, capsys):
+    rc, built = run(tree, lambda root, f, u: True, argv=["--per-unit", "5"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "st99/text: 4 converted: func_80100000, func_80100020, func_80100040, func_80100060" in out
+    text = (tree / "src/ovl/st99/text.c").read_text()
+    assert 'INCLUDE_ASM("%s", func_80100000)' % FOLDER not in text
+    assert "func_80100080" in text
+
+
+def test_non_match_is_reverted(tree, capsys):
+    rc, built = run(tree, lambda root, f, u: f != "func_80100020", argv=["--unit", "st99/text"])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "3 converted" in out and "REVERTED (not MATCH or not building): func_80100020" in out
+    text = (tree / "src/ovl/st99/text.c").read_text()
+    assert 'INCLUDE_ASM("%s", func_80100020);' % FOLDER in text
+    assert "void func_80100000(u8 *arg0)" in text
+    assert built[-1] == text  # the last build is of the file as kept
+
+
+def test_build_failure_restores_file(tree, capsys):
+    before = (tree / "src/ovl/st99/text.c").read_text()
+    rc, _ = run(tree, lambda root, f, u: True, build_ok=lambda text: False)
+    assert rc == 2
+    assert (tree / "src/ovl/st99/text.c").read_text() == before
+
+
+def test_one_function_that_does_not_build_is_rejected(tree, capsys):
+    rc, _ = run(tree, lambda root, f, u: True, build_ok=lambda text: "u8 *func_80100060(void)" not in text)
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "REVERTED (not MATCH or not building): func_80100060" in out
+    assert "void func_80100000(u8 *arg0)" in (tree / "src/ovl/st99/text.c").read_text()
+
+
+def test_unknown_unit(tree):
+    assert wrappers.main(["--unit", "nope"], root=tree) == 2
