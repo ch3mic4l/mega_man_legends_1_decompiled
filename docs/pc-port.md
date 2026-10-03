@@ -2260,6 +2260,85 @@ mid-function there: 14,551 in the MENU phase and 817 in LIVE in the default run,
 
 Pure-Python parts and the runner with Redux mocked: `tests/test_redux_fncov.py`.
 
+## Boot-rung RAM comparison
+
+The equivalence test of the boot rung (D4', D-M7 in `docs/PLAN.md`; M7 study section H): the PC's 2 MiB of `ps1ram` at fixed moments
+of the boot against Redux's at the same moments, page by page, exact inside a mask list. This section is the Redux side and the
+comparer; the PC side (`PC_HOOK` in `Cd_request_finish`, `pc_game --ramhash FILE`) comes with the PC entry (M7 task 8). Tags: **[M]**
+measured by the committed command. Hashes, addresses and counts only; a RAM dump never leaves Redux.
+
+**Moments.** Checkpoint 0 is the first entry of `main` (`func_80011C90`, the first game function; the ELF has no symbol `main`) while gp is
+ROCK_NEO's (LOGO.EXE has its own gp and code at the same addresses). Checkpoints 1..N are the entries of `Cd_request_finish` (a C function,
+`src/main/game_80017618.c`: the CD request's completion), numbered from the program's start. The default run stops at the first one whose
+word at `0x80100000` (the overlay window) is `0x14`, "title loaded", plus one more (`--margin 1`: the request that follows, so the
+comparison also shows the PC does not diverge right after the overlay lands); `--checkpoints N` takes 0..N instead. [M] The default run
+has six: frames 1366 (`main`), 1549, 1605, 1783, 1869 (the title chunk is in, `Game_stage` 1) and 1891. They are the frames of the study's
+H.1 measurement, to the frame.
+
+**The hash.** Per 4 KiB page of the 2 MiB (512 pages from `0x80000000`), 32-bit FNV-1a over the page's 32-bit little-endian words:
+`h = 0x811C9DC5; h = ((h ^ w) * 0x01000193) mod 2^32`. In LuaJIT numbers are doubles, so the product is computed as
+`x * 403 + (x << 24)` (`0x01000193 = 2^24 + 403`); a plain `x * 16777619` loses low bits (`tests/test_redux_ramhash.py` shows it).
+`redux/ramhash_fnv.lua` is that implementation, `fnv1a_words` in `tools/pc/redux_ramhash.py` the Python reference, and the test runs the
+Lua file under libluajit (the library Redux's Lua is) against the reference on synthetic pages. The PC side will use the same
+definition; the JSON carries it as text and the comparer refuses a file with another.
+
+**Determinism** [M]. Redux with OpenBIOS is deterministic at these moments, stacks and all: two boots give the same hashes for all 512
+pages at all six checkpoints, and the same frames. `redux_ramhash.py` runs the boot twice by default and fails (`ramhash: FAIL (run 1
+and run 2 differ at checkpoint N ...)`, naming the pages) if they do not: the comparison's premise. Cost ~1 min per run.
+
+**What RAM looks like** [M] (`redux_ramhash.py` default; "EXE image" = ROCK_NEO.EXE's payload at its load address, zero elsewhere):
+
+| checkpoint | frame | window word | pages equal to the EXE image / zero / other |
+|---|---|---|---|
+| 0 `main` | 1366 | `0x80010160` (LOGO's leftover) | 137 / 254 / 121 |
+| 1 | 1549 | same | 133 / 222 / 157 |
+| 2 | 1605 | same | 133 / 191 / 188 |
+| 3 | 1783 | same | 133 / 189 / 190 |
+| 4 title loaded | 1869 | `0x14` | 133 / 186 / 193 |
+| 5 margin | 1891 | `0x14` | 133 / 184 / 195 |
+
+At `main` the 121 "other" pages are the kernel area (`0x80000000-0x8000FFFF`: 0x80000000-0x80009FFF, 0x8000B000, 0x8000D000-0x8000EFFF),
+the `.data`/`.bss` boundary page `0x80098000`, LOGO's leftovers in the stage window, and the top stack page. Pages change between checkpoints:
+44 from 0 to 1 (kernel area, `0x80090000-0x800AD000`, `0x800B5000-0x800BCFFF`, the mode-0 primitive-buffer bases `0x801B8000` and `0x801D8000`, the stack),
+24 to 58 at each later one; the title overlay lands between 3 and 4 (`0x80100000-0x80101FFF`, `0x8015B000-0x80161FFF`, MDT at
+`0x80164000-0x80167FFF`).
+
+**What is compared and what is not.** Compared: the EXE image (text and data), the bss, main's data areas written by loaded chunks and
+by game code, and the stage window as loaded. Not compared, as ranges with a reason in `config/pc_ram_excluded.yaml` (its header
+documents the format; a malformed entry is exit 2): the **kernel area** `0x80000000-0x8000FFFF` (BIOS tables; the HLE keeps its own
+kernel block), the **stack region** `0x801F0000-0x801FFFFF` (native coroutine stacks differ). The study's other classes have no entry
+yet: the **sound staging** class exists in the format but is empty (the two pages that change at the first CD request, `0x801B8000` and
+`0x801D8000`, are the mode-0 primitive-buffer bases of "Game ordering tables and primitive buffers", so a missing write there is a graphics
+bug until a sound writer is identified with its span and shown to be omitted by the approved stubs); the seven pointer externs (F) and the
+kernel TCB records are single words inside pages the game writes with ordinary data, so they are masked per word once the 64-byte
+narrowing exists, and **host-value** pages are listed only with evidence. A **rule in code** (`ramhash_compare.py`, `window_pages`; H.2
+item 4): the stage overlay window `0x80100000-0x801B7FFF` is not compared while neither side's window word is a loaded chunk's id
+(`0x14`, `0x13`), because before that Redux holds LOGO's stale bytes and the PC zero (the two words themselves may then differ: residue
+versus zero). As soon as either side's word is a loaded id, both must hold that same id, and then **every** window page is compared,
+including the pages the chunk does not cover: they are Redux's LOGO leftovers and show as differences (about 79 of 184 pages at the
+title checkpoint [M]) until the PC reproduces them or the 64-byte/known-range step excludes them on independently established ranges.
+An exclusion inferred from "Redux's hash did not change since checkpoint 0" is wrong (a chunk may restore the same bytes, and a PC that
+misses that copy would match), so there is none. A page a chunk covers only in part also shows as a difference: the narrowing step's job.
+
+**Commands.**
+- `.venv/bin/python tools/pc/redux_ramhash.py` writes `build/pc/ramhash/redux.json` (and `run<k>.log`, the raw hashes), prints a
+  line per checkpoint and ends `ramhash: PASS (checkpoints 6, pages 512, run-to-run identical)`. Needs `make`, `make disc`, `make redux`.
+  Options `--runs`, `--checkpoints`, `--margin`, `--frames` (default 450: fewer leave the stage fading in and the smoke fails on a uniform
+  screenshot), `--timeout`, `--out`, `--exe`, `--cue`, `--elf`, `--redux`, `--log`.
+- `.venv/bin/python tools/pc/ramhash_compare.py REDUX.json PC.json [--excluded FILE]` applies the exclusions and prints, per checkpoint,
+  `MATCH (N pages compared, M excluded: class count, ...)` or `DIFF <page ranges> (N pages of C compared; ...)`; last line
+  `ramhash-compare: N checkpoints, M match, K differ`; exit 0 / 1 / 2. Each file must start at checkpoint 0 (kind `main`) and continue
+  with contiguous `cd_finish` checkpoints 1, 2, ... (a truncated or misnumbered file is exit 2). Checkpoints are matched by number;
+  kind and `Game_stage` must agree, and so must the window word unless both sides are unloaded (they say the two sides are at the same
+  moment), the frame is not compared (the PC's is the virtual clock's).
+  Narrowing a differing page to its 64-byte lines is a later step (a TODO in the tool's docstring: the PC dumps the lines under `build/`,
+  Redux runs again in a "dump lines of page P" mode).
+- The JSON (`schema` 1): `side`, `hash` (algorithm, offset, prime, page size, pages, base, definition), `redux` (commit, mode, runs),
+  `elf_sha1`, `selection`, and `checkpoints`, each `{n, kind: main|cd_finish, frame, state, window, stage, pages: [512 hex]}`.
+
+Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
+determinism failure) and `tests/test_ramhash_compare.py` (the list, the window rule, the verdicts); synthetic data only.
+
 ## Matching safety
 
 The portable forms must not change PS1 codegen (docs/PLAN.md §2.7, C1 and C6). What proves it, and where:
