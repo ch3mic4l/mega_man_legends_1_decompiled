@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "psyq/libapi.h"
 
 void func_8001DA8C(s32 arg0);
 
@@ -57,7 +58,33 @@ void func_8006471C(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006479C);
+/* The eight memory-card event handles (psx-spx, "BIOS Event Functions"): the software (0xF4000001) and hardware (0xF0000011)
+ * card event classes, each opened for four specs; the original keeps them in gp-relative words. */
+extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
+
+void func_8006479C(void) {
+    EnterCriticalSection();
+    D_80098708 = OpenEvent(0xF4000001, 0x4, 0x2000, 0);
+    D_8009870C = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
+    D_80098710 = OpenEvent(0xF4000001, 0x100, 0x2000, 0);
+    D_80098714 = OpenEvent(0xF4000001, 0x2000, 0x2000, 0);
+    D_80098718 = OpenEvent(0xF0000011, 0x4, 0x2000, 0);
+    D_8009871C = OpenEvent(0xF0000011, 0x8000, 0x2000, 0);
+    D_80098720 = OpenEvent(0xF0000011, 0x100, 0x2000, 0);
+    D_80098724 = OpenEvent(0xF0000011, 0x2000, 0x2000, 0);
+    ExitCriticalSection();
+    EnableEvent(D_80098708);
+    EnableEvent(D_8009870C);
+    EnableEvent(D_80098710);
+    EnableEvent(D_80098714);
+    EnableEvent(D_80098718);
+    EnableEvent(D_8009871C);
+    EnableEvent(D_80098720);
+    EnableEvent(D_80098724);
+    InitCARD(1);
+    StartCARD();
+    _bu_init();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006491C);
 
@@ -93,7 +120,83 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 11 differing lines (docs/hard.md). The part of Game_work (PS1-layout, 0x210 bytes) this routine resets;
+ * the fields are named by offset, their meaning is not known. */
+typedef struct {
+    u8 pad00[0xC];
+    s32 w0C;
+    u8 pad10[0xC];
+    s32 w1C[9];  /* 0x1C..0x3F */
+    s16 w40[6];  /* 0x40..0x4B */
+    s32 w4C;
+    u16 stage;   /* 0x50, Game_stage */
+    u8 pad52[8];
+    s8 b5A;
+    u8 pad5B[5];
+    s16 w60;
+    s16 w62;
+    s32 w64;
+    u8 pad68[0x10];
+    s8 b78;
+    s8 b79;
+    s8 b7A;
+    s8 b7B;
+    s8 b7C;
+    s8 b7D;
+    u8 pad7E[4];
+    s8 b82;      /* flags: 0x80 = keep the mode byte at 0xFF */
+    u8 pad83[0x210 - 0x83];
+} ResetWork;
+PS1_LAYOUT(ResetWork, 0x210);
+
+extern ResetWork D_800C1B10; /* Game_work */
+extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
+extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
+
+/* Reset Game_work to the start state and choose the mode byte (0xFF, or 2 outside stage 0 when the flag is clear). */
+void func_800664BC(void) {
+    ResetWork *w = &D_800C1B10;
+    u8 mode;
+
+    w->w60 = 0x80;
+    w->b79 = -1;
+    w->b7A = -1;
+    w->b5A = 1;
+    w->w0C = 0;
+    w->w1C[0] = 0;
+    w->w1C[1] = 0;
+    w->w1C[2] = 0;
+    w->w1C[3] = 0;
+    w->w1C[4] = 0;
+    w->w1C[5] = 0;
+    w->w1C[6] = 0;
+    w->w1C[7] = 0;
+    w->w1C[8] = 0;
+    w->w40[0] = 0;
+    w->w40[1] = 0;
+    w->w40[2] = 0;
+    w->w40[3] = 0;
+    w->w40[4] = 0;
+    w->w40[5] = 0;
+    w->w4C = 0;
+    w->b78 = 0;
+    w->b7B = 0;
+    w->b7C = 0;
+    w->b7D = 0;
+    w->w62 = 0;
+    w->w64 = 0;
+    mode = 0xFF;
+    if (!(w->b82 & 0x80) && w->stage != 0) {
+        mode = 2;
+    }
+    D_800C3570[0] = mode;
+    D_800C3558[0x15] = 1; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800664BC);
+#endif
 
 extern s16 D_80098910;
 extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -160,4 +263,51 @@ void func_80067E4C(void) {
     func_8001DA8C(0x4C0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* Matching stopped at 87 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
+/* Fifteen 16-byte records at D_800C1B94 (PS1-layout, 0xF0 bytes): three words and a cleared word each. */
+typedef struct {
+    u32 a;
+    u32 b;
+    u32 c;
+    u32 zero;
+} Rec16;
+PS1_LAYOUT(Rec16, 16);
+extern Rec16 D_800C1B94[15]; /* beyond the gp window: the aggregate keeps absolute addressing */
+extern u32 D_8008FF64[]; /* nine words */
+extern u32 D_8008D034[]; /* nine pairs */
+extern u32 D_8008D07C[]; /* six pairs */
+extern u32 D_8009813C[]; /* three words */
+extern u32 D_80098148[]; /* three words */
+extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
+void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
+
+void func_80067E6C(s32 arg0) {
+    s32 i;
+
+    if (arg0 == 0) {
+        for (i = 0; i < 9; i++) {
+            D_800C1B94[i].a = D_8008FF64[i];
+            D_800C1B94[i].b = D_8008D034[i * 2];
+            D_800C1B94[i].c = D_8008D034[i * 2 + 1];
+            D_800C1B94[i].zero = 0;
+        }
+        for (i = 0; i < 3; i++) {
+            D_800C1B94[9 + i].a = D_8009813C[i];
+            D_800C1B94[9 + i].b = D_8008D07C[i * 2];
+            D_800C1B94[9 + i].c = D_8008D07C[i * 2 + 1];
+            D_800C1B94[9 + i].zero = 0;
+            D_800C1B94[12 + i].a = D_80098148[i];
+            D_800C1B94[12 + i].b = D_8008D07C[i * 2 + 6];
+            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
+            D_800C1B94[12 + i].zero = 0;
+        }
+    } else {
+        func_800176A4(D_800B7AF0, D_800C1B94, 0xF);
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E6C);
+#endif
