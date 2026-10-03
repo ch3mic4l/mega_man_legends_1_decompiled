@@ -50,7 +50,38 @@ typedef struct {
     u8 padE[4];
     u16 rot;        /* 0x12 */
     u8 clear14;     /* 0x14 */
+    s8 flag15;      /* 0x15, zero = take the player's values */
+    u8 b16;         /* 0x16 */
+    u8 b17;         /* 0x17 */
 } SpawnRec;
+
+/* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as func_80015634 and func_80015734 use it. */
+typedef struct {
+    s8 state;       /* 0x00, indexes the handler table */
+    s8 sub;         /* 0x01 */
+    u8 pad2[2];
+    u32 w4;         /* 0x04 */
+    u32 w8;         /* 0x08 */
+    u8 padC[0x44];
+    u8 b50;         /* 0x50 */
+    u8 b51;         /* 0x51 */
+    u8 b52;         /* 0x52 */
+    u8 b53;         /* 0x53 */
+    u8 pad54[7];
+    s8 b5B;         /* 0x5B */
+    u8 pad5C[0xC];
+    s16 s68;        /* 0x68 */
+    s16 s6A;        /* 0x6A */
+    s16 s6C;        /* 0x6C */
+    u8 pad6E[0x13];
+    u8 b81;         /* 0x81 */
+    u8 b82;         /* 0x82, bit 0 = second mode */
+    u8 b83;         /* 0x83 */
+    u8 pad84[0x174 - 0x84];
+    u32 tbl[16];    /* 0x174 */
+    u8 pad1B4[0x210 - 0x1B4];
+} GameRec;
+PS1_LAYOUT(GameRec, 0x210);
 
 extern ActorRec D_800B51B0;
 extern SpawnRec D_800C3558;
@@ -104,9 +135,85 @@ void func_800155A4(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015634);
+void func_8002E7A8(s32);
+void func_800664BC(void);
+void func_80065AA8(void);
+void func_8003BE40(s32);
+void func_8001D8C0(s32);
+void func_8003B278(s32);
+void func_8005DBB4(s32);
+void func_80067E6C(s32);
+void func_80019FB4(void);
+void func_8006471C(void);
+void func_8001DA8C(s32);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015734);
+void func_80015634(GameRec *rec) {
+    s32 mode;
+    s32 i;
+
+    mode = rec->b82 & 1;
+    rec->w4 = 0;
+    rec->w8 = 0;
+    rec->s68 = -1;
+    rec->s6A = -1;
+    rec->s6C = -1;
+    rec->b81 = 0;
+    rec->b83 = 0;
+    D_800C356C = 0;
+    func_8002E7A8(1);
+    if (mode == 0) {
+        func_800664BC();
+    } else {
+        func_80065AA8();
+    }
+    func_8003BE40(mode);
+    func_8001D8C0(mode);
+    func_8003B278(mode);
+    func_8005DBB4(mode);
+    func_80067E6C(mode);
+    func_80063BA8();
+    func_80019FB4();
+    rec->state = 1;
+    rec->sub = 0;
+    for (i = 0xF; i >= 0; i--) {
+        rec->tbl[i] = 0;
+    }
+    func_8006471C();
+    func_8001DA8C(0x1FE);
+    func_8001DA8C(0x38A);
+    func_8001DA8C(0x3C7);
+}
+
+void func_8001F23C(void);
+
+void func_80015734(GameRec *rec) {
+    SpawnRec *spawn = &D_800C3558;
+
+    switch (rec->sub) {
+    case 0:
+        func_8001DA8C(0x527);
+        if (!(rec->b82 & 1) && rec->b5B == 0) {
+            func_8001DA8C(0x510);
+            func_8001DA8C(0x522);
+            func_8001DA8C(0x446);
+            func_8001DA8C(0x448);
+        }
+        break;
+    case 1:
+        func_80016D64();
+        break;
+    }
+    if (spawn->flag15 == 0) {
+        rec->b50 = spawn->b16;
+        rec->b51 = spawn->b17;
+        rec->b52 = rec->b53;
+        func_80015EE8(&D_800B51B0, spawn, 1);
+    }
+    func_8001F23C();
+    rec->state = 2;
+    rec->sub = 1;
+    rec->b82 &= 0xFE;
+}
 
 void func_80015840(u8 *arg0) {
     SpawnRec *spawn = &D_800C3558;
