@@ -19,4 +19,11 @@ void _96_init(void);
 #define TH_HANDLE(n) ((0xFFu << 24) | (n))
 s32 ChangeTh(u32 thread);
 
+/* Kernel events and critical sections (A0/B0 calls; psx-spx, "BIOS Event Functions"; the game's one use is an
+ * OpenEvent on class 0xF0000010 with a callback, then EnableEvent). */
+s32 OpenEvent(u32 desc, u32 spec, u32 mode, s32 (*func)(void));
+s32 EnableEvent(s32 event);
+s32 EnterCriticalSection(void);
+void ExitCriticalSection(void);
+
 #endif /* PSYQ_LIBAPI_H */
