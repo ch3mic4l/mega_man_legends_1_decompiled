@@ -206,13 +206,81 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800534E0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800536B0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053788);
+/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area): flags word at +0, index at +6, words at +0x48 and
+ * +0x6C, a halfword at +0xC2. */
+typedef struct {
+    u32 flags;
+    u8 pad4[2];
+    s16 idx;
+    u8 pad8[0x40];
+    s32 w48;
+    u8 pad4C[0x20];
+    s32 w6C;
+    u8 pad70[0x52];
+    u16 sC2;
+} MojiSlot;
+PS1_LAYOUT(MojiSlot, 0xC4);
+
+extern MojiSlot D_800BB6B8[]; /* unsized: absolute addressing */
+extern s32 D_80098960, D_80098A58, D_80098B2C;
+void Cd_enqueue_6(s32 arg0);
+void Cd_wait_idle(void);
+void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+
+/* The code reaches the index (+6) and the word at +0x48 through their own symbols, each strided by the record size. */
+typedef struct {
+    s16 v;
+    u8 pad[0xC2];
+} SlotHalf;
+typedef struct {
+    s32 v;
+    u8 pad[0xC0];
+} SlotWord;
+PS1_LAYOUT(SlotHalf, 0xC4);
+PS1_LAYOUT(SlotWord, 0xC4);
+extern SlotHalf D_800BB6BE[]; /* = D_800BB6B8 + 6 */
+extern SlotWord D_800BB700[]; /* = D_800BB6B8 + 0x48 */
+
+void func_80053788(void) {
+    s16 i;
+    MojiSlot *p;
+
+    Cd_enqueue_6(0x1E);
+    Cd_wait_idle();
+    i = 0;
+    do {
+        p = &D_800BB6B8[i];
+        D_800BB6B8[i].flags = 0;
+        p->w6C = 0;
+        D_800BB6BE[i].v = i;
+        D_800BB700[i].v = 0;
+        i++;
+    } while (i < 5);
+    D_80098B2C = 0;
+    D_80098A58 = 0;
+    D_80098960 = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053A08);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053A30);
+
+void func_80053A30(void) {
+    MojiSlot *p;
+    u32 acc = 0;
+
+    for (p = D_800BB6B8; p < D_800BB6B8 + 5; p++) {
+        u32 f = p->flags;
+        p->flags = 0;
+        p->sC2 = 0xFF;
+        acc |= f;
+    }
+    if (acc & 0x40000) {
+        Cd_enqueue_2(0, 1, 0);
+    }
+    D_80098A58 = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
