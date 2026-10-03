@@ -1,7 +1,10 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
+#include "psyq/libsnd.h"
 #include "stgqueue.h"
+
+void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
@@ -37,7 +40,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800178FC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017944);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017994);
+extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+
+void func_80017994(void) {
+    func_800176DC(D_800AD168, D_80098B70, 8);
+    func_800176DC(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
+    func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
 
@@ -106,7 +115,19 @@ void func_80019F94(s32 arg0) {
     D_800AD15C[0] = &D_800821F8[arg0];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019FB4);
+typedef void StageHook(s32);
+extern s8 Game_stage;
+extern u32 D_80098958;
+extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
+
+void func_80019FB4(void) {
+    u32 hook = D_800823A0[Game_stage];
+
+    D_80098958 |= 0x800;
+    if (hook != 0) {
+        PS1_FN(StageHook, hook)(0);
+    }
+}
 
 extern u8 *D_80098938;
 extern u8 D_800BE6D8[];
@@ -144,7 +165,22 @@ void func_8001A050(s16 arg0, StgPos *arg1) {
     D_80098938 = q;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A0A8);
+/* 8-byte sequence slots (PS1-layout), reached through three symbols: access number (s16), a byte that is -1 when the
+ * slot is unused, a sequence number */
+extern s16 D_80098AF8[];
+extern s8 D_80098AFA[];
+extern u8 D_80098AFC[];
+
+s16 func_8001A0A8(s32 idx) {
+    s32 r = 0;
+
+    if (D_80098AFA[idx * 8] != -1) {
+        if (D_80098AF8[idx * 4] != -1) {
+            r = SsIsEos(D_80098AF8[idx * 4], D_80098AFC[idx * 8]);
+        }
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A110);
 
@@ -830,7 +866,25 @@ void func_8001D888(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D8C0);
+extern u8 D_800BE378[]; /* the scenario flag bits, 0x100 bytes */
+extern u8 D_800B6130[];
+void func_80067E18(void);
+void func_80067E4C(void);
+
+void func_8001D8C0(s32 arg0) {
+    if (arg0 == 0) {
+        s32 *p = (s32 *)D_800BE378; /* PS1-layout: the 64 words of the flag area */
+        s32 n = 0x3F;
+
+        do {
+            *p++ = 0;
+        } while (--n >= 0);
+        func_80067E18();
+        func_80067E4C();
+    } else {
+        func_800176DC(D_800B6130, D_800BE378, 8);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D928);
 
@@ -842,7 +896,6 @@ void func_8001D974(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001D990);
 
-extern u8 D_800BE378[];
 s32 func_8001DA58(u32 arg0) {
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = arg0 & 7;
