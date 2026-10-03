@@ -1338,7 +1338,134 @@ void func_8002E7A8(s32 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E7A8);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
+extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
+extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
+extern s8 Game_stage[]; /* read here as a halfword */
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
+u8 *func_80031618(void);
+u8 *func_800316BC(void);
+u8 *func_80031734(void);
+
+/* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
+ * halfword whose low byte is the entry's selector and high byte the player index, a halfword, a byte, a word and a position (x, y, z, pad). */
+typedef struct {
+    s8 flag;
+    u8 type;
+    u16 h2;
+    u16 h4;
+    u8 pad6;
+    u8 b7;
+    u32 w8;
+    SVECTOR v;
+} SpawnRec;
+PS1_LAYOUT(SpawnRec, 0x14);
+
+/* The common head of every spawned record: the flag byte, the two halfwords and the word. */
+static void Spawn_head(u8 *s, SpawnRec *r) {
+    s[0] = r->flag;
+    *(u16 *)(s + 2) = r->h2; /* PS1-layout */
+    *(u16 *)(s + 4) = r->h4;
+    *(u32 *)(s + 0xC) = r->w8;
+}
+
+/* The fill of a pool-0x20/0x40/0x60 record and of a player's record: the position as 16.16 words (twice) and as the 8-byte vector
+ * (twice, the second copy made from the first), the four counters cleared and the byte +7 scaled by 16 into both halves of the pair. */
+static void Spawn_pose(u8 *s, SpawnRec *r) {
+    *(s32 *)(s + 0x34) = r->v.vx << 16; /* PS1-layout */
+    *(s32 *)(s + 0x1C) = r->v.vx << 16;
+    *(s32 *)(s + 0x38) = r->v.vy << 16;
+    *(s32 *)(s + 0x20) = r->v.vy << 16;
+    *(s32 *)(s + 0x3C) = r->v.vz << 16;
+    *(s32 *)(s + 0x24) = r->v.vz << 16;
+    *(SVECTOR *)(s + 0x2C) = r->v;
+    *(SVECTOR *)(s + 0x14) = *(SVECTOR *)(s + 0x2C);
+    *(s16 *)(s + 0x5C) = 0;
+    *(s16 *)(s + 0x54) = 0;
+    *(s16 *)(s + 0x60) = 0;
+    *(s16 *)(s + 0x58) = 0;
+    *(s16 *)(s + 0x5E) = r->b7 << 4;
+    *(s16 *)(s + 0x56) = r->b7 << 4;
+}
+
+/* Walks the spawn list `list` (entries until a flag byte of -1) and creates each entry's record: kind 0x00 (only when `place` is set) fills the
+ * player's record (D_800B51B0, or D_800B57A4 for player index 1), clears its word +8 and sets the player's bit in D_8009888C; kinds 0x20, 0x40
+ * and 0x60 take a record from their pool (kind 0x60 with selector 0x11 only while the word at D_800C1B88 names the current stage) and fill it
+ * like a player's; kinds 0x80 and 0xE0 fill the position into +0x38 and the three halfwords +0x1C..+0x20; kind 0xC0 only the vector at +0x14;
+ * any other kind is skipped. A full pool skips the entry. */
+void func_8002EA50(u8 *list, s32 place) {
+    SpawnRec *r = (SpawnRec *)list;
+    u8 *s;
+    u8 *pl;
+    s32 kind;
+
+    while (r->flag != -1) {
+        s = 0;
+        kind = 0;
+        switch (r->type) {
+        case 0x00:
+            if (place != 0) {
+                D_8009888C[0] |= (1u << 31) >> (r->h2 >> 8);
+                pl = (r->h2 >> 8) == 0 ? D_800B51B0 : D_800B57A4;
+                pl[0] = r->flag;
+                *(u16 *)(pl + 2) = r->h2; /* PS1-layout */
+                *(u16 *)(pl + 4) = r->h4;
+                *(u32 *)(pl + 8) = 0;
+                *(u32 *)(pl + 0xC) = r->w8;
+                Spawn_pose(pl, r);
+            }
+            break;
+        case 0x20:
+            s = func_80031418();
+            kind = 1;
+            break;
+        case 0x40:
+            s = func_80031498();
+            kind = 1;
+            break;
+        case 0x60:
+            if ((r->h2 & 0xFF) == 0x11 && (D_800C1B88[0] == 0 || ((s32)(*(u32 *)D_800C1B88 << 8) >> 16) != *(s16 *)Game_stage)) {
+                break;
+            }
+            s = func_80031518();
+            kind = 1;
+            break;
+        case 0x80:
+            s = func_80031618();
+            kind = 2;
+            break;
+        case 0xC0:
+            s = func_800316BC();
+            kind = 3;
+            break;
+        case 0xE0:
+            s = func_80031734();
+            kind = 2;
+            break;
+        }
+        if (s != 0) {
+            Spawn_head(s, r);
+            if (kind == 1) {
+                Spawn_pose(s, r);
+            } else if (kind == 2) {
+                *(SVECTOR *)(s + 0x38) = r->v; /* PS1-layout */
+                *(s16 *)(s + 0x1C) = r->v.vx;
+                *(s16 *)(s + 0x1E) = r->v.vy;
+                *(s16 *)(s + 0x20) = r->v.vz;
+            } else {
+                *(SVECTOR *)(s + 0x14) = r->v;
+            }
+        }
+        r++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EE90);
 
