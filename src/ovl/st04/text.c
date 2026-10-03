@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ovl/stgrec.h"
 
 void func_8001DA8C(s32 arg0);
 
@@ -187,11 +188,24 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801025E0);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102654);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801026BC);
+void func_801026BC(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801026D8);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102714);
+s16 func_80104A74(StgRec *, s32);
+
+void func_80102714(StgRec *arg0) {
+    arg0->f35C = 0;
+    arg0->f35E = arg0->f366 = arg0->f0E * 8;
+    arg0->f44 = func_80104A74(arg0, 1);
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010276C);
 
@@ -216,7 +230,14 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102C20);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102CDC);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102D80);
+s32 func_80104A34(u8);
+
+void func_80102D80(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 8;
+        arg0->fAC = func_80104A34(arg0->f02);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102DC4);
 
@@ -258,7 +279,12 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80103888);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80103930);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80103994);
+void func_80103994(StgRec *arg0) {
+    arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+    arg0->fAC = func_80104A34(arg0->f02);
+    arg0->f366 = 1;
+    arg0->state = 5;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801039E4);
 
@@ -284,7 +310,21 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010408C);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801040C8);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010421C);
+extern s8 D_800987B0;
+
+void func_8010421C(StgRec *arg0) {
+    StgSub *s = &arg0->sub;
+
+    if (D_800987B0 == 0) {
+        s->flags &= 0xFFFB;
+        if (s->f6 != 0) {
+            arg0->fAC = 5;
+        } else {
+            arg0->fAC = 6;
+        }
+        s->cnt++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010426C);
 
