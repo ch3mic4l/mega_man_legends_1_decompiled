@@ -157,21 +157,35 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
   gitignored; never commit them. They must never contain asm or game bytes.
 
 ## Agent team (Herdr)
-Inside Herdr, three roles share this repo: **mml-orchestrator** (you, talking to the user and
-delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), and **mml-reviewer** (Codex
-`gpt-6-astra`, high effort — reviews, never edits or commits). A `SessionStart` hook runs
-`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/reviewer panes
+Inside Herdr, four roles share this repo: **mml-orchestrator** (you, talking to the user and
+delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
+flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
+worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out)
+and **mml-reviewer** (Codex `gpt-6-astra`, high effort — reviews for both coders, never edits or commits).
+A `SessionStart` hook runs
+`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/reviewer panes
 automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
-The user may also run a hand-launched fourth pane, `mml-automater`; the script never closes it (it
-refuses to even from the orphan and cleanup paths) and, when it is in our tab, lays the four panes out
-as an equal 2×2 grid (orchestrator | coder over automater | reviewer), else the 3-pane layout.
+The user may also run a hand-launched `mml-automater`; the script never closes it (it
+refuses to even from the orphan and cleanup paths). The layout is a root right split: the orchestrator's
+column on the left, the workers at equal height on the right (coder, coder2, reviewer). When the automater sits
+alone below the orchestrator in our tab, the script parks it in a temporary tab while it splits the worker
+column off, then moves it back below the orchestrator (the left column; it is also put back from the `EXIT`
+trap on any failure):
+```
+orchestrator | coder
+             | coder2
+-------------+---------
+automater    | reviewer
+```
+Without an automater (or without coder2) the same column holds fewer panes; `docs/team.md` has the details.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
-hand. As orchestrator: send all coding tasks to `mml-coder` and every diff to `mml-reviewer` before
+hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, naming
+absolute report paths under this checkout's `.team/`) and every diff to `mml-reviewer` before
 committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-reviewer` or `mml-automater` (the authoritative check — a Herdr restart restores pane
+`mml-coder`, `mml-coder2`, `mml-reviewer` or `mml-automater` (the authoritative check — a Herdr restart restores pane
 names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
@@ -180,5 +194,5 @@ orchestrator: read `docs/team.md` and don't start the team.
 It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
 1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
    for "handoff done";
-2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/reviewer panes);
+2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/reviewer panes);
 3. runs `/pickup` there with the instruction to start the next task from `HANDOFF.md`.
