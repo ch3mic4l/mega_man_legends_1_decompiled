@@ -443,3 +443,17 @@ tooling: the original unit was not compiled at `-G32` (a `-G0`, or at least a th
 full-address access for most D_ symbols too; `func_80011C90` mixes both), which is a D1/segment-split question for the orchestrator, not
 a source one. Not pursued: splitting `game.c` at this function with a `files:` `-G0` entry (new splat segment, changes the object
 layout; decision gate).
+
+## Stage-overlay duplicate families left (decomp5-r1)
+
+### function-pointer dispatch on a state byte (largest family, ~554 asm copies in the stage overlays; shape: `lbu v0,8(a0)` or `9(a0)`, `sll 2`, `lw` from a table, `jalr`)
+C matches (`extern void (*D_xxxx[])(StgRec *); D_xxxx[arg0->f08](arg0);`, `f09` for the other half): 265 of the 538
+tried copies matched with the byte offset and 273 are the other offset or another shape. Not committed: every copy
+adds an `extern` whose type contains a pointer, 277 new `extern-ptr` lint sites (C8) in `make pc-check`, each a
+function-pointer table in ps1ram data. How the PC build names these tables (a `u32` field plus a function lookup, or
+a native definition in `config/pc_native_data.yaml`) is the M6 function-address question (`docs/pc-port.md`, the
+callback survey), not a per-function decision. Do it in bulk with `famapply.py --shape` once that is decided.
+
+### `func_80108828` (st03, 18 copies, 52 bytes), `func_80112968` (st00, 8 copies, 44 bytes), `func_801073A4` (st00, 7 copies, 76 bytes)
+Several C forms tried (ternary, if/else, explicit casts, temporaries), each within a few lines of the target; no match
+in the 45-minute box. Candidates for `tools/permute.sh`, which has not been run on them.
