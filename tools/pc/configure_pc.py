@@ -38,7 +38,15 @@ Host `gcc -m64` compiles
     virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3);
   * the thread-and-event test program `src/pc/threadtest/` (the coroutines, the kernel HLE and its block in `ps1ram`; no SDL3, no game
     data), linked with `libpcrt.a`, `libgame.a`, `syms.ld` and `arena.ld` under `--gc-sections`: it also runs the FUNCTIONAL
-    `func_80012BC4` (the game's slot set-up) against the HLE's block, the one game function it names.
+    `func_80012BC4` (the game's slot set-up) against the HLE's block, the one game function it names;
+  * the libgte test program `src/pc/libgtetest/` (the set-up calls through the GTE's register path, `rsin`/`rcos` on synthetic tables
+    placed at the table's data symbol; its `--real` mode is `make pc-gtelib`'s C side), linked with `libpcrt.a`, `syms.ld` and
+    `arena.ld`: no SDL3, no game code in the repository;
+  * the game program `src/pc/game/` (`pc_game`, in the `pc` target): the entry point, `libgame.a`, `libpcrt.a`, `syms.ld` and the
+    closure's stubs and R4 table. `tools/pc/closure.py` (the `closure` rule) reads `libgame.a`, `libpcrt.a` and the matching ELF
+    and writes `<build>/closure/{stubs.c,r4_main.c,closure.json}` (rewritten only when their content changes: `restat`); both
+    C files are compiled into `libpcstubs.a`, which the game link lists last, in one `--start-group` with the other two archives
+    (docs/pc-port.md, "Closure"). No SDL3 yet (the window comes with the title milestone).
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
@@ -68,6 +76,7 @@ SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
 GPUSOFT_DIR = "src/pc/gpusoft/"
 GTETEST_DIR = "src/pc/gtetest/"
+LIBGTETEST_DIR = "src/pc/libgtetest/"
 CDTEST_DIR = "src/pc/cdtest/"
 CDCHECK_DIR = "src/pc/cdcheck/"
 XATEST_DIR = "src/pc/xatest/"
@@ -79,12 +88,14 @@ DATATEST_DIR = "src/pc/datatest/"
 DATACHECK_DIR = "src/pc/datacheck/"
 SANTEST_DIR = "src/pc/santest/"
 THREADTEST_DIR = "src/pc/threadtest/"
+PCGAME_DIR = "src/pc/game/"
 SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
 GPUTEST_NAME = "pc_gputest"
 GPUSOFT_NAME = "pc_gpusoft"
 GTETEST_NAME = "pc_gtetest"
+LIBGTETEST_NAME = "pc_libgtetest"
 CDTEST_NAME = "pc_cdtest"
 CDCHECK_NAME = "pc_cdcheck"
 XATEST_NAME = "pc_xatest"
@@ -96,6 +107,7 @@ DATATEST_NAME = "pc_datatest"
 DATACHECK_NAME = "pc_datacheck"
 SANTEST_NAME = "pc_santest"
 THREADTEST_NAME = "pc_threadtest"
+PCGAME_NAME = "pc_game"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/sdl"]
 JOBS = 3
 
@@ -127,16 +139,17 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    the sanitizer controls' (built in the sanitizer tree only) and the thread test's.
+    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's and the libgte test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest, threadtest)."""
+    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest) = ([] for _ in range(18))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = ([] for _ in range(20))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
-              (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (SDL_SRC_DIR, sdl)]
+              (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
+              (LIBGTETEST_DIR, libgtetest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -148,7 +161,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest, threadtest)
+            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest)
 
 
 def unique(flags):
@@ -179,7 +192,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -208,6 +221,15 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
     n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $syms -T {ARENA_LD} -lm",
            description="LINK $out")
+    # the game program: the three archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may
+    # depend on the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the
+    # thread test, no SDL3 yet
+    n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+                                 f"$syms -T {ARENA_LD} -lm", description="LINK $out")
+    # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
+    # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
+    n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --out {b}/closure",
+           description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
     n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
@@ -241,11 +263,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gs_objs = objects(gpusoft, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
-    cdt_objs = objects(cdtest, lambda rel: rt_flags)
+    # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
+    # this repository, not to the current directory: the root is baked in
+    root_define = repo_root_define(root)
+    cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
     xat_objs = objects(xatest, lambda rel: rt_flags)
-    # the output confinement of pc_xacheck is bound to this repository, not to the current directory: the root is baked in
-    root_define = repo_root_define(root)
     xac_objs = objects(xacheck, lambda rel: rt_flags + [root_define])
     xap_objs = objects(xaplay, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     pdt_objs = objects(padtest, lambda rel: rt_flags)
@@ -255,6 +278,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
     san_objs = objects(santest, lambda rel: rt_flags) if sanitize else []
     tht_objs = objects(threadtest, lambda rel: rt_flags)
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
+    lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
@@ -264,6 +289,18 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py"])
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
+    # the closure: three generated files, the stubs and the table compiled into libpcstubs.a (a sibling call keeps the stub out of the
+    # abort's backtrace; -fno-builtin: a stub may carry a library function's name)
+    closure_dir = f"{b}/closure"
+    closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/closure.json"]
+    n.build(closure_out, "closure", libgame,
+            implicit=[libpcrt, elf, "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/pc/redux_fncov.py",
+                      "tools/progress.py"])
+    outputs.extend(closure_out)
+    stub_flags = unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])
+    stub_objs = [edge(f"{closure_dir}/stubs.o", "cc", closure_out[0], variables={"cflags": " ".join(stub_flags)}),
+                 edge(f"{closure_dir}/r4_main.o", "cc", closure_out[1], variables={"cflags": " ".join(stub_flags)})]
+    libpcstubs = edge(f"{b}/libpcstubs.a", "ar", stub_objs)
     progs = []
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
@@ -303,6 +340,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if threadtest:
         progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkgame", tht_objs, implicit=[libpcrt, libgame, syms, ARENA_LD],
                           variables={"objs": " ".join(tht_objs), "libs": f"{libpcrt} {libgame}", "syms": syms}))
+    if libgtetest:
+        progs.append(edge(f"{b}/{LIBGTETEST_NAME}", "linksyms", lgt_objs, implicit=[libpcrt, syms, ARENA_LD],
+                          variables={"objs": " ".join(lgt_objs), "libs": libpcrt, "syms": syms}))
+    if pcgame:
+        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[libpcrt, libgame, libpcstubs, syms, ARENA_LD],
+                          variables={"objs": " ".join(pcg_objs), "libs": f"{libpcrt} {libgame} {libpcstubs}", "syms": syms}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))

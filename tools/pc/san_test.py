@@ -13,12 +13,12 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
      FAIL with the report they name, and the `none` control must pass: a tree where the sanitizers found nothing proves nothing unless
      they are live in it;
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
-     pc_padtest, pc_padinput, pc_datatest, pc_threadtest), each must exit 0 with its own PASS line and no sanitizer report;
+     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest), each must exit 0 with its own PASS line and no sanitizer report;
   3. `pc_gtetest --replay` on the vector stream of `make pc-gte` (seed 1, `--gte-count` vectors, default all 60,000: 11.7 million
      operations; written under build/pc-san/gte/), and its output must equal the normal build's replay of the same stream byte for byte
      (build/pc/pc_gtetest, when built; else only the sanitizer run counts, and the line says so);
-  4. the check programs on the disc image, through their wrappers (`tools/pc/{cd,xa,data}_check.py --program build/pc-san/...`, output
-     under build/pc-san/): `make pc-cd`, `make pc-xa` and `make pc-data` on the sanitized programs. Needs disks/us/MML.cue and
+  4. the check programs on the disc image, through their wrappers (`tools/pc/{cd,xa,data,gtelib}_check.py --program build/pc-san/...`, output
+     under build/pc-san/): `make pc-cd`, `make pc-xa`, `make pc-data` and `make pc-gtelib` on the sanitized programs. Needs disks/us/MML.cue and
      extract/us/disc.xml (`make extract`); without them the step is skipped and the last line says so. `--no-disc` skips it on purpose.
 
 Every output directory (gte, cdtest-work, xatest-work, padtest-work and the wrappers' cd, xa, data under the build directory) is checked
@@ -324,11 +324,12 @@ def run_replay(rep, build, env, timeout, count):
 # there, not to the wrapper's own output, so a sanitizer report in a child can only be seen in it)
 WRAPPERS = (("cd_check.py", "pc_cdcheck", "cd", "pc-cd", "cdcheck.log"),
             ("xa_check.py", "pc_xacheck", "xa", "pc-xa", "xacheck.log"),
-            ("data_check.py", "pc_datacheck", "data", "pc-data", "datacheck.log"))
+            ("data_check.py", "pc_datacheck", "data", "pc-data", "datacheck.log"),
+            ("gtelib_check.py", "pc_libgtetest", "gtelib", "pc-gtelib", "gtelib.log"))
 
 
 def run_wrappers(rep, build, env, timeout):
-    """`make pc-cd/pc-xa/pc-data` on the sanitized check programs. The output directories were made fresh by main(), so a log that
+    """`make pc-cd/pc-xa/pc-data/pc-gtelib` on the sanitized check programs. The output directories were made fresh by main(), so a log that
     exists afterwards is this run's: it is scanned for sanitizer reports even when the wrapper's verdict is PASS or the wrapper
     judged an expected failure (the CD check's negative runs) as the pass it wants."""
     rel = build.relative_to(ROOT).as_posix()
@@ -371,7 +372,8 @@ def main(argv=None):
         except cd_check.SetupError as e:
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
-                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_santest", "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+                 "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_santest", "pc_cdcheck", "pc_xacheck",
+                 "pc_datacheck"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
             raise SetupError(f"not built in {args.build_dir}: {', '.join(missing)} (run `make pc-san`)")
@@ -407,6 +409,7 @@ def main(argv=None):
         check_program(rep, "pc_padinput", [str(build / "pc_padinput")], env, t, r"pc-padinput: PASS")
         check_program(rep, "pc_datatest", [str(build / "pc_datatest")], env, t, r"pc-datatest: PASS")
         check_program(rep, "pc_threadtest", [str(build / "pc_threadtest")], env, t, r"pc-threadtest: PASS")
+        check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
         run_replay(rep, build, env, t, count)
 
         disc = "ran"

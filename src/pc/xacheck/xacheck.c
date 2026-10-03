@@ -16,6 +16,7 @@
 
 #include "cd_drive.h"
 #include "cd_image.h"
+#include "outpath.h"
 #include "runtime.h"
 #include "sha1.h"
 #include "xa.h"
@@ -42,153 +43,29 @@ typedef struct {
     int failed;
 } Out;
 
-/* The confinement of the output (the decoded samples are game data). The allowed place is <repository root>/build, the root being
- * PC_REPO_ROOT, an absolute path tools/pc/configure_pc.py bakes in when it builds this program: it does not depend on the current
- * directory, so a copy run from anywhere else cannot be pointed at another tree's build/. `dir` is made absolute (a relative one is
- * relative to the repository root, not the current directory) and normalised lexically into `normal`; it must lie under
- * <root>/build (the root as written or as realpath() names it), build/ itself must be a plain directory (not a symbolic link) and
- * so must every component below it. */
+/* The confinement of the output (the decoded samples are game data): <repository root>/build, the root being PC_REPO_ROOT, an absolute
+ * path tools/pc/configure_pc.py bakes in when it builds this program (src/pc/runtime/outpath.c has the rules: no symbolic link, a plain
+ * directory below build/, a plain file with one hard link). */
 #ifndef PC_REPO_ROOT
 #error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
 #endif
 
-/* dst = a + sep + b, or -1 if it does not fit (no truncation) */
-static int join(char *dst, size_t size, const char *a, const char *sep, const char *b) {
-    size_t la = strlen(a), ls = strlen(sep), lb = strlen(b);
-
-    if (la + ls + lb + 1 > size) {
-        return -1;
-    }
-    memmove(dst, a, la);    /* dst may be a */
-    memcpy(dst + la, sep, ls);
-    memcpy(dst + la + ls, b, lb + 1);
-    return 0;
-}
-
-static int normalise(const char *dir, char *out, size_t size) {
-    char raw[PATH_MAX], *comp[PATH_MAX / 2], *save = NULL, *tok;
-    size_t n = 0, i, len = 0;
-
-    if (dir[0] == '/') {
-        if (strlen(dir) >= sizeof(raw)) {
-            return -1;
-        }
-        strcpy(raw, dir);
-    } else if (join(raw, sizeof(raw), PC_REPO_ROOT, "/", dir) != 0) {
-        return -1;
-    }
-    for (tok = strtok_r(raw, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
-        if (strcmp(tok, ".") == 0) {
-            continue;
-        }
-        if (strcmp(tok, "..") == 0) {
-            if (n > 0) {
-                n--;
-            }
-            continue;
-        }
-        comp[n++] = tok;
-    }
-    out[0] = 0;
-    for (i = 0; i < n; i++) {
-        int w = snprintf(out + len, size - len, "/%s", comp[i]);
-
-        if (w < 0 || (size_t)w >= size - len) {
-            return -1;
-        }
-        len += (size_t)w;
-    }
-    if (n == 0) {
-        strcpy(out, "/");
-    }
-    return 0;
-}
-
-static int has_prefix(const char *path, const char *base) {
-    size_t n = strlen(base);
-
-    return strncmp(path, base, n) == 0 && (path[n] == '/' || path[n] == 0);
-}
-
-static int plain_dir(const char *path) {
-    struct stat st;
-
-    return lstat(path, &st) == 0 && S_ISDIR(st.st_mode) && !S_ISLNK(st.st_mode);
-}
-
 static int confine_dir(const char *dir, char *normal, size_t size) {
-    char root_norm[PATH_MAX], root_real[PATH_MAX], base[PATH_MAX], walk[PATH_MAX], real[PATH_MAX], build_real[PATH_MAX];
-    const char *bases[2];
-    char *rest, *save = NULL, *tok;
-    int b, found = -1;
+    char why[PC_CD_ERR_SIZE];
 
-    if (PC_REPO_ROOT[0] != '/' || normalise(PC_REPO_ROOT, root_norm, sizeof(root_norm)) != 0 ||
-        realpath(PC_REPO_ROOT, root_real) == NULL) {
-        fprintf(stderr, "pc-xacheck: cannot resolve the repository root %s\n", PC_REPO_ROOT);
-        return -1;
-    }
-    if (normalise(dir, normal, size) != 0) {
-        fprintf(stderr, "pc-xacheck: %s: path too long\n", dir);
-        return -1;
-    }
-    bases[0] = root_norm;
-    bases[1] = root_real;
-    for (b = 0; b < 2 && found < 0; b++) {
-        if (join(base, sizeof(base), bases[b], "/", "build") != 0) {
-            return -1;
-        }
-        if (has_prefix(normal, base)) {
-            found = b;
-        }
-    }
-    if (found < 0) {
-        fprintf(stderr, "pc-xacheck: %s: not under %s/build\n", dir, PC_REPO_ROOT);
-        return -1;
-    }
-    if (join(base, sizeof(base), bases[found], "/", "build") != 0 || join(walk, sizeof(walk), base, "", "") != 0) {
-        return -1;
-    }
-    if (!plain_dir(walk)) {
-        fprintf(stderr, "pc-xacheck: %s: build/ is not a plain directory\n", dir);
-        return -1;
-    }
-    rest = strdup(normal + strlen(base));
-    if (rest == NULL) {
-        return -1;
-    }
-    for (tok = strtok_r(rest, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
-        if (join(walk, sizeof(walk), walk, "/", tok) != 0 || !plain_dir(walk)) {
-            fprintf(stderr, "pc-xacheck: %s: %s is not an existing plain directory (no symbolic link allowed)\n", dir, walk);
-            free(rest);
-            return -1;
-        }
-    }
-    free(rest);
-    if (join(build_real, sizeof(build_real), root_real, "/", "build") != 0 || realpath(normal, real) == NULL || !has_prefix(real, build_real)) {
-        fprintf(stderr, "pc-xacheck: %s: does not resolve to a place under %s/build\n", dir, PC_REPO_ROOT);
+    if (pc_out_confine_dir(PC_REPO_ROOT, dir, normal, size, why, sizeof(why)) != 0) {
+        fprintf(stderr, "pc-xacheck: %s\n", why);
         return -1;
     }
     return 0;
 }
 
-/* an output file in the confined directory: never through a symbolic link, only a plain file with one hard link; emptied after the checks */
 static FILE *open_output(const char *path) {
-    struct stat st;
-    int fd = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
-    FILE *f;
+    char why[PC_CD_ERR_SIZE];
+    FILE *f = pc_out_open(path, why, sizeof(why));
 
-    if (fd < 0) {
-        fprintf(stderr, "pc-xacheck: cannot write %s (%s)\n", path, strerror(errno));
-        return NULL;
-    }
-    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1 || ftruncate(fd, 0) != 0) {
-        fprintf(stderr, "pc-xacheck: %s is not a plain file with a single link\n", path);
-        close(fd);
-        return NULL;
-    }
-    f = fdopen(fd, "wb");
     if (f == NULL) {
-        close(fd);
+        fprintf(stderr, "pc-xacheck: %s\n", why);
     }
     return f;
 }
@@ -243,7 +120,7 @@ static int run_stream(const char *dir, u32 file, u32 channel, s32 lba, u32 count
     Out o;
 
     snprintf(name, sizeof(name), "f%02xc%02x.pcm", file, channel);
-    if (join(path, sizeof(path), dir, "/", name) != 0) {
+    if (pc_out_join(path, sizeof(path), dir, name) != 0) {
         fprintf(stderr, "pc-xacheck: output path too long\n");
         return -1;
     }

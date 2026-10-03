@@ -22,7 +22,15 @@ typedef struct {
 int pc_cd_hle_read(s32 lba, u32 sectors, u8 *dst, char *err, size_t err_size);
 
 /* Finds `name` ("ROCK_NEO.EXE", compared without case and without a ";1" version) in the root directory of the
- * ISO 9660 volume (the Primary Volume Descriptor is at LBA 16), reading through pc_cd_hle_read. 0, or -1 with a message. */
+ * ISO 9660 volume (the Primary Volume Descriptor is at LBA 16), reading through pc_cd_hle_read. Before each read the span (the descriptor,
+ * the directory) is checked against the attached image: inside it and readable sector by sector, else -1 with a message ("<what>: sectors
+ * A..B lie outside the image (N sectors)"), never the drive model's fatal. 0, or -1 with a message. */
 int pc_cd_iso_find(const char *name, PcCdIsoFile *out, char *err, size_t err_size);
+
+/* Finds `name` (as pc_cd_iso_find) and reads the whole file through pc_cd_hle_read into a malloc'ed buffer of whole sectors (the
+ * bytes after `file->size` are the last sector's: zero-padded on a real disc). A file below `min_size` or above `max_size` bytes is
+ * refused before anything is read, and so is an extent that is not inside the image or not readable (the same check). 0 and *data (free it),
+ * or -1 with a message in err. */
+int pc_cd_iso_read_file(const char *name, u32 min_size, u32 max_size, PcCdIsoFile *file, u8 **data, char *err, size_t err_size);
 
 #endif /* PC_CD_ISO_H */

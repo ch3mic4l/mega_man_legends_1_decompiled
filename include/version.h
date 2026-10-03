@@ -9,10 +9,14 @@
 #error "define exactly one of VERSION_US or VERSION_PC"
 #endif
 
-/* PC_HOOK(...) marks a spot where the native port diverges from the PS1 code. It expands to nothing on the
- * PS1 build; the PC build defines it in src/pc/. */
+/* PC_HOOK(name) marks a spot where the native port diverges from the PS1 code. It expands to nothing on the
+ * PS1 build (so it changes no code there); the PC build turns it into a call of pc_hook_<name>(), declared in
+ * pc_hooks.h and defined in src/pc/runtime/hooks.c. */
 #ifdef VERSION_US
 #define PC_HOOK(...)
+#else
+#include "pc_hooks.h"
+#define PC_HOOK(name) pc_hook_##name()
 #endif
 
 #endif /* VERSION_H */

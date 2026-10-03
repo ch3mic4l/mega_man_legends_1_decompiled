@@ -1672,6 +1672,8 @@ static void test_hle_and_iso(void) {
     free(want);
 }
 
+int pc_exetest(const char *workdir, int *checks);     /* exetest.c */
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/cdtest-work";
     struct stat st;
@@ -1703,6 +1705,12 @@ int main(int argc, char **argv) {
     test_callback_commands();
     test_bounds();
     test_hle_and_iso();
+    {
+        int exe_checks = 0;
+
+        n_failed += pc_exetest(work, &exe_checks);
+        n_checks += exe_checks;
+    }
 
     if (n_failed != 0) {
         printf("pc-cdtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

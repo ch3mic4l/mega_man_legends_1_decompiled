@@ -244,14 +244,14 @@ class Run:
         self.seconds = 0.0
 
 
-def kill_group(pgid, grace, poll=0.05):
-    """SIGINT every process of group `pgid`, wait up to `grace` seconds, SIGKILL what is left. Only this group."""
+def kill_group(pgid, grace, poll=0.05, sig=signal.SIGINT):
+    """Send `sig` (SIGINT by default) to every process of group `pgid`, wait up to `grace` seconds, SIGKILL what is left. Only this group."""
     def alive():
         return permute_guard.group_members(pgid)
     if not alive():
         return
     try:
-        os.killpg(pgid, signal.SIGINT)
+        os.killpg(pgid, sig)
     except ProcessLookupError:
         return
     end = time.monotonic() + grace

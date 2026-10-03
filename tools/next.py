@@ -3,6 +3,7 @@
 (docs/PLAN.md section 2.6, the first step of the per-function loop).
 
     tools/next.py [--segment main|logo|ovl-stage|ovl-shl|ovl-sup|<unit>] [-n N] [--explain] [--json] [--all]
+                  [--rung boot|title|menu|stage-load|stage [--fncov FILE]]
 
 Candidates are the functions that `tools/progress.py` classifies ASM (spliced by `INCLUDE_ASM`, not
 FUNCTIONAL, not MATCHING), for the units of the segment: a progress category, or one unit (`main/game`, `st05/text`),
@@ -65,6 +66,11 @@ Options:
   --explain       one more line per function: every factor as value*weight
   --json          machine-readable output
   --all           also list the blocked and hard functions (after the others, marked BLOCKED with the reason / HARD)
+  --rung NAME     only the functions the game enters up to that rung of the function-coverage run (`tools/pc/redux_fncov.py
+                  --json`, default file build/pc/fncov/default.json, `--fncov FILE`; rungs are cumulative: `title` includes `boot`).
+                  The ranking is the same, only the candidate set shrinks, so the decomp lane works the PC's ladder
+                  (docs/pc-port.md, "Closure"). Main only: the JSON lists names, not which overlay a name belongs to
+                  (overlay names repeat), so an overlay segment is refused
   --roadmap FILE  another roadmap config (default config/roadmap.us.yaml)
   --no-dupes, --refresh-dupes
 """
@@ -94,6 +100,7 @@ CALLERS_SAT = 4             # this many callers = factor 0.5
 DUPES_SAT = 4               # this many other copies = factor 0.5
 ROADMAP_NEUTRAL = 0.5       # no rule for the function
 DEFAULT_ROADMAP = "config/roadmap.us.yaml"
+DEFAULT_FNCOV = "build/pc/fncov/default.json"
 HARD_DOC = "docs/hard.md"
 DUPES_CACHE = "build/us/next/dupes.json"
 DUPES_VERSION = 1           # bump when the cached format changes
@@ -654,11 +661,32 @@ def format_table(cands, explain=False):
 
 # --- main ----------------------------------------------------------------------------------------------
 
-def run(project, segment, n, include_blocked=False, roadmap=None, use_dupes=True, refresh_dupes=False, log=None):
-    """(ranked candidates, info dict) for a segment of a project checkout."""
+def load_rung(path, name):
+    """The set of function names the game enters up to the rung `name` of a function-coverage JSON (asm and C ones: the rungs are
+    cumulative in the file)."""
+    try:
+        data = json.loads(Path(path).read_text())
+        rungs = {r["name"]: r for r in data["rungs"]}
+    except OSError as e:
+        raise NextError(f"{path}: {e.strerror} (run tools/pc/redux_fncov.py --json {path})") from None
+    except (ValueError, KeyError, TypeError) as e:
+        raise NextError(f"{path}: not a function-coverage JSON ({e})") from None
+    if name not in rungs:
+        raise NextError(f"no rung '{name}' in {path} (rungs: {', '.join(rungs)})")
+    return set(rungs[name]["asm_names"]) | set(rungs[name]["c_names"])
+
+
+def run(project, segment, n, include_blocked=False, roadmap=None, use_dupes=True, refresh_dupes=False, log=None, rung=None):
+    """(ranked candidates, info dict) for a segment of a project checkout. `rung`: (name, function-coverage JSON path) to keep
+    only the functions that rung enters."""
     project = Path(project)
     all_units = progress.load_units(project)
     chosen = select_units(all_units, segment)
+    rung_names = None
+    if rung is not None:
+        if any(u["category"] != "main" for u in chosen):
+            raise NextError("--rung applies to main only (the coverage JSON does not say which overlay a name belongs to)")
+        rung_names = load_rung(rung[1], rung[0])
     # candidates come from the chosen units only, but callers and callee tiers see every unit of their link unit
     # (`main/game` and `main/game_envelope` call each other), so the score does not depend on how they were selected
     links = {u["name"].split("/")[0] for u in chosen}
@@ -671,11 +699,13 @@ def run(project, segment, n, include_blocked=False, roadmap=None, use_dupes=True
             if u["category"] == "main":
                 external.update({k: t for k, (t, _) in progress.measure_unit(project, u).items()})
     cands = build_candidates(data, external, {u["name"] for u in chosen})
+    if rung_names is not None:
+        cands = [c for c in cands if c.name in rung_names]
     apply_hard(cands, load_hard(project))
     tiers, rules = load_roadmap(roadmap or project / DEFAULT_ROADMAP)
     for c in cands:
         c.roadmap_tier = roadmap_tier(rules, c)
-    info = {"segment": segment, "candidates": len(cands), "blocked": sum(1 for c in cands if c.blocked),
+    info = {"segment": segment if rung is None else f"{segment} (rung {rung[0]})", "candidates": len(cands), "blocked": sum(1 for c in cands if c.blocked),
             "hard": sum(1 for c in cands if c.hard), "dupes": None, "dupes_hit": 0}
     if use_dupes:
         copies = load_dupes(project, refresh_dupes, log)
@@ -694,6 +724,8 @@ def main(argv=None, project=ROOT):
     ap.add_argument("--explain", action="store_true", help="show the factors of every function")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--all", action="store_true", help="also list blocked functions, marked")
+    ap.add_argument("--rung", help="only the functions the game enters up to this rung of the function-coverage JSON")
+    ap.add_argument("--fncov", default=DEFAULT_FNCOV, help=f"the function-coverage JSON for --rung (default {DEFAULT_FNCOV})")
     ap.add_argument("--roadmap", help=f"roadmap config (default {DEFAULT_ROADMAP})")
     ap.add_argument("--no-dupes", action="store_true", help="skip the duplicate-count factor")
     ap.add_argument("--refresh-dupes", action="store_true", help="recompute the cached dupes result")
@@ -707,7 +739,7 @@ def main(argv=None, project=ROOT):
 
     try:
         top, info = run(args.project, args.segment, args.n, args.all, args.roadmap, not args.no_dupes,
-                        args.refresh_dupes, log)
+                        args.refresh_dupes, log, (args.rung, Path(args.project) / args.fncov) if args.rung else None)
     except FileNotFoundError as e:
         print(f"next: {e.filename} is missing (run `make` and `make expected`)", file=sys.stderr)
         return 2

@@ -114,3 +114,13 @@ void pc_sha1_hex(const uint8_t digest[20], char out[41]) {
     }
     out[40] = 0;
 }
+
+void pc_sha1_hex_of(const void *data, size_t len, char out[41]) {
+    PcSha1 s;
+    uint8_t d[20];
+
+    pc_sha1_init(&s);
+    pc_sha1_update(&s, data, len);
+    pc_sha1_final(&s, d);
+    pc_sha1_hex(d, out);
+}

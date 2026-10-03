@@ -1,0 +1,171 @@
+/* The output confinement shared by the PC programs that write derived data (docs/pc-port.md, "Output confinement"). */
+#include "outpath.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
+
+static void set_err(char *err, size_t n, const char *fmt, ...) {
+    va_list ap;
+
+    if (err != NULL && n != 0) {
+        va_start(ap, fmt);
+        vsnprintf(err, n, fmt, ap);
+        va_end(ap);
+    }
+}
+
+/* dst = a + sep + b, or -1 if it does not fit (no truncation) */
+static int join3(char *dst, size_t size, const char *a, const char *sep, const char *b) {
+    size_t la = strlen(a), ls = strlen(sep), lb = strlen(b);
+
+    if (la + ls + lb + 1 > size) {
+        return -1;
+    }
+    memmove(dst, a, la);    /* dst may be a */
+    memcpy(dst + la, sep, ls);
+    memcpy(dst + la + ls, b, lb + 1);
+    return 0;
+}
+
+int pc_out_join(char *dst, size_t size, const char *dir, const char *name) {
+    return join3(dst, size, dir, "/", name);
+}
+
+static int normalise(const char *root, const char *dir, char *out, size_t size) {
+    char raw[PATH_MAX], *comp[PATH_MAX / 2], *save = NULL, *tok;
+    size_t n = 0, i, len = 0;
+
+    if (dir[0] == '/') {
+        if (strlen(dir) >= sizeof(raw)) {
+            return -1;
+        }
+        strcpy(raw, dir);
+    } else if (join3(raw, sizeof(raw), root, "/", dir) != 0) {
+        return -1;
+    }
+    for (tok = strtok_r(raw, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
+        if (strcmp(tok, ".") == 0) {
+            continue;
+        }
+        if (strcmp(tok, "..") == 0) {
+            if (n > 0) {
+                n--;
+            }
+            continue;
+        }
+        comp[n++] = tok;
+    }
+    out[0] = 0;
+    for (i = 0; i < n; i++) {
+        int w = snprintf(out + len, size - len, "/%s", comp[i]);
+
+        if (w < 0 || (size_t)w >= size - len) {
+            return -1;
+        }
+        len += (size_t)w;
+    }
+    if (n == 0) {
+        strcpy(out, "/");
+    }
+    return 0;
+}
+
+static int has_prefix(const char *path, const char *base) {
+    size_t n = strlen(base);
+
+    return strncmp(path, base, n) == 0 && (path[n] == '/' || path[n] == 0);
+}
+
+static int plain_dir(const char *path) {
+    struct stat st;
+
+    return lstat(path, &st) == 0 && S_ISDIR(st.st_mode) && !S_ISLNK(st.st_mode);
+}
+
+int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t size, char *err, size_t err_size) {
+    char root_norm[PATH_MAX], root_real[PATH_MAX], base[PATH_MAX], walk[PATH_MAX], real[PATH_MAX], build_real[PATH_MAX];
+    const char *bases[2];
+    char *rest, *save = NULL, *tok;
+    int b, found = -1;
+
+    if (root[0] != '/' || normalise(root, root, root_norm, sizeof(root_norm)) != 0 || realpath(root, root_real) == NULL) {
+        set_err(err, err_size, "cannot resolve the repository root %s", root);
+        return -1;
+    }
+    if (normalise(root, dir, normal, size) != 0) {
+        set_err(err, err_size, "%s: path too long", dir);
+        return -1;
+    }
+    bases[0] = root_norm;
+    bases[1] = root_real;
+    for (b = 0; b < 2 && found < 0; b++) {
+        if (join3(base, sizeof(base), bases[b], "/", "build") != 0) {
+            set_err(err, err_size, "%s: path too long", dir);
+            return -1;
+        }
+        if (has_prefix(normal, base)) {
+            found = b;
+        }
+    }
+    if (found < 0) {
+        set_err(err, err_size, "%s: not under %s/build", dir, root);
+        return -1;
+    }
+    if (join3(base, sizeof(base), bases[found], "/", "build") != 0 || join3(walk, sizeof(walk), base, "", "") != 0) {
+        set_err(err, err_size, "%s: path too long", dir);
+        return -1;
+    }
+    if (!plain_dir(walk)) {
+        set_err(err, err_size, "%s: build/ is not a plain directory", dir);
+        return -1;
+    }
+    rest = strdup(normal + strlen(base));
+    if (rest == NULL) {
+        set_err(err, err_size, "out of memory");
+        return -1;
+    }
+    for (tok = strtok_r(rest, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
+        if (join3(walk, sizeof(walk), walk, "/", tok) != 0 || !plain_dir(walk)) {
+            set_err(err, err_size, "%s: %s is not an existing plain directory (no symbolic link allowed)", dir, walk);
+            free(rest);
+            return -1;
+        }
+    }
+    free(rest);
+    if (join3(build_real, sizeof(build_real), root_real, "/", "build") != 0 || realpath(normal, real) == NULL ||
+        !has_prefix(real, build_real)) {
+        set_err(err, err_size, "%s: does not resolve to a place under %s/build", dir, root);
+        return -1;
+    }
+    return 0;
+}
+
+FILE *pc_out_open(const char *path, char *err, size_t err_size) {
+    struct stat st;
+    int fd = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
+    FILE *f;
+
+    if (fd < 0) {
+        set_err(err, err_size, "cannot write %s (%s)", path, strerror(errno));
+        return NULL;
+    }
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1 || ftruncate(fd, 0) != 0) {
+        set_err(err, err_size, "%s is not a plain file with a single link", path);
+        close(fd);
+        return NULL;
+    }
+    f = fdopen(fd, "wb");
+    if (f == NULL) {
+        set_err(err, err_size, "cannot write %s (%s)", path, strerror(errno));
+        close(fd);
+    }
+    return f;
+}

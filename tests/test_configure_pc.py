@@ -24,7 +24,9 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/xaplay/xaplay.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c", "src/pc/psyq/libetc.c",
         "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
-        "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c"]
+        "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
+        "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
+        "src/pc/libgtetest/libgtetest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -62,12 +64,16 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
-                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libkernel.c", "src/pc/runtime/clock.c",
-                       "src/pc/runtime/coro.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c"]
+                       "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsys.c",
+                       "src/pc/runtime/clock.c",
+                       "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
+                       "src/pc/runtime/r4.c"]
+    assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
+    assert pcgame == ["src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert sdl == ["src/pc/sdl/pad_sdl.c"]      # the SDL3 input is not runtime: it needs the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
@@ -127,11 +133,15 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/psyq/libcd.o",
         "build/pc/obj/src/pc/psyq/libetc.o",
         "build/pc/obj/src/pc/psyq/libgpu.o",
+            "build/pc/obj/src/pc/psyq/libgte.o",
         "build/pc/obj/src/pc/psyq/libkernel.o",
+            "build/pc/obj/src/pc/psyq/libsys.o",
         "build/pc/obj/src/pc/runtime/clock.o",
         "build/pc/obj/src/pc/runtime/coro.o",
+        "build/pc/obj/src/pc/runtime/missing.o",
         "build/pc/obj/src/pc/runtime/pad.o",
-        "build/pc/obj/src/pc/runtime/ps1ram.o"]
+        "build/pc/obj/src/pc/runtime/ps1ram.o",
+        "build/pc/obj/src/pc/runtime/r4.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
 
 
@@ -260,10 +270,16 @@ def test_xa_programs_and_the_decoder(tmp_path):
         link = [ln for ln in flat.splitlines() if ln.startswith(f"build build/pc/{name}:")][0]
         assert e[f"build/pc/{name}"][0] == "linkrt" and "libSDL3" not in link and "syms.ld" not in link, name
     assert "-Isrc/pc/cd" in e["build/pc/obj/src/pc/xatest/xatest.o"][2]["cflags"].split()
-    # pc_xacheck's output confinement is bound to the repository root baked in at build time (not the cwd); no other unit gets it
+    # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game and pc_cdtest is bound to the repository root baked in at
+    # build time (not the cwd); no other unit gets it
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
-    assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items() if "xacheck" not in k and len(v) > 2)
+    assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
+                   if not any(u in k for u in ("xacheck", "game/pc_main", "cdtest/")) and len(v) > 2)
+    for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest"):
+        key = f"build/pc/obj/src/pc/{unit}.o"
+        if key in e:
+            assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(e[key][2]["cflags"]), unit
     # the player is the only one with SDL3: its objects get the SDL3 include path and wait for the header stamp
     play = e["build/pc/pc_xaplay"]
     assert play[0] == "linksdl" and play[2]["libs"] == "build/pc/libpcrt.a"
@@ -287,6 +303,63 @@ def test_thread_test_program_links_the_runtime_and_the_game_archive(tmp_path):
     assert pt[0] == "linkgame" and pt[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a" and pt[2]["syms"] == "build/pc/syms.ld"
     assert "libSDL3" not in link and "-Wl,--gc-sections" in flat.split("rule linkgame")[1].split("rule ")[0]
     assert "build/pc/pc_threadtest" in e["pc"][1].split()
+
+
+def test_libgte_test_program_links_the_runtime_and_the_symbols(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    rt = e["build/pc/libpcrt.a"][1]
+    assert "obj/src/pc/psyq/libgte.o" in rt and "obj/src/pc/psyq/libsys.o" in rt and "libgtetest" not in rt
+    prog = e["build/pc/pc_libgtetest"]
+    link = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/pc_libgtetest:")][0]
+    assert prog[0] == "linksyms" and prog[2]["libs"] == "build/pc/libpcrt.a" and prog[2]["syms"] == "build/pc/syms.ld"
+    assert "libSDL3" not in link and "libgame.a" not in link and "arena.ld" in link
+    assert "build/pc/pc_libgtetest" in e["pc"][1].split()
+
+
+def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    flat = text.replace("$\n    ", "")
+    cl = e["build/pc/closure/stubs.c"]
+    assert cl[0] == "closure" and cl[1].split(" |")[0] == "build/pc/libgame.a"
+    implicit = cl[1].split("| ")[1].split()
+    for dep in ("build/pc/libpcrt.a", "build/us/main.elf", "objdiff.json", "tools/pc/closure.py", "tools/progress.py", "tools/pc/redux_fncov.py"):
+        assert dep in implicit
+    assert "restat = 1" in flat.split("rule closure")[1].split("\n\n")[0].replace("\n  ", "\n")
+    assert "build/pc/closure/r4_main.c" in [ln for ln in flat.splitlines() if ln.startswith("build build/pc/closure/stubs.c")][0].split(":")[0]
+    assert e["build/pc/libpcstubs.a"][0] == "ar" and e["build/pc/libpcstubs.a"][1].split() == [
+        "build/pc/closure/stubs.o", "build/pc/closure/r4_main.o"]
+    for obj in ("stubs", "r4_main"):
+        fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
+        assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
+    g = e["build/pc/pc_game"]
+    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/pc_main.o"
+    # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
+    # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
+    assert g[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
+    rule = flat.split("rule linkpcgame")[1].split("\nrule ")[0]
+    cmd = " ".join([ln for ln in rule.splitlines() if "command" in ln][0].split())
+    assert "-Wl,--gc-sections" in cmd and "-Wl,--start-group $libs -Wl,--end-group" in cmd and "-T src/pc/runtime/arena.ld" in cmd
+    assert "libSDL3" not in cmd and "sdl3" not in cmd           # no SDL3 until the platform layer (task 11)
+    assert "build/pc/pc_game" in e["pc"][1].split()
+    assert "build/pc/pc_selftest" in e["pc"][1].split()
+
+
+def test_the_closure_inputs_are_not_in_the_libs_target_but_the_stub_archive_is_in_the_game_link(tmp_path):
+    e = edges(generate(tmp_path)[0])
+    assert "libpcstubs" not in e["libs"][1] and "closure" not in e["libs"][1]       # `ninja libs` stays SDL3- and closure-free
+    for prog in ("build/pc/pc_selftest", "build/pc/pc_threadtest", "build/pc/pc_datacheck"):
+        assert "libpcstubs" not in e[prog][2].get("libs", "")        # the other programs never see the table or the stubs
+
+
+def test_the_sanitizer_tree_has_the_closure_too(tmp_path):
+    text, _ = generate(tmp_path, sanitize=True, build="build/pc-san")
+    e = edges(text)
+    assert "build/pc-san/pc_game" in e and e["build/pc-san/closure/stubs.c"][0] == "closure"
+    assert "--build-dir build/pc-san" in text.split("rule closure")[1].split("\n")[1]
+    assert "-fsanitize=address,undefined" in e["build/pc-san/closure/stubs.o"][2]["cflags"]
 
 
 def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
@@ -391,7 +464,7 @@ def test_sanitizer_tree_common_symbols_only_for_the_game(tmp_path):
         return text[i:].split("cflags = ", 1)[1].split("\n", 1)[0].split()
     assert "-fcommon" in cflags("src/main/game.o") and "-fno-common" not in cflags("src/main/game.o")
     for obj in ("src/pc/runtime/ps1ram.o", "src/pc/cdtest/cdtest.o", "src/pc/santest/santest.o"):
-        assert cflags(obj)[-1] == "-fno-common", obj
+        assert "-fno-common" in cflags(obj) and "-fcommon" not in cflags(obj)[cflags(obj).index("-fno-common"):], obj
     normal, _ = generate(tmp_path / "n")
     assert "-fno-common" not in normal and "-fsanitize" not in normal and "-U_FORTIFY_SOURCE" not in normal
 
@@ -439,7 +512,8 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "cdtest" not in f and "cdcheck" not in f
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
-                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "/sdl/" not in f])
+                                                      and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "/sdl/" not in f
+                                                      and "pc_main" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -465,14 +539,16 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us" / "main.elf").write_text("")
     (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
     (tmp_path / "tools" / "pc").mkdir(parents=True)
-    for f in ("gen_syms.py", "build_sdl3.py"):
+    for f in ("gen_syms.py", "build_sdl3.py", "closure.py", "redux_fncov.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
+    (tmp_path / "tools" / "progress.py").write_text("")
+    (tmp_path / "objdiff.json").write_text("{}")
     bd = tmp_path / "build" / "pc"
     bd.mkdir(parents=True)
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 33 and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 41 and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

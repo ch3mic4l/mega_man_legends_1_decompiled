@@ -1,0 +1,267 @@
+"""The PC side of the boot-rung RAM comparison: the C writer's files (src/pc/runtime/ramhash.c, written by `pc_cdtest`'s exetest.c into
+build/pc/cdtest-work/) against the Python reference (tools/pc/redux_ramhash.py's FNV-1a and the comparer's reader), and the runner
+`tools/pc/ramhash_run.py`. Needs `make pc` for the C files (those tests are skipped without them); no game data."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import game_run  # noqa: E402
+import ramhash_compare as rc  # noqa: E402
+import ramhash_run  # noqa: E402
+import redux_ramhash as rr  # noqa: E402
+
+WORK = ROOT / "build" / "pc" / "cdtest-work"
+SAMPLE, PARTIAL = WORK / "ramhash-sample.json", WORK / "ramhash-partial.json"
+needs_c = pytest.mark.skipif(not (SAMPLE.is_file() and PARTIAL.is_file()), reason="run `make pc-test` first (pc_cdtest writes the files)")
+WINDOW_PAGE = (0x80100000 - rr.RAM_BASE) // rr.PAGE_SIZE
+
+
+def formula_ram(window_word=None):
+    """The RAM image exetest.c fills: word g = (g + 1) * 0x9E3779B1 mod 2^32, little endian; the window word replaced when given."""
+    words = [((g + 1) * 0x9E3779B1) & 0xFFFFFFFF for g in range(rr.RAM_SIZE // 4)]
+    if window_word is not None:
+        words[(0x80100000 - rr.RAM_BASE) // 4] = window_word
+    import struct
+    return struct.pack(f"<{len(words)}I", *words)
+
+
+@needs_c
+def test_the_sample_file_holds_the_python_references_page_hashes():
+    doc = json.loads(SAMPLE.read_text())
+    assert doc["side"] == "pc" and doc["pc"]["complete"] is True and doc["selection"] == {"max_checkpoints": None, "margin": 1}
+    assert doc["hash"]["definition"] == rr.HASH_DEFINITION                       # the same text, so the comparer accepts it
+    before, after = rr.page_hashes(formula_ram()), rr.page_hashes(formula_ram(0x14))
+    assert before != after and [i for i in range(rr.PAGES) if before[i] != after[i]] == [WINDOW_PAGE]
+    cps = doc["checkpoints"]
+    assert [(c["n"], c["kind"], c["frame"], c["window"], c["stage"], c["state"]) for c in cps] == [
+        (0, "main", 0, "0x80010160", 0, "PC"), (1, "cd_finish", 11, "0x80010160", -1, "PC"),
+        (2, "cd_finish", 22, "0x00000014", 1, "PC"), (3, "cd_finish", 33, "0x00000014", 1, "PC")]
+    assert cps[0]["pages"] == before and cps[1]["pages"] == before and cps[2]["pages"] == after and cps[3]["pages"] == after
+
+
+@needs_c
+def test_the_comparer_reads_the_c_files_and_the_partial_one_is_valid_json():
+    full, part = rc.load_hashes(SAMPLE), rc.load_hashes(PARTIAL)
+    assert sorted(full["checkpoints"]) == [0, 1, 2, 3] and sorted(part["checkpoints"]) == [0, 1]
+    assert full["side"] == part["side"] == "pc"
+    doc = json.loads(PARTIAL.read_text())               # what a run that aborted after checkpoint 1 leaves
+    assert doc["pc"]["complete"] is False and len(doc["checkpoints"]) == 2
+    assert part["checkpoints"][1]["pages"] == full["checkpoints"][1]["pages"]
+
+
+@needs_c
+def test_compare_the_sample_with_itself_and_with_a_changed_page(tmp_path, capsys):
+    other = json.loads(SAMPLE.read_text())
+    assert rc.main([str(SAMPLE), str(SAMPLE)]) == 0
+    other["checkpoints"][1]["pages"][0xA0] = "deadbeef"
+    p = tmp_path / "other.json"
+    p.write_text(json.dumps(other))
+    assert rc.main([str(SAMPLE), str(p)]) == 1
+    # the partial file against the full one: only the common checkpoints with --common, an error without
+    assert rc.main([str(SAMPLE), str(PARTIAL), "--common"]) == 0
+    assert rc.main([str(SAMPLE), str(PARTIAL)]) != 0
+
+
+# --- the runner ---------------------------------------------------------------------------------------------------------------------
+
+def test_exe_sha1_comes_from_the_disc_config(tmp_path):
+    assert len(game_run.exe_sha1()) == 40
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "disc.us.yaml").write_text("files:\n  ROCK_NEO.EXE: " + "AB" * 20 + "\n")
+    assert game_run.exe_sha1(tmp_path) == "ab" * 20                        # lowercased
+    (tmp_path / "config" / "disc.us.yaml").write_text("files:\n  ROCK_NEO.EXE: nothex\n")
+    with pytest.raises(game_run.SetupError, match="40 hex"):
+        game_run.exe_sha1(tmp_path)
+    (tmp_path / "config" / "disc.us.yaml").write_text("files: {}\n")
+    with pytest.raises(game_run.SetupError, match="no SHA-1"):
+        game_run.exe_sha1(tmp_path)
+
+
+def test_disc_args_pass_the_image_and_the_sha_or_skip(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "disc.us.yaml").write_text("files:\n  ROCK_NEO.EXE: " + "cd" * 20 + "\n")
+    with pytest.raises(game_run.SetupError, match="^skipped: the disc image"):
+        game_run.disc_args("disks/us/MML.cue", [], tmp_path)
+    (tmp_path / "disks" / "us").mkdir(parents=True)
+    (tmp_path / "disks" / "us" / "MML.cue").write_text("")
+    assert game_run.disc_args("disks/us/MML.cue", [], tmp_path) == ["--cue", str(tmp_path / "disks/us/MML.cue"), "--exe-sha1", "cd" * 20]
+    # an explicit --cue / --exe-sha1 of the caller is not repeated
+    assert game_run.disc_args("x", ["--cue", "y"], tmp_path) == ["--exe-sha1", "cd" * 20]
+    assert game_run.disc_args("x", ["--cue", "y", "--exe-sha1", "z"], tmp_path) == []
+    assert game_run.disc_args("disks/us/MML.cue", ["--exe-sha1", "z"], tmp_path) == ["--cue", str(tmp_path / "disks/us/MML.cue")]
+
+
+def test_a_setup_error_of_the_program_is_not_a_stop():
+    ok, msg = game_run.classify(2, "pc_game: setup error: cannot open the image: no such file\n")
+    assert not ok and msg == "pc-game: setup error: cannot open the image: no such file"
+    ok, msg = game_run.classify(2, "something else entirely\n")
+    assert not ok and "setup error" not in msg
+
+
+def fake_program(tmp_path, body):
+    p = tmp_path / "prog.sh"
+    p.write_text("#!/bin/sh\n" + body)
+    p.chmod(0o755)
+    return p
+
+
+def test_ramhash_run_refuses_a_missing_program_and_a_missing_redux_file(tmp_path, capsys):
+    assert ramhash_run.main(["--program", "build/pc/does-not-exist"]) == 2
+    assert "not found" in capsys.readouterr().err
+    out = ROOT / "build" / "pc" / "ramhash-test-missing"
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        assert ramhash_run.main(["--out", "build/pc/ramhash-test-missing", "--program", str(fake_program(tmp_path, "exit 0\n"))]) == 2
+        assert "redux_ramhash.py" in capsys.readouterr().err
+    finally:
+        for f in out.iterdir():
+            f.unlink()
+        out.rmdir()
+
+
+def test_ramhash_run_refuses_an_output_outside_build(tmp_path, capsys):
+    assert ramhash_run.main(["--out", str(tmp_path), "--program", str(fake_program(tmp_path, "exit 0\n"))]) == 2
+    assert "build" in capsys.readouterr().err
+
+
+@pytest.fixture
+def run_dir():
+    out = ROOT / "build" / "pc" / "ramhash-test-run"
+    out.mkdir(parents=True, exist_ok=True)
+    yield out
+    for f in out.iterdir():
+        f.unlink()
+    out.rmdir()
+
+
+def redux_like(path, n):
+    d = json.loads(SAMPLE.read_text())
+    d["side"] = "redux"
+    d["checkpoints"] = d["checkpoints"][:n]
+    path.write_text(json.dumps(d))
+
+
+@needs_c
+def test_ramhash_run_outcomes(tmp_path, run_dir, capsys, monkeypatch):
+    # a stand-in `pc_game` writes the first two checkpoints of the sample and stops like a closure stub; the disc is skipped away
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=ROOT: [])
+    redux_like(run_dir / "redux.json", 4)
+    argv = ["--out", "build/pc/ramhash-test-run"]
+    stop = 'echo "pc_missing_lib: SsInit (0x8006B594, a Psy-Q library function with no HLE)" >&2\nkill -ABRT $$\n'
+    prog = fake_program(tmp_path, f'f=""; while [ $# -gt 0 ]; do [ "$1" = --ramhash ] && f="$2"; shift; done\ncp {PARTIAL} "$f"\n{stop}')
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 0
+    out = capsys.readouterr().out
+    assert "pc-ramhash: PC reached 2 of 4 checkpoints (stopped at pc_missing_lib: SsInit" in out and "pc-ramhash: PASS (" in out
+    # the same, but a page differs in what the PC wrote
+    d = json.loads(PARTIAL.read_text())
+    d["checkpoints"][0]["pages"][0xA0] = "00000001"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(d))
+    prog = fake_program(tmp_path, f'f=""; while [ $# -gt 0 ]; do [ "$1" = --ramhash ] && f="$2"; shift; done\ncp {bad} "$f"\n{stop}')
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 1
+    assert "pc-ramhash: FAIL (a checkpoint both sides reached differs)" in capsys.readouterr().out
+    # an abort that is not a stub is a failure even when the checkpoints match
+    prog = fake_program(tmp_path, f'f=""; while [ $# -gt 0 ]; do [ "$1" = --ramhash ] && f="$2"; shift; done\ncp {PARTIAL} "$f"\nkill -SEGV $$\n')
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 1
+    assert "FAIL (the PC run failed" in capsys.readouterr().out
+    # no result file: died before checkpoint 0; and a stale pc.json is removed first
+    (run_dir / "pc.json").write_text("stale")
+    prog = fake_program(tmp_path, "exit 0\n")
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 1
+    assert "wrote no result file" in capsys.readouterr().out and not (run_dir / "pc.json").exists()
+    # the program's own setup error is exit 2
+    prog = fake_program(tmp_path, 'echo "pc_game: setup error: no image" >&2\nexit 2\n')
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 2
+    # a hang is caught by the timeout
+    prog = fake_program(tmp_path, "exec sleep 60\n")
+    assert ramhash_run.main([*argv, "--program", str(prog), "--timeout", "0.5"]) == 1
+    assert "no exit within 0.5 s: hang" in capsys.readouterr().out
+
+
+# --- start-up errors of the real program, on the synthetic images pc_cdtest's exetest.c writes ------------------------------------------
+
+PROGRAM = ROOT / "build" / "pc" / "pc_game"
+needs_game = pytest.mark.skipif(not (PROGRAM.is_file() and (WORK / "short-file.cue").is_file() and (WORK / "exe.cue").is_file()),
+                                reason="run `make pc-test` first (pc_game and the synthetic images)")
+# image -> what the setup-error line names: a whole-sector truncation (in the EXE, in the root directory, in the volume descriptor), an
+# extent past the end of a whole-length image, a negative extent
+BAD_DISCS = {
+    "short-file": "ROCK_NEO.EXE: sectors 20..25 lie outside the image (25 sectors)",
+    "short-root": "the root directory: sectors 17..17 lie outside the image (17 sectors)",
+    "short-pvd": "the primary volume descriptor: sectors 16..16 lie outside the image (16 sectors)",
+    "pasteof": "sectors 98..103 lie outside the image (100 sectors)",
+    "negative": "sectors -16..-11 lie outside the image",
+}
+
+
+def run_game(*args):
+    import subprocess
+    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=30, env={"MML_PC_MISSING": "abort"})
+
+
+@needs_game
+@pytest.mark.parametrize("stem", sorted(BAD_DISCS))
+def test_the_program_reports_a_bad_disc_as_a_setup_error(stem):
+    p = run_game("--cue", str(WORK / f"{stem}.cue"))
+    assert p.returncode == 2, (p.returncode, p.stderr)                   # not an abort (-6): the drive model's fatal was not reached
+    assert p.stderr.startswith("pc_game: setup error: ROCK_NEO.EXE: ") and BAD_DISCS[stem] in p.stderr, p.stderr
+    assert "ps1:" not in p.stderr
+
+
+@needs_game
+@pytest.mark.parametrize("stem", sorted(BAD_DISCS))
+def test_the_runner_classifies_a_bad_disc_as_exit_2_not_1(stem, capsys):
+    log = "build/pc/cdtest-work/game_run-test.log"
+    assert game_run.main(["--program", "build/pc/pc_game", "--log", log, "--", "--cue", str(WORK / f"{stem}.cue")]) == 2
+    out = capsys.readouterr().out
+    assert out.startswith("pc-game: setup error: ROCK_NEO.EXE: ") and BAD_DISCS[stem] in out and "FAIL" not in out
+
+
+@needs_game
+def test_a_setup_error_comes_before_any_game_code_and_a_wrong_sha_is_one_too():
+    p = run_game("--cue", str(WORK / "exe.cue"), "--exe-sha1", "0" * 40)
+    assert p.returncode == 2 and "another SHA-1" in p.stderr
+
+
+@needs_game
+def test_an_unusable_ramhash_output_is_a_setup_error_before_main_runs():
+    # the review's repro: a 256-character base name; the image is the synthetic one that loads (no SHA check), so the open is what fails
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / ("a" * 256 + ".json")))
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: ") and "too long" in p.stderr, (p.returncode, p.stderr)
+    assert "ps1:" not in p.stderr
+    link = WORK / "pg-tmp-link.json.tmp"
+    link.unlink(missing_ok=True)
+    link.symlink_to("pg-target")
+    try:
+        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / "pg-tmp-link.json"))
+    finally:
+        link.unlink()
+    assert p.returncode == 2 and "setup error: --ramhash: cannot write" in p.stderr, (p.returncode, p.stderr)
+    assert not (WORK / "pg-tmp-link.json").exists()
+    # outside build/
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", "/tmp/x.json")
+    assert p.returncode == 2 and "not under" in p.stderr
+
+
+@needs_game
+def test_a_write_failure_at_checkpoint_0_is_a_setup_error():
+    """The open succeeds (an empty probe file is no write), checkpoint 0's ~6 KB do not: the file size limit makes the write fail with
+    EFBIG (SIGXFSZ ignored). Before any game code runs, so the program ends with the setup-error line and exit 2, not an abort."""
+    import resource
+    import signal
+    import subprocess
+
+    def limits():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (1000, 1000))
+    out = WORK / "pg-limit.json"
+    out.unlink(missing_ok=True)
+    p = subprocess.run([str(PROGRAM), "--cue", str(WORK / "exe.cue"), "--ramhash", str(out)], capture_output=True, text=True, timeout=30,
+                       preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: writing "), (p.returncode, p.stderr)
+    assert not out.exists() and not (WORK / "pg-limit.json.tmp").exists()
