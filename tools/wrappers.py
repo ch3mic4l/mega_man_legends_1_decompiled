@@ -5,9 +5,10 @@
     ninja && .venv/bin/python tools/wrappers.py --unit st05/text --max 5
 
 A wrapper is a function of exactly 8 instructions in splat's `.s`: the frame (`addiu sp,-0x18`, `sw ra,0x10(sp)`),
-one `jal` with its `nop` delay slot, the frame's undoing and `jr ra` / `nop`. It touches no register but `ra` and
-`sp`, so it forwards `a0..a3` unchanged and returns the callee's `v0`: its C is
-`<ret> f(<args>) { [return] callee(<args>); }` with the callee's own signature.
+one `jal` whose delay slot is a `nop` or the load of one constant into an argument register, the frame's undoing and
+`jr ra` / `nop` (or, instead, `v0 = 0` and the frame's undoing in the `jr` delay slot: the C then returns 0). It touches no other register but `ra` and `sp`, so it forwards the other `a0..a3` unchanged and
+returns the callee's `v0`: its C is `<ret> f(<args>) { [return] callee(<args>); }` with the callee's own signature
+(a constant-loading wrapper drops that parameter and passes the constant).
 
 The signature comes from `config/wrapper_sigs.yaml` (an allow-list: callee, or `<unit>:<callee>` for an
 overlay-local function (an overlay's addresses repeat in other overlays) -> `ret`, `args`, `source`, where the
@@ -42,38 +43,56 @@ SIGS = Path("config/wrapper_sigs.yaml")
 
 INCLUDE_ASM_RE = re.compile(r'^INCLUDE_ASM\("([^"]+)",\s*(\w+)\);[ \t]*$', re.M)
 INSN_RE = re.compile(r"/\*\s*[0-9A-Fa-f]+\s+[0-9A-Fa-f]{8}\s+[0-9A-Fa-f]{8}\s*\*/\s+(\S+)\s*(.*?)\s*$")
-SHAPE = [
-    ("addiu", "$sp, $sp, -0x18"),
-    ("sw", "$ra, 0x10($sp)"),
-    ("jal", None),
-    ("nop", ""),
-    ("lw", "$ra, 0x10($sp)"),
-    ("addiu", "$sp, $sp, 0x18"),
-    ("jr", "$ra"),
-    ("nop", ""),
-]
+HEAD = [("addiu", "$sp, $sp, -0x18"), ("sw", "$ra, 0x10($sp)")]
+# after the `jal` and its delay slot: undo the frame and return, or return the constant 0 (`return 0;`)
+TAILS = {
+    False: [("lw", "$ra, 0x10($sp)"), ("addiu", "$sp, $sp, 0x18"), ("jr", "$ra"), ("nop", "")],
+    True: [("lw", "$ra, 0x10($sp)"), ("addu", "$v0, $zero, $zero"), ("jr", "$ra"), ("addiu", "$sp, $sp, 0x18")],
+}
 
 
 class WrapperError(Exception):
     """Usage or setup error: exit status 2."""
 
 
+LI_RE = re.compile(r"\$a([0-3]), \$zero, (-?(?:0x[0-9A-Fa-f]+|\d+))")
+
+
 def wrapper_callee(s_text):
     """The callee of a wrapper `.s`, or None when the function is not the 8-instruction one-call shape."""
+    info = wrapper_info(s_text)
+    return info[0] if info else None
+
+
+def _norm(args):
+    return re.sub(r"\s+", " ", args)
+
+
+def wrapper_info(s_text):
+    """(callee, consts, returns_zero) of a wrapper `.s`, or None. `consts` maps an argument register number to the
+    constant the `jal`'s delay slot loads into it (`addiu $aN, $zero, IMM`), as written in the asm; a `nop` there
+    gives {}. `returns_zero`: the epilogue returns the constant 0 instead of the callee's `v0`."""
     insns = [m.groups() for m in map(INSN_RE.search, s_text.splitlines()) if m]
-    if len(insns) != len(SHAPE):
+    if len(insns) != 8:
         return None
-    callee = None
-    for (op, args), (want_op, want_args) in zip(insns, SHAPE):
-        if op != want_op:
+    if any(_norm(a) != w[1] or o != w[0] for (o, a), w in zip(insns[:2], HEAD)):
+        return None
+    op, callee = insns[2]
+    if op != "jal" or not re.fullmatch(r"\w+", callee):
+        return None
+    consts = {}
+    dop, dargs = insns[3]
+    if dop == "addiu":
+        m = LI_RE.fullmatch(_norm(dargs))
+        if not m:
             return None
-        if want_args is None:
-            if not re.fullmatch(r"\w+", args):
-                return None
-            callee = args
-        elif re.sub(r"\s+", " ", args) != want_args:
-            return None
-    return callee
+        consts[int(m.group(1))] = m.group(2)
+    elif dop != "nop":
+        return None
+    for ret0, tail in TAILS.items():
+        if all(o == w[0] and _norm(a) == w[1] for (o, a), w in zip(insns[4:], tail)):
+            return callee, consts, ret0
+    return None
 
 
 def load_sigs(root, path=SIGS):
@@ -125,10 +144,10 @@ def find_candidates(root, units, only=()):
             s = Path(root) / m.group(1) / f"{m.group(2)}.s"
             if not s.is_file():
                 continue
-            callee = wrapper_callee(s.read_text())
-            if callee:
+            info = wrapper_info(s.read_text())
+            if info:
                 cands.append({"source": src, "unit": u["name"], "object": u["object"], "func": m.group(2),
-                              "folder": m.group(1), "callee": callee})
+                              "folder": m.group(1), "callee": info[0], "consts": info[1], "ret0": info[2]})
     return cands
 
 
@@ -139,12 +158,20 @@ def signature(name, sig):
     return f"{ret}{'' if ret.endswith('*') else ' '}{name}({params or 'void'})"
 
 
-def wrapper_c(func, callee, sig):
-    fwd = ", ".join(f"arg{i}" for i in range(len(sig["args"])))
-    call = f"{callee}({fwd});"
-    if sig["ret"] != "void":
-        call = "return " + call
-    return f"{signature(func, sig)} {{\n    {call}\n}}\n"
+def wrapper_sig(sig, consts, ret0=False):
+    """The wrapper's own signature: the callee's, without trailing arguments the wrapper loads itself (a constant
+    loaded into an argument register below a forwarded one leaves its parameter unused); `s32` when it returns 0."""
+    fwd = [i for i in range(len(sig["args"])) if i not in consts]
+    return {"ret": "s32" if ret0 else sig["ret"], "args": sig["args"][:(max(fwd) + 1) if fwd else 0]}
+
+
+def wrapper_c(func, callee, sig, consts=None, ret0=False):
+    consts = consts or {}
+    call_args = ", ".join(str(consts[i]) if i in consts else f"arg{i}" for i in range(len(sig["args"])))
+    body = f"    {'return ' if sig['ret'] != 'void' and not ret0 else ''}{callee}({call_args});\n"
+    if ret0:
+        body += "    return 0;\n"
+    return f"{signature(func, wrapper_sig(sig, consts, ret0))} {{\n{body}}}\n"
 
 
 def prototype(callee, sig):
@@ -172,7 +199,7 @@ def apply(root, text, cands, sigs):
             raise WrapperError(f"{c['source']}: {c['func']}'s INCLUDE_ASM line is not there exactly once")
         pos = text.index(line)
         need = not declared_before(text, c["callee"], pos) and not header_declares(root, c["callee"])
-        text = text.replace(line, wrapper_c(c["func"], c["callee"], sig))
+        text = text.replace(line, wrapper_c(c["func"], c["callee"], sig, c.get("consts"), c.get("ret0", False)))
         if need:
             inc = '#include "common.h"\n'
             if inc not in text:
@@ -232,7 +259,8 @@ def select(cands, sigs, max_total=None, per_unit=None):
     """The candidates with a listed callee, cut by --per-unit and --max."""
     out, per = [], collections.Counter()
     for c in cands:
-        if not lookup(sigs, c["unit"], c["callee"]):
+        sig = lookup(sigs, c["unit"], c["callee"])
+        if not sig or any(r >= len(sig["args"]) for r in c.get("consts", {})):
             continue
         if per_unit is not None and per[c["unit"]] >= per_unit:
             continue

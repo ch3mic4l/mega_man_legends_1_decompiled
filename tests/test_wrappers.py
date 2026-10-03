@@ -18,9 +18,11 @@ SIGS = """callees:
 """
 
 
-def wrapper_s(name, callee, addr=0x80100000, extra=None):
-    body = ["addiu      $sp, $sp, -0x18", "sw         $ra, 0x10($sp)", f"jal        {callee}", " nop",
+def wrapper_s(name, callee, addr=0x80100000, extra=None, delay=" nop", ret0=False):
+    body = ["addiu      $sp, $sp, -0x18", "sw         $ra, 0x10($sp)", f"jal        {callee}", delay,
             "lw         $ra, 0x10($sp)", "addiu      $sp, $sp, 0x18", "jr         $ra", " nop"]
+    if ret0:
+        body[5:8] = ["addu       $v0, $zero, $zero", "jr         $ra", " addiu     $sp, $sp, 0x18"]
     if extra:
         body.insert(2, extra)
     out = f"nonmatching {name}, 0x20\n\nglabel {name}\n"
@@ -176,3 +178,28 @@ def test_unit_scoped_entry(tree, capsys):
     text = (tree / "src/ovl/st99/text.c").read_text()
     assert "void func_80100080(void *arg0) {\n    func_80099999(arg0);\n}\n" in text
     assert "void func_80099999(void *arg0);\n" in text
+
+
+def test_constant_argument_and_return_zero_shapes():
+    s = wrapper_s("f", "func_8001DA8C", delay=" addiu      $a0, $zero, 0x1FF", ret0=True)
+    assert wrappers.wrapper_info(s) == ("func_8001DA8C", {0: "0x1FF"}, True)
+    assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $a1, $zero, 0x2")) == ("g", {1: "0x2"}, False)
+    assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $a1, $a1, 0x2")) is None
+    assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $t0, $zero, 0x2")) is None
+    sig1 = {"ret": "void", "args": ["s32"]}
+    sig2 = {"ret": "s32", "args": ["s32", "s32"]}
+    assert wrappers.wrapper_c("f", "g", sig1, {0: "0x1FF"}, True) == \
+        "s32 f(void) {\n    g(0x1FF);\n    return 0;\n}\n"
+    assert wrappers.wrapper_c("f", "g", sig2, {1: "0x2"}) == "s32 f(s32 arg0) {\n    return g(arg0, 0x2);\n}\n"
+    assert wrappers.wrapper_c("f", "g", sig2, {0: "1"}) == "s32 f(s32 arg0, s32 arg1) {\n    return g(1, arg1);\n}\n"
+
+
+def test_constant_wrappers_end_to_end(tree):
+    d = tree / FOLDER
+    (d / "func_80100080.s").write_text(wrapper_s("func_80100080", "func_80031824", delay=" addiu      $a1, $zero, 0x1"))
+    (tree / "config/wrapper_sigs.yaml").write_text(
+        'callees:\n  func_80031824: {ret: void, args: ["s32", "s32"], source: t}\n')
+    rc, _ = run(tree, lambda root, f, u: True, argv=["--per-unit", "9"])
+    assert rc == 0
+    text = (tree / "src/ovl/st99/text.c").read_text()
+    assert "void func_80100080(s32 arg0) {\n    func_80031824(arg0, 0x1);\n}\n" in text
