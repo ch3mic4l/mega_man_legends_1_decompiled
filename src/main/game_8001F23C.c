@@ -730,7 +730,46 @@ void func_8002D004(s32 arg0, u32 arg1, u32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
+/* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
+ * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
+ * +0x14, +0x1C, 0x20 bytes apart), the next byte n2 the 0x54-byte records at B (two groups of four words, +0x24 too, 0x28 bytes apart); the originals lie
+ * n1 * 0x44 + n2 * 0x54 bytes after the array they belong to. */
+void func_8002D0D0(u8 *block, u32 offset) {
+    u32 hdr = ((u32 *)block)[0]; /* PS1-layout */
+    u32 *pa = PS1_P(u32, ((u32 *)block)[1]);
+    u32 *pb = PS1_P(u32, ((u32 *)block)[2]);
+    u32 n1 = hdr & 0xFF;
+    u32 n2 = (hdr >> 8) & 0xFF;
+    u32 *sa = (u32 *)((u8 *)pa + n1 * 0x44 + n2 * 0x54);
+    u32 *sb = (u32 *)((u8 *)pb + n1 * 0x44 + n2 * 0x54);
+    u32 i, j;
+    s32 w, base;
+
+    base = 0;
+    for (i = 0; i < n1; i++, base += 0x11) {
+        w = base;
+        for (j = 0; j < 2; j++, w += 8) {
+            pa[w + 3] = sa[w + 3] + offset;
+            pa[w + 5] = sa[w + 5] + offset;
+            pa[w + 7] = sa[w + 7] + offset;
+        }
+    }
+    base = 0;
+    for (i = 0; i < n2; i++, base += 0x15) {
+        w = base;
+        for (j = 0; j < 2; j++, w += 0xA) {
+            pb[w + 3] = sb[w + 3] + offset;
+            pb[w + 5] = sb[w + 5] + offset;
+            pb[w + 7] = sb[w + 7] + offset;
+            pb[w + 9] = sb[w + 9] + offset;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D0D0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D22C);
 
