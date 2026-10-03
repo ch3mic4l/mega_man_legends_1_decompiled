@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ovl/stgrec.h"
 
 void func_8001DA8C(s32 arg0);
 
@@ -18,11 +19,24 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100E34);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100ED4);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100F58);
+void func_8001DF10(void *);
+extern u8 D_8010CB40[];
+
+void func_80100F58(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_8010CB40);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100FA4);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100FAC);
+void func_80100FAC(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_8010CB40);
+        arg0->f04 = 0xFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100FF8);
 
@@ -115,11 +129,24 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010313C);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801031B0);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103218);
+void func_80103218(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103234);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103270);
+s16 func_801055D0(StgRec *, s32);
+
+void func_80103270(StgRec *arg0) {
+    arg0->f35C = 0;
+    arg0->f35E = arg0->f366 = arg0->f0E * 8;
+    arg0->f44 = func_801055D0(arg0, 1);
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801032C8);
 
@@ -144,7 +171,14 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010377C);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103838);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801038DC);
+s32 func_80105590(u8);
+
+void func_801038DC(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 8;
+        arg0->fAC = func_80105590(arg0->f02);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103920);
 
