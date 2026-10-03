@@ -1,4 +1,7 @@
 #include "common.h"
+#include "ovl/stgrec.h"
+
+void func_800322A8(StgRec *, s32, s32);
 
 void func_80031824(u8 *arg0);
 
@@ -104,7 +107,12 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101CB8);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101CF8);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101D44);
+void func_80101D44(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 1, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101D90);
 
@@ -156,7 +164,12 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102AFC);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102BB8);
+void func_80102BB8(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8(arg0, 1, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102C04);
 
