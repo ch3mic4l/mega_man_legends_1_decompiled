@@ -14,6 +14,11 @@
  * (src/pc/runtime/ps1ram.c): they map a PS1 RAM or scratchpad address into the host-side image and back, and abort
  * with a message on any other value (docs/pc-port.md, "Address translation"). */
 
+/* C3: the layout contract of a struct that overlays PS1 data (a disc record, an object in ps1ram): its size, checked
+ * where the type is declared, on both platforms (STATIC_ASSERT is the array-typedef trick, valid for cc1 2.7.2 too:
+ * it is a declaration only, so it moves no PS1 byte). Field offsets stay documented next to the type. */
+#define PS1_LAYOUT(Type, size) STATIC_ASSERT(sizeof(Type) == (size), layout_##Type)
+
 #ifdef VERSION_PC
 
 void *ps1_to_host(u32 addr);

@@ -14,8 +14,9 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk")
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
+make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py ("The C walk"); last line `pc-data: PASS (...)`
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
 ```
 
@@ -26,7 +27,7 @@ symbol file without SDL3 (and without a self-test program). `rm -rf build/pc` st
 is slow, so remove `build/pc/obj` and the archives instead to keep it).
 
 Tests that need neither SDL3 nor a built tree: `tests/test_gen_syms.py`, `tests/test_configure_pc.py`,
-`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py`, `tests/test_pc_gpusoft.py` and `tests/test_cd_check.py` (host gcc only; the last two build the GPU
+`tests/test_pc_runtime.py`, `tests/test_pc_gpu.py`, `tests/test_pc_gpusoft.py`, `tests/test_cd_check.py` and `tests/test_data_check.py` (the last compares the C walks with the Python on synthetic archives and needs `pc_datatest`/`pc_datacheck` built, else skips those; host gcc only; the last two build the GPU
 test and the software-GPU test from the sources, also under ASan/UBSan; `test_pc_gpu.py` checks the macro bodies as
 preprocessed text).
 
@@ -37,7 +38,7 @@ preprocessed text).
 | `build.ninja` | `tools/pc/configure_pc.py`'s output (own generator, apart from `configure.py`) |
 | `obj/<src path>.o` | one object per PC-built `src/**/*.c` (LOGO's is not built) |
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
-| `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c` |
+| `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c` |
 | `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
@@ -46,6 +47,8 @@ preprocessed text).
 | `libpcsdl.a` | `src/pc/sdl/` (the SDL3 keyboard/gamepad input into the pad core): its own archive, because it needs the SDL3 headers and `libpcrt.a` does not |
 | `pc_padtest` | the clock-and-pad test (`src/pc/padtest/`): `libpcrt.a` and `arena.ld` only; builds its synthetic disc image under `build/pc/padtest-work/` |
 | `pc_padinput` | M6 exit test 5 (`src/pc/padinput/`): `libpcsdl.a`, `libpcrt.a`, `arena.ld` and the static SDL3, on the dummy video driver |
+| `pc_datatest` | the chunk-loader and walk test (`src/pc/datatest/`): `libpcrt.a` and `arena.ld` only, archives built from a formula; `pc_datatest DIR` also writes every walk case's archive there (for `tests/test_data_check.py`) |
+| `pc_datacheck` | the data exit-test program (`src/pc/datacheck/`): as `pc_datatest`; built by `make pc-data`, not part of the `pc` target; its output is under `build/pc/data/` |
 | `pc_cdcheck` | the CD exit-test program (`src/pc/cdcheck/`): as above plus `syms.ld`; built by `make pc-cd`, not part of the `pc` target; its output is under `build/pc/cd/` |
 
 Compiler: host `gcc -m64 -O2 -g -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie
@@ -393,6 +396,59 @@ all-fnv1a32=0xB83E8393`. `all-fnv1a32` is the FNV-1a of the per-walk checksums a
 IDX and HED/HD2 walks also report the findings of the STG chunk they follow into, so an invalid STG pointer makes the default
 run exit 1. `--census` prints the table above (per instance and per distinct payload, with the totals per evidence level);
 `--callbacks` the survey of the previous section (it needs `make`'s ELF files).
+
+### The C walk and the chunk-load test (M6 task 11, exit test 6)
+
+**Sources in the tree.** `src/pc/data/chunk.{c,h}` (the loader, in `libpcrt.a`), `src/pc/data/datawalk.{c,h}` (the seven walks), the
+record types in `include/stagedata.h` (`IdxRecord` 12 bytes, `HedRecord` 8, `StgNode` 0x30, `StgSubHead` 4, `MdtEntry` 8, `EbdRecord`
+16; each with `PS1_LAYOUT`, a static size assert added to `include/ps1ptr.h`: it moves no PS1 byte, `make check` is the proof),
+`src/pc/datatest/` (`make pc-test`) and `src/pc/datacheck/` with `tools/pc/data_check.py` (`make pc-data`).
+
+**The loader.** `pc_data_load_disc(name, lba, size, ...)` reads the archive from the disc image through the CD HLE (`pc_cd_hle_read`: the libcd
+calls over the drive model, as `pc_cdcheck` does; the LBA and size come from the caller, the wrapper takes them from `extract/us/disc.xml`
+and the extracted files; the game's own file table in `ps1ram` is not used), `pc_data_load_bytes` the same from memory. It steps the 0x800-byte
+headers with `mmlarc.py`'s stride rule (types 4, 9, 10 one sector; type 1 one fewer than declared unless the param is 0xFFFFFFFF; else the declared
+count), stops at the 0xFFFFFFFF sentinel, and copies each type-0 chunk's `size` bytes (not the sector-rounded payload) verbatim to its load address
+in `ps1ram`. It fails loudly (message, non-zero return, nothing left to free) on: a truncated header, a path without NUL, a stride of 0 or less, a
+chunk that overruns the archive, bytes after the sentinel, a `size` above the payload, a load address outside KSEG0 or a chunk that does not fit the
+2 MiB image. Overlapping type-0 chunks are recorded (not fatal) and reported as `datawalk.py`'s finding `<archive>: type-0 chunks A and B overlap in
+RAM`. Each chunk carries the SHA-1 of the bytes read.
+
+**Differences from `datawalk.py`, all stricter.** A load address that is not 4-aligned is refused (the Python tolerates it; the C accesses
+typed words), a `size` above the payload is refused (the Python would shrink its array), and an EBD chunk shorter than its count word is a
+finding (the Python raises). None occurs in the 205 archives. Where chunks overlap the C walks read the image (the later chunk's bytes), the
+Python reads each chunk's own data: only a finding-bearing archive can differ, and none does.
+
+**The walks.** All seven (IDX, EBD, HED, HD2, STG, MDT, PBD), each rule for rule as the Python, with the same finding texts and in the
+same order (overlaps first, then the walks', repeats dropped), the same node-type names (sorted), the same line format and last line.
+Every pointer is a `u32` field of a typed record followed with `PS1_P(T, v)` (C1); the EBD and PBD interval closures read words through
+`PS1_P(const u32, ...)`. `ps1_to_host` aborts on an address outside RAM, so a pointer the walk follows without its range check is loud.
+
+**The test (`pc_datatest`, `make pc-test`).** No game data. Archives built from a formula in the shape of `tests/test_datawalk.py`'s: header
+stepping and the stride rule, every loader failure above, a small chunk below another (the rounded payload must not overwrite its neighbour), an
+overlap, the base archive's six walk lines and checksums, and one case per finding of the decoders (off-grid, not in an STG chunk, a sublist
+past the chunk, a key mismatch, a missing terminator, a count past the chunk, a null p0, a cycle in EBD...). The expected values were derived from the
+formats and checked against `datawalk.py` on the same bytes: `pc_datatest DIR` writes every archive the walk cases build and
+`tests/test_data_check.py` runs `pc_datacheck` and `datawalk.py` on each and compares line for line. One line `pc-datatest: PASS (143 checks)`.
+
+**Exit test 6, `make pc-data`** (`tools/pc/data_check.py`, `build/pc/pc_datacheck`; needs `make extract` and `make` (`configure_pc.py` reads `build/us/main.elf` and the unit settings); never part of `make`, `make check`,
+`make pc-test` or `tools/ci_local.sh`). For `disks/us/MML.cue` and `build/us/MML.cue` (when present) the program reads archives from the image and the
+wrapper compares with `datawalk.py` on the extracted files, three runs per image: the stage archive **ST02.BIN** (IDX, EBD, HED, STG and MDT chunks;
+5 walk lines), all 205 archives with `--all` (IDX and EBD: 157 archives, 173 walks, `all-fnv1a32=0x5F5FB992`, also the recorded value) and all 205
+with all seven walks (179 archives with a walked chunk, 388 walks, `0xB83E8393`, HD2 and PBD included); per archive `MATCH`, or `DIFF <archive>: only in C:
+.../only in Python: ...`. Each chunk the C loaded is also checked against the extracted archive (kind, load address, size, SHA-1 of the bytes), and the
+program checks that `ps1ram` holds those bytes, so "verbatim" is the image's bytes and not only the program's say-so. Negative runs, each of which must
+be caught: a bad pointer planted after the load (`--poke`) into IDX record 0 (off every grid) and into EBD record 0's p0 (null), a reached EBD node read through a wrong translation (`--skew-reached 0`: the closure reads every reached node's words 4 bytes off
+its `PS1_P` address; the walk must differ) and a wrong expected checksum. The archive extent is computed without wrapping (a size above 0xFFFFF800 is
+refused, not rounded to zero sectors), numeric command-line values are range-checked before narrowing, and a `--poke` must be an aligned whole word of a
+loaded chunk (null and end-of-image are setup errors, exit 2); a timed-out Python reference is a `FAIL` line. Output under `build/pc/data/` only (the same rules as `make pc-cd`: an outside or symlinked `--out`/`--program` is exit 2, the log opened
+no-follow with a single link); last line `pc-data: PASS (...)`/`FAIL (...)`; exit 0 / 1 / 2. About 6 s; the program takes under 1 s per run
+(sanitizer build, `-fsanitize=address,undefined`: clean, no leaks). The program's own exit is 1 on a finding, so a stage archive with one cannot pass.
+
+**What it certifies.** The reproduction contract of "The walk tool and the checksum": a C walk over chunks loaded verbatim into `ps1ram` visits the same
+node sets (counts and checksums) and finds the same things as the Python walk, with every pointer followed through `PS1_P`. It does not certify that a
+visited word is a pointer (the census class does), and the EBD/PBD sets are interval closures, not decodes. Consumer code will reuse `include/stagedata.h`'s
+types; the walk logic stays in `src/pc/data/`.
 
 ### Open (not blocking)
 

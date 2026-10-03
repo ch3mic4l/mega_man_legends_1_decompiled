@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte pc-cd pc-xa shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-test pc-vram pc-gte pc-cd pc-xa pc-data shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -73,6 +73,9 @@ help:
 	@echo "make pc-xa     M6 exit test 4: every (file, channel) of XA1812E.XA decoded through the CD layer equals the Python reference sample for sample, on"
 	@echo "               disks/us/MML.cue (and build/us/MML.cue); WAVs under build/pc/xa/ (tools/pc/xa_check.py; needs make extract and make;"
 	@echo "               not part of make, make check, make pc-test or ci_local.sh)"
+	@echo "make pc-data   M6 exit test 6: archives of CDDATA/DAT read from disks/us/MML.cue (and build/us/MML.cue) through the CD HLE, their chunks loaded into"
+	@echo "               ps1ram, the C walks (PS1_P) equal tools/pc/datawalk.py line for line, one stage archive plus --all (tools/pc/data_check.py; needs"
+	@echo "               make extract and make; not part of make, make check, make pc-test or ci_local.sh)"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 
@@ -230,6 +233,7 @@ pc-test: pc
 	build/pc/pc_xaplay --dummy $$(cat build/pc/xatest-work/play.args)
 	build/pc/pc_padtest
 	build/pc/pc_padinput
+	build/pc/pc_datatest
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-port.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
@@ -257,6 +261,12 @@ pc-cd:
 pc-xa:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/xa_check.py
+
+# M6 exit test 6: the chunk loader and the C walks over IDX/EBD (and the other five) against tools/pc/datawalk.py on the disc image (docs/pc-port.md,
+# "Data model", "The C walk"): needs make extract; builds only pc_datacheck (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
+pc-data:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/data_check.py
 
 redux:
 	tools/build_redux.sh
