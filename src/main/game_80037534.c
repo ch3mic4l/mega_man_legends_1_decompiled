@@ -1,6 +1,7 @@
 #include "common.h"
 #include "psyq/libc.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -277,7 +278,45 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A218);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
 
+extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
+extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
+void func_8003A538(void);
+void func_8003A480(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 19 differing lines (196 vs 204 bytes); the objects are outside the -G32 gp window, so the [] ruling applies anyway. */
+/* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
+ * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
+ * func_8003A480 and func_8003A538. */
+void func_8003A3B4(void) {
+    s32 i, o, p;
+
+    o = 0;
+    for (i = 0; i < 0x800; i++, o += 0xC) { /* PS1-layout */
+        u32 obj = *(u32 *)(D_8015C008 + o);
+
+        if (obj == 0) {
+            continue;
+        }
+        for (p = 0; p < 0x1000; p += 8) {
+            u32 key = *(u32 *)(D_8013A004 + p);
+
+            if (key == 0) {
+                break;
+            }
+            obj = *(u32 *)(D_8015C008 + o);
+            if ((key & PSX_TAG_ADDR_MASK) == (obj & PSX_TAG_ADDR_MASK)) {
+                *(u16 *)(D_8015C006 + o) = *(u16 *)(PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x18)) + 2);
+                break;
+            }
+        }
+    }
+    func_8003A480();
+    func_8003A538();
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A3B4);
+#endif
 
 extern s8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
