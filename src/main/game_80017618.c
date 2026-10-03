@@ -189,7 +189,33 @@ s16 func_8001A0A8(s32 idx) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A110);
+extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
+extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
+extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
+extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
+typedef void CmdFn(u8 *rec);
+void func_8001AEF0(void);
+
+void func_8001A110(void) {
+    s32 i;
+    s32 off;
+    u8 *rec;
+
+    if (D_80098958 != 0) {
+        func_8001AEF0();
+        for (i = 0, off = 0; i < 4; i++, off += 8) {
+            D_80098AFD[off] = func_8001A0A8(i);
+        }
+        rec = D_800BE4F8;
+        if (D_80098938 != D_800BE4F8) {
+            do {
+                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(rec + 2) * 4] >> 6])(rec);
+                rec += 0x14;
+            } while (rec != D_80098938);
+        }
+        D_80098938 = D_800BE4F8;
+    }
+}
 
 extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
@@ -223,7 +249,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AC58);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AE6C);
+extern u8 D_80098840;
+
+/* Steps a volume-like halfword down (bit 0 of arg0) or up (bit 1) by D_80098840, clamped to 0..0x7F.
+ * Returns 1 while it is still moving, 0 when a bound was reached or no bit was set. */
+s32 func_8001AE6C(s32 arg0, u16 *arg1) {
+    s32 moving = 0;
+
+    if (arg0 & 3) {
+        moving = 1;
+        if (arg0 & 1) {
+            *arg1 -= D_80098840;
+            if ((s16)*arg1 <= 0) {
+                *arg1 = 0;
+                moving = 0;
+            }
+        } else {
+            *arg1 += D_80098840;
+            if ((s16)*arg1 >= 0x7F) {
+                *arg1 = 0x7F;
+                moving = 0;
+            }
+        }
+    }
+    return moving;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
 
