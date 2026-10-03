@@ -1,6 +1,24 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 
+extern u16 Game_stage;
+void func_8001DA8C(s32 arg0);
+
+void func_8003346C(u8 *arg0);
+void func_80033A28(u8 *arg0);
+
+void func_8001A050(s32, void *);
+
+void func_8001DEE4(void);
+void func_8001E4C4(void *, void *);
+extern s32 D_800989FC;
+extern s8 D_800C1B62;
+extern s32 D_801171D0;
+extern s32 D_801171D8;
+
+void func_8010E7B8(StgRec *);
+void func_8010E7F4(StgRec *);
+
 void func_8010E6D8(StgRec *);
 
 s16 func_8010378C(StgRec *, s32);
@@ -21,7 +39,11 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010055C);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801005CC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80100780);
+void func_80100780(void) {
+    func_8001DEE4();
+    func_8001E4C4(&D_801171D0, (u8 *)&D_801171D8 + D_800C1B62 * 8);
+    D_800989FC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801007CC);
 
@@ -472,13 +494,25 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80109304);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010977C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80109784);
+void func_80109784(StgRec *arg0) {
+    func_8001A050(0x144, &arg0->pos);
+}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801097A8);
+void func_801097A8(StgRec *arg0) {
+    arg0->f0C = 0xA;
+    func_8001A050(0x141, &arg0->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801097D8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801097E0);
+void func_801097E0(StgRec *arg0) {
+    if (arg0->f0C != 0) {
+        if (arg0->f0C == 1) {
+            func_8001A050(0x142, &arg0->pos);
+        }
+        arg0->f0C--;
+    }
+}
 
 void func_80109834(void *arg0) {
     func_801099CC(arg0);
@@ -614,7 +648,13 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010D5C4);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010D62C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010D6D8);
+void func_8010D6D8(u8 arg0, u8 arg1) {
+    s32 t;
+    if (Game_stage == 0x105) {
+        t = arg0 * 4 + 0x681;
+        func_8001DA8C(t + arg1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010D718);
 
