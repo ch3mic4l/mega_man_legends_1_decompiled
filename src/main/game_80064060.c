@@ -238,7 +238,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006779C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067884);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern u8 D_8008D028[];  /* glyph per digit */
+extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
+extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
+
+/* Splits the frame counter into hours, minutes and seconds (30 frames to the second; hours modulo 100) and stores the six digits and
+ * their glyphs (the two glyph slots between the pairs are left alone). */
+void func_800679B8(void) {
+    u32 sec = D_800C1B1C[0] / 30;
+    u32 min = sec / 60;
+    u32 hr = min / 60;
+
+    D_80098805[0] = sec % 10;
+    D_80097FDB[0] = D_8008D028[sec % 10];
+    D_80098804[0] = (sec % 60) / 10;
+    D_80097FDA[0] = D_8008D028[(sec % 60) / 10];
+    D_80098803[0] = min % 10;
+    D_80097FD8[0] = D_8008D028[min % 10];
+    D_80098802[0] = (min % 60) / 10;
+    D_80097FD7[0] = D_8008D028[(min % 60) / 10];
+    D_80098801[0] = hr % 10;
+    D_80097FD5[0] = D_8008D028[hr % 10];
+    D_80098800[0] = (hr % 100) / 10;
+    D_80097FD4[0] = D_8008D028[(hr % 100) / 10];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
