@@ -67,9 +67,32 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011F04);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800120A8);
+void func_8001215C(GameDB *db);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001215C);
+void func_800120A8(void) {
+    GameDB *db0;
+    GameDB *db1;
+
+    SetDefDrawEnv(D_800C0C5C, 0, 0, 0x140, 0xF0);
+    db0 = (GameDB *)(D_800C0C5C - 0x14); /* PS1-layout: D_800C0C5C is db0->draw */
+    SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
+    SetDefDrawEnv(D_800C0C5C + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
+    db1 = db0 + 1;
+    SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
+    func_8001215C(db0);
+    func_8001215C(db1);
+}
+
+void func_8001215C(GameDB *db) {
+    ClearOTagR(db->ot, 8);
+    db->disp.screen.y = 0;
+    db->draw.dtd = 0;
+    db->draw.dfe = 0;
+    db->draw.isbg = 1;
+    db->draw.r0 = 0;
+    db->draw.g0 = 0;
+    db->draw.b0 = 0;
+}
 
 void func_800121AC(PadState *pad) {
     u16 t; /* a u16 temporary is what steers the register choice */
@@ -139,7 +162,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 extern s32 D_800988D8;
 s32 func_8001246C(void);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012938);
+void func_80012938(void) {
+    EnterCriticalSection();
+    D_800988D8 = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
+    EnableEvent(D_800988D8);
+    ExitCriticalSection();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
 
