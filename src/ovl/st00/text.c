@@ -39,6 +39,13 @@ void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
 extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 func_8011974C(StgAnim *);
+typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+PS1_LAYOUT(StgTrig, 6);
+extern u8 D_800C4C48[]; /* main's scene record */
+extern u16 D_800C4C50;
+extern s32 D_800C4C64;
+void func_8010C5D0(StgRec *, u16);
+void func_8010C6B8(StgRec *);
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -477,7 +484,23 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010C6B8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010C820);
+/* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
+void func_8010C820(StgRec *a) {
+    u8 *w = D_800C4C48;
+    StgTrig *t = PS1_P(StgTrig, D_80122470);
+    if (*(u8 *)t != 0xFF && t->f0 == D_800C4C50 && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_8010C5D0(a, t->f4);
+        D_80122470 += 6;
+    }
+    t = PS1_P(StgTrig, D_80122474);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_8010C644(a, t->f4);
+        D_80122474 += 6;
+    }
+    func_8010C6B8(a);
+}
 
 void func_8010C930(StgRec *arg0) {
     arg0->f00 |= 2;
