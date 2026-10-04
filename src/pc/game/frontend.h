@@ -24,7 +24,8 @@
  *                                     (src/pc/gpu/gpucap.h, docs/pc-port.md, "GPU input capture"): the VRAM and the GPU state `--gpu-lead`
  *                                     passes (default 3) before MOMENT and every GP0/GP1 word after, as a one-scene `GPUSCN01` file (the
  *                                     scene format of tools/pc/redux_vram.py) at FILE under build/: game data, never committed. The line
- *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes` must reproduce.
+ *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes`
+ *                                     must reproduce.
  *     --gpu-lead N                    passes before the moment at which the capture starts (1..64; the moment's own count must exceed it)
  *     --exit-after-dumps              ends the run, exit 0 and `pc_game: dumps done` on stdout, as soon as every --dump-frame and --dump-at
  *                                     picture has been written (needs at least one of them; not with --window)
@@ -78,7 +79,8 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
 PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
 
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run
- * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`, the same for `--dump-gpu-at`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */
+ * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`, the same for `--dump-gpu-at`) and returns their number; the
+ * caller's exit status 1 says the run did not do what was asked. */
 int pc_frontend_missed_dumps(const PcFrontend *f);
 
 #endif /* PC_GAME_FRONTEND_H */

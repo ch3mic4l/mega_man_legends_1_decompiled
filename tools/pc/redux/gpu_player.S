@@ -42,7 +42,7 @@
         .equ    GP1_OFF,   0x814        # GPUSTAT reads here, GP1 commands are written here
         .equ    IN_BUF_HI, 0x8002       # IN_BUF  = 0x80020000 (up to 0x800C0000: 640 KiB; with BIG_INPUT up to 0x801C0000: 1.625 MiB)
         .ifdef  BIG_INPUT
-        .equ    VRAM_HI,   0x8002       # VRAM_BUF = IN_BUF (as --defsym BIG_INPUT=1, the GPU input capture: a scene that carries a whole VRAM
+        .equ    VRAM_HI,   0x8002       # VRAM_BUF = IN_BUF (--defsym BIG_INPUT=1, the GPU input capture: a scene that carries a whole VRAM
                                         # does not fit beside the readback; the input is consumed before the readback starts)
         .else
         .equ    VRAM_HI,   0x800C       # VRAM_BUF = 0x800C0000 (1 MiB, up to 0x801C0000)

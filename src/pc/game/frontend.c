@@ -187,8 +187,8 @@ static void exit_if_dumps_done(const PcFrontend *f) {
     exit(0);
 }
 
-/* the moment `lead` passes before `m`: "pass:P" -> "pass:P-lead", "cd:N+K" -> "cd:N+(K-lead)"; 0 and *out, or -1 when the count does not exceed
- * the lead (the start would be before the first top, or before the CD event) */
+/* the moment `lead` passes before `m`: "pass:P" -> "pass:P-lead", "cd:N+K" -> "cd:N+(K-lead)"; 0 and *out, or -1 when the count does not
+ * exceed the lead (the start would be before the first top, or before the CD event) */
 static int lead_moment(const PcMoment *m, unsigned lead, PcMoment *out) {
     *out = *m;
     if (m->after_cd) {
@@ -213,7 +213,7 @@ static int fill_capture(FILE *f, void *user, char *err, size_t err_size) {
     return gpucap_write(f, (const char *)user, err, err_size);
 }
 
-/* a --dump-gpu-at: the capture starts `lead` tops before the moment (the snapshot of VRAM and the GPU state) and is written at the moment */
+/* a --dump-gpu-at: the capture starts `lead` tops before the moment (VRAM and GPU state snapshot) and is written at the moment */
 static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     PcMoment start;
     char err[256], name[96];
@@ -331,7 +331,8 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
         PcMoment start;
 
         if (o->dump_gpu[which] && lead_moment(&o->dump_moment[which], gpu_lead_of(o), &start) != 0) {
-            snprintf(err, err_size, "--dump-gpu-at %s: the moment's count must exceed --gpu-lead %u (the capture starts that many tops before it)",
+            snprintf(err, err_size,
+                     "--dump-gpu-at %s: the moment's count must exceed --gpu-lead %u (the capture starts that many tops before it)",
                      o->dump_moment_text[which], gpu_lead_of(o));
             return -1;
         }

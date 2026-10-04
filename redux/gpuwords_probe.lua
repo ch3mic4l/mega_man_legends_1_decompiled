@@ -1,20 +1,20 @@
 -- redux/gpuwords_probe.lua
--- Passive probe inside PCSX-Redux for the GPU input capture (docs/pc-port.md, "GPU input capture"; tools/pc/redux_gpucap.py --redux-words runs
--- it): the primitives the game hands Redux's GPU in the passes before one moment, as words, and the display area Redux's software GPU
+-- Passive probe inside PCSX-Redux for the GPU input capture (docs/pc-port.md, "GPU input capture"; tools/pc/redux_gpucap.py --redux-words
+-- runs it): the primitives the game hands Redux's GPU in the passes before one moment, as words, and the display area Redux's software GPU
 -- shows at the moment. redux/boot_smoke.lua runs the boot with MML_SMOKE_NO_INPUT=1 and loads this file at its end when MML_SMOKE_PROBE
 -- names it (the frame_probe.lua arrangement; nothing is written to RAM or VRAM).
 --
--- The moment is cd:N+K (the K-th arrival at the game's frame loop top after the N-th entry of Cd_request_finish; `docs/pc-port.md`, "Same-moment
--- frames"). At every DrawOTag entry from the loop top of since = K - lead (inclusive) up to the loop top of since = K the probe walks the
--- list the DMA would walk (the 24-bit chain from the OT head in a0, what redux/otmap_probe.lua does) and logs each packet: its words, and the
--- address of the last ordering-table entry (a tag with no words) the walk passed, which names the OT slot. At the loop top of since = K it
--- takes the display area as frame_probe.lua does and ends the run.
+-- The moment is cd:N+K (the K-th arrival at the game's frame loop top after the N-th entry of Cd_request_finish; `docs/pc-port.md`,
+-- "Same-moment frames"). At every DrawOTag entry from the loop top of since = K - lead (inclusive) up to the loop top of since = K the
+-- probe walks the list the DMA would walk (the 24-bit chain from the OT head in a0, what redux/otmap_probe.lua does) and logs each packet:
+-- its words, and the address of the last ordering-table entry (a tag with no words) the walk passed, which names the OT slot. At the loop
+-- top of since = K it takes the display area as frame_probe.lua does and ends the run.
 --
 -- Environment: MML_GW_LOG (the log), MML_GW_RAW (the screenshot's raw file), MML_GW_MOMENT (cd:N+K), MML_GW_LEAD (>= 1), MML_GW_SYMS (a Lua
--- chunk returning { Main_gp, Main_entry, Loop_top, Cd_request_finish, DrawOTag }), optional MML_GW_PAUSE (a file name): at the moment the probe
--- writes the log and the screenshot, creates that file and pauses the emulator, so that the runner can read the whole VRAM through Redux's web
--- server (GET /api/v1/gpu/vram/raw; Lua has no VRAM accessor) and resume it (POST /api/v1/execution-flow?function=resume); the run then ends at
--- the next vsync as without it.
+-- chunk returning { Main_gp, Main_entry, Loop_top, Cd_request_finish, DrawOTag }), optional MML_GW_PAUSE (a file name): at the moment the
+-- probe writes the log and the screenshot, creates that file and pauses the emulator, so that the runner can read the whole VRAM through
+-- Redux's web server (GET /api/v1/gpu/vram/raw; Lua has no VRAM accessor) and resume it (POST /api/v1/execution-flow?function=resume); the
+-- run then ends at the next vsync as without it.
 --
 -- Log (every line begins with a word; the file is rewritten by the final dump, which boot_smoke.lua's finish() triggers):
 --   moment <spec> pass=<P> cd=<N> since=<K> w=<W> h=<H> bpp=<16|24> bytes=<n>
@@ -118,7 +118,7 @@ local function on_top()
         if PAUSE_PATH then
             -- pause here, at the loop top: the VRAM the runner reads is the one of the moment (a later vsync would be mid-pass)
             P.paused = true
-            SMOKE.done = true       -- boot_smoke.lua reads a pause as a CPU exception unless it is done; the probe ends the run itself (below)
+            SMOKE.done = true       -- boot_smoke.lua reads a pause as a CPU exception unless done; the probe ends the run itself
             P.self_finish = true
             pcall(dump, true)
             local f = io.open(PAUSE_PATH, "w")

@@ -13,7 +13,8 @@
 --
 -- Environment (all required): MML_VRAM_SYMS (a Lua chunk returning {mailbox=, sync_point=, finished_spin=, in_buf=, vram_buf=, log_buf=}),
 -- MML_VRAM_PLAN (a Lua chunk returning {pack=<file of chunk streams>, out=<dir>, scenes={{off=,len=},...}}),
--- MML_VRAM_RESULT (the result file). `in_size` in the symbols (optional, default 0xA0000) is the input buffer's size: the big-input player of the GPU capture has more. Result: one line, `RUNNING scene=N` while going, `PASS scenes=N` or `FAIL <reason>`;
+-- MML_VRAM_RESULT (the result file). `in_size` in the symbols (optional, default 0xA0000) is the input buffer's size: the big-input player
+-- of the GPU capture has more. Result: one line, `RUNNING scene=N` while going, `PASS scenes=N` or `FAIL <reason>`;
 -- PCSX.quit(0) after PASS, PCSX.quit(1) after FAIL.
 --
 -- Redux rules this file follows (docs/emulator.md, "Boot smoke"): every listener lives in a global (an unreferenced one is
