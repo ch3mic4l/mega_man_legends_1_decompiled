@@ -3667,12 +3667,12 @@ void func_8002D318(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
  * attempted for a match (stored addresses, translated at use). */
-/* Blends two keyframes of a model's vertex animation: the table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names
- * two of them (low half: the target, high half: the source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte
- * entries of its two vertex lists, whose addresses are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each
- * entry become the source's plus arg2. */
-void func_8002D320(u8 *arg0, u32 arg1, s32 arg2) {
-    u8 *tab = PS1_P(u8, *(u32 *)(arg0 + 0x70)); /* PS1-layout */
+/* Blends two keyframes of a model's vertex animation. arg0 is the model's address as a word (the callers pass a record's word, C1): the
+ * table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names two of them (low half: the target, high half: the
+ * source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte entries of its two vertex lists, whose addresses
+ * are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each entry become the source's plus arg2. */
+void func_8002D320(u32 arg0, u32 arg1, s32 arg2) {
+    u8 *tab = PS1_P(u8, *(u32 *)(PS1_P(u8, arg0) + 0x70)); /* PS1-layout */
     u8 *dst = tab + (arg1 & 0xFFFF) * 0x14;
     u8 *src = tab + (arg1 >> 16) * 0x14;
     u32 counts = *(u32 *)(dst + 0x14);
