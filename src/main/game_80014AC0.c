@@ -293,7 +293,7 @@ void func_800150E0(u8 *rec, u8 *sub) {
 
 void func_80031824(u8 *arg0);
 
-void func_800153CC(u8 *arg0) {
+void func_800153CC(u8 *arg0, u8 *arg1) {
     func_80031824(arg0);
 }
 
