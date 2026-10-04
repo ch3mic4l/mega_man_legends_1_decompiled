@@ -1,22 +1,11 @@
 #include "common.h"
 #include "memmap.h"
+#include "objhdr.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 
-/* The slot header the four object loops below share (flag bit 0 = live, mask bit 0 = enabled). */
-typedef struct {
-    s8 flag;
-    u8 pad1;
-    u8 kind;
-    u8 pad3;
-    u8 sub;
-    u8 pad5;
-    u8 mask;
-} ObjHdr;
-PS1_LAYOUT(ObjHdr, 7);
-/* Handler types. Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
+/* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
-typedef void ObjCall(ObjHdr *);
 typedef s32 ObjCallR(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
 typedef void StateCall(s8 *);
 
