@@ -1074,7 +1074,43 @@ void func_80013FB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. The match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer
+ * for each AddPrim (an unsized-extern read), cc1 keeps its address in a register. */
+/* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0..0x108, y 0xB0..0xC0
+ * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
+ * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
+void func_80014394(void) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
+    GameDB *db;
+
+    setPolyFT4(p);
+    p->tpage = GetTPage(0, 0, 0x140, 0x100);
+    p->clut = GetClut(0, 0x1F1);
+    setXY4(p, 0, 0xB0, 0x108, 0xB0, 0, 0xC0, 0x108, 0xC0);
+    setUV4(p, 0, 0xA0, 0xD0, 0xA0, 0, 0xB0, 0xD0, 0xB0);
+    setRGB0(p, 0x80, 0x80, 0x80);
+    setSemiTrans(p, 0);
+    db = PS1_P(GameDB, D_80098934[0]);
+    AddPrim(&db->ot[2], p);
+    p++;
+
+    setPolyFT4(p);
+    p->tpage = GetTPage(0, 0, 0x140, 0x100);
+    p->clut = GetClut(0, 0x1F1);
+    setXY4(p, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
+    setUV4(p, 0, 0xB0, 0xFF, 0xB0, 0, 0xC8, 0xFF, 0xC8);
+    setRGB0(p, 0x80, 0x80, 0x80);
+    setSemiTrans(p, 0);
+    db = PS1_P(GameDB, D_80098934[0]);
+    AddPrim(&db->ot[2], p);
+    p++;
+    *prim_ptr = PS1_A(p);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (a long run of primitive field stores). Has a jump table (the switch on D_800C1B6B). */
