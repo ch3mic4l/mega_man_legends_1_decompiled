@@ -514,7 +514,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
-extern u8 *D_80098938;
+extern u32 D_80098938; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
 extern u8 D_800BE4F8[]; /* the 0x14-byte command records func_8001A008/func_8001A050 append; D_80098938 is the write end */
 
 /* One 8-byte sound-channel slot at D_800C1CC8: a halfword (-1 = free) and a byte (0xFF = none). */
@@ -563,7 +563,7 @@ void func_80019DE0(void) {
     SsInit();
     SsSetTableSize(D_800C1010, 4, 4);
     SsSetTickMode(1);
-    D_80098938 = D_800BE4F8;
+    D_80098938 = PS1_A(D_800BE4F8);
     D_800AD148[0] = 0x40;
     D_800AD14A[0] = 0x64;
     D_80098840 = 4;
@@ -618,23 +618,23 @@ void func_80019FB4(void) {
 extern u8 D_800BE6D8[];
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2) {
-    u8 *p = D_80098938;
+    u8 *p = PS1_P(u8, D_80098938);
     u8 *q;
 
     if (p == D_800BE6D8) {
         return;
     }
     p[0] = 0;
-    q = D_80098938;
+    q = PS1_P(u8, D_80098938);
     *(s16 *)(q + 2) = arg0;
     *(s32 *)(q + 4) = arg1;
     *(s32 *)(q + 8) = arg2;
     q += 0x14;
-    D_80098938 = q;
+    D_80098938 = PS1_A(q);
 }
 
 void func_8001A050(s16 arg0, StgPos *arg1) {
-    u8 *p = D_80098938;
+    u8 *p = PS1_P(u8, D_80098938);
     u8 *q;
     s32 *pos = (s32 *)arg1;
 
@@ -642,12 +642,12 @@ void func_8001A050(s16 arg0, StgPos *arg1) {
         return;
     }
     p[0] = 1;
-    q = D_80098938;
+    q = PS1_P(u8, D_80098938);
     *(s16 *)(q + 2) = arg0;
     *(s32 *)(q + 4) = pos[0];
     *(s32 *)(q + 8) = pos[1];
     q += 0x14;
-    D_80098938 = q;
+    D_80098938 = PS1_A(q);
 }
 
 /* 8-byte sequence slots (PS1-layout), reached through three symbols: access number (s16), a byte that is -1 when the
@@ -684,13 +684,13 @@ void func_8001A110(void) {
             D_80098AFD[off] = func_8001A0A8(i);
         }
         rec = D_800BE4F8;
-        if (D_80098938 != D_800BE4F8) {
+        if (PS1_P(u8, D_80098938) != D_800BE4F8) {
             do {
                 PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(rec + 2) * 4] >> 6])(rec);
                 rec += 0x14;
-            } while (rec != D_80098938);
+            } while (rec != PS1_P(u8, D_80098938));
         }
-        D_80098938 = D_800BE4F8;
+        D_80098938 = PS1_A(D_800BE4F8);
     }
 }
 
@@ -1138,8 +1138,10 @@ extern u8 Cd_mode;
 extern u8 D_80098AA0;
 extern u8 D_80098964;
 extern CdRequest Cd_request_queue[];
-extern CdRequest *Cd_cur_request;
-extern CdRequest *Cd_request_tail;
+extern u32 Cd_cur_request; /* the PS1 addresses of two records of Cd_request_queue: u32, not `CdRequest *`, so they keep their 4 bytes on the PC */
+extern u32 Cd_request_tail;
+#define CD_CUR() PS1_P(CdRequest, Cd_cur_request)
+#define CD_TAIL() PS1_P(CdRequest, Cd_request_tail)
 extern s32 D_80098828;
 extern s32 D_80098968;
 extern s32 D_800989C8;
@@ -1178,8 +1180,8 @@ void Cd_loader_init(void) {
     for (i = 0xF; i >= 0; i--) {
         Cd_request_queue[i].kind = 0;
     }
-    Cd_cur_request = Cd_request_queue;
-    Cd_request_tail = Cd_request_queue;
+    Cd_cur_request = PS1_A(Cd_request_queue);
+    Cd_request_tail = PS1_A(Cd_request_queue);
     D_80098828 = 0;
     D_80098968 = 0;
     D_800989C8 = 0;
@@ -1224,7 +1226,7 @@ c2:
         D_80098828 -= 1;
         return;
     }
-    func_8001CC7C(Cd_cur_request->file, PS1_P(u8, Cd_cur_request->arg8));
+    func_8001CC7C(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
     D_800988D0 = 0;
     D_80098828 = 0;
     Cd_state += 1;
@@ -1308,10 +1310,11 @@ void func_8001B7B4(void) {
     Cd_request_finish();
 }
 
-extern void (*D_80087670[])(void);
+typedef void CdStateFn(void);
+extern u32 D_80087670[]; /* code addresses (C1) */
 
 void Cd_state_dispatch(void) {
-    D_80087670[Cd_cur_request->arg8]();
+    PS1_FN(CdStateFn, D_80087670[CD_CUR()->arg8])();
 }
 
 
@@ -1368,7 +1371,7 @@ void func_8001BB4C(void) {
             D_80098828 -= 1;
             return;
         }
-        func_8001CF98(Cd_cur_request->file);
+        func_8001CF98(CD_CUR()->file);
         D_800988D0 = 0;
         D_800987A8 = 0;
         D_80098828 = 0;
@@ -1664,7 +1667,7 @@ c1:
     }
     D_800988D0 = 0;
     CdSyncCallback((CdlCB)Cd_sync_cb_advance);
-    CdIntToPos(Cd_cur_request->arg8, pos);
+    CdIntToPos(CD_CUR()->arg8, pos);
     Cd_control_retry(0x16, pos, &D_80098A98);
     D_80098828 = 0;
     Cd_state += 1;
@@ -1685,7 +1688,6 @@ c3:
  * -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor: after an error reset the drive; while reading, poll the
  * status and, once the position reaches the end of the request's range, queue the next chunk or pause; then run the state
  * handler of the current request. */
-typedef void CdStateFn(void);
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989B0, D_800989D8, D_800989B8, D_800989C0;
@@ -1718,7 +1720,7 @@ void func_8001C95C(void) {
             }
         }
     }
-    PS1_FN(CdStateFn, D_80087680[Cd_cur_request->kind])(); /* the table holds code addresses (C1) */
+    PS1_FN(CdStateFn, D_80087680[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
@@ -1737,11 +1739,11 @@ void Cd_request_finish(void) {
         p->argC = p[1].argC;
         p += 1;
     }
-    tail = Cd_request_tail;
+    tail = CD_TAIL();
     p->kind = 0;
     D_800989C8 = 0;
     Cd_state = 0;
-    Cd_request_tail = tail - 1;
+    Cd_request_tail = PS1_A(tail - 1);
 }
 
 
@@ -1785,7 +1787,7 @@ void Cd_sync_cb(u8 intr, u8 *result) {
 
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
-extern u8 *D_800987A4;
+extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
 
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
@@ -1807,9 +1809,9 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
         }
         D_80098A7C = pos + 1;
         if (D_8009881C >= 0x800) {
-            CdGetSector(D_800987A4, 0x200);
+            CdGetSector(PS1_P(u8, D_800987A4), 0x200);
             if (D_800989C8 == 0) {
-                if (Cd_file_table[Cd_cur_request->file].first4 != *(s32 *)D_800987A4) {
+                if (Cd_file_table[CD_CUR()->file].first4 != *PS1_P(s32, D_800987A4)) {
                     flags = Cd_error_flags | 0x20;
                     goto fail;
                 }
@@ -1827,7 +1829,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
             CdGetSector(Cd_sector_ring[0].data, 0x200);
             src = Cd_sector_ring[0].data;
             for (n = D_8009881C; n != 0; n--) {
-                *D_800987A4 = *src++;
+                *PS1_P(u8, D_800987A4) = *src++;
                 D_800987A4 += 1;
             }
             CdSyncCallback(Cd_sync_cb);
@@ -1971,29 +1973,29 @@ void Cd_set_mix_volume(u8 arg0) {
 }
 
 void Cd_enqueue_4(s32 arg0, s32 arg1) {
-    CdRequest *p = Cd_request_tail;
+    CdRequest *p = CD_TAIL();
 
     p->kind = 4;
     p->file = arg0;
     p->arg8 = arg1;
-    Cd_request_tail = p + 1;
+    Cd_request_tail = PS1_A(p + 1);
 }
 
 void Cd_enqueue_6(s32 arg0) {
-    CdRequest *p = Cd_request_tail;
+    CdRequest *p = CD_TAIL();
 
     p->kind = 6;
     p->file = arg0;
-    Cd_request_tail = p + 1;
+    Cd_request_tail = PS1_A(p + 1);
 }
 
 void Cd_enqueue_1(s32 arg0, s32 arg1) {
-    CdRequest *p = Cd_request_tail;
+    CdRequest *p = CD_TAIL();
 
     p->kind = 1;
     p->file = arg0;
     p->arg8 = arg1;
-    Cd_request_tail = p + 1;
+    Cd_request_tail = PS1_A(p + 1);
 }
 
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
@@ -2003,25 +2005,25 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
     CdRequest *tail;
 
     if (arg1 == 1) {
-        for (p = &Cd_request_queue[1]; p < Cd_request_tail; p += 1) {
+        for (p = &Cd_request_queue[1]; p < CD_TAIL(); p += 1) {
             if (p->kind == 2 && p->arg8 == 1) {
-                end = Cd_request_tail;
+                end = CD_TAIL();
                 for (dst = p; dst + 1 < end; dst += 1) {
                     dst->kind = dst[1].kind;
                     dst->file = dst[1].file;
                     dst->arg8 = dst[1].arg8;
                     dst->argC = dst[1].argC;
                 }
-                Cd_request_tail -= 1;
+                Cd_request_tail = PS1_A(CD_TAIL() - 1);
             }
         }
     }
-    tail = Cd_request_tail;
+    tail = CD_TAIL();
     tail->kind = 2;
     tail->file = arg0;
     tail->arg8 = arg1;
     tail->argC = arg2;
-    Cd_request_tail = tail + 1;
+    Cd_request_tail = PS1_A(tail + 1);
 }
 
 /* Two tables in the EXE's data, indexed by the top bits of a chunk id (extent unknown). Their entries are addresses
@@ -2036,7 +2038,7 @@ extern u32 D_800989C0;
 
 void Cd_enqueue_4_id(u32 arg0) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
-    u32 *node = (u32 *)Cd_request_tail;
+    u32 *node = (u32 *)CD_TAIL();
     u32 sel = (arg0 >> 28) & 3;
     u32 idx = (arg0 << 4) >> 20;
     u32 flag = arg0 & 0x40000000;
@@ -2052,10 +2054,10 @@ void Cd_enqueue_4_id(u32 arg0) {
     p = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
     node[2] = p[arg0 * 2];
     node[3] = p[arg0 * 2 + 1] | flag;
-    a = *(u32 *)((u8 *)Cd_cur_request + 8);
+    a = *(u32 *)((u8 *)CD_CUR() + 8);
     D_800989BC = a;
-    b = *(u32 *)((u8 *)Cd_cur_request + 12);
-    Cd_request_tail = (CdRequest *)(node + 4);
+    b = *(u32 *)((u8 *)CD_CUR() + 12);
+    Cd_request_tail = PS1_A(node + 4);
     D_800989C0 = b;
 }
 
@@ -2081,22 +2083,22 @@ void Cd_enqueue_7(s32 arg0) {
     CdRequest *tail;
     s32 zero;
 
-    for (p = &Cd_request_queue[1]; p < Cd_request_tail; p += 1) {
+    for (p = &Cd_request_queue[1]; p < CD_TAIL(); p += 1) {
         if (p->kind == 7) {
-            for (dst = p; dst + 1 < Cd_request_tail; dst += 1) {
+            for (dst = p; dst + 1 < CD_TAIL(); dst += 1) {
                 zero = 0;
                 (&dst->kind)[zero] = dst[1].kind;
                 dst->file = dst[1].file;
                 dst->arg8 = dst[1].arg8;
                 dst->argC = dst[1].argC;
             }
-            Cd_request_tail -= 1;
+            Cd_request_tail = PS1_A(CD_TAIL() - 1);
         }
     }
-    tail = Cd_request_tail;
+    tail = CD_TAIL();
     tail->kind = 7;
     tail->arg8 = arg0;
-    Cd_request_tail = tail + 1;
+    Cd_request_tail = PS1_A(tail + 1);
 }
 
 void Cd_enqueue_7_file(s32 arg0) {
@@ -2106,13 +2108,13 @@ void Cd_enqueue_7_file(s32 arg0) {
 void func_80012E98(s32 arg0);
 
 void Cd_wait_idle(void) {
-    while (Cd_request_tail != Cd_request_queue) {
+    while (CD_TAIL() != Cd_request_queue) {
         func_80012E98(1);
     }
 }
 
 s32 Cd_is_busy(void) {
-    return Cd_request_tail != Cd_request_queue;
+    return CD_TAIL() != Cd_request_queue;
 }
 
 extern u8 D_80098788;

@@ -88,7 +88,7 @@ extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete ar
 extern GameDB D_800C0C48[]; /* the two display buffers */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
-extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_A */
+extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. The matching attempt
@@ -494,9 +494,7 @@ void func_80012ECC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
 
 void func_80012F78(void (*fn)(void)) {
-    /* TODO(R4, M7 study G.1): a native function has no PS1 address. This store needs the native-function-to-PS1-address
-     * operation (pc_ps1_fn_addr); ps1_from_host takes data pointers only and must not be taught code pointers. */
-    D_80098158 = PS1_A(fn);
+    D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     D_800979D8 = 1;
     ChangeTh(TH_HANDLE(0));
 }
