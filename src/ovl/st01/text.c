@@ -11,8 +11,6 @@
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
  * is pending. */
 
-typedef void TitleObjFn(StgRec *);
-
 /* The display buffer's ordering-table entry the title's strips are linked into (0x78 of the buffer D_80098934 points at). */
 typedef struct {
     u8 pad0[0x78];
@@ -320,13 +318,13 @@ void func_8010080C(ObjHdr *h) {
         ((StgRec *)h)->f00 |= 2;
         ((StgRec *)h)->f08++;
     }
-    PS1_FN(TitleObjFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
     func_800322A8((StgRec *)h, 0, 0);
 }
 
 /* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801008C0(ObjHdr *h) {
-    PS1_FN(TitleObjFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 /* Start of the second part of the animation: clear f09/f0A/f0B, set pos.w to -0xBE (the first strip row) and advance f08. */

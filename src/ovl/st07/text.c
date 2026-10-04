@@ -397,7 +397,6 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101DE0);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101E20);
 
-typedef void StgFn(StgRec *);
 extern u32 D_8010663C[];
 void func_8010212C(StgRec *);
 

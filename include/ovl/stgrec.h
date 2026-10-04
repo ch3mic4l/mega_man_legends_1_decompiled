@@ -134,6 +134,9 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
 
+/* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
+typedef void StgFn(StgRec *);
+
 /* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
 typedef void StgFxFn(StgFx *);
 
