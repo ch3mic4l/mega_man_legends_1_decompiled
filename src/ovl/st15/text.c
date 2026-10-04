@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 
 #include "ps1ptr.h"
 
@@ -105,11 +106,12 @@ void func_801010FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101148);
 
-void func_801011B8(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801011B8(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_80100FF0();
     }
-    func_80101148(arg0);
+    func_80101148((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801011FC);
@@ -172,11 +174,12 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101898);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010191C);
 
-void func_8010198C(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_8010198C(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_80101524();
     }
-    func_8010191C(arg0);
+    func_8010191C((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801019D0);
@@ -197,11 +200,12 @@ void func_80101A6C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101AB8);
 
-void func_80101B20(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_80102480[0][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_80101B20(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_801019D0();
     }
-    func_80101AB8(arg0);
+    func_80101AB8((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B64);
@@ -216,11 +220,12 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C90);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101D4C);
 
-void func_80101DB4(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_80101DB4(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_80101C40();
     }
-    func_80101D4C(arg0);
+    func_80101D4C((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
