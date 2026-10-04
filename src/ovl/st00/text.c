@@ -1361,7 +1361,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113194);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801131D8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113280);
+extern u32 D_8011CA34[];
+
+void func_80113280(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CA34[arg0->state])(arg0);
+}
 
 extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
 
