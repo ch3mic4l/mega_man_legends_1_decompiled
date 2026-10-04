@@ -50,10 +50,12 @@ typedef struct {
     u16 x, y, z;    /* 0x08 */
     u8 padE[4];
     u16 rot;        /* 0x12 */
-    u8 clear14;     /* 0x14 */
+    s8 clear14;     /* 0x14 */
     s8 flag15;      /* 0x15, zero = take the player's values */
     u8 b16;         /* 0x16 */
     u8 b17;         /* 0x17 */
+    u8 b18;         /* 0x18, a sound id (0xFF = none) */
+    u8 b19;         /* 0x19, a sound id (0xFF = none, 0x10.. also arm the player) */
 } SpawnRec;
 
 /* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as func_80015634 and func_80015734 use it. */
@@ -238,7 +240,167 @@ void func_80015840(u8 *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+typedef struct { s32 w[4]; } Blk16;
+extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
+extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
+extern s32 D_80098004, D_80098A58;
+extern u16 D_800C0C2A;
+extern u8 D_800C0C24, D_800C4C48;
+void func_8001D990(void);
+void func_80063C30(void);
+void func_80019C20(void);
+void func_80019D18(void);
+void func_80039D38(s16 *v);
+void func_8002F420(s32 id, s16 *v);
+void func_8003B140(void);
+void func_80063F28(s32 arg0);
+void func_8002EE90(s32 a, s32 b);
+void func_80016D0C(u8 *arg0);
+void func_80016D38(u8 *arg0);
+
+/* The in-game state object (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at +0x50..+0x53, the request byte +0x81, the
+ * pause lock +0x83), kind 2's neighbour: runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
+ * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is the play state: while a spawn is pending (D_800C3558
+ * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (D_800C0C2A) for the menu
+ * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
+ * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
+void func_800158F0(GameRec *rec) {
+    SpawnRec *spawn = &D_800C3558;
+    ActorRec *pl = &D_800B51B0;
+    s16 vec[3];
+
+    func_8001D990();
+    func_80063C30();
+    switch (rec->sub) {
+    case 0:
+        if (D_80098A72 != 0) {
+            break;
+        }
+        if (spawn->b18 == 0xFF) {
+            rec->sub = (u8)rec->sub + 2;
+        } else {
+            func_80017C30(spawn->b18);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        func_80015DB4();
+        D_800A3A00 = D_800A39F0;
+        func_80019D18();
+        break;
+    case 1:
+        func_80015DB4();
+        func_80016D0C((u8 *)rec);
+        break;
+    case 2:
+        if (spawn->clear14 != 0) {
+            if (spawn->clear14 == -1) {
+                s16 *arg;
+
+                if (D_800C4C48 == 0) {
+                    vec[1] = 0;
+                    vec[0] = spawn->x - (u16)pl->pos.x;
+                    vec[2] = spawn->z - (u16)pl->pos.z;
+                    D_800A39F0.w[0] += vec[0];
+                    D_800A39F4 += vec[1];
+                    D_800A39F8 += vec[2];
+                    func_80039D38(vec);
+                    func_8002EE90(0x200, 0x80);
+                    arg = vec;
+                } else {
+                    arg = NULL;
+                }
+                func_8002F420(0x1FE, arg);
+                rec->b51 = spawn->b17;
+                rec->b52 = rec->b53;
+                func_80015EE8(pl, spawn, 0);
+                func_8001F3C8();
+                spawn->clear14 = 0;
+            } else {
+                rec->sub = (u8)rec->sub + 1;
+                pl->pad76[0x47] |= 0x40; /* PS1-layout: the byte at +0xBD */
+            }
+        } else if (D_800C4C48 == 0 && D_80098A72 == 0 && (D_80098A58 & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) >= 0 &&
+                   (s8)pl->pad76[0x47] == 0 && pl->kind == 1) {
+            if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
+                *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
+                break;
+            }
+            if ((D_800C0C2A & 1) && rec->b83 == 0) {
+                if (D_80098004 != 0) {
+                    *(u32 *)rec = 7;
+                    break;
+                }
+                if ((s8)rec->b50 >= 3 && (s8)rec->b50 != 0x1A) {
+                    *(u32 *)rec = 8;
+                    break;
+                }
+            }
+        }
+        func_80015DB4();
+        if ((s8)rec->b81 != 0) {
+            if ((s8)rec->b81 == 1) {
+                *(u32 *)rec = 5;
+            }
+            if ((s8)rec->b81 == 2) {
+                *(u32 *)rec = 6;
+            }
+            rec->b81 = 0;
+        }
+        break;
+    case 3:
+        func_80015DB4();
+        func_80019C20();
+        if (spawn->b19 == 0xFF) {
+            rec->sub = (u8)rec->sub + 2;
+            break;
+        }
+        if (spawn->b19 < 0x10) {
+            rec->sub = (u8)rec->sub + 1;
+        } else {
+            pl->pad76[0x9A] = 0; /* PS1-layout: the bytes at +0x110 and +0x111 */
+            pl->pad76[0x9B] = 0;
+            pl->pad0[6] |= 3;
+            rec->sub = (u8)rec->sub + 2;
+        }
+        func_80017C30(spawn->b19);
+        break;
+    case 4:
+        func_80015DB4();
+        func_80016D38((u8 *)rec);
+        break;
+    case 5:
+        func_80015DB4();
+        spawn->clear14++;
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 6:
+        if (spawn->clear14 == 3) {
+            if ((s8)rec->b50 != spawn->b16) {
+                rec->state = 1;
+                rec->sub = 1;
+            } else {
+                rec->state = 2;
+                rec->sub = 0;
+            }
+            func_8003B140();
+            func_80053A30();
+            func_80063F28(-1);
+            func_80063BA8();
+        } else {
+            func_80015DB4();
+        }
+        break;
+    case 7:
+        func_80015DB4();
+        rec->state = 9;
+        rec->sub = 0;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800158F0);
+#endif
 
 void func_800175D8(void);
 void func_800679B8(void);
