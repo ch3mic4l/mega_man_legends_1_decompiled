@@ -674,9 +674,10 @@ void func_80102500(StgRec *a) {
     func_8002C8CC(a, 0x50, 0x200, 0);
 }
 
-/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards, by
- * D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
- * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and 0x28. */
+/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
+ * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
+ * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
+ * 0x28. */
 void func_80102590(StgRec *a) {
     if (a->f09 == 0) {
         func_800322A8(a, a->f0D, 0);
@@ -925,12 +926,12 @@ extern u8 D_800C4C50, D_800C4C51;
 void func_80103A24(StgRec *, u8 *, s32);
 void func_80103A6C(StgRec *, u8 *);
 
-/* An actor slot's handler (ObjCall: D_80105584[11][10] by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop): on the first call (byte +8 == 0) the
- * set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height func_80048E6C finds into pos.y and fix.y), then
- * func_800322A8 with 0 and 0 and func_80103A24 with the sub-record at +0x4E0 and 0, and counts it. Afterwards it copies the motion block (pos2 =
- * pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls func_80103A24 with 2 at D_800C4C51 == 1 / D_800C4C58 == 10 and 1 / 0x5A (0),
- * and at D_800C4C51 == 2 with 2 at D_800C4C58 == 1 and 1 at 0x32, then runs func_80032488. Every call ends with func_80103A6C on the record
- * and the sub-record. */
+/* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
+ * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
+ * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and func_80103A24 with the sub-record at +0x4E0 and 0, and
+ * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls func_80103A24:
+ * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
+ * func_80032488. Every path ends with func_80103A6C on the record and the sub-record. */
 void func_8010384C(ObjHdr *h) {
     StgRec *a;
     u8 *q;
