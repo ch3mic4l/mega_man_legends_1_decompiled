@@ -4775,7 +4775,21 @@ void func_80031824(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031824);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+ * sibling of func_80031824 for the 0x5A4-byte pool: the same code, and the same difference (8 lines: the target addresses each use of the
+ * two pool words with its own lui, ours is gp-relative). */
+/* Returns the slot arg0 of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
+void func_8003187C(u8 *arg0) {
+    u32 idx = (u32)(arg0 - D_800C3580) / 0x5A4;
+
+    D_80098B64 |= (1u << 31) >> idx;
+    D_80098B64 &= D_80098B20;
+    *arg0 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8003187C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800318D8);
 
