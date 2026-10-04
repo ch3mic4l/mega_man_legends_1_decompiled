@@ -114,7 +114,83 @@ void func_80100330(TitleCtl *c) {
     PS1_FN(TitleFn, D_80105B80[c->state])(c);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010036C);
+extern u8 D_80105B8C[], D_80105DD0[], D_80105E1C[], D_80105E2C[], D_801060D4[];
+extern u8 D_80106124, D_80106128, D_8010612A; /* 8-byte records at +0, +4, +6: a byte and two halfwords (PS1-layout) */
+extern u8 D_800BBA90, D_800BBAB0, D_800BBAB2; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern s32 D_800BBC20;
+extern s16 D_800BBC26;
+extern u32 D_800BC7F0;
+extern u16 D_800C0C2A;
+extern s32 D_80108C0C;
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *rec);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+void func_80017C30(s32);
+s32 func_8001D878(void);
+void Cd_enqueue_4_id(u32);
+
+/* The title's second controller step, on the sub-state at +5: 0 sets the scripts and the eleven title records up and asks for the CD
+ * (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it for 30 frames (sound 2 at frame 10),
+ * then installs the next scripts and goes to state 1. Every frame ends with the START bit of D_800C0C2A turning on bit 0 of +0xA. */
+void func_8010036C(TitleCtl *c) {
+    s32 i;
+    s32 j;
+
+    switch (c->sub) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80105DD0);
+        c->cb = PS1_A(D_80105E1C);
+        c->f0A = 0x80;
+        c->f0B = 0;
+        c->f0C = 0;
+        func_8001EAE8(D_80105B8C);
+        i = 0;
+        j = 0;
+        do {
+            *(&D_800BBA90 + i) = *(&D_80106124 + j);
+            do { /* the do/while (0) keeps cc1 from hoisting the loads above the first store (found by the permuter) */
+                *(u16 *)(&D_800BBAB0 + i) = *(u16 *)(&D_80106128 + j);
+            } while (0);
+            *(u16 *)(&D_800BBAB2 + i) = *(u16 *)(&D_8010612A + j);
+            i += 0x38;
+            j += 8;
+        } while (i < 0x1C0);
+        D_800BBC26 = 0xF0;
+        D_800BBC20 = 0xF00000;
+        D_80108C0C = 0;
+        Cd_enqueue_4_id(0x20000005);
+        c->sub++;
+        break;
+    case 1:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (func_8001D878() != 0) {
+            c->sub++;
+        }
+        break;
+    case 2:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (c->f0B == 0xA) {
+            func_80017C30(2);
+        }
+        if (c->f0B == 0x1E) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80105E2C);
+            c->cb = PS1_A(D_801060D4);
+            c->state = 1;
+            c->sub = 0;
+        }
+        c->f0B++;
+        break;
+    }
+    if (D_800C0C2A & 8) {
+        c->f0A |= 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100598);
 
