@@ -1040,7 +1040,27 @@ void func_80104904(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801049F4);
+/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of func_801047E0): bit 1 of the flags byte follows D_800C4C50 == 3 with
+ * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
+ * record to func_80031988. */
+void func_801049F4(StgFx *a) {
+    if (D_800C4C50 == 3 && D_800C4C58 > 0) {
+        a->kind |= 2;
+    } else {
+        a->kind &= 0xFD;
+    }
+    if ((s8)a->f0E > 0) {
+        a->f18 -= 0x20202;
+        if ((s8)a->f0E > 0x10) {
+            a->f1E -= 1;
+        } else {
+            a->f1E -= 2;
+        }
+        a->f0E--;
+    } else {
+        func_80031988((u8 *)a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104AB4);
 
