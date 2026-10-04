@@ -181,6 +181,93 @@ def test_an_output_outside_build_is_a_setup_error(tmp_path, capsys):
     assert "setup error" in capsys.readouterr().out
 
 
+# ---- the CLI's per-image preflight on a scratch tree, the program and ninja mocked (tests/test_cd_check.py's FakeTree for cd_check) ----
+
+class XaTree:
+    """A scratch ROOT with every input `xa_check.check` reads and two images (the config's `disks/us/MML.cue`, the rebuilt
+    `build/us/MML.cue`); `check_image` and `subprocess.run` are recorded, never run."""
+
+    def __init__(self, tmp_path, monkeypatch):
+        self.root = tmp_path / "repo"
+        self.checked, self.subprocesses = [], []
+        for d in ("config", "extract/us/disc/CDDATA/XA", "build/pc", "build/us", "disks/us"):
+            (self.root / d).mkdir(parents=True)
+        (self.root / "config/disc.us.yaml").write_text("cue: disks/us/MML.cue\n")
+        (self.root / "extract/us/disc.xml").write_text('<file name="XA1812E.XA" source="b" type="mixed" offs="52979"/>\n')
+        (self.root / "extract/us/disc/CDDATA/XA/XA1812E.XA").write_bytes(bytes(2336 * 4))
+        (self.root / "disks/us/MML.cue").write_text("x")
+        (self.root / "build/us/MML.cue").write_text("x")
+        (self.root / "build/pc/pc_xacheck").write_text("")
+        monkeypatch.setattr(xa_check, "ROOT", self.root)
+        monkeypatch.setattr(cd_check, "ROOT", self.root)
+        monkeypatch.setattr(xa_check, "check_image", self.check_image)
+        monkeypatch.setattr(xa_check.subprocess, "run", lambda cmd, **kw: self.subprocesses.append(cmd))
+        self.out = self.root / "build/pc/xa"
+        self.first = self.out / "disks-us-MML"
+        self.second = self.out / "build-us-MML"
+
+    def check_image(self, cue, lba, count, program, out_root, log, wavs):
+        self.checked.append(Path(cue).relative_to(self.root).as_posix())
+        return [], {"streams": 1, "samples": 2}
+
+
+def test_an_unusable_output_of_the_second_image_fails_before_the_first_image_is_touched(tmp_path, monkeypatch, capsys):
+    """The preflight judges every image's directories before the first mkdir, subprocess or program run: the second image's directory
+    being a symbolic link is exit 2 with nothing made for the first image (no log, no directory), not a half-finished run."""
+    tree = XaTree(tmp_path, monkeypatch)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    tree.second.parent.mkdir(parents=True)
+    tree.second.symlink_to(outside)
+    assert xa_check.main(["--no-build"]) == 2
+    out = capsys.readouterr().out
+    assert out.startswith("pc-xa: setup error:") and "symbolic link" in out and "build-us-MML" in out, out
+    assert tree.checked == [] and tree.subprocesses == []             # no program, no ninja
+    assert not tree.first.exists() and not (tree.out / "xacheck.log").exists()
+    assert list(outside.iterdir()) == []
+
+
+@pytest.mark.parametrize("bad", ["wav-link", "stale-link", "dir-is-file"])
+def test_each_kind_of_unusable_output_of_the_second_image_is_refused_up_front(tmp_path, monkeypatch, capsys, bad):
+    tree = XaTree(tmp_path, monkeypatch)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.pcm").write_text("keep me")
+    tree.second.mkdir(parents=True)
+    if bad == "wav-link":                                              # the wav directory one level below
+        (tree.second / "wav").symlink_to(outside)
+    elif bad == "stale-link":                                          # a generated name in the directory that is a link
+        (tree.second / "f01c00.pcm").symlink_to(outside / "keep.pcm")
+    else:                                                              # a file where the directory goes
+        tree.second.rmdir()
+        tree.second.write_text("x")
+    assert xa_check.main(["--no-build"]) == 2
+    assert capsys.readouterr().out.startswith("pc-xa: setup error:")
+    assert tree.checked == [] and tree.subprocesses == []
+    assert not tree.first.exists() and not (tree.out / "xacheck.log").exists()
+    assert (outside / "keep.pcm").read_text() == "keep me"
+
+
+def test_without_a_bad_path_both_images_are_checked_in_order(tmp_path, monkeypatch, capsys):
+    """The control for the two tests above: the same tree with usable paths runs the images, first the config's, then the rebuilt one."""
+    tree = XaTree(tmp_path, monkeypatch)
+    assert xa_check.main(["--no-build"]) == 0
+    out = capsys.readouterr().out
+    assert tree.checked == ["disks/us/MML.cue", "build/us/MML.cue"], out
+    assert out.splitlines()[-1].startswith("pc-xa: PASS (2 image(s)") and (tree.out / "xacheck.log").is_file()
+
+
+def test_the_preflight_of_the_log_still_comes_first(tmp_path, monkeypatch, capsys):
+    tree = XaTree(tmp_path, monkeypatch)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me")
+    tree.out.mkdir(parents=True)
+    (tree.out / "xacheck.log").symlink_to(sentinel)
+    assert xa_check.main(["--no-build"]) == 2
+    assert capsys.readouterr().out.startswith("pc-xa: setup error:")
+    assert tree.checked == [] and sentinel.read_text() == "keep me"
+
+
 # ---- pc_xacheck's own confinement (the built program, when present; the synthetic image holds no game data) ----------------------
 
 PROGRAM = ROOT / "build" / "pc" / "pc_xacheck"
