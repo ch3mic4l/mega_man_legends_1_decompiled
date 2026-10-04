@@ -1824,10 +1824,11 @@ typedef struct {
 } ScratchWords;
 PS1_LAYOUT(ScratchWords, 0xCC);
 
-/* Runs a block of the form [header, n words, pairs...]: the header's low byte is n and bits 8..13 (shifted right by 7, so twice the
- * field) the pair-word count m. The n words go to the scratchpad words from 0x1C8; then func_80024F30 is called on every second word
- * of the rest, m / 2 times, rounded up to at least once. */
-void func_80024E94(u32 *block) {
+/* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
+ * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
+ * then func_80024F30 is called on every second word of the rest, m / 2 times, rounded up to at least once. */
+void func_80024E94(u8 *data, s32 depth) {
+    u32 *block = (u32 *)data;
     u32 i, n, m;
     u32 *p;
 
