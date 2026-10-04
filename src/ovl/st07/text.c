@@ -106,7 +106,12 @@ void func_80100270(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801002CC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100330);
+extern u32 D_80105B80[];
+
+/* Run the handler the controller's state byte selects (called with the controller still in a0, as the original leaves it). */
+void func_80100330(TitleCtl *c) {
+    PS1_FN(TitleFn, D_80105B80[c->state])(c);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010036C);
 
