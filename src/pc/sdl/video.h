@@ -1,0 +1,37 @@
+#ifndef PC_VIDEO_H
+#define PC_VIDEO_H
+
+#include "common.h"
+
+#include <stddef.h>
+
+/* The SDL3 window of the native port (docs/pc-port.md, "Video"): a streaming texture showing one RGB picture, and the event pump that
+ * feeds the keyboard and gamepad to the pad core (pad_sdl.h) and notices that the window was closed. No SDL type in this header: the
+ * program that does not open a window never links SDL's video. Opening it (SDL_Init with video and gamepad) is the only place the
+ * port starts SDL's video; a headless run never calls it. */
+
+typedef struct PcVideo PcVideo;
+
+/* Opens the window (`scale` times the PS1's 320x240 as its first size, 1..8; resizable, the picture letterboxed with nearest-neighbour
+ * scaling) and the pad input. `pace`: pc_video_present sleeps so that it returns no more than 60 times a second (the PS1's frame rate:
+ * a real-time window); 0 for tests. NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
+PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
+
+/* Handles the pending events: keyboard and gamepad to the pad core, a click on the window's close button, SDL_EVENT_QUIT or the Escape
+ * key to the quit flag. Returns 1 once a quit was asked for (and from then on), else 0. */
+int pc_video_pump(PcVideo *v);
+
+/* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
+ * and, with `pace`, waits out the rest of the 1/60 s. A size that differs from the last one makes a new texture. 0, or -1 with a message. */
+int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+
+/* The last picture handed to pc_video_present (the bytes that were uploaded), for the tests; NULL before the first. */
+const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h);
+
+/* The frames presented so far */
+u32 pc_video_presented(const PcVideo *v);
+
+/* Closes the window and the pad input and stops SDL. NULL is fine. */
+void pc_video_close(PcVideo *v);
+
+#endif /* PC_VIDEO_H */

@@ -563,6 +563,55 @@ static void test_vblank_order(void) {
     watch_buf = NULL;
 }
 
+/* the program's vblank observer (clock.h, step 4): which counter values it was called with and how many vblank callbacks had run by then */
+static u32 obs_v[64];
+static int obs_fn_calls[64], obs_n;
+
+static void observer(u32 v) {
+    if (obs_n < 64) {
+        obs_v[obs_n] = v;
+        obs_fn_calls[obs_n] = fn_calls;
+    }
+    obs_n++;
+}
+
+static void test_vblank_observer(void) {
+    u32 v0;
+    int i;
+
+    fresh();
+    VSyncCallback(vblank_fn);
+    CHECK(pc_clock_set_vblank_observer(observer) == NULL);
+    align_to_boundary();
+    reset_events();
+    obs_n = 0;
+    v0 = pc_clock_vblanks();
+    /* once per counted vblank, with the new counter, before the VSyncCallback function of that vblank */
+    pc_clock_advance(PC_CLOCK_VBLANK_TICKS - 1);
+    CHECK(obs_n == 0);
+    pc_clock_advance(1 + 2 * PC_CLOCK_VBLANK_TICKS);
+    CHECK(obs_n == 3);
+    for (i = 0; i < 3 && i < obs_n; i++) {
+        CHECK(obs_v[i] == v0 + 1 + (u32)i && obs_fn_calls[i] == i);
+    }
+    /* no callback installed: still called */
+    VSyncCallback(NULL);
+    pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
+    CHECK(obs_n == 4 && obs_v[3] == v0 + 4);
+    /* vblank handling off: nothing is counted, nothing is observed */
+    StopCallback();
+    pc_clock_advance(2 * PC_CLOCK_VBLANK_TICKS);
+    CHECK(obs_n == 4);
+    ResetCallback();
+    /* it survives a power-on of the clock, and the previous one comes back when it is replaced */
+    pc_clock_reset();
+    pc_clock_advance(pc_clock_ticks_to_vblank());
+    CHECK(obs_n == 5 && obs_v[4] == 1);
+    CHECK(pc_clock_set_vblank_observer(NULL) == observer);
+    pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
+    CHECK(obs_n == 5);
+}
+
 static void test_vsync_modes(void) {
     uint64_t t;
     u32 v0;
@@ -948,8 +997,16 @@ static void test_reentrancy(void) {
     first_call = 1;
     t0 = pc_clock_now();
     v0 = pc_clock_vblanks();
+    obs_n = 0;
+    pc_clock_set_vblank_observer(observer);
     pc_clock_advance(PC_CLOCK_VBLANK_TICKS);    /* the vblank at the end of the span calls fn, which waits */
+    pc_clock_set_vblank_observer(NULL);
     t1 = pc_clock_now();
+    /* the observer saw every counted vblank once, in order, the nested ones included (the first one's callback is still running, and has not been observed late) */
+    CHECK(obs_n >= 8 && (u32)obs_n == pc_clock_vblanks() - v0 && obs_v[0] == v0 + 1 && obs_v[obs_n - 1] == pc_clock_vblanks());
+    for (i = 1; i < obs_n && i < 64; i++) {
+        CHECK(obs_v[i] == obs_v[i - 1] + 1);
+    }
     CHECK(t1 - t0 >= PC_CLOCK_VBLANK_TICKS + PC_CD_INIT_SECOND_TICKS);    /* the callback's wait moved time past the outer target */
     CHECK(pc_clock_vblanks() - v0 == boundaries(t0, t1) && boundaries(t0, t1) >= 8);
     CHECK(fn_max_depth == 1 && fn_calls == 2);    /* the first call and one deferred call, not eight */
@@ -1200,6 +1257,7 @@ int main(int argc, char **argv) {
     test_buffers();
     test_clock_spans();
     test_vblank_order();
+    test_vblank_observer();
     test_vsync_modes();
     test_cd_and_clock();
     test_zero_tick_cd();

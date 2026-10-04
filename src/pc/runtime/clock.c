@@ -15,6 +15,7 @@ static struct {
     uint64_t next_vblank;    /* the tick of the next boundary to handle */
     int enabled;
     PcVblankFn fn;
+    PcVblankObserver observer;   /* set by the program, survives pc_clock_reset */
     int in_fn;               /* a vblank callback is running */
     int fn_pending;          /* a vblank fell due while it ran */
     unsigned depth;          /* pc_clock_advance calls inside one another */
@@ -53,6 +54,13 @@ u32 pc_clock_lines(void) {
     return (u32)(pc_cd_now() * PC_CLOCK_LINES_PER_FRAME / PC_CLOCK_VBLANK_TICKS);
 }
 
+PcVblankObserver pc_clock_set_vblank_observer(PcVblankObserver fn) {
+    PcVblankObserver old = c.observer;
+
+    c.observer = fn;
+    return old;
+}
+
 PcVblankFn pc_clock_set_vblank_fn(PcVblankFn fn) {
     PcVblankFn old = c.fn;
 
@@ -78,6 +86,9 @@ static void vblank(void) {
     }
     c.vblanks++;
     pc_pad_vblank();
+    if (c.observer != NULL) {
+        c.observer(c.vblanks);
+    }
     if (c.in_fn) {
         c.fn_pending = 1;
         return;

@@ -26,7 +26,9 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
         "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
-        "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c"]
+        "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
+        "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
+        "src/pc/gpu/framedump.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -64,18 +66,19 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
-                       "src/pc/data/datawalk.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
+                       "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
                        "src/pc/runtime/r4.c"]
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
-    assert pcgame == ["src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
-    assert sdl == ["src/pc/sdl/pad_sdl.c"]      # the SDL3 input is not runtime: it needs the SDL3 headers
+    assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
+    assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
+    assert sdl == ["src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
     assert gputest == ["src/pc/gputest/gputest.c"]
@@ -132,8 +135,11 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/cd/xa.o",
         "build/pc/obj/src/pc/data/chunk.o",
         "build/pc/obj/src/pc/data/datawalk.o",
+        "build/pc/obj/src/pc/gpu/display.o",
+        "build/pc/obj/src/pc/gpu/framedump.o",
         "build/pc/obj/src/pc/gpu/gpu_classic.o",
         "build/pc/obj/src/pc/gpu/gpu_soft.o",
+        "build/pc/obj/src/pc/gpu/png.o",
         "build/pc/obj/src/pc/gte/gte.o",
         "build/pc/obj/src/pc/psyq/libapi.o",
         "build/pc/obj/src/pc/psyq/libcd.o",
@@ -285,7 +291,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
     assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
-                   if not any(u in k for u in ("xacheck", "game/pc_main", "cdtest/")) and len(v) > 2)
+                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/")) and len(v) > 2)
     for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest"):
         key = f"build/pc/obj/src/pc/{unit}.o"
         if key in e:
@@ -347,14 +353,15 @@ def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
         fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
         assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
     g = e["build/pc/pc_game"]
-    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/pc_main.o"
+    assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/frontend.o build/pc/obj/src/pc/game/pc_main.o"
     # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
     # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
-    assert g[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
+    assert g[2]["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
     rule = flat.split("rule linkpcgame")[1].split("\nrule ")[0]
     cmd = " ".join([ln for ln in rule.splitlines() if "command" in ln][0].split())
     assert "-Wl,--gc-sections" in cmd and "-Wl,--start-group $libs -Wl,--end-group" in cmd and "-T src/pc/runtime/arena.ld" in cmd
-    assert "libSDL3" not in cmd and "sdl3" not in cmd           # no SDL3 until the platform layer (task 11)
+    assert "pkg-config --static --libs sdl3" in cmd and cmd.index("--end-group") < cmd.index("pkg-config")    # the static SDL3 after the group
+    assert "libSDL3.a" in e["build/pc/pc_game"][1]                       # the stamp is an input: SDL3 is built before the link
     assert "build/pc/pc_game" in e["pc"][1].split()
     assert "build/pc/pc_selftest" in e["pc"][1].split()
 
@@ -382,7 +389,7 @@ def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/runtime/clock.o" in rt and "obj/src/pc/runtime/pad.o" in rt and "obj/src/pc/psyq/libetc.o" in rt
     assert "pad_sdl" not in rt and "padtest" not in rt and "padinput" not in rt
-    assert e["build/pc/libpcsdl.a"][0] == "ar" and e["build/pc/libpcsdl.a"][1].split() == ["build/pc/obj/src/pc/sdl/pad_sdl.o"]
+    assert e["build/pc/libpcsdl.a"][0] == "ar" and e["build/pc/libpcsdl.a"][1].split() == ["build/pc/obj/src/pc/sdl/pad_sdl.o", "build/pc/obj/src/pc/sdl/video.o"]
     sdl_obj = e["build/pc/obj/src/pc/sdl/pad_sdl.o"][2]["cflags"].split()
     assert "-Ibuild/pc/sdl3/install/include" in sdl_obj and "-Werror" in sdl_obj and "-Isrc/pc/runtime" in sdl_obj
     # the runtime's include path knows the SDL input's header (the test program includes it) without the SDL3 headers
@@ -537,7 +544,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
                                                       and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "/sdl/" not in f
-                                                      and "pc_main" not in f])
+                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -575,7 +582,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 45 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 51 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -606,3 +613,23 @@ def test_sdl3_build_is_niced_and_capped_at_three_jobs():
 def test_sdl3_without_its_source_is_a_setup_error(tmp_path, capsys):
     assert build_sdl3.main(["--src", "no/such/dir", "--build", str(tmp_path / "b")]) == 2
     assert "make tools" in capsys.readouterr().err
+
+
+def test_the_video_test_and_the_window_layer(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    # the window is in the SDL3 archive (it needs the headers), the picture code in the runtime archive (it does not)
+    assert "obj/src/pc/sdl/video.o" in e["build/pc/libpcsdl.a"][1]
+    rt = e["build/pc/libpcrt.a"][1]
+    assert all(f"obj/src/pc/gpu/{n}.o" in rt for n in ("display", "png", "framedump")) and "video" not in rt
+    assert "-Ibuild/pc/sdl3/install/include" in e["build/pc/obj/src/pc/sdl/video.o"][2]["cflags"].split()
+    for n in ("display", "png", "framedump"):
+        assert "-Ibuild/pc/sdl3/install/include" not in e[f"build/pc/obj/src/pc/gpu/{n}.o"][2]["cflags"]
+    # pc_game's own objects see no SDL3 header: only the window layer does
+    assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/game/frontend.o"][2]["cflags"]
+    vt = e["build/pc/pc_videotest"]
+    assert vt[0] == "linksdl" and vt[2]["libs"] == "build/pc/libpcsdl.a build/pc/libpcrt.a"
+    assert vt[2]["objs"] == "build/pc/obj/src/pc/videotest/videotest.o"
+    cflags = e["build/pc/obj/src/pc/videotest/videotest.o"][2]["cflags"]
+    assert "-Ibuild/pc/sdl3/install/include" in cflags.split() and f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
+    assert "build/pc/pc_videotest" in e["pc"][1].split()

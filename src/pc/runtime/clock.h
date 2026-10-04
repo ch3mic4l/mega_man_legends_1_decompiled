@@ -29,6 +29,13 @@
  * buffers already refreshed. Its return value is ignored. */
 typedef s32 (*PcVblankFn)(void);
 
+/* The program's own observer of the vertical blank (the window and the frame dumps of `pc_game`, src/pc/game/frontend.c): called with the
+ * counter's new value once for every vblank that is counted, in order, right after the counter and the pad refresh and before the
+ * VSyncCallback function of that vblank (also for a vblank that fell due while the callback ran). Not for the game: it must not change what
+ * the game sees, and it may not call pc_clock_advance. Survives pc_clock_reset. */
+typedef void (*PcVblankObserver)(u32 vblank);
+PcVblankObserver pc_clock_set_vblank_observer(PcVblankObserver fn);   /* NULL removes it; returns the previous one */
+
 /* Power-on: the counter is 0, the next vblank is the first multiple of PC_CLOCK_VBLANK_TICKS after the CD model's current
  * time, no callback, vblank handling on, and the clock installs itself as the CD layer's time hook (pc_cd_set_time_hook) so that
  * the time the CD calls spend counts too. */
@@ -45,8 +52,9 @@ void pc_clock_release(void);
  *      moving the model to the boundary [A];
  *   2. the vsync counter is incremented;
  *   3. the pad refresh (pc_pad_vblank: the buffers InitPAD recorded, while the pad is started);
- *   4. the VSyncCallback function.
- * Steps 2 to 4 are skipped, not delayed, while vblank handling is off (StopCallback).
+ *   4. the observer, if one is set (pc_clock_set_vblank_observer);
+ *   5. the VSyncCallback function.
+ * Steps 2 to 5 are skipped, not delayed, while vblank handling is off (StopCallback).
  *
  * Re-entrancy. A callback, CD or vblank, may call the library, and a blocking library call moves time through here again:
  *   * a nested call moves time to its own end and delivers what falls due on the way, vblanks included, inside the callback;

@@ -1,0 +1,497 @@
+/* The video layer's test (docs/pc-port.md, "Video"; M7 task 16): no game data, no window on a display.
+ *   1. the CRC-32 and Adler-32 of the PNG writer on their published check values;
+ *   2. the display area as RGB (src/pc/gpu/display.c) on a synthetic VRAM: every hand-derived pixel, the 5-to-8-bit expansion, the wrap at
+ *      the VRAM edges, the 24-bit packing, a blank display, a buffer that is too small; and the area as GP1(05h)/(08h)/(03h) set it;
+ *   3. the PNG writer and the confined frame output (src/pc/gpu/framedump.c): files written under WORKDIR for tests/test_pc_video.py, which
+ *      decodes them with zlib and compares them with the same formulas; the refusals (outside build/, `..`, a symbolic link as the
+ *      directory or the file, a hard-linked file, a directory as the file);
+ *   4. the window (src/pc/sdl/video.c) on SDL's dummy video driver: open, present, the picture kept, a size change, the quit flag by
+ *      SDL_EVENT_QUIT and by Escape, the keyboard reaching the pad core, the 60 Hz pacing, the refusals.
+ *
+ *     pc_videotest [WORKDIR]    (default build/pc/videotest-work; it must lie under the repository's build/)
+ *
+ * Prints `pc-videotest: PASS (...)` / `FAIL (...)`; exit 0 / 1. */
+#include "display.h"
+#include "framedump.h"
+#include "gpu_soft.h"
+#include "pad.h"
+#include "pad_sdl.h"
+#include "png.h"
+#include "video.h"
+
+#include <SDL3/SDL.h>
+
+#include <errno.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#ifndef PC_REPO_ROOT
+#error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
+#endif
+
+static int n_checks, n_failed;
+
+static void check(int ok, const char *what, int line) {
+    n_checks++;
+    if (!ok) {
+        n_failed++;
+        fprintf(stderr, "videotest.c:%d: FAILED: %s\n", line, what);
+    }
+}
+
+#define CHECK(c) check((c) != 0, #c, __LINE__)
+
+static const char *workdir = "build/pc/videotest-work";
+
+static char *path_of(const char *name) {
+    static char buf[4][PATH_MAX];
+    static int k;
+    char *p = buf[k++ & 3];
+
+    snprintf(p, PATH_MAX, "%s/%s", workdir, name);
+    return p;
+}
+
+/* ---- 1. checksums -------------------------------------------------------------------------------------------------------------------- */
+
+static void test_checksums(void) {
+    const u8 *nine = (const u8 *)"123456789";
+    const u8 *wiki = (const u8 *)"Wikipedia";
+    u32 crc;
+
+    CHECK(pc_png_crc32(0, nine, 9) == 0xCBF43926u);          /* the CRC-32 check value */
+    CHECK(pc_png_crc32(0, nine, 0) == 0);
+    crc = pc_png_crc32(0, nine, 4);
+    CHECK(pc_png_crc32(crc, nine + 4, 5) == 0xCBF43926u);    /* continued in two pieces */
+    CHECK(pc_png_adler32(1, wiki, 9) == 0x11E60398u);        /* Adler-32 of "Wikipedia" (the algorithm's own example) */
+    CHECK(pc_png_adler32(1, wiki, 0) == 1);
+    CHECK(pc_png_adler32(pc_png_adler32(1, wiki, 4), wiki + 4, 5) == 0x11E60398u);
+}
+
+/* ---- 2. the display area -------------------------------------------------------------------------------------------------------------- */
+
+static u16 vram[1024 * 512];
+
+static void px(u32 x, u32 y, u16 w) {
+    vram[y * 1024 + x] = w;
+}
+
+static int rgb_is(const u8 *p, u32 r, u32 g, u32 b) {
+    return p[0] == r && p[1] == g && p[2] == b;
+}
+
+static void test_rgb(void) {
+    static u8 out[PC_DISPLAY_RGB_MAX];
+    PcDisplayArea a;
+    size_t n;
+
+    memset(vram, 0, sizeof(vram));
+    /* 15-bit: B in bits 10-14, G in 5-9, R in 0-4, bit 15 the mask bit (ignored); a channel c becomes (c << 3) | (c >> 2) */
+    px(10, 20, 0x7FFF);               /* all 31 -> 255 */
+    px(11, 20, 0x0000);
+    px(12, 20, 0x001F);               /* red only */
+    px(13, 20, 0x03E0);               /* green only */
+    px(14, 20, 0x7C00);               /* blue only */
+    px(15, 20, 0x8421);               /* mask bit set, every channel 1 -> (8 | 0) = 8 */
+    px(16, 20, 0x4210);               /* every channel 16 -> 128 | 4 = 132 */
+    px(17, 20, (2u << 10) | (3u << 5) | 4u);     /* R 4 -> 32 | 1 = 33, G 3 -> 24, B 2 -> 16 */
+    px(10, 21, 0x0001);               /* R 1 -> 8 */
+    memset(&a, 0, sizeof(a));
+    a.x = 10;
+    a.y = 20;
+    a.w = 8;
+    a.h = 2;
+    n = pc_display_rgb(vram, &a, out, sizeof(out));
+    CHECK(n == 8 * 2 * 3);
+    CHECK(rgb_is(out + 0, 255, 255, 255));
+    CHECK(rgb_is(out + 3, 0, 0, 0));
+    CHECK(rgb_is(out + 6, 255, 0, 0));
+    CHECK(rgb_is(out + 9, 0, 255, 0));
+    CHECK(rgb_is(out + 12, 0, 0, 255));
+    CHECK(rgb_is(out + 15, 8, 8, 8));
+    CHECK(rgb_is(out + 18, 132, 132, 132));
+    CHECK(rgb_is(out + 21, 33, 24, 16));
+    CHECK(rgb_is(out + 24, 8, 0, 0));                  /* the second row starts at out + 8 * 3 */
+    CHECK(pc_display_rgb(vram, &a, out, n - 1) == 0);  /* a buffer one byte short */
+    CHECK(pc_display_rgb(vram, &a, out, n) == n);
+
+    /* the area wraps at the VRAM edges: x 1022, 1023, 0, 1 and y 511, 0 */
+    memset(vram, 0, sizeof(vram));
+    px(1022, 511, 0x001F);
+    px(1023, 511, 0x03E0);
+    px(0, 511, 0x7C00);
+    px(1, 511, 0x7FFF);
+    px(1022, 0, 0x0001);
+    px(1, 0, 0x0002);
+    a.x = 1022;
+    a.y = 511;
+    a.w = 4;
+    a.h = 2;
+    n = pc_display_rgb(vram, &a, out, sizeof(out));
+    CHECK(n == 4 * 2 * 3);
+    CHECK(rgb_is(out + 0, 255, 0, 0) && rgb_is(out + 3, 0, 255, 0) && rgb_is(out + 6, 0, 0, 255) && rgb_is(out + 9, 255, 255, 255));
+    CHECK(rgb_is(out + 12, 8, 0, 0) && rgb_is(out + 15, 0, 0, 0) && rgb_is(out + 18, 0, 0, 0) && rgb_is(out + 21, 16, 0, 0));
+
+    /* 24-bit: bytes R, G, B in memory order from the row's first halfword; halfword 0 = G0:R0, 1 = R1:B0, 2 = B1:G1 */
+    memset(vram, 0, sizeof(vram));
+    px(100, 50, 0x2211);
+    px(101, 50, 0x4433);
+    px(102, 50, 0x6655);
+    px(103, 50, 0xAA99);              /* R2 = 0x99, G2 = 0xAA */
+    px(104, 50, 0x00BB);              /* B2 = 0xBB, R3 = 0 */
+    a.x = 100;
+    a.y = 50;
+    a.w = 2;
+    a.h = 1;
+    a.depth24 = 1;
+    n = pc_display_rgb(vram, &a, out, sizeof(out));
+    CHECK(n == 6);
+    CHECK(rgb_is(out + 0, 0x11, 0x22, 0x33) && rgb_is(out + 3, 0x44, 0x55, 0x66));
+    a.w = 3;                                           /* the third pixel starts at halfword 103 */
+    n = pc_display_rgb(vram, &a, out, sizeof(out));
+    CHECK(n == 9 && rgb_is(out + 6, 0x99, 0xAA, 0xBB));
+    a.x = 1023;                                        /* the 24-bit row wraps too: pixel 0 = halfwords 1023, 0 */
+    px(1023, 50, 0x0201);                              /* R0 = 1, G0 = 2 */
+    px(0, 50, 0x0003);                                 /* B0 = 3, R1 = 0 */
+    a.w = 1;
+    CHECK(pc_display_rgb(vram, &a, out, sizeof(out)) == 3 && rgb_is(out, 1, 2, 3));
+
+    /* a blank display (GP1(03h) off) is black whatever VRAM holds */
+    memset(vram, 0xFF, sizeof(vram));
+    memset(out, 0x55, sizeof(out));
+    memset(&a, 0, sizeof(a));
+    a.w = 4;
+    a.h = 3;
+    a.blank = 1;
+    n = pc_display_rgb(vram, &a, out, sizeof(out));
+    CHECK(n == 36 && out[0] == 0 && out[35] == 0 && out[36] == 0x55);
+}
+
+static void test_area(void) {
+    PcDisplayArea a;
+
+    gpu_soft_reset();
+    pc_display_area(&a);
+    CHECK(a.w == 256 && a.h == 240 && a.depth24 == 0 && a.x == 0 && a.y == 0);
+    CHECK(a.blank == 1);                                /* GP1(00h): the display is off */
+    gpu_soft_gp1(0x03000000u);                          /* GP1(03h) on */
+    gpu_soft_gp1(0x05000000u | (20u << 10) | 16u);      /* GP1(05h) start x 16, y 20 */
+    gpu_soft_gp1(0x08000001u);                          /* GP1(08h) 320 wide, 240 */
+    pc_display_area(&a);
+    CHECK(a.x == 16 && a.y == 20 && a.w == 320 && a.h == 240 && !a.depth24 && !a.blank);
+    gpu_soft_gp1(0x08000002u);
+    pc_display_area(&a);
+    CHECK(a.w == 512 && a.h == 240);
+    gpu_soft_gp1(0x08000003u);
+    pc_display_area(&a);
+    CHECK(a.w == 640 && a.h == 240);
+    gpu_soft_gp1(0x08000040u);                          /* HDS2: 368 whatever bits 0-1 say */
+    pc_display_area(&a);
+    CHECK(a.w == 368);
+    gpu_soft_gp1(0x08000043u);
+    pc_display_area(&a);
+    CHECK(a.w == 368);
+    gpu_soft_gp1(0x08000024u);                          /* interlaced 480 lines, 256 wide */
+    pc_display_area(&a);
+    CHECK(a.w == 256 && a.h == 480);
+    gpu_soft_gp1(0x08000013u);                          /* 24-bit, 640 wide */
+    pc_display_area(&a);
+    CHECK(a.w == 640 && a.h == 240 && a.depth24 == 1);
+    gpu_soft_gp1(0x03000001u);
+    pc_display_area(&a);
+    CHECK(a.blank == 1);
+    gpu_soft_gp1(0x05000000u | (0x1FFu << 10) | 0x3FFu);   /* the largest start: 1023, 511 */
+    pc_display_area(&a);
+    CHECK(a.x == 1023 && a.y == 511);
+    gpu_soft_reset();
+}
+
+/* ---- 3. the files ----------------------------------------------------------------------------------------------------------------------- */
+
+static void fill(u8 *rgb, u32 w, u32 h) {
+    u32 x, y;
+
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            u8 *p = rgb + ((size_t)y * w + x) * 3;
+
+            p[0] = (u8)(x * 7 + y);
+            p[1] = (u8)(x + y * 3);
+            p[2] = (u8)(x ^ y);
+        }
+    }
+}
+
+static int write_png(const char *name, const u8 *rgb, u32 w, u32 h) {
+    FILE *f = fopen(path_of(name), "wb");
+    int rc;
+
+    if (f == NULL) {
+        return -1;
+    }
+    rc = pc_png_write_rgb(f, rgb, w, h);
+    if (fclose(f) != 0) {
+        rc = -1;
+    }
+    return rc;
+}
+
+/* a path the output rules refuse, with the substring the message must hold */
+static void refused(const char *file, const char *needle, int line) {
+    PcFrameTarget t;
+    char err[256] = "";
+    int rc = pc_frametarget_open(&t, PC_REPO_ROOT, file, err, sizeof(err));
+
+    check(rc != 0, file, line);
+    check(strstr(err, needle) != NULL, needle, line);
+    if (rc == 0 || strstr(err, needle) == NULL) {
+        fprintf(stderr, "  %s: message \"%s\", wanted \"%s\"\n", file, err, needle);
+    }
+}
+
+#define REFUSED(file, needle) refused((file), (needle), __LINE__)
+
+static void test_files(void) {
+    static u8 big[400 * 200 * 3], one[3] = {1, 2, 3};
+    static const u8 tiny[18] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 10, 20, 30};
+    PcFrameTarget t;
+    PcDisplayArea a;
+    char err[256] = "";
+    struct stat st;
+    u32 x, y;
+
+    /* the PNG writer's arguments */
+    CHECK(pc_png_write_rgb(stdout, big, 0, 1) != 0);
+    CHECK(pc_png_write_rgb(stdout, big, 1, 0) != 0);
+    CHECK(pc_png_write_rgb(stdout, big, 16385, 1) != 0);
+    /* three files for the decoder: 1x1, a 3x2 of hand-set pixels, and 400x200 of a formula (240,200 bytes: four stored blocks) */
+    fill(big, 400, 200);
+    CHECK(write_png("onepx.png", one, 1, 1) == 0);
+    CHECK(write_png("tiny.png", tiny, 3, 2) == 0);
+    CHECK(write_png("gradient.png", big, 400, 200) == 0);
+
+    /* a frame through the confined output: the area wraps at the edges, 5 x 4 pixels from (1022, 510); pixel (x, y) of VRAM holds
+     * ((x * 31 + y * 17) & 0x7FFF) | (((x ^ y) & 1) << 15) */
+    for (y = 0; y < 512; y++) {
+        for (x = 0; x < 1024; x++) {
+            vram[y * 1024 + x] = (u16)(((x * 31 + y * 17) & 0x7FFF) | (((x ^ y) & 1) << 15));
+        }
+    }
+    memset(&a, 0, sizeof(a));
+    a.x = 1022;
+    a.y = 510;
+    a.w = 5;
+    a.h = 4;
+    CHECK(pc_frametarget_open(&t, PC_REPO_ROOT, path_of("frame.png"), err, sizeof(err)) == 0);
+    CHECK(pc_frametarget_write(&t, vram, &a, err, sizeof(err)) == 0);
+    CHECK(stat(path_of("frame.png"), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 60);
+    CHECK(stat(path_of("frame.png.tmp"), &st) != 0);          /* the temporary file is gone */
+    CHECK(pc_frametarget_write(&t, vram, &a, err, sizeof(err)) == 0);     /* a second write replaces the first */
+    a.w = 0;
+    CHECK(pc_frametarget_write(&t, vram, &a, err, sizeof(err)) != 0);     /* an empty area is an error, the file stays */
+    CHECK(stat(path_of("frame.png"), &st) == 0);
+
+    /* a relative path is relative to the repository root, not to the current directory */
+    {
+        char rel[PATH_MAX];
+
+        snprintf(rel, sizeof(rel), "%s/rel.png", workdir);
+        CHECK(pc_frametarget_open(&t, PC_REPO_ROOT, rel, err, sizeof(err)) == 0);
+        CHECK(strncmp(t.path, PC_REPO_ROOT "/build/", strlen(PC_REPO_ROOT "/build/")) == 0);
+    }
+
+    /* the refusals */
+    REFUSED("/tmp/videotest-outside.png", "build");
+    REFUSED("videotest-in-root.png", "build");
+    REFUSED(PC_REPO_ROOT "/build/../escape.png", "build");
+    REFUSED(PC_REPO_ROOT "/build/", "not a file name");
+    REFUSED("", "not a file name");
+    {
+        char p[PATH_MAX];
+
+        /* a symbolic link as the directory, and as the file, and a hard-linked file, and a directory as the file */
+        (void)unlink(path_of("linkdir"));
+        CHECK(symlink("..", path_of("linkdir")) == 0);
+        snprintf(p, sizeof(p), "%s/linkdir/x.png", workdir);
+        REFUSED(p, "link");
+        (void)unlink(path_of("linkfile.png"));
+        CHECK(symlink("frame.png", path_of("linkfile.png")) == 0);
+        snprintf(p, sizeof(p), "%s/linkfile.png", workdir);
+        REFUSED(p, "plain file");
+        {
+            char name[PATH_MAX];
+
+            /* the temporary file of the target is another name of an existing file: refused, and never truncated */
+            snprintf(name, sizeof(name), "%s/hard3.png.tmp", workdir);
+            (void)unlink(name);
+            CHECK(link(path_of("frame.png"), name) == 0);
+            snprintf(p, sizeof(p), "%s/hard3.png", workdir);
+            REFUSED(p, "single link");
+            CHECK(stat(path_of("frame.png"), &st) == 0 && st.st_size > 60);
+            (void)unlink(name);
+        }
+        (void)unlink(path_of("linkfile.png"));
+        (void)unlink(path_of("linkdir"));
+        (void)mkdir(path_of("adir.png"), 0777);
+        snprintf(p, sizeof(p), "%s/adir.png", workdir);
+        REFUSED(p, "plain file");
+        (void)rmdir(path_of("adir.png"));
+    }
+}
+
+/* ---- 4. the window ---------------------------------------------------------------------------------------------------------------------- */
+
+static bool refuse_every_gamepad(SDL_JoystickID id, void *user) {
+    (void)id;
+    (void)user;
+    return false;
+}
+
+static void push_key(SDL_Scancode sc, SDL_Keycode key, int down) {
+    SDL_Event e;
+
+    memset(&e, 0, sizeof(e));
+    e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e.key.scancode = sc;
+    e.key.key = key;
+    e.key.down = down != 0;
+    CHECK(SDL_PushEvent(&e));
+}
+
+/* SDL_Quit (every pc_video_close) resets all hints, so the dummy driver is asked for again before every open: a window of the machine's own
+ * display must never open in a test. The software renderer is the same texture path without the GPU driver stack. */
+static PcVideo *open_dummy(int scale, int pace, char *err, size_t n) {
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    return pc_video_open(scale, pace, err, n);
+}
+
+static void test_window(void) {
+    static u8 pic[PC_DISPLAY_RGB_MAX];
+    char err[256] = "";
+    PcVideo *v;
+    u32 w = 0, h = 0, i;
+    Uint64 t0, t1;
+
+    pc_pad_sdl_set_admit_filter(refuse_every_gamepad, NULL);     /* the machine's own controllers must not change a result */
+
+    CHECK(open_dummy(0, 0, err, sizeof(err)) == NULL && strstr(err, "scale") != NULL);
+    CHECK(open_dummy(9, 0, err, sizeof(err)) == NULL);
+
+    v = open_dummy(1, 0, err, sizeof(err));
+    if (v == NULL) {
+        fprintf(stderr, "videotest.c: cannot open a window on the dummy driver: %s\n", err);
+        CHECK(v != NULL);
+        return;
+    }
+    CHECK(pc_video_last(v, &w, &h) == NULL && pc_video_presented(v) == 0);
+    CHECK(pc_video_pump(v) == 0);
+    fill(pic, 320, 240);
+    CHECK(pc_video_present(v, pic, 320, 240, err, sizeof(err)) == 0);
+    CHECK(pc_video_presented(v) == 1);
+    {
+        const u8 *last = pc_video_last(v, &w, &h);
+
+        CHECK(last != NULL && w == 320 && h == 240 && last != pic && memcmp(last, pic, 320 * 240 * 3) == 0);
+    }
+    fill(pic, 256, 480);                                     /* another size: a new texture, the picture kept */
+    CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
+    {
+        const u8 *last = pc_video_last(v, &w, &h);
+
+        CHECK(last != NULL && w == 256 && h == 480 && memcmp(last, pic, 256 * 480 * 3) == 0);
+    }
+    CHECK(pc_video_present(v, pic, 0, 480, err, sizeof(err)) != 0);
+    CHECK(pc_video_presented(v) == 2);
+
+    /* the keyboard reaches the pad core; the mask is the keys held at the last event pump */
+    CHECK(pc_pad_sdl_mask() == 0);
+    push_key(SDL_SCANCODE_Z, SDLK_Z, 1);
+    CHECK(pc_video_pump(v) == 0);
+    CHECK((pc_pad_sdl_mask() & PC_PAD_CROSS) != 0);
+    push_key(SDL_SCANCODE_Z, SDLK_Z, 0);
+    CHECK(pc_video_pump(v) == 0);
+    CHECK(pc_pad_sdl_mask() == 0);
+
+    /* the window's close request and SDL's quit event end the run; the flag stays */
+    {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_QUIT;
+        CHECK(SDL_PushEvent(&e));
+        CHECK(pc_video_pump(v) == 1);
+        CHECK(pc_video_pump(v) == 1);
+    }
+    pc_video_close(v);
+
+    v = open_dummy(2, 0, err, sizeof(err));
+    CHECK(v != NULL);
+    if (v == NULL) {
+        return;
+    }
+    CHECK(pc_video_pump(v) == 0);
+    push_key(SDL_SCANCODE_F5, SDLK_F5, 1);                   /* any other key does not end it */
+    CHECK(pc_video_pump(v) == 0);
+    push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, 1);
+    CHECK(pc_video_pump(v) == 1);
+    {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        pc_video_close(v);
+        v = open_dummy(1, 0, err, sizeof(err));
+        CHECK(v != NULL);
+        if (v == NULL) {
+            return;
+        }
+        CHECK(SDL_PushEvent(&e));
+        CHECK(pc_video_pump(v) == 1);
+    }
+    pc_video_close(v);
+
+    /* the 60 Hz pacing: the first present is at once, each later one waits out the rest of 1/60 s (a lower bound only: a loaded machine
+     * may be slower, never faster) */
+    v = open_dummy(1, 1, err, sizeof(err));
+    CHECK(v != NULL);
+    if (v == NULL) {
+        return;
+    }
+    t0 = SDL_GetTicksNS();
+    for (i = 0; i < 6; i++) {
+        CHECK(pc_video_present(v, pic, 256, 480, err, sizeof(err)) == 0);
+    }
+    t1 = SDL_GetTicksNS();
+    CHECK(t1 - t0 >= 5ull * 16000000ull);                  /* 5 waits of 16.67 ms, less a rounding margin */
+    pc_video_close(v);
+}
+
+int main(int argc, char **argv) {
+    struct stat st;
+
+    if (argc > 1) {
+        workdir = argv[1];
+    }
+    (void)mkdir("build", 0777);
+    if (stat(workdir, &st) != 0 && mkdir(workdir, 0777) != 0 && errno != EEXIST) {
+        fprintf(stderr, "pc-videotest: cannot make %s: %s\n", workdir, strerror(errno));
+        return 1;
+    }
+    test_checksums();
+    test_rgb();
+    test_area();
+    test_files();
+    test_window();
+    if (n_failed != 0) {
+        printf("pc-videotest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
+        return 1;
+    }
+    printf("pc-videotest: PASS (%d checks; synthetic VRAM, SDL3 dummy video driver)\n", n_checks);
+    return 0;
+}

@@ -1,0 +1,176 @@
+/* The SDL3 window (video.h). */
+#include "video.h"
+
+#include "pad_sdl.h"
+
+#include <SDL3/SDL.h>
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define FRAME_NS (1000000000ull / 60u)
+#define WINDOW_W 320
+#define WINDOW_H 240
+
+struct PcVideo {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    SDL_Texture *texture;
+    u32 tex_w, tex_h;
+    u8 *last;               /* the picture of the last present */
+    u32 last_w, last_h;
+    int pace, quit, pad;
+    Uint64 next_ns;            /* when the next present may start, SDL_GetTicksNS time */
+    u32 presented;
+};
+
+static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
+
+static void set_err(char *err, size_t n, const char *fmt, ...) {
+    va_list ap;
+
+    if (err != NULL && n != 0) {
+        va_start(ap, fmt);
+        vsnprintf(err, n, fmt, ap);
+        va_end(ap);
+    }
+}
+
+PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
+    PcVideo *v;
+
+    if (scale < 1 || scale > 8) {
+        set_err(err, err_size, "the window scale %d is not in 1..8", scale);
+        return NULL;
+    }
+    v = calloc(1, sizeof(*v));
+    if (v == NULL) {
+        set_err(err, err_size, "out of memory");
+        return NULL;
+    }
+    v->pace = pace;
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        set_err(err, err_size, "SDL_Init: %s", SDL_GetError());
+        free(v);
+        return NULL;
+    }
+    if (!SDL_CreateWindowAndRenderer("Mega Man Legends (PC port)", WINDOW_W * scale, WINDOW_H * scale, SDL_WINDOW_RESIZABLE, &v->window,
+                                     &v->renderer)) {
+        set_err(err, err_size, "cannot create the window: %s", SDL_GetError());
+        SDL_Quit();
+        free(v);
+        return NULL;
+    }
+    SDL_SetRenderVSync(v->renderer, 0);     /* paced by pc_video_present, not by the display */
+    if (pc_pad_sdl_init() != 0) {
+        set_err(err, err_size, "the pad input could not start: %s", SDL_GetError());
+        SDL_DestroyRenderer(v->renderer);
+        SDL_DestroyWindow(v->window);
+        SDL_Quit();
+        free(v);
+        return NULL;
+    }
+    v->pad = 1;
+    v->next_ns = SDL_GetTicksNS();
+    return v;
+}
+
+int pc_video_pump(PcVideo *v) {
+    SDL_Event ev;
+
+    SDL_UpdateGamepads();
+    while (SDL_PollEvent(&ev)) {
+        if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
+            (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
+            v->quit = 1;
+        } else {
+            pc_pad_sdl_handle_event(&ev);
+        }
+    }
+    return v->quit;
+}
+
+int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
+    size_t bytes = (size_t)w * h * 3;
+
+    if (w < 1 || h < 1) {
+        set_err(err, err_size, "an empty picture");
+        return -1;
+    }
+    if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
+        if (v->texture != NULL) {
+            SDL_DestroyTexture(v->texture);
+        }
+        v->texture = SDL_CreateTexture(v->renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        if (v->texture == NULL) {
+            set_err(err, err_size, "cannot create the %ux%u texture: %s", w, h, SDL_GetError());
+            return -1;
+        }
+        SDL_SetTextureScaleMode(v->texture, SDL_SCALEMODE_NEAREST);
+        SDL_SetRenderLogicalPresentation(v->renderer, (int)w, (int)h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        v->tex_w = w;
+        v->tex_h = h;
+    }
+    {
+        u8 *copy = realloc(v->last, bytes);
+
+        if (copy == NULL) {
+            set_err(err, err_size, "out of memory");
+            return -1;
+        }
+        v->last = copy;
+        memcpy(v->last, rgb, bytes);
+        v->last_w = w;
+        v->last_h = h;
+    }
+    if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
+        !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL) || !SDL_RenderPresent(v->renderer)) {
+        set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
+        return -1;
+    }
+    v->presented++;
+    if (v->pace) {
+        Uint64 now = SDL_GetTicksNS();
+
+        if (v->next_ns > now) {
+            SDL_DelayNS(v->next_ns - now);
+            v->next_ns += FRAME_NS;
+        } else {
+            /* running late: do not try to catch up with a burst, start the next interval from now */
+            v->next_ns = now + FRAME_NS;
+        }
+    }
+    return 0;
+}
+
+const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h) {
+    if (v->last == NULL) {
+        return NULL;
+    }
+    *w = v->last_w;
+    *h = v->last_h;
+    return v->last;
+}
+
+u32 pc_video_presented(const PcVideo *v) {
+    return v->presented;
+}
+
+void pc_video_close(PcVideo *v) {
+    if (v == NULL) {
+        return;
+    }
+    if (v->pad) {
+        pc_pad_sdl_quit();
+    }
+    if (v->texture != NULL) {
+        SDL_DestroyTexture(v->texture);
+    }
+    SDL_DestroyRenderer(v->renderer);
+    SDL_DestroyWindow(v->window);
+    SDL_Quit();
+    free(v->last);
+    free(v);
+}
