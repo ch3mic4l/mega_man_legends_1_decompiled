@@ -18,7 +18,7 @@ extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresse
 void func_80113EA4(StgRec *);
 void func_80112BDC(StgRec *);
 
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C4DC[];
+extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -882,7 +882,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D144);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D184);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D18C);
+void func_8010D18C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C47C[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D1C8);
 
