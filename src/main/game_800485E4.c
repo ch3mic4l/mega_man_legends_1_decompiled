@@ -61,7 +61,7 @@ s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
 void func_8004A060(s16 *box, u16 arg1);
-typedef s32 BoxTestFn(s16 *box, u16 type);
+typedef s32 BoxTestFn(s16 *box, s32 type);
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
@@ -456,7 +456,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
  * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
  * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
  * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). */
-s32 func_8004E304(u16 *box) {
+s32 func_8004E304(s16 *box, s32 arg1) {
     s16 x0, x1, y0, y1, px, py;
     s32 dx, dy, r;
 
@@ -498,7 +498,7 @@ int func_8004E488(void) {
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
-s32 func_8004E490(u16 *box, s32 arg1) {
+s32 func_8004E490(s16 *box, s32 arg1) {
     s16 x0, x1, y0, y1, px, py, qx, qy;
     s32 dx, dy, xr, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
@@ -548,7 +548,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The mirror image of func_8004E490 (the right-leaning wall; arg1 == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
-s32 func_8004E750(u16 *box, s32 arg1) {
+s32 func_8004E750(s16 *box, s32 arg1) {
     s16 x0, x1, y0, y1, px, py, qx, qy;
     s32 dx, dy, xl, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
