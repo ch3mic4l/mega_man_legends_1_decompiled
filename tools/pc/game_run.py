@@ -66,7 +66,7 @@ STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
 FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
 MISSED_DUMP_RE = re.compile(r"^pc_game: --dump-frame (\d+): the run ended at vblank (\d+)$", re.M)
-MISSED_MOMENT_RE = re.compile(r"^pc_game: --dump-at (\S+): the run ended at pass (\d+)$", re.M)
+MISSED_MOMENT_RE = re.compile(r"^pc_game: (--dump(?:-gpu)?-at) (\S+): the run ended at pass (\d+)$", re.M)
 DUMPED_RE = re.compile(r"^pc_game: dumped vblank (\d+) ", re.M)
 DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
@@ -145,7 +145,7 @@ def classify(returncode, output):
         return False, f"pc-game: FAIL (--dump-frame {missed[0][0]}: the run ended at vblank {missed[0][1]})"
     missed_at = MISSED_MOMENT_RE.findall(output)
     if returncode == 1 and missed_at:
-        return False, f"pc-game: FAIL (--dump-at {missed_at[0][0]}: the run ended at pass {missed_at[0][1]})"
+        return False, f"pc-game: FAIL ({missed_at[0][0]} {missed_at[0][1]}: the run ended at pass {missed_at[0][2]})"
     if returncode == 2 and SETUP_RE.search(output):
         return False, "pc-game: setup error: " + SETUP_RE.findall(output)[-1][len("pc_game: setup error: "):]
     if returncode < 0:
@@ -241,7 +241,7 @@ def main(argv=None):
         if a.frames is not None and a.frames < 0:
             raise SetupError("--frames must be 0 or more")
         dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
-        asked = bool(dumps) or "--dump-at" in a.args or "--dump-frame" in a.args
+        asked = bool(dumps) or any(o in a.args for o in ("--dump-at", "--dump-gpu-at", "--dump-frame"))
         frames, more = resolve_frames(a.frames, asked, a.args)
         extra = [*a.args, *dumps, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
         if a.dump:

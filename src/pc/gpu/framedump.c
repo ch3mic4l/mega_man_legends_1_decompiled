@@ -133,18 +133,13 @@ int pc_frametarget_open(PcFrameTarget *t, const char *root, const char *file, ch
     return pc_frametargets_open(t, 1, root, &file, NULL, 0, &which, err, err_size);
 }
 
-int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea *a, char *err, size_t err_size) {
-    static u8 rgb[PC_DISPLAY_RGB_MAX];
-    size_t n = pc_display_rgb(vram, a, rgb, sizeof(rgb));
+/* Publishes a file through the target: the checks of pc_frametarget_write, `fill` writing the body into the temporary file. */
+static int publish(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, size_t err_size) {
     char normal[PATH_MAX], tmp[PATH_MAX + 16];
     struct stat st;
     FILE *f;
     int fd, ok;
 
-    if (n == 0 || a->w == 0 || a->h == 0) {
-        set_err(err, err_size, "the display area %ux%u does not fit the picture buffer", a->w, a->h);
-        return -1;
-    }
     /* the directory and the destination are looked at again: a link put in since the start is refused */
     if (pc_out_confine_dir(t->root, t->dir, normal, sizeof(normal), err, err_size) != 0 ||
         pc_out_final_unchanged(t->path, &t->state, err, err_size) != 0) {
@@ -161,12 +156,14 @@ int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea 
         unlink(tmp);
         return -1;
     }
-    ok = pc_png_write_rgb(f, rgb, a->w, a->h) == 0 && fflush(f) == 0 && ferror(f) == 0 && fsync(fd) == 0 && fstat(fd, &st) == 0;
+    ok = fill(f, user, err, err_size) == 0 && fflush(f) == 0 && ferror(f) == 0 && fsync(fd) == 0 && fstat(fd, &st) == 0;
     if (fclose(f) != 0) {
         ok = 0;
     }
     if (!ok) {
-        set_err(err, err_size, "writing the temporary file failed: %s", tmp);
+        if (err != NULL && err_size != 0 && err[0] == 0) {
+            set_err(err, err_size, "writing the temporary file failed: %s", tmp);
+        }
         unlink(tmp);
         return -1;
     }
@@ -184,4 +181,39 @@ int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea 
     t->state.dev = (unsigned long long)st.st_dev;
     t->state.ino = (unsigned long long)st.st_ino;
     return 0;
+}
+
+typedef struct {
+    const u8 *rgb;
+    const PcDisplayArea *area;
+} PngJob;
+
+static int fill_png(FILE *f, void *user, char *err, size_t err_size) {
+    const PngJob *j = user;
+
+    (void)err;
+    (void)err_size;
+    return pc_png_write_rgb(f, j->rgb, j->area->w, j->area->h);
+}
+
+int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea *a, char *err, size_t err_size) {
+    static u8 rgb[PC_DISPLAY_RGB_MAX];
+    size_t n = pc_display_rgb(vram, a, rgb, sizeof(rgb));
+    PngJob job = {rgb, a};
+
+    if (n == 0 || a->w == 0 || a->h == 0) {
+        set_err(err, err_size, "the display area %ux%u does not fit the picture buffer", a->w, a->h);
+        return -1;
+    }
+    if (err != NULL && err_size != 0) {
+        err[0] = 0;
+    }
+    return publish(t, fill_png, &job, err, err_size);
+}
+
+int pc_frametarget_write_with(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, size_t err_size) {
+    if (err != NULL && err_size != 0) {
+        err[0] = 0;
+    }
+    return publish(t, fill, user, err, err_size);
 }

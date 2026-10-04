@@ -1170,9 +1170,9 @@ void func_8005434C(MojiSlot *arg0) {
     arg0->draw += 5;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054360(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 6;
+/* Steps the draw position by 6: the sibling of the MojiDrawFns above and below (it is not in D_8008AAC4). */
+void func_80054360(MojiSlot *arg0) {
+    arg0->draw += 6;
 }
 
 /* A MojiDrawFn: steps the draw position by 7. */

@@ -4,6 +4,7 @@
 #include "clock.h"
 #include "display.h"
 #include "framedump.h"
+#include "gpucap.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "runtime.h"
@@ -80,28 +81,61 @@ int pc_frontend_add_dump(PcFrontendOptions *o, const char *n, const char *file, 
     return 0;
 }
 
-int pc_frontend_add_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size) {
+/* `option` is the name the messages carry: "--dump-at" or "--dump-gpu-at" */
+static int add_moment(PcFrontendOptions *o, const char *option, const char *moment, const char *file, char *err, size_t err_size) {
     PcMoment m;
     char why[160];
 
     if (pc_moment_parse(moment, &m, why, sizeof(why)) != 0) {
-        snprintf(err, err_size, "--dump-at: %s", why);
+        snprintf(err, err_size, "%s: %s", option, why);
         return -1;
     }
     if (*file == 0) {
-        set_err(err, err_size, "--dump-at: no file name");
+        snprintf(err, err_size, "%s: no file name", option);
         return -1;
     }
     if (o->ndumps >= PC_FRONTEND_MAX_DUMPS) {
-        set_err(err, err_size, "--dump-at: more than 64 dumps");
+        snprintf(err, err_size, "%s: more than 64 dumps", option);
         return -1;
     }
     o->dump_is_moment[o->ndumps] = 1;
+    o->dump_gpu[o->ndumps] = 0;
     o->dump_moment[o->ndumps] = m;
     o->dump_moment_text[o->ndumps] = moment;
     o->dump_vblank[o->ndumps] = 0;
     o->dump_file[o->ndumps] = file;
     o->ndumps++;
+    return 0;
+}
+
+int pc_frontend_add_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size) {
+    return add_moment(o, "--dump-at", moment, file, err, err_size);
+}
+
+int pc_frontend_add_gpu_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size) {
+    int i;
+
+    for (i = 0; i < o->ndumps; i++) {
+        if (o->dump_gpu[i]) {
+            set_err(err, err_size, "--dump-gpu-at: only one capture a run");
+            return -1;
+        }
+    }
+    if (add_moment(o, "--dump-gpu-at", moment, file, err, err_size) != 0) {
+        return -1;
+    }
+    o->dump_gpu[o->ndumps - 1] = 1;
+    return 0;
+}
+
+int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, size_t err_size) {
+    unsigned v;
+
+    if (parse_count(n, &v) != 0 || v > PC_FRONTEND_GPU_LEAD_MAX) {
+        set_err(err, err_size, "--gpu-lead is not a count in 1..64");
+        return -1;
+    }
+    o->gpu_lead = v;
     return 0;
 }
 
@@ -130,7 +164,7 @@ static void shutdown_video(void) {
 /* "--dump-frame N" / "--dump-at MOMENT" for the messages of dump i */
 static void dump_label(const PcFrontendOptions *o, int i, char *out, size_t n) {
     if (o->dump_is_moment[i]) {
-        snprintf(out, n, "--dump-at %s", o->dump_moment_text[i]);
+        snprintf(out, n, "%s %s", o->dump_gpu[i] ? "--dump-gpu-at" : "--dump-at", o->dump_moment_text[i]);
     } else {
         snprintf(out, n, "--dump-frame %u", o->dump_vblank[i]);
     }
@@ -153,6 +187,69 @@ static void exit_if_dumps_done(const PcFrontend *f) {
     exit(0);
 }
 
+/* the moment `lead` passes before `m`: "pass:P" -> "pass:P-lead", "cd:N+K" -> "cd:N+(K-lead)"; 0 and *out, or -1 when the count does not exceed
+ * the lead (the start would be before the first top, or before the CD event) */
+static int lead_moment(const PcMoment *m, unsigned lead, PcMoment *out) {
+    *out = *m;
+    if (m->after_cd) {
+        if (m->since <= lead) {
+            return -1;
+        }
+        out->since = m->since - lead;
+    } else {
+        if (m->pass <= lead) {
+            return -1;
+        }
+        out->pass = m->pass - lead;
+    }
+    return 0;
+}
+
+static unsigned gpu_lead_of(const PcFrontendOptions *o) {
+    return o->gpu_lead != 0 ? o->gpu_lead : PC_FRONTEND_GPU_LEAD;
+}
+
+static int fill_capture(FILE *f, void *user, char *err, size_t err_size) {
+    return gpucap_write(f, (const char *)user, err, err_size);
+}
+
+/* a --dump-gpu-at: the capture starts `lead` tops before the moment (the snapshot of VRAM and the GPU state) and is written at the moment */
+static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
+    PcMoment start;
+    char err[256], name[96];
+    const char *text = f->o.dump_moment_text[i];
+
+    if (f->done[i]) {
+        return;
+    }
+    if (!gpucap_active() && lead_moment(&f->o.dump_moment[i], gpu_lead_of(&f->o), &start) == 0 && pc_moment_met(&start, ev)) {
+        if (gpucap_begin(err, sizeof(err)) != 0) {
+            ps1_fatal("--dump-gpu-at %s: %s", text, err);
+        }
+        printf("pc_game: GPU capture of moment %s started at pass %u (cd=%u since=%u vblank=%u)\n", text, ev->pass, ev->cd, ev->since,
+               pc_clock_vblanks());
+        fflush(stdout);
+    }
+    if (gpucap_active() && pc_moment_met(&f->o.dump_moment[i], ev)) {
+        GpuSoftDisplay disp;
+        u32 hash = gpu_soft_vram_hash();
+
+        f->done[i] = 1;
+        gpucap_end();
+        gpu_soft_display(&disp);
+        snprintf(name, sizeof(name), "gpucap-%s", text);
+        if (pc_frametarget_write_with(&f->target[i], fill_capture, name, err, sizeof(err)) != 0) {
+            ps1_fatal("--dump-gpu-at %s: %s", text, err);
+        }
+        printf("pc_game: captured GPU input up to moment %s to %s: %u words, %u primitives, pass=%u cd=%u since=%u vblank=%u "
+               "vram_hash=0x%08x sx=%u sy=%u mode=%u\n",
+               text, f->target[i].path, gpucap_event_words(), gpucap_primitives(), ev->pass, ev->cd, ev->since, pc_clock_vblanks(),
+               (unsigned)hash, (unsigned)disp.start_x, (unsigned)disp.start_y, (unsigned)disp.mode);
+        fflush(stdout);
+        exit_if_dumps_done(f);
+    }
+}
+
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
  * is after the previous pass's DrawSync(0), so the draw that pass started has finished, and before this pass's wait. */
 static void on_pass(const PcPassEvent *ev) {
@@ -163,6 +260,10 @@ static void on_pass(const PcPassEvent *ev) {
     int i;
 
     for (i = 0; i < f->o.ndumps; i++) {
+        if (f->o.dump_gpu[i]) {
+            on_pass_gpu(f, i, ev);
+            continue;
+        }
         if (f->o.dump_is_moment[i] && !f->done[i] && pc_moment_met(&f->o.dump_moment[i], ev)) {
             f->done[i] = 1;
             pc_display_area(&area);
@@ -226,6 +327,16 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
     if (o->ndumps == 0) {
         return 0;
     }
+    for (which = 0; which < o->ndumps; which++) {
+        PcMoment start;
+
+        if (o->dump_gpu[which] && lead_moment(&o->dump_moment[which], gpu_lead_of(o), &start) != 0) {
+            snprintf(err, err_size, "--dump-gpu-at %s: the moment's count must exceed --gpu-lead %u (the capture starts that many tops before it)",
+                     o->dump_moment_text[which], gpu_lead_of(o));
+            return -1;
+        }
+    }
+    which = 0;
     t = calloc((size_t)o->ndumps, sizeof(*t));
     if (t == NULL) {
         set_err(err, err_size, "out of memory");
@@ -292,7 +403,8 @@ int pc_frontend_missed_dumps(const PcFrontend *f) {
     for (i = 0; i < f->o.ndumps; i++) {
         if (!f->done[i]) {
             if (f->o.dump_is_moment[i]) {
-                fprintf(stderr, "pc_game: --dump-at %s: the run ended at pass %u\n", f->o.dump_moment_text[i], pc_hooks_frames_completed());
+                fprintf(stderr, "pc_game: %s %s: the run ended at pass %u\n", f->o.dump_gpu[i] ? "--dump-gpu-at" : "--dump-at",
+                        f->o.dump_moment_text[i], pc_hooks_frames_completed());
             } else {
                 fprintf(stderr, "pc_game: --dump-frame %u: the run ended at vblank %u\n", f->o.dump_vblank[i], pc_clock_vblanks());
             }

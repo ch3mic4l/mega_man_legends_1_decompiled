@@ -13,7 +13,7 @@
 --
 -- Environment (all required): MML_VRAM_SYMS (a Lua chunk returning {mailbox=, sync_point=, finished_spin=, in_buf=, vram_buf=, log_buf=}),
 -- MML_VRAM_PLAN (a Lua chunk returning {pack=<file of chunk streams>, out=<dir>, scenes={{off=,len=},...}}),
--- MML_VRAM_RESULT (the result file). Result: one line, `RUNNING scene=N` while going, `PASS scenes=N` or `FAIL <reason>`;
+-- MML_VRAM_RESULT (the result file). `in_size` in the symbols (optional, default 0xA0000) is the input buffer's size: the big-input player of the GPU capture has more. Result: one line, `RUNNING scene=N` while going, `PASS scenes=N` or `FAIL <reason>`;
 -- PCSX.quit(0) after PASS, PCSX.quit(1) after FAIL.
 --
 -- Redux rules this file follows (docs/emulator.md, "Boot smoke"): every listener lives in a global (an unreferenced one is
@@ -100,7 +100,7 @@ local function on_sync()
     if scene == nil then
         u32_at(mb + 0x0C)[0] = 0
     else
-        assert(scene.len % 4 == 0 and scene.len <= 0xA0000, "scene does not fit IN_BUF")
+        assert(scene.len % 4 == 0 and scene.len <= (SYMS.in_size or 0xA0000), "scene does not fit IN_BUF")
         ffi.copy(mem + off(SYMS.in_buf), pack_ptr + scene.off, scene.len)
         u32_at(mb + 0x0C)[0] = scene.len / 4
     end

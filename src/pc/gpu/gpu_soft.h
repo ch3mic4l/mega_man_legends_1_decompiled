@@ -44,6 +44,17 @@ typedef struct {
     u8 irq;                     /* GP0(1Fh) sets, GP1(02h) clears */
 } GpuSoftDisplay;
 
+/* The drawing environment as the GP0(E1h..E6h) words that set it (the command byte included), what GP0 holds between two primitives:
+ * E1 the draw mode (a textured primitive's own texture-page attribute updates it too), E2 the texture window, E3/E4 the drawing
+ * area's corners, E5 the offset, E6 the mask settings. Playing the six words back into a fresh gpu_soft (or another renderer)
+ * reproduces the state that decides how the next primitive draws; the capture of a frame's GPU input starts from it
+ * (src/pc/gpu/gpucap.h). */
+typedef struct {
+    u32 e[6];       /* e[0] = GP0(E1h) word ... e[5] = GP0(E6h) word */
+} GpuSoftEnv;
+
+void gpu_soft_env(GpuSoftEnv *out);
+
 /* Power-on / GP1(00h) state and a cleared (all-zero) VRAM; the counters too. */
 void gpu_soft_reset(void);
 
