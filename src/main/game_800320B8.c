@@ -314,7 +314,142 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003450C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800346AC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. A handwritten asm function (GTE), no C form was tried to match. */
+/* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15; bits 10..9 join it with the next
+ * record) and the link word (object id in the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
+typedef struct {
+    s16 x, y, z;
+    u16 flags;
+    u32 link;
+} NearRec;
+PS1_LAYOUT(NearRec, 12);
+extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
+extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
+extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern u8 D_80097D02, D_80097D03;
+void func_80035508(void);
+void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+
+/* For the player record (D_800B51B0; the loop's own test stops it after one record, as the original's does) it projects the record's position
+ * (+0x14) and, over the D_800988E0 near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
+ * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
+ * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
+ * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
+ * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
+void func_80034EB8(void) {
+    u8 *rec = D_800B51B0;
+    u8 *fl = D_800B51B0 + 0x174;
+    u32 n = D_800988E0[0];
+    s32 mode = 0;
+    s32 zbase, zcur, bestA, bestB, a3, s2;
+    u32 j, cls;
+    u32 sxy;
+    SVECTOR cur, keepA, keepB;
+
+    func_80035508();
+    if (D_800B5320[0] == 8) {
+        mode = D_800B56E8[0];
+    }
+    do {
+        if (rec[0] & 1) {
+            u32 *m = SPAD(0x08);
+
+            bestA = 0x7FFFFFFF;
+            bestB = 0x7FFFFFFF;
+            s2 = -1;
+            a3 = -1;
+            gte_ctc2(0, m[0]);
+            gte_ctc2(1, m[1]);
+            gte_ctc2(2, m[2]);
+            gte_ctc2(3, m[3]);
+            gte_ctc2(4, m[4]);
+            gte_ctc2(5, m[5]);
+            gte_ctc2(6, m[6]);
+            gte_ctc2(7, m[7]);
+            if (fl != D_800B51B0 + 0x174) {
+                cls = D_80097D03;
+            } else {
+                cls = D_80097D02;
+            }
+            gte_lwc2(0, rec, 0x14);
+            gte_lwc2(1, rec, 0x18);
+            gte_ld_wait();
+            gte_rtps();
+            zbase = ((s32)gte_mfc2_nd(19) >> 2) + 0x32;
+            j = 0;
+            if (n != 0) {
+                do {
+                    if (((cls << (D_800A2F48[j].flags >> 13)) & 0x80) != 0) { /* the flag halfword is unsigned */
+                        if ((D_800A2F48[j].flags & 0x600) != 0) {
+                            cur.vx = (D_800A2F48[j].x + D_800A2F48[j + 1].x) >> 1;
+                            cur.vy = (D_800A2F48[j].y + D_800A2F48[j + 1].y) >> 1;
+                            cur.vz = (D_800A2F48[j].z + D_800A2F48[j + 1].z) >> 1;
+                            j++;
+                        } else {
+                            cur = *(SVECTOR *)&D_800A2F48[j];
+                        }
+                        if ((*(u32 *)(PS1_P(u8, (D_800A2F48[j].link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4) & 0x80) == 0) {
+                            gte_lwc2(0, &cur, 0);
+                            gte_lwc2(1, &cur, 4);
+                            gte_ld_wait();
+                            gte_rtps();
+                            zcur = (s32)gte_mfc2_nd(19) >> 2;
+                            gte_swc2(14, &sxy, 0);
+                            if (zbase < zcur) {
+                                s32 sx = (s16)sxy, sy = (s16)(sxy >> 16);
+
+                                if (zcur < 0x500) {
+                                    if ((u16)(sx - 0x83) < 0x3B && (u16)(sy - 1) < 0xEF) {
+                                        if (ABS(0xA0 - sx) < ABS(0xA0 - bestA)) {
+                                            a3 = j;
+                                            bestA = sx;
+                                            keepA = cur;
+                                        }
+                                    }
+                                }
+                                if (zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sx && sx < D_8008994C[mode * 6 + 2]
+                                    && D_8008994C[mode * 6 + 3] < sy && sy < D_8008994C[mode * 6 + 4]) {
+                                    if (ABS(0xA0 - sx) < ABS(0xA0 - bestB)) {
+                                        s2 = j;
+                                        bestB = sx;
+                                        keepB = cur;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    j++;
+                } while (j < n);
+            }
+            if (a3 >= 0) {
+                if (fl[0] & 0x20) {
+                    func_80035724(&cur, 1, rec, a3, 0);
+                }
+            } else if (fl[0] & 0x20) {
+                func_80035724(&cur, 0, rec, -1, 0);
+            }
+            if (s2 >= 0) {
+                if (fl[0] & 0x10) {
+                    func_80035724(&cur, 1, rec, s2, 1);
+                }
+            } else if (fl[0] & 0x10) {
+                func_80035724(&cur, 0, rec, -1, 1);
+            }
+        }
+        rec += 0x5F4;
+        fl += 0x5F4;
+    } while (fl == D_800B51B0 + 0x174);
+}
+
+#undef SPAD
+#undef ABS
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80034EB8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003545C);
 
@@ -375,16 +510,6 @@ extern u8 D_80097D00[], D_8009A300[];
 void func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
 s32 func_80036294(void);
-
-/* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15) and the link word (object id in
- * the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
-typedef struct {
-    s16 x, y, z;
-    u16 flags;
-    u32 link;
-} NearRec;
-PS1_LAYOUT(NearRec, 12);
-extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
