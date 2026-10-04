@@ -11,10 +11,11 @@ This is about outputs only: a tool that reads an input outside build/ (an absolu
 Each tool keeps its own `SetupError` and wording by passing its class as `error` (the message is `<what> <path> ...`, or `<path> ...`
 without `what`).
 
-Besides the rule for one path the module has what every runner needs around it: `check_output_file` / `write_output_file` (a final file
-is a plain file with one hard link, opened without following a link and checked on the descriptor), `check_tree` (the entries already
-in an output directory a subprocess will write into) and `Preflight`, which collects every path a run will write (directories, final
-files, the scratch parent) and judges them all, in one place, before the first directory is created, file written or subprocess
+Besides the rule for one path the module has what every runner needs around it: `check_output_file` / `write_output_file` (a final
+file is a plain file with one hard link, opened without following a link and checked on the descriptor), `publish_confined` (all or
+nothing through directory descriptors opened without following links, the rule judged again at the write), `check_tree` (the entries
+already in an output directory a subprocess will write into) and `Preflight`, which collects every path a run will write (directories,
+final files, the scratch parent) and judges them all, in one place, before the first directory is created, file written or subprocess
 started. Tests: `tests/test_buildpath.py`.
 """
 
@@ -94,6 +95,80 @@ def write_output_file(path, text, what="the log", error=BuildPathError):
         raise error(f"{what} {path}: {e.strerror or e}") from e
     finally:
         os.close(fd)
+
+
+def publish_confined(path, text, what, *, build, error=BuildPathError):
+    """Publishes `text` (str, or bytes) as `path` all or nothing, confined to `build` at the moment of the write.
+
+    The lexical rule is judged again here (`under_build`: a directory swapped for a link since the preflight is refused), then the
+    directories are walked from `build` down with descriptors opened `O_NOFOLLOW | O_DIRECTORY` (a link swapped in between the check
+    and the open is refused by the kernel, not followed), every missing directory is an error (the tool created them before). In the
+    last directory the existing file is checked by `fstatat` (a plain file with one hard link, or missing), the text goes to a fresh
+    temporary file created there with `O_EXCL | O_NOFOLLOW`, is flushed and fsync'd, and is renamed over `path` through the two
+    directory descriptors. A failure at any step removes the temporary file and leaves what `path` held before untouched."""
+    p = under_build(path, what, build=build, error=error)
+    parts = p.relative_to(Path(os.path.abspath(build))).parts
+    if not parts:
+        raise error(f"{what} {p} is the build directory, not a file")
+    data = text if isinstance(text, bytes) else text.encode()
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    fds = []
+    tmp = None
+    try:
+        try:
+            fds.append(os.open(os.path.abspath(build), flags))
+            for part in parts[:-1]:
+                fds.append(os.open(part, flags, dir_fd=fds[-1]))
+        except OSError as e:
+            raise error(f"{what} {p}: a directory on the way is missing or not a real directory ({e.strerror or e})") from e
+        dfd, name = fds[-1], parts[-1]
+        try:
+            st = os.stat(name, dir_fd=dfd, follow_symlinks=False)
+        except FileNotFoundError:
+            st = None
+        except OSError as e:
+            raise error(f"{what} {p}: {e.strerror or e}") from e
+        if st is not None:
+            if stat.S_ISLNK(st.st_mode):
+                raise error(f"{what} {p} is a symbolic link; refusing to write through it")
+            if not stat.S_ISREG(st.st_mode):
+                raise error(f"{what} {p} exists and is not a plain file")
+            if st.st_nlink != 1:
+                raise error(f"{what} {p} has {st.st_nlink} hard links; refusing to replace a file with another name")
+        try:
+            for n in range(1000):
+                tmp = f"{name}.{os.getpid()}.{n}.tmp"
+                try:
+                    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o644,
+                                 dir_fd=dfd)
+                    break
+                except FileExistsError:
+                    tmp = None
+            else:
+                raise error(f"{what} {p}: no free temporary name")
+            try:
+                view = memoryview(data)
+                while view:
+                    view = view[os.write(fd, view):]
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            os.rename(tmp, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+            tmp = None
+        except OSError as e:
+            raise error(f"{what} {p}: {e.strerror or e}") from e
+        try:
+            os.fsync(dfd)           # the rename is done; making the entry durable is best effort
+        except OSError:
+            pass
+    finally:
+        if tmp is not None and fds:
+            try:
+                os.unlink(tmp, dir_fd=fds[-1])
+            except OSError:
+                pass
+        for fd in reversed(fds):
+            os.close(fd)
 
 
 def check_tree(path, what, error=BuildPathError, pattern="*"):

@@ -1,6 +1,7 @@
 """tools/pc/buildpath.py, the one confinement rule of every output path (redux_* runners, cd_check and the wrappers built on it):
 the lexical spelling is judged, every existing component from build/ down is lstat-ed, a symbolic link is refused (to a place inside
 build/ as much as to one outside) before anything is written or any subprocess starts. All mocked: no Redux, no game data."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -549,6 +550,67 @@ def test_the_shared_writers(tmp_path):
         with pytest.raises(buildpath.BuildPathError):
             fn()
     assert f.read_bytes() == b"de"
+
+
+def test_publish_confined_replaces_all_or_nothing(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "a" / "b").mkdir(parents=True)
+    f = build / "a" / "b" / "f.json"
+    buildpath.publish_confined(f, "one", "x", build=build)
+    buildpath.publish_confined(f, b"two", "x", build=build)
+    assert f.read_bytes() == b"two" and sorted(p.name for p in f.parent.iterdir()) == ["f.json"]
+    real_write = buildpath.os.write
+
+    def broken(fd, data):
+        real_write(fd, data[:1])                   # a partial write, then the disk fails
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(buildpath.os, "write", broken)
+    with pytest.raises(buildpath.BuildPathError, match="No space left"):
+        buildpath.publish_confined(f, "three", "x", build=build)
+    monkeypatch.undo()
+    assert f.read_bytes() == b"two" and sorted(p.name for p in f.parent.iterdir()) == ["f.json"]   # complete, no temporary left
+    monkeypatch.setattr(buildpath.os, "rename", lambda *a, **k: (_ for _ in ()).throw(OSError(5, "Input/output error")))
+    with pytest.raises(buildpath.BuildPathError, match="Input/output"):
+        buildpath.publish_confined(f, "four", "x", build=build)
+    monkeypatch.undo()
+    assert f.read_bytes() == b"two" and sorted(p.name for p in f.parent.iterdir()) == ["f.json"]
+
+
+def test_publish_confined_refuses_what_the_lexical_rule_or_the_descriptors_refuse(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "a").mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    keep = outside / "f"
+    keep.write_text("keep me")
+    for bad, text in ((tmp_path / "elsewhere" / "f", "not under"), (build, "not under"), (build / "a" / ".." / "f", "`..`"),
+                      (build / "missing" / "f", "missing or not a real directory")):
+        with pytest.raises(buildpath.BuildPathError, match=text):
+            buildpath.publish_confined(bad, "x", "x", build=build)
+    # a directory swapped for a link: the lexical recheck refuses it
+    (build / "a").rmdir()
+    (build / "a").symlink_to(outside)
+    with pytest.raises(buildpath.BuildPathError, match="symbolic link"):
+        buildpath.publish_confined(build / "a" / "f", "x", "x", build=build)
+    # a link swapped in after the lexical check (the race): the descriptor walk refuses it
+    monkeypatch.setattr(buildpath, "under_build", lambda path, what, *, build, error: Path(path))
+    with pytest.raises(buildpath.BuildPathError, match="not a real directory"):
+        buildpath.publish_confined(build / "a" / "f", "x", "x", build=build)
+    (build / "a").unlink()
+    (build / "a").mkdir()
+    (build / "a" / "f").symlink_to(keep)
+    with pytest.raises(buildpath.BuildPathError, match="symbolic link"):
+        buildpath.publish_confined(build / "a" / "f", "x", "x", build=build)
+    (build / "a" / "f").unlink()
+    os.link(keep, build / "a" / "f")
+    with pytest.raises(buildpath.BuildPathError, match="2 hard links"):
+        buildpath.publish_confined(build / "a" / "f", "x", "x", build=build)
+    (build / "a" / "f").unlink()
+    (build / "a" / "f").mkdir()
+    with pytest.raises(buildpath.BuildPathError, match="not a plain file"):
+        buildpath.publish_confined(build / "a" / "f", "x", "x", build=build)
+    assert keep.read_text() == "keep me" and sorted(p.name for p in outside.iterdir()) == ["f"]
 
 
 # --- the wrappers built on cd_check: their log and derived outputs are judged before the first mkdir or subprocess ---------------
