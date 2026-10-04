@@ -97,7 +97,7 @@ typedef struct {
     u8 f06;        /* 0x06 */
     u8 pad7;
     u8 f08;        /* 0x08 */
-    s8 f09;        /* 0x09 */
+    u8 f09;        /* 0x09 */
     u8 pad0A;
     u8 f0B;        /* 0x0B */
     u8 f0C;        /* 0x0C */
