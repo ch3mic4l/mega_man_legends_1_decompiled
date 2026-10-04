@@ -505,6 +505,49 @@ def test_a_dump_that_is_a_ram_output_is_refused_before_anything_is_touched(which
         av_clean()
 
 
+def long_dest(total, suffix=".json"):
+    """A destination under the work directory whose absolute path is `total` characters (the review's case: 254, a base name of 209 in its
+    checkout), the base name within the RAM writer's limit (NAME_MAX less the 4 of the temporary file's suffix)."""
+    name = "r4-long-" + "a" * (total - len(str(WORK)) - 1 - len("r4-long-") - len(suffix)) + suffix
+    assert len(name) <= 251
+    return WORK / name
+
+
+@needs_game
+@pytest.mark.parametrize("total", [200, 254, 290])
+@pytest.mark.parametrize("case", ["dump-is-ram-result", "dump-is-ram-temporary", "dump-twice", "ram-collide"])
+def test_a_long_destination_keeps_the_reason_of_its_refusal(total, case):
+    """P2 of the r3 review: the messages put the path first, so a long valid destination pushed the reason out of the buffer (the output
+    ended after the path). Reason first, path last: exit 2, a recognisable reason in stderr, nothing created, a file that was there
+    unchanged."""
+    dest = long_dest(total)
+    tmp = Path(str(dest) + ".tmp")
+    stray = lambda: sorted(f.name for f in WORK.glob("r4-long-*")) + sorted(f.name for f in WORK.glob(".pcout-*"))
+    for f in (dest, tmp):
+        f.unlink(missing_ok=True)
+    keep = {"dump-is-ram-result": dest, "dump-is-ram-temporary": tmp, "dump-twice": dest, "ram-collide": tmp}[case]
+    args = {
+        "dump-is-ram-result": ["--ramhash", str(dest), "--dump-frame", "1", str(dest)],
+        "dump-is-ram-temporary": ["--ramhash", str(dest), "--dump-frame", "1", str(tmp)],
+        "dump-twice": ["--dump-frame", "1", str(dest), "--dump-frame", "2", str(dest)],
+        "ram-collide": ["--ramhash", str(dest), "--ramlines", str(tmp)],
+    }[case]
+    reason = {"dump-is-ram-result": "RAM hash", "dump-is-ram-temporary": "RAM hash", "dump-twice": "destination is the one of dump 1",
+              "ram-collide": "collide"}[case]
+    try:
+        keep.write_text("a file that must survive\n")
+        before = stray()
+        p = run_game_nocore("--cue", str(WORK / "exe.cue"), *args)
+        assert p.returncode == 2, (p.returncode, p.stderr)
+        assert p.stderr.startswith("pc_game: setup error: ") and reason in p.stderr, p.stderr
+        assert "dumped vblank" not in p.stdout and "ps1:" not in p.stderr
+        assert keep.read_text() == "a file that must survive\n"
+        assert stray() == before
+    finally:
+        for f in (dest, tmp):
+            f.unlink(missing_ok=True)
+
+
 @needs_game
 def test_a_dump_that_is_a_ram_output_is_refused_with_nothing_there_before():
     for name in (0, 1):

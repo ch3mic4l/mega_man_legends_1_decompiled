@@ -97,18 +97,18 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
     int b, found = -1;
 
     if (root[0] != '/' || normalise(root, root, root_norm, sizeof(root_norm)) != 0 || realpath(root, root_real) == NULL) {
-        set_err(err, err_size, "cannot resolve the repository root %s", root);
+        set_err(err, err_size, "cannot resolve the repository root: %s", root);
         return -1;
     }
     if (normalise(root, dir, normal, size) != 0) {
-        set_err(err, err_size, "%s: path too long", dir);
+        set_err(err, err_size, "path too long: %s", dir);
         return -1;
     }
     bases[0] = root_norm;
     bases[1] = root_real;
     for (b = 0; b < 2 && found < 0; b++) {
         if (join3(base, sizeof(base), bases[b], "/", "build") != 0) {
-            set_err(err, err_size, "%s: path too long", dir);
+            set_err(err, err_size, "path too long: %s", dir);
             return -1;
         }
         if (has_prefix(normal, base)) {
@@ -116,15 +116,15 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
         }
     }
     if (found < 0) {
-        set_err(err, err_size, "%s: not under %s/build", dir, root);
+        set_err(err, err_size, "not under the repository's build/ directory: %s (repository root %s)", dir, root);
         return -1;
     }
     if (join3(base, sizeof(base), bases[found], "/", "build") != 0 || join3(walk, sizeof(walk), base, "", "") != 0) {
-        set_err(err, err_size, "%s: path too long", dir);
+        set_err(err, err_size, "path too long: %s", dir);
         return -1;
     }
     if (!plain_dir(walk)) {
-        set_err(err, err_size, "%s: build/ is not a plain directory", dir);
+        set_err(err, err_size, "build/ is not a plain directory (for %s)", dir);
         return -1;
     }
     rest = strdup(normal + strlen(base));
@@ -134,7 +134,7 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
     }
     for (tok = strtok_r(rest, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
         if (join3(walk, sizeof(walk), walk, "/", tok) != 0 || !plain_dir(walk)) {
-            set_err(err, err_size, "%s: %s is not an existing plain directory (no symbolic link allowed)", dir, walk);
+            set_err(err, err_size, "not an existing plain directory (no symbolic link allowed): %s (in %s)", walk, dir);
             free(rest);
             return -1;
         }
@@ -142,7 +142,7 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
     free(rest);
     if (join3(build_real, sizeof(build_real), root_real, "/", "build") != 0 || realpath(normal, real) == NULL ||
         !has_prefix(real, build_real)) {
-        set_err(err, err_size, "%s: does not resolve to a place under %s/build", dir, root);
+        set_err(err, err_size, "does not resolve to a place under the repository's build/ directory: %s (repository root %s)", dir, root);
         return -1;
     }
     return 0;
@@ -154,17 +154,17 @@ FILE *pc_out_open(const char *path, char *err, size_t err_size) {
     FILE *f;
 
     if (fd < 0) {
-        set_err(err, err_size, "cannot write %s (%s)", path, strerror(errno));
+        set_err(err, err_size, "cannot write (%s): %s", strerror(errno), path);
         return NULL;
     }
     if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1 || ftruncate(fd, 0) != 0) {
-        set_err(err, err_size, "%s is not a plain file with a single link", path);
+        set_err(err, err_size, "not a plain file with a single link: %s", path);
         close(fd);
         return NULL;
     }
     f = fdopen(fd, "wb");
     if (f == NULL) {
-        set_err(err, err_size, "cannot write %s (%s)", path, strerror(errno));
+        set_err(err, err_size, "cannot write (%s): %s", strerror(errno), path);
         close(fd);
     }
     return f;
@@ -178,16 +178,16 @@ int pc_out_tmp_create(const char *dir, char *tmp, size_t tmp_size, char *err, si
     int fd;
 
     if (join3(tmp, tmp_size, dir, "/", PC_OUT_TMP_PREFIX "XXXXXX") != 0) {
-        set_err(err, err_size, "%s: path too long", dir);
+        set_err(err, err_size, "path too long: %s", dir);
         return -1;
     }
     fd = mkstemp(tmp);     /* O_RDWR | O_CREAT | O_EXCL, mode 0600 */
     if (fd < 0) {
-        set_err(err, err_size, "cannot create a temporary file in %s (%s)", dir, strerror(errno));
+        set_err(err, err_size, "cannot create a temporary file (%s) in: %s", strerror(errno), dir);
         return -1;
     }
     if (fchmod(fd, 0644) != 0) {
-        set_err(err, err_size, "cannot set the mode of %s (%s)", tmp, strerror(errno));
+        set_err(err, err_size, "cannot set the mode of a temporary file (%s): %s", strerror(errno), tmp);
         close(fd);
         unlink(tmp);     /* ours: made by mkstemp just now */
         return -1;
@@ -203,15 +203,15 @@ int pc_out_final_state(const char *path, PcOutState *s, char *err, size_t err_si
         if (errno == ENOENT) {
             return 0;
         }
-        set_err(err, err_size, "cannot examine %s (%s)", path, strerror(errno));
+        set_err(err, err_size, "cannot examine (%s): %s", strerror(errno), path);
         return -1;
     }
     if (!S_ISREG(st.st_mode)) {
-        set_err(err, err_size, "%s exists and is not a plain file", path);
+        set_err(err, err_size, "exists and is not a plain file: %s", path);
         return -1;
     }
     if (st.st_nlink != 1) {
-        set_err(err, err_size, "%s is not a plain file with a single link", path);
+        set_err(err, err_size, "not a plain file with a single link: %s", path);
         return -1;
     }
     s->exists = 1;
@@ -227,7 +227,7 @@ int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, siz
         return -1;
     }
     if (now.exists != s->exists || now.dev != s->dev || now.ino != s->ino) {
-        set_err(err, err_size, "%s changed since the start of the run", path);
+        set_err(err, err_size, "changed since the start of the run: %s", path);
         return -1;
     }
     return 0;

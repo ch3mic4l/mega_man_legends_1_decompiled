@@ -105,7 +105,7 @@ static int resolve_output(const char *root, const char *file, char *path, char *
     struct stat st;
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
-        set_err(err, err_size, "%s: not a file name", file);
+        set_err(err, err_size, "not a file name: %s", file);
         return -1;
     }
     if (strlen(base) + strlen(".tmp") > NAME_MAX) {
@@ -118,7 +118,7 @@ static int resolve_output(const char *root, const char *file, char *path, char *
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");
     } else if ((size_t)(slash - file) >= sizeof(dir)) {
-        set_err(err, err_size, "%s: path too long", file);
+        set_err(err, err_size, "path too long: %s", file);
         return -1;
     } else {
         memcpy(dir, file, (size_t)(slash - file));
@@ -128,21 +128,21 @@ static int resolve_output(const char *root, const char *file, char *path, char *
         return -1;
     }
     if (pc_out_join(path, PATH_MAX, normal, base) != 0 || snprintf(tmp, PATH_MAX + 8, "%s.tmp", path) >= PATH_MAX + 8) {
-        set_err(err, err_size, "%s: path too long", file);
+        set_err(err, err_size, "path too long: %s", file);
         return -1;
     }
     if (realpath(normal, real_dir) == NULL || pc_out_join(real, PATH_MAX, real_dir, base) != 0 ||
         snprintf(real_tmp, PATH_MAX + 8, "%s.tmp", real) >= PATH_MAX + 8) {
-        set_err(err, err_size, "%s: cannot resolve the directory", file);
+        set_err(err, err_size, "cannot resolve the directory: %s", file);
         return -1;
     }
     if (lstat(path, &st) == 0) {
         if (!S_ISREG(st.st_mode)) {
-            set_err(err, err_size, "%s exists and is not a plain file", path);
+            set_err(err, err_size, "exists and is not a plain file: %s", path);
             return -1;
         }
     } else if (errno != ENOENT) {
-        set_err(err, err_size, "cannot examine %s (%s)", path, strerror(errno));
+        set_err(err, err_size, "cannot examine (%s): %s", strerror(errno), path);
         return -1;
     }
     return 0;
@@ -159,7 +159,7 @@ static int probe_output(const char *tmp, char *err, size_t err_size) {
     }
     fclose(probe);
     if (unlink(tmp) != 0) {
-        set_err(err, err_size, "cannot remove the probe file %s (%s)", tmp, strerror(errno));
+        set_err(err, err_size, "cannot remove the probe file (%s): %s", strerror(errno), tmp);
         return -1;
     }
     return 0;
@@ -294,12 +294,12 @@ static int write_json(const PcRamhash *r, char *err, size_t err_size) {
         ok = 0;
     }
     if (!ok) {
-        set_err(err, err_size, "writing %s failed", r->tmp);
+        set_err(err, err_size, "writing the temporary file failed: %s", r->tmp);
         unlink(r->tmp);
         return -1;
     }
     if (rename(r->tmp, r->path) != 0) {
-        set_err(err, err_size, "cannot rename %s to %s", r->tmp, r->path);
+        set_err(err, err_size, "cannot rename the temporary file to its result (%s): %s -> %s", strerror(errno), r->tmp, r->path);
         unlink(r->tmp);
         return -1;
     }
@@ -340,12 +340,12 @@ static int write_lines_json(const PcRamhash *r, char *err, size_t err_size) {
         ok = 0;
     }
     if (!ok) {
-        set_err(err, err_size, "writing %s failed", r->lines_tmp);
+        set_err(err, err_size, "writing the temporary lines file failed: %s", r->lines_tmp);
         unlink(r->lines_tmp);
         return -1;
     }
     if (rename(r->lines_tmp, r->lines_path) != 0) {
-        set_err(err, err_size, "cannot rename %s to %s", r->lines_tmp, r->lines_path);
+        set_err(err, err_size, "cannot rename the temporary lines file to its result (%s): %s -> %s", strerror(errno), r->lines_tmp, r->lines_path);
         unlink(r->lines_tmp);
         return -1;
     }

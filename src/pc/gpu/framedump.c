@@ -31,15 +31,15 @@ static int check_one(PcFrameTarget *t, const char *root, const char *file, char 
     char dir[PATH_MAX], real_dir[PATH_MAX];
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
-        set_err(err, err_size, "%s: not a file name", file);
+        set_err(err, err_size, "not a file name: %s", file);
         return -1;
     }
     if (strlen(base) > NAME_MAX) {
-        set_err(err, err_size, "%s: the file name is too long", file);
+        set_err(err, err_size, "the file name is too long: %s", file);
         return -1;
     }
     if (pc_out_name_reserved(base)) {
-        set_err(err, err_size, "%s: names starting with \"%s\" are the temporary files' (pick another name)", file, PC_OUT_TMP_PREFIX);
+        set_err(err, err_size, "names starting with \"%s\" are the temporary files' (pick another name): %s", PC_OUT_TMP_PREFIX, file);
         return -1;
     }
     if (slash == NULL) {
@@ -47,7 +47,7 @@ static int check_one(PcFrameTarget *t, const char *root, const char *file, char 
     } else if (slash == file) {
         snprintf(dir, sizeof(dir), "/");
     } else if ((size_t)(slash - file) >= sizeof(dir)) {
-        set_err(err, err_size, "%s: path too long", file);
+        set_err(err, err_size, "path too long: %s", file);
         return -1;
     } else {
         memcpy(dir, file, (size_t)(slash - file));
@@ -58,11 +58,11 @@ static int check_one(PcFrameTarget *t, const char *root, const char *file, char 
     }
     if (strlen(root) >= sizeof(t->root) || strlen(normal) >= sizeof(t->dir) ||
         pc_out_join(t->path, sizeof(t->path), normal, base) != 0) {
-        set_err(err, err_size, "%s: path too long", file);
+        set_err(err, err_size, "path too long: %s", file);
         return -1;
     }
     if (realpath(normal, real_dir) == NULL || pc_out_join(t->real, sizeof(t->real), real_dir, base) != 0) {
-        set_err(err, err_size, "%s: cannot resolve the directory", file);
+        set_err(err, err_size, "cannot resolve the directory: %s", file);
         return -1;
     }
     strcpy(t->root, root);
@@ -81,7 +81,7 @@ static int probe_dir(const PcFrameTarget *t, char *err, size_t err_size) {
     }
     close(fd);
     if (unlink(tmp) != 0) {
-        set_err(err, err_size, "cannot remove the probe file %s (%s)", tmp, strerror(errno));
+        set_err(err, err_size, "cannot remove the probe file (%s): %s", strerror(errno), tmp);
         return -1;
     }
     return 0;
@@ -97,12 +97,12 @@ int pc_frametargets_check(PcFrameTarget *t, int n, const char *root, const char 
             return -1;
         }
         if (pc_out_name_listed(t[i].path, t[i].real, avoid, navoid)) {
-            set_err(err, err_size, "%s is one of the files the RAM hash output writes (a result or its temporary file)", t[i].path);
+            set_err(err, err_size, "the destination is one of the files the RAM hash output writes (a result or its temporary file): %s", t[i].path);
             return -1;
         }
         for (j = 0; j < i; j++) {
             if (strcmp(t[i].path, t[j].path) == 0 || strcmp(t[i].real, t[j].real) == 0) {
-                set_err(err, err_size, "%s is the destination of dump %d as well", t[i].path, j + 1);
+                set_err(err, err_size, "the destination is the one of dump %d as well: %s", j + 1, t[i].path);
                 return -1;
             }
         }
@@ -156,7 +156,7 @@ int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea 
     }
     f = fdopen(fd, "wb");
     if (f == NULL) {
-        set_err(err, err_size, "cannot write %s (%s)", tmp, strerror(errno));
+        set_err(err, err_size, "cannot write (%s): %s", strerror(errno), tmp);
         close(fd);
         unlink(tmp);
         return -1;
@@ -166,7 +166,7 @@ int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea 
         ok = 0;
     }
     if (!ok) {
-        set_err(err, err_size, "writing %s failed", tmp);
+        set_err(err, err_size, "writing the temporary file failed: %s", tmp);
         unlink(tmp);
         return -1;
     }
@@ -176,7 +176,7 @@ int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea 
         return -1;
     }
     if (rename(tmp, t->path) != 0) {
-        set_err(err, err_size, "cannot rename %s to %s (%s)", tmp, t->path, strerror(errno));
+        set_err(err, err_size, "cannot rename the temporary file to its destination (%s): %s -> %s", strerror(errno), tmp, t->path);
         unlink(tmp);
         return -1;
     }
