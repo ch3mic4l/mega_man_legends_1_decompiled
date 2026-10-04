@@ -924,8 +924,9 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103810);
 
 extern u8 D_800C4C50, D_800C4C51;
 
-/* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two scripts
- * (u32, followed with PS1_P), and per script the current index and the previous value; the bytes at +0xC and +0x9 start at -1. */
+/* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
+ * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
+ * (func_80103A6C); the kept values start at -1. */
 typedef struct {
     u32 f0;  /* 0x00 */
     u32 f4;  /* 0x04 */
@@ -1006,7 +1007,40 @@ void func_80103A24(StgRec *a, StgSeq *q, s32 n) {
     q->f4 = D_80106950[n];
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A6C);
+/* Steps the two scripts of the sub-record q (see func_80103A24) once for the actor a: for each script the index (+0xA / +0xD) advances by
+ * one unless the byte after the current one is 0x7E (stay) or 0x7F (back to 0); the value at the index is kept (+8 / +0xB) and, when it
+ * differs from the one kept last time (+9 / +0xC), func_8002D320 gets the actor's word +0x88, 0x110010 (first script) or 0x130012
+ * (second) and what func_8002D404 returns for the value, 0x2A, 0x40 and 6. */
+void func_80103A6C(StgRec *a, StgSeq *q) {
+    s8 t;
+
+    t = ((s8 *)PS1_P(u8, q->f0))[q->fA + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            q->fA = 0;
+        } else {
+            q->fA = q->fA + 1;
+        }
+    }
+    q->f8 = PS1_P(u8, q->f0)[q->fA];
+    if ((s8)q->f8 != q->f9) {
+        func_8002D320(a->f88, 0x110010, func_8002D404((s8)q->f8, 0x2A, 0x40, 6));
+    }
+    q->f9 = q->f8;
+    t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            q->fD = 0;
+        } else {
+            q->fD = q->fD + 1;
+        }
+    }
+    q->fB = PS1_P(u8, q->f4)[q->fD];
+    if ((s8)q->fB != q->fC) {
+        func_8002D320(a->f88, 0x130012, func_8002D404((s8)q->fB, 0x2A, 0x40, 6));
+    }
+    q->fC = q->fB;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103BB4);
 
