@@ -50,7 +50,7 @@ int scenes_play_words(const u32 *words, u32 n, char *err, size_t err_size);
 /* Called after each scene of a file has been played (gpu_soft holds its VRAM). */
 typedef void (*ScenePlayed)(u32 index, const char *name, u32 nwords, void *user);
 
-/* Plays every scene of a `GPUSCN01` image (the scenes.bin of --export-scenes, or a gpucap_write file), each after gpu_soft_reset. 0, or -1
+/* Plays every scene of a `GPUSCN02` image (the scenes.bin of --export-scenes, or a gpucap_write file), each after gpu_soft_reset. 0, or -1
  * with a message (not a scenes file, truncated, trailing bytes, a bad chunk). */
 int scenes_play_image(const u8 *data, size_t size, ScenePlayed done, void *user, char *err, size_t err_size);
 

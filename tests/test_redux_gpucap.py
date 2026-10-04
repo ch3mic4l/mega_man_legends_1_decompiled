@@ -1,7 +1,6 @@
 """tools/pc/redux_gpucap.py (the GPU input capture comparison) with the game and Redux mocked: the capture line, the command parser, the
 stream comparison, the picture comparison and attribution, the CLI's setup errors and a whole run on a small synthetic scene."""
 import os
-import signal
 import struct
 import sys
 from pathlib import Path
@@ -89,7 +88,8 @@ def test_redux_commands_packet_size_mismatch():
 
 
 def mark(n):
-    return chunk(rv.KIND_GP0_CMD, gc.OT_MARK | n)
+    """The metadata chunk gpucap.c writes before an ordering-table packet: kind 4, the packet's word count."""
+    return chunk(rv.KIND_META, n)
 
 
 def test_pc_commands_splits_by_provenance_and_skips_data():
@@ -105,14 +105,57 @@ def test_pc_commands_splits_by_provenance_and_skips_data():
     assert direct == [[0xE1000001], [0xA0000000, 0, 0x00010001], [0x60000000, vert(1, 1), vert(2, 2)]]
 
 
+def test_a_game_nop_keeps_its_provenance_and_stays_in_the_comparison():
+    """A direct NOP and a NOP inside a packet, both with the bit pattern the old in-band marker used (0x0054nnnn): each is a command of the
+    game's, direct or OT by where it came from; nothing is read as a marker."""
+    nop = 0x00540001
+    ev = chunk(rv.KIND_GP0_CMD, nop) + chunk(rv.KIND_GP0_CMD, 0xE1000000) + mark(1) + chunk(rv.KIND_GP0_CMD, nop)
+    ot, direct = gc.pc_commands(rv.Scene("x", 0, 0, scene_words(ev)).chunks())
+    assert ot == [[nop]] and direct == [[nop], [0xE1000000]]
+    # the comparison sees the in-packet NOP as a command: Redux's list without it differs
+    assert gc.compare_commands(ot, [(1, 0, 0, [nop])]) is None
+    assert gc.compare_commands(ot, [])["index"] == 0
+    # a packet of two NOPs (a NOP of 0x0054000n pattern with a count of two): still plain commands
+    ev = mark(2) + chunk(rv.KIND_GP0_CMD, 0x00540002) + chunk(rv.KIND_GP0_CMD, 0x00540001)
+    ot, direct = gc.pc_commands(rv.Scene("x", 0, 0, scene_words(ev)).chunks())
+    assert ot == [[0x00540002], [0x00540001]] and direct == []
+
+
+def test_an_upload_across_two_packets_counts_both_packets_words():
+    """The header in one packet and its image words in the next, metadata between: the data words belong to the second packet."""
+    ev = (mark(3) + chunk(rv.KIND_GP0_CMD, 0xA0000000, 0, 0x00020002) + mark(2) + chunk(rv.KIND_GP0_DATA, 7, 8)
+          + chunk(rv.KIND_GP0_CMD, 0xE1000000))
+    ot, direct = gc.pc_commands(rv.Scene("x", 0, 0, scene_words(ev)).chunks())
+    assert ot == [[0xA0000000, 0, 0x00020002]] and direct == [[0xE1000000]]
+    # a command completed in the second of two deliveries (recorded after both records) takes its words from both
+    ev = mark(2) + mark(2) + chunk(rv.KIND_GP0_CMD, 0x60000000, vert(1, 1), vert(2, 2), 9)
+    assert gc.pc_commands(rv.Scene("x", 0, 0, scene_words(ev)).chunks())[0] == [[0x60000000, vert(1, 1), vert(2, 2), 9]]
+
+
 @pytest.mark.parametrize("ev", [
     mark(2) + chunk(rv.KIND_GP0_CMD, 0xE1000000),                                    # the packet's second word never comes
     mark(1) + chunk(rv.KIND_GP0_CMD, 0x60000000, 1, 2),                              # a command longer than the packet
-    mark(2) + mark(2) + chunk(rv.KIND_GP0_CMD, 0xE1000000, 0xE2000000),              # a marker inside a packet
+    mark(2) + chunk(rv.KIND_GP1, 0x03000000) + chunk(rv.KIND_GP0_CMD, 0xE1000000, 0xE2000000),   # a GP1 chunk inside a packet
+    chunk(rv.KIND_META, 1, 2),                                                       # a metadata chunk of two words
 ])
-def test_pc_commands_refuses_markers_that_do_not_frame(ev):
-    with pytest.raises(gc.RunError, match="markers|incomplete"):
+def test_pc_commands_refuses_counts_that_do_not_frame(ev):
+    with pytest.raises(gc.RunError, match="frame|incomplete|exactly one"):
         gc.pc_commands(rv.Scene("x", 0, 0, scene_words(ev)).chunks())
+
+
+def test_scene_metadata_never_reaches_a_gpu():
+    """The guest's words and the pack leave the metadata chunks out; the parser knows kind 4 and refuses the old magic by name."""
+    ev = chunk(rv.KIND_GP0_CMD, 0xE1000000) + mark(1) + chunk(rv.KIND_GP0_CMD, 0xE2000000)
+    sc = rv.Scene("x", 0, 0, scene_words(ev))
+    assert len(sc.guest_words()) == len(sc.words) - 8
+    assert [k for k, _ in rv.Scene("x", 0, 0, sc.guest_words()).chunks()].count(rv.KIND_META) == 0
+    pack, index = rv.make_pack([sc])
+    assert pack == sc.guest_words() and index == [(0, len(sc.guest_words()))]
+    assert rv.parse_scenes(rv.write_scenes([sc]))[0] == sc
+    with pytest.raises(ValueError, match="old scenes file"):
+        rv.parse_scenes(b"GPUSCN01" + struct.pack("<I", 0))
+    with pytest.raises(ValueError, match="bad chunk header"):
+        rv.Scene("x", 0, 0, chunk(5, 1)).chunks()
 
 
 def test_describe_command_has_kind_size_and_coordinates_only():
@@ -237,6 +280,7 @@ def whole_run(tmp_path, monkeypatch, capsys, pc_events, redux_packets, extra_arg
     monkeypatch.setattr(gc, "run_ours", lambda exporter, scn, o: ours)
     monkeypatch.setattr(gc, "run_theirs", lambda redux, scene, work, timeout, log: bytes(theirs))
     monkeypatch.setattr(gc, "run_words", fake_words)
+    monkeypatch.setattr(gc, "webserver_loopback_build", lambda redux: True)       # the web-server rule has its own tests
     exporter = tmp_path / "exp"
     exporter.write_text("")
     redux = tmp_path / "redux"
@@ -339,6 +383,7 @@ def test_cli_refuses_a_words_log_that_is_another_output(tmp_path, monkeypatch, c
     exporter.write_text("")
     redux.write_text("")
     monkeypatch.setattr(gc, "run_capture", lambda *a, **k: pytest.fail("the capture ran"))
+    monkeypatch.setattr(gc, "webserver_loopback_build", lambda redux: True)
     try:
         for target in ("a.scn", "ours/0000.vram", "pc-a.png", "redux-a.vram"):
             rc = gc.main(["--out", str(out), "--name", "a", "--exporter", str(exporter), "--redux", str(redux), "--redux-words",
@@ -400,67 +445,172 @@ def test_game_run_knows_the_gpu_capture_option():
     assert not ok and msg == "pc-game: FAIL (--dump-gpu-at cd:7+3: the run ended at pass 12)"
 
 
-# --- the web server's listening address (Redux binds 0.0.0.0 unless tools/redux-patches/0002-webserver-loopback.patch is built in) ---
-
-TCP_HEAD = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
-
-
-def tcp_row(addr, port, state, inode):
-    return f"   0: {addr}:{port:04X} 00000000:0000 {state} 00000000:00000000 00:00000000 00000000  1000        0 {inode} 1 0\n"
-
-
-def test_listeners_picks_the_listening_sockets_of_the_port():
-    text = (TCP_HEAD + tcp_row("0100007F", 8080, "0A", 111) + tcp_row("00000000", 8081, "0A", 222) +
-            tcp_row("0100007F", 8080, "01", 333))
-    assert gc.listeners(8080, text) == [("0100007F", 111)]
-    assert gc.listeners(8081, text) == [("00000000", 222)]
-    assert gc.listeners(9, text) == []
+def synthetic_cli(tmp_path, monkeypatch, cue_text='FILE "disc.bin" BINARY\n  TRACK 01 MODE2/2352\n'):
+    """A synthetic --cue with a BIN beside it, an exporter and a Redux stand-in, and a capture that must not run: (argv base, cue, bin)."""
+    cue, binf = tmp_path / "disc.cue", tmp_path / "disc.bin"
+    cue.write_text(cue_text)
+    binf.write_bytes(b"disc image bytes")
+    exporter, redux = tmp_path / "exp", tmp_path / "redux"
+    exporter.write_text("")
+    redux.write_text("")
+    monkeypatch.setattr(gc, "run_capture", lambda *a, **k: pytest.fail("the capture ran"))
+    monkeypatch.setattr(gc, "webserver_loopback_build", lambda redux: True)
+    return ["--cue", str(cue), "--exporter", str(exporter), "--redux", str(redux), "--redux-words"], cue, binf
 
 
-@pytest.mark.parametrize("addr,loop", [("0100007F", True), ("0200007F", True), ("00000000", False), ("0100A8C0", False),
-                                       ("00000000000000000000000001000000", True), ("00000000000000000000000000000000", False),
-                                       ("0000000000000000FFFF00000100007F", True), ("0000000000000000FFFF00000100A8C0", False)])
-def test_is_loopback(addr, loop):
-    assert gc.is_loopback(addr) is loop
+def test_cli_refuses_a_words_log_that_is_the_cues_bin(tmp_path, monkeypatch, capsys):
+    """--keep-words-log naming the BIN the cue lists (a file the Redux step reads): refused before any write or subprocess."""
+    import shutil
+    base, cue, binf = synthetic_cli(tmp_path, monkeypatch)
+    out = gc.BUILD / "pc" / "gpucap-test-alias3"
+    shutil.rmtree(out, ignore_errors=True)
+    # the BIN must be under build/ for the words log to be allowed to name it: a synthetic one there
+    bdir = gc.BUILD / "pc" / "gpucap-test-bin"
+    shutil.rmtree(bdir, ignore_errors=True)
+    bdir.mkdir(parents=True)
+    try:
+        binf2, cue2 = bdir / "disc.bin", bdir / "disc.cue"
+        shutil.copy(binf, binf2)
+        shutil.copy(cue, cue2)
+        base[base.index("--cue") + 1] = str(cue2)
+        rc = gc.main([*base, "--out", str(out), "--name", "a", "--keep-words-log", str(binf2)])
+        err = capsys.readouterr().err
+        assert rc == 2 and "same file" in err and "BIN" in err, err
+        assert binf2.read_bytes() == b"disc image bytes" and not out.exists()
+    finally:
+        shutil.rmtree(bdir, ignore_errors=True)
+        shutil.rmtree(out, ignore_errors=True)
 
 
-def fake_proc(tmp_path, rows, holder_pid=None, inode=0):
-    (tmp_path / "net").mkdir()
-    (tmp_path / "net" / "tcp").write_text(TCP_HEAD + "".join(rows))
-    (tmp_path / "net" / "tcp6").write_text(TCP_HEAD)
-    if holder_pid:
-        fd = tmp_path / str(holder_pid) / "fd"
-        fd.mkdir(parents=True)
-        os.symlink(f"socket:[{inode}]", fd / "7")
-    return tmp_path
+def test_cli_refuses_a_words_log_that_is_the_capture_program(tmp_path, monkeypatch, capsys):
+    """--keep-words-log naming the capture program (pc_game): refused, the program untouched, nothing created. The program is a synthetic
+    file under build/ (gc.CAPTURE_PROGRAM pointed at it), never the real binary."""
+    import shutil
+    base, cue, binf = synthetic_cli(tmp_path, monkeypatch)
+    out = gc.BUILD / "pc" / "gpucap-test-alias4"
+    prog_dir = gc.BUILD / "pc" / "gpucap-test-prog"
+    shutil.rmtree(out, ignore_errors=True)
+    shutil.rmtree(prog_dir, ignore_errors=True)
+    prog_dir.mkdir(parents=True)
+    prog = prog_dir / "pc_game"
+    prog.write_bytes(b"program bytes")
+    monkeypatch.setattr(gc, "CAPTURE_PROGRAM", prog)
+    try:
+        rc = gc.main([*base, "--out", str(out), "--name", "a", "--keep-words-log", str(prog)])
+        err = capsys.readouterr().err
+        assert rc == 2 and "same file" in err and "capture program" in err, err
+        assert prog.read_bytes() == b"program bytes" and not out.exists()
+    finally:
+        shutil.rmtree(prog_dir, ignore_errors=True)
+        shutil.rmtree(out, ignore_errors=True)
 
 
-def test_guard_listener_accepts_a_loopback_listener(tmp_path):
-    proc = fake_proc(tmp_path, [tcp_row("0100007F", 8080, "0A", 111)])
-    out = {}
-    gc.guard_listener(8080, out, 2, proc=str(proc))
-    assert out == {"listening": True}
+def test_run_inputs_lists_every_file_a_step_reads(tmp_path):
+    cue = tmp_path / "x.cue"
+    cue.write_text('FILE "a.bin" BINARY\nFILE "b.bin" BINARY\n')
+    assert gc.cue_images(cue) == [tmp_path / "a.bin", tmp_path / "b.bin"] and gc.cue_images(tmp_path / "missing.cue") == []
+
+    class A:
+        pass
+    a = A()
+    a.cue, a.elf, a.exe, a.redux, a.exporter = str(cue), "e.elf", "e.exe", "redux", "exp"
+    got = {str(p): what for p, what in gc.run_inputs(a, Path("ref.png"))}
+    for must in (str(tmp_path / "a.bin"), str(tmp_path / "b.bin"), str(gc.CAPTURE_PROGRAM), str(gc.GAME_RUN), "ref.png"):
+        assert must in got, must
+    assert str(ROOT / gc.game_run_default_cue()) in got          # the image pc_game itself opens
 
 
-def test_guard_listener_names_an_open_listener_and_stops_its_owner(tmp_path, monkeypatch):
-    proc = fake_proc(tmp_path, [tcp_row("00000000", 8080, "0A", 111)], holder_pid=4242, inode=111)
-    killed = []
-    monkeypatch.setattr(gc.os, "kill", lambda pid, sig: killed.append((pid, sig)))
-    out = {}
-    gc.guard_listener(8080, out, 2, proc=str(proc))
-    assert out == {"open": "00000000"} and killed == [(4242, signal.SIGTERM)]
+# --- the web server's listening address: Redux binds 0.0.0.0 unless the build has tools/redux-patches/0002-webserver-loopback.patch ---
+
+class WA:
+    def __init__(self, redux, words=True, allow=False):
+        self.redux, self.redux_words, self.allow_open_webserver = redux, words, allow
 
 
-def test_guard_listener_without_kill_only_reports(tmp_path, monkeypatch):
-    proc = fake_proc(tmp_path, [tcp_row("00000000", 8080, "0A", 111)], holder_pid=4242, inode=111)
-    monkeypatch.setattr(gc.os, "kill", lambda pid, sig: pytest.fail("killed"))
-    out = {}
-    gc.guard_listener(8080, out, 2, kill=False, proc=str(proc))
-    assert out == {"open": "00000000"}
+def fake_script(tmp_path, rc):
+    f = tmp_path / f"build_redux_{rc}.sh"
+    f.write_text(f"#!/bin/sh\n[ \"$1 $2\" = '--check-stamp pcsx-redux-build' ] && exit {rc}\nexit 2\n")
+    f.chmod(0o755)
+    return f
 
 
-def test_guard_listener_gives_up_without_a_listener(tmp_path):
-    proc = fake_proc(tmp_path, [])
-    out = {}
-    gc.guard_listener(8080, out, 0.3, proc=str(proc))
-    assert out == {}
+def test_webserver_policy_allows_a_current_build(tmp_path, monkeypatch):
+    redux = tmp_path / "pcsx-redux"
+    redux.write_text("")
+    monkeypatch.setattr(gc, "BUILT_REDUX", redux)
+    monkeypatch.setattr(gc, "BUILD_REDUX", fake_script(tmp_path, 0))
+    assert gc.webserver_loopback_build(redux)
+    gc.require_webserver_policy(WA(redux))                          # no exception
+
+
+def test_webserver_policy_refuses_a_stale_or_missing_stamp_and_another_binary(tmp_path, monkeypatch):
+    redux, other = tmp_path / "pcsx-redux", tmp_path / "other"
+    redux.write_text("")
+    other.write_text("")
+    monkeypatch.setattr(gc, "BUILT_REDUX", redux)
+    monkeypatch.setattr(gc, "BUILD_REDUX", fake_script(tmp_path, 1))
+    with pytest.raises(gc.SetupError, match="make redux"):
+        gc.require_webserver_policy(WA(redux))
+    monkeypatch.setattr(gc, "BUILD_REDUX", fake_script(tmp_path, 0))
+    with pytest.raises(gc.SetupError, match="make redux"):          # a current stamp, but --redux is not the built binary
+        gc.require_webserver_policy(WA(other))
+    gc.require_webserver_policy(WA(other, words=False))             # without --redux-words the server is never started
+
+
+def test_webserver_policy_override_warns(tmp_path, monkeypatch, capsys):
+    redux = tmp_path / "pcsx-redux"
+    redux.write_text("")
+    monkeypatch.setattr(gc, "BUILT_REDUX", redux)
+    monkeypatch.setattr(gc, "BUILD_REDUX", fake_script(tmp_path, 1))
+    gc.require_webserver_policy(WA(redux, allow=True))
+    err = capsys.readouterr().err
+    assert "warning" in err and "every interface" in err
+
+
+def test_cli_refuses_redux_words_before_any_subprocess_on_a_stale_stamp(tmp_path, monkeypatch, capsys):
+    """Exit 2 naming `make redux`, with no capture and no scratch directory made."""
+    import shutil
+    base, cue, binf = synthetic_cli(tmp_path, monkeypatch)
+    monkeypatch.setattr(gc, "webserver_loopback_build", lambda redux: False)
+    out = gc.BUILD / "pc" / "gpucap-test-policy"
+    shutil.rmtree(out, ignore_errors=True)
+    rc = gc.main([*base, "--out", str(out), "--name", "a"])
+    err = capsys.readouterr().err
+    assert rc == 2 and "make redux" in err and not out.exists(), err
+
+
+def test_build_redux_check_stamp_follows_the_patch_set(tmp_path):
+    """tools/build_redux.sh's read-only --check-stamp on a copy of the script, lock and patches: current stamp and binary -> 0; no stamp,
+    a stale stamp, no binary, an edited patch or an unknown stage -> not 0. The checkout under test is never touched."""
+    import shutil
+    import subprocess
+    root = tmp_path / "repo"
+    (root / "tools").mkdir(parents=True)
+    shutil.copy(ROOT / "tools" / "build_redux.sh", root / "tools")
+    shutil.copy(ROOT / "tools" / "redux.lock", root / "tools")
+    shutil.copytree(ROOT / "tools" / "redux-patches", root / "tools" / "redux-patches")
+    script = root / "tools" / "build_redux.sh"
+
+    def run(*a):
+        return subprocess.run([str(script), *a], capture_output=True, text=True)
+    bid = run("--print-build-id").stdout.strip()
+    assert len(bid) == 64
+    assert run("--check-stamp", "pcsx-redux-build").returncode == 1            # no stamp, no binary
+    assert not (root / "bin").exists()                                         # read-only: nothing created
+    stamp = root / "bin" / ".stamps" / "pcsx-redux-build.stamp"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text(f"BUILD_ID={bid}\n")
+    assert run("--check-stamp", "pcsx-redux-build").returncode == 1            # stamp but no binary
+    exe = root / "bin" / "pcsx-redux" / "pcsx-redux"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    assert run("--check-stamp", "pcsx-redux-build").returncode == 0
+    assert run("--check-stamp", "sdl3").returncode == 2
+    stamp.write_text("BUILD_ID=" + "0" * 64 + "\n")
+    assert run("--check-stamp", "pcsx-redux-build").returncode == 1            # stale stamp
+    stamp.write_text(f"BUILD_ID={bid}\n")
+    patch = root / "tools" / "redux-patches" / "0002-webserver-loopback.patch"
+    patch.write_text(patch.read_text() + "\n")
+    assert run("--print-build-id").stdout.strip() != bid                         # the patch set is part of BUILD_ID
+    assert run("--check-stamp", "pcsx-redux-build").returncode == 1

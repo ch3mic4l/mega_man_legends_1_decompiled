@@ -138,7 +138,7 @@ static void tap(int kind, const u32 *words, u32 count, void *user) {
     case GPU_SOFT_TAP_READ:
         record(KIND_READ, words, count);
         break;
-    case GPU_SOFT_TAP_OT_PACKET:    /* not words: the exported scenes are what the ports saw (gpucap.c marks packets, this does not) */
+    case GPU_SOFT_TAP_OT_PACKET:    /* not words: the scenes are what the ports saw (gpucap.c keeps packets as metadata, this does not) */
         break;
     default:
         if (count != 0 && words[0] >> 24 == 0xE3u) {
@@ -324,7 +324,7 @@ int scenes_close(void) {
         perror(path);
         return errors + 1;
     }
-    fwrite("GPUSCN01", 1, 8, f);
+    fwrite("GPUSCN02", 1, 8, f);
     put32(f, n_scenes);
     for (i = 0; i < n_scenes; i++) {
         u32 len = (u32)strlen(scenes[i].name);

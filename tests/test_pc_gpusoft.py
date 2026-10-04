@@ -92,9 +92,9 @@ def test_no_ps1_address_or_ot_mask_literals_in_the_gpu_sources():
 # ---- `--play-scenes FILE DIR`: the C command itself confines what it writes (VRAM images are game output) -----------------------------
 
 def scenes_file(path, nscenes=1):
-    """A `GPUSCN01` file of `nscenes` scenes, each a lone GP1(00h) chunk (a GPU reset): enough for the writer."""
+    """A `GPUSCN02` file of `nscenes` scenes, each a lone GP1(00h) chunk (a GPU reset): enough for the writer."""
     body = b"".join(struct.pack("<H", 1) + b"s" + struct.pack("<II", 0, 2) + struct.pack("<II", (1 << 24) | 1, 0) for _ in range(nscenes))
-    path.write_bytes(b"GPUSCN01" + struct.pack("<I", nscenes) + body)
+    path.write_bytes(b"GPUSCN02" + struct.pack("<I", nscenes) + body)
     return path
 
 
@@ -123,6 +123,26 @@ def test_play_scenes_writes_vram_images_under_build(play_exe, play_dir, tmp_path
     assert r.returncode == 0, r.stdout + r.stderr
     assert sorted(p.name for p in play_dir.iterdir()) == ["0000.vram", "0001.vram"]
     assert all(p.stat().st_size == 1 << 20 for p in play_dir.iterdir())
+
+
+def test_play_scenes_refuses_the_old_format_by_name_and_skips_metadata(play_exe, play_dir, tmp_path):
+    old = scenes_file(tmp_path / "old.scn")
+    data = bytearray(old.read_bytes())
+    data[:8] = b"GPUSCN01"
+    old.write_bytes(bytes(data))
+    r = play(play_exe, old, play_dir)
+    assert r.returncode == 2 and "old scenes file" in r.stderr and not list(play_dir.iterdir()), r.stderr
+    # a scene of a metadata chunk (kind 4) and a GP1 reset plays, and its VRAM equals the scene without the metadata
+    meta = tmp_path / "meta.scn"
+    body = (struct.pack("<H", 1) + b"s" + struct.pack("<II", 0, 4) + struct.pack("<II", (4 << 24) | 1, 3)
+            + struct.pack("<II", (1 << 24) | 1, 0))
+    meta.write_bytes(b"GPUSCN02" + struct.pack("<I", 1) + body)
+    plain = scenes_file(tmp_path / "plain.scn")
+    d1, d2 = play_dir / "m", play_dir / "p"
+    d1.mkdir()
+    d2.mkdir()
+    assert play(play_exe, meta, d1).returncode == 0 and play(play_exe, plain, d2).returncode == 0
+    assert (d1 / "0000.vram").read_bytes() == (d2 / "0000.vram").read_bytes()
 
 
 def test_play_scenes_refuses_a_directory_outside_build(play_exe, play_dir, tmp_path):

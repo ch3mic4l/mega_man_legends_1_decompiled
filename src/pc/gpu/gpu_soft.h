@@ -114,8 +114,9 @@ void gpu_soft_stats_reset(void);
  *                          whole VRAM with 0 (what a renderer that cannot clear its VRAM from outside must run to start
  *                          from the same state);
  *   GPU_SOFT_TAP_OT_PACKET (no words; `count` the packet's word count) gpu_soft_sink, the ordering-table walker's delivery of one packet,
- *                          called just before that packet's commands arrive as GP0 commands: the only thing that tells a command that
- *                          came through DrawOTag from one a libgpu call (PutDrawEnv, LoadImage...) sent directly.
+ *                          called just before that packet's words reach the GPU: the only thing that tells a command that
+ *                          came through DrawOTag from one a libgpu call (PutDrawEnv, LoadImage...) sent directly (gpucap.c keeps it as
+ *                          metadata, outside the GP0 words).
  * NULL (the default) records nothing. */
 #define GPU_SOFT_TAP_GP0_CMD 0
 #define GPU_SOFT_TAP_GP1 1

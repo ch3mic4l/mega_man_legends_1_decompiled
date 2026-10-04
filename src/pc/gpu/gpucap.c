@@ -15,6 +15,7 @@
 #define KIND_GP1 1u
 #define KIND_GP0_DATA 2u
 #define KIND_READ 3u
+#define KIND_META 4u        /* capture metadata, never GPU input: both players skip it (here: one OT packet's word count) */
 
 /* the recorded reset (src/pc/gpusoft/scenes.c, reset_fills; pc_gpusoft's tests compare the two): four fills of the VRAM's quarters */
 static const u32 reset_fills[] = {
@@ -69,7 +70,7 @@ static void record(u32 kind, const u32 *words, u32 count) {
     if (overflow || oom) {
         return;
     }
-    if (kind == KIND_GP0_CMD || hdr_kind != (int)kind || (ev[hdr_at] & CHUNK_MAX) + count > CHUNK_MAX) {
+    if (kind == KIND_GP0_CMD || kind == KIND_META || hdr_kind != (int)kind || (ev[hdr_at] & CHUNK_MAX) + count > CHUNK_MAX) {
         hdr_at = ev_n;
         hdr_kind = (int)kind;
         push(kind << 24);
@@ -94,9 +95,7 @@ static void tap(int kind, const u32 *words, u32 count, void *user) {
         break;
     }
     case GPU_SOFT_TAP_OT_PACKET: {
-        u32 mark = GPUCAP_OT_MARK | (count & 0xFFFFu);       /* a packet is at most 255 words (the tag's 8-bit length) */
-
-        record(KIND_GP0_CMD, &mark, 1);
+        record(KIND_META, &count, 1);               /* outside the words the GPU receives: an upload may continue across packets */
         break;
     }
     case GPU_SOFT_TAP_GP0_CMD: {
@@ -241,7 +240,7 @@ int gpucap_write(FILE *f, const char *name, char *err, size_t err_size) {
         return -1;
     }
     nwords = n;
-    memcpy(head, "GPUSCN01", 8);
+    memcpy(head, "GPUSCN02", 8);
     memcpy(head + 8, &count, 4);
     head[12] = (unsigned char)(len & 0xFF);
     head[13] = (unsigned char)(len >> 8);

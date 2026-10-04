@@ -22,7 +22,7 @@
  *                                     game's state words at the moment, for the comparison with Redux.
  *     --dump-gpu-at MOMENT FILE       (once; shares the 64 dumps' destination rules) the GPU input of the frames up to a game moment
  *                                     (src/pc/gpu/gpucap.h, docs/pc-port.md, "GPU input capture"): the VRAM and the GPU state `--gpu-lead`
- *                                     passes (default 3) before MOMENT and every GP0/GP1 word after, as a one-scene `GPUSCN01` file (the
+ *                                     passes (default 3) before MOMENT and every GP0/GP1 word after, as a one-scene `GPUSCN02` file (the
  *                                     scene format of tools/pc/redux_vram.py) at FILE under build/: game data, never committed. The line
  *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes`
  *                                     must reproduce.

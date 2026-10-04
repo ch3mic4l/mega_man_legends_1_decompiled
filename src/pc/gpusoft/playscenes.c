@@ -17,6 +17,7 @@
 #define KIND_GP1 1u
 #define KIND_GP0_DATA 2u
 #define KIND_READ 3u
+#define KIND_META 4u
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
@@ -41,7 +42,7 @@ int scenes_play_words(const u32 *words, u32 n, char *err, size_t err_size) {
         u32 hdr = words[at++];
         u32 kind = hdr >> 24, count = hdr & ((1u << 24) - 1u), i; /* the chunk count: not an ordering-table link */
 
-        if (kind > KIND_READ || count > n - at) {
+        if (kind > KIND_META || count > n - at) {
             set_err(err, err_size, "bad chunk header 0x%08x at word %u", hdr, at - 1);
             return -1;
         }
@@ -56,6 +57,8 @@ int scenes_play_words(const u32 *words, u32 n, char *err, size_t err_size) {
             for (i = 0; i < count; i++) {
                 gpu_soft_gp1(words[at + i]);
             }
+            break;
+        case KIND_META:     /* capture metadata (gpucap.h): not GPU input */
             break;
         default:        /* KIND_READ: the words gpu_soft read were the reference; the reads themselves are replayed */
             for (i = 0; i < count; i++) {
@@ -72,7 +75,11 @@ int scenes_play_image(const u8 *data, size_t size, ScenePlayed done, void *user,
     size_t pos = 12;
     u32 count, s;
 
-    if (size < 12 || memcmp(data, "GPUSCN01", 8) != 0) {
+    if (size >= 8 && memcmp(data, "GPUSCN01", 8) == 0) {
+        set_err(err, err_size, "an old scenes file (GPUSCN01: no capture metadata chunk): write it again");
+        return -1;
+    }
+    if (size < 12 || memcmp(data, "GPUSCN02", 8) != 0) {
         set_err(err, err_size, "not a scenes file (magic)");
         return -1;
     }
@@ -237,7 +244,11 @@ int scenes_play_file(const char *file, const char *dir) {
         return 2;
     }
     fclose(f);
-    if (size < 12 || memcmp(data, "GPUSCN01", 8) != 0) {
+    if (size >= 8 && memcmp(data, "GPUSCN01", 8) == 0) {
+        fprintf(stderr, "pc_gpusoft: %s: an old scenes file (GPUSCN01): write it again\n", file);
+        goto done;
+    }
+    if (size < 12 || memcmp(data, "GPUSCN02", 8) != 0) {
         fprintf(stderr, "pc_gpusoft: %s: not a scenes file (magic)\n", file);
         goto done;
     }

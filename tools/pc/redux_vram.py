@@ -61,7 +61,8 @@ BUILD = ROOT / "build"
 DEFAULT_OUT = BUILD / "pc" / "vram"
 SCRATCH_PARENT = BUILD / "pc" / "vram-work"
 
-SCENES_MAGIC = b"GPUSCN01"
+SCENES_MAGIC = b"GPUSCN02"
+OLD_SCENES_MAGIC = b"GPUSCN01"                  # before the capture metadata chunk (kind 4): refused by name
 VRAM_W, VRAM_H = 1024, 512
 VRAM_BYTES = VRAM_W * VRAM_H * 2
 # the guest's memory map (gpu_player.S): the Lua side copies a scene into IN_BUF and reads VRAM_BUF and LOG_BUF
@@ -73,7 +74,7 @@ STACK_TOP = 0x801FFF00
 PLAYER_SYMBOLS = ("mailbox", "sync_point", "finished_spin")
 
 # chunk kinds of a scene's word stream (src/pc/gpusoft/scenes.c, tools/pc/redux/gpu_player.S)
-KIND_GP0_CMD, KIND_GP1, KIND_GP0_DATA, KIND_READ = 0, 1, 2, 3
+KIND_GP0_CMD, KIND_GP1, KIND_GP0_DATA, KIND_READ, KIND_META = 0, 1, 2, 3, 4
 GUEST_ERRORS = {1: "GPUSTAT bit 26 never set (command word not accepted)", 2: "GPUSTAT bit 27 never set (GPUREAD data not offered)",
                 4: "GPUSTAT bit 27 still set after the last expected GPUREAD word (more data offered)",
                 8: "the final VRAM readback stalled or is missing (its image is partial or absent)",
@@ -96,7 +97,8 @@ class SetupError(Exception):
 class Scene:
     """name, the cell size of a grid scene (0 = none) and `words`: the chunk stream as bytes (little-endian u32s). A chunk is
     `kind << 24 | n` and n words: kind 0 one GP0 command (command word, parameters), 1 GP1 words, 2 the image words of a GP0(A0h),
-    3 GPUREAD words (the values gpu_soft read: the reference, not input)."""
+    3 GPUREAD words (the values gpu_soft read: the reference, not input), 4 capture metadata (src/pc/gpu/gpucap.h: one OT packet's word
+    count; not GPU input: no player feeds it to a GPU, `guest_words` leaves it out)."""
 
     def __init__(self, name, cell_w, cell_h, words):
         self.name, self.cell_w, self.cell_h, self.words = name, cell_w, cell_h, words
@@ -110,12 +112,22 @@ class Scene:
         while i < len(data):
             (hdr,) = struct.unpack_from("<I", data, i)
             kind, n = hdr >> 24, hdr & 0xFFFFFF
-            if kind > KIND_READ or i + 4 + 4 * n > len(data):
+            if kind > KIND_META or i + 4 + 4 * n > len(data):
                 raise ValueError(f"{self.name}: bad chunk header 0x{hdr:08x} at byte {i}")
             out.append((kind, list(struct.unpack_from(f"<{n}I", data, i + 4))))
             i += 4 + 4 * n
         return out
 
+
+    def guest_words(self):
+        """The stream without its metadata chunks: what a GPU is given (the Redux guest reads this, never the metadata)."""
+        data, out, i = self.words, bytearray(), 0
+        for kind, ws in self.chunks():
+            size = 4 + 4 * len(ws)
+            if kind != KIND_META:
+                out += data[i:i + size]
+            i += size
+        return bytes(out)
 
     def reads(self):
         """The GPUREAD words gpu_soft delivered in this scene, in order."""
@@ -123,8 +135,10 @@ class Scene:
 
 
 def parse_scenes(data):
-    """The scenes.bin pc_gpusoft writes: 'GPUSCN01', u32 count, per scene {u16 len, name, u16 cell_w, u16 cell_h,
+    """The scenes.bin pc_gpusoft writes: 'GPUSCN02', u32 count, per scene {u16 len, name, u16 cell_w, u16 cell_h,
     u32 nwords, nwords * u32}. A malformed file is a ValueError."""
+    if data[:8] == OLD_SCENES_MAGIC:
+        raise ValueError("an old scenes file (GPUSCN01: no capture metadata chunk): write it again")
     if data[:8] != SCENES_MAGIC:
         raise ValueError("not a scenes file (magic)")
     try:
@@ -165,10 +179,11 @@ def make_pack(scenes, limit=IN_BUF_SIZE):
     the guest's input buffer (`limit` bytes) is a ValueError."""
     pack, index = bytearray(), []
     for s in scenes:
-        if len(s.words) > limit:
-            raise ValueError(f"{s.name}: {len(s.words)} bytes do not fit the guest's {limit}-byte input buffer")
-        index.append((len(pack), len(s.words)))
-        pack += s.words
+        words = s.guest_words()
+        if len(words) > limit:
+            raise ValueError(f"{s.name}: {len(words)} bytes do not fit the guest's {limit}-byte input buffer")
+        index.append((len(pack), len(words)))
+        pack += words
     return bytes(pack), index
 
 

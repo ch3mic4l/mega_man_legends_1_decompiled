@@ -2675,13 +2675,16 @@ static void test_gpucap(void) {
         w = gpucap_scene_words(&n, err, sizeof(err));
         gpu_soft_reset();
         CHECK(w != NULL && scenes_play_words(w, n, err, sizeof(err)) == 0 && gpu_soft_vram_hash() == h_file);
-        CHECK(size == 8 + 4 + 2 + 11 + 8 + 4 * (size_t)n && memcmp(data, "GPUSCN01", 8) == 0 && memcmp(data + 14, "gpucap-test", 11) == 0);
+        CHECK(size == 8 + 4 + 2 + 11 + 8 + 4 * (size_t)n && memcmp(data, "GPUSCN02", 8) == 0 && memcmp(data + 14, "gpucap-test", 11) == 0);
         free(w);
         /* negative controls: the parser refuses what is not a scenes file */
         CHECK(scenes_play_image(data, size - 4, cap_note, NULL, err, sizeof(err)) != 0 && strstr(err, "truncated") != NULL);
         data[0] ^= 1;
         CHECK(scenes_play_image(data, size, cap_note, NULL, err, sizeof(err)) != 0 && strstr(err, "magic") != NULL);
         data[0] ^= 1;
+        memcpy(data, "GPUSCN01", 8);                      /* the old version is refused by name, not read */
+        CHECK(scenes_play_image(data, size, cap_note, NULL, err, sizeof(err)) != 0 && strstr(err, "old scenes file") != NULL);
+        memcpy(data, "GPUSCN02", 8);
         {
             u32 bad[2] = {(9u << 24) | 1u, 0};
 
@@ -2719,38 +2722,84 @@ static void test_gpucap(void) {
     CHECK(gpu_soft_vram()[0] == 0 && gpu_soft_vram()[10 * 1024 + 20] != 0);     /* the first fill's green is gone: the reset cleared it */
     free(w);
 
-    /* a packet the ordering-table walker delivers (gpu_soft_sink) is announced by a GP0(00h) NOP, GPUCAP_OT_MARK | its word count; a
-     * command sent directly is not, and the replay reaches the state of the capture all the same */
+    /* a packet the ordering-table walker delivers (gpu_soft_sink) is announced by a metadata chunk (kind 4, its word count) that no player
+     * feeds to a GPU; a command sent directly is not announced. The words are exactly the ones gpu_soft received: a game's own NOP, direct
+     * or inside a packet, is a command like any other (here with the bit pattern the earlier marker used) */
     setup();
     CHECK(gpucap_begin(err, sizeof(err)) == 0);
     GP0(E3(0, 0));                                              /* direct */
+    GP0(0x00540001u);                                           /* a direct NOP of the game's */
     {
         const u32 pkt[4] = {CMD(0x20, RGB(10, 200, 30)), XY(40, 40), XY(80, 44), XY(50, 90)};
+        const u32 nop[1] = {0x00540001u};
 
         gpu_soft_sink(pkt, 4, NULL);                            /* through the walker's sink */
+        gpu_soft_sink(nop, 1, NULL);                            /* the same NOP inside a packet */
     }
-    GP0(CMD(0x60, RGB(200, 10, 30)), XY(100, 100), WH(8, 8));  /* direct again: no marker */
+    GP0(CMD(0x60, RGB(200, 10, 30)), XY(100, 100), WH(8, 8));  /* direct again: no metadata */
     gpucap_end();
     cap_state(&env, &disp);
     w = gpucap_scene_words(&n, err, sizeof(err));
     CHECK(w != NULL);
     if (w != NULL) {
-        u32 at = 23 + 262144 + 12 + 6 + 2, found = 0, direct = 0;     /* past the start state, then the E3 chunk */
+        u32 at = 23 + 262144 + 12 + 6 + 2;      /* past the start state, then E3 */
+        u32 metas = 0, nops = 0, direct = 0, ot_cmds = 0, after_meta = 0;
 
         CHECK(w[at - 2] == 1u && w[at - 1] == E3(0, 0));
         while (at < n) {
             u32 count = w[at] & ((1u << 24) - 1u), kind = w[at] >> 24;
 
-            if (kind == 0 && count == 1 && w[at + 1] == (GPUCAP_OT_MARK | 4u)) {
-                CHECK(w[at + 2] == 4u && w[at + 3] == CMD(0x20, RGB(10, 200, 30)));       /* the packet's command follows its marker */
-                found++;
+            CHECK(kind <= 4u && at + 1 + count <= n);
+            if (kind == 4u) {
+                CHECK(count == 1 && (w[at + 1] == 4u || w[at + 1] == 1u));      /* the two packets' word counts */
+                metas++;
+                after_meta = w[at + 1];
+            } else if (kind == 0 && w[at + 1] == 0x00540001u) {
+                nops++;
+                if (after_meta != 0) {
+                    ot_cmds++;
+                }
+                after_meta = 0;
             } else if (kind == 0 && (w[at + 1] >> 24) == 0x60u) {
                 direct++;
+            } else if (kind == 0 && (w[at + 1] >> 24) == 0x20u) {
+                CHECK(after_meta == 4u && count == 4u);                          /* the packet's command follows its metadata */
+                ot_cmds++;
+                after_meta = 0;
             }
             at += 1 + count;
         }
-        CHECK(found == 1 && direct == 1 && at == n);
-        CHECK(cap_replays(w, n, &env, &disp));                  /* the NOP leaves the VRAM and the environment as they were */
+        CHECK(metas == 2 && nops == 2 && ot_cmds == 2 && direct == 1 && at == n);
+        CHECK(cap_replays(w, n, &env, &disp));                  /* the replay reaches the capture's state: the metadata went nowhere */
+        free(w);
+    }
+
+    /* an upload whose header and data come in two packets (the data is a delivery of its own): the capture holds the words as gpu_soft
+     * received them, no word between the header and its data, and the replay ends in the capture's VRAM */
+    setup();
+    CHECK(gpucap_begin(err, sizeof(err)) == 0);
+    {
+        const u32 head[3] = {0xA0000000u, XY(16, 16), WH(4, 2)};
+        const u32 data[4] = {0x7FFF0001u, 0x001F03E0u, 0x03FF7C00u, 0x00007FFFu};
+
+        gpu_soft_sink(head, 3, NULL);
+        CHECK(gpu_soft_xfer_pending());
+        gpu_soft_sink(data, 4, NULL);
+        CHECK(!gpu_soft_xfer_pending());
+    }
+    gpucap_end();
+    cap_state(&env, &disp);
+    w = gpucap_scene_words(&n, err, sizeof(err));
+    CHECK(w != NULL && gpu_soft_vram()[16 * 1024 + 16] == 0x0001u && gpu_soft_vram()[17 * 1024 + 16] == 0x7C00u);
+    if (w != NULL) {
+        u32 at = 23 + 262144 + 12 + 6, kinds[8], k = 0;
+
+        while (at < n && k < 8) {
+            kinds[k++] = w[at] >> 24;
+            at += 1 + (w[at] & ((1u << 24) - 1u));
+        }
+        CHECK(at == n && k == 4 && kinds[0] == 4u && kinds[1] == 0u && kinds[2] == 4u && kinds[3] == 2u);    /* meta, header, meta, image */
+        CHECK(cap_replays(w, n, &env, &disp));
         free(w);
     }
 }

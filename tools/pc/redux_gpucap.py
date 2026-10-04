@@ -10,7 +10,7 @@ GPUs different words or VRAM (a difference above the GPU)? It needs `make disc`'
 and `pc_gpusoft`, and `make redux`.
 
   1. `pc_game --dump-gpu-at MOMENT OUT/NAME.scn --dump-at MOMENT OUT/pc-NAME.png` (through tools/pc/game_run.py): the VRAM and the GPU
-     state `--lead` passes before the moment and every GP0/GP1 word after, as a one-scene `GPUSCN01` file, and the PC's own picture;
+     state `--lead` passes before the moment and every GP0/GP1 word after, as a one-scene `GPUSCN02` file, and the PC's own picture;
   2. (a) `pc_gpusoft --play-scenes`: the scene through gpu_soft again. Its VRAM hash must equal the one the game run printed (the capture
      is exact), and its display area must equal the PC's picture;
   3. (b) the same scene through Redux (the player of tools/pc/redux/gpu_player.S built with BIG_INPUT: the scene carries a whole VRAM, so
@@ -29,7 +29,6 @@ import argparse
 import os
 import re
 import shutil
-import signal
 import struct
 import subprocess
 import sys
@@ -51,6 +50,7 @@ DEFAULT_OUT = BUILD / "pc" / "gpucap"
 SCRATCH_PARENT = BUILD / "pc" / "gpucap-work"
 GAME_RUN = ROOT / "tools" / "pc" / "game_run.py"
 EXPORTER = ROOT / "build" / "pc" / "pc_gpusoft"
+CAPTURE_PROGRAM = ROOT / "build" / "pc" / "pc_game"       # what game_run.py runs by default
 
 CAPTURE_RE = re.compile(r"^pc_game: captured GPU input up to moment (\S+) to (\S+): (\d+) words, (\d+) primitives, pass=(\d+) cd=(\d+) "
                         r"since=(\d+) vblank=(\d+) vram_hash=0x([0-9a-f]{8}) sx=(\d+) sy=(\d+) mode=(\d+)$", re.M)
@@ -353,6 +353,37 @@ def reject_collisions(outputs, inputs):
                                  f"anything it reads")
 
 
+def cue_images(cue):
+    """The image files a CUE sheet names (its FILE lines, beside the sheet), as paths; a sheet that cannot be read names none."""
+    try:
+        text = Path(cue).read_text(errors="replace")
+    except OSError:
+        return []
+    return [Path(cue).parent / m for m in re.findall(r'^\s*FILE\s+"([^"/]+)"', text, re.M)]
+
+
+def run_inputs(args, redux_pic):
+    """Every file a step of the run reads, as (path, what): the destinations of the outputs must not be any of them. The capture's game
+    run (game_run.py, `pc_game`: the program, the disc image it opens, which is game_run.py's default and not --cue), Redux (binary, the
+    private copy's source image, ELF, EXE, scripts), the exporter and the reference picture."""
+    inputs = []
+    for cue, tag in ((args.cue, "--cue"), (ROOT / game_run_default_cue(), "the capture's disc image")):
+        inputs.append((Path(cue), tag))
+        inputs += [(img, f"the disc image's BIN ({tag})") for img in cue_images(cue)]
+    inputs += [(Path(a), what) for a, what in ((args.elf, "--elf"), (args.exe, "--exe"), (args.redux, "--redux"),
+                                               (args.exporter, "--exporter"), (CAPTURE_PROGRAM, "the capture program (pc_game)"),
+                                               (GAME_RUN, "game_run.py"), (BOOT, "the boot script"), (PROBE, "the probe script"))]
+    if redux_pic is not None:
+        inputs.append((redux_pic, "--redux-picture"))
+    return inputs
+
+
+def game_run_default_cue():
+    """game_run.py's default --cue (what the capture's `pc_game` opens), read from the script so the two cannot drift apart."""
+    m = re.search(r'^DEFAULT_CUE = "([^"]+)"', GAME_RUN.read_text(), re.M)
+    return m.group(1) if m else "disks/us/MML.cue"
+
+
 def under_build(path, what):
     return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
@@ -503,30 +534,33 @@ def redux_commands(text):
     return moment, packets
 
 
-OT_MARK = 0x00540000        # src/pc/gpu/gpucap.h GPUCAP_OT_MARK: a GP0(00h) NOP, | the word count of the ordering-table packet that follows
-OT_MARK_MASK = 0xFFFF0000
-
-
 def pc_commands(chunks):
     """([ot], [direct]): the capture's recorded GP0 commands after the 14 start-state chunks (gpucap.c: reset, four fills, the upload with
     its data, six environment words, the display words), each a list of words, split by provenance: `ot` the commands of the packets the
-    ordering-table walker delivered (each announced by a GPUCAP_OT_MARK NOP carrying the packet's word count, the marker itself not a
-    command), `direct` the others (libgpu's PutDrawEnv, LoadImage, ... sent them straight to the GPU). The data chunks of image transfers
-    are not commands, but their words count toward a packet. Markers that do not frame the commands exactly are a RunError."""
+    ordering-table walker delivered, `direct` the others (libgpu's PutDrawEnv, LoadImage, ... sent them straight to the GPU). The
+    provenance is in the metadata chunks (kind 4, one word: the packet's word count; written before the packet's words, outside the words
+    any GPU receives), so every command word is the game's own: a NOP of the game's is a command like any other and keeps its provenance.
+    The next `count` words of GP0 command and image chunks are the packet's (the image words of an upload that continues across
+    packets count); a command recorded when it completes may take words of two packets, which the counts allow. Counts that do not
+    frame the commands exactly (a command that outlasts the counts, a packet whose words never come, any other chunk inside a packet)
+    are a RunError."""
     ot, direct = [], []
-    left = 0                                            # words of the current OT packet still to come
+    left = 0                                            # words of the announced OT packets still to come
     for kind, ws in chunks[14:]:
-        if kind not in (rv.KIND_GP0_CMD, rv.KIND_GP0_DATA):
+        if kind == rv.KIND_META:
+            if len(ws) != 1:
+                raise RunError("the capture's metadata chunk does not hold exactly one word")
+            left += ws[0]
             continue
-        if kind == rv.KIND_GP0_CMD and len(ws) == 1 and ws[0] & OT_MARK_MASK == OT_MARK:
+        if kind not in (rv.KIND_GP0_CMD, rv.KIND_GP0_DATA):
             if left:
-                raise RunError("the capture's ordering-table markers do not frame its commands (a packet ended early)")
-            left = ws[0] & 0xFFFF
+                raise RunError("the capture's ordering-table packets do not frame its words (a GP1 or read chunk inside a packet)")
             continue
         from_ot = left > 0
         if from_ot:
             if len(ws) > left:
-                raise RunError("the capture's ordering-table markers do not frame its commands (a command crosses a packet's end)")
+                raise RunError("the capture's ordering-table packets do not frame its commands (a command is longer than the packets "
+                               "announced)")
             left -= len(ws)
         if kind == rv.KIND_GP0_CMD:
             (ot if from_ot else direct).append(list(ws))
@@ -581,72 +615,38 @@ def free_port():
         return sk.getsockname()[1]
 
 
-def listeners(port, tcp_text):
-    """[(address as /proc/net/tcp prints it, socket inode)] of the LISTEN sockets on `port` in the text of /proc/net/tcp or tcp6."""
-    found = []
-    for line in tcp_text.splitlines()[1:]:
-        f = line.split()
-        if len(f) < 10 or f[3] != "0A":
-            continue
-        addr, _, p = f[1].rpartition(":")
-        if int(p, 16) == port:
-            found.append((addr, int(f[9])))
-    return found
+BUILD_REDUX = ROOT / "tools" / "build_redux.sh"
+BUILT_REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
+REDUX_STAGE = "pcsx-redux-build"
 
 
-def is_loopback(addr):
-    """The address column of /proc/net/tcp (127.x.y.z: the first octet is the last byte, hex, little-endian) or of tcp6 (::1, or an
-    IPv4-mapped 127.x.y.z)."""
-    a = addr.upper()
-    if len(a) == 8:
-        return a[-2:] == "7F"
-    return a == "00000000000000000000000001000000" or (a.startswith("0000000000000000FFFF0000") and a[-2:] == "7F")
+def webserver_loopback_build(redux):
+    """True when `redux` is the Redux binary `make redux` built with the current patch set. Redux (pin 6a5223a1) binds its web server to
+    0.0.0.0 unless tools/redux-patches/0002-webserver-loopback.patch is in the build: the API reads and writes the emulated machine and has
+    no authentication. tools/build_redux.sh knows what the patch set is (its BUILD_ID covers tools/redux-patches/*.patch): `--check-stamp`
+    exits 0 when the stage's stamp holds the current BUILD_ID and its output is there. Any other binary (`--redux PATH`) is not known to
+    be that build."""
+    if Path(redux).resolve() != Path(BUILT_REDUX).resolve():
+        return False
+    return subprocess.run([str(BUILD_REDUX), "--check-stamp", REDUX_STAGE], capture_output=True).returncode == 0
 
 
-def listener_pids(inodes, proc="/proc"):
-    """The processes holding one of the socket inodes (a scan of /proc/<pid>/fd)."""
-    want = {f"socket:[{i}]" for i in inodes}
-    pids = []
-    for entry in os.listdir(proc):
-        if not entry.isdigit():
-            continue
-        try:
-            for fd in os.listdir(f"{proc}/{entry}/fd"):
-                if os.readlink(f"{proc}/{entry}/fd/{fd}") in want:
-                    pids.append(int(entry))
-                    break
-        except OSError:
-            continue
-    return pids
-
-
-def guard_listener(port, out, timeout, kill=True, proc="/proc"):
-    """Thread: watches for the web server's listening socket and checks its address. Redux (pin 6a5223a1) binds 0.0.0.0 unless
-    tools/redux-patches/0002-webserver-loopback.patch is in the build: the API reads and writes the emulated machine and has no
-    authentication, so a listener that is not loopback stops the run (with `kill`: its owner gets SIGTERM, within the poll time of the
-    socket appearing) and `out['open']` names the address. `out['listening']` is set when a loopback listener is seen.
-    Ends at out['stop']."""
-    t0 = time.monotonic()
-    while not out.get("stop") and time.monotonic() - t0 < timeout:
-        seen = []
-        for name in ("tcp", "tcp6"):
-            try:
-                seen += listeners(port, Path(f"{proc}/net/{name}").read_text())
-            except OSError:
-                pass
-        if seen:
-            bad = [(a, i) for a, i in seen if not is_loopback(a)]
-            if not bad:
-                out["listening"] = True
-                return
-            out["open"] = bad[0][0]
-            for pid in listener_pids([i for _, i in bad], proc) if kill else []:
-                try:
-                    os.kill(pid, signal.SIGTERM)
-                except OSError:
-                    pass
-            return
-        time.sleep(0.1)
+def require_webserver_policy(args):
+    """The web-server rule of --redux-words, before any subprocess starts: the Redux binary was built with the current patch set (so its
+    web server listens on 127.0.0.1 only), or --allow-open-webserver says to accept a server on every interface (a warning line). Else
+    SetupError naming `make redux`."""
+    if not args.redux_words:
+        return
+    if webserver_loopback_build(args.redux):
+        return
+    if args.allow_open_webserver:
+        print("gpucap: warning: --allow-open-webserver: Redux's web server listens on every interface (0.0.0.0, no authentication; it can "
+              "read and write the emulated machine) for the minutes of the run", file=sys.stderr)
+        return
+    raise SetupError(f"--redux-words: {args.redux} is not the Redux build of the current patch set ({REDUX_STAGE} stamp stale or missing, "
+                     f"or another binary), and its web server listens on every interface (0.0.0.0, no authentication) unless built with "
+                     f"tools/redux-patches/0002-webserver-loopback.patch: run `make redux`. --allow-open-webserver accepts the "
+                     f"exposure for the run")
 
 
 def fetch_vram(flag, port, timeout, out):
@@ -728,21 +728,12 @@ def run_words(args, moment, lead, out, pre_paths):
         fetched = {}
         fetcher = threading.Thread(target=fetch_vram, args=(work / "paused.flag", port, args.timeout, fetched), daemon=True)
         fetcher.start()
-        watcher = threading.Thread(target=guard_listener, args=(port, fetched, args.timeout, not args.allow_open_webserver), daemon=True)
-        watcher.start()
         with smoke.terminate_guard() as guard:
             guard.check()
             r = smoke.run_group(cmd, cwd=work, env=env, timeout=args.timeout, grace=5.0, log=work / "redux.log")
             guard.check()
         fetched["stop"] = True
         fetcher.join(timeout=5)
-        watcher.join(timeout=5)
-        if "open" in fetched:
-            if not args.allow_open_webserver:
-                raise SetupError("Redux's web server listened on every interface, not on 127.0.0.1 (it binds 0.0.0.0 unless the build "
-                                 "has tools/redux-patches/0002-webserver-loopback.patch: `make redux` after the patch is in); the run "
-                                 "was stopped. --allow-open-webserver accepts the exposure for the minutes of a run")
-            print("gpucap: note: Redux's web server listened on every interface (--allow-open-webserver)", file=sys.stderr)
         text = result.read_text() if result.is_file() else ""
         log_text = log.read_text() if log.is_file() else ""
         data = raw.read_bytes() if raw.is_file() else b""
@@ -827,8 +818,8 @@ def main(argv=None):
                     help="also boot the game in Redux with redux/gpuwords_probe.lua (3-8 min): its GP0 commands of the same passes are "
                          "compared with the capture's, and its screenshot is the reference picture unless --redux-picture is given")
     ap.add_argument("--allow-open-webserver", action="store_true",
-                    help="run --redux-words although Redux's web server listens on every interface (the pinned build does, unless "
-                         "tools/redux-patches/0002-webserver-loopback.patch is built in); without it such a run is stopped")
+                    help="run --redux-words with a Redux not built from the current patch set (its web server then listens on every "
+                         "interface: tools/redux-patches/0002-webserver-loopback.patch; `make redux`); without it such a run is refused")
     ap.add_argument("--keep-words-log", metavar="FILE", help="keep the probe's words log (under build/)")
     ap.add_argument("--cue", default=str(ROOT / "build/us/MML.cue"))
     ap.add_argument("--elf", default=str(ROOT / "build/us/main.elf"))
@@ -863,6 +854,7 @@ def main(argv=None):
             raise SetupError(f"no {args.exporter}: build it with `make pc-vram` (ninja -f build/pc/build.ninja build/pc/pc_gpusoft)")
         if not Path(args.redux).is_file():
             raise SetupError(f"no Redux binary {args.redux}: make redux")
+        require_webserver_policy(args)
         # nothing is written yet: every output must be its own file and none may be a file the run reads, and the reference picture is
         # read now, before the first write
         outputs = [(scn, "the scene"), (pc_png, "the PC picture"), (cap_txt, "the capture record"), (gamelog, "the game log"),
@@ -872,10 +864,7 @@ def main(argv=None):
             outputs.append((words_log, "--keep-words-log"))
         if redux_vram_file is not None:
             outputs += [(redux_vram_file, "Redux's VRAM"), (out / f"redux-game-{name}.vram", "Redux's in-game VRAM")]
-        inputs = [(Path(a), what) for a, what in ((args.cue, "--cue"), (args.elf, "--elf"), (args.exe, "--exe"), (args.redux, "--redux"),
-                                                   (args.exporter, "--exporter"))]
-        if redux_pic is not None:
-            inputs.append((redux_pic, "--redux-picture"))
+        inputs = run_inputs(args, redux_pic)
         reject_collisions(outputs, inputs)
         ref_pic = None
         if redux_pic is not None:
