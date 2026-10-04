@@ -30,7 +30,52 @@ void func_80100048(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80105604);
 }
 
+extern u32 D_80105658[], D_80105728[], D_80105760[], D_80105B00[];
+extern u32 D_80105780[], D_801058C0[]; /* 40-byte and 8-byte records, passed on by address */
+extern s8 D_800C1B61[], D_800C356D[];
+/* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
+ * word; the original addresses each field as a symbol of its own. */
+extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
+extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
+void func_80022FD4(void *);
+void func_8002EA50(void *, s32);
+void func_800371A0(void *, void *);
+void func_8005DC10(s32);
+void func_8010020C(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. The match attempt
+ * stopped at 22 differing lines (register allocation, and cc1 hoists the D_80105760 load above the stores to the scratchpad rectangle). */
+/* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's func_80100098): a rectangle in scratchpad
+ * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C. */
+void func_801000B0(void) {
+    s32 i;
+    s32 o;
+    s32 x, y, w, h;
+    func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
+    o = D_800C1B61[0] * 8;
+    w = D_80164006[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = D_80164007[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = D_80164004[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = D_80164005[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    func_800371A0(&D_801058C0[D_80105B00[i] * 2], &D_80105780[i * 10]);
+    func_8005DC10(0);
+    func_8010020C();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801000B0);
+#endif
 
 extern s32 D_800989FC;
 
