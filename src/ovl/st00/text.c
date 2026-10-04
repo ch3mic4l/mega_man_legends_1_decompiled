@@ -5,6 +5,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "stgspawn.h"
 #include "ovl/stganim.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -111,6 +112,11 @@ typedef struct {
 } StgDB;
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
+
+extern u32 D_800BC7F0;
+extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u8 D_8011B377[];
+void func_8001E6C0(s32, s32, s32);
 
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
@@ -271,7 +277,39 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100E9C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100ECC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100EFC);
+/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+ * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
+ * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+void func_80100EFC(TitleCtl *c) {
+    s32 i;
+    StgRec *r;
+    StgFx *fx;
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8011AF4C);
+    for (i = 0; i < 0x10; i++) {
+        r = (StgRec *)func_8001EAE8((u8 *)&D_8011AE0C[i * 5]);
+        if (i != 0) {
+            func_8002F9C4(r, &D_8011B377[i]);
+            r->f40 = 0x808080;
+        }
+    }
+    PS1_P(StgRec, c->f28)->f40 = 0x808080;
+    PS1_P(StgRec, c->f60)->f40 = 0x2808080;
+    PS1_P(StgRec, c->obj2)->f40 = 0;
+    fx = func_80031618();
+    fx->kind = 1;
+    fx->f2 = 2;
+    fx->f0C = 2;
+    fx->f1E = -0x194;
+    fx->f3 = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f1C = 0;
+    fx->f20 = 0xE00;
+    c->f64 = PS1_A(fx);
+    D_80122428 = 0;
+    c->cb = PS1_A(D_8011B2E8);
+}
 
 void func_8010102C(TitleCtl *c) {
     if (D_80122424 == 1) {
