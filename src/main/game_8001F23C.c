@@ -1855,10 +1855,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025748);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void func_80025900(u8 *arg0);
 
-/* Draws a model block: the head word gives the number of entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head
+/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head
  * and the three words that follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each
  * 8-byte entry (the loop is tested after the call: the first entry is drawn even when the count is zero). */
-void func_80025874(u8 *arg0) {
+void func_80025874(u8 *arg0, s32 depth) {
     u32 head = *(u32 *)arg0; /* PS1-layout */
     u32 i = 0;
     u32 count = (head & 0x3F00) >> 7; /* two per entry */
