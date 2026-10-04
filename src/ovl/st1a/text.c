@@ -1,7 +1,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "stgspawn.h"
 
-void func_8001EAE8(void *);
 extern u8 D_80130610[];
 
 s32 func_8003648C(void *, void *);

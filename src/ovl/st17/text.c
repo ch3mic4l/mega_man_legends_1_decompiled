@@ -1,12 +1,12 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "stgspawn.h"
 
 extern u8 D_80122060[];
 
 extern u8 D_80122074[];
 
-void func_8001EAE8(void *);
 extern u8 D_80121AA8[];
 
 void func_800334C4(u8 *arg0);
