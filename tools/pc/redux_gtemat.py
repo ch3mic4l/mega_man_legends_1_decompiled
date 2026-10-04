@@ -579,7 +579,7 @@ def build_sqrt(fn, count, rng):
 
 @builder("ratan2")
 def build_atan(fn, count, rng):
-    pairs = [(y, x) for y in range(-6, 7) for x in range(-6, 7) if (y, x) != (0, 0)]
+    pairs = [(y, x) for y in range(-6, 7) for x in range(-6, 7)]
     pairs += [(0, 1), (0, -1), (1, 0), (-1, 0), (0, I32_MAX), (I32_MAX, 0), (0, -I32_MAX), (-I32_MAX, 0), (1000, 0), (0, 1000), (1, I32_MAX), (I32_MAX, 1),
               (I32_MAX, I32_MAX), (-I32_MAX, -I32_MAX), (I32_MIN, I32_MIN), (I32_MIN, 1), (1, I32_MIN), (I32_MIN, -1), (-1, I32_MIN), (I32_MIN, 5),
               (5, I32_MIN), (I32_MIN, I32_MAX), (I32_MAX, I32_MIN), (-5, I32_MIN), (I32_MIN, -5)]
@@ -587,7 +587,7 @@ def build_atan(fn, count, rng):
     for _ in range(count):
         b1, b2 = rng.randrange(1, 33), rng.randrange(1, 33)
         y, x = rng.randrange(-(1 << (b1 - 1)), 1 << (b1 - 1)), rng.randrange(-(1 << (b2 - 1)), 1 << (b2 - 1))
-        if (y, x) != (0, 0) and not (y in (0, I32_MIN) and x in (0, I32_MIN)) or (y, x) == (I32_MIN, I32_MIN):
+        if not (y in (0, I32_MIN) and x in (0, I32_MIN)) or (y, x) in ((0, 0), (I32_MIN, I32_MIN)):
             pairs.append((y, x))
     # the range where the original's division changes (its numerator mn << 10 stops fitting 32 bits): max and min of 19 to 24 bits, and the thresholds
     for _ in range(count):

@@ -645,6 +645,7 @@ static void test_rotations_and_numbers(void) {
     EQ(ratan2(-1, -1), -0x600);
     EQ(ratan2(1000, 1000), 0x200);
     EQ(ratan2(0, 5000), 0);
+    EQ(ratan2(0, 0), 0);   /* [M] returns 0 (the title scene calls it with a still camera) */
 }
 
 static void test_stage_calls(void) {
@@ -770,7 +771,7 @@ static void fatal_case(int which, const char *needle) {
         case 0: SquareRoot0(-1); break;
         case 1: SquareRoot0(INT32_MIN); break;
         case 2: SetFogNear(5, 0); break;
-        case 3: ratan2(0, 0); break;
+        case 3: ratan2(0, INT32_MIN); break;
         case 4: ratan2(INT32_MIN, 0); break;
         case 5: VectorNormal(&v, &o); break;
         case 6: VectorNormalS(&v, &so); break;
@@ -795,7 +796,7 @@ static void test_fatal_paths(void) {
     fatal_case(0, "SquareRoot0(-1)");
     fatal_case(1, "SquareRoot0(-2147483648)");
     fatal_case(2, "SetFogNear(5, 0)");
-    fatal_case(3, "ratan2(0, 0)");
+    fatal_case(3, "ratan2(0, -2147483648)");
     fatal_case(4, "ratan2(-2147483648, 0)");
     fatal_case(5, "sum of squares is zero");
     fatal_case(6, "sum of squares is zero");

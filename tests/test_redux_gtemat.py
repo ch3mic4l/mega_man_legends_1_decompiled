@@ -112,7 +112,7 @@ def test_plan_avoids_the_inputs_that_hang_the_original():
             y, x = (v if v < 1 << 31 else v - (1 << 32) for v in a[:2])
             ay, ax = abs(y) if y != I32_MIN else y, abs(x) if x != I32_MIN else x
             mx = ay if ay >= ax else ax
-            assert mx != 0
+            assert mx != 0 or (y, x) == (0, 0)   # (0, 0) returns 0 in the original; a zero max with INT_MIN hangs
         elif s["fn"] in ("VectorNormal", "VectorNormalS"):
             addr, data = next(m for m in s["mem"] if m[0] == a[0])
             comps = struct.unpack("<3i", data[:12])

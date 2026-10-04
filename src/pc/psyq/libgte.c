@@ -528,8 +528,11 @@ s32 SquareRoot0(s32 x) {
 /* [M] ratan2(y, x): the angle of (x, y), 4096 per turn, in -2048 .. 2048 (negative for a negative y; 512 for 45 degrees). With ay = |y|
  * and ax = |x| (32-bit, so |INT_MIN| stays negative), the larger is the divisor: when ay >= ax (signed) the pair is swapped,
  * i = floor(min * 1024 / max) indexes ratan_table, the angle is that entry, 1024 minus it when swapped, 2048 minus the result for a negative
- * x, negated for a negative y. A negative min (only INT_MIN) makes i 0. [A] max = 0 (both zero, or INT_MIN with 0): the original divides
- * by zero and never returns (measured as a hang); the PC stops with a message. */
+ * x, negated for a negative y. A negative min (only INT_MIN) makes i 0. max = 0 (both zero, or INT_MIN with 0), observed on the game's library
+ * in PCSX-Redux with OpenBIOS (not a console, not Sony's BIOS): [M] (0, 0) returns 0, seen passively in the game's own calls (the title scene's
+ * scroll update calls it every frame while the camera stands still) and actively by the probe stub calling the EXE's library; [M] (0, INT_MIN)
+ * and (INT_MIN, 0) did not return in the probe stub (the runs timed out). The mechanism inside the library is not known (black box), and the
+ * PC stops with a message for those two. */
 s32 ratan2(s32 y, s32 x) {
     s32 ay = y < 0 ? (s32)(0u - (u32)y) : y;
     s32 ax = x < 0 ? (s32)(0u - (u32)x) : x;
@@ -540,7 +543,10 @@ s32 ratan2(s32 y, s32 x) {
     mn = swap ? ax : ay;
     mx = swap ? ay : ax;
     if (mx == 0) {
-        ps1_fatal("ratan2(%d, %d): the original library divides by zero here", (int)y, (int)x);
+        if (mn != 0) {
+            ps1_fatal("ratan2(%d, %d): the original library did not return here (probe timeout in Redux/OpenBIOS)", (int)y, (int)x);
+        }
+        return 0;
     }
     /* the ratio: min * 1024 / max, but from min = 2^21 up (where min << 10 stops fitting a signed 32-bit word) it is min / (max >> 10)
      * [M] (the two differ in the last step for max near 2^22: measured on 6,612 cases, 24 of which tell the rules apart) */
