@@ -1854,12 +1854,14 @@ void func_80024E94(u8 *data, s32 depth) {
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 
-/* The sibling of func_80025900 for one pair of words of a model block (a colour list word and a face list word, laid out as there): the same faces, the same
- * transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only when bit 30 is set, and a different tail. Bit 29 sends
- * a face to the drawing step when it is nearer than 0x181 or has bit 24; the tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split
- * func_8002466C) are as in func_80025900. The drawing step builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9);
- * a chained face (bit 28) is linked right after the previous head primitive with length 9, and a face with bit 24 only makes its slot the head and draws
- * nothing. Reached by func_80024E94 once per pair. */
+/* The sibling of func_80025900 for one pair of words of a model block (a colour list word and a face list word, laid out as there):
+ * the same faces, the same transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only
+ * when bit 30 is set, and a different tail. A face with bit 29 goes straight to the drawing step when its nearest depth is at least
+ * 0x181; so does any face with bit 24. Every other face goes through the tint test and the size test (one POLY_FT4 of 0x28 bytes, or
+ * the 3 x 3 split func_8002466C), as in func_80025900. The drawing step builds the primitive's tag from the slot it goes into (the
+ * slot's length byte or'ed with 9); a chained face (bit 28) is linked right after the previous head primitive with length 9. In the
+ * non-chained direct-draw step only, a face with bit 24 draws no primitive: it leaves the slot link and the primitive pointer alone
+ * and makes the slot the head. Reached by func_80024E94 once per pair. */
 void func_80024F30(u32 *pair) {
     u32 w0 = pair[0];
     u32 w1 = pair[1];
@@ -1890,7 +1892,8 @@ void func_80024F30(u32 *pair) {
         s32 mac, zs[4], depth, near, far, minx, maxx, miny, maxy;
 
         n--;
-        if ((fl & 0x10000000) && head < 2) { /* 0: the previous face was dropped; 1: nothing drawn yet (the original would write through address 1) */
+        /* head 0: the previous face was dropped; 1: nothing drawn yet (the original would write through address 1) */
+        if ((fl & 0x10000000) && head < 2) {
             goto next;
         }
         V[0].vx = (SB(A, 0) << sh) + x;
@@ -2085,9 +2088,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025748);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void func_80025900(u8 *arg0);
 
-/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head
- * and the three words that follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each
- * 8-byte entry (the loop is tested after the call: the first entry is drawn even when the count is zero). */
+/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
+ * entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head and the three words that follow it); copies
+ * those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each 8-byte entry (the loop is tested
+ * after the call: the first entry is drawn even when the count is zero). */
 void func_80025874(u8 *arg0, s32 depth) {
     u32 head = *(u32 *)arg0; /* PS1-layout */
     u32 i = 0;
