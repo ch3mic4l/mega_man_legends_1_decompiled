@@ -15,6 +15,7 @@ extern u32 D_80108C10;
 extern s16 D_80108C14;
 
 void func_800322A8(StgRec *, s32, s32);
+void func_80032488(StgRec *);
 
 void func_80031988(u8 *arg0);
 
@@ -318,9 +319,82 @@ void func_80100944(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801009B8);
+extern u8 D_800A3B40[];
+extern u8 D_80105BDC[];
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100B14);
+/* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
+ * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
+ * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
+ * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
+void func_801009B8(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+    StgFx *fx;
+
+    if (c->f10 == 0) {
+        for (i = 0; i < 3; i++) {
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+        }
+        for (i = 0; i < 0x40; i++) {
+            func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+        }
+        i = 4;
+        p = D_80105BDC;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 7);
+        func_80100CD4(2);
+    }
+    if (c->f10 == 0x82) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 1;
+        fx->f2 = 8;
+        fx->f3 = 1;
+        fx->f1C = -0x12;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f1E = -0x4F;
+        fx->f20 = 0xC8;
+        fx->f09 = 8;
+        fx->f06 |= 0x20;
+        fx = (StgFx *)func_80031618();
+        fx->kind = 1;
+        fx->f2 = 8;
+        fx->f3 = 1;
+        fx->f1C = 0x1C;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f1E = -0x4F;
+        fx->f20 = 0xC8;
+        fx->f09 = 4;
+        fx->f06 |= 0x20;
+    }
+}
+
+extern u8 D_80105C18[];
+
+/* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the three objects' slots at +0x24,
+ * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
+void func_80100B14(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        for (i = 0; i < 3; i++) {
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+        }
+        i = 7;
+        p = D_80105C18;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 12);
+        func_80100CD4(3);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100B98);
 
@@ -448,9 +522,17 @@ void func_8010212C(StgRec *a) {
     ((StgMove *)a)->fix.y = y << 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801021DC);
+/* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
+ * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
+void func_801021DC(StgRec *a) {
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+}
 
-void func_80032488(StgRec *);
 void func_8002C8CC(StgRec *, s32, s32, s32);
 
 /* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
@@ -510,9 +592,41 @@ void func_8010239C(StgRec *a) {
     func_8002C8CC(a, 0x28, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010241C);
+/* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
+ * -0x19581 in z only; then the tail of func_801022B8 (first call / step, func_8002C8CC with 0x50 as the radius). */
+void func_8010241C(StgRec *a) {
+    if (D_800C4C58 < 0x14) {
+        ((StgMove *)a)->pos.z -= 3;
+        ((StgMove *)a)->fix.z -= 0x39581;
+        ((StgMove *)a)->pos.x -= 3;
+        ((StgMove *)a)->fix.x -= 0x39581;
+    } else if (D_800C4C58 < 0x28) {
+        ((StgMove *)a)->pos.z -= 1;
+        ((StgMove *)a)->fix.z -= 0x19581;
+    }
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x50, 0x200, 0);
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102500);
+/* A handler of D_8010663C (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
+ * func_8010241C (first call / step, func_8002C8CC with 0x50 as the radius). */
+void func_80102500(StgRec *a) {
+    if (D_800C4C58 >= 0x4C) {
+        func_8002FEA4((u8 *)a, 0x100, 0, 0);
+    }
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x50, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102590);
 
@@ -590,7 +704,6 @@ void func_80102AEC(ObjHdr *h) {
 }
 
 void func_8002F9C4(StgRec *, s32);
-void func_80032488(StgRec *);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
@@ -926,9 +1039,56 @@ void func_801047E0(StgFx *a) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104904);
+/* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of func_8010470C): every eighth call (the counter at +9) spawns a kind-3
+ * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */
+void func_80104904(StgFx *a) {
+    StgFx *e;
+    s16 y;
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801049F4);
+    if ((a->f09 & 7) == 0) {
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 3;
+            e->f2 = 8;
+            e->f3 = 1;
+            e->f0C = 0;
+            e->f0D = 1;
+            e->f0E = 0x20;
+            e->f20 = a->f20 + (rand() & 3);
+            e->f1C = a->f1C + (rand() & 3);
+            y = a->f1E;
+            e->f14 = 0x3D4E002E;
+            e->f18 = 0x2E404040;
+            e->f22 = 0x20;
+            e->f23 = 0;
+            e->f1E = y;
+            e->f24 = (rand() & 3) + 0x12;
+        }
+    }
+    a->f09++;
+}
+
+/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of func_801047E0): bit 1 of the flags byte follows D_800C4C50 == 3 with
+ * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
+ * record to func_80031988. */
+void func_801049F4(StgFx *a) {
+    if (D_800C4C50 == 3 && D_800C4C58 > 0) {
+        a->kind |= 2;
+    } else {
+        a->kind &= 0xFD;
+    }
+    if ((s8)a->f0E > 0) {
+        a->f18 -= 0x20202;
+        if ((s8)a->f0E > 0x10) {
+            a->f1E -= 1;
+        } else {
+            a->f1E -= 2;
+        }
+        a->f0E--;
+    } else {
+        func_80031988((u8 *)a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104AB4);
 
