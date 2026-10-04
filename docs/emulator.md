@@ -411,8 +411,10 @@ measurements below have their evidence.
 with the seven writes `src/pc/psyq/libgte.c` makes (parsed from that file, so a change of the HLE is judged at once); verdict `MATCH` or the
 list of differing registers. The state the call finds is whatever LOGO left, so a register the library may not write cannot be told from one
 it writes with the same value. `--poison-geom` (`MML_KERNEL_POISON=1`) is the one active step: at the entry of `InitGeom` the probe writes
-`0x5A5A0000 + i` into control registers 24..30, so every register the library really writes shows. It is opt-in, written to
-`build/pc/kernel-poison/`, and the smoke still has to pass.
+`0x5A5A0000 + i` into control registers 24..30, so every register the library really writes shows. It is opt-in and the smoke still has to
+pass. The flag changes only the guest write, never the output directory: a poisoned run is
+`.venv/bin/python tools/pc/redux_kernel.py --poison-geom --out build/pc/kernel-poison`, and choosing that directory is explicit (without
+`--out` the poisoned capture would replace the passive one in `build/pc/kernel/`; the log's header says `poison=1`).
 
 **`__main`.** From its entry to its return the probe counts the instructions executed (an Exec range breakpoint over main's text), the
 distinct pcs, the stores to RAM (a Write breakpoint over the 2 MiB) and, as a second witness, how many of the 512 4 KiB pages hash
@@ -421,8 +423,11 @@ differently. A control window (from the return to the next kernel call) shows th
 
 Outputs `build/pc/kernel/kernel.log` (the raw log, kept for a failed run too) and `kernel.json` (schema 1: the call sequence, per-state
 counts against A.1, the InitGeom table, `__main`, the `.ctors` evidence); everything stays under `build/` (`--out`/`--log` outside, a
-symlink, or an existing output that is not a plain single-link file is exit 2, checked before Redux starts; writes through
-`redux_libcd.write_output_file`; Redux's stdout goes to the private scratch directory and `--log` is published from it afterwards, also for
+symlink, or an existing output that is not a plain single-link file is exit 2, checked before Redux starts, and so is any two of the
+final log, the JSON and `--log` being the same file; writes through `buildpath.publish_confined`: the rule judged again at the write,
+the directories walked with descriptors opened without following links (a directory swapped for a link during the run is exit 2, the
+outside untouched), a temporary file in the same directory, fsync, rename, so an existing complete file survives a failed write;
+Redux's stdout goes to the private scratch directory and `--log` is published from it afterwards, also for
 failed and interrupted runs). Exit 0 / 1 (smoke failed, timeout, CPU exception, malformed or incomplete log) / 2 setup error / 128+n a
 terminating signal. Facts only (names, addresses, values, counts). Not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`; no
 `make` target. Tests with Redux mocked: `tests/test_redux_kernel.py`.

@@ -600,6 +600,83 @@ def test_a_link_substituted_during_the_run_leaves_the_target_unchanged(world, ca
     assert (world["build"] / "pc" / "kernel" / "kernel.log").read_text() == LOG
 
 
+@pytest.mark.parametrize("what", ["out", "log-parent"])
+def test_a_parent_directory_swapped_for_a_link_during_the_run_is_exit_2_and_the_outside_is_untouched(world, capsys, tmp_path, what):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "kernel.log"
+    sentinel.write_text("keep me")
+    pc = world["build"] / "pc"
+    d = pc / "kernel" if what == "out" else pc / "logs"
+    d.mkdir(parents=True, exist_ok=True)
+
+    def swap():
+        d.rmdir() if not list(d.iterdir()) else None
+        d.symlink_to(outside)
+
+    extra = () if what == "out" else ("--log", str(d / "redux.txt"))
+    rc, out, err = run_main(world, capsys, Fake(during=swap), *extra)
+    assert rc == 2 and "symbolic link" in err
+    assert sentinel.read_text() == "keep me" and sorted(p.name for p in outside.iterdir()) == ["kernel.log"]
+    assert list((pc / "kernel-work").glob("mml-kernel-*")) == []
+
+
+def test_a_race_after_the_lexical_check_is_stopped_by_the_descriptor_walk(world, capsys, tmp_path, monkeypatch):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    d = world["build"] / "pc" / "kernel"
+    d.mkdir(parents=True)
+    real = rk.buildpath.publish_confined
+
+    def racing(path, text, what, **kw):
+        if what == "the final log":                 # the swap lands between the lexical judgement and the open
+            monkeypatch.setattr(rk.buildpath, "under_build", lambda path, what, *, build, error: Path(path))
+            d.rmdir()
+            d.symlink_to(outside)
+        return real(path, text, what, **kw)
+
+    monkeypatch.setattr(rk.buildpath, "publish_confined", racing)
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 2 and "not a real directory" in err and list(outside.iterdir()) == []
+
+
+@pytest.mark.parametrize("opt,name", [("--log", "kernel.log"), ("--log", "kernel.json")])
+def test_two_outputs_that_are_the_same_file_are_refused_before_anything_starts(world, capsys, opt, name):
+    d = world["build"] / "pc" / "kernel"
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, opt, str(d / name))
+    assert rc == 2 and "are the same file" in err and fake.calls == [] and not d.exists()
+
+
+def test_a_normalised_or_identical_spelling_of_an_output_is_the_same_file(world, capsys):
+    d = world["build"] / "pc" / "kernel"
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--log", str(d / "x" / ".." / "kernel.log"))
+    assert rc == 2 and fake.calls == []                          # a `..` component is refused outright
+    rc, out, err = run_main(world, capsys, fake, "--log", str(world["build"] / "pc" / "." / "kernel" / "kernel.log"))
+    assert rc == 2 and "are the same file" in err and fake.calls == []
+
+
+def test_a_failed_publication_leaves_a_complete_existing_destination(world, capsys, monkeypatch):
+    d = world["build"] / "pc" / "kernel"
+    d.mkdir(parents=True)
+    (d / "kernel.json").write_text('{"previous": "complete"}\n')
+    (d / "kernel.log").write_text("previous log\n")
+    real = os.rename
+
+    def failing(src, dst, **kw):
+        if str(dst).endswith("kernel.json"):
+            raise OSError(5, "Input/output error")
+        return real(src, dst, **kw)
+
+    monkeypatch.setattr(os, "rename", failing)
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 2 and "Input/output error" in err
+    assert (d / "kernel.json").read_text() == '{"previous": "complete"}\n'
+    assert (d / "kernel.log").read_text() == LOG                  # the log was published before it
+    assert sorted(p.name for p in d.iterdir()) == ["kernel.json", "kernel.log"]
+
+
 def test_the_runner_is_never_handed_the_requested_log_and_the_log_gets_redux_stdout(world, capsys):
     dest = world["build"] / "pc" / "redux.txt"
     fake = Fake(stdout=b"line 1\nline \xff 2\n")

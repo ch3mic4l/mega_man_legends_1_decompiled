@@ -30,7 +30,9 @@ state the calls and their return values, the thread-switch classes against the s
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
 process group of its own with a wall-clock timeout. --log and the final log and JSON must resolve under build/ and not be symlinks,
-checked before anything starts; the writes go through redux_libcd.write_output_file.
+checked before anything starts, and no two of the three may be the same file; the writes go through buildpath.publish_confined (the rule
+judged again at the write, directory descriptors opened without following links, temporary file, fsync, rename: an existing complete
+file survives a failed write).
 
 Exit status: 0 the run completed, 1 the smoke failed or the probe's log is malformed, incomplete or reports an error, 2 setup error
 (no Redux, disc image or ELF, a symbol missing from the ELF, an --out, --log or output outside build/ or a symlink), 128+n a
@@ -681,10 +683,25 @@ def checked_destination(path, what):
 
 
 def write_output(path, text, what):
-    try:
-        redux_libcd.write_output_file(path, text, what)
-    except redux_libcd.SetupError as e:
-        raise SetupError(str(e)) from e
+    """Publishes `text` as `path` all or nothing (`buildpath.publish_confined`: the lexical rule judged again now, directories walked
+    with descriptors opened without following links, temporary file, fsync, rename)."""
+    buildpath.publish_confined(path, text, what, build=BUILD, error=SetupError)
+
+
+def reject_overlap(destinations):
+    """`destinations` is [(what, path)]: no two may be the same file, by normalised spelling or, when both exist, by identity."""
+    seen = []
+    for what, p in destinations:
+        for w2, p2 in seen:
+            same = Path(os.path.abspath(p)) == Path(os.path.abspath(p2))
+            if not same and os.path.lexists(p) and os.path.lexists(p2):
+                try:
+                    same = os.path.samestat(os.lstat(p), os.lstat(p2))
+                except OSError:
+                    pass
+            if same:
+                raise SetupError(f"{what} {p} and {w2} {p2} are the same file: every output of this tool has its own destination")
+        seen.append((what, p))
 
 
 def objdump_text(elf):
@@ -715,9 +732,10 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, poison=False
     # every path this run writes is judged here, before the first directory is created, file written or subprocess started
     out = under_build(out, "--out")
     final_log = checked_destination(out / "kernel.log", "the final log")
-    checked_destination(out / "kernel.json", "the JSON file")
+    json_path = checked_destination(out / "kernel.json", "the JSON file")
     if log:
         log = checked_destination(log, "--log")
+    reject_overlap([("the final log", final_log), ("the JSON file", json_path)] + ([("--log", log)] if log else []))
     parent = under_build(SCRATCH_PARENT, "the scratch directory")
     try:
         funcs, tiers, jals, insns, symbols = universe(elf)
