@@ -1358,6 +1358,7 @@ extern u32 Cd_request_tail;
 #define CD_CUR() PS1_P(CdRequest, Cd_cur_request)
 #define CD_TAIL() PS1_P(CdRequest, Cd_request_tail)
 extern s32 D_80098828;
+extern u32 D_800989B0; /* the sector the current ranged read ends at */
 extern s32 D_80098968;
 extern s32 D_800989C8;
 extern s32 Cd_state;
@@ -1533,7 +1534,80 @@ void Cd_state_dispatch(void) {
 }
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matching attempts: docs/hard.md.
+ * The state handler of a kind-4 request (a ranged read of a file by sector offset): 0 pauses the drive unless it is idle, 1 sets
+ * the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8), Setloc and ReadS, 3 waits for the
+ * drive's "reading" status bit and then ends the request; the states fall through into the next one. A drive that does not
+ * report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
+void func_8001B89C(void) {
+    u8 filter[2];
+    u8 pos[8];
+    s32 i;
+
+    switch (Cd_state) {
+    case 0:
+        if (D_80098964 == 0) {
+            Cd_pause_drive();
+        }
+        D_800988D0 = 2;
+        Cd_state += 1;
+        /* fall through */
+    case 1:
+        if (D_80098964 == 0) {
+            return;
+        }
+        D_800AD14E[0] = 0x7F;
+        Cd_set_mode(0xC8);
+        Cd_state += 1;
+        /* fall through */
+    case 2:
+        if (D_80098828 != 0) {
+            D_80098828 -= 1;
+            return;
+        }
+        D_800988C0 = 0;
+        D_80098964 = D_800988C0;
+        Cd_error_flags = 0;
+        if (D_80098B42 != 2) {
+            CdRequest *req = CD_CUR();
+            s32 lba = Cd_file_table[req->file].lba;
+
+            filter[0] = 1;
+            filter[1] = (req->arg8 >> 24) & 0x1F; /* the 5-bit filter: byte +0xB */
+            /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
+            D_800989B0 = lba + (req->argC & 0xFFFFFF);
+            CdIntToPos(lba + (req->arg8 & 0xFFFFFF), pos);
+            Cd_control_b_retry(0xD, filter, &D_80098A98);
+            Cd_control_b_retry(2, pos, &D_80098A98);
+            Cd_control_b_retry(0x1B, NULL, &D_80098A98);
+            D_80098828 = 0;
+            D_80098AB8[0] = D_80098A98;
+        }
+        Cd_state += 1;
+        /* fall through */
+    case 3:
+        if (!(D_80098AB8[0] & 0x20)) {
+            D_80098828 += 1;
+            if ((u32)D_80098828 >= 0x96) {
+                Cd_error_flags |= 0x10;
+            }
+            return;
+        }
+        for (i = 0; i < 0x7F; i++) {
+            Cd_set_mix_volume(i);
+        }
+        D_80098B42 = 0;
+        D_800AD142[0] &= 0x7FFF;
+        Cd_request_finish();
+        break;
+    default:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matching attempts: docs/hard.md (88 differing lines at best).
@@ -1905,7 +1979,7 @@ c3:
  * handler of the current request. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
-extern u32 D_800989B0, D_800989D8, D_800989B8, D_800989C0;
+extern u32 D_800989D8, D_800989B8, D_800989C0;
 void Cd_enqueue_4_id(u32 arg0);
 
 void func_8001C95C(void) {

@@ -238,6 +238,8 @@ function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
+FUNCTIONAL since m7-cdseek-r1 (`NON_MATCHING` C: a `switch` on `Cd_state` with the fall-through 0..3 kept; the match state below stands).
+
 The CD state handler for a seek/read request (states 0..3 of `Cd_state`, fall-through between them; it waits for the
 ready status, then builds a filter and a position from the request record behind `Cd_cur_request` and issues three commands).
 The dispatcher only matches as an if-chain with gotos (tests in the order 1, 0, 2, 3; a `switch` gives another tree), and
