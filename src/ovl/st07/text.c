@@ -864,7 +864,35 @@ void func_80102D84(ObjHdr *h) {
     func_8002C8CC(a, 0x30, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
+/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
+ * in place of 0x13 for the first call's func_800322A8. */
+void func_80102EA8(ObjHdr *h) {
+    StgRec *a;
+    s32 hgt;
+    s32 y;
+
+    a = (StgRec *)h;
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102FCC);
 
