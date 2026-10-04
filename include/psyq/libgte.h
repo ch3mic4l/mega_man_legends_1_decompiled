@@ -39,6 +39,9 @@ void SetFarColor(s32 rfc, s32 gfc, s32 bfc); /* the far (fog) colour */
 void SetFogNear(s32 a, s32 h); /* a: the fog start distance, h: the projection distance */
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m); /* rotation matrix of the angles r (0x1000 is a full turn) into m */
 MATRIX *RotMatrixY(s32 r, MATRIX *m);                /* rotation about Y by r (0x1000 is a full turn), as RotMatrix, into m */
+MATRIX *MulMatrix0(MATRIX *m0, MATRIX *m1, MATRIX *m2); /* m2 = m0 * m1 (rotation parts; m2's translation is not written), returns m2 */
+MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v);               /* scales the columns of m's rotation by v (4.12), in place, returns m */
+VECTOR *ApplyMatrix(MATRIX *m, SVECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 16-bit vector form; returns v1 */
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */
 void OuterProduct0(VECTOR *v0, VECTOR *v1, VECTOR *v2); /* v2 = v0 x v1 (cross product, 32-bit components) */
 s32 VectorNormal(VECTOR *v0, VECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
