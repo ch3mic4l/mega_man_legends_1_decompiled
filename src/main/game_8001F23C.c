@@ -835,7 +835,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
  * second word goes to scratchpad 0x180). A face record is a flag word (bit 30 two-sided, 29 triangle else quad, 28 chained to the previous head primitive, the
  * low 26 bits its colour) and then eight signed bytes that give the four corners' x / z (shifted by the entry's shift plus the scale byte at scratchpad 0x74;
  * flags bit 0 turns them a quarter turn, bit 1 mirrors them about pos). The corners are at scratchpad 0x1A0 with y = pos y; RTPT (RTPS for the fourth) and
- * NCLIP: a face turned away is dropped unless it is two-sided (and a dropped head zeroes the chain head). A kept one is a POLY_FT3 / POLY_FT4 of 0x28 bytes from
+ * NCLIP: a face turned away is dropped unless it is two-sided (and a dropped head zeroes the chain head; in the subdivision variant a one-sided quad
+ * turned away also ends the list). A kept one is a POLY_FT3 / POLY_FT4 of 0x28 bytes from
  * the write pointer at scratchpad 0x70, coloured by DPCS; its uv words come from the record's uv list (flags bit 7: as they are and kept in 0x180 / 0x184;
  * bit 15: moved by the page bits of s4 or of the byte at 0x187 minus the faces left; else the fixed 0x1F window) with the clut word of 0x13C (split into the clut
  * half at 0x1C0 and the page half, shifted up, at 0x1C4) and the fog word of 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
@@ -924,6 +925,9 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
         t2 = *(u32 *)rec;
         mac0 = gte_mfc2(24);
         if (mac0 <= 0 && !(t2 & 0x40000000)) {
+            if (sub && !(t2 & 0x20000000)) {
+                return; /* func_8002235C: a culled one-sided quad ends the whole list (func_80021B14 goes on) */
+            }
             if (!(t2 & 0x10000000)) {
                 head = 0;
             }
