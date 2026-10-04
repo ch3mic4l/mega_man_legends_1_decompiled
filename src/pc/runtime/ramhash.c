@@ -198,8 +198,8 @@ PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines
         }
         if (strcmp(r->lines_path, r->tmp) == 0 || strcmp(lreal, real_tmp) == 0 || strcmp(r->lines_tmp, r->path) == 0 ||
             strcmp(lreal_tmp, real) == 0 || strcmp(r->lines_tmp, r->tmp) == 0 || strcmp(lreal_tmp, real_tmp) == 0) {
-            set_err(err, err_size, "the lines file %s and the page-hash file %s collide: one's result is the other's temporary file", r->lines_path,
-                    r->path);
+            set_err(err, err_size, "the lines file and the page-hash file collide: one's result is the other's temporary file (%s, %s)",
+                    r->lines_path, r->path);
             free(r);
             return NULL;
         }
