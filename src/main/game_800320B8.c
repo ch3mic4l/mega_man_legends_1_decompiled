@@ -719,7 +719,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036C50);
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern u8 D_80097D18[];
-void VectorNormalS(VECTOR *v0, SVECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s32 d);
 void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
