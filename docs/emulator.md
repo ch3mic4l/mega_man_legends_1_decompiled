@@ -41,7 +41,9 @@ its own provenance.
 `tools/redux-patches/*.patch` are our own diffs against `PCSX_REDUX_COMMIT`, applied in sorted
 order by `ensure_pcsx_redux_source` right after checkout (see `tools/build_redux.sh`). Each patch
 file opens with a `#`-comment header (what/why; `git apply` skips leading non-diff lines) followed
-by plain `git diff` output.
+by plain `git diff` output. `tools/build_redux.sh --print-build-id` prints the `BUILD_ID` (which covers these files) and
+`--check-stamp pcsx-redux-build` exits 0 when that stage's stamp holds it and the binary is there (read-only; used by
+`tools/pc/redux_gpucap.py` to know the web server is the loopback one).
 
 **Patches must be modify-only**: a patch may only change the contents of a file that already exists
 in the pinned checkout. Creating, deleting, renaming, copying, or changing the mode of a file is not

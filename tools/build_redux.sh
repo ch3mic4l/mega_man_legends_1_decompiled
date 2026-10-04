@@ -650,6 +650,18 @@ stage_openbios() {
 }
 
 main() {
+  # Read-only modes (nothing is created or built): `--print-build-id` prints BUILD_ID; `--check-stamp pcsx-redux-build` exits 0 when that
+  # stage's stamp holds exactly the current BUILD_ID (pins, flags and the content of tools/redux-patches/*.patch) and its output is there,
+  # 1 when not (tools/pc/redux_gpucap.py: the web-server rule of --redux-words), 2 for a stage it does not know.
+  case "${1:-}" in
+    --print-build-id)
+      echo "$BUILD_ID"
+      return 0 ;;
+    --check-stamp)
+      [[ "${2:-}" == "pcsx-redux-build" ]] || { echo "usage: $0 --check-stamp pcsx-redux-build" >&2; return 2; }
+      stamp_matches_build_id pcsx-redux-build && pcsx_redux_build_valid
+      return ;;
+  esac
   mkdir -p "$BIN" "$BIN/.cache" "$BIN/.build" "$BIN/.stamps"
 
   if [[ "${1:-}" == "--adopt" ]]; then
