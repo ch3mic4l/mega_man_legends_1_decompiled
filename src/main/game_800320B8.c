@@ -697,7 +697,140 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036B40);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036C50);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
+extern u8 D_80097D18[];
+void VectorNormalS(VECTOR *v0, SVECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s32 d);
+void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
+
+#define BX(i) (*(s16 *)(blk + (i)))
+#define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
+
+/* One 0x14-byte chase record (PS1-layout: +0..+4 position, +6 object id, +7 state, +8..+0xC velocity, +0xE timer, +0xF flag, +0x10 the address
+ * of a flagged word) of the near-object list at D_8009A300. Id 0 is an empty slot. An object func_80036294 names that is inactive (byte +0) frees
+ * the slot; one whose word +0x80 is above 0x2EFFFFF frees it too, resetting the state. State 0: when func_8003081C reports bit 1 for the
+ * object's position seen from the scratch camera vectors and the object is flagged (+6 bit 7) or has a +1 byte of 0x60 or more, the record starts
+ * at the player's position (x, y - 0x64, z; the player record D_800B51B0 +0x14) in state 1 with a velocity toward the object (timer 0x32) or,
+ * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x6782 frees the slot) is
+ * normalised, func_80033F04 steers the velocity (0x424, 0xF746EA4), the position moves by 25/1024 of it, func_80049C54 checks the move (twice,
+ * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
+ * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. */
+s32 func_80036D40(u8 *blk) {
+    u8 *obj, *pl;
+    s32 id;
+    SVECTOR sp18, sp20, sp28;
+    VECTOR sp30;
+
+    id = blk[6];
+    if (id == 0) {
+        return 0;
+    }
+    obj = func_80036294(id);
+    if (*(s8 *)obj == 0) {
+        goto free_id;
+    }
+    pl = D_800B51B0;
+    if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
+        goto free_all;
+    }
+    if (blk[7] != 1) {
+        sp18.vz = 9;
+        sp18.vy = 9;
+        sp18.vx = 9;
+        sp20.vx = D_800A39F0[0];
+        sp20.vy = D_800A39F4[0];
+        sp20.vz = D_800A39F8[0];
+        if ((func_8003081C(&sp20, (SVECTOR *)(obj + 0x14), &sp18, *(s16 *)D_800B5206) & 2) == 0) {
+            return 0;
+        }
+        if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
+            return 0;
+        }
+        blk[7] = 1;
+        BX(0) = *(u16 *)(pl + 0x14);
+        BX(2) = *(u16 *)(pl + 0x16) - 0x64;
+        BX(4) = *(u16 *)(pl + 0x18);
+        if (*(s8 *)(blk + 0xF) != 0) {
+            BX(8) = OBJ_POS(0) - BX(0);
+            BX(0xA) = OBJ_POS(2) - BX(2);
+            blk[0xE] = 0x32;
+            BX(0xC) = OBJ_POS(4) - BX(4);
+        } else {
+            BX(0xA) = -0x1000;
+            BX(8) = 0;
+            BX(0xC) = 0;
+            blk[0xE] = 0xF;
+        }
+        return 0;
+    }
+    sp28 = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
+    sp30.vx = sp28.vx - BX(0);
+    if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+        goto free_all;
+    }
+    sp30.vy = sp28.vy - BX(2);
+    if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+        goto free_all;
+    }
+    sp30.vz = sp28.vz - BX(4);
+    if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+        goto free_all;
+    }
+    VectorNormalS(&sp30, &sp20);
+    func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
+    BX(8) = sp18.vx;
+    BX(0xA) = sp18.vy;
+    BX(0xC) = sp18.vz;
+    sp20.vx = BX(0);
+    sp20.vy = BX(2);
+    sp20.vz = BX(4);
+    sp18.vx = sp18.vx * 25 >> 10;
+    sp18.vy = sp18.vy * 25 >> 10;
+    sp18.vz = sp18.vz * 25 >> 10;
+    BX(0) = (u16)sp20.vx + sp18.vx;
+    BX(2) = (u16)sp20.vy + sp18.vy;
+    BX(4) = (u16)sp20.vz + sp18.vz;
+    if (func_80049C54((SVECTOR *)blk, (SVECTOR *)blk, D_80097D18, 0xFFFF) != 0) {
+        goto free_all;
+    }
+    sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
+    sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
+    sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
+    if (func_80049C54(&sp20, &sp20, D_80097D18, 0xFFFF) != 0) {
+        goto free_all;
+    }
+    blk[0xE]--;
+    if (blk[0xE] == 0) {
+        goto free_all;
+    }
+    if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
+        if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
+            u32 *w = PS1_P(u32, *(u32 *)(blk + 0x10));
+
+            blk[7] = 0;
+            blk[6] = 0;
+            D_80098560--;
+            w[1] |= 1;
+            return 1;
+        }
+    }
+    return 0;
+free_all:
+    blk[7] = 0;
+free_id:
+    blk[6] = 0;
+    D_80098560--;
+    return 0;
+}
+
+#undef BX
+#undef OBJ_POS
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036D40);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
