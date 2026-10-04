@@ -120,4 +120,7 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
 
+/* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
+typedef void StgFxFn(StgFx *);
+
 #endif /* OVL_STGREC_H */
