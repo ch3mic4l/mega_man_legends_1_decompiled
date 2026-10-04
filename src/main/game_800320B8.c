@@ -9,6 +9,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800321C8);
 
+typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
 void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 
@@ -106,7 +107,109 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033500);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003354C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+s32 func_8002FE74(u32 arg0);
+
+/* Builds the pose of a jointed record from the root matrix m (the record's byte +1 picks, through func_8002FE74, the joint matrices at +0x1E8, or
+ * at +0x240 for class 0x40). The root is copied to +0x160 and its angles (halfwords +0x158..+0x15C, shifted by the scratchpad byte 0x74) turned into
+ * the first joint matrix (m times that rotation). The byte +0xF9 is the joint count n; the joint entries are the four-byte records from +0xFC (byte +1 the
+ * parent, -1 for none, byte +2 the angle index: 0 copies the first joint's rotation, else the rotation of the scratchpad angle SVECTOR 0x128 + 8 * index
+ * is multiplied by the parent's matrix). Flag 0x40 of byte +6 scales every matrix by a per-joint byte triple (a table at +0x388, or +0x540 for class 0x40,
+ * times the angle halfwords, scaled), else all by the angle halfwords. The joint positions (halfword triples from +0x180) are the root's
+ * (scratchpad vector 0x120 times 8 rotated by the root matrix, plus the halfwords +0x14..+0x18) and, per joint, the parent's plus the offset
+ * the parent's matrix gives the SVECTOR at index of the table whose address is the word at +0x9C (the root's when the index is 0). */
+#define SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
+void func_80033598(u8 *rec, MATRIX *m) {
+    s16 scale[3];
+    MATRIX tmp;
+    VECTOR vec;
+    u32 tab;
+    MATRIX *joint;
+    MATRIX *dst;
+    u8 *scl;
+    s32 n;
+    u32 i;
+    u8 *sp120 = MEMMAP_PTR(SCRATCHPAD(0x120));
+    u8 *pp, *ent;
+    s32 par, ix;
+
+    joint = (MATRIX *)(rec + (func_8002FE74(rec[1]) == 0x40 ? 0x240 : 0x1E8));
+    tab = *(u32 *)(rec + 0x9C);
+    *(MATRIX *)(rec + 0x160) = *m;
+    scale[0] = *(s16 *)(rec + 0x158) << SHIFT; /* PS1-layout */
+    scale[1] = *(s16 *)(rec + 0x15A) << SHIFT;
+    scale[2] = *(s16 *)(rec + 0x15C) << SHIFT;
+    RotMatrix(MEMMAP_PTR(SCRATCHPAD(0x128)), &tmp);
+    MulMatrix0(m, &tmp, joint);
+    n = (s8)rec[0xF9];
+    for (i = 1; i < (u32)n; i++) {
+        dst = joint + i;
+        ent = rec + 0xF8 + i * 4;
+        par = (s8)ent[1];
+        ix = ent[2];
+        if (par < 0) {
+            continue;
+        }
+        if (ix != 0) {
+            RotMatrix((SVECTOR *)(sp120 + 8 + ix * 8), &tmp);
+            MulMatrix0(&joint[par], &tmp, dst);
+        } else {
+            *(B20 *)dst = *(B20 *)joint;
+        }
+    }
+    if (rec[6] & 0x40) {
+        scl = rec + (func_8002FE74(rec[1]) == 0x40 ? 0x540 : 0x388);
+        vec.vx = (s32)(*(s16 *)(rec + 0x158) * scl[0] << SHIFT) >> 5;
+        vec.vy = (s32)(*(s16 *)(rec + 0x15A) * scl[1] << SHIFT) >> 5;
+        vec.vz = (s32)(*(s16 *)(rec + 0x15C) * scl[2] << SHIFT) >> 5;
+        ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
+        for (i = 0, dst = joint; i < (u32)n; i++, dst++, scl += 4) {
+            vec.vx = (s32)(*(s16 *)(rec + 0x158) * scl[4] << SHIFT) >> 5;
+            vec.vy = (s32)(*(s16 *)(rec + 0x15A) * scl[5] << SHIFT) >> 5;
+            vec.vz = (s32)(*(s16 *)(rec + 0x15C) * scl[6] << SHIFT) >> 5;
+            ScaleMatrix(dst, &vec);
+        }
+    } else {
+        vec.vx = scale[0];
+        vec.vy = scale[1];
+        vec.vz = scale[2];
+        ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
+        for (i = 0, dst = joint; i < (u32)n; i++, dst++) {
+            ScaleMatrix(dst, &vec);
+        }
+    }
+    ((u16 *)sp120)[0] <<= 3;
+    ((u16 *)sp120)[2] <<= 3;
+    ((u16 *)sp120)[1] <<= 3;
+    ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)sp120, &vec);
+    *(s16 *)(rec + 0x180) = vec.vx + (*(s16 *)(rec + 0x14) << SHIFT);
+    *(s16 *)(rec + 0x182) = vec.vy + (*(s16 *)(rec + 0x16) << SHIFT);
+    *(s16 *)(rec + 0x184) = vec.vz + (*(s16 *)(rec + 0x18) << SHIFT);
+    for (i = 1; i < (u32)n; i++) {
+        pp = rec + i * 8;
+        ent = rec + 0xF8 + i * 4;
+        par = (s8)ent[1];
+        ix = ent[2];
+        if (par < 0) {
+            continue;
+        }
+        if (ix != 0) {
+            ApplyMatrix(&joint[par], PS1_P(SVECTOR, tab) + ix, &vec);
+            *(u16 *)(pp + 0x180) = *(u16 *)(rec + par * 8 + 0x180) + vec.vx;
+            *(u16 *)(pp + 0x182) = *(u16 *)(rec + par * 8 + 0x182) + vec.vy;
+            *(u16 *)(pp + 0x184) = *(u16 *)(rec + par * 8 + 0x184) + vec.vz;
+        } else {
+            *(u16 *)(pp + 0x180) = *(u16 *)(rec + 0x180);
+            *(u16 *)(pp + 0x182) = *(u16 *)(rec + 0x182);
+            *(u16 *)(pp + 0x184) = *(u16 *)(rec + 0x184);
+        }
+    }
+}
+#undef SHIFT
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
