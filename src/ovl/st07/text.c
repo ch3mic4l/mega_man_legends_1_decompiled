@@ -628,7 +628,30 @@ void func_80102500(StgRec *a) {
     func_8002C8CC(a, 0x50, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102590);
+/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards, by
+ * D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
+ * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and 0x28. */
+void func_80102590(StgRec *a) {
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else if (D_800C4C58 < 0x51) {
+        func_80032488(a);
+    } else if (D_800C4C58 < 0x7D) {
+        func_8002FEA4((u8 *)a, 0x80, 0, 0);
+        func_80032488(a);
+    } else if (D_800C4C58 < 0x8B) {
+        func_8002FEA4((u8 *)a, 0x80, 0, 0);
+        if (D_800C4C58 == 0x7D) {
+            func_800322A8(a, 0x13, 0);
+        } else {
+            func_80032488(a);
+        }
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102678);
 
