@@ -1555,11 +1555,13 @@ void func_80116D00(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116D60);
 
-void func_80116E68(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        PS1_FN(StgFn, D_8011CD68[arg0->f03])(arg0);
+/* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
+ * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
+void func_80116E68(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CD68[((StgFx *)h)->f3])((StgFx *)h);
     } else {
-        PS1_FN(StgFn, D_8011CD60[arg0->f08])(arg0);
+        PS1_FN(StgFxFn, D_8011CD60[((StgFx *)h)->f08])((StgFx *)h);
     }
 }
 
