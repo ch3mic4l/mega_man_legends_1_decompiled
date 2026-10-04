@@ -1327,7 +1327,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801131D8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113280);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801132BC);
+extern u32 D_800C4C94; /* entry 3 of D_800C4C88: the address of a stage-object record */
+
+void func_801132BC(StgRec *arg0) {
+    *(u32 *)&arg0->f0C = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    arg0->state++;
+    PS1_P(StgRec, D_800C4C94)->f09 = 1;
+    PS1_P(StgRec, D_800C4C94)->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801132EC);
 
