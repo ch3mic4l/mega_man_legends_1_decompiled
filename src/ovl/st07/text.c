@@ -1011,7 +1011,34 @@ void func_801047E0(StgFx *a) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104904);
+/* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of func_8010470C): every eighth call (the counter at +9) spawns a kind-3
+ * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */
+void func_80104904(StgFx *a) {
+    StgFx *e;
+    s16 y;
+
+    if ((a->f09 & 7) == 0) {
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 3;
+            e->f2 = 8;
+            e->f3 = 1;
+            e->f0C = 0;
+            e->f0D = 1;
+            e->f0E = 0x20;
+            e->f20 = a->f20 + (rand() & 3);
+            e->f1C = a->f1C + (rand() & 3);
+            y = a->f1E;
+            e->f14 = 0x3D4E002E;
+            e->f18 = 0x2E404040;
+            e->f22 = 0x20;
+            e->f23 = 0;
+            e->f1E = y;
+            e->f24 = (rand() & 3) + 0x12;
+        }
+    }
+    a->f09++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801049F4);
 
