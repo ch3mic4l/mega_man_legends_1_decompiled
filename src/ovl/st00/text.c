@@ -41,6 +41,7 @@ extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade
 s32 func_8011974C(StgAnim *);
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
+extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 extern u16 D_800B51C4[], D_800B51C6[], D_800B51C8[], D_800B51DC[], D_800B51DE[], D_800B51E0[]; /* the player record's position copies */
@@ -97,7 +98,25 @@ void func_80100598(void) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100614);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100738);
+void func_80100738(TitleCtl *c) {
+    if (c->f10 == 0) {
+        D_80122428 = 1;
+        D_80122434 = 0x40;
+        D_80122430 = 0x40;
+        D_8012242C = 0x40;
+        PS1_P(StgRec, c->obj)->f15E = 0x4210;
+        D_80122438 = 2;
+        PS1_P(StgRec, c->obj2)->f40 = 0x808080;
+    }
+    if (c->f10 == 0x1A9) {
+        PS1_P(StgRec, c->obj)->f09 = 6;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+    if (c->f10 == 0x1D1) {
+        PS1_P(StgRec, c->obj2)->f09 = 2;
+        PS1_P(StgRec, c->obj2)->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801007F0);
 
