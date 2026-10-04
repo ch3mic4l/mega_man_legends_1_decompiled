@@ -446,7 +446,9 @@ void func_80100C4C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
+/* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after func_80100C4C's): does nothing. */
+void func_80100CCC(TitleCtl *c) {
+}
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356E, D_800C356F;
