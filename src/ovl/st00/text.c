@@ -36,6 +36,8 @@ void func_8002F9C4(StgRec *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
+void func_800176DC(void *, void *, s32);
+extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 func_8011974C(StgAnim *);
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
@@ -1402,7 +1404,32 @@ void func_80119470(StgAnim *a) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119518);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119580);
+/* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
+ * frame's, by fD of fC ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
+void func_80119580(StgAnim *a) {
+    s32 pad[2]; /* an unused local: the original frame is 8 bytes larger */
+    s32 base = D_8011CF38[a->f03 * 2];
+    s32 i;
+    if (D_8011CF3A[a->f03 * 2] != 0) {
+        for (i = 0; i < 16; i++) {
+            s32 t = a->fD;
+            s32 p = PS1_P(u16, a->f14)[i];
+            s32 q = PS1_P(u16, a->f18)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 n = a->fC;
+            r += (((q & 0x1F) - r) * t) / n;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / n;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / n;
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+        }
+        return;
+    }
+    if (a->fD == 0) {
+        func_800176DC(PS1_P(u8, a->f14), D_800AD168 + base * 2, 1);
+    }
+}
 
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
