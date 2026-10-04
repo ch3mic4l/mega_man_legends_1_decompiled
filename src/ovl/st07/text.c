@@ -326,7 +326,24 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100C4C);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CD4);
+extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
+extern s8 D_800C356C, D_800C356E, D_800C356F;
+extern u8 D_800C3570, D_800C3571;
+
+/* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
+ * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
+void func_80100CD4(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 7;
+    D_800C356F = arg0;
+    D_800C3560 = 0;
+    D_800C3562 = 0;
+    D_800C3564 = 0;
+    D_800C356A = 0;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100D38);
 
