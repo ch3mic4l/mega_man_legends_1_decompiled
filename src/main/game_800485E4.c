@@ -1145,29 +1145,29 @@ void func_80053B40(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053B40);
 #endif
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_800542FC(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 1;
+/* A MojiDrawFn: steps the draw position by 1. */
+void func_800542FC(MojiSlot *arg0) {
+    arg0->draw += 1;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054310(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 2;
+/* A MojiDrawFn: steps the draw position by 2. */
+void func_80054310(MojiSlot *arg0) {
+    arg0->draw += 2;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054324(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 3;
+/* A MojiDrawFn: steps the draw position by 3. */
+void func_80054324(MojiSlot *arg0) {
+    arg0->draw += 3;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054338(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 4;
+/* A MojiDrawFn: steps the draw position by 4. */
+void func_80054338(MojiSlot *arg0) {
+    arg0->draw += 4;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_8005434C(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 5;
+/* A MojiDrawFn: steps the draw position by 5. */
+void func_8005434C(MojiSlot *arg0) {
+    arg0->draw += 5;
 }
 
 /* PS1-layout: s32 counter at +0x14 of an unidentified record */
@@ -1175,19 +1175,19 @@ void func_80054360(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 6;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054374(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 7;
+/* A MojiDrawFn: steps the draw position by 7. */
+void func_80054374(MojiSlot *arg0) {
+    arg0->draw += 7;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_80054388(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 9;
+/* A MojiDrawFn: steps the draw position by 9. */
+void func_80054388(MojiSlot *arg0) {
+    arg0->draw += 9;
 }
 
-/* PS1-layout: s32 counter at +0x14 of an unidentified record */
-void func_8005439C(u8 *arg0) {
-    *(s32 *)(arg0 + 0x14) += 11;
+/* A MojiDrawFn: steps the draw position by 11. */
+void func_8005439C(MojiSlot *arg0) {
+    arg0->draw += 11;
 }
 
 /* A MojiCmdFn: steps the parse position by 1. */
