@@ -5,7 +5,7 @@ that make it portable (docs/PLAN.md section 2.7, conventions C1-C8)?
     .venv/bin/python tools/pc/pc_check.py [-j N] [--update] [--root DIR] [--lint-only] [C_FILE ...]
 
 1. **Compile.** Host `gcc -m64 -fsyntax-only -DVERSION_PC -DNON_MATCHING -DM2CTX -funsigned-char
-   -Wint-to-pointer-cast -Wpointer-to-int-cast -Werror` on every `src/**/*.c` except LOGO's (LOGO.EXE is not
+   -Wint-to-pointer-cast -Wpointer-to-int-cast -Wtype-limits -Werror` on every `src/**/*.c` except LOGO's (LOGO.EXE is not
    part of the port). The preprocessor flags are the unit's own (`config/compilers.yaml`, as tools/m2ctx.py reads
    them) with `-DVERSION_US` replaced by `-DVERSION_PC`; `-undef` and `-nostdinc` are left out because the PC
    build includes the host's libc headers (include/psyq/libc.h). `-DM2CTX` makes `INCLUDE_ASM` empty (an
@@ -58,7 +58,7 @@ ACK_FILE = "config/pc_lint_acknowledged.yaml"
 NATIVE_FILE = "config/pc_native_data.yaml"
 
 BASE_DEFS = ["-funsigned-char", "-DVERSION_PC", "-DNON_MATCHING", "-DM2CTX"]
-GCC_FLAGS = ["-m64", "-fsyntax-only", *BASE_DEFS, "-Wint-to-pointer-cast", "-Wpointer-to-int-cast", "-Werror"]
+GCC_FLAGS = ["-m64", "-fsyntax-only", *BASE_DEFS, "-Wint-to-pointer-cast", "-Wpointer-to-int-cast", "-Wtype-limits", "-Werror"]
 DROPPED_CPP_FLAGS = {"-undef", "-nostdinc"}
 # top-level directories of src/ whose C files the compile (and the extern-ptr pass) skips: LOGO.EXE is not part of the
 # port, and src/pc/ is the port's own runtime, built by tools/pc/configure_pc.py with -Werror (the literal rules

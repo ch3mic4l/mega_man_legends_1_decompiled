@@ -455,6 +455,17 @@ def test_the_native_runtime_is_linted_but_not_compiled_by_pc_check(tmp_path, cap
     assert code == 2 and "not a PC-built game source" in err
 
 
+def test_compile_flags_include_type_limits_and_it_fires(tmp_path):
+    """-Wtype-limits is in the compile line: an unsigned value tested `>= 0` is a finding (a FUNCTIONAL port of `s32 >= 0`
+    whose operand ended up unsigned would otherwise be always true on the PC only)."""
+    assert "-Wtype-limits" in pc_check.GCC_FLAGS
+    (tmp_path / "bad.c").write_text("unsigned f(unsigned x) { return x >= 0; }\n")
+    (tmp_path / "ok.c").write_text("unsigned f(unsigned x) { return (int)x >= 0; }\n")
+    diags = pc_check.compile_one(tmp_path, "bad.c", [])
+    assert [(f, l) for f, l, _ in diags] == [("bad.c", 1)] and "type-limits" in diags[0][2]
+    assert pc_check.compile_one(tmp_path, "ok.c", []) == []
+
+
 # --- the real tree ------------------------------------------------------------------------------------------------
 
 def test_real_tree_lint_matches_its_acknowledged_list(capsys):
