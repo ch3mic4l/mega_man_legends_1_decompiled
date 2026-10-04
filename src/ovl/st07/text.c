@@ -293,7 +293,28 @@ void func_8010086C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100944);
+extern u8 D_80105BA0[];
+void func_80100CD4(s32);
+
+/* A title controller handler: while the word at +0x10 is 0 call func_80031824 on the sprite object (+0x24), clear title record 1's first
+ * byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 and then func_80100CD4(1). */
+void func_80100944(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        i = 1;
+        p = D_80105BA0;
+        func_80031824(PS1_P(u8, c->obj));
+        D_800BBAC8[0] = 0;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14;
+        } while (i < 4);
+        func_80100CD4(1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801009B8);
 
