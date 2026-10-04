@@ -1607,21 +1607,22 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171C4);
  * stage-rung RAM compare (M7) is pending. Matching stopped at 41 differing lines (the original keeps the record pointer in a2 and loads
  * f28 twice; permuter best 735). */
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
- * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. */
+ * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
+ * f0E is a signed byte (lb), hence the casts. */
 void func_801171CC(StgFx *a) {
     switch (a->f3) {
     case 0:
         if (a->f0B >= 9) {
-            a->f18 += D_8011CD74[a->f0E] * 8;
+            a->f18 += D_8011CD74[(s8)a->f0E] * 8;
         } else {
-            a->f18 -= D_8011CD74[a->f0E] * 0x10;
+            a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
         }
         break;
     case 1: {
         s32 t = a->f28;
         a->f28 -= 8;
         a->f2C += t;
-        a->f18 -= D_8011CD74[a->f0E] * 4;
+        a->f18 -= D_8011CD74[(s8)a->f0E] * 4;
         a->f24 = a->f2C >> 8;
         break;
     }
