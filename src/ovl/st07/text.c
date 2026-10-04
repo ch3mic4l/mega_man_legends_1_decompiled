@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 
 #include "ps1ptr.h"
 
@@ -83,7 +84,14 @@ void func_8010020C(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010021C);
+extern s8 D_800C1B62[];
+extern u32 D_80105B40[];
+extern TitleCtl D_800989F8;
+
+/* Run the handler the current entry D_800C1B61 selects from the table the stage byte D_800C1B62 selects, on the title controller. */
+void func_8010021C(void) {
+    PS1_FN(TitleFn, PS1_P(u32, D_80105B40[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100270);
 
