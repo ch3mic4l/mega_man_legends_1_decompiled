@@ -2,6 +2,7 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
+#include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
 #include "ovl/stganim.h"
@@ -102,6 +103,13 @@ void func_80022FD4(void *);
 void func_8002EA50(void *, s32);
 void func_800371A0(void *, void *);
 void func_8005DC10(s32);
+
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
 
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
