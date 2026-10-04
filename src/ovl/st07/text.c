@@ -257,7 +257,38 @@ void func_80100834(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010086C);
+StgFx *func_80031618(void);
+
+/* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
+ * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
+void func_8010086C(TitleCtl *c) {
+    s16 i;
+    s32 k;
+    StgFx *fx;
+
+    i = 0;
+    if (c->f10 == 0) {
+        D_800BBB38[0] = 0;
+        D_800BBC18[0] = 0;
+    }
+    if (c->f10 == 0x82) {
+        do {
+            fx = func_80031618();
+            k = i;
+            i++;
+            fx->kind = 1;
+            fx->f2 = 8;
+            fx->f1C = -0x100;
+            fx->f1E = -0x2A0 - k * 32;
+            fx->f20 = k * 63 + 0x118;
+            fx->f3 = 0;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f09 = 6 - k * 2;
+            fx->f06 |= 0x20;
+        } while (i < 4);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100944);
 
