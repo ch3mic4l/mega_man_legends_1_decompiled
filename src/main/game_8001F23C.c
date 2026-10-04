@@ -1815,7 +1815,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024BAC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024D4C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024E94);
+void func_80024F30(u32 *block);
+
+/* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
+typedef struct {
+    u8 pad[0xC8];
+    u32 w[1];
+} ScratchWords;
+PS1_LAYOUT(ScratchWords, 0xCC);
+
+/* Runs a block of the form [header, n words, pairs...]: the header's low byte is n and bits 8..13 (shifted right by 7, so twice the
+ * field) the pair-word count m. The n words go to the scratchpad words from 0x1C8; then func_80024F30 is called on every second word
+ * of the rest, m / 2 times, rounded up to at least once. */
+void func_80024E94(u32 *block) {
+    u32 i, n, m;
+    u32 *p;
+
+    i = block[0];
+    m = (i & 0x3F00) >> 7;
+    n = i & 0xFF;
+    for (i = 0; i < n; i++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    }
+    i = 0;
+    p = block + 1 + n;
+    do {
+        func_80024F30(p);
+        i += 2;
+        p += 2;
+    } while (i < m);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024F30);
 
