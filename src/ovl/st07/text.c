@@ -233,9 +233,11 @@ void func_80100598(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801006D8);
 
-extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[]; /* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
+/* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
+extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
-/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title records. */
+/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
+ * records. */
 void func_801007E0(TitleCtl *c) {
     if (D_80108C0C == 0xDE) {
         D_800BBB00[0] = 0;
