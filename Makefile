@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -85,6 +85,8 @@ help:
 	@echo "               needs make extract and make; not part of make, make check, make pc-test)"
 	@echo "make pc-libsnd  the libsnd/libspu stubs' returns against the original library's recorded ones (tools/pc/libsnd_check.py; needs the probe's file"
 	@echo "               build/pc/libsnd/libsnd.json from tools/pc/redux_libsnd.py; not part of make, make check, make pc-test)"
+	@echo "make pc-gtemat  the libgte matrix and light HLEs against the original library in Redux, per function (tools/pc/gtemat_check.py; needs make, make extract,"
+	@echo "               make redux; not part of make, make check, make pc-test)"
 	@echo "make pc-san   the PC build with ASan+UBSan in build/pc-san/ (configure_pc.py --sanitize; every test and check program, SDL3 shared with build/pc and not"
 	@echo "               instrumented; nice -j$(PC_JOBS)); not part of make, make check or ci_local.sh's default"
 	@echo "make pc-san-test  make pc-san, then tools/pc/san_test.py: 11 negative controls (the sanitizers must stop each), every make pc-test program, the GTE replay"
@@ -320,6 +322,10 @@ pc-gtelib:
 pc-libsnd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/libsnd_check.py
+
+pc-gtemat:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/gtemat_check.py
 
 redux:
 	tools/build_redux.sh

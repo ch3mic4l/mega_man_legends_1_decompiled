@@ -387,6 +387,30 @@ resolves outside, is a symlink or, when it exists, is not a plain file with exac
 the writes go through `redux_libcd.write_output_file`, which opens without following a link and checks the open descriptor before the
 truncation; Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (`smoke.run_group` opens its log with a plain `open("wb")`, which follows links), and `--log` is published from it through the same call after the run, failed and interrupted (SIGINT/SIGTERM) runs included (the probe log `libsnd.log` too), so a link put there during the run is refused and its target stays unchanged; `--out` is created before anything inside it is opened); exit 0 / 1 / 2 / 128+n as the other probes. `tests/test_redux_libsnd.py`: Redux mocked.
 
+## libgte matrix probe (`tools/pc/redux_gtemat.py`, `make pc-gtemat`)
+
+`tools/pc/redux_gtemat.py` measures the libgte matrix and light calls (`docs/pc-port.md`, "libgte set-up and libsys"). It is an **active**
+probe in the style of the libgpu one: Redux boots the built `ROCK_NEO.EXE` (`-exe`, `-interpreter -softgpu`, `nice -n 10`, own process
+group, timeout), its crt0 runs, and at `main`'s entry (`func_80011C90`) `redux/gtemat_probe.lua` copies the stub `tools/pc/redux/gtemat_stub.S`
+(assembled under `build/`, load address 0x801E0000) into RAM and points `pc` at it. The stub runs one **library function** per step: the Lua
+side writes the step's mailbox (function address, `a0..a3`, the 64 GTE register values to load, by default a fixed formula
+`i * 0x9E3779B1 + 0x7F4A7C15`) and its input buffers (0x801C0000.., our own data), the stub loads the registers (interrupts off, COP2 on; data
+15, 28, 29 and 31 are not plain stores and are skipped), calls the function and stores `v0` and the 64 registers; the Lua side logs them
+with the buffers the step asked to see. The plan is a Lua file generated per run (in chunks of 200 steps: LuaJIT allows 65,535 constants
+per function); the cases are built by `make_steps` (hand-picked edges plus `--count` seeded random cases per function, default 300).
+Cases the original cannot survive are not planned: `SetFogNear` with `h = 0` and `ratan2` with both absolute values 0 divide by zero (the
+CPU stops, Redux hangs), `VectorNormal`/`VectorNormalS` with a zero sum of squares hang the same way, **a sum beyond 31 bits stops in an overflow trap**, and `SquareRoot0` of a negative number reads outside the library's table (the HLE stops there; all of these are tested natively in `pc_libgtetest`, each in a child process). The `ratan2` plan contains every `(i, 1024)`, `i = 0..1024`, and the `VectorNormal` plan one vector per scale index 64..255: the two lookup tables of the HLE are computed from formulas, and these cases are what proves each entry.
+
+Facts only: arguments, register words, bytes of our own buffers. The log goes to `build/pc/gtemat/gtemat.log` (kept for a failed run too), the
+plan to `replay.in`, the measured results to `redux.out` (the format `pc_libgtetest --replay` writes); everything stays under `build/`
+(`--out`, `--log` outside, a symlink, or an existing output that is not a plain single-link file: exit 2). A run counts only if the Lua
+side reports `PASS steps=N` and every step is logged complete. `--list` prints the plan without Redux. `make pc-gtemat`
+(`tools/pc/gtemat_check.py`) runs the probe, then the PC side, and compares per function; `--reuse-redux` skips Redux when its
+recording of the same plan, Redux binary, probe, stub, booted EXE and resolved addresses is on disk. The booted EXE is the built `build/us/ROCK_NEO.EXE`,
+whose SHA-1 must be the original's (`config/disc.us.yaml`, else exit 2); the addresses the probe resolves from `build/us/main.elf` (the hook and the
+functions of the plan) are part of the identity, the rest of the ELF is not; both are checked again after the run. The replay program opens its
+output without following a link and refuses a file with several links (`pc_out_open`). ~10 s for the default plan, ~40 s at `--count 3000`.
+
 ## Function coverage probe (`tools/pc/redux_fncov.py`)
 
 `tools/pc/redux_fncov.py` measures which functions the game enters on its way to the title screen, the New Game menu and the first
