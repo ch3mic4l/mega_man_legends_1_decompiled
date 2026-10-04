@@ -474,7 +474,145 @@ void func_80020A40(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A4C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_8009886C;
+extern s32 D_800A39A0[], D_800A39A8[];
+extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
+extern s16 D_800A3A10[], D_800A3A12[];
+void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
+void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void func_8001782C(s32 *src, s32 *dst);
+void func_800221E0(void);
+
+#define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+
+/* The tile map's draw step, the sibling of func_80021548 (a handwritten function in the original): clears D_8009886C, loads the GTE
+ * translation from the scratchpad words 0x30..0x38, copies the mode-table word for the scratchpad byte 0x74 (the second table while its flag
+ * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles D_800A3A12 (yaw) and D_800A3A10 (pitch) works
+ * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
+ * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
+ * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
+ * and cosines, and func_80021258 (yaw bit 10 of D_800A3A12 - 0x200 clear) or func_80021548 draws the map with them. Then every nonzero tile of
+ * the skip window's rows and columns goes to func_80021834 with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
+ * cleared (func_8001782C) and func_800221E0 runs. */
+void func_80020BB4(void) {
+    s32 s, c, a, k, yaw, left, right, top, bottom, x, y;
+    s32 w0, w1, r0, r1, q0, q1;
+    SVECTOR pos;
+
+    D_8009886C = 0;
+    gte_ctc2(5, SP_U32(0x30));
+    gte_ctc2(6, SP_U32(0x34));
+    gte_ctc2(7, SP_U32(0x38));
+    if ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3) {
+        k = D_80097C84[SP_U8(0x74)];
+    } else {
+        k = D_80097C78[SP_U8(0x74)];
+    }
+    SP_S16(0x76) = k;
+    s = rsin(D_800A3A12[0]);
+    c = rcos(D_800A3A12[0]);
+    if (s == 0x1000) {
+        s = 0xFFF;
+    } else if (s == -0x1000) {
+        s = -0xFFF;
+    }
+    if (c == 0x1000) {
+        c = 0xFFF;
+    } else if (c == -0x1000) {
+        c = -0xFFF;
+    }
+    a = ABS(rcos(D_800A3A10[0])) * 2;
+    left = (SP_S16(0x28) + (s * a) / 4096) / 512 + 0x40;
+    top = (SP_S16(0x2C) + (c * a) / 4096) / 512 + 0x40;
+    a = ABS(rcos(D_800A3A10[0])) / 256;
+    w0 = left - a;
+    if (w0 < SP_U8(0x40)) {
+        w0 = SP_U8(0x40);
+    }
+    w1 = left + a;
+    if (SP_U8(0x42) < w1) {
+        w1 = SP_U8(0x42);
+    }
+    r0 = top - a;
+    if (r0 < SP_U8(0x41)) {
+        r0 = SP_U8(0x41);
+    }
+    r1 = top + a;
+    if (SP_U8(0x43) < r1) {
+        r1 = SP_U8(0x43);
+    }
+    k = ABS(rsin(D_800A3A10[0]) / 352);
+    a = (D_800A39A0[0] + 0x100) / 512;
+    SP_S16(0x100) = a - k + 0x3D;
+    if (SP_S16(0x100) < SP_U8(0x40)) {
+        SP_S16(0x100) = SP_U8(0x40);
+    }
+    SP_S16(0x104) = a + k + 0x43;
+    if (SP_U8(0x42) < SP_S16(0x104)) {
+        SP_S16(0x104) = SP_U8(0x42);
+    }
+    a = (D_800A39A8[0] + 0x100) / 512;
+    SP_S16(0x102) = a - k + 0x3D;
+    if (SP_S16(0x102) < SP_U8(0x41)) {
+        SP_S16(0x102) = SP_U8(0x41);
+    }
+    SP_S16(0x106) = a + k + 0x43;
+    if (SP_U8(0x43) < SP_S16(0x106)) {
+        SP_S16(0x106) = SP_U8(0x43);
+    }
+    yaw = D_800A3A12[0];
+    q0 = (yaw - 0x100) & 0xFFF;
+    q1 = (yaw + 0x100) & 0xFFF;
+    {
+        s32 sa = rsin(q0) + 1, sb = rsin(q1) + 1, ca = rcos(q0) + 1, cb = rcos(q1) + 1;
+
+        if (!((D_800A3A12[0] - 0x200) & 0x400)) {
+            SP_S16(0x108) = (ca << 12) / -sa;
+            SP_S16(0x10A) = (cb << 12) / -sb;
+            func_80021258(w0, w1, r0, r1);
+        } else {
+            SP_S16(0x108) = (sa << 12) / -ca;
+            SP_S16(0x10A) = (sb << 12) / -cb;
+            func_80021548(w0, w1, r0, r1);
+        }
+    }
+    w0 = SP_S16(0x100);
+    w1 = SP_S16(0x104);
+    r0 = SP_S16(0x102);
+    r1 = SP_S16(0x106);
+    pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
+    pos.pad = 0x258;
+    for (y = r0; y < r1; y++) {
+        pos.vz = (y << 9) - 0x7F00;
+        for (x = w0; x < w1; x++) {
+            s32 tile;
+
+            pos.vx = (x << 9) - 0x7F00;
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            if (tile != 0) {
+                func_80021834(x, y, tile, &pos);
+            }
+        }
+    }
+    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    func_800221E0();
+}
+
+#undef SP_S16
+#undef SP_U16
+#undef SP_U8
+#undef SP_U32
+#undef ABS
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020BB4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021258);
 
