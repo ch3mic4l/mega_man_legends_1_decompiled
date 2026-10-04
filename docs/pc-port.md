@@ -2958,6 +2958,10 @@ no cause below is proven for a moment that differs:
    frame's full-width Gouraud background quad (174 px), a semi-transparent quad (134 px) and 6 textured quads (12 px) drawn over it: the same exact interpolation tie as item 4(a), one step of
    5 bits (attribution by geometry: width 320, height 78, row 201 = the middle of y 162-240; not replayed through `make pc-vram`'s player). Not in the shipped list or the acknowledged file (the menu moments are in no shipped list); the count is 320 at all three moments.
 
+6. **After the closing ring, `cd:13+10` and `cd:14+200`** (own moments file; the Redux run reaches both, unlike `cd:12+1500`, which `frame_probe.lua` cannot reach because it counts from the last CD event and
+   CD 13 comes about 1,485 passes after CD 12): `cd:13+10` (`Game_stage` 7, window `0x1A`) **matches**; `cd:14+200` differs by 322 px, bbox `0,201-319,224`, max channel difference 156, the same
+   numbers as item 4 (the game is back on the title logo at the end of the cutscene's loop), so it is the same R9 tie class.
+
 Result (`make pc-frame`): `pc-frame: 4 moments, 3 match, 1 acknowledged, 0 unexpected, 0 pending (Redux 6a5223a1 -interpreter -softgpu)`, ~6 min with the Redux run (two runs of the 3,717-pass
 title moment), ~15 s with `redux.json` kept; the pictures are game output under `build/` and are not committed.
 
