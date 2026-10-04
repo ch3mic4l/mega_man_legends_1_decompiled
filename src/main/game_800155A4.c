@@ -241,7 +241,7 @@ void func_80015840(u8 *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
@@ -436,7 +436,7 @@ typedef struct {
 } FrameBuf;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: it is the 24-call frame sequence of func_800137D4's kind and the ordering-table link math is scheduled as there. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted as MATCHING: it is the 24-call frame sequence of func_800137D4's kind and the ordering-table link math is scheduled as there. */
 /* The per-frame update of the main game state: the fixed sequence of the actor, camera, sound and effect steps, bracketed by the stack switch
  * pair func_800175D8 / func_800175FC (the middle two being the pool steps), then links the big ordering table of the current buffer (the one
  * scratchpad byte 0 selects) behind slot 4 of the buffer's small table, as func_800137D4 does for the title scene. */
@@ -697,7 +697,7 @@ void func_80017528(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. The original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
 void func_800175D8(void) {
 }
 #else
@@ -705,7 +705,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175D8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); see func_800175D8: the stack switch is not done natively. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. See func_800175D8: the stack switch is not done natively. */
 void func_800175FC(void) {
 }
 #else

@@ -18,7 +18,7 @@ PS1_LAYOUT(CornerRec, 0x164);
 void func_800425FC(CornerRec *rec, s32 row);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not attempted for a match (decomp7 time box).
  * Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record (D_800B51B0) is told apart by address.
  * With arg1 == 0 the record starts from defaults; otherwise its fields come from the save image staged in Cd_sector_ring. */
 typedef struct {
@@ -150,7 +150,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800B51B0[]; /* Player_work: two actor records 0x5F4 apart (PS1-layout) */
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
 extern u8 D_800B55D8[], D_800B55E8[], D_800B55F0[]; /* the next-state blocks (PS1-layout) */
@@ -218,7 +218,7 @@ void func_8003C4EC(u8 *rec);
 void func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: the original addresses each record byte through its own lui-addressed symbol (D_800B51B6, D_800B55F9, ... outside the gp window), which the record walk here does not reproduce. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted as MATCHING: the original addresses each record byte through its own lui-addressed symbol (D_800B51B6, D_800B55F9, ... outside the gp window), which the record walk here does not reproduce. */
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
  * it with func_8003C4EC, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
  * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0). */
@@ -435,7 +435,7 @@ s32 func_8004324C(u8 *rec);
 s16 func_8001B2F0(s32 voice);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte (tested as plain C) with D_800C1B93 declared [] (a scalar outside the gp window); kept FUNCTIONAL per the [] ruling. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte (tested as plain C) with D_800C1B93 declared [] (a scalar outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* Per-frame check of an actor record: marks the record (+0x449 = -1, +0xBD |= 0x40) and, while it is live (bit 0 of byte 0) and in kind 1
  * with sub-kind 0 (or 0xE with D_800C1B93 set) asks func_8004324C whether it is still wanted. A record that ends (not live, wanted no more, or
  * kind 3) has its halfword at +0xB4 cleared, the sound voices 0x16 and 0x17 keyed off, and returns 1; otherwise 0. */

@@ -49,7 +49,7 @@ void func_80014AC0(u8 *arg0, u8 *arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Runs a stage object's motion script until a step ends it. sub holds the script's address (u32 at +0), the read index in halfwords (u16 at +4)
  * and the countdown (s16 at +6); rec is the object record. Each step is an opcode halfword (1..27) and its operand halfwords: the position and
  * angle setters (1..4: +0x14/+0x16/+0x18 and the 16.16 words +0x1C/+0x20/+0x24 made from them), the speed and offset setters (5..12), the
@@ -309,7 +309,7 @@ u8 *func_80031418(void);
 void func_8002EE90(s32 a, s32 b);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared scalar D_80098A72 (outside the gp window); kept FUNCTIONAL per the [] ruling. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared scalar D_80098A72 (outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* The scene start object's sub-state machine (s16 at +0xA): step 0 (once D_80098A72 is 0) spawns 16 pool records and sets the
  * 0x12C-frame countdown (s16 at +6); step 1 counts it down, then plays a sound and advances the index at +8 (0..8); step 2 waits for
  * D_80098A72 and, for kinds 4, 5 and 6, goes back to step 0. */

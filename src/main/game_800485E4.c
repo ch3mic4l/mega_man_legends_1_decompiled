@@ -39,7 +39,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048DAC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not a match candidate: the stored address at +0x78 needs its null test and PS1_P. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a match candidate: the stored address at +0x78 needs its null test and PS1_P. */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
@@ -54,7 +54,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 s32 func_80048BEC(void *arg0);
 s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
@@ -369,7 +369,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
  * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
  * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (func_80048CEC
@@ -450,7 +450,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
  * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
  * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
@@ -492,7 +492,7 @@ int func_8004E488(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The same box clip as func_8004E304 for a slanted wall, the left-leaning kind (arg1 == 0x25 flips the sign of the offsets): moves the box
  * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
@@ -544,7 +544,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The mirror image of func_8004E490 (the right-leaning wall; arg1 == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
 s32 func_8004E750(u16 *box, s32 arg1) {
@@ -678,7 +678,7 @@ extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] for th
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared pointer variables; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared pointer variables; kept FUNCTIONAL (unsized externs for scalars). */
 void func_80051B40(void) {
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
@@ -692,7 +692,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B68);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BAC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode);
@@ -812,7 +812,7 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the in-use words declared [] (scalars outside the gp window); kept FUNCTIONAL per the [] ruling. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the in-use words declared [] (scalars outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
 void func_80052528(s32 arg0) {
@@ -981,7 +981,7 @@ void func_80053A30(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (decomp7 time box).
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not attempted for a match (decomp7 time box).
  * The message windows, once a frame: for each active record, run the text script (a byte below 0x84 is a glyph, the rest
  * index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a clip rectangle. */
 typedef s32 MojiCmdFn(MojiSlot *);
@@ -1542,7 +1542,7 @@ void func_8005C258(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Has a jump table (the switch on D_8009800C). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
 extern u32 D_80098B18;
 extern s8 D_800B5321[];
@@ -1752,7 +1752,7 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
 s16 func_80037604(u8 *rec, s32 arg1);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 23 differing lines (register assignment and the player-record address, which the original reloads from a separate symbol). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 23 differing lines (register assignment and the player-record address, which the original reloads from a separate symbol). */
 /* Menu repeat step for the actor record arg0 (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
@@ -1789,7 +1789,7 @@ void func_8005C9B4(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Matching: 100 differing lines on a first attempt (the original addresses each gauge block through its own lui-addressed symbol). */
 extern u32 D_80098B18;
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
@@ -1885,7 +1885,7 @@ typedef struct {
 extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the [] ruling does not allow as a new MATCHING body. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the [] ruling does not allow as a new MATCHING body. */
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
  * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
@@ -2031,7 +2031,7 @@ extern s8 Game_stage[];  /* the stage number and its sub-number, two bytes */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
     s32 i;
@@ -2080,7 +2080,7 @@ extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted as MATCHING: D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed (the [] ruling) and the 9-byte stack copies are struct copies. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted as MATCHING: D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed (the [] ruling) and the 9-byte stack copies are struct copies. */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
@@ -2120,7 +2120,7 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
 void func_8005E9F8(RectU16 *arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); D_800B51C4/C8 are lui-addressed ([]), so FUNCTIONAL per the [] ruling anyway. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); D_800B51C4/C8 are lui-addressed ([]), so FUNCTIONAL per the [] ruling anyway. */
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (func_8005E9F8). */
@@ -2358,7 +2358,7 @@ void func_80063BA8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063BC8);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 void func_80053A08(s32 a, s32 b);

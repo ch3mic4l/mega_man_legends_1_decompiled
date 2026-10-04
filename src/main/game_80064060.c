@@ -121,7 +121,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 11 differing lines (docs/hard.md). The part of Game_work (PS1-layout, 0x210 bytes) this routine resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
@@ -239,7 +239,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006779C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067884);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_8008D028[];  /* glyph per digit */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
@@ -274,7 +274,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* Matching: scalar models are unsupported (docs/hard.md, func_80067E18); needs object evidence or the D1 decision. */
 extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
 
@@ -293,7 +293,7 @@ void func_80067E4C(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 87 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
 /* Fifteen 16-byte records at D_800C1B94 (PS1-layout, 0xF0 bytes): three words and a cleared word each. */
 typedef struct {

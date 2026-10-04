@@ -144,7 +144,7 @@ void func_80100324(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as the title overlay's func_80100098: a rectangle in
  * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C, the table word at 0x50), then draw, and set the player
  * record's mode bits and its 0x44E byte by the entry (0, 4: stop with sound 0x604 / 0x605, 1: bits 0..1 set, 2, 3: only the
@@ -341,7 +341,7 @@ void func_8010102C(TitleCtl *c) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the stage-rung RAM compare (M7) is pending. */
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
  * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
@@ -731,7 +731,7 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the stage-rung RAM compare (M7) is pending. Matching stopped at
  * 39 differing lines (the counter's address is kept in a register in the original, the cursor reads are scheduled later; permuter best 1940). */
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
@@ -1558,7 +1558,7 @@ void func_80116E68(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the stage-rung RAM compare (M7) is pending. Matching stopped at
  * 34 differing lines (444 vs 448 bytes: the original adds the position before the remainder is formed; not run through the permuter). */
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. */
@@ -1600,7 +1600,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117094);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171C4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the stage-rung RAM compare (M7) is pending. Matching stopped at
  * 41 differing lines (the original keeps the record pointer in a2 and loads f28 twice; permuter best 735). */
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
  * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. */

@@ -490,8 +490,8 @@ in the 45-minute box. Candidates for `tools/permute.sh`, which has not been run 
 Functions of the boot rung (`tools/pc/redux_fncov.py`, `rungs[0]`) that did not match inside the time box. Each entry gives
 the state and the best C, so a later session can resume; every one is a **FUNCTIONAL candidate** (the behaviour is understood,
 the C below is believed equivalent). Since the user's M7 decision 4 (2026-10-03) boot-rung functions that do not match are committed
-FUNCTIONAL (`#ifdef NON_MATCHING` C, `INCLUDE_ASM` in the `#else`; equivalence by `make nonmatching-check` until the boot-rung RAM compare
-exists); these parked ones can follow once their C is written against the landed declarations.
+FUNCTIONAL (`#ifdef NON_MATCHING` C, `INCLUDE_ASM` in the `#else`; equivalence checked against the asm by hand and by `make nonmatching-check`; the RAM compare of the rung is marked pending in the
+comment, not done); these parked ones can follow once their C is written against the landed declarations.
 
 Per-function notes on the object models of the committed matches of this batch (review decomp6-r1, finding 3). An unsized `extern T x[]`
 read as `x[0]` is a *model* that keeps a full `lui`/`lw` address in a `-G32` file; it is evidence neither of an original array nor of a compiler

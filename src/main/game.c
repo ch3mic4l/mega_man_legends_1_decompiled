@@ -91,7 +91,7 @@ extern u8 D_80098A8C;
 extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. The matching attempt
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The matching attempt
  * stopped at 14 differing lines: the wait loop's volatile scalar (the func_800123FC problem), docs/hard.md. */
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing for the NON_MATCHING link only, no layout claim. */
@@ -326,7 +326,7 @@ void func_80012350(PadState *pad, s32 mask, s32 i) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. Matches only at -G0 with the
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Matches only at -G0 with the
  * volatile count (docs/hard.md): the VSync callback adds 1 to the frame's vsync count and returns it. */
 s32 func_800123FC(void) {
     Frame_vsync_count[0] += 1;
@@ -357,7 +357,7 @@ INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080870[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initialise the four thread slots (state free, sp from the stack area, gp from the BIOS thread block, the TCB of each
@@ -395,7 +395,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 s32 func_800123FC(void);
 typedef void ThreadFn(void);
 
@@ -458,7 +458,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready. */
 void func_80012E10(s32 idx, void (*fn)(void)) {
     ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
@@ -510,7 +510,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800130D0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
 typedef void StateFn(s8 *rec);
 extern s8 D_80098B1C[], D_80098B1D[];
@@ -528,7 +528,7 @@ void func_800131FC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
 #endif
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. The matching attempt stopped
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The matching attempt stopped
  * at 9 differing lines: the original steps its loop through a pointer biased by 0xE (docs/hard.md). */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE D_80098A28[];
@@ -582,7 +582,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 typedef struct {
     s8 state; /* 0x00, indexes D_80080950 */
@@ -609,7 +609,7 @@ void func_80013418(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4;
 extern s16 D_80098A70, D_80098A72[];
@@ -662,7 +662,7 @@ void func_80013420(void) {
     }
 }
 
-/* FUNCTIONAL: equivalence by make nonmatching-check; final by the boot-rung RAM compare (M7) */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {
@@ -692,7 +692,7 @@ void func_80015428(u8 *arg0);
 void func_80017C30(s32 arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 /* The scene start object: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1. */
 void func_800135DC(u8 *arg0) {
@@ -730,7 +730,7 @@ void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Jump table in the object's rodata (docs/rodata.md): a switch cannot match until the table placement is solved. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Jump table in the object's rodata (docs/rodata.md): a switch cannot match until the table placement is solved. */
 /* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1. */
 void func_800136B8(u8 *arg0) {
@@ -784,7 +784,7 @@ void func_80038370(u8 *a, u8 *b);
 void func_80028DE0(void);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Register allocation only (the ordering-table address math is scheduled differently); equivalence is the RAM compare (M7). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Register allocation only (the ordering-table address math is scheduled differently). */
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects) behind slot 4 of the buffer's small table, so the small table's chain continues through it. */
 void func_800137D4(void) {
@@ -811,7 +811,7 @@ void func_80013890(u8* p) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches instruction for instruction (only the jumps to the shared epilogue show as label differences) with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars, jump table in the object's rodata). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches instruction for instruction (only the jumps to the shared epilogue show as label differences) with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars, jump table in the object's rodata). */
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] for the NON_MATCHING link only (outside the gp window) */
 void func_8001456C(s8 arg0);
 #define GW_U8(o) (gw[o])
@@ -960,7 +960,7 @@ void func_80013F8C(u8 *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (a long run of primitive field stores). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted for a match (a long run of primitive field stores). */
 /* Fills in the backdrop of the title scene from the primitive buffer (scratchpad 0x70): three textured quads and a semi-transparent gradient
  * strip, a draw-mode packet and a second gradient strip. The first quad (a 0x100-wide texture shown 0x20..0x11F by 8..0xA8) goes into the
  * big ordering table of the current buffer, the others into slots 7 and 6 of the display buffer's small table; the texture pages are
@@ -1081,7 +1081,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. The match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer
  * for each AddPrim (an unsized-extern read), cc1 keeps its address in a register. */
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
@@ -1119,7 +1119,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (a long run of primitive field stores). Has a jump table (the switch on D_800C1B6B). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted for a match (a long run of primitive field stores). Has a jump table (the switch on D_800C1B6B). */
 extern s16 D_800C1B28[];
 extern u8 D_800C1B6B[];
 

@@ -45,7 +45,7 @@ void func_8005DC10(s32);
 void func_8010020C(void);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. The match attempt
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. The match attempt
  * stopped at 22 differing lines (register allocation, and cc1 hoists the D_80105760 load above the stores to the scratchpad rectangle). */
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's func_80100098): a rectangle in scratchpad
  * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C. */
