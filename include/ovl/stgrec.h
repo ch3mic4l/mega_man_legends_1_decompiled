@@ -93,7 +93,13 @@ typedef struct {
     u8 pad1;
     u8 f2;         /* 0x02 */
     u8 f3;         /* 0x03 */
-    u8 pad4[0x14];
+    u8 pad4[0x4];
+    u8 f08;        /* 0x08 */
+    u8 pad9[0x2];
+    u8 f0B;        /* 0x0B */
+    u8 pad0C[0x2];
+    s8 f0E;        /* 0x0E */
+    u8 pad0F[0x9];
     s32 f18;       /* 0x18 */
     s16 f1C;       /* 0x1C */
     s16 f1E;       /* 0x1E */
@@ -101,7 +107,9 @@ typedef struct {
     u8 pad22[2];
     s16 f24;       /* 0x24 */
     u16 f26;       /* 0x26 */
-    u8 pad28[0x10];
+    s32 f28;       /* 0x28 */
+    u32 f2C;       /* 0x2C */
+    u8 pad30[0x8];
     StgPos f38;    /* 0x38 */
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
