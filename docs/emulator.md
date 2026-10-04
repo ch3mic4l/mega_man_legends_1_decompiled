@@ -343,6 +343,19 @@ Exit 0 the run completed, 1 it failed (CPU exception, timeout, Lua error, a plan
 an `--out` outside `build/` or not usable, a symlinked or hard-linked output, an unusable scratch directory; one line on stderr, no traceback), 128+n a terminating signal. About 60 s for the whole plan (the `readpos` case, 50 steps, alone about 3 s: ReadN/ReadS with a position and no Setloc of ours, `docs/pc-port.md` Q14); needs `make`
 (the EXE and the image: `make disc` for the default one) and `make redux`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.
 
+## libcard probe (`tools/pc/redux_libcard.py`)
+
+`tools/pc/redux_libcard.py` measures the memory-card calls and their events for the card HLE (`docs/pc-port.md`, "Memory card", "Measured record"; M7 task 19). Same launch
+discipline as the libcd probe (one headless process in its own process group, `nice -n 10`, a scratch directory under `build/pc/libcard-work`, timeout, `-memcard1/-memcard2` fresh files
+there; the disc is in the drive but only the EXE is used), with `redux/libcard_probe.lua` and the stub `tools/pc/redux/libcard_stub.{S,ld}` (at 0x801E0000). The run's working directory is
+its scratch directory, which holds a `pcsx.json` of its own (`Mcd1Inserted` true, `Mcd2Inserted` false for `--variant nocard`: this is how Redux expresses an empty slot; the file in
+`bin/pcsx-redux` is never touched). The card functions are **BIOS** calls (the EXE has 8-byte wrappers), so what is measured is OpenBIOS. The probe sees an event delivery by a Write
+breakpoint on the status word of each of the 8 control blocks in the kernel's event table (`0x4000` stored = delivered, `0x2000` = taken by `TestEvent` or `UnDeliverEvent`): the hardware class
+`0xF0000011` is delivered inside the kernel and never passes the B-call vector, so an Exec breakpoint on that vector would miss it, and polling alone has the poll loop's granularity; the
+stub's own `TestEvent` polls are the second observer and `validate` demands that they agree, **each hit with its own ready-to-busy transition**. Two more observers keep the first honest: the 8 status words read **straight from RAM** at the start and the end of every step (`evs`), and the probe's own counters per step of the stores it saw per event (`evn`), of the B-vector calls (`kbn`: an Exec breakpoint on `0x800000B0`, function 7 `DeliverEvent` and 0x20 `UnDeliverEvent`, live in every step) and of the vertical blanks (`vsn`); `validate` replays each step's store lines in order (ready and busy alternate, every value decoded, the end state equals the RAM read, the next step starts where this one ended) and checks the lines against the counters. `redux_libcard.py --revalidate DIR --variant V` judges a retained capture (`DIR/V.log`) against the current plan without Redux; `MML_LIBCARD_REAL_LOGS=build/pc/libcard` makes `tests/test_redux_libcard.py` run the deletion and field-blanking sweeps, kind-wide and per step, on the retained captures. A run that was stopped at the timeout is never a PASS. The breakpoint's store address is compared physically (the kernel addresses its table through
+KUSEG), and the stored value is the register at the store (the instruction is `sw`). Vertical blanks are counted from the `GPU::Vsync` log lines, not a nominal 564,480 cycles. Nothing
+is written to a card except a formula pattern of ours.
+
 ## OT map probe (`tools/pc/redux_otmap.py`)
 
 `tools/pc/redux_otmap.py` maps the game's own ordering tables and primitive buffers (`docs/pc-port.md`, "Game ordering tables and
