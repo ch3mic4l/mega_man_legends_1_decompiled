@@ -4,11 +4,17 @@
  *
  * `pc_libgtetest --real EXE OUT` is the C side of `make pc-gtelib` (tools/pc/gtelib_check.py): it loads the user's ROCK_NEO.EXE text into
  * ps1ram, so the library's own table is the one in place, and writes (angle, rsin, rcos) as three little-endian s32 per input for the
- * wrapper to compare with a reference derived from the table bytes. The inputs are `real_input(i)`; the wrapper builds the same list. */
+ * wrapper to compare with a reference derived from the table bytes. The inputs are `real_input(i)`; the wrapper builds the same list.
+ *
+ * `pc_libgtetest --replay IN OUT [EXE]` is the C side of `make pc-gtemat` (tools/pc/gtemat_check.py): it reads the plan tools/pc/redux_gtemat.py
+ * wrote (replay.in: per step a function, its four arguments, the registers to load, the memory to write and the memory to look at), runs each
+ * step through the library calls in this build on the PC GTE and writes, in the format the probe's recording has, the return, all 64 GTE registers
+ * and the memory looked at. With EXE the library's own sine table is the one in place (as `--real`), else the formula table. */
 #include "gte.h"
 #include "psyq/libapi.h"
 #include "psyq/libgte.h"
 
+#include "outpath.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -17,6 +23,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 /* the library's table (src/pc/psyq/libgte.c): 1,025 halfwords of the first quarter turn */
 extern s16 D_80092348[1025];
@@ -301,13 +311,12 @@ static int32_t real_input(uint32_t i, uint32_t *rng) {
     return (int32_t)*rng;
 }
 
-static int run_real(const char *exe_path, const char *out_path) {
+/* the EXE's text into ps1ram (the header: psx-spx, "PSX EXE Files"); 0 on success, else a message was printed and the result is the exit status */
+static int load_exe_text(const char *exe_path) {
     FILE *f = fopen(exe_path, "rb");
-    FILE *out;
     unsigned char *buf;
     long size;
-    uint32_t t_addr, t_size, i, rng = 1u;
-    const uint32_t total = 2u * REAL_RANGE + REAL_EDGES + REAL_RANDOM;
+    uint32_t t_addr, t_size;
 
     if (f == NULL) {
         fprintf(stderr, "pc-libgtetest: cannot open %s\n", exe_path);
@@ -340,9 +349,22 @@ static int run_real(const char *exe_path, const char *out_path) {
     }
     memcpy(ps1_to_host(t_addr), buf + 0x800, t_size);
     free(buf);
-    out = fopen(out_path, "wb");
+    return 0;
+}
+
+static int run_real(const char *exe_path, const char *out_path) {
+    FILE *out;
+    uint32_t i, rng = 1u;
+    const uint32_t total = 2u * REAL_RANGE + REAL_EDGES + REAL_RANDOM;
+    char err[512];
+    int rc = load_exe_text(exe_path);
+
+    if (rc != 0) {
+        return rc;
+    }
+    out = pc_out_open(out_path, err, sizeof(err));
     if (out == NULL) {
-        fprintf(stderr, "pc-libgtetest: cannot create %s\n", out_path);
+        fprintf(stderr, "pc-libgtetest: %s\n", err);
         return 2;
     }
     for (i = 0; i < total; i++) {
@@ -373,17 +395,652 @@ static int run_real(const char *exe_path, const char *out_path) {
     return 0;
 }
 
+/* ---- the matrix and light calls: hand-derived cases (the measured comparison is `make pc-gtemat`) ---------------------------- */
+
+static void set_matrix(MATRIX *m, const s16 v[9], s32 t0, s32 t1, s32 t2) {
+    int i;
+
+    for (i = 0; i < 9; i++) {
+        m->m[i / 3][i % 3] = v[i];
+    }
+    m->t[0] = t0;
+    m->t[1] = t1;
+    m->t[2] = t2;
+}
+
+static void test_light_setup(void) {
+    u32 before[NCREGS];
+    int i;
+    MATRIX m;
+    static const s16 v[9] = {1, -2, 3, -4, 5, -6, 7, -8, -9};
+    static const int back[3] = {13, 14, 15}, far_[3] = {21, 22, 23}, light[5] = {8, 9, 10, 11, 12}, colour[5] = {16, 17, 18, 19, 20};
+    static const int fog[2] = {DQA, DQB};
+
+    for (i = 0; i < NCREGS; i++) {
+        pc_gte_ctc2((u32)i, 0x00030005u * (u32)(i + 1));
+    }
+    /* SetBackColor / SetFarColor: the register is the argument << 4 (a 24-bit colour in the register's 20.12 form) */
+    {
+        const u32 vals[3] = {0x10u, 0xFFFFFFE0u, 0x7FF0u};
+
+        snapshot(before);
+        SetBackColor(1, -2, 0x7FF);
+        expect_changed(before, back, vals, 3, __LINE__);
+        snapshot(before);
+        SetFarColor(1, -2, 0x7FF);
+        expect_changed(before, far_, vals, 3, __LINE__);
+    }
+    /* SetColorMatrix / SetLightMatrix: the nine halfwords in the control registers' packing; the translation is not used */
+    {
+        const u32 vals[5] = {0xFFFE0001u, 0xFFFC0003u, 0xFFFA0005u, 0xFFF80007u, 0xFFFFFFF7u};
+
+        set_matrix(&m, v, 0x11111111, 0x22222222, 0x33333333);
+        snapshot(before);
+        SetColorMatrix(&m);
+        expect_changed(before, colour, vals, 5, __LINE__);
+        snapshot(before);
+        SetLightMatrix(&m);
+        expect_changed(before, light, vals, 5, __LINE__);
+    }
+    /* SetFogNear(a, h): DQB = 0x1400000 and DQA = -(320 a) / h, truncated toward zero */
+    {
+        const struct { s32 a, h; u32 dqa; } c[] = {{100, 1000, 0xFFFFFFE0u}, {1000, 1000, 0xFFFFFEC0u}, {-5, 200, 8u}, {1, 1000, 0u}, {100, -1000, 32u}};
+
+        for (i = 0; i < (int)(sizeof(c) / sizeof(c[0])); i++) {
+            const u32 vals[2] = {c[i].dqa, 0x01400000u};
+
+            snapshot(before);
+            SetFogNear(c[i].a, c[i].h);
+            expect_changed(before, fog, vals, 2, __LINE__);
+        }
+    }
+}
+
+static void expect_matrix(const MATRIX *m, const s16 v[9], int line) {
+    int i;
+
+    for (i = 0; i < 9; i++) {
+        check_eq(m->m[i / 3][i % 3], v[i], "a matrix element", line);
+    }
+}
+
+static void test_matrix_math(void) {
+    MATRIX a, b, out;
+    VECTOR vec, res;
+    SVECTOR sv;
+    int i;
+    static const s16 seq[9] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+    static const s16 seq_t[9] = {1, 4, 7, 2, 5, 8, 3, 6, 9};
+    static const s16 diag[9] = {0x2000, 0, 0, 0, 0x1000, 0, 0, 0, 0x800};
+    static const s16 ones[9] = {0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000};
+    static const s16 rows[9] = {0x2000, 0x2000, 0x2000, 0x1000, 0x1000, 0x1000, 0x800, 0x800, 0x800};
+    static const s16 max[9] = {0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF, 0x7FFF};
+    static const s16 ident[9] = {0x1000, 0, 0, 0, 0x1000, 0, 0, 0, 0x1000};
+    u32 before[NCREGS];
+
+    /* TransposeMatrix(m, out): the nine halfwords swapped across the diagonal, the translation and pad left alone, in place allowed, returns out */
+    set_matrix(&a, seq, 10, 20, 30);
+    set_matrix(&out, ident, 7, 8, 9);
+    EQ(TransposeMatrix(&a, &out) == &out, 1);
+    expect_matrix(&out, seq_t, __LINE__);
+    EQ(out.t[1], 8);
+    expect_matrix(&a, seq, __LINE__);
+    EQ(TransposeMatrix(&a, &a) == &a, 1);
+    expect_matrix(&a, seq_t, __LINE__);
+    EQ(a.t[2], 30);
+
+    /* ScaleMatrix(m, v): column j times v[j] / 4096, rounded toward minus infinity, wrapped to 16 bits */
+    set_matrix(&a, ones, 1, 2, 3);
+    vec = (VECTOR){0x800, 0x1000, 0x2000, 0};
+    EQ(ScaleMatrix(&a, &vec) == &a, 1);
+    {
+        static const s16 want[9] = {0x800, 0x1000, 0x2000, 0x800, 0x1000, 0x2000, 0x800, 0x1000, 0x2000};
+
+        expect_matrix(&a, want, __LINE__);
+    }
+    set_matrix(&a, seq, 1, 2, 3);
+    a.m[0][0] = -1;
+    vec = (VECTOR){0x800, 0x1000, 0x1000, 0};
+    ScaleMatrix(&a, &vec);
+    EQ(a.m[0][0], -1);          /* -2048 >> 12 */
+    EQ(a.m[1][0], 2);           /* 4 * 0x800 >> 12 */
+    EQ(a.m[2][2], 9);
+
+    /* MulMatrix0(a, b, out): out = a b with each element's sum >> 12, saturated to 16 bits; the translation of out is left alone */
+    set_matrix(&a, diag, 1, 2, 3);
+    set_matrix(&b, ones, 4, 5, 6);
+    set_matrix(&out, seq, 77, 88, 99);
+    EQ(MulMatrix0(&a, &b, &out) == &out, 1);
+    expect_matrix(&out, rows, __LINE__);
+    EQ(out.t[0], 77);
+    set_matrix(&a, max, 0, 0, 0);
+    set_matrix(&b, max, 0, 0, 0);
+    MulMatrix0(&a, &b, &out);
+    expect_matrix(&out, max, __LINE__);
+    set_matrix(&a, ident, 0, 0, 0);
+    set_matrix(&b, seq, 0, 0, 0);
+    MulMatrix0(&a, &b, &b);     /* the output may be an input */
+    expect_matrix(&b, seq, __LINE__);
+
+    /* ApplyMatrix(m, v, out): out = m v >> 12 as three words, no saturation, translation not added; returns out */
+    set_matrix(&a, diag, 1000, 1000, 1000);
+    sv = (SVECTOR){100, 200, 300, 0};
+    EQ(ApplyMatrix(&a, &sv, &res) == &res, 1);
+    EQ(res.vx, 200);
+    EQ(res.vy, 200);
+    EQ(res.vz, 150);
+    set_matrix(&a, max, 0, 0, 0);
+    sv = (SVECTOR){0x7FFF, 0x7FFF, -0x8000, 0};
+    ApplyMatrix(&a, &sv, &res);
+    EQ(res.vx, res.vy);
+    EQ(res.vy, res.vz);
+    EQ(res.vx, (0x7FFF * 0x7FFF * 2 - 0x7FFF * 0x8000) >> 12);
+
+    /* ApplyMatrixLV(m, v, out): the same for 32-bit vectors: out = m v >> 12 without losing the high bits */
+    set_matrix(&a, diag, 0, 0, 0);
+    vec = (VECTOR){0x100000, -0x100000, 0x1234567, 0};
+    EQ(ApplyMatrixLV(&a, &vec, &res) == &res, 1);
+    EQ(res.vx, 0x200000);
+    EQ(res.vy, -0x100000);
+    EQ(res.vz, 0x1234567 / 2);
+    set_matrix(&a, ident, 0, 0, 0);
+    vec = (VECTOR){0x12345678, -0x12345678, 0, 0};
+    ApplyMatrixLV(&a, &vec, &res);
+    EQ(res.vx, 0x12345678);
+    EQ(res.vy, -0x12345678);
+    EQ(res.vz, 0);
+
+    /* the register state the matrix calls leave: the rotation matrix of ApplyMatrix and MulMatrix0 is loaded, the pure-math ones touch none */
+    for (i = 0; i < NCREGS; i++) {
+        pc_gte_ctc2((u32)i, 0x00070003u * (u32)(i + 1));
+    }
+    snapshot(before);
+    set_matrix(&a, seq, 0, 0, 0);
+    TransposeMatrix(&a, &a);
+    ScaleMatrix(&a, &vec);
+    {
+        SVECTOR rot = {1, 2, 3, 0};
+
+        RotMatrix(&rot, &a);
+        RotMatrixYXZ(&rot, &a);
+        RotMatrixY(0x123, &a);
+    }
+    for (i = 0; i < NCREGS; i++) {
+        EQ(CREG(i), before[i]);
+    }
+    set_matrix(&a, seq, 0, 0, 0);
+    ApplyMatrix(&a, &sv, &res);
+    EQ(CREG(0), 0x00020001u);   /* RT11 RT12 */
+    EQ(CREG(4), 9u);            /* RT33 */
+}
+
+static void test_rotations_and_numbers(void) {
+    MATRIX m;
+    SVECTOR r;
+    static const s16 ident[9] = {0x1000, 0, 0, 0, 0x1000, 0, 0, 0, 0x1000};
+    int i, j;
+
+    fill_formula_table();
+    /* the zero rotation is the unit matrix */
+    r = (SVECTOR){0, 0, 0, 0};
+    EQ(RotMatrix(&r, &m) == &m, 1);
+    expect_matrix(&m, ident, __LINE__);
+    RotMatrixYXZ(&r, &m);
+    expect_matrix(&m, ident, __LINE__);
+    set_matrix(&m, ident, 5, 6, 7);
+    EQ(RotMatrixY(0, &m) == &m, 1);
+    expect_matrix(&m, ident, __LINE__);
+    /* a quarter turn about one axis is a signed permutation with 4096 as the one entry in each row and column (4096 is 1.0) */
+    for (j = 0; j < 3; j++) {
+        r = (SVECTOR){0, 0, 0, 0};
+        (j == 0 ? &r.vx : j == 1 ? &r.vy : &r.vz)[0] = 0x400;
+        RotMatrix(&r, &m);
+        for (i = 0; i < 9; i++) {
+            int e = m.m[i / 3][i % 3];
+
+            EQ(e == 0 || e == 0x1000 || e == -0x1000, 1);
+        }
+        EQ(m.m[j][j], 0x1000);
+    }
+    /* a half turn about Y (0x800) negates x and z */
+    r = (SVECTOR){0, 0x800, 0, 0};
+    RotMatrix(&r, &m);
+    EQ(m.m[0][0], -0x1000);
+    EQ(m.m[1][1], 0x1000);
+    EQ(m.m[2][2], -0x1000);
+    /* RotMatrixY(a, m) on the unit matrix is the Y rotation RotMatrix gives for the same angle */
+    {
+        MATRIX y;
+
+        set_matrix(&y, ident, 0, 0, 0);
+        RotMatrixY(0x155, &y);
+        r = (SVECTOR){0, 0x155, 0, 0};
+        RotMatrix(&r, &m);
+        for (i = 0; i < 9; i++) {
+            EQ(y.m[i / 3][i % 3], m.m[i / 3][i % 3]);
+        }
+        RotMatrixYXZ(&r, &m);
+        for (i = 0; i < 9; i++) {
+            EQ(y.m[i / 3][i % 3], m.m[i / 3][i % 3]);
+        }
+    }
+
+    /* SquareRoot0: the integer square root, exact on the powers of 4 and the small squares */
+    {
+        static const s32 sq[][2] = {{0, 0}, {1, 1}, {4, 2}, {16, 4}, {100, 10}, {1024, 32}, {65536, 256}, {0x40000000, 0x8000},
+                                      {1000000, 999} /* [M] the library's root is a table approximation, not exact: measured */};
+
+        for (i = 0; i < (int)(sizeof(sq) / sizeof(sq[0])); i++) {
+            EQ(SquareRoot0(sq[i][0]), sq[i][1]);
+        }
+    }
+    /* ratan2(y, x): the angle in 4096ths of a turn: the axes, the diagonal, the quadrants */
+    EQ(ratan2(0, 1), 0);
+    EQ(ratan2(1, 0), 0x400);
+    EQ(ratan2(0, -1), 0x800);
+    EQ(ratan2(-1, 0), -0x400);
+    EQ(ratan2(1, 1), 0x200);
+    EQ(ratan2(1, -1), 0x600);
+    EQ(ratan2(-1, 1), -0x200);
+    EQ(ratan2(-1, -1), -0x600);
+    EQ(ratan2(1000, 1000), 0x200);
+    EQ(ratan2(0, 5000), 0);
+}
+
+static void test_stage_calls(void) {
+    VECTOR a, b, out;
+    SVECTOR sn, so;
+    CVECTOR in, col;
+    MATRIX m;
+    u32 before[NCREGS];
+    int i;
+    static const s16 zero[9] = {0};
+
+    /* OuterProduct0(v0, v1, v2): v2 = v0 x v1, 32-bit results; RT and the rest of the control registers come back as they were; v2's fourth word is not written */
+    for (i = 0; i < NCREGS; i++) {
+        pc_gte_ctc2((u32)i, 0x00050003u * (u32)(i + 1));
+    }
+    snapshot(before);
+    a = (VECTOR){1, 0, 0, 0};
+    b = (VECTOR){0, 1, 0, 0};
+    out = (VECTOR){7, 7, 7, 0x55};
+    OuterProduct0(&a, &b, &out);
+    EQ(out.vx, 0);
+    EQ(out.vy, 0);
+    EQ(out.vz, 1);
+    EQ(out.pad, 0x55);
+    for (i = 0; i < NCREGS; i++) {
+        if (i != 31) {          /* FLAG is the command's */
+            EQ(CREG(i), before[i]);
+        }
+    }
+    a = (VECTOR){2, 3, 4, 0};
+    b = (VECTOR){5, 6, 7, 0};
+    OuterProduct0(&a, &b, &out);
+    EQ(out.vx, 3 * 7 - 4 * 6);
+    EQ(out.vy, 4 * 5 - 2 * 7);
+    EQ(out.vz, 2 * 6 - 3 * 5);
+    a = (VECTOR){0x7FFF, 0x7FFF, 0x7FFF, 0};        /* the products are not shifted or clamped: 32-bit results */
+    b = (VECTOR){0x7FFF, -0x8000, 0x7FFF, 0};
+    OuterProduct0(&a, &b, &out);
+    EQ(out.vx, 0x7FFF * 0x7FFF - 0x7FFF * -0x8000);
+    EQ(out.vy, 0);
+    EQ(out.vz, 0x7FFF * -0x8000 - 0x7FFF * 0x7FFF);
+
+    /* VectorNormal(v0, v1): v1 = v0 * 4096 / |v0| by the library's table, returns the sum of squares (a zero vector or a sum of 2^31 and more never returns) */
+    a = (VECTOR){1, 0, 0, 0};
+    EQ(VectorNormal(&a, &out), 1);
+    EQ(out.vx, 4096);
+    EQ(out.vy, 0);
+    a = (VECTOR){0, 0, -2, 0};
+    EQ(VectorNormal(&a, &out), 4);
+    EQ(out.vz, -4096);
+    a = (VECTOR){3, 4, 0, 0};
+    EQ(VectorNormal(&a, &out), 25);
+    EQ(out.vx, 2457);           /* idx 100, IR0 = 3276, shift (31 - 27) >> 1 = 2: 3 * 3276 >> 2 */
+    EQ(out.vy, 3276);
+    EQ(pc_gte_mfc2(30), 25u);   /* LZCS = the sum, LZCR its count of leading zeros */
+    EQ(pc_gte_mfc2(31), 27u);
+    a = (VECTOR){0x10001, 0, 0, 0};                 /* the halfword wraps: this is (1, 0, 0) */
+    EQ(VectorNormal(&a, &out), 1);
+    EQ(out.vx, 4096);
+    a = (VECTOR){-32768, 0, 0, 0};
+    EQ(VectorNormal(&a, &out), 0x40000000);
+    EQ(out.vx, -4096);
+    /* VectorNormalS(v0, v1): the same with halfwords; the fourth halfword is left alone */
+    a = (VECTOR){3, 4, 0, 0};
+    so = (SVECTOR){9, 9, 9, 0x1234};
+    VectorNormalS(&a, &so);
+    EQ(so.vx, 2457);
+    EQ(so.vy, 3276);
+    EQ(so.vz, 0);
+    EQ(so.pad, 0x1234);
+
+    /* NormalColorCol(v0, v1, v2): the NCCS command on the light, colour and back-colour registers. With no light and a back colour of 1.0 (SetBackColor(256, ...) is
+     * 0x1000) the colour comes back unchanged with its code byte; with a back colour of 0 it is black with the code */
+    set_matrix(&m, zero, 0, 0, 0);
+    SetLightMatrix(&m);
+    SetColorMatrix(&m);
+    sn = (SVECTOR){0, 0x1000, 0, 0};
+    in = (CVECTOR){10, 100, 200, 0x34};
+    col = (CVECTOR){1, 2, 3, 4};
+    SetBackColor(256, 256, 256);
+    NormalColorCol(&sn, &in, &col);
+    EQ(col.r, 10);
+    EQ(col.g, 100);
+    EQ(col.b, 200);
+    EQ(col.cd, 0x34);
+    SetBackColor(0, 0, 0);
+    NormalColorCol(&sn, &in, &col);
+    EQ(col.r, 0);
+    EQ(col.g, 0);
+    EQ(col.b, 0);
+    EQ(col.cd, 0x34);
+    SetBackColor(128, 128, 128);    /* half: about half the colour (the FIFO value is floor(RGB * 2048 / 4096 / ...)) */
+    NormalColorCol(&sn, &in, &col);
+    EQ(col.r, 5);
+    EQ(col.g, 50);
+    EQ(col.b, 100);
+}
+
+/* ---- the calls that stop the program (the original hangs, traps or reads outside its table) ----------------------------------------- */
+
+/* runs call number `which` in a child (stderr into a pipe, no core dump): it must die by SIGABRT with `needle` in what it printed */
+static void fatal_case(int which, const char *needle) {
+    int fds[2];
+    pid_t pid;
+    char buf[512] = "";
+    int status = 0;
+    ssize_t n = 0;
+
+    if (pipe(fds) != 0) {
+        EQ(0, 1);
+        return;
+    }
+    pid = fork();
+    if (pid == 0) {
+        struct rlimit no_core = {0, 0};
+        VECTOR v = {0, 0, 0, 0}, o;
+        SVECTOR so;
+
+        setrlimit(RLIMIT_CORE, &no_core);
+        close(fds[0]);
+        dup2(fds[1], 2);
+        switch (which) {
+        case 0: SquareRoot0(-1); break;
+        case 1: SquareRoot0(INT32_MIN); break;
+        case 2: SetFogNear(5, 0); break;
+        case 3: ratan2(0, 0); break;
+        case 4: ratan2(INT32_MIN, 0); break;
+        case 5: VectorNormal(&v, &o); break;
+        case 6: VectorNormalS(&v, &so); break;
+        case 7: v = (VECTOR){32767, 32767, 32767, 0}; VectorNormal(&v, &o); break;
+        case 8: v = (VECTOR){0x10000, 0x20000, 0, 0}; VectorNormalS(&v, &so); break;
+        default: break;
+        }
+        _exit(0);   /* not reached */
+    }
+    close(fds[1]);
+    if (pid > 0) {
+        n = read(fds[0], buf, sizeof(buf) - 1);
+        waitpid(pid, &status, 0);
+    }
+    close(fds[0]);
+    EQ(pid > 0, 1);
+    EQ(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, 1);
+    EQ(n > 0 && strstr(buf, needle) != NULL, 1);
+}
+
+static void test_fatal_paths(void) {
+    fatal_case(0, "SquareRoot0(-1)");
+    fatal_case(1, "SquareRoot0(-2147483648)");
+    fatal_case(2, "SetFogNear(5, 0)");
+    fatal_case(3, "ratan2(0, 0)");
+    fatal_case(4, "ratan2(-2147483648, 0)");
+    fatal_case(5, "sum of squares is zero");
+    fatal_case(6, "sum of squares is zero");
+    fatal_case(7, "overflows 31 bits");
+    fatal_case(8, "sum of squares is zero");   /* the components wrap to 16 bits: 0 and 0 */
+}
+
+/* ---- --replay: the matrix and light calls against the recording ------------------------------------------------------- */
+
+typedef struct {
+    const char *name;
+    int nargs;
+    unsigned ptr_args;          /* bit k: argument k is a PS1 address, passed as a host pointer */
+    char ret;                   /* 'p' a pointer (written as its PS1 address), 'i' an integer, 'v' nothing (written as 0) */
+    u32 (*call)(u32 a0, u32 a1, u32 a2, u32 a3);
+} ReplayFn;
+
+#define H(T, a) ((T *)ps1_to_host(a))
+
+static u32 rp_SetBackColor(u32 a, u32 b, u32 c, u32 d) { (void)d; SetBackColor((s32)a, (s32)b, (s32)c); return 0; }
+static u32 rp_SetFarColor(u32 a, u32 b, u32 c, u32 d) { (void)d; SetFarColor((s32)a, (s32)b, (s32)c); return 0; }
+static u32 rp_SetColorMatrix(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; SetColorMatrix(H(MATRIX, a)); return 0; }
+static u32 rp_SetLightMatrix(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; SetLightMatrix(H(MATRIX, a)); return 0; }
+static u32 rp_SetFogNear(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; SetFogNear((s32)a, (s32)b); return 0; }
+static u32 rp_RotMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrix(H(SVECTOR, a), H(MATRIX, b))); }
+static u32 rp_RotMatrixYXZ(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; RotMatrixYXZ(H(SVECTOR, a), H(MATRIX, b)); return 0; }
+static u32 rp_RotMatrixY(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrixY((s32)a, H(MATRIX, b))); }
+static u32 rp_TransposeMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(TransposeMatrix(H(MATRIX, a), H(MATRIX, b))); }
+static u32 rp_MulMatrix0(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(MulMatrix0(H(MATRIX, a), H(MATRIX, b), H(MATRIX, c))); }
+static u32 rp_ApplyMatrix(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrix(H(MATRIX, a), H(SVECTOR, b), H(VECTOR, c))); }
+static u32 rp_ApplyMatrixLV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrixLV(H(MATRIX, a), H(VECTOR, b), H(VECTOR, c))); }
+static u32 rp_ScaleMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(ScaleMatrix(H(MATRIX, a), H(VECTOR, b))); }
+static u32 rp_OuterProduct0(u32 a, u32 b, u32 c, u32 d) { (void)d; OuterProduct0(H(VECTOR, a), H(VECTOR, b), H(VECTOR, c)); return 0; }
+static u32 rp_NormalColorCol(u32 a, u32 b, u32 c, u32 d) { (void)d; NormalColorCol(H(SVECTOR, a), H(CVECTOR, b), H(CVECTOR, c)); return 0; }
+static u32 rp_VectorNormal(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return (u32)VectorNormal(H(VECTOR, a), H(VECTOR, b)); }
+static u32 rp_VectorNormalS(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; VectorNormalS(H(VECTOR, a), H(SVECTOR, b)); return 0; }
+static u32 rp_SquareRoot0(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; return (u32)SquareRoot0((s32)a); }
+static u32 rp_ratan2(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return (u32)ratan2((s32)a, (s32)b); }
+
+static const ReplayFn replay_fns[] = {
+    {"SetBackColor", 3, 0, 'v', rp_SetBackColor},         {"SetFarColor", 3, 0, 'v', rp_SetFarColor},
+    {"SetColorMatrix", 1, 1, 'v', rp_SetColorMatrix},     {"SetLightMatrix", 1, 1, 'v', rp_SetLightMatrix},
+    {"SetFogNear", 2, 0, 'v', rp_SetFogNear},             {"RotMatrix", 2, 3, 'p', rp_RotMatrix},
+    {"RotMatrixYXZ", 2, 3, 'v', rp_RotMatrixYXZ},         {"RotMatrixY", 2, 2, 'p', rp_RotMatrixY},
+    {"TransposeMatrix", 2, 3, 'p', rp_TransposeMatrix},   {"MulMatrix0", 3, 7, 'p', rp_MulMatrix0},
+    {"ApplyMatrix", 3, 7, 'p', rp_ApplyMatrix},           {"ApplyMatrixLV", 3, 7, 'p', rp_ApplyMatrixLV},
+    {"ScaleMatrix", 2, 3, 'p', rp_ScaleMatrix},           {"SquareRoot0", 1, 0, 'i', rp_SquareRoot0},
+    {"ratan2", 2, 0, 'i', rp_ratan2},
+    {"OuterProduct0", 3, 7, 'v', rp_OuterProduct0},
+    {"NormalColorCol", 3, 7, 'v', rp_NormalColorCol},
+    {"VectorNormal", 2, 3, 'i', rp_VectorNormal},
+    {"VectorNormalS", 2, 3, 'v', rp_VectorNormalS},
+};
+
+/* the value register i (0 .. 63) is loaded with unless a step overrides it: the formula redux/gtemat_probe.lua uses */
+static u32 fingerprint(unsigned i) {
+    return i * 0x9E3779B1u + 0x7F4A7C15u;
+}
+
+/* the load the probe's stub does (tools/pc/redux/gtemat_stub.S): data 0 .. 14, 16 .. 27, 30, then control 0 .. 31; data 15, 28, 29 and 31 are not plain stores */
+static void load_registers(const u32 pre[64]) {
+    unsigned i;
+
+    for (i = 0; i < 32; i++) {
+        if (i != 15 && i != 28 && i != 29 && i != 31) {
+            pc_gte_mtc2(i, pre[i]);
+        }
+    }
+    for (i = 0; i < 32; i++) {
+        pc_gte_ctc2(i, pre[32 + i]);
+    }
+}
+
+static int hexval(int c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+static int run_replay(const char *in_path, const char *out_path, const char *exe_path) {
+    FILE *in = fopen(in_path, "r");
+    FILE *out;
+    char *line = NULL;
+    size_t cap = 0;
+    char case_name[256] = "";
+    char tag[256] = "";
+    const ReplayFn *fn = NULL;
+    u32 args[4] = {0}, pre[64];
+    struct { char tag[64]; u32 addr, len; } looks[16];
+    int nlooks = 0, in_step = 0, steps = 0, rc = 0;
+    char err[512];
+    unsigned i;
+
+    if (in == NULL) {
+        fprintf(stderr, "pc-libgtetest: cannot open %s\n", in_path);
+        return 2;
+    }
+    if (exe_path != NULL) {
+        rc = load_exe_text(exe_path);
+        if (rc != 0) {
+            fclose(in);
+            return rc;
+        }
+    } else {
+        fill_formula_table();
+    }
+    out = pc_out_open(out_path, err, sizeof(err));
+    if (out == NULL) {
+        fclose(in);
+        fprintf(stderr, "pc-libgtetest: %s\n", err);
+        return 2;
+    }
+    while (getline(&line, &cap, in) > 0) {
+        char *p = line, *tok;
+        char *save = NULL;
+
+        line[strcspn(line, "\r\n")] = 0;
+        if (line[0] == '#' || line[0] == 0) {
+            continue;
+        }
+        tok = strtok_r(p, " ", &save);
+        if (strcmp(tok, "case") == 0) {
+            snprintf(case_name, sizeof(case_name), "%s", save ? save : "");
+        } else if (strcmp(tok, "step") == 0) {
+            char *name;
+            unsigned k;
+
+            snprintf(tag, sizeof(tag), "%s", strtok_r(NULL, " ", &save));
+            name = strtok_r(NULL, " ", &save);
+            fn = NULL;
+            for (k = 0; k < sizeof(replay_fns) / sizeof(replay_fns[0]); k++) {
+                if (strcmp(replay_fns[k].name, name) == 0) {
+                    fn = &replay_fns[k];
+                }
+            }
+            if (fn == NULL) {
+                fprintf(stderr, "pc-libgtetest: no function %s in the replay table\n", name);
+                rc = 2;
+                break;
+            }
+            for (k = 0; k < 4; k++) {
+                args[k] = (u32)strtoul(strtok_r(NULL, " ", &save), NULL, 16);
+            }
+            for (k = 0; k < 64; k++) {
+                pre[k] = fingerprint(k);
+            }
+            nlooks = 0;
+            in_step = 1;
+        } else if (!in_step) {
+            fprintf(stderr, "pc-libgtetest: %s outside a step\n", tok);
+            rc = 2;
+            break;
+        } else if (strcmp(tok, "pre") == 0) {
+            char *a;
+
+            while ((a = strtok_r(NULL, " ", &save)) != NULL) {
+                unsigned idx = (unsigned)strtoul(a, &a, 10);
+
+                if (*a != '=' || idx >= 64) {
+                    fprintf(stderr, "pc-libgtetest: bad pre entry\n");
+                    rc = 2;
+                    break;
+                }
+                pre[idx] = (u32)strtoul(a + 1, NULL, 16);
+            }
+        } else if (strcmp(tok, "mem") == 0) {
+            u32 addr = (u32)strtoul(strtok_r(NULL, " ", &save), NULL, 16);
+            const char *hex = strtok_r(NULL, " ", &save);
+            u8 *dst = ps1_to_host(addr);
+            size_t n = hex ? strlen(hex) / 2 : 0, k;
+
+            for (k = 0; k < n; k++) {
+                dst[k] = (u8)(hexval(hex[2 * k]) * 16 + hexval(hex[2 * k + 1]));
+            }
+        } else if (strcmp(tok, "look") == 0) {
+            if (nlooks >= 16) {
+                fprintf(stderr, "pc-libgtetest: too many look areas\n");
+                rc = 2;
+                break;
+            }
+            snprintf(looks[nlooks].tag, sizeof(looks[nlooks].tag), "%s", strtok_r(NULL, " ", &save));
+            looks[nlooks].addr = (u32)strtoul(strtok_r(NULL, " ", &save), NULL, 16);
+            looks[nlooks].len = (u32)strtoul(strtok_r(NULL, " ", &save), NULL, 10);
+            nlooks++;
+        } else if (strcmp(tok, "end") == 0) {
+            u32 ret, k;
+
+            load_registers(pre);
+            ret = fn->call(fn->nargs > 0 ? args[0] : 0, fn->nargs > 1 ? args[1] : 0, fn->nargs > 2 ? args[2] : 0, fn->nargs > 3 ? args[3] : 0);
+            fprintf(out, "step %s %s\nret %08x\npost", case_name, tag, fn->ret == 'v' ? 0u : ret);
+            for (i = 0; i < 32; i++) {
+                fprintf(out, " %08x", pc_gte_mfc2(i));
+            }
+            for (i = 0; i < 32; i++) {
+                fprintf(out, " %08x", pc_gte_cfc2(i));
+            }
+            fputc('\n', out);
+            for (k = 0; k < (u32)nlooks; k++) {
+                const u8 *src = ps1_to_host(looks[k].addr);
+                u32 b;
+
+                fprintf(out, "mem %s %08x ", looks[k].tag, looks[k].addr);
+                for (b = 0; b < looks[k].len; b++) {
+                    fprintf(out, "%02x", src[b]);
+                }
+                fputc('\n', out);
+            }
+            fputs("end\n", out);
+            steps++;
+            in_step = 0;
+        } else {
+            fprintf(stderr, "pc-libgtetest: unknown replay line: %s\n", tok);
+            rc = 2;
+            break;
+        }
+    }
+    free(line);
+    fclose(in);
+    if (fclose(out) != 0 && rc == 0) {
+        fprintf(stderr, "pc-libgtetest: write to %s failed\n", out_path);
+        rc = 2;
+    }
+    if (rc == 0) {
+        printf("pc-libgtetest: replayed %d steps\n", steps);
+    }
+    return rc;
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && strcmp(argv[1], "--real") == 0) {
         return run_real(argv[2], argv[3]);
     }
+    if ((argc == 4 || argc == 5) && strcmp(argv[1], "--replay") == 0) {
+        return run_replay(argv[2], argv[3], argc == 5 ? argv[4] : NULL);
+    }
     if (argc != 1) {
-        fprintf(stderr, "usage: pc_libgtetest [--real EXE OUT]\n");
+        fprintf(stderr, "usage: pc_libgtetest [--real EXE OUT | --replay IN OUT [EXE]]\n");
         return 2;
     }
     test_setup_calls();
     test_libsys();
     test_sin_cos();
+    test_light_setup();
+    test_matrix_math();
+    test_rotations_and_numbers();
+    test_stage_calls();
+    test_fatal_paths();
     if (n_failed != 0) {
         printf("pc-libgtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
