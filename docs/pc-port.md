@@ -2576,6 +2576,14 @@ definition; the JSON carries it as text and the comparer refuses a file with ano
 pages at all six checkpoints, and the same frames. `redux_ramhash.py` runs the boot twice by default and fails (`ramhash: FAIL (run 1
 and run 2 differ at checkpoint N ...)`, naming the pages) if they do not: the comparison's premise. Cost ~1 min per run.
 
+**A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `func_80038894` (`src/main/game_80037534.c`)
+aims the camera through `func_80037FB4`, which copies four words of its vector argument into `D_80098678[0..3]`. On the fade path the caller
+builds the vector on its stack and writes three words; the PS1 leaves the fourth unwritten, so `D_80098678[3]` receives whatever that stack word
+held, while the PC's C writes 0 there (`vec[3] = 0`, a four-word local: an out-of-bounds read is not an option). If the comparison shows this
+word differing, it is this, not a bug. The rule: no page is excluded for it; an exception, if one is ever needed, is one word defined by its
+last writer (a difference counts only when the last write to the word came from the fade path's call), and the non-fade call of
+`func_80037FB4` (its vector is the camera block's own words at +0x48, all written) keeps the word compared.
+
 **What RAM looks like** [M] (`redux_ramhash.py` default; "EXE image" = ROCK_NEO.EXE's payload at its load address, zero elsewhere):
 
 | checkpoint | frame | window word | pages equal to the EXE image / zero / other |
