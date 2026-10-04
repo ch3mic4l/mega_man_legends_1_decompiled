@@ -203,7 +203,8 @@ def probe_symbols(funcs, tiers, jals, insns, symbols):
     text_lo = min(a for _, a, _ in funcs)
     text_hi = max(a + s for _, a, s in funcs)
     return {"Funcs": fn_addr, "Sites": sites, "Lib": lib, "Game_stage": data["Game_stage"], "Main_gp": data["_gp"],
-            "Main_lo": text_lo, "Main_hi": text_hi, "Noreturn": [n for n in NORETURN if n in fn_addr], "Init_geom": INIT_GEOM, "Main_fn": MAIN_FN, "watched": watched, "notes": notes}
+            "Main_lo": text_lo, "Main_hi": text_hi, "Noreturn": [n for n in NORETURN if n in fn_addr],
+            "Init_geom": INIT_GEOM, "Main_fn": MAIN_FN, "watched": watched, "notes": notes}
 
 
 def lua_text(syms):
@@ -253,7 +254,8 @@ def parse_log(text):
     'errors': [text], 'end': dict or None, 'after_end': bool}. A call dict has seq, phase, state, th, fn, args [a0..a3], ra, from,
     watch, v0 (None until its `ret` line) and ret_th. A line that is not in the format, a `ret` for a call that was not logged
     or twice are a ValueError naming it."""
-    out = {"version": None, "poison": False, "calls": [], "clears": [], "cp2c": [], "main": {"pcs": [], "entry": None, "ret": None, "pages": None, "control": None},
+    out = {"version": None, "poison": False, "calls": [], "clears": [], "cp2c": [],
+           "main": {"pcs": [], "entry": None, "ret": None, "pages": None, "control": None},
            "frames": {}, "errors": [], "end": None, "after_end": False}
     by_seq = {}
     for n, raw in enumerate(text.splitlines(), 1):
@@ -453,7 +455,8 @@ def row_counts(calls):
                 o[f"EnterCriticalSection {c['from']}"] += 1
     return {"OpenTh": o["OpenTh"], "CloseTh": o["CloseTh"], "ChangeTh": sum(ch.values()), "sched->task": ch["sched->task"],
             "task->sched": ch["task->sched"], "other": ch["other"], "Enter": o["EnterCriticalSection"],
-            "Enter game": o["EnterCriticalSection game"], "Enter lib": o["EnterCriticalSection lib"], "back_sites": dict(sorted(back.items()))}
+            "Enter game": o["EnterCriticalSection game"], "Enter lib": o["EnterCriticalSection lib"],
+            "back_sites": dict(sorted(back.items()))}
 
 
 def rungs(log):
@@ -590,13 +593,15 @@ def describe(log, hle=None, ctors=None):
     for name, row in r.items():
         ref = A1.get(name)
         back = row["task->sched"] + row["other"]
-        parts = [f"OpenTh {row['OpenTh']}", f"CloseTh {row['CloseTh']}", f"ChangeTh {row['sched->task']} / {back} (total {row['ChangeTh']})",
+        parts = [f"OpenTh {row['OpenTh']}", f"CloseTh {row['CloseTh']}",
+                 f"ChangeTh {row['sched->task']} / {back} (total {row['ChangeTh']})",
                  f"Enter {row['Enter']} (game {row['Enter game']}, lib {row['Enter lib']})"]
         if ref:
             mine = (row["OpenTh"], row["CloseTh"], row["sched->task"], back, row["Enter"])
             marks = ["=" if ref[i] is None or ref[i] == mine[i] else f"differs, study {ref[i]}" for i in range(5)]
-            parts = [f"{x} [{m}]" for x, m in zip(parts[:2], marks[:2])] + [f"ChangeTh {row['sched->task']} / {back} (total {row['ChangeTh']}) "
-                     f"[{marks[2]}, {marks[3]}]", f"{parts[3]} [{marks[4]}]"]
+            parts = ([f"{x} [{m}]" for x, m in zip(parts[:2], marks[:2])]
+                     + [f"ChangeTh {row['sched->task']} / {back} (total {row['ChangeTh']}) "
+                        f"[{marks[2]}, {marks[3]}]", f"{parts[3]} [{marks[4]}]"])
         sites = ", ".join(f"{ra} x{n}" for ra, n in row["back_sites"].items())
         lines.append(f"  {name}: " + "; ".join(parts) + (f"; back via {sites}" if sites else ""))
     lines.append("")
@@ -613,29 +618,36 @@ def describe(log, hle=None, ctors=None):
         lines.append(f"InitGeom: {len(ig['calls'])} call(s) (" + ", ".join(f"#{x['seq']} [{x['state']}]" for x in ig["calls"]) + ")")
         if ig["rows"]:
             nat = ig["poisoned"]
-            lines.append("  registers: at `__main`'s entry | " + ("what the call found | " if nat else "") + ("before the call (our poison)" if nat else "before the call")
-                         + f" | after it | the HLE writes (verdict {ig['verdict']}); SR before/after: 0x{ig['first']['sr'][0]:08x}/0x{ig['first']['sr'][1]:08x}")
+            lines.append("  registers: at `__main`'s entry | " + ("what the call found | " if nat else "")
+                         + ("before the call (our poison)" if nat else "before the call")
+                         + f" | after it | the HLE writes (verdict {ig['verdict']}); "
+                         f"SR before/after: 0x{ig['first']['sr'][0]:08x}/0x{ig['first']['sr'][1]:08x}")
             for row in ig["rows"]:
                 if row["verdict"] == "-" and row["main"] == row["before"]:
                     continue
                 h = f"0x{row['hle']:08x}" if row["hle"] is not None else "-"
                 m = f"0x{row['main']:08x}" if row["main"] is not None else "?"
                 nt = f" 0x{row['natural']:08x} |" if nat else ""
-                lines.append(f"  cr{row['reg']:<2} {row['name']:<7} {m} |{nt} 0x{row['before']:08x} | 0x{row['after']:08x} | {h}  {row['verdict']}")
+                lines.append(f"  cr{row['reg']:<2} {row['name']:<7} {m} |{nt} 0x{row['before']:08x} | "
+                             f"0x{row['after']:08x} | {h}  {row['verdict']}")
             for x in ig["differences"]:
                 lines.append(f"  DIFF: {x}")
         for x in ig["calls"][1:]:
-            lines.append(f"  call #{x['seq']} [{x['state']}] changed: " + (", ".join(f"{CTRL_NAMES[i]} 0x{b:08x}->0x{a:08x}"
-                                                                                     for i, (b, a) in sorted(x["changed"].items())) or "nothing"))
+            changed = ", ".join(f"{CTRL_NAMES[i]} 0x{b:08x}->0x{a:08x}" for i, (b, a) in sorted(x["changed"].items()))
+            lines.append(f"  call #{x['seq']} [{x['state']}] changed: " + (changed or "nothing"))
         lines.append("")
     m = log["main"]
     if m["ret"] is not None and m["pages"] is not None:
-        lines.append(f"__main: {m['ret']['instr']} instruction(s) executed, {m['ret']['stores']} store(s) to RAM, {m['ret']['pcs']} distinct pc(s) "
-                     f"({', '.join('0x%08x x%d' % (p['pc'], p['n']) for p in m['pcs'][:8])}); RAM pages changed (of 512): {m['pages']['n']}")
+        lines.append(f"__main: {m['ret']['instr']} instruction(s) executed, {m['ret']['stores']} store(s) to RAM, "
+                     f"{m['ret']['pcs']} distinct pc(s) "
+                     f"({', '.join('0x%08x x%d' % (p['pc'], p['n']) for p in m['pcs'][:8])}); "
+                     f"RAM pages changed (of 512): {m['pages']['n']}")
         if m["control"]:
-            lines.append(f"  control, from `__main`'s return to the next kernel call: {m['control']['stores']} store(s), {m['control']['pages']} page(s) changed")
+            lines.append(f"  control, from `__main`'s return to the next kernel call: {m['control']['stores']} store(s), "
+                         f"{m['control']['pages']} page(s) changed")
     if ctors is not None:
-        lines.append("static constructors: sections " + (", ".join(f"{s['name']} 0x{s['addr']:08x}+0x{s['size']:x}" for s in ctors["sections"]) or "-")
+        lines.append("static constructors: sections "
+                     + (", ".join(f"{s['name']} 0x{s['addr']:08x}+0x{s['size']:x}" for s in ctors["sections"]) or "-")
                      + "; symbols matching ctor/dtor/init_array: " + (", ".join(ctors["symbols"]) or "none")
                      + "; mentions in the map: " + (str(len(ctors["map_lines"])) if ctors["map_lines"] is not None else "(no map)")
                      + ", in the link script: " + (str(len(ctors["ld_lines"])) if ctors["ld_lines"] is not None else "(no script)"))
@@ -653,7 +665,8 @@ def to_json(log, hle, ctors, watched, notes):
         "calls": [{"seq": c["seq"], "phase": c["phase"], "state": c["state"], "th": c["th"], "fn": c["fn"], "args": c["args"],
                    "ra": c["ra"], "from": c["from"], "watch": c["watch"], "v0": c["v0"], "ret_th": c["ret_th"]} for c in log["calls"]],
         "cleared": [c["seq"] for c in cleared], "pending_at_end": [c["seq"] for c in pending], "clears": log["clears"],
-        "rungs": rungs(log), "changeth_sites": {f"0x{ra:08x}": n for ra, n in sorted(changeth_sites(log).items())}, "poison": log["poison"], "a1": {k: list(v) for k, v in A1.items()},
+        "rungs": rungs(log), "changeth_sites": {f"0x{ra:08x}": n for ra, n in sorted(changeth_sites(log).items())},
+        "poison": log["poison"], "a1": {k: list(v) for k, v in A1.items()},
         "initgeom": initgeom_table(log, hle) if hle is not None else None,
         "main": log["main"], "ctors": ctors, "frames": log["frames"],
     }
@@ -810,7 +823,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         with smoke.terminate_guard() as guard:
-            ok, msg, text, syms = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace, args.poison_geom)
+            ok, msg, text, syms = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
+                                      args.poison_geom)
             guard.check()
         print(f"== kernel: {msg}")
         print(f"watched: {len(syms['watched'])} function(s) ({sum(1 for w in syms['watched'].values() if w['shape'])} BIOS call shapes), "

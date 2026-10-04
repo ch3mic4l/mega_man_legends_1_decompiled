@@ -75,7 +75,8 @@ def test_the_sample_log_parses_and_is_clean():
     log = rk.parse_log(LOG)
     assert log["version"] == 1 and not log["poison"] and len(log["calls"]) == 13
     c = log["calls"][3]
-    assert (c["seq"], c["state"], c["th"], c["fn"], c["from"], c["watch"], c["v0"], c["ret_th"]) == (4, "LOGO", 0, "ChangeTh", "game", True, 1, 0)
+    assert (c["seq"], c["state"], c["th"], c["fn"], c["from"], c["watch"], c["v0"], c["ret_th"]) == (
+        4, "LOGO", 0, "ChangeTh", "game", True, 1, 0)
     assert log["clears"] == [{"seq": 3, "th": 1, "n": 0}, {"seq": 9, "th": 1, "n": 1}]
     assert log["main"]["entry"] == {"ra": 0x80011CA8} and log["main"]["ret"] == {"instr": 2, "stores": 0, "pcs": 2}
     assert log["main"]["pages"] == {"n": 0, "list": []} and log["main"]["control"] == {"stores": 3, "pages": 1}
@@ -105,7 +106,8 @@ def test_a_call_left_pending_at_the_end_is_a_suspended_context_not_an_error_for_
      "recorded 3 error(s)"),
     (LOG.replace("calls=13 rets=10", "calls=14 rets=10"), "the `end` line counts 14 call(s)"),
     (LOG.replace("pending=0", "pending=1").replace("rets=10 cleared=1", "rets=10 cleared=1"), "a dropped call"),
-    (LOG.replace(ret(12, 1), "").replace("rets=10", "rets=9").replace("pending=0", "pending=1"), "without a recorded return: #12 EnterCriticalSection"),
+    (LOG.replace(ret(12, 1), "").replace("rets=10", "rets=9").replace("pending=0", "pending=1"),
+     "without a recorded return: #12 EnterCriticalSection"),
     (LOG.replace(f"phase {LIVE} frames=450\n", ""), "no LIVE frame"),
     (LOG.replace("main ret instr=2 stores=0 pcs=2\n", ""), "`__main` was not observed"),
     (LOG.replace("main control stores=3 pages=1\n", "main control stores=0 pages=1\n"), "control of the `__main` measurement"),
@@ -508,7 +510,8 @@ def test_a_malformed_or_missing_log_is_exit_1(world, capsys):
 def test_an_incomplete_log_or_one_with_probe_errors_is_exit_1_and_writes_no_json(world, capsys):
     rc, out, err = run_main(world, capsys, Fake(log_text=BODY))
     assert rc == 1 and "no `end` line" in err and not (world["build"] / "pc" / "kernel" / "kernel.json").exists()
-    text = BODY + "error 1 handler error: kernel_probe.lua:99: attempt to index a nil value\nend errors=7 calls=13 rets=10 cleared=1 pending=0 unwatched=2\n"
+    text = (BODY + "error 1 handler error: kernel_probe.lua:99: attempt to index a nil value\n"
+            "end errors=7 calls=13 rets=10 cleared=1 pending=0 unwatched=2\n")
     rc, out, err = run_main(world, capsys, Fake(log_text=text))
     assert rc == 1 and "recorded 7 error(s)" in err and "attempt to index a nil value" in err
     assert (world["build"] / "pc" / "kernel" / "kernel.log").read_text() == text
@@ -741,7 +744,8 @@ def test_the_probe_takes_every_address_from_the_generated_symbols():
     literals = {int(m, 16) for m in re.findall(r"0x[0-9A-Fa-f]{3,8}", code)}
     # RAM mask and size, KSEG0's base, the overlay window word, the kernel's PCB/TCB words and TCB size, the poison pattern, the
     # handle's slot mask
-    assert literals <= {0x1FFFFF, 0x200000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x108, 0x110, 0xC0, 0x5A5A0000, 0xFFFF}, sorted(hex(x) for x in literals)
+    assert literals <= {0x1FFFFF, 0x200000, 0x1FFFFFFF, 0x80000000, 0x80100000, 0x108, 0x110, 0xC0, 0x5A5A0000,
+                        0xFFFF}, sorted(hex(x) for x in literals)
 
 
 def test_the_probe_reports_a_pending_overflow_as_an_error_not_a_silent_drop():
