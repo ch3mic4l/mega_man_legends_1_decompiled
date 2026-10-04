@@ -921,7 +921,61 @@ void func_801037F0(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103810);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010384C);
+extern u8 D_800C4C50, D_800C4C51;
+void func_80103A24(StgRec *, u8 *, s32);
+void func_80103A6C(StgRec *, u8 *);
+
+/* An actor slot's handler (ObjCall: D_80105584[11][10] by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop): on the first call (byte +8 == 0) the
+ * set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height func_80048E6C finds into pos.y and fix.y), then
+ * func_800322A8 with 0 and 0 and func_80103A24 with the sub-record at +0x4E0 and 0, and counts it. Afterwards it copies the motion block (pos2 =
+ * pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls func_80103A24 with 2 at D_800C4C51 == 1 / D_800C4C58 == 10 and 1 / 0x5A (0),
+ * and at D_800C4C51 == 2 with 2 at D_800C4C58 == 1 and 1 at 0x32, then runs func_80032488. Every call ends with func_80103A6C on the record
+ * and the sub-record. */
+void func_8010384C(ObjHdr *h) {
+    StgRec *a;
+    u8 *q;
+    s32 hgt;
+    s32 y;
+
+    a = (StgRec *)h;
+    q = (u8 *)a + 0x4E0; /* PS1-layout: a sub-record behind the record */
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0, 0);
+        func_80103A24(a, q, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        if (D_800C4C50 == 4) {
+            if (D_800C4C51 == 1) {
+                if (D_800C4C58 == 10) {
+                    func_80103A24(a, q, 2);
+                } else if (D_800C4C58 == 0x5A) {
+                    func_80103A24(a, q, 0);
+                }
+            } else if (D_800C4C51 == 2) {
+                if (D_800C4C58 == 1) {
+                    func_80103A24(a, q, 2);
+                } else if (D_800C4C58 == 0x32) {
+                    func_80103A24(a, q, 1);
+                }
+            }
+        }
+        func_80032488(a);
+    }
+    func_80103A6C(a, q);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A24);
 
