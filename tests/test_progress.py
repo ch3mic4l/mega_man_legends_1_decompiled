@@ -171,9 +171,11 @@ def test_unit_cpp_flags_are_the_builds(tmp_path):
 
 
 def test_a_file_with_its_own_g0_has_no_include_asm_hack():
-    """main's per-file override (config/compilers.yaml `files:`): game_80017618.c compiles at -G0, so no hack define."""
+    """main's per-file overrides (config/compilers.yaml `files:`): game_80017618.c and game_800155A4.c (D1 amendment 2026-10-02) compile at
+    -G0, so no hack define; any other main file has it."""
     assert HACK not in progress.unit_cpp_flags("main/game_80017618", "src/main/game_80017618.c")
-    assert HACK in progress.unit_cpp_flags("main/game_800155A4", "src/main/game_800155A4.c")
+    assert HACK not in progress.unit_cpp_flags("main/game_800155A4", "src/main/game_800155A4.c")
+    assert HACK in progress.unit_cpp_flags("main/game", "src/main/game.c")
 
 
 # --- the universe and the totals -----------------------------------------------------------------

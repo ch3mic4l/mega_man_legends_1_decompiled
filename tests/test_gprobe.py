@@ -202,11 +202,11 @@ def test_a_file_with_its_own_g_is_not_probed_and_the_summary_names_it():
     fixed = []
     units = gprobe.probe_units(ROOT, "us", fixed)
     names = {u[0] for u in units}
-    assert "main/game_80017618" not in names and "main/game" in names
-    assert fixed == ["game_80017618"]
+    assert "main/game_80017618" not in names and "main/game_800155A4" not in names and "main/game" in names
+    assert sorted(fixed) == ["game_800155A4", "game_80017618"]
     out = io.StringIO()
     assert gprobe.report([], 0, 5, 12, 32, True, out, fixed) == gprobe.OK
-    assert "1 file(s) with their own -G not probed: game_80017618" in out.getvalue()
+    assert f"2 file(s) with their own -G not probed: {', '.join(fixed)}" in out.getvalue()
 
 
 def test_probe_path_mirrors_the_build_path():

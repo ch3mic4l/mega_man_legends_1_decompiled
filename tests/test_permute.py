@@ -759,12 +759,19 @@ def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
 
 
 @needs_game
-def test_real_asm_function_is_refused(capsys):
+def test_real_asm_function_is_refused(capsys, monkeypatch):
     import re
-    name = re.search(r'^INCLUDE_ASM\("[^"]+", (func_\w+)\);', (ROOT / "src/main/game.c").read_text(), re.M)
-    if name is None:
+    text = (ROOT / "src/main/game.c").read_text()
+    # a live INCLUDE_ASM: not the asm branch of a FUNCTIONAL function (`#ifdef NON_MATCHING` C, which permute imports as C)
+    names = [n for n in re.findall(r'^INCLUDE_ASM\("[^"]+", (func_\w+)\);', text, re.M)
+             if any(not f[2] for f in permute.decompile.find_include_asm(text, n))]
+    if not names:
         pytest.skip("no function of game.c is still INCLUDE_ASM")
-    assert permute.main([name.group(1)]) == 2
+    # `--prepare` and a fail-fast `run_permuter`: were the refusal to stop firing, this cannot start a real search
+    def no_search(*a, **k):
+        raise AssertionError("the permuter would have been run: the refusal did not fire")
+    monkeypatch.setattr(permute, "run_permuter", no_search)
+    assert permute.main([names[0], "--prepare"]) == 2
     assert "INCLUDE_ASM" in capsys.readouterr().err
 
 

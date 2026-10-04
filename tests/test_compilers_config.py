@@ -81,13 +81,14 @@ def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
 # --- per-file -G and opt overrides (`files:` of a unit; D1 amendments 2026-09-30) ---------------------------------
 
 LOADER = "src/main/game_80017618.c"
+ZONE = "src/main/game_800155A4.c"          # D1 amendment 2026-10-02 (CLAUDE.md, "Compiler")
 
 
-def test_the_loader_file_is_the_only_override_and_only_sets_g():
-    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}}
+def test_the_loader_and_zone_files_are_the_only_overrides_and_only_set_g():
+    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}}
     for name in ("overlays", "logo"):
         assert "files" not in CONFIG["units"][name]
-    assert (ROOT / LOADER).is_file()
+    assert (ROOT / LOADER).is_file() and (ROOT / ZONE).is_file()
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

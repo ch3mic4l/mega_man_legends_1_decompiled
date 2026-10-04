@@ -124,9 +124,9 @@ def test_defined_functions_reads_definitions_at_file_scope_only():
 
 def test_hle_names_come_from_src_pc_psyq():
     names = rf.hle_names()
-    assert {"VSync", "DrawOTag", "CdControl", "InitPAD", "ChangeTh"} <= names   # ChangeTh: the kernel HLE (M7 task 4)
+    assert {"VSync", "DrawOTag", "CdControl", "InitPAD", "ChangeTh", "SsInit"} <= names   # ChangeTh: the kernel HLE (M7 task 4); SsInit: a libsnd stub counts (the rule is "defined in src/pc/psyq")
     assert "wait_vblanks" not in names                 # static
-    assert "SsInit" not in names                       # a library function with no HLE (D9)
+    assert "DecDCTin" not in names                     # a library function with no HLE (D9; libpress, no stub)
 
 
 # --- objdump parsing and the universe -----------------------------------------------------------------------------------------

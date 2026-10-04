@@ -506,11 +506,43 @@ def test_a_dump_that_is_a_ram_output_is_refused_before_anything_is_touched(which
 
 
 def long_dest(total, suffix=".json"):
-    """A destination under the work directory whose absolute path is `total` characters (the review's case: 254, a base name of 209 in its
-    checkout), the base name within the RAM writer's limit (NAME_MAX less the 4 of the temporary file's suffix)."""
-    name = "r4-long-" + "a" * (total - len(str(WORK)) - 1 - len("r4-long-") - len(suffix)) + suffix
-    assert len(name) <= 251
-    return WORK / name
+    """A destination whose absolute path is `total` characters wherever the checkout lives (the review's case: 254), and what the test owns
+    of it: `(dest, owned)`. The base name is at most 120 characters (within the RAM writer's limit, NAME_MAX less the 4 of the temporary
+    file's suffix, whatever the length of WORK) and the rest of the length goes into a directory under WORK (`r4-long-dir-<pid>-a...a`),
+    so the same three lengths are tested in a checkout with a short path and one with a long one. Both carry this process's id: nothing
+    is shared with another run. The directory is reserved with a plain `mkdir` (an existing entry of that name, a symlink included, is an
+    error, never reused); when there is no directory (a very long checkout path) `dest` and its `.tmp` must not exist. `owned` is the one
+    thing `drop_long_dest` may remove: the directory, or the destination's two files."""
+    pid = os.getpid()
+    stem = f"r4-long-{pid}-"
+    dir_stem = f"r4-long-dir-{pid}-"
+    name_len = max(len(stem) + len(suffix) + 1, min(120, total - len(str(WORK)) - 3))
+    dir_len = total - len(str(WORK)) - 2 - name_len
+    if dir_len < len(dir_stem) + 1:                          # a very long checkout path: the name takes the rest
+        name_len, dir_len = total - len(str(WORK)) - 1, 0
+    name = stem + "a" * (name_len - len(stem) - len(suffix)) + suffix
+    if dir_len:
+        where = WORK / (dir_stem + "a" * (dir_len - len(dir_stem)))
+        where.mkdir()                                        # FileExistsError: refused, nothing reused
+        owned = [where]
+    else:
+        where = WORK
+        owned = [where / name, where / (name + ".tmp")]
+        for f in owned:
+            assert not os.path.lexists(f), f"{f} exists: not ours"
+    dest = where / name
+    assert len(str(dest)) == total and len(name) <= 251
+    return dest, owned
+
+
+def drop_long_dest(owned):
+    """Removes what `long_dest` reserved and nothing else: its directory (made by it, so everything in it is the test's) or its two files."""
+    import shutil
+    for f in owned:
+        if f.is_dir() and not f.is_symlink():
+            shutil.rmtree(f)
+        else:
+            f.unlink(missing_ok=True)
 
 
 @needs_game
@@ -520,11 +552,11 @@ def test_a_long_destination_keeps_the_reason_of_its_refusal(total, case):
     """P2 of the r3 review: the messages put the path first, so a long valid destination pushed the reason out of the buffer (the output
     ended after the path). Reason first, path last: exit 2, a recognisable reason in stderr, nothing created, a file that was there
     unchanged."""
-    dest = long_dest(total)
+    dest, owned = long_dest(total)
     tmp = Path(str(dest) + ".tmp")
-    stray = lambda: sorted(f.name for f in WORK.glob("r4-long-*")) + sorted(f.name for f in WORK.glob(".pcout-*"))
-    for f in (dest, tmp):
-        f.unlink(missing_ok=True)
+    # WORK's own entries and every entry of the destination's directory, temporary names included
+    stray = lambda: (sorted(f.name for f in WORK.glob("r4-long-*")) + sorted(f.name for f in WORK.glob(".pcout-*"))
+                     + sorted(f.name for f in dest.parent.iterdir()))
     keep = {"dump-is-ram-result": dest, "dump-is-ram-temporary": tmp, "dump-twice": dest, "ram-collide": tmp}[case]
     args = {
         "dump-is-ram-result": ["--ramhash", str(dest), "--dump-frame", "1", str(dest)],
@@ -544,8 +576,7 @@ def test_a_long_destination_keeps_the_reason_of_its_refusal(total, case):
         assert keep.read_text() == "a file that must survive\n"
         assert stray() == before
     finally:
-        for f in (dest, tmp):
-            f.unlink(missing_ok=True)
+        drop_long_dest(owned)
 
 
 @needs_game
