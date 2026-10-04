@@ -1,6 +1,8 @@
 #ifndef PC_GAME_FRONTEND_H
 #define PC_GAME_FRONTEND_H
 
+#include "outpath.h"
+
 #include <stddef.h>
 
 /* The game program's picture and frame dumps (docs/pc-port.md, "Video"): what `pc_game --window` and `--dump-frame` do, installed as the
@@ -35,9 +37,17 @@ int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t
 /* 1 when an option that needs the frontend was given */
 int pc_frontend_wanted(const PcFrontendOptions *o);
 
-/* Checks the dump targets under `root`'s build/ (a problem here is a setup error before the game starts), opens the window if asked,
- * installs the GPU sink and the observer. NULL with a message in err. */
-PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, char *err, size_t err_size);
+/* The output names another writer of the run owns (src/pc/runtime/ramhash.h's pc_ramhash_names) are `avoid`/`navoid` below: a dump
+ * destination equal to one of them, by either spelling, is a setup error. */
+
+/* Looks at every dump destination under `root`'s build/ and creates, opens, truncates and removes nothing (pc_frametargets_check): the
+ * confinement, the destination's state, duplicates among the dumps, and `avoid`. pc_game calls it before pc_ramhash_open can touch
+ * anything, so that all the outputs of a run are validated together. 0, or -1 with a message in err. */
+int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
+
+/* The same checks again, then the directories are tried, the window is opened if asked, the GPU sink and the observer are installed.
+ * A problem here is a setup error before the game starts. NULL with a message in err. */
+PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
 
 /* The dumps asked for and not taken: the run ended before their vblank. Prints one line each (`pc_game: --dump-frame N: the run ended at
  * vblank M`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */

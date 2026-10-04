@@ -232,3 +232,18 @@ int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, siz
     }
     return 0;
 }
+
+int pc_out_name_same(const PcOutName *a, const PcOutName *b) {
+    return strcmp(a->path, b->path) == 0 || strcmp(a->real, b->real) == 0;
+}
+
+int pc_out_name_listed(const char *path, const char *real, const PcOutName *list, int n) {
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (strcmp(path, list[i].path) == 0 || strcmp(real, list[i].real) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}

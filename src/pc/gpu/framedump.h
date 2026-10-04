@@ -18,14 +18,20 @@ typedef struct {
     char path[PATH_MAX];
     char dir[PATH_MAX];
     char root[PATH_MAX];
+    char real[PATH_MAX];        /* the destination behind realpath() of its directory */
     PcOutState state;           /* the destination as first seen, then as last written */
 } PcFrameTarget;
 
 /* The `n` destinations `files` (each absolute, or relative to `root`, the repository's), all validated before anything is created, opened,
- * truncated or removed; then no two may be the same normalised path (names starting with PC_OUT_TMP_PREFIX are refused, so no destination
- * can be a temporary); then each directory is tried with a file made and removed again. 0, or -1 with a message, and *which the index of
- * the destination at fault (the later one of a duplicate pair). */
-int pc_frametargets_open(PcFrameTarget *t, int n, const char *root, const char *const *files, int *which, char *err, size_t err_size);
+ * truncated or removed: confined, no names starting with PC_OUT_TMP_PREFIX (so no destination can be a temporary of ours), no two the
+ * same file (by either spelling, outpath.h's PcOutName), and none of the `navoid` names in `avoid` (another writer's results and fixed
+ * temporary files, e.g. pc_ramhash_names: a dump must never be one of them, whatever order the writers run in). pc_frametargets_check
+ * does exactly that and nothing more; pc_frametargets_open does it, then tries each directory with a file made and removed again.
+ * 0, or -1 with a message, and *which the index of the destination at fault (the later one of a duplicate pair). */
+int pc_frametargets_check(PcFrameTarget *t, int n, const char *root, const char *const *files, const PcOutName *avoid, int navoid,
+                          int *which, char *err, size_t err_size);
+int pc_frametargets_open(PcFrameTarget *t, int n, const char *root, const char *const *files, const PcOutName *avoid, int navoid,
+                         int *which, char *err, size_t err_size);
 
 /* One destination: pc_frametargets_open with n == 1. */
 int pc_frametarget_open(PcFrameTarget *t, const char *root, const char *file, char *err, size_t err_size);

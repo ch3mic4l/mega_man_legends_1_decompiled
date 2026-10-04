@@ -2,6 +2,7 @@
 #define PC_RAMHASH_H
 
 #include "common.h"
+#include "outpath.h"
 
 #include <stddef.h>
 
@@ -35,6 +36,14 @@ u32 pc_ramhash_line(const u8 *line);
 void pc_ramhash_ram_lines(u32 out[PC_RAMHASH_PAGES * PC_RAMHASH_LINES]);
 
 typedef struct PcRamhash PcRamhash;
+
+/* The names the writers of one run will create, truncate or rename over, worked out without creating, opening, truncating or removing
+ * anything (the resolver pc_ramhash_open uses): the result file and its temporary file, then, when `lines_file` is not NULL, the lines
+ * file and its temporary file, each in both spellings (outpath.h's PcOutName). `names` has room for PC_RAMHASH_NAMES; *n is how many were
+ * written (2 or 4). pc_game passes them to the frame-dump check (src/pc/game/frontend.h) before either side opens anything, so a dump
+ * can never be one of them. 0, or -1 with the message pc_ramhash_open would give for the same file. */
+#define PC_RAMHASH_NAMES 4
+int pc_ramhash_names(const char *root, const char *file, const char *lines_file, PcOutName *names, int *n, char *err, size_t err_size);
 
 /* Opens the result `file` (a relative one is relative to the repository `root`, an absolute one is taken as it is) for writing:
  * its directory must exist and lie under <root>/build, plain directories all the way (src/pc/runtime/outpath.c), and the file itself

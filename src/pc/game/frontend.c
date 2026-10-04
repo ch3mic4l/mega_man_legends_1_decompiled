@@ -131,7 +131,29 @@ static void on_vblank(u32 vblank) {
     }
 }
 
-PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, char *err, size_t err_size) {
+int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size) {
+    PcFrameTarget *t;
+    char why[256];
+    int which = 0, r;
+
+    if (o->ndumps == 0) {
+        return 0;
+    }
+    t = calloc((size_t)o->ndumps, sizeof(*t));
+    if (t == NULL) {
+        set_err(err, err_size, "out of memory");
+        return -1;
+    }
+    r = pc_frametargets_check(t, o->ndumps, root, o->dump_file, avoid, navoid, &which, why, sizeof(why));
+    if (r != 0) {
+        snprintf(err, err_size, "--dump-frame %u: %s", o->dump_vblank[which], why);
+    }
+    free(t);
+    return r;
+}
+
+PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err,
+                              size_t err_size) {
     PcFrontend *f = calloc(1, sizeof(*f));
 
     if (f == NULL) {
@@ -143,7 +165,7 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, char
         char why[256];
         int which = 0;
 
-        if (pc_frametargets_open(f->target, o->ndumps, root, o->dump_file, &which, why, sizeof(why)) != 0) {
+        if (pc_frametargets_open(f->target, o->ndumps, root, o->dump_file, avoid, navoid, &which, why, sizeof(why)) != 0) {
             snprintf(err, err_size, "--dump-frame %u: %s", o->dump_vblank[which], why);
             free(f);
             return NULL;

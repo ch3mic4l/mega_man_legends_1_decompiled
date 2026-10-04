@@ -450,3 +450,96 @@ def test_a_write_failure_at_checkpoint_0_is_a_setup_error():
                        preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
     assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: writing "), (p.returncode, p.stderr)
     assert not out.exists() and not (WORK / "pg-limit.json.tmp").exists()
+
+
+# --- one run's outputs are validated together: a --dump-frame destination can never be a RAM output ---------------------------------------
+
+AV_NAMES = ("page final", "page temporary", "lines final", "lines temporary")
+
+
+def av_paths():
+    """the four names pc_game's RAM writers use for --ramhash pg-av.json --ramlines pg-av.lines.json, in AV_NAMES' order"""
+    x, y = WORK / "pg-av.json", WORK / "pg-av.lines.json"
+    return [x, WORK / "pg-av.json.tmp", y, WORK / "pg-av.lines.json.tmp"]
+
+
+def av_clean():
+    for f in WORK.glob("pg-av*"):
+        f.unlink()
+    for f in WORK.glob(".pcout-*"):
+        f.unlink()
+
+
+def run_game_nocore(*args):
+    import resource
+    import subprocess
+
+    def limits():
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
+
+
+@needs_game
+@pytest.mark.parametrize("spelling", ["as-written", "dotted"])
+@pytest.mark.parametrize("which", range(4), ids=AV_NAMES)
+@pytest.mark.parametrize("order", ["dump-last", "dump-first"])
+def test_a_dump_that_is_a_ram_output_is_refused_before_anything_is_touched(which, spelling, order):
+    """The review's repro: `--ramhash X --dump-frame 1 X.tmp` was accepted, the RAM writer then truncated and renamed the PNG away (or its
+    start-up probe unlinked an existing one). Now every destination of the run is resolved and compared first: exit 2, the file that was
+    there is unchanged, and nothing else is created."""
+    av_clean()
+    paths = av_paths()
+    dest = paths[which] if spelling == "as-written" else Path(f"{WORK}/../{WORK.name}/./{paths[which].name}")
+    try:
+        paths[which].write_text("a file that must survive\n")
+        ram = ["--ramhash", str(paths[0]), "--ramlines", str(paths[2])]
+        dump = ["--dump-frame", "1", str(dest)]
+        p = run_game_nocore("--cue", str(WORK / "exe.cue"), *(ram + dump if order == "dump-last" else dump + ram))
+        assert p.returncode == 2, (p.returncode, p.stderr)
+        assert p.stderr.startswith("pc_game: setup error: the picture: --dump-frame 1: ") and "RAM hash" in p.stderr, p.stderr
+        assert "dumped vblank" not in p.stdout and "ps1:" not in p.stderr
+        assert paths[which].read_text() == "a file that must survive\n"
+        assert sorted(f.name for f in WORK.glob("pg-av*")) == [paths[which].name]
+        assert not list(WORK.glob(".pcout-*"))
+    finally:
+        av_clean()
+
+
+@needs_game
+def test_a_dump_that_is_a_ram_output_is_refused_with_nothing_there_before():
+    for name in (0, 1):
+        av_clean()
+        paths = av_paths()
+        p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(paths[0]), "--dump-frame", "1", str(paths[name]))
+        assert p.returncode == 2 and "RAM hash" in p.stderr, (p.returncode, p.stderr)
+        assert not list(WORK.glob("pg-av*")) and not list(WORK.glob(".pcout-*"))
+    # without --ramlines the lines names are not the run's: an ordinary destination
+    p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(av_paths()[0]), "--dump-frame", "1", str(av_paths()[2]))
+    try:
+        assert "RAM hash" not in p.stderr and (WORK / "pg-av.lines.json").is_file()
+        assert (WORK / "pg-av.lines.json").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    finally:
+        av_clean()
+
+
+@needs_game
+def test_a_run_with_all_three_outputs_and_no_collision_writes_them_all():
+    av_clean()
+    paths = av_paths()
+    dump = WORK / "pg-av.dump.png"
+    try:
+        # next to the RAM names but not one of them: .tmp.tmp is nobody's, pg-av.json.png is a different name
+        dump2 = WORK / "pg-av.json.tmp.tmp"
+        p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(paths[0]), "--ramlines", str(paths[2]), "--dump-frame", "1",
+                            str(dump), "--dump-frame", "1", str(dump2))
+        # the synthetic image has no real game behind main: the run ends in an abort after the vblank, as run_game's other tests accept
+        assert p.returncode != 2 and "setup error" not in p.stderr, (p.returncode, p.stderr)
+        assert "dumped vblank 1" in p.stdout, p.stdout
+        page = json.loads(paths[0].read_text())
+        lines = json.loads(paths[2].read_text())
+        assert page["checkpoints"] and lines["kind"] == "lines"
+        for d in (dump, dump2):
+            assert d.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+        assert not paths[1].exists() and not paths[3].exists() and not list(WORK.glob(".pcout-*"))
+    finally:
+        av_clean()

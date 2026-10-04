@@ -165,6 +165,32 @@ static int probe_output(const char *tmp, char *err, size_t err_size) {
     return 0;
 }
 
+int pc_ramhash_names(const char *root, const char *file, const char *lines_file, PcOutName *names, int *n, char *err, size_t err_size) {
+    char path[PATH_MAX], tmp[PATH_MAX + 8], real[PATH_MAX], real_tmp[PATH_MAX + 8];
+
+    *n = 0;
+    if (resolve_output(root, file, path, tmp, real, real_tmp, err, err_size) != 0) {
+        return -1;
+    }
+    snprintf(names[0].path, sizeof(names[0].path), "%s", path);
+    snprintf(names[0].real, sizeof(names[0].real), "%s", real);
+    snprintf(names[1].path, sizeof(names[1].path), "%s", tmp);
+    snprintf(names[1].real, sizeof(names[1].real), "%s", real_tmp);
+    *n = 2;
+    if (lines_file != NULL) {
+        if (resolve_output(root, lines_file, path, tmp, real, real_tmp, err, err_size) != 0) {
+            *n = 0;
+            return -1;
+        }
+        snprintf(names[2].path, sizeof(names[2].path), "%s", path);
+        snprintf(names[2].real, sizeof(names[2].real), "%s", real);
+        snprintf(names[3].path, sizeof(names[3].path), "%s", tmp);
+        snprintf(names[3].real, sizeof(names[3].real), "%s", real_tmp);
+        *n = 4;
+    }
+    return 0;
+}
+
 PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines_file, int max_checkpoints, int margin,
                            const char *exe_sha1, char *err, size_t err_size) {
     PcRamhash *r;

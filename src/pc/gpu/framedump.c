@@ -28,7 +28,7 @@ static void set_err(char *err, size_t n, const char *fmt, ...) {
 static int check_one(PcFrameTarget *t, const char *root, const char *file, char *err, size_t err_size) {
     char normal[PATH_MAX];
     const char *slash = strrchr(file, '/'), *base = slash != NULL ? slash + 1 : file;
-    char dir[PATH_MAX];
+    char dir[PATH_MAX], real_dir[PATH_MAX];
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
         set_err(err, err_size, "%s: not a file name", file);
@@ -61,6 +61,10 @@ static int check_one(PcFrameTarget *t, const char *root, const char *file, char 
         set_err(err, err_size, "%s: path too long", file);
         return -1;
     }
+    if (realpath(normal, real_dir) == NULL || pc_out_join(t->real, sizeof(t->real), real_dir, base) != 0) {
+        set_err(err, err_size, "%s: cannot resolve the directory", file);
+        return -1;
+    }
     strcpy(t->root, root);
     strcpy(t->dir, normal);
     return pc_out_final_state(t->path, &t->state, err, err_size);
@@ -83,21 +87,36 @@ static int probe_dir(const PcFrameTarget *t, char *err, size_t err_size) {
     return 0;
 }
 
-int pc_frametargets_open(PcFrameTarget *t, int n, const char *root, const char *const *files, int *which, char *err, size_t err_size) {
+int pc_frametargets_check(PcFrameTarget *t, int n, const char *root, const char *const *files, const PcOutName *avoid, int navoid,
+                          int *which, char *err, size_t err_size) {
     int i, j;
 
-    /* 1. look at every destination, nothing is created yet; 2. no two are the same file; 3. only then the directories are tried */
     for (i = 0; i < n; i++) {
         *which = i;
         if (check_one(&t[i], root, files[i], err, err_size) != 0) {
             return -1;
         }
+        if (pc_out_name_listed(t[i].path, t[i].real, avoid, navoid)) {
+            set_err(err, err_size, "%s is one of the files the RAM hash output writes (a result or its temporary file)", t[i].path);
+            return -1;
+        }
         for (j = 0; j < i; j++) {
-            if (strcmp(t[i].path, t[j].path) == 0) {
+            if (strcmp(t[i].path, t[j].path) == 0 || strcmp(t[i].real, t[j].real) == 0) {
                 set_err(err, err_size, "%s is the destination of dump %d as well", t[i].path, j + 1);
                 return -1;
             }
         }
+    }
+    return 0;
+}
+
+int pc_frametargets_open(PcFrameTarget *t, int n, const char *root, const char *const *files, const PcOutName *avoid, int navoid,
+                         int *which, char *err, size_t err_size) {
+    int i;
+
+    /* every destination is looked at and compared first (nothing is created yet); only then are the directories tried */
+    if (pc_frametargets_check(t, n, root, files, avoid, navoid, which, err, err_size) != 0) {
+        return -1;
     }
     for (i = 0; i < n; i++) {
         *which = i;
@@ -111,7 +130,7 @@ int pc_frametargets_open(PcFrameTarget *t, int n, const char *root, const char *
 int pc_frametarget_open(PcFrameTarget *t, const char *root, const char *file, char *err, size_t err_size) {
     int which;
 
-    return pc_frametargets_open(t, 1, root, &file, &which, err, err_size);
+    return pc_frametargets_open(t, 1, root, &file, NULL, 0, &which, err, err_size);
 }
 
 int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea *a, char *err, size_t err_size) {

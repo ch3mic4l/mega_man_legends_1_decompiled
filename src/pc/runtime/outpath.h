@@ -1,6 +1,7 @@
 #ifndef PC_OUTPATH_H
 #define PC_OUTPATH_H
 
+#include <limits.h>
 #include <stdio.h>
 
 /* Where a PC program may write what it derives from the user's disc (docs/pc-port.md, "Output confinement"): under <repository root>/build,
@@ -47,5 +48,21 @@ int pc_out_final_state(const char *path, PcOutState *s, char *err, size_t err_si
 
 /* Looks again: the same rules, and the same device and inode as recorded (absent stays absent). 0, or -1 with a message. */
 int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, size_t err_size);
+
+/* ---- one run's outputs, compared together ---- */
+
+/* A file name an output writer will create, truncate or rename over, as two spellings of it: `path` (the confined directory, lexically
+ * normalised, plus the base name) and `real` (the same behind realpath() of the directory). Two names are the same file when either pair
+ * is equal. Both buffers have room for a ".tmp" more than PATH_MAX, since the fixed temporary names of the RAM writer are listed too. */
+typedef struct {
+    char path[PATH_MAX + 8];
+    char real[PATH_MAX + 8];
+} PcOutName;
+
+/* 1 if the two names are the same file by either spelling */
+int pc_out_name_same(const PcOutName *a, const PcOutName *b);
+
+/* 1 if `path`/`real` (a destination's two spellings) is one of the `n` names in `list` */
+int pc_out_name_listed(const char *path, const char *real, const PcOutName *list, int n);
 
 #endif /* PC_OUTPATH_H */

@@ -17,6 +17,7 @@
 #include "pad.h"
 #include "pad_sdl.h"
 #include "png.h"
+#include "ramhash.h"
 #include "video.h"
 
 #include <SDL3/SDL.h>
@@ -352,7 +353,7 @@ static void test_destinations(const u16 *vram) {
         snprintf(p1, sizeof(p1), "%s", path_of(second));
         files[0] = p0;
         files[1] = p1;
-        CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+        CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
         CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
         CHECK(pc_frametarget_write(&t[1], vram, &b, err, sizeof(err)) == 0);
         CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
@@ -371,16 +372,16 @@ static void test_destinations(const u16 *vram) {
     files[0] = p0;
     files[1] = p0;
     which = -1;
-    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
     files[1] = p1;
     which = -1;
-    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
     CHECK(!exists("dup.png") && count_temporaries() == temps);
 
     /* a destination in the temporaries' name space is refused, so a destination can never be a temporary */
     snprintf(p0, sizeof(p0), "%s", path_of(PC_OUT_TMP_PREFIX "AbCdEf"));
     files[0] = p0;
-    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && strstr(err, "temporary") != NULL);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0 && strstr(err, "temporary") != NULL);
     CHECK(!exists(PC_OUT_TMP_PREFIX "AbCdEf"));
 
     /* a setup failure after a good first destination leaves an existing FILE.tmp as it was (nothing is created, truncated or unlinked
@@ -391,9 +392,9 @@ static void test_destinations(const u16 *vram) {
     files[0] = p0;
     files[1] = "/tmp/videotest-outside.png";
     which = -1;
-    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1);
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0 && which == 1);
     CHECK(file_equals("pres.png.tmp", "KEEP") && !exists("pres.png") && count_temporaries() == temps);
-    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
     CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
     CHECK(file_equals("pres.png.tmp", "KEEP") && exists("pres.png") && count_temporaries() == temps);
 
@@ -402,7 +403,7 @@ static void test_destinations(const u16 *vram) {
     put_file("chg.png", "OLD");
     snprintf(p0, sizeof(p0), "%s", path_of("chg.png"));
     files[0] = p0;
-    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
     (void)unlink(path_of("chg2.png"));
     CHECK(link(path_of("chg.png"), path_of("chg2.png")) == 0);
     CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0 && strstr(err, "single link") != NULL);
@@ -415,7 +416,7 @@ static void test_destinations(const u16 *vram) {
     put_file("chg3.png", "OLD");
     snprintf(p0, sizeof(p0), "%s", path_of("chg3.png"));
     files[0] = p0;
-    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
     CHECK(unlink(path_of("chg3.png")) == 0 && symlink("vict.txt", path_of("chg3.png")) == 0);
     CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0);
     CHECK(file_equals("vict.txt", "VICTIM") && count_temporaries() == temps);
@@ -424,12 +425,101 @@ static void test_destinations(const u16 *vram) {
     (void)unlink(path_of("chg4.png"));
     snprintf(p0, sizeof(p0), "%s", path_of("chg4.png"));
     files[0] = p0;
-    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
     put_file("chg4.png", "NEW");                                         /* appeared after the start: not ours to replace */
     CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0 && strstr(err, "changed") != NULL);
     CHECK(file_equals("chg4.png", "NEW") && count_temporaries() == temps);
     (void)unlink(path_of("chg4.png"));
     (void)unlink(path_of("vict.txt"));
+}
+
+/* ---- 3c. the dumps against the RAM hash writer's outputs ----------------------------------------------------------------------------- */
+
+/* A dump destination that is one of the RAM writer's results or fixed temporary files (as written, or spelled with a "." and a "..") is
+ * refused by pc_frametargets_check and pc_frametargets_open before anything is created, opened, truncated or removed: a file that is
+ * there already survives byte for byte. A destination next to them is fine. */
+static void test_ram_names(const u16 *vram) {
+    PcOutName names[PC_RAMHASH_NAMES];
+    PcFrameTarget t[2];
+    PcDisplayArea a;
+    char err[512] = "", page[PATH_MAX], lines[PATH_MAX], dest[PATH_MAX], other[PATH_MAX];
+    const char *files[2];
+    const char *base = strrchr(workdir, '/') != NULL ? strrchr(workdir, '/') + 1 : workdir;
+    int n = 0, which = -1, i, temps = count_temporaries(), form;
+    /* the four names, by index into names[]: page final, page temporary, lines final, lines temporary */
+    const char *leaf[4] = {"rn-page.json", "rn-page.json.tmp", "rn-lines.json", "rn-lines.json.tmp"};
+
+    memset(&a, 0, sizeof(a));
+    a.w = 5;
+    a.h = 4;
+    for (i = 0; i < 4; i++) {
+        (void)unlink(path_of(leaf[i]));
+    }
+    snprintf(page, sizeof(page), "%s", path_of(leaf[0]));
+    snprintf(lines, sizeof(lines), "%s", path_of(leaf[2]));
+
+    /* the names: 2 without a lines file, 4 with; temporaries are the results' + ".tmp" in both spellings; nothing is created */
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 2);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
+    for (i = 0; i < 4; i++) {
+        snprintf(other, sizeof(other), "%s%s", workdir[0] == '/' ? "" : PC_REPO_ROOT "/", path_of(leaf[i]));
+        CHECK(strcmp(names[i].path, other) == 0);
+        CHECK(strlen(names[i].real) > 0 && strcmp(strrchr(names[i].real, '/') + 1, leaf[i]) == 0);
+        CHECK(!exists(leaf[i]));
+    }
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, "/tmp/x.json", NULL, names, &n, err, sizeof(err)) != 0 && n == 0 && strstr(err, "not under") != NULL);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, "/tmp/x.json", names, &n, err, sizeof(err)) != 0 && n == 0);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
+
+    for (i = 0; i < 4; i++) {
+        for (form = 0; form < 2; form++) {
+            if (form == 0) {
+                snprintf(dest, sizeof(dest), "%s", path_of(leaf[i]));
+            } else {
+                snprintf(dest, sizeof(dest), "%s/../%s/./%s", workdir, base, leaf[i]);
+            }
+            put_file(leaf[i], "KEEP");
+            snprintf(other, sizeof(other), "%s", path_of("rn-ok.png"));
+            (void)unlink(path_of("rn-ok.png"));
+            /* in either position among two dumps; *which names the dump at fault */
+            files[0] = other;
+            files[1] = dest;
+            which = -1;
+            CHECK(pc_frametargets_check(t, 2, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) != 0 && which == 1 &&
+                  strstr(err, "RAM hash") != NULL);
+            which = -1;
+            CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) != 0 && which == 1 &&
+                  strstr(err, "RAM hash") != NULL);
+            files[0] = dest;
+            files[1] = other;
+            which = -1;
+            CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) != 0 && which == 0);
+            CHECK(file_equals(leaf[i], "KEEP") && !exists("rn-ok.png") && count_temporaries() == temps);
+            /* without the list it is an ordinary destination (the check is the avoid list's, nothing else) */
+            which = -1;
+            CHECK(pc_frametargets_check(t, 2, PC_REPO_ROOT, files, NULL, 0, &which, err, sizeof(err)) == 0);
+            (void)unlink(path_of(leaf[i]));
+        }
+    }
+
+    /* a lines name is only avoided when the lines file is part of the run */
+    snprintf(dest, sizeof(dest), "%s", path_of(leaf[2]));
+    files[0] = dest;
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 2);
+    CHECK(pc_frametargets_check(t, 1, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) == 0);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
+    CHECK(pc_frametargets_check(t, 1, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) != 0);
+
+    /* destinations next to them (the temporaries of the temporaries, other names) are accepted and written */
+    snprintf(dest, sizeof(dest), "%s", path_of("rn-page.json.tmp.tmp"));
+    files[0] = dest;
+    files[1] = other;
+    (void)unlink(path_of("rn-ok.png"));
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0 && pc_frametarget_write(&t[1], vram, &a, err, sizeof(err)) == 0);
+    CHECK(exists("rn-page.json.tmp.tmp") && exists("rn-ok.png") && count_temporaries() == temps);
+    (void)unlink(path_of("rn-page.json.tmp.tmp"));
+    (void)unlink(path_of("rn-ok.png"));
 }
 
 static void test_files(void) {
@@ -482,6 +572,7 @@ static void test_files(void) {
     }
 
     test_destinations(vram);
+    test_ram_names(vram);
 
     /* the refusals */
     REFUSED("/tmp/videotest-outside.png", "build");

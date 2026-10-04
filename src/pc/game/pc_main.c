@@ -128,7 +128,9 @@ static void on_cd_finish(void) {
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL;
     int checkpoints = 0, margin = 1, i;
-    char err[PC_CD_ERR_SIZE];
+    char err[512];                  /* room for two long paths in a message of the output checks */
+    PcOutName ram_names[PC_RAMHASH_NAMES];
+    int nram_names = 0;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
 
@@ -189,6 +191,14 @@ int main(int argc, char **argv) {
                          sizeof(err)) != 0) {
         return setup_error(EXE_NAME, err);
     }
+    /* every output of the run is looked at, and compared with every other, before anything is created, opened, truncated or removed:
+     * the RAM writer's results and fixed temporary files first, then each dump destination against them and against each other */
+    if (ramhash_file != NULL && pc_ramhash_names(PC_REPO_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
+        return setup_error("--ramhash/--ramlines", err);
+    }
+    if (pc_frontend_check(&fe_opts, PC_REPO_ROOT, ram_names, nram_names, err, sizeof(err)) != 0) {
+        return setup_error("the picture", err);
+    }
     if (ramhash_file != NULL) {
         ramhash = pc_ramhash_open(PC_REPO_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
         if (ramhash == NULL) {
@@ -197,7 +207,7 @@ int main(int argc, char **argv) {
         pc_hooks_set_checkpoint(on_cd_finish);
     }
     if (pc_frontend_wanted(&fe_opts)) {
-        frontend = pc_frontend_start(&fe_opts, PC_REPO_ROOT, err, sizeof(err));
+        frontend = pc_frontend_start(&fe_opts, PC_REPO_ROOT, ram_names, nram_names, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
