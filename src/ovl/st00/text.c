@@ -896,7 +896,8 @@ void func_8010D144(StgRec *arg0) {
     ((StgMove *)arg0)->fix.x += -0x1B3BE; /* 0xFFFE4C42 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D184);
+void func_8010D184(StgRec *arg0) {
+}
 
 void func_8010D18C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C47C[arg0->state])(arg0);
