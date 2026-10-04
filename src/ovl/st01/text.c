@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "stgspawn.h"
 #include "ovl/titlectl.h"
 
@@ -306,24 +307,26 @@ void func_801006A8(StgRec *o) {
 
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
  * f09 selects from the table at D_80100F8C. */
-void func_8010080C(StgRec *o) {
-    if (o->f08 == 0) {
-        func_8002F9C4(o, 0);
-        o->f158 = 0x200020;
-        *(u32 *)&o->f15C = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
-        o->f15E = 0x4210;
-        o->f56 = 0x400;
-        o->f78 = 0;
-        o->f10 = 0;
-        o->f00 |= 2;
-        o->f08++;
+/* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_8010080C(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        func_8002F9C4((StgRec *)h, 0);
+        ((StgRec *)h)->f158 = 0x200020;
+        *(u32 *)&((StgRec *)h)->f15C = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f56 = 0x400;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f10 = 0;
+        ((StgRec *)h)->f00 |= 2;
+        ((StgRec *)h)->f08++;
     }
-    PS1_FN(TitleObjFn, D_80100F8C[o->f09])(o);
-    func_800322A8(o, 0, 0);
+    PS1_FN(TitleObjFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
+    func_800322A8((StgRec *)h, 0, 0);
 }
 
-void func_801008C0(StgRec *o) {
-    PS1_FN(TitleObjFn, D_80101094[o->f08])(o);
+/* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801008C0(ObjHdr *h) {
+    PS1_FN(TitleObjFn, D_80101094[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 /* Start of the second part of the animation: clear f09/f0A/f0B, set pos.w to -0xBE (the first strip row) and advance f08. */
