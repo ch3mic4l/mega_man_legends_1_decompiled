@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "stgqueue.h"
 
 extern u16 Game_stage;
@@ -709,16 +710,17 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010E7B8);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010E7F4);
 
-void func_8010E93C(StgRec *arg0) {
-    if (arg0->f03 == 1) {
-        func_8010E7B8(arg0);
+/* An object-loop handler (D_8011671C[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_8010E93C(ObjHdr *h) {
+    if (((StgRec *)h)->f03 == 1) {
+        func_8010E7B8((StgRec *)h);
         return;
     }
-    if (arg0->f08 != 2) {
-        func_8010E7F4(arg0);
+    if (((StgRec *)h)->f08 != 2) {
+        func_8010E7F4((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010E99C);
