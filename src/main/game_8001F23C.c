@@ -2601,13 +2601,66 @@ u8 *func_80031418(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031418);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Same shape as func_80031418 (not attempted for a match). */
+/* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header
+ * fields and returns it (0 when all 4 are used). */
+u8 *func_80031498(void) {
+    s32 i;
+    u8 *slot = D_800C3580;
+
+    for (i = 0; i < 4; i++, slot += 0x5A4) {
+        if ((s32)(D_80098B20 << i) >= 0) {
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            *(u32 *)(slot + 0x78) = 0;
+            D_80098B20 |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x74) = 0;
+            return slot;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031498);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031518);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031598);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Same shape as func_80031418 (not attempted for a match). */
+/* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
+ * clears its header fields and returns it (0 when all 64 are used). */
+u8 *func_80031618(void) {
+    s32 bank, i;
+
+    for (bank = 0; bank < 2; bank++) {
+        for (i = 0; i < 0x20; i++) {
+            if ((s32)((u32)D_80098838[bank] << i) >= 0) {
+                u8 *slot = D_800A3B40 + (i + (bank << 5)) * 0x48;
+
+                D_80098838[bank] |= (1u << 31) >> i;
+                *(s16 *)(slot + 2) = 0; /* PS1-layout */
+                *(u32 *)(slot + 4) = 0;
+                *(u32 *)(slot + 0xC) = 0;
+                *(u32 *)(slot + 8) = 0;
+                slot[6] = 3;
+                *(u32 *)(slot + 0x10) = 0;
+                return slot;
+            }
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031618);
+#endif
 
 extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 empties) */
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
@@ -2637,7 +2690,31 @@ u8 *func_800316BC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800316BC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Same shape as func_80031418 (not attempted for a match). */
+/* Takes the first free record of the pool D_800BF118 (32 records of 0x50 bytes, in-use bits D_800989CC): marks it used, clears its header
+ * fields and returns it (0 when all 32 are used). */
+u8 *func_80031734(void) {
+    s32 i;
+    u8 *slot = D_800BF118;
+
+    for (i = 0; i < 0x20; i++, slot += 0x50) {
+        if ((s32)(D_800989CC << i) >= 0) {
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            D_800989CC |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            return slot;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031734);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800317AC);
 
