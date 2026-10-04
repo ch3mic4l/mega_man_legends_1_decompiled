@@ -472,7 +472,29 @@ void func_80102238(StgRec *a) {
     func_8002C8CC(a, n, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801022B8);
+extern s32 D_800C4C58;
+
+/* A handler of D_8010663C (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
+ * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/func_8002C8CC tail as func_80102238
+ * (always 0x28). */
+void func_801022B8(StgRec *a) {
+    if (D_800C4C58 < 0x14) {
+        ((StgMove *)a)->pos.z -= 3;
+        ((StgMove *)a)->fix.z -= 0x39581;
+    } else if (D_800C4C58 < 0x28) {
+        ((StgMove *)a)->pos.x += 1;
+        ((StgMove *)a)->pos.z -= 1;
+        ((StgMove *)a)->fix.x += 0x19581;
+        ((StgMove *)a)->fix.z -= 0x19581;
+    }
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010239C);
 
