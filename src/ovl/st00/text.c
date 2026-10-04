@@ -884,7 +884,12 @@ void func_8010CB7C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CBB0);
+void func_8010CBB0(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z += 0x15D17;
+    if (*PS1_P(u8, arg0->f98) == 0x2C) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CBF4);
 
