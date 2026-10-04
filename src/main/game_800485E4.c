@@ -70,7 +70,62 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
+ * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
+ * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (func_80048CEC
+ * nonzero) or arg1 is set, unless an entry already in the list has the same positive value. A corner outside the grid ends the scan.
+ * Returns the number of cells listed. */
+s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
+    s16 off[4][2]; /* x and z offsets of the four corners */
+    s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
+    s32 count = 0;
+    s32 k;
+    s16 ox = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
+    s16 oz = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
+
+    off[0][0] = 0x8000;
+    off[0][1] = 0x8000;
+    off[1][0] = ox;
+    off[1][1] = 0x8000;
+    off[2][0] = 0x8000;
+    off[2][1] = oz;
+    off[3][0] = ox;
+    off[3][1] = oz;
+    for (k = 0; k < 4; k++) {
+        u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+        u32 cz;
+        s32 cell, tile, dup, j;
+
+        if (cx >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+            return count;
+        }
+        cz = ((pos->vz + (u16)off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (cz >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+            return count;
+        }
+        cell = cx + cz * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
+        tile = func_80048CEC(cell);
+        if (tile != 0 || arg1 != 0) {
+            dup = 0;
+            for (j = 0; j < count; j++) {
+                if (tile > 0 && tile == func_80048CEC(list[j])) {
+                    dup = 1;
+                    break;
+                }
+            }
+            if (dup == 0) {
+                list[count] = cell;
+                count++;
+            }
+        }
+    }
+    return count;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
+#endif
 
 typedef struct {
     s32 x;
@@ -101,7 +156,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
+ * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
+ * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
+ * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). */
+s32 func_8004E304(u16 *box) {
+    s16 x0, x1, y0, y1, px, py;
+    s32 dx, dy, r;
+
+    box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+    box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+    box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+    box[3] = y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (!(x0 < px) || !(px < x1)) {
+        return 0;
+    }
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    if (!(y0 < py) || !(py < y1)) {
+        return 0;
+    }
+    dx = x1 - x0;
+    dy = y1 - y0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+    r = (px < x0 + ((py - y0) * dx) / dy) * 2;
+    if (px < x0 + ((y1 - py) * dx) / dy) {
+        r |= 1;
+    }
+    return r + 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E304);
+#endif
 
 int func_8004E488(void) {
     return 0;
