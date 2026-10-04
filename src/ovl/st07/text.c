@@ -1,5 +1,6 @@
 #include "common.h"
 #include "memmap.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 
@@ -481,9 +482,10 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
 typedef void StgFn(StgRec *);
 extern u32 D_801066D0[];
 
-/* Run the handler the record's byte at +3 selects from the table D_801066D0. */
-void func_80102AEC(StgRec *arg0) {
-    PS1_FN(StgFn, D_801066D0[arg0->f03])(arg0);
+/* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
+ * record's byte at +3 selects from the table D_801066D0 (StgFn, on the slot viewed as a StgRec). */
+void func_80102AEC(ObjHdr *h) {
+    PS1_FN(StgFn, D_801066D0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
 void func_8002F9C4(StgRec *, s32);
@@ -754,12 +756,13 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010453C);
 
 extern u32 D_80106C14[], D_80106C1C[];
 
-/* Run the handler the record's byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
-void func_801046A0(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        PS1_FN(StgFn, D_80106C14[arg0->f03])(arg0);
+/* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's func_800172F4 calls it through ObjCall): run the
+ * handler the byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
+void func_801046A0(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_80106C14[((StgFx *)h)->f3])((StgFx *)h);
     } else {
-        PS1_FN(StgFn, D_80106C1C[arg0->f03])(arg0);
+        PS1_FN(StgFxFn, D_80106C1C[((StgFx *)h)->f3])((StgFx *)h);
     }
 }
 
@@ -795,8 +798,7 @@ extern u8 D_800C4C50;
 
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
-void func_801047E0(StgRec *rec) {
-    StgFx *a = (StgFx *)rec;
+void func_801047E0(StgFx *a) {
     s8 n;
     s32 one;
 
