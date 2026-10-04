@@ -766,9 +766,93 @@ u32 func_8003A13C(void) {
     return (u32) ~D_800A3962[0] >> 31;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A154);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Reads the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
+/* Limits the yaw arg0 (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
+ * arg2 is the largest step allowed from the current yaw, arg1 the margin kept beyond it when the target is on the far side. Returns the angle to
+ * use. */
+s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2) {
+    s32 a = arg0 & 0xFFF;
+    s32 c = D_800A3968[0] & 0xFFF;
+    s32 down, up, v, flag;
 
+    if (a < c) {
+        down = c - a;
+        up = a - (c - 0x1000);
+        if (up < down) {
+            v = a - arg2;
+            if (arg2 >= up) {
+                v = c + arg1;
+                flag = (a + 0x1000) < v;
+                goto done;
+            }
+            return v;
+        }
+        v = a + arg2;
+        if (arg2 >= down) {
+            v = c - arg1;
+            flag = v < a;
+            goto done;
+        }
+        return v;
+    } else {
+        s32 t1 = a - 0x1000;
+
+        down = a - c;
+        up = c - t1;
+        if (up < down) {
+            v = a + arg2;
+            if (arg2 >= up) {
+                v = c - arg1;
+                flag = v < t1;
+                goto done;
+            }
+            return v;
+        }
+        v = a - arg2;
+        if (arg2 >= down) {
+            s32 limit = c + arg1;
+
+            v = a;
+            if (v >= limit) {
+                v = limit;
+            }
+        }
+        return v;
+    }
+done:
+    if (flag != 0) {
+        return a;
+    }
+    return v;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A154);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Reads the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
+/* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968. */
+s32 func_8003A218(s32 arg0) {
+    s32 a = arg0 & 0xFFF;
+    s32 c = D_800A3968[0] & 0xFFF;
+    s32 near, far;
+
+    near = c - a;
+    if (a < c) {
+        far = a - (c - 0x1000);
+    } else {
+        near = a - c;
+        far = c - (a - 0x1000);
+    }
+    if (far >= near) {
+        far = near;
+    }
+    return far;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A218);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
 
