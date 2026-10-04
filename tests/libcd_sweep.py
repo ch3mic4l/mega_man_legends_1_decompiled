@@ -253,7 +253,7 @@ TAKE_INCIDENTAL = ("the sector take is on from the case's set-up; this case's fa
 FIELDS = r"(?:(?:idx|value):)?"
 ALLOW = [
     (r".*", FIELDS + "(?:index-store|port-read-other|port-write-other)|value:interrupt-ack", r".*", BOOKKEEPING),
-    (r"fresh|getlocp|pause|read|reset|resetstate|resume|seek|seekthr|setloc|stall|xa", "cbsync-pair", r".*", SYNC_Q6),
+    (r"fresh|getlocp|pause|read|readpos|reset|resetstate|resume|seek|seekthr|setloc|stall|xa", "cbsync-pair", r".*", SYNC_Q6),
     (r"cbctl", "cbsync-pair", r"Setmode-a0|wait-172|Setloc-.*|Getstat-after-.*|ReadS-resume-.*|Pause-(CdControl.*|end)", SYNC_Q6),
     (r"resbuf", "cbsync-pair", r"Setmode-a0|to-172|Setloc-172|ReadS", SYNC_Q6),
     (r"ack|getlocp|pause|read|resbuf|stall", "take|take-hdr|found", r".*", TAKE_INCIDENTAL),

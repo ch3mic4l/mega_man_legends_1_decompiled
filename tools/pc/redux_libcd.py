@@ -648,8 +648,8 @@ def ctl(case, tag, cmd, param=None, fn="CdControl", **kw):
         expect.update(int1=1, cbready=1)
     if cmd == PAUSE and kw.get("delay", 0) * 8 >= 20_000:
         expect.update(int2=1)       # its second response comes about 7000 cycles after the first
-    if cmd == SEEKP and param is not None:
-        expect.update(commands=[SETLOC, SEEKP], ints=2)     # CdControl(SeekP, pos) sends the Setloc, then SeekP: two first responses
+    if cmd in (SEEKP, READN, READS) and param is not None:
+        expect.update(commands=[SETLOC, cmd], ints=2)       # CdControl(SeekP|ReadN|ReadS, pos) sends the Setloc, then the command: two first responses
     if cmd == GETLOCP:
         expect.update(resp8=1)      # its answer is 8 bytes
     if param is not None:
@@ -800,6 +800,44 @@ def case_read():
                 s.append(settle(c, f"wait-back-{md:02x}-{sign * d:+d}"))
                 if d == 0:
                     break
+    return s
+
+
+def case_readpos():
+    """CdControl/CdControlB(ReadN|ReadS, pos) with a position and no Setloc of ours: which commands reach the controller (a Setloc first?), the
+    responses and callbacks, the sector the read delivers first, and the time to the first response of the read against SeekP's
+    (`case_seek`'s pair). Both modes; a position at the head and far away; a bad position; a position given to a read already running;
+    the blocking call."""
+    s, c = [], "readpos"
+    take = dict(take=(RING, 3, True, 512), window=(0, 223000), hdr=True)
+    s.append(mode(c, 0xA0))
+    s.append(call(c, "take-on", "CdReadyCallback", "cb_ready_entry", fill=[(RING, 0x10000)], **take))
+    for name, cmd in (("ReadN", READN), ("ReadS", READS)):
+        for lba in (172, 5000, 60000):
+            s.append(ctl(c, f"{name}-pos-{lba}", cmd, msf(lba), delay=W(900_000), expect=dict(TAKEN)))
+            s.append(ctl(c, f"Pause-{name}-{lba}", PAUSE, delay=W(20_000)))
+            s.append(settle(c, f"wait-Pause-{name}-{lba}", 300_000))
+            s.append(ctl(c, f"GetlocP-{name}-{lba}", GETLOCP, delay=W(20_000)))
+        # a position given while a read is running
+        s.append(ctl(c, f"{name}-pos-first", cmd, msf(60000), delay=W(900_000), expect=dict(TAKEN)))
+        s.append(ctl(c, f"{name}-pos-during", cmd, msf(172), delay=W(900_000), expect=dict(TAKEN)))
+        s.append(ctl(c, f"Pause-{name}-during", PAUSE, delay=W(20_000)))
+        s.append(settle(c, f"wait-Pause-{name}-during", 300_000))
+        # a bad position (Q7: Redux answers a bad Setloc with INT3): does the read start, and from where?
+        s.append(ctl(c, f"{name}-pos-bad", cmd, [0x00, 0x60, 0x00], delay=W(1_300_000), expect=dict(TAKEN)))   # the read goes on: sectors, located, headers
+        s.append(ctl(c, f"GetlocP-{name}-bad", GETLOCP, delay=W(20_000)))
+        s.append(ctl(c, f"Pause-{name}-bad", PAUSE, delay=W(20_000)))
+        s.append(settle(c, f"wait-Pause-{name}-bad", 300_000))
+    # the blocking call
+    s.append(ctl(c, "CdControlB-ReadN-pos", READN, msf(5000), fn="CdControlB", delay=W(900_000), expect=dict(TAKEN)))
+    s.append(ctl(c, "Pause-B", PAUSE, delay=W(20_000)))
+    s.append(settle(c, "wait-Pause-B", 300_000))
+    # 1x
+    s.append(mode(c, 0x20))
+    s.append(ctl(c, "ReadN-pos-1x", READN, msf(5000), delay=W(2_300_000), expect=dict(TAKEN)))
+    s.append(ctl(c, "Pause-1x", PAUSE, delay=W(20_000)))
+    s.append(settle(c, "wait-Pause-1x", 300_000))
+    s.append(mode(c, 0xA0, "Setmode-a0-end"))
     return s
 
 
@@ -1129,7 +1167,7 @@ def case_ctrl():
     return s
 
 
-CASES = dict(fresh=case_fresh, ack=case_ack, seek=case_seek, seekthr=case_seekthr, read=case_read, pause=case_pause, resume=case_resume, stall=case_stall, setloc=case_setloc,
+CASES = dict(fresh=case_fresh, ack=case_ack, seek=case_seek, seekthr=case_seekthr, read=case_read, pause=case_pause, resume=case_resume, stall=case_stall, setloc=case_setloc, readpos=case_readpos,
              getlocp=case_getlocp, lib=case_lib, reset=case_reset, resetstate=case_resetstate, mix=case_mix, xa=case_xa, cbctl=case_cbctl, resbuf=case_resbuf)
 ALWAYS = ("init", "ctrl")        # the cases every run has (--only keeps them)
 

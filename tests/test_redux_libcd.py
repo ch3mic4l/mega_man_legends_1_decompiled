@@ -202,7 +202,7 @@ def test_every_case_names_a_library_function_and_tags_are_unique_per_case():
         assert key not in seen, key
         seen.add(key)
         assert s["tag"] == "".join(s["tag"].split()) and "(" not in s["tag"]
-    for name in ("ack", "seek", "seekthr", "read", "pause", "resume", "stall", "setloc", "getlocp", "lib", "reset", "resetstate", "mix", "xa", "cbctl", "resbuf"):
+    for name in ("ack", "seek", "seekthr", "read", "pause", "resume", "stall", "setloc", "readpos", "getlocp", "lib", "reset", "resetstate", "mix", "xa", "cbctl", "resbuf"):
         assert name in rc.CASES
     # the two sub-cases the record leans on
     assert any(s["tag"] == "CdMix-80-00-80-00" for s in rc.CASES["mix"]())

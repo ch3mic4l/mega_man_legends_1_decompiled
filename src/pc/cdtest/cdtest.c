@@ -1263,6 +1263,52 @@ static void test_read_without_setloc(void) {
     recover();
 }
 
+/* The ring loader's way (func_8001CF98): ReadN with the position as its parameter and no Setloc before it. [R] Redux, probe case `readpos`
+ * (docs/pc-port.md Q14): CdControl/CdControlB(ReadN|ReadS, pos) write Setloc then the read command, answer INT3 twice (1.0 and 2.4 ticks, the
+ * pair SeekP's position gives, Q3; the model's 2 ticks as for SeekP) and the first sector delivered is the position's. The invalid position
+ * is INT5 with no read: psx-spx's Setloc rule [P] (Q7: Redux answers INT3 and carries on). Play/SeekL are unsupported (param_count()). */
+static void test_read_with_position(void) {
+    u8 res[8], mode, pos[4];
+    char err[PC_CD_ERR_SIZE];
+    u32 t0;
+    int cmd;
+
+    CHECK(pc_cd_open_image(path_of("disc.cue"), err, sizeof(err)) == 0);
+    CHECK(CdInit() == 1);
+    CdSyncCallback(sync_cb);
+    CdReadyCallback(ready_cb_plain);
+    mode = PC_CD_MODE_DOUBLE_SPEED;
+    CHECK(CdControlB(PC_CD_CMD_SETMODE, &mode, res) == 1);
+    for (cmd = 0; cmd < 2; cmd++) {
+        u8 c = cmd == 0 ? PC_CD_CMD_READN : PC_CD_CMD_READS;
+        int first;
+
+        CdIntToPos(40 + 10 * cmd, pos);
+        reset_logs();
+        t0 = pc_cd_now();
+        CHECK(CdControl(c, pos, res) == 1);
+        CHECK(pc_cd_now() == t0 + 2 * PC_CD_ACK_TICKS);        /* the Setloc's response, then the read's (Q14: 2.4 measured, SeekP's pair) */
+        advance_sectors(1);
+        first = ready_events();
+        CHECK(first >= 1);
+        CHECK(CdControlB(PC_CD_CMD_GETLOCP, NULL, res) == 1);
+        CHECK(res[0] == 0x01 && res[1] == 0x01);
+        CHECK(res[4] == (cmd == 0 ? 0x40 : 0x50) && res[7] == res[4]);      /* the first sector read is the one asked for */
+        CHECK(CdControlB(PC_CD_CMD_PAUSE, NULL, res) == 1);
+        CHECK(CdSync(0, res) == 2);
+    }
+    pos[0] = 0x00;
+    pos[1] = 0x60;
+    pos[2] = 0x00;
+    reset_logs();
+    CHECK(CdControlB(PC_CD_CMD_READN, pos, res) == 1);
+    CHECK(CdSync(1, res) == PC_CD_INT_ERROR && res[0] == (PC_CD_STAT_MOTOR | PC_CD_STAT_ERROR) && res[1] == PC_CD_ERR_INVALID_ARG);
+    pc_cd_advance(10 * PC_CD_SECTOR_TICKS_2X);
+    CHECK(ready_events() == 0);                                 /* no read started */
+    CdReadyCallback(NULL);
+    recover();
+}
+
 static void test_seek_and_reset(void) {
     u8 res[8], pos[4], mode;
     uint64_t t0;
@@ -1701,6 +1747,7 @@ int main(int argc, char **argv) {
     test_xa_routing();
     test_buffer_survives();
     test_read_without_setloc();
+    test_read_with_position();
     test_seek_and_reset();
     test_callback_commands();
     test_bounds();
