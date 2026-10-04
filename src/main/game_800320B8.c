@@ -379,7 +379,7 @@ void func_80034EB8(void) {
             gte_lwc2(1, rec, 0x18);
             gte_ld_wait();
             gte_rtps();
-            zbase = ((s32)gte_mfc2_nd(19) >> 2) + 0x32;
+            zbase = ((s32)gte_mfc2(19) >> 2) + 0x32;
             j = 0;
             if (n != 0) {
                 do {
@@ -397,7 +397,7 @@ void func_80034EB8(void) {
                             gte_lwc2(1, &cur, 4);
                             gte_ld_wait();
                             gte_rtps();
-                            zcur = (s32)gte_mfc2_nd(19) >> 2;
+                            zcur = (s32)gte_mfc2(19) >> 2;
                             gte_swc2(14, &sxy, 0);
                             if (zbase < zcur) {
                                 s32 sx = (s16)sxy, sy = (s16)(sxy >> 16);

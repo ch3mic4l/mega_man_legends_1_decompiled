@@ -1380,9 +1380,9 @@ void func_80029608(ModelHead *arg0);
     gte_mtc2(11, (m)[6]);            \
     gte_ld_wait();                   \
     gte_mvmva(1, 0, 3, 3, 0);        \
-    (d)[0] = gte_mfc2_nd(9);         \
-    (d)[3] = gte_mfc2_nd(10);        \
-    (d)[6] = gte_mfc2_nd(11)
+    (d)[0] = gte_mfc2(9);        \
+    (d)[3] = gte_mfc2(10);        \
+    (d)[6] = gte_mfc2(11)
 /* The colour word of the 5-bit-per-channel halfword c, run through DPCS (the far colour mixes in), into the scratchpad word 0xE4. */
 #define SET_COLOR(c)                                                                                         \
     *(u32 *)SPAD(0xE4) = (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9) | (((c) & 0x8000) << 10); \
@@ -1418,7 +1418,7 @@ void func_80028F90(u8 *obj) {
     gte_rtps();
     gte_swc2(8, SPAD(0xEC), 0);
     gte_swc2(14, sp, 0);
-    z = (s32)gte_mfc2_nd(19) >> 2;
+    z = (s32)gte_mfc2(19) >> 2;
     obj[6] &= 0x7F;
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < z) {
