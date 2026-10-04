@@ -424,7 +424,27 @@ void func_80100B98(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100C4C);
+extern u8 D_80105CB8[];
+
+/* A title controller handler (the sibling of func_80100B14): while the word at +0x10 is 0 return the three objects' slots at +0x24,
+ * +0x28, +0x2C to their pool (func_80031824), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
+void func_80100C4C(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        i = 15;
+        func_80031824(PS1_P(u8, c->obj));
+        func_80031824(PS1_P(u8, c->f28));
+        func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
+        p = D_80105CB8;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 0x1D);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
 
