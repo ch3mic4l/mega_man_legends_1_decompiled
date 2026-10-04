@@ -542,7 +542,7 @@ void Cd_enqueue_6(s32 arg0);
 
 /* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
-void func_8001326C(u8 *arg0) {
+void func_8001326C(s8 *arg0) {
     u32 i;
 
     SetDispMask(1);
@@ -595,7 +595,7 @@ extern TaskRec D_80098AA8; /* one 12-byte record */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void func_80013420(void);
 
-void func_800133D8(void) {
+void func_800133D8(s8 *arg0) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
@@ -605,7 +605,7 @@ void func_800133D8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 #endif
 
-void func_80013418(void) {
+void func_80013418(s8 *arg0) {
 }
 
 #ifdef NON_MATCHING
