@@ -16,7 +16,11 @@ void func_80112BDC(StgRec *);
 
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C4DC[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
-extern s16 D_8012246C;
+extern u16 D_8012246C;
+extern volatile u32 D_80122460; /* stored address (u32 slot) */
+extern u16 D_80122464;
+typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
+PS1_LAYOUT(StgSeq, 4);
 extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
 typedef struct {
     u16 flag;
@@ -483,7 +487,46 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122468), 0x2A, 0x33, 6));
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+ * 39 differing lines (the counter's address is kept in a register in the original, the cursor reads are scheduled later; permuter best 1940). */
+/* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
+ * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
+ * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. */
+void func_8010C6B8(StgRec *a) {
+    StgSeq *p;
+    s16 d;
+    u16 n;
+    d = PS1_P(StgSeq, D_80122460)->ticks;
+    if (d <= 0) {
+        D_80122464 = 0;
+        D_80122460 += d * 4;
+    }
+    n = D_80122464 + 1;
+    D_80122464 = n;
+    p = PS1_P(StgSeq, D_80122460);
+    if ((s16)n == p->ticks) {
+        D_80122460 = PS1_A(p) + 4;
+        D_80122464 = 0;
+        func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+    }
+    d = PS1_P(StgSeq, D_80122468)->ticks;
+    if (d <= 0) {
+        D_8012246C = 0;
+        D_80122468 += d * 4;
+    }
+    n = D_8012246C + 1;
+    D_8012246C = n;
+    p = PS1_P(StgSeq, D_80122468);
+    if ((s16)n == p->ticks) {
+        D_80122468 = PS1_A(p) + 4;
+        D_8012246C = 0;
+        func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010C6B8);
+#endif
 
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
