@@ -244,11 +244,12 @@ pc:
 # the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (it links the static SDL3, so the SDL3 build comes first, minutes the first time, though SDL video is initialised only with --window) and runs it under a timeout; while main is mostly asm it ends at
 # a closure stub, `pc_missing_func: <name> ...` or `pc_missing_lib: <name> ...`, which is printed (any other end is a failure); never part of make or make check
 # DUMP="300 600": also write the display area at those vblanks as build/pc/frames/vblank<N>.png (tools/pc/game_run.py --dump)
-# PRESS="cd:9+400 START": a scripted pad press at a game moment (game_run.py --press; docs/pc-port.md, "Scripted input"); TRACE=1: --trace-state
+# PRESS="cd:9+400 START": a scripted pad press at a game moment (game_run.py --press; docs/pc-port.md, "Scripted input"); TRACE=1: --trace-state;
+# FRAMES=N: the frame bound (game_run.py --frames; a scripted run with none gets the bound that reaches its press, see "Scripted input")
 pc-game:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
-	$(PYTHON) tools/pc/game_run.py $(if $(DUMP),--dump $(DUMP)) $(if $(PRESS),--press $(PRESS)) $(if $(TRACE),--trace-state)
+	$(PYTHON) tools/pc/game_run.py $(if $(DUMP),--dump $(DUMP)) $(if $(PRESS),--press $(PRESS)) $(if $(TRACE),--trace-state) $(if $(FRAMES),--frames $(FRAMES))
 
 # the boot-rung RAM comparison's PC side (docs/pc-port.md, "Boot-rung RAM comparison"): pc_game --ramhash build/pc/ramhash/pc.json, compared
 # with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py writes it; needs make redux) over the checkpoints both reached

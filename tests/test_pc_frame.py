@@ -1214,3 +1214,86 @@ def test_the_probe_presses_from_the_vsync_not_from_a_breakpoint():
 def test_pc_game_refuses_bad_press_arguments(args, why):
     p = run_game(*args)
     assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: ") and why in p.stderr, (p.returncode, p.stderr)
+
+
+# --- the frame bound of a scripted run (game_run.py; finding: a late press must be reached) -----------------------------------
+
+def test_press_list_reads_both_spellings():
+    assert game_run.press_list([("cd:9+400", "START")], ["--press", "pass:7", "CROSS,3", "--trace-state"]) == [("cd:9+400", "START"), ("pass:7", "CROSS,3")]
+    assert game_run.press_list([], ["--press", "pass:7"]) == []                                       # incomplete: the program refuses it
+    assert game_run.press_list([], []) == []
+
+
+@pytest.mark.parametrize("presses, bound", [
+    ([], None),
+    ([("pass:5000", "START")], 5000 + 6 + game_run.DEFAULT_FRAMES),
+    ([("pass:5000", "START,100"), ("pass:20", "CROSS")], 5000 + 100 + game_run.DEFAULT_FRAMES),
+    ([("cd:9+400", "START")], game_run.PRESS_CD_FRAMES),
+    ([("cd:9+400", "START"), ("pass:9000", "CROSS")], 9000 + 6 + game_run.DEFAULT_FRAMES),
+])
+def test_press_bound_reaches_the_latest_press(presses, bound):
+    assert game_run.press_bound(presses) == bound
+
+
+def test_the_documented_example_press_is_inside_its_default_bound():
+    # cd:9+400 fires at pass 3819 and the menu is up at 3820 (m7-start r1 report); the CROSS of the same walk at cd:9+700 is pass 4119
+    assert game_run.PRESS_CD_FRAMES >= 4119 + 6 + 400
+
+
+def test_resolve_frames_with_presses():
+    p = [("cd:9+400", "START")]
+    assert game_run.resolve_frames(None, False, [], p) == (game_run.PRESS_CD_FRAMES, [])
+    assert game_run.resolve_frames(None, False, [], []) == (game_run.DEFAULT_FRAMES, [])
+    assert game_run.resolve_frames(250, False, [], p) == (250, [])                                      # an explicit bound is kept, even a short one
+    assert game_run.resolve_frames(0, False, [], p) == (0, [])
+    assert game_run.resolve_frames(None, True, [], p) == (0, ["--exit-after-dumps"])                    # pictures asked for: the dumps end the run
+
+
+def test_press_summary():
+    out = "pc_game: press 1 cd:9+400 START down at pass=3819 cd=9 since=400 vblank=7643 stage=1 window=0x00000014\n"
+    assert game_run.press_summary(out, [], True) == (None, False)
+    assert game_run.press_summary(out, [("cd:9+400", "START")], True) == ("pc-game: presses: all 1 went down", False)
+    line, failed = game_run.press_summary("", [("cd:9+400", "START"), ("pass:3", "UP")], True)
+    assert failed and "0 of 2 went down" in line and "1: cd:9+400 START" in line and "2: pass:3 UP" in line and "raise --frames" in line
+    line, failed = game_run.press_summary(out, [("cd:9+400", "START"), ("pass:3", "UP")], False)       # a stop at a stub first: only a note
+    assert not failed and "1 of 2 went down" in line and "2: pass:3 UP" in line
+
+
+def _game_main(monkeypatch, tmp_path, argv, log_text=""):
+    prog = tmp_path / "build" / "pc"
+    prog.mkdir(parents=True, exist_ok=True)
+    (prog / "pc_game").write_text("")
+    monkeypatch.setattr(game_run, "ROOT", tmp_path)
+    seen = []
+
+    def fake_run(program, timeout, log, extra):
+        seen.append(list(extra))
+        Path(log).write_text(log_text)
+        return True, "pc-game: exited with status 0 (pc_game: frames 1 reached)"
+
+    monkeypatch.setattr(game_run, "run", fake_run)
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    return game_run.main(argv), seen[0]
+
+
+def test_game_run_gives_a_late_press_a_bound_that_reaches_it(monkeypatch, tmp_path, capsys):
+    rc, extra = _game_main(monkeypatch, tmp_path, ["--press", "cd:9+400", "START"], "pc_game: frames 6000 reached\n" + "pc_game: press 1 cd:9+400 START down at pass=3819 cd=9 since=400 \n")
+    assert rc == 0 and extra[extra.index("--frames") + 1] == str(game_run.PRESS_CD_FRAMES), extra
+    assert "presses: all 1 went down" in capsys.readouterr().out
+
+
+def test_game_run_sees_a_press_after_the_double_dash(monkeypatch, tmp_path):
+    _, extra = _game_main(monkeypatch, tmp_path, ["--", "--press", "pass:5000", "START,10"])
+    assert extra[extra.index("--frames") + 1] == str(5000 + 10 + game_run.DEFAULT_FRAMES), extra
+
+
+def test_game_run_keeps_an_explicit_frames_and_fails_a_press_the_bound_cut_off(monkeypatch, tmp_path, capsys):
+    rc, extra = _game_main(monkeypatch, tmp_path, ["--frames", "100", "--press", "cd:9+400", "START"], "pc_game: frames 100 reached\n")
+    out = capsys.readouterr().out
+    assert extra[extra.index("--frames") + 1] == "100" and rc == 1 and "never went down" in out and "raise --frames" in out
+
+
+def test_make_pc_game_hands_frames_on():
+    mk = (ROOT / "Makefile").read_text()
+    rule = mk[mk.index("\npc-game:"):mk.index("\npc-ramhash:")]
+    assert "--frames $(FRAMES)" in rule and "--press $(PRESS)" in rule and "--trace-state" in rule
