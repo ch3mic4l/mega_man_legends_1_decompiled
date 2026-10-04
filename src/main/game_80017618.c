@@ -558,6 +558,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
 typedef struct {
     s16 cos, sin;
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
+PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
 extern SinCos D_80099AD8[];
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
 extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
