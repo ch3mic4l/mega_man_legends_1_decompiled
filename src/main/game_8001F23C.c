@@ -841,7 +841,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
  * 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
  * The original keeps the head's address in a callee-saved register that the caller left as it was and, as scratchpad 0x178, the OT slot; neither is kept here
  * (a host pointer cannot go into a 4-byte slot), and a chained face with no head is dropped. */
-void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
+u32 func_80022A94(void);
+
+static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
     extern u32 D_800BADB0[];
     u32 w0 = *(u32 *)arg0;
     u32 w1 = *(u32 *)(arg0 + 4);
@@ -931,6 +933,11 @@ void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
             gte_swc2(12, p, 8);
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
+            if (sub) {
+                gte_swc2(12, SPAD(0x150), 0);
+                gte_swc2(13, SPAD(0x154), 0);
+                gte_swc2(14, SPAD(0x158), 0);
+            }
             if (t2 & 0x20000000) {
                 len = 7;
                 SW(0x144) = (t2 & 0x3FFFFFF) | 0x24000000;
@@ -946,6 +953,9 @@ void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
                 gte_rtps();
                 SW(0x144) = (t2 & 0x3FFFFFF) | 0x2C000000;
                 gte_swc2(14, p, 0x20);
+                if (sub) {
+                    gte_swc2(14, SPAD(0x15C), 0);
+                }
                 zs[0] = gte_mfc2(16);
                 zs[1] = gte_mfc2(17);
                 zs[2] = gte_mfc2(18);
@@ -954,13 +964,19 @@ void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
             gte_mtc2(6, SW(0x144));
             slot = 0;
             if (!(t2 & 0x10000000)) {
+                u32 slotaddr;
+
                 maxz = zs[0] < zs[1] ? zs[1] : zs[0];
                 maxz = maxz < (zs[2] < zs[3] ? zs[3] : zs[2]) ? (zs[2] < zs[3] ? zs[3] : zs[2]) : maxz;
                 if ((*(u8 *)SPAD(0x78) & 1) && y >= 0) {
-                    slot = PS1_P(u32, SW(0x3C)) + 0x7D0;
+                    slotaddr = SW(0x3C) + 0x1F40;
                 } else {
-                    slot = PS1_P(u32, SW(0x3C)) + (maxz >> 3);
+                    slotaddr = SW(0x3C) + ((maxz >> 3) << 2);
                 }
+                SW(0x178) = slotaddr;
+                slot = PS1_P(u32, slotaddr);
+            } else {
+                SW(0x178) = PS1_A(head);
             }
             gte_ld_wait();
             gte_dpcs();
@@ -969,6 +985,17 @@ void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
                 tb = *(u32 *)(col + 4);
                 SW(0x150) = ta;
                 SW(0x154) = tb;
+                if (sub) {
+                    /* the subdividing draw takes the face from scratchpad, links it and moves the write pointer itself */
+                    u32 *last = PS1_P(u32, func_80022A94());
+
+                    if (!(t2 & 0x10000000)) {
+                        head = last;
+                    }
+                    rec += 0x10;
+                    col += 8;
+                    continue;
+                }
             } else {
                 u32 sel, a4, hh, off;
 
@@ -1012,6 +1039,10 @@ void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
 #undef SB
 #undef SW
 #undef SPAD
+
+void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
+    Tile_faces(arg0, pos, flags, 0);
+}
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
 #endif
@@ -1020,7 +1051,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern u32 D_8009886C, D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
-void func_8002235C(void *arg0, SVECTOR *arg1);
+void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
 
 /* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
@@ -1064,7 +1095,7 @@ void func_800221E0(void) {
         gte_ctc2(5, tr1[0]);
         gte_ctc2(6, tr1[1]);
         gte_ctc2(7, tr1[2]);
-        func_8002235C(PS1_P(u8, p) + 8, &v);
+        func_8002235C(PS1_P(u8, p) + 8, &v, w & 0xFFFF);
         gte_ctc2(5, tr2[0]);
         gte_ctc2(6, tr2[1]);
         gte_ctc2(7, tr2[2]);
@@ -1074,7 +1105,18 @@ void func_800221E0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800221E0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+
+/* The same tile draw as func_80021B14 for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
+ * with flags bit 7 is not drawn here but by func_80022A94 (from the scratchpad: the corners, the colour of 0x144 and the two words at 0x150 / 0x154), which links
+ * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from func_800221E0 with the tile word as flags.) */
+void func_8002235C(u8 *arg0, SVECTOR *pos, u32 flags) {
+    Tile_faces(arg0, pos, flags, 1);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022A94);
 
