@@ -551,21 +551,145 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
-
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
-extern DR_MODE D_80098160[]; /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
-extern TILE D_80098178[];
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
+ * matched: about 120 differing lines at the best form of the match attempt (register allocation, the shared tail of sub-states 0 and 1),
+ * docs/hard.md. */
+typedef struct {
+    s16 cos, sin;
+} SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
+extern SinCos D_80099AD8[];
+extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
+extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
 typedef struct {
     u8 pad0[0x78];
     u32 ot2; /* 0x78: the third ordering-table entry of the buffer's eight-entry table */
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
+
+/* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
+ * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
+ * (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4, semi-transparent code 0x3A, inner colours 0, outer 0xFFFFFF)
+ * and draw-mode packets, sets the counter (a byte of D_80098A6C) to 0x3C and goes on. Sub-state 1 puts the inner edge at four times the
+ * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
+ * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
+ * (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
+void func_80018BB8(void) {
+    s32 i;
+    s32 j;
+    s32 buf;
+    s32 k; /* the buffer counter of sub-state 0, then the inner radius */
+    s32 outer;
+    s32 left;
+    POLY_G4 *q;
+    ShadeDB *db;
+
+    switch (D_80098A6B) {
+    case 0:
+        for (i = 0; i < 32; i++) {
+            D_80099AD8[i].cos = rcos(i << 7);
+            D_80099AD8[i].sin = rsin(i << 7);
+        }
+        for (k = 0; k < 2; k++) {
+            for (i = 0; i < 32; i++) {
+                q = &D_800991D8[k][i];
+
+                /* no link, 8 words, command 0x3A, inner colours 0, outer white (the original stores whole words) */
+                q->tag.addr = 0;
+                q->tag.len = 8;
+                q->r0 = 0;
+                q->g0 = 0;
+                q->b0 = 0;
+                q->code = 0x3A;
+                q->r1 = 0;
+                q->g1 = 0;
+                q->b1 = 0;
+                q->pad0 = 0;
+                q->r2 = 0xFF;
+                q->g2 = 0xFF;
+                q->b2 = 0xFF;
+                q->pad1 = 0;
+                q->r3 = 0xFF;
+                q->g3 = 0xFF;
+                q->b3 = 0xFF;
+                q->pad2 = 0;
+            }
+            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+        }
+        *(u8 *)&D_80098A6C = 0x3C;
+        D_80098A6B = (u8)D_80098A6B + 1;
+        break;
+    case 1:
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        k = *(s8 *)&D_80098A6C * 4;
+        D_80098810 = 0;
+        for (i = 0; i < 32; i++) {
+            j = i + 1;
+            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &D_800991D8[buf][i];
+            q->x0 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
+            q->y0 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
+            q->x1 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
+            q->y1 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
+            q->x2 = ((D_80099AD8[i].cos * 105) >> 11) + 0xA0;
+            q->y2 = ((D_80099AD8[i].sin * 105) >> 11) + 0x78;
+            q->x3 = ((D_80099AD8[j & 0x1F].cos * 105) >> 11) + 0xA0;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * 105) >> 11) + 0x78;
+            addPrim(&db->ot2, q);
+        }
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&db->ot2, &D_80098160[buf]);
+        left = (u8)D_80098A6C - 1;
+        *(u8 *)&D_80098A6C = left;
+        if ((u8)left == 0) {
+            *(u8 *)&D_80098A6C = 5;
+            D_80098A6B = (u8)D_80098A6B + 1;
+        }
+        break;
+    case 2:
+        left = (u8)D_80098A6C - 1;
+        *(u8 *)&D_80098A6C = left;
+        left = (s8)left;
+        k = left * 4;
+        if (left == 0) {
+            D_80098A70 = 1;
+            D_80098A68 = 0;
+            D_80098A6B = 0;
+            D_80098A76 = 0xFF;
+            D_80098A6A = (u8)D_80098A6A + 1;
+        }
+        outer = left * 16 + 0x10;
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        for (i = 0; i < 32; i++) {
+            j = i + 1;
+            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &D_800991D8[buf][i];
+            q->x0 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
+            q->y0 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
+            q->x1 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
+            q->y1 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
+            q->x2 = ((D_80099AD8[i].cos * outer) >> 12) + 0xA0;
+            q->y2 = ((D_80099AD8[i].sin * outer) >> 12) + 0x78;
+            q->x3 = ((D_80099AD8[j & 0x1F].cos * outer) >> 12) + 0xA0;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * outer) >> 12) + 0x78;
+            addPrim(&db->ot2, q);
+        }
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&db->ot2, &D_80098160[buf]);
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
+#endif
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+extern TILE D_80098178[];
 
 /* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
  * D_80098A6C) to 0x3F; sub-step 1 links the current buffer's pair into the table (layer 2), clears D_80098810 and counts the frames down,
