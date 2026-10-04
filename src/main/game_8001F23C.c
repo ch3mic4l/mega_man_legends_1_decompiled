@@ -1936,7 +1936,156 @@ void func_8002EA50(u8 *list, s32 place) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+void func_8002F3A8(u8 *rec, s32 flags);
+void func_80052528(u8 *rec);
+void func_80031824(u8 *rec);
+void func_8003187C(u8 *rec);
+void func_800318D8(u8 *rec);
+void func_80031930(u8 *rec);
+void func_80031988(u8 *rec);
+void func_800319F4(u8 *rec);
+void func_80031A4C(u8 *rec);
+
+/* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
+ * pool's bit word is set; KILL runs on a live record when arg1 has bit 7, else func_8002F3A8 does (arg1 = the hold/release flags). */
+#define POOL_STEP(base, count, stride, bits, KILL)                  \
+    do {                                                            \
+        u8 *rec = (base);                                           \
+        u32 b = (bits);                                             \
+        s32 i;                                                      \
+        for (i = 0; i < (count); i++, rec += (stride)) {            \
+            if ((s32)(b << i) < 0) {                           \
+                if (arg1 & 0x80) {                                  \
+                    KILL                                            \
+                } else {                                            \
+                    func_8002F3A8(rec, arg1);                       \
+                }                                                   \
+            }                                                       \
+        }                                                           \
+    } while (0)
+
+/* Applies arg1 to the actor pools picked by the mask arg0 (bit 0 players, 1 the 16 of D_8009F108, 2 the 4 of D_800C3580, 3 D_800BFB20, 4 D_8009CF88
+ * (whose records are also live while their byte 0 has bit 0 or 1 set), 5 and 6 the two 32-record halves of D_800A3B40 whose byte +2 is >= 0x80
+ * or below, 7 D_800A2D08, 8 D_800BF118, 9 the title records D_800BBA90). With arg1 bit 7 the live records are removed, else they are handed to
+ * func_8002F3A8; the title records instead get their two flag bits cleared (bit 7) or toggled / set by arg1 bits 0, 2 and 1, 3. */
+void func_8002EE90(s32 arg0, s32 arg1) {
+    if (arg0 & 1) {
+        POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
+            D_8009888C[0] &= ~((1u << 31) >> i);
+            rec[0] = 0;
+        });
+    }
+    if (arg0 & 2) {
+        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8, {
+            func_80052528(rec);
+            func_80031824(rec);
+        });
+    }
+    if (arg0 & 4) {
+        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20, {
+            func_80052528(rec);
+            func_8003187C(rec);
+        });
+    }
+    if (arg0 & 8) {
+        POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0, {
+            func_80052528(rec);
+            func_80031930(rec);
+        });
+    }
+    if (arg0 & 0x10) {
+        u8 *rec = D_8009CF88;
+        u32 b = D_800987CC;
+        s32 i;
+
+        for (i = 0; i < 0x20; i++, rec += 0x10C) {
+            if (((s32)(b << i) < 0) || (rec[0] & 3)) {
+                if (arg1 & 0x80) {
+                    func_80052528(rec);
+                    func_800318D8(rec);
+                } else {
+                    func_8002F3A8(rec, arg1);
+                }
+            }
+        }
+    }
+    if (arg0 & 0x20) {
+        u8 *rec = D_800A3B40;
+        s32 g, i;
+
+        for (g = 0; g < 2; g++) {
+            u32 b = D_80098838[g * 4]; /* PS1-layout: the bit words are 16 bytes apart */
+
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if (((s32)(b << i) < 0) && rec[2] >= 0x80) {
+                    if (arg1 & 0x80) {
+                        func_80031988(rec);
+                    } else {
+                        func_8002F3A8(rec, arg1);
+                    }
+                }
+            }
+        }
+    }
+    if (arg0 & 0x40) {
+        u8 *rec = D_800A3B40;
+        s32 g, i;
+
+        for (g = 0; g < 2; g++) {
+            u32 b = D_80098838[g * 4]; /* PS1-layout */
+
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if (((s32)(b << i) < 0) && rec[2] < 0x80) {
+                    if (arg1 & 0x80) {
+                        func_80031988(rec);
+                    } else {
+                        func_8002F3A8(rec, arg1);
+                    }
+                }
+            }
+        }
+    }
+    if (arg0 & 0x80) {
+        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC, { func_800319F4(rec); });
+    }
+    if (arg0 & 0x100) {
+        POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC, {
+            func_80052528(rec);
+            func_80031A4C(rec);
+        });
+    }
+    if (arg0 & 0x200) {
+        u8 *rec = D_800BBA90;
+        s32 i;
+
+        for (i = 0; i < 0xB; i++, rec += 0x38) {
+            if (rec[0] & 3) {
+                if (arg1 & 0x80) {
+                    rec[0] = 0;
+                } else {
+                    if (arg1 & 1) {
+                        rec[0] ^= 1;
+                    }
+                    if (arg1 & 4) {
+                        rec[0] ^= 2;
+                    }
+                    if (arg1 & 2) {
+                        rec[0] |= 1;
+                    }
+                    if (arg1 & 8) {
+                        rec[0] |= 2;
+                    }
+                }
+            }
+        }
+    }
+}
+#undef POOL_STEP
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EE90);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F3A8);
 
