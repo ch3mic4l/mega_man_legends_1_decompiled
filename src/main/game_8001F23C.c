@@ -3923,7 +3923,166 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EE90);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F3A8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Not matched: the file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw), and the asm's loops over the 64
+ * records keep the address of byte +6 in a register of their own (the built code is 24 bytes smaller). */
+void func_8002F884(u8 *rec, s16 *v);
+void func_8002F928(u8 *rec, s16 *v);
+void func_8002F998(u8 *rec, s16 *v);
+void func_80031824(u8 *rec);
+void func_8003187C(u8 *rec);
+void func_800318D8(u8 *rec);
+void func_80031930(u8 *rec);
+void func_80031988(u8 *rec);
+void func_800319F4(u8 *rec);
+void func_80031A4C(u8 *rec);
+extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
+extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800987EC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
+
+/* Releases or services the in-use slots of the pools `id` selects: 0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 the
+ * 64 records of D_800A3B40 whose byte +2 is >= 0x80, 0x40 the same pool's records below 0x80, 0x80 D_800A2D08, 0x100 D_800BF118. A slot with
+ * bit 5 of its byte +6 set gets the pool's handler with `v` (nothing when `v` is NULL), any other slot is passed to the pool's release
+ * function. Each in-use word is read once, before its loop. */
+void func_8002F420(s32 id, s16 *v) {
+    s32 i;
+    s32 j;
+    u8 *rec;
+    u32 bits;
+    s32 *bank;
+
+    if (id & 2) {
+        rec = D_8009F108;
+        bits = D_800987E8;
+        for (i = 0; i < 0x10; i++, rec += 0x3C0) { /* PS1-layout */
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F884(rec, v);
+                    }
+                } else {
+                    func_80031824(rec);
+                }
+            }
+        }
+    }
+    if (id & 4) {
+        rec = D_800C3580;
+        bits = D_80098B20;
+        for (i = 0; i < 4; i++, rec += 0x5A4) {
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F884(rec, v);
+                    }
+                } else {
+                    func_8003187C(rec);
+                }
+            }
+        }
+    }
+    if (id & 8) {
+        rec = D_800BFB20;
+        bits = D_800989F0;
+        for (i = 0; i < 0x10; i++, rec += 0x10C) {
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F884(rec, v);
+                    }
+                } else {
+                    func_80031930(rec);
+                }
+            }
+        }
+    }
+    if (id & 0x10) {
+        rec = D_8009CF88;
+        bits = D_800987CC;
+        for (i = 0; i < 0x20; i++, rec += 0x10C) {
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F884(rec, v);
+                    }
+                } else {
+                    func_800318D8(rec);
+                }
+            }
+        }
+    }
+    if (id & 0x20) {
+        rec = D_800A3B40;
+        bank = D_80098838;
+        for (j = 0; j < 2; j++, bank++) {
+            bits = *bank;
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if ((s32)(bits << i) < 0 && rec[2] >= 0x80) {
+                    if (rec[6] & 0x20) {
+                        if (v != NULL) {
+                            func_8002F928(rec, v);
+                        }
+                    } else {
+                        func_80031988(rec);
+                    }
+                }
+            }
+        }
+    }
+    if (id & 0x40) {
+        rec = D_800A3B40;
+        bank = D_80098838;
+        for (j = 0; j < 2; j++, bank++) {
+            bits = *bank;
+            for (i = 0; i < 0x20; i++, rec += 0x48) {
+                if ((s32)(bits << i) < 0 && rec[2] < 0x80) {
+                    if (rec[6] & 0x20) {
+                        if (v != NULL) {
+                            func_8002F928(rec, v);
+                        }
+                    } else {
+                        func_80031988(rec);
+                    }
+                }
+            }
+        }
+    }
+    if (id & 0x80) {
+        rec = D_800A2D08;
+        bits = D_800987EC;
+        for (i = 0; i < 0x10; i++, rec += 0x24) {
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F998(rec, v);
+                    }
+                } else {
+                    func_800319F4(rec);
+                }
+            }
+        }
+    }
+    if (id & 0x100) {
+        rec = D_800BF118;
+        bits = D_800989CC;
+        for (i = 0; i < 0x20; i++, rec += 0x50) {
+            if ((s32)(bits << i) < 0) {
+                if (rec[6] & 0x20) {
+                    if (v != NULL) {
+                        func_8002F928(rec, v);
+                    }
+                } else {
+                    func_80031A4C(rec);
+                }
+            }
+        }
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F420);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F884);
 
