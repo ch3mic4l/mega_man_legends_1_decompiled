@@ -435,9 +435,10 @@ static void test_destinations(const u16 *vram) {
 
 /* ---- 3c. the dumps against the RAM hash writer's outputs ----------------------------------------------------------------------------- */
 
-/* A dump destination that is one of the RAM writer's results or fixed temporary files (as written, or spelled with a "." and a "..") is
- * refused by pc_frametargets_check and pc_frametargets_open before anything is created, opened, truncated or removed: a file that is
- * there already survives byte for byte. A destination next to them is fine. */
+/* A dump destination that is one of the RAM writer's results (as written, or spelled with a "." and a "..") is refused by
+ * pc_frametargets_check and pc_frametargets_open before anything is created, opened, truncated or removed: a file that is there
+ * already survives byte for byte. A destination next to them is fine, a name like the old fixed temporary (X.tmp) included: the
+ * writers' temporaries are uniquely named now, and the reserved prefix is refused for every destination. */
 static void test_ram_names(const u16 *vram) {
     PcOutName names[PC_RAMHASH_NAMES];
     PcFrameTarget t[2];
@@ -446,22 +447,27 @@ static void test_ram_names(const u16 *vram) {
     const char *files[2];
     const char *base = strrchr(workdir, '/') != NULL ? strrchr(workdir, '/') + 1 : workdir;
     int n = 0, which = -1, i, temps = count_temporaries(), form;
-    /* the four names, by index into names[]: page final, page temporary, lines final, lines temporary */
-    const char *leaf[4] = {"rn-page.json", "rn-page.json.tmp", "rn-lines.json", "rn-lines.json.tmp"};
+    /* the two names, by index into names[]: page result, lines result */
+    const char *leaf[2] = {"rn-page.json", "rn-lines.json"};
 
     memset(&a, 0, sizeof(a));
     a.w = 5;
     a.h = 4;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 2; i++) {
         (void)unlink(path_of(leaf[i]));
     }
+    (void)unlink(path_of("rn-page.json.tmp"));
     snprintf(page, sizeof(page), "%s", path_of(leaf[0]));
-    snprintf(lines, sizeof(lines), "%s", path_of(leaf[2]));
+    snprintf(lines, sizeof(lines), "%s", path_of(leaf[1]));
 
-    /* the names: 2 without a lines file, 4 with; temporaries are the results' + ".tmp" in both spellings; nothing is created */
-    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 2);
-    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
-    for (i = 0; i < 4; i++) {
+    /* the names: 1 without a lines file, 2 with, each in both spellings; nothing is created */
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 1);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 2);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, page, names, &n, err, sizeof(err)) != 0 && n == 0 && strstr(err, "page-hash file") != NULL);
+    snprintf(other, sizeof(other), "%s/%sabc.json", workdir, PC_OUT_TMP_PREFIX);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, other, NULL, names, &n, err, sizeof(err)) != 0 && n == 0 && strstr(err, "temporary files'") != NULL);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 2);
+    for (i = 0; i < 2; i++) {
         snprintf(other, sizeof(other), "%s%s", workdir[0] == '/' ? "" : PC_REPO_ROOT "/", path_of(leaf[i]));
         CHECK(strcmp(names[i].path, other) == 0);
         CHECK(strlen(names[i].real) > 0 && strcmp(strrchr(names[i].real, '/') + 1, leaf[i]) == 0);
@@ -469,9 +475,9 @@ static void test_ram_names(const u16 *vram) {
     }
     CHECK(pc_ramhash_names(PC_REPO_ROOT, "/tmp/x.json", NULL, names, &n, err, sizeof(err)) != 0 && n == 0 && strstr(err, "not under") != NULL);
     CHECK(pc_ramhash_names(PC_REPO_ROOT, page, "/tmp/x.json", names, &n, err, sizeof(err)) != 0 && n == 0);
-    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 2);
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 2; i++) {
         for (form = 0; form < 2; form++) {
             if (form == 0) {
                 snprintf(dest, sizeof(dest), "%s", path_of(leaf[i]));
@@ -503,22 +509,22 @@ static void test_ram_names(const u16 *vram) {
     }
 
     /* a lines name is only avoided when the lines file is part of the run */
-    snprintf(dest, sizeof(dest), "%s", path_of(leaf[2]));
+    snprintf(dest, sizeof(dest), "%s", path_of(leaf[1]));
     files[0] = dest;
-    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 2);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, NULL, names, &n, err, sizeof(err)) == 0 && n == 1);
     CHECK(pc_frametargets_check(t, 1, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) == 0);
-    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 4);
+    CHECK(pc_ramhash_names(PC_REPO_ROOT, page, lines, names, &n, err, sizeof(err)) == 0 && n == 2);
     CHECK(pc_frametargets_check(t, 1, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) != 0);
 
-    /* destinations next to them (the temporaries of the temporaries, other names) are accepted and written */
-    snprintf(dest, sizeof(dest), "%s", path_of("rn-page.json.tmp.tmp"));
+    /* destinations next to them (a name like the old fixed temporary, other names) are accepted and written */
+    snprintf(dest, sizeof(dest), "%s", path_of("rn-page.json.tmp"));
     files[0] = dest;
     files[1] = other;
     (void)unlink(path_of("rn-ok.png"));
     CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, names, n, &which, err, sizeof(err)) == 0);
     CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0 && pc_frametarget_write(&t[1], vram, &a, err, sizeof(err)) == 0);
-    CHECK(exists("rn-page.json.tmp.tmp") && exists("rn-ok.png") && count_temporaries() == temps);
-    (void)unlink(path_of("rn-page.json.tmp.tmp"));
+    CHECK(exists("rn-page.json.tmp") && exists("rn-ok.png") && count_temporaries() == temps);
+    (void)unlink(path_of("rn-page.json.tmp"));
     (void)unlink(path_of("rn-ok.png"));
 }
 

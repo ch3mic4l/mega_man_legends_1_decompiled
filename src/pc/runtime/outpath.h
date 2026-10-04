@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 /* Where a PC program may write what it derives from the user's disc (docs/pc-port.md, "Output confinement"): under <repository root>/build,
- * never through a symbolic link. Shared by `pc_xacheck` (the decoded PCM) and `pc_game` (the --ramhash file); each passes the absolute
+ * never through a symbolic link. Shared by `pc_xacheck` (the decoded PCM) and `pc_game` (the --ramhash/--ramlines files, the PNG dumps); each passes the absolute
  * repository root tools/pc/configure_pc.py bakes in as PC_REPO_ROOT, so a copy of the program run from elsewhere cannot be pointed at
  * another tree's build/. */
 
@@ -22,7 +22,7 @@ int pc_out_join(char *dst, size_t size, const char *dir, const char *name);
  * truncated after those checks. NULL with a message in err. */
 FILE *pc_out_open(const char *path, char *err, size_t err_size);
 
-/* ---- publishing a file through a unique temporary (used by the PNG frame dumps; ramhash.c could take the same calls) ---- */
+/* ---- publishing a file through a unique temporary (used by the PNG frame dumps and the RAM hash writers) ---- */
 
 /* Temporary files are named PC_OUT_TMP_PREFIX + 6 random characters and made with O_EXCL, so one can never be an existing file, a
  * symbolic link or a requested destination; a destination whose name starts with the prefix is therefore refused up front
@@ -53,7 +53,7 @@ int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, siz
 
 /* A file name an output writer will create, truncate or rename over, as two spellings of it: `path` (the confined directory, lexically
  * normalised, plus the base name) and `real` (the same behind realpath() of the directory). Two names are the same file when either pair
- * is equal. Both buffers have room for a ".tmp" more than PATH_MAX, since the fixed temporary names of the RAM writer are listed too. */
+ * is equal. Both buffers have room for a few bytes more than PATH_MAX. */
 typedef struct {
     char path[PATH_MAX + 8];
     char real[PATH_MAX + 8];

@@ -384,18 +384,57 @@ def test_an_unusable_ramhash_output_is_a_setup_error_before_main_runs():
     p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / ("a" * 256 + ".json")))
     assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash/--ramlines: ") and "too long" in p.stderr, (p.returncode, p.stderr)
     assert "ps1:" not in p.stderr
-    link = WORK / "pg-tmp-link.json.tmp"
+    # a result that is a link is refused (nothing is followed)
+    link = WORK / "pg-res-link.json"
     link.unlink(missing_ok=True)
     link.symlink_to("pg-target")
     try:
-        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / "pg-tmp-link.json"))
+        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(link))
     finally:
         link.unlink()
-    assert p.returncode == 2 and "setup error: --ramhash/--ramlines: cannot write" in p.stderr, (p.returncode, p.stderr)
-    assert not (WORK / "pg-tmp-link.json").exists()
+    assert p.returncode == 2 and "setup error: --ramhash/--ramlines: exists and is not a plain file" in p.stderr, (p.returncode, p.stderr)
+    assert not (WORK / "pg-target").exists()
     # outside build/
     p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", "/tmp/x.json")
     assert p.returncode == 2 and "not under" in p.stderr
+
+
+@needs_game
+@pytest.mark.parametrize("kind", ["symlink", "hardlink", "plain"])
+def test_an_existing_file_tmp_is_no_longer_touched(kind):
+    """The writers used to publish through the fixed FILE.tmp (probe, truncating open, rename): a link there made the open fail, a plain file
+    was truncated and renamed away. The temporaries are uniquely named now (outpath.h): FILE.tmp is nobody's, the run starts (no setup
+    error), writes its result, and the file that was at FILE.tmp is exactly as it was."""
+    out, tmp, other, target = WORK / "pg-ft.json", WORK / "pg-ft.json.tmp", WORK / "pg-ft.other", WORK / "pg-target"
+    for f in (out, tmp, other, target):
+        f.unlink(missing_ok=True)
+    try:
+        if kind == "symlink":
+            tmp.symlink_to("pg-target")
+        elif kind == "hardlink":
+            other.write_text("not ours\n")
+            os.link(other, tmp)
+        else:
+            tmp.write_text("not ours\n")
+        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(out))
+        assert "setup error" not in p.stderr, (p.returncode, p.stderr)
+        assert json.loads(out.read_text())["checkpoints"]            # the run got to checkpoint 0 and wrote it
+        assert tmp.is_symlink() == (kind == "symlink") and not target.exists()
+        if kind != "symlink":
+            assert tmp.read_text() == "not ours\n"
+        if kind == "hardlink":
+            assert os.stat(tmp).st_nlink == 2
+        assert not list(WORK.glob(".pcout-*"))
+    finally:
+        for f in (out, tmp, other, target):
+            f.unlink(missing_ok=True)
+
+
+@needs_game
+def test_a_reserved_temporary_name_is_not_a_result():
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / ".pcout-abcdef"))
+    assert p.returncode == 2 and "setup error: --ramhash/--ramlines: names starting with" in p.stderr, (p.returncode, p.stderr)
+    assert not (WORK / ".pcout-abcdef").exists()
 
 
 @needs_game
@@ -409,28 +448,21 @@ def test_ramlines_needs_ramhash_and_an_usable_path():
 
 
 @needs_game
-@pytest.mark.parametrize("pairing", ["page-then-lines-tmp", "page-tmp-then-lines", "dotted"])
-def test_a_result_that_is_the_other_writers_temporary_file_is_refused_and_survives(pairing):
-    """--ramhash X.tmp --ramlines X and --ramhash X --ramlines X.tmp: one writer's result would be the other's temporary file, truncated
-    and renamed at every checkpoint. Refused before any file is touched (exit 2); the result that exists survives byte for byte, and
-    nothing is created next to it."""
-    x, xtmp = WORK / "pg-col.json", WORK / "pg-col.json.tmp"
-    page, lines, survivor = {
-        "page-then-lines-tmp": (x, xtmp, xtmp),
-        "page-tmp-then-lines": (xtmp, x, xtmp),
-        "dotted": (x, f"{WORK}/./pg-col.json.tmp", xtmp),
-    }[pairing]
-    for f in (x, xtmp, WORK / "pg-col.json.tmp.tmp"):
-        f.unlink(missing_ok=True)
+@pytest.mark.parametrize("spelling", ["same", "dotted"])
+def test_two_results_that_are_one_file_are_refused_and_survive(spelling):
+    """--ramhash X --ramlines X (or the directory spelled with a "."): one writer would replace the other's file at every checkpoint.
+    Refused before any file is touched (exit 2); the file that exists survives byte for byte, and nothing is created next to it."""
+    x = WORK / "pg-col.json"
+    lines = x if spelling == "same" else f"{WORK}/./pg-col.json"
+    x.unlink(missing_ok=True)
     try:
-        survivor.write_text("an earlier result\n")
-        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(page), "--ramlines", str(lines))
-        assert p.returncode == 2 and "setup error: --ramhash/--ramlines: " in p.stderr and "collide" in p.stderr, (p.returncode, p.stderr)
-        assert survivor.read_text() == "an earlier result\n"
-        assert sorted(f.name for f in WORK.glob("pg-col.json*")) == [survivor.name]
+        x.write_text("an earlier result\n")
+        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(x), "--ramlines", str(lines))
+        assert p.returncode == 2 and "setup error: --ramhash/--ramlines: " in p.stderr and "is the page-hash file" in p.stderr, (p.returncode, p.stderr)
+        assert x.read_text() == "an earlier result\n"
+        assert sorted(f.name for f in WORK.glob("pg-col.json*")) == [x.name] and not list(WORK.glob(".pcout-*"))
     finally:
-        for f in (x, xtmp, WORK / "pg-col.json.tmp.tmp"):
-            f.unlink(missing_ok=True)
+        x.unlink(missing_ok=True)
 
 
 @needs_game
@@ -449,18 +481,17 @@ def test_a_write_failure_at_checkpoint_0_is_a_setup_error():
     p = subprocess.run([str(PROGRAM), "--cue", str(WORK / "exe.cue"), "--ramhash", str(out)], capture_output=True, text=True, timeout=30,
                        preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
     assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: writing "), (p.returncode, p.stderr)
-    assert not out.exists() and not (WORK / "pg-limit.json.tmp").exists()
+    assert not out.exists() and not (WORK / "pg-limit.json.tmp").exists() and not list(WORK.glob(".pcout-*"))
 
 
 # --- one run's outputs are validated together: a --dump-frame destination can never be a RAM output ---------------------------------------
 
-AV_NAMES = ("page final", "page temporary", "lines final", "lines temporary")
+AV_NAMES = ("page result", "lines result")
 
 
 def av_paths():
-    """the four names pc_game's RAM writers use for --ramhash pg-av.json --ramlines pg-av.lines.json, in AV_NAMES' order"""
-    x, y = WORK / "pg-av.json", WORK / "pg-av.lines.json"
-    return [x, WORK / "pg-av.json.tmp", y, WORK / "pg-av.lines.json.tmp"]
+    """the two names pc_game's RAM writers publish for --ramhash pg-av.json --ramlines pg-av.lines.json, in AV_NAMES' order"""
+    return [WORK / "pg-av.json", WORK / "pg-av.lines.json"]
 
 
 def av_clean():
@@ -481,18 +512,18 @@ def run_game_nocore(*args):
 
 @needs_game
 @pytest.mark.parametrize("spelling", ["as-written", "dotted"])
-@pytest.mark.parametrize("which", range(4), ids=AV_NAMES)
+@pytest.mark.parametrize("which", range(2), ids=AV_NAMES)
 @pytest.mark.parametrize("order", ["dump-last", "dump-first"])
 def test_a_dump_that_is_a_ram_output_is_refused_before_anything_is_touched(which, spelling, order):
-    """The review's repro: `--ramhash X --dump-frame 1 X.tmp` was accepted, the RAM writer then truncated and renamed the PNG away (or its
-    start-up probe unlinked an existing one). Now every destination of the run is resolved and compared first: exit 2, the file that was
+    """The review's repro: `--ramhash X --dump-frame 1 X` (and, with the old fixed temporary, X.tmp) was accepted, the RAM writer then
+    truncated and renamed the PNG away. Now every destination of the run is resolved and compared first: exit 2, the file that was
     there is unchanged, and nothing else is created."""
     av_clean()
     paths = av_paths()
     dest = paths[which] if spelling == "as-written" else Path(f"{WORK}/../{WORK.name}/./{paths[which].name}")
     try:
         paths[which].write_text("a file that must survive\n")
-        ram = ["--ramhash", str(paths[0]), "--ramlines", str(paths[2])]
+        ram = ["--ramhash", str(paths[0]), "--ramlines", str(paths[1])]
         dump = ["--dump-frame", "1", str(dest)]
         p = run_game_nocore("--cue", str(WORK / "exe.cue"), *(ram + dump if order == "dump-last" else dump + ram))
         assert p.returncode == 2, (p.returncode, p.stderr)
@@ -547,25 +578,23 @@ def drop_long_dest(owned):
 
 @needs_game
 @pytest.mark.parametrize("total", [200, 254, 290])
-@pytest.mark.parametrize("case", ["dump-is-ram-result", "dump-is-ram-temporary", "dump-twice", "ram-collide"])
+@pytest.mark.parametrize("case", ["dump-is-ram-result", "dump-twice", "ram-collide"])
 def test_a_long_destination_keeps_the_reason_of_its_refusal(total, case):
     """P2 of the r3 review: the messages put the path first, so a long valid destination pushed the reason out of the buffer (the output
     ended after the path). Reason first, path last: exit 2, a recognisable reason in stderr, nothing created, a file that was there
     unchanged."""
     dest, owned = long_dest(total)
-    tmp = Path(str(dest) + ".tmp")
     # WORK's own entries and every entry of the destination's directory, temporary names included
     stray = lambda: (sorted(f.name for f in WORK.glob("r4-long-*")) + sorted(f.name for f in WORK.glob(".pcout-*"))
                      + sorted(f.name for f in dest.parent.iterdir()))
-    keep = {"dump-is-ram-result": dest, "dump-is-ram-temporary": tmp, "dump-twice": dest, "ram-collide": tmp}[case]
+    keep = dest
     args = {
         "dump-is-ram-result": ["--ramhash", str(dest), "--dump-frame", "1", str(dest)],
-        "dump-is-ram-temporary": ["--ramhash", str(dest), "--dump-frame", "1", str(tmp)],
         "dump-twice": ["--dump-frame", "1", str(dest), "--dump-frame", "2", str(dest)],
-        "ram-collide": ["--ramhash", str(dest), "--ramlines", str(tmp)],
+        "ram-collide": ["--ramhash", str(dest), "--ramlines", str(dest)],
     }[case]
-    reason = {"dump-is-ram-result": "RAM hash", "dump-is-ram-temporary": "RAM hash", "dump-twice": "destination is the one of dump 1",
-              "ram-collide": "collide"}[case]
+    reason = {"dump-is-ram-result": "RAM hash", "dump-twice": "destination is the one of dump 1",
+              "ram-collide": "is the page-hash file"}[case]
     try:
         keep.write_text("a file that must survive\n")
         before = stray()
@@ -581,14 +610,14 @@ def test_a_long_destination_keeps_the_reason_of_its_refusal(total, case):
 
 @needs_game
 def test_a_dump_that_is_a_ram_output_is_refused_with_nothing_there_before():
-    for name in (0, 1):
+    for name in (0,):
         av_clean()
         paths = av_paths()
         p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(paths[0]), "--dump-frame", "1", str(paths[name]))
         assert p.returncode == 2 and "RAM hash" in p.stderr, (p.returncode, p.stderr)
         assert not list(WORK.glob("pg-av*")) and not list(WORK.glob(".pcout-*"))
     # without --ramlines the lines names are not the run's: an ordinary destination
-    p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(av_paths()[0]), "--dump-frame", "1", str(av_paths()[2]))
+    p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(av_paths()[0]), "--dump-frame", "1", str(av_paths()[1]))
     try:
         assert "RAM hash" not in p.stderr and (WORK / "pg-av.lines.json").is_file()
         assert (WORK / "pg-av.lines.json").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
@@ -602,18 +631,18 @@ def test_a_run_with_all_three_outputs_and_no_collision_writes_them_all():
     paths = av_paths()
     dump = WORK / "pg-av.dump.png"
     try:
-        # next to the RAM names but not one of them: .tmp.tmp is nobody's, pg-av.json.png is a different name
-        dump2 = WORK / "pg-av.json.tmp.tmp"
-        p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(paths[0]), "--ramlines", str(paths[2]), "--dump-frame", "1",
+        # next to the RAM names but not one of them (a name like the old fixed temporary is an ordinary destination now)
+        dump2 = WORK / "pg-av.json.tmp"
+        p = run_game_nocore("--cue", str(WORK / "exe.cue"), "--ramhash", str(paths[0]), "--ramlines", str(paths[1]), "--dump-frame", "1",
                             str(dump), "--dump-frame", "1", str(dump2))
         # the synthetic image has no real game behind main: the run ends in an abort after the vblank, as run_game's other tests accept
         assert p.returncode != 2 and "setup error" not in p.stderr, (p.returncode, p.stderr)
         assert "dumped vblank 1" in p.stdout, p.stdout
         page = json.loads(paths[0].read_text())
-        lines = json.loads(paths[2].read_text())
+        lines = json.loads(paths[1].read_text())
         assert page["checkpoints"] and lines["kind"] == "lines"
         for d in (dump, dump2):
             assert d.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-        assert not paths[1].exists() and not paths[3].exists() and not list(WORK.glob(".pcout-*"))
+        assert not list(WORK.glob(".pcout-*"))
     finally:
         av_clean()

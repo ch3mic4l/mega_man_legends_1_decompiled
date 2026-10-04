@@ -12,6 +12,7 @@
 #include "runtime.h"
 #include "sha1.h"
 
+#include <dirent.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -520,6 +521,22 @@ static int write_text(const char *to, const char *text) {
     return (fclose(f) == 0 && ok) ? 0 : -1;
 }
 
+/* the temporary files of the output rules (names with PC_OUT_TMP_PREFIX) in the work directory */
+static int count_pcout(void) {
+    DIR *d = opendir(work);
+    struct dirent *e;
+    int n = 0;
+
+    if (d == NULL) {
+        return -1;
+    }
+    while ((e = readdir(d)) != NULL) {
+        n += pc_out_name_reserved(e->d_name);
+    }
+    closedir(d);
+    return n;
+}
+
 static void test_ramhash(void) {
     char err[PC_CD_ERR_SIZE], rel[300], tmp[320];
     u8 zero[PC_RAMHASH_PAGE_SIZE];
@@ -576,39 +593,55 @@ static void test_ramhash(void) {
         free(text);
         pc_ramhash_close(r);
     }
-    /* a result that is the other writer's temporary file (both pairings, and through a spelling of the directory with a "." in it): the
-     * open is refused before any file is created, truncated or removed, so a result that exists already survives byte for byte */
+    /* the two results are one file by either spelling (the directory spelled with a "."): refused before any file is created, truncated or
+     * removed, so a result that exists already survives byte for byte */
     {
-        char x[320], xtmp[330], xtmptmp[340], dotted[340];
+        char x[320], dotted[340];
         const char *keep = "an earlier result\n";
-        const char *page[4], *lines[4], *survivor[4];
-        int c;
 
         snprintf(x, sizeof(x), "%s/rh-col.json", work);
+        snprintf(dotted, sizeof(dotted), "%s/./rh-col.json", work);
+        unlink(x);
+        CHECK(write_text(x, keep) == 0);
+        r = pc_ramhash_open(PC_REPO_ROOT, x, dotted, 0, 1, "", err, sizeof(err));
+        CHECK(r == NULL && strstr(err, "is the page-hash file") != NULL);
+        if (r != NULL) {
+            pc_ramhash_close(r);
+        }
+        text = slurp(x, NULL);
+        CHECK(text != NULL && strcmp(text, keep) == 0 && count_pcout() == 0);
+        free(text);
+        unlink(x);
+    }
+    /* the temporaries are named by the output rules, not by the results: X.tmp is an ordinary name, so a lines file called X.tmp is
+     * accepted (and left alone until its own first write), and the reserved prefix is refused */
+    {
+        char x[320], xtmp[330];
+        const char *keep = "a file called like the old temporary\n";
+
+        snprintf(x, sizeof(x), "%s/rh-ord.json", work);
         snprintf(xtmp, sizeof(xtmp), "%s.tmp", x);
-        snprintf(xtmptmp, sizeof(xtmptmp), "%s.tmp", xtmp);
-        snprintf(dotted, sizeof(dotted), "%s/./rh-col.json.tmp", work);
-        page[0] = x;      lines[0] = xtmp;   survivor[0] = xtmp;      /* --ramhash X --ramlines X.tmp */
-        page[1] = xtmp;   lines[1] = x;      survivor[1] = xtmp;      /* --ramhash X.tmp --ramlines X */
-        page[2] = x;      lines[2] = dotted; survivor[2] = xtmp;      /* the first again, the directory spelled with a "." */
-        page[3] = xtmptmp; lines[3] = xtmp;  survivor[3] = xtmptmp;   /* the lines file's temporary file is the page file */
-        for (c = 0; c < 4; c++) {
-            unlink(x);
-            unlink(xtmp);
-            unlink(xtmptmp);
-            CHECK(write_text(survivor[c], keep) == 0);
-            r = pc_ramhash_open(PC_REPO_ROOT, page[c], lines[c], 0, 1, "", err, sizeof(err));
-            CHECK(r == NULL && strstr(err, "collide") != NULL);
-            if (r != NULL) {
-                pc_ramhash_close(r);
-            }
-            text = slurp(survivor[c], NULL);
-            CHECK(text != NULL && strcmp(text, keep) == 0);
+        unlink(x);
+        CHECK(write_text(xtmp, keep) == 0);
+        r = pc_ramhash_open(PC_REPO_ROOT, x, xtmp, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL);
+        text = slurp(xtmp, NULL);
+        CHECK(text != NULL && strcmp(text, keep) == 0);
+        free(text);
+        if (r != NULL) {
+            CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+            text = slurp(xtmp, NULL);
+            CHECK(text != NULL && strstr(text, "\"kind\": \"lines\"") != NULL);      /* it is the lines result now */
             free(text);
+            pc_ramhash_close(r);
         }
         unlink(x);
         unlink(xtmp);
-        unlink(xtmptmp);
+        snprintf(x, sizeof(x), "%s/%sabc.json", work, PC_OUT_TMP_PREFIX);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, x, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "temporary files'") != NULL);
+        snprintf(xtmp, sizeof(xtmp), "%s/rh-ord.json", work);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, xtmp, x, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "temporary files'") != NULL);
+        CHECK(stat(x, &st) != 0 && stat(xtmp, &st) != 0 && count_pcout() == 0);
     }
 
     /* the confinement: not under build/, a directory, an unusable name */
@@ -629,28 +662,47 @@ static void test_ramhash(void) {
     snprintf(rel, sizeof(rel), "%s/rh-link.json", work);
     CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not a plain file") != NULL);
     unlink(tmp);
-    snprintf(tmp, sizeof(tmp), "%s/rh-tl.json.tmp", work);
-    unlink(tmp);
-    CHECK(symlink("rh-target", tmp) == 0);
-    snprintf(rel, sizeof(rel), "%s/rh-tl.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);   /* O_NOFOLLOW on the temporary file */
-    unlink(tmp);
-    snprintf(tmp, sizeof(tmp), "%s/rh-tl.json", work);
-    CHECK(stat(tmp, &st) != 0);                                                             /* nothing was written */
-    snprintf(tmp, sizeof(tmp), "%s/rh-tl.json.tmp", work);
-    CHECK(stat(tmp, &st) != 0 && lstat(tmp, &st) != 0);                                     /* and no probe file is left */
-    /* a temporary file with a second hard link */
-    snprintf(tmp, sizeof(tmp), "%s/rh-hl.json.tmp", work);
-    snprintf(rel, sizeof(rel), "%s/rh-hl.other", work);
-    unlink(tmp);
-    unlink(rel);
-    CHECK(write_copy(path_of("exe.cue"), rel) == 0 && link(rel, tmp) == 0);
-    snprintf(rel, sizeof(rel), "%s/rh-hl.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "single link") != NULL);
-    unlink(tmp);
-    snprintf(tmp, sizeof(tmp), "%s/rh-hl.other", work);
-    unlink(tmp);
-    /* a name the file system refuses: 256 characters (the limit is 255, and the temporary file adds ".tmp") */
+    /* an existing FILE.tmp (a link, a file with a second hard link, a plain file) is nobody's: not looked at, truncated, followed or
+     * removed by the open or by any checkpoint */
+    {
+        char other[320], tmpn[320], target[320];
+        const char *keep = "not ours\n";
+        int kind;
+
+        snprintf(rel, sizeof(rel), "%s/rh-tl.json", work);
+        snprintf(tmpn, sizeof(tmpn), "%s/rh-tl.json.tmp", work);
+        snprintf(other, sizeof(other), "%s/rh-tl.other", work);
+        snprintf(target, sizeof(target), "%s/rh-target", work);
+        for (kind = 0; kind < 3; kind++) {
+            unlink(rel);
+            unlink(tmpn);
+            unlink(other);
+            unlink(target);
+            CHECK(kind != 0 || symlink("rh-target", tmpn) == 0);                       /* a link to a name that does not exist */
+            CHECK(kind != 1 || (write_text(other, keep) == 0 && link(other, tmpn) == 0));   /* two hard links */
+            CHECK(kind != 2 || write_text(tmpn, keep) == 0);
+            r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+            CHECK(r != NULL);
+            CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+            CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0, 0, err, sizeof(err)) == 0);
+            pc_ramhash_close(r);
+            CHECK(lstat(tmpn, &st) == 0 && S_ISLNK(st.st_mode) == (kind == 0) && (kind != 1 || st.st_nlink == 2));
+            CHECK(stat(target, &st) != 0);                                              /* nothing was written through the link */
+            if (kind != 0) {
+                text = slurp(tmpn, NULL);
+                CHECK(text != NULL && strcmp(text, keep) == 0);
+                free(text);
+            }
+            text = slurp(rel, NULL);
+            CHECK(text != NULL && count_of(text, "\"n\": ") == 2);                      /* the result is written, whole */
+            free(text);
+            CHECK(count_pcout() == 0);                                                  /* and no temporary of ours is left */
+        }
+        unlink(rel);
+        unlink(tmpn);
+        unlink(other);
+    }
+    /* a name the file system refuses: 256 characters (the limit is 255; the temporary file has its own short name) */
     {
         char longname[400];
         size_t n = strlen(work) + 1;
@@ -659,9 +711,9 @@ static void test_ramhash(void) {
         memset(longname + n, 'a', 256);
         strcpy(longname + n + 256, ".json");
         CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
-        longname[n + 252] = 0;                    /* 252 characters: the name fits, ".tmp" does not */
+        longname[n + 256] = 0;                    /* 256 characters: still too long */
         CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
-        longname[n + 251] = 0;                    /* 251 + ".tmp" is 255: fits */
+        longname[n + 255] = 0;                    /* 255: fits (nothing is made at NAME + ".tmp" any more) */
         r = pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err));
         CHECK(r != NULL);
         pc_ramhash_close(r);
@@ -681,30 +733,49 @@ static void test_ramhash(void) {
         rmdir(dirp);
         CHECK(mkdir(dirp, 0755) == 0 && chmod(dirp, 0555) == 0);
         snprintf(rel, sizeof(rel), "%s/rh-ro/x.json", work);
-        CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot create a temporary file") != NULL);
         /* a directory that turns unwritable after the open: checkpoint 0's write fails (and says so), nothing is left behind */
         chmod(dirp, 0755);
         r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
         CHECK(r != NULL);
         CHECK(chmod(dirp, 0555) == 0);
-        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == -1 && strstr(err, "cannot write") != NULL);
+        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == -1 && strstr(err, "cannot create a temporary file") != NULL);
         pc_ramhash_close(r);
         chmod(dirp, 0755);
         rmdir(dirp);
     } else {
         fprintf(stderr, "exetest.c: running as root: the unwritable-directory case is skipped\n");
     }
-    /* a failure at a later checkpoint is the writer's -1 as well: the temporary name turns into a link after checkpoint 0 */
+    /* a failure at a later checkpoint is the writer's -1 as well: the result is looked at again before the rename, so a link or another file
+     * put there after checkpoint 0 is refused, never followed or replaced */
     snprintf(rel, sizeof(rel), "%s/rh-late.json", work);
-    snprintf(tmp, sizeof(tmp), "%s/rh-late.json.tmp", work);
-    unlink(tmp);
-    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
-    CHECK(r != NULL);
-    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
-    CHECK(symlink("rh-target", tmp) == 0);
-    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0, 0, err, sizeof(err)) == -1 && strstr(err, "cannot write") != NULL);
-    pc_ramhash_close(r);
-    unlink(tmp);
+    snprintf(tmp, sizeof(tmp), "%s/rh-late.spare", work);
+    for (g = 0; g < 2; g++) {
+        unlink(rel);
+        unlink(tmp);
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL);
+        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+        if (g == 0) {
+            CHECK(unlink(rel) == 0);
+            CHECK(symlink("rh-target", rel) == 0);                  /* a link in its place */
+        } else {
+            /* the old file stays alive under another name, so the new one cannot get its inode number back */
+            CHECK(rename(rel, tmp) == 0);
+            CHECK(write_text(rel, "someone else's file\n") == 0);    /* another file in its place */
+        }
+        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0, 0, err, sizeof(err)) == -1 &&
+              strstr(err, g == 0 ? "not a plain file" : "changed since") != NULL);
+        pc_ramhash_close(r);
+        if (g == 1) {
+            text = slurp(rel, NULL);
+            CHECK(text != NULL && strcmp(text, "someone else's file\n") == 0);
+            free(text);
+        }
+        CHECK(count_pcout() == 0);
+        unlink(rel);
+        unlink(tmp);
+    }
 
     /* the default stop rule: the title window word plus a margin of 1; the file is complete JSON after every checkpoint */
     snprintf(rel, sizeof(rel), "%s/ramhash-sample.json", work);
@@ -727,8 +798,7 @@ static void test_ramhash(void) {
     CHECK(text != NULL && count_of(text, "\"n\": ") == 2 && strstr(text, "\"complete\": false") != NULL &&
           strstr(text, "\"side\": \"pc\"") != NULL && strstr(text, "\"stage\": -1") != NULL);
     free(text);
-    snprintf(tmp, sizeof(tmp), "%s.tmp", rel);
-    CHECK(stat(tmp, &st) != 0);                                    /* the temporary file is gone after the rename */
+    CHECK(count_pcout() == 0);                                     /* the temporary file is gone after the rename */
     ps1ram[0x100000] = 0x14;                                       /* the title chunk lands in the window */
     ps1ram[0x100001] = ps1ram[0x100002] = ps1ram[0x100003] = 0;
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 22, 0x14, 1, err, sizeof(err)) == 0);

@@ -24,8 +24,8 @@ typedef struct {
 
 /* The `n` destinations `files` (each absolute, or relative to `root`, the repository's), all validated before anything is created, opened,
  * truncated or removed: confined, no names starting with PC_OUT_TMP_PREFIX (so no destination can be a temporary of ours), no two the
- * same file (by either spelling, outpath.h's PcOutName), and none of the `navoid` names in `avoid` (another writer's results and fixed
- * temporary files, e.g. pc_ramhash_names: a dump must never be one of them, whatever order the writers run in). pc_frametargets_check
+ * same file (by either spelling, outpath.h's PcOutName), and none of the `navoid` names in `avoid` (another writer's results,
+ * e.g. pc_ramhash_names: a dump must never be one of them, whatever order the writers run in). pc_frametargets_check
  * does exactly that and nothing more; pc_frametargets_open does it, then tries each directory with a file made and removed again.
  * 0, or -1 with a message, and *which the index of the destination at fault (the later one of a duplicate pair). */
 int pc_frametargets_check(PcFrameTarget *t, int n, const char *root, const char *const *files, const PcOutName *avoid, int navoid,

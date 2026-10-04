@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
         return setup_error(EXE_NAME, err);
     }
     /* every output of the run is looked at, and compared with every other, before anything is created, opened, truncated or removed:
-     * the RAM writer's results and fixed temporary files first, then each dump destination against them and against each other */
+     * the RAM writer's results first, then each dump destination against them and against each other */
     if (ramhash_file != NULL && pc_ramhash_names(PC_REPO_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }

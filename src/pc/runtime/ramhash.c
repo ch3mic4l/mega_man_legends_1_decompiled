@@ -32,15 +32,21 @@ typedef struct {
     u32 *lines;           /* PC_RAMHASH_PAGES * PC_RAMHASH_LINES hashes when the lines file is on, else NULL */
 } Checkpoint;
 
+/* One output file of the run: its two spellings (outpath.h's PcOutName; the result's name only: the temporary files are made at each write,
+ * uniquely named, and never have a name of anyone's), the confined directory they lie in, and what the result was when first looked at. */
+typedef struct {
+    PcOutName name;
+    char dir[PATH_MAX];
+    PcOutState state;
+} Output;
+
 struct PcRamhash {
-    char path[PATH_MAX];
-    char tmp[PATH_MAX + 8];
+    char root[PATH_MAX];
+    Output page, lines;
     int max_checkpoints, margin;
     char exe_sha1[41];
     Checkpoint *cps;
     int n, cap;
-    char lines_path[PATH_MAX];
-    char lines_tmp[PATH_MAX + 8];
     int lines_on;
     int nfinish;          /* Cd_request_finish checkpoints so far */
     int title_n;          /* the cd_finish number of the first one with the title window word; 0 = none yet */
@@ -94,23 +100,24 @@ void pc_ramhash_ram(u32 out[PC_RAMHASH_PAGES]) {
 }
 
 /* One output file's names, worked out without creating, truncating or removing anything: the confinement of its directory, the result's
- * name, its temporary file's, and both again behind the directory's real path (`real`, `real_tmp`; what two spellings of one place
- * have in common), and the result's lstat (a plain file or nothing: rename() would replace a link, not follow it, but a directory is
- * an error to say now; any other failure of lstat, such as a component that is not a directory, is one too).
- * path/real are PATH_MAX bytes, tmp/real_tmp PATH_MAX + 8. 0, or -1 with a message. */
-static int resolve_output(const char *root, const char *file, char *path, char *tmp, char *real, char *real_tmp, char *err,
-                          size_t err_size) {
-    char dir[PATH_MAX], normal[PATH_MAX], real_dir[PATH_MAX];
+ * name in both spellings (as written, and behind the directory's real path), and the result's state (absent, or a plain file with a single
+ * hard link: anything else is refused now, a symbolic link included). A name starting with outpath.h's temporary prefix is the temporary
+ * files', never a result's. 0, or -1 with a message. */
+static int resolve_output(Output *o, const char *root, const char *file, char *err, size_t err_size) {
+    char dir[PATH_MAX], real_dir[PATH_MAX];
     const char *slash = strrchr(file, '/'), *base = slash != NULL ? slash + 1 : file;
-    struct stat st;
 
     if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
         set_err(err, err_size, "not a file name: %s", file);
         return -1;
     }
-    if (strlen(base) + strlen(".tmp") > NAME_MAX) {
-        set_err(err, err_size, "the file name is %u characters: too long (the file system's limit is %d, and the temporary file adds 4)",
-                (unsigned)strlen(base), NAME_MAX);
+    if (strlen(base) > NAME_MAX) {
+        set_err(err, err_size, "the file name is %u characters: too long (the file system's limit is %d): %s", (unsigned)strlen(base),
+                NAME_MAX, file);
+        return -1;
+    }
+    if (pc_out_name_reserved(base)) {
+        set_err(err, err_size, "names starting with \"%s\" are the temporary files' (pick another name): %s", PC_OUT_TMP_PREFIX, file);
         return -1;
     }
     if (slash == NULL) {
@@ -124,40 +131,31 @@ static int resolve_output(const char *root, const char *file, char *path, char *
         memcpy(dir, file, (size_t)(slash - file));
         dir[slash - file] = 0;
     }
-    if (pc_out_confine_dir(root, dir, normal, sizeof(normal), err, err_size) != 0) {
+    if (pc_out_confine_dir(root, dir, o->dir, sizeof(o->dir), err, err_size) != 0) {
         return -1;
     }
-    if (pc_out_join(path, PATH_MAX, normal, base) != 0 || snprintf(tmp, PATH_MAX + 8, "%s.tmp", path) >= PATH_MAX + 8) {
+    if (pc_out_join(o->name.path, PATH_MAX, o->dir, base) != 0) {
         set_err(err, err_size, "path too long: %s", file);
         return -1;
     }
-    if (realpath(normal, real_dir) == NULL || pc_out_join(real, PATH_MAX, real_dir, base) != 0 ||
-        snprintf(real_tmp, PATH_MAX + 8, "%s.tmp", real) >= PATH_MAX + 8) {
+    if (realpath(o->dir, real_dir) == NULL || pc_out_join(o->name.real, PATH_MAX, real_dir, base) != 0) {
         set_err(err, err_size, "cannot resolve the directory: %s", file);
         return -1;
     }
-    if (lstat(path, &st) == 0) {
-        if (!S_ISREG(st.st_mode)) {
-            set_err(err, err_size, "exists and is not a plain file: %s", path);
-            return -1;
-        }
-    } else if (errno != ENOENT) {
-        set_err(err, err_size, "cannot examine (%s): %s", strerror(errno), path);
-        return -1;
-    }
-    return 0;
+    return pc_out_final_state(o->name.path, &o->state, err, err_size);
 }
 
-/* The output is usable now, not at checkpoint 0: the temporary file is created (and removed again) here, so an unwritable directory,
- * a temporary name that is a link or has another hard link, or a name the file system refuses is this call's failure. Only after
- * every name of the run has been checked against every other (pc_ramhash_open): this is what truncates and unlinks. */
-static int probe_output(const char *tmp, char *err, size_t err_size) {
-    FILE *probe = pc_out_open(tmp, err, err_size);
+/* The output is usable now, not at checkpoint 0: a temporary file is created (and removed again) in its directory, so an unwritable
+ * directory or a name the file system refuses is this call's failure. Only after every name of the run has been compared with every other
+ * (pc_ramhash_open): this creates and unlinks. The file is ours (O_EXCL, a unique name), so removing it can touch nothing else. */
+static int probe_output(const Output *o, char *err, size_t err_size) {
+    char tmp[PATH_MAX + 16];
+    int fd = pc_out_tmp_create(o->dir, tmp, sizeof(tmp), err, err_size);
 
-    if (probe == NULL) {
+    if (fd < 0) {
         return -1;
     }
-    fclose(probe);
+    close(fd);
     if (unlink(tmp) != 0) {
         set_err(err, err_size, "cannot remove the probe file (%s): %s", strerror(errno), tmp);
         return -1;
@@ -165,36 +163,56 @@ static int probe_output(const char *tmp, char *err, size_t err_size) {
     return 0;
 }
 
-int pc_ramhash_names(const char *root, const char *file, const char *lines_file, PcOutName *names, int *n, char *err, size_t err_size) {
-    char path[PATH_MAX], tmp[PATH_MAX + 8], real[PATH_MAX], real_tmp[PATH_MAX + 8];
-
-    *n = 0;
-    if (resolve_output(root, file, path, tmp, real, real_tmp, err, err_size) != 0) {
+/* The run's outputs resolved and compared, nothing created: the page file, and the lines file when there is one, which must not be the
+ * page file (by either spelling): both writers rename a file over their result, so a shared name would replace one with the other at every
+ * checkpoint and the run would still report success. */
+static int resolve_outputs(PcRamhash *r, const char *root, const char *file, const char *lines_file, char *err, size_t err_size) {
+    if (strlen(root) >= sizeof(r->root)) {
+        set_err(err, err_size, "path too long: %s", root);
         return -1;
     }
-    snprintf(names[0].path, sizeof(names[0].path), "%s", path);
-    snprintf(names[0].real, sizeof(names[0].real), "%s", real);
-    snprintf(names[1].path, sizeof(names[1].path), "%s", tmp);
-    snprintf(names[1].real, sizeof(names[1].real), "%s", real_tmp);
-    *n = 2;
-    if (lines_file != NULL) {
-        if (resolve_output(root, lines_file, path, tmp, real, real_tmp, err, err_size) != 0) {
-            *n = 0;
+    snprintf(r->root, sizeof(r->root), "%s", root);
+    if (resolve_output(&r->page, root, file, err, err_size) != 0) {
+        return -1;
+    }
+    r->lines_on = lines_file != NULL;
+    if (r->lines_on) {
+        if (resolve_output(&r->lines, root, lines_file, err, err_size) != 0) {
             return -1;
         }
-        snprintf(names[2].path, sizeof(names[2].path), "%s", path);
-        snprintf(names[2].real, sizeof(names[2].real), "%s", real);
-        snprintf(names[3].path, sizeof(names[3].path), "%s", tmp);
-        snprintf(names[3].real, sizeof(names[3].real), "%s", real_tmp);
-        *n = 4;
+        if (pc_out_name_same(&r->page.name, &r->lines.name)) {
+            set_err(err, err_size, "the lines file is the page-hash file: %s", r->page.name.path);
+            return -1;
+        }
     }
+    return 0;
+}
+
+int pc_ramhash_names(const char *root, const char *file, const char *lines_file, PcOutName *names, int *n, char *err, size_t err_size) {
+    PcRamhash *r = calloc(1, sizeof(*r));
+
+    *n = 0;
+    if (r == NULL) {
+        set_err(err, err_size, "out of memory");
+        return -1;
+    }
+    if (resolve_outputs(r, root, file, lines_file, err, err_size) != 0) {
+        free(r);
+        return -1;
+    }
+    names[0] = r->page.name;
+    *n = 1;
+    if (r->lines_on) {
+        names[1] = r->lines.name;
+        *n = 2;
+    }
+    free(r);
     return 0;
 }
 
 PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines_file, int max_checkpoints, int margin,
                            const char *exe_sha1, char *err, size_t err_size) {
     PcRamhash *r;
-    char real[PATH_MAX], real_tmp[PATH_MAX + 8], lreal[PATH_MAX], lreal_tmp[PATH_MAX + 8];
 
     if (max_checkpoints < 0 || max_checkpoints >= PC_RAMHASH_MAX_CHECKPOINTS || margin < 0 || margin >= PC_RAMHASH_MAX_CHECKPOINTS) {
         set_err(err, err_size, "--checkpoints and --margin must be in 0..%d", PC_RAMHASH_MAX_CHECKPOINTS - 1);
@@ -205,36 +223,12 @@ PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines
         set_err(err, err_size, "out of memory");
         return NULL;
     }
-    if (resolve_output(root, file, r->path, r->tmp, real, real_tmp, err, err_size) != 0) {
+    /* every name is looked at and compared first (nothing is created yet); only then are the directories tried */
+    if (resolve_outputs(r, root, file, lines_file, err, err_size) != 0 || probe_output(&r->page, err, err_size) != 0 ||
+        (r->lines_on && probe_output(&r->lines, err, err_size) != 0)) {
         free(r);
         return NULL;
     }
-    if (lines_file != NULL) {
-        /* Both writers rename a temporary file over their result. One writer's result or temporary file must never be the other's: that
-         * would truncate or replace it at every checkpoint and the run would still report success. So all four names (each as written and
-         * behind the directory's real path) are compared before anything is created, truncated or removed. */
-        if (resolve_output(root, lines_file, r->lines_path, r->lines_tmp, lreal, lreal_tmp, err, err_size) != 0) {
-            free(r);
-            return NULL;
-        }
-        if (strcmp(r->lines_path, r->path) == 0 || strcmp(lreal, real) == 0) {
-            set_err(err, err_size, "the lines file is the page-hash file");
-            free(r);
-            return NULL;
-        }
-        if (strcmp(r->lines_path, r->tmp) == 0 || strcmp(lreal, real_tmp) == 0 || strcmp(r->lines_tmp, r->path) == 0 ||
-            strcmp(lreal_tmp, real) == 0 || strcmp(r->lines_tmp, r->tmp) == 0 || strcmp(lreal_tmp, real_tmp) == 0) {
-            set_err(err, err_size, "the lines file and the page-hash file collide: one's result is the other's temporary file (%s, %s)",
-                    r->lines_path, r->path);
-            free(r);
-            return NULL;
-        }
-    }
-    if (probe_output(r->tmp, err, err_size) != 0 || (lines_file != NULL && probe_output(r->lines_tmp, err, err_size) != 0)) {
-        free(r);
-        return NULL;
-    }
-    r->lines_on = lines_file != NULL;
     r->max_checkpoints = max_checkpoints;
     r->margin = margin;
     snprintf(r->exe_sha1, sizeof(r->exe_sha1), "%s", exe_sha1 != NULL ? exe_sha1 : "");
@@ -246,7 +240,7 @@ int pc_ramhash_count(const PcRamhash *r) {
 }
 
 const char *pc_ramhash_path(const PcRamhash *r) {
-    return r->path;
+    return r->page.name.path;
 }
 
 int pc_ramhash_done(const PcRamhash *r) {
@@ -259,14 +253,10 @@ int pc_ramhash_done(const PcRamhash *r) {
     return r->title_n != 0 && r->nfinish >= r->title_n + r->margin;
 }
 
-static int write_json(const PcRamhash *r, char *err, size_t err_size) {
-    FILE *f = pc_out_open(r->tmp, err, err_size);
-    int i, ok = 1;
+static void write_json(const PcRamhash *r, FILE *f) {
+    int i;
     u32 p;
 
-    if (f == NULL) {
-        return -1;
-    }
     fprintf(f, "{\n \"schema\": 1,\n \"side\": \"pc\",\n");
     fprintf(f, " \"hash\": {\"algorithm\": \"fnv1a32-words\", \"offset\": \"0x%08x\", \"prime\": \"0x%08x\", \"page_size\": %u, "
                "\"pages\": %u, \"ram_base\": \"0x%08x\", \"definition\": \"%s\"},\n",
@@ -289,33 +279,14 @@ static int write_json(const PcRamhash *r, char *err, size_t err_size) {
         fprintf(f, "]}%s\n", i + 1 < r->n ? "," : "");
     }
     fprintf(f, " ]\n}\n");
-    ok = fflush(f) == 0 && ferror(f) == 0 && fsync(fileno(f)) == 0;
-    if (fclose(f) != 0) {
-        ok = 0;
-    }
-    if (!ok) {
-        set_err(err, err_size, "writing the temporary file failed: %s", r->tmp);
-        unlink(r->tmp);
-        return -1;
-    }
-    if (rename(r->tmp, r->path) != 0) {
-        set_err(err, err_size, "cannot rename the temporary file to its result (%s): %s -> %s", strerror(errno), r->tmp, r->path);
-        unlink(r->tmp);
-        return -1;
-    }
-    return 0;
 }
 
 /* The 64-byte-line hashes of every checkpoint: schema 1, kind "lines" (tools/pc/ramhash_compare.py narrows differing pages with it).
  * Per checkpoint 512 strings, one per page, of 64 x 8 hex digits. */
-static int write_lines_json(const PcRamhash *r, char *err, size_t err_size) {
-    FILE *f = pc_out_open(r->lines_tmp, err, err_size);
-    int i, ok;
+static void write_lines_json(const PcRamhash *r, FILE *f) {
+    int i;
     u32 p, l;
 
-    if (f == NULL) {
-        return -1;
-    }
     fprintf(f, "{\n \"schema\": 1,\n \"kind\": \"lines\",\n \"side\": \"pc\",\n");
     fprintf(f, " \"hash\": {\"algorithm\": \"fnv1a32-words\", \"line_size\": %u, \"lines_per_page\": %u, \"pages\": %u, "
                "\"ram_base\": \"0x%08x\", \"definition\": \"%s\"},\n",
@@ -335,20 +306,54 @@ static int write_lines_json(const PcRamhash *r, char *err, size_t err_size) {
         fprintf(f, "  ]}%s\n", i + 1 < r->n ? "," : "");
     }
     fprintf(f, " ]\n}\n");
-    ok = fflush(f) == 0 && ferror(f) == 0 && fsync(fileno(f)) == 0;
+}
+
+/* Rewrites one result whole: a uniquely named temporary file (outpath.h) in its directory, flushed and fsync'd, then renamed over it, so the
+ * file on disk is always a complete document. The directory and the result are looked at again at the start and just before the rename (the
+ * one step that touches the result): a link or another file put there since the start of the run is refused, never followed or replaced. */
+static int publish(PcRamhash *r, Output *o, void (*body)(const PcRamhash *, FILE *), const char *what, char *err, size_t err_size) {
+    char normal[PATH_MAX], tmp[PATH_MAX + 16];
+    struct stat st;
+    FILE *f;
+    int fd, ok;
+
+    if (pc_out_confine_dir(r->root, o->dir, normal, sizeof(normal), err, err_size) != 0 ||
+        pc_out_final_unchanged(o->name.path, &o->state, err, err_size) != 0) {
+        return -1;
+    }
+    fd = pc_out_tmp_create(o->dir, tmp, sizeof(tmp), err, err_size);
+    if (fd < 0) {
+        return -1;
+    }
+    f = fdopen(fd, "wb");
+    if (f == NULL) {
+        set_err(err, err_size, "cannot write (%s): %s", strerror(errno), tmp);
+        close(fd);
+        unlink(tmp);
+        return -1;
+    }
+    body(r, f);
+    ok = fflush(f) == 0 && ferror(f) == 0 && fsync(fd) == 0 && fstat(fd, &st) == 0;
     if (fclose(f) != 0) {
         ok = 0;
     }
     if (!ok) {
-        set_err(err, err_size, "writing the temporary lines file failed: %s", r->lines_tmp);
-        unlink(r->lines_tmp);
+        set_err(err, err_size, "writing the temporary %sfile failed: %s", what, tmp);
+        unlink(tmp);
         return -1;
     }
-    if (rename(r->lines_tmp, r->lines_path) != 0) {
-        set_err(err, err_size, "cannot rename the temporary lines file to its result (%s): %s -> %s", strerror(errno), r->lines_tmp, r->lines_path);
-        unlink(r->lines_tmp);
+    if (pc_out_final_unchanged(o->name.path, &o->state, err, err_size) != 0) {
+        unlink(tmp);
         return -1;
     }
+    if (rename(tmp, o->name.path) != 0) {
+        set_err(err, err_size, "cannot rename the temporary %sfile to its result (%s): %s -> %s", what, strerror(errno), tmp, o->name.path);
+        unlink(tmp);
+        return -1;
+    }
+    o->state.exists = 1;
+    o->state.dev = (unsigned long long)st.st_dev;
+    o->state.ino = (unsigned long long)st.st_ino;
     return 0;
 }
 
@@ -397,10 +402,10 @@ int pc_ramhash_checkpoint(PcRamhash *r, PcRamhashKind kind, u32 frame, u32 windo
             r->title_n = r->nfinish;
         }
     }
-    if (write_json(r, err, err_size) != 0) {
+    if (publish(r, &r->page, write_json, "", err, err_size) != 0) {
         return -1;
     }
-    return r->lines_on ? write_lines_json(r, err, err_size) : 0;
+    return r->lines_on ? publish(r, &r->lines, write_lines_json, "lines ", err, err_size) : 0;
 }
 
 void pc_ramhash_close(PcRamhash *r) {
