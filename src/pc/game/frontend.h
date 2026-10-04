@@ -20,11 +20,19 @@
  *                                     after the N-th entry of Cd_request_finish); the picture is the display area as it is at that top,
  *                                     before the pass's own wait (docs/pc-port.md, "Same-moment frames"). The dump line carries the
  *                                     game's state words at the moment, for the comparison with Redux.
+ *     --dump-gpu-at MOMENT FILE       (once; shares the 64 dumps' destination rules) the GPU input of the frames up to a game moment
+ *                                     (src/pc/gpu/gpucap.h, docs/pc-port.md, "GPU input capture"): the VRAM and the GPU state `--gpu-lead`
+ *                                     passes (default 3) before MOMENT and every GP0/GP1 word after, as a one-scene `GPUSCN01` file (the
+ *                                     scene format of tools/pc/redux_vram.py) at FILE under build/: game data, never committed. The line
+ *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes` must reproduce.
+ *     --gpu-lead N                    passes before the moment at which the capture starts (1..64; the moment's own count must exceed it)
  *     --exit-after-dumps              ends the run, exit 0 and `pc_game: dumps done` on stdout, as soon as every --dump-frame and --dump-at
  *                                     picture has been written (needs at least one of them; not with --window)
  * Any of the options installs the software GPU as the DrawOTag sink (src/pc/gpu/gpu_soft.c), which a plain run leaves alone. */
 
 #define PC_FRONTEND_MAX_DUMPS 64
+#define PC_FRONTEND_GPU_LEAD 3      /* passes a --dump-gpu-at capture starts before its moment: the frame on show was drawn within them */
+#define PC_FRONTEND_GPU_LEAD_MAX 64
 
 typedef struct PcFrontend PcFrontend;
 
@@ -37,6 +45,8 @@ typedef struct {
     unsigned dump_vblank[PC_FRONTEND_MAX_DUMPS];        /* --dump-frame; unused for a moment */
     unsigned char dump_is_moment[PC_FRONTEND_MAX_DUMPS];
     PcMoment dump_moment[PC_FRONTEND_MAX_DUMPS];
+    unsigned char dump_gpu[PC_FRONTEND_MAX_DUMPS];       /* a --dump-gpu-at: the scene file instead of the picture */
+    unsigned gpu_lead;                                   /* --gpu-lead, 0 = the default (PC_FRONTEND_GPU_LEAD) */
     const char *dump_moment_text[PC_FRONTEND_MAX_DUMPS];
     const char *dump_file[PC_FRONTEND_MAX_DUMPS];
 } PcFrontendOptions;
@@ -46,6 +56,10 @@ void pc_frontend_options_init(PcFrontendOptions *o);
 int pc_frontend_add_dump(PcFrontendOptions *o, const char *n, const char *file, char *err, size_t err_size);
 /* "--dump-at MOMENT FILE": 0, or -1 with a message (a malformed moment, no file name, the 65th dump) */
 int pc_frontend_add_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size);
+/* "--dump-gpu-at MOMENT FILE": as pc_frontend_add_moment, for the GPU input scene; one only. 0, or -1 with a message */
+int pc_frontend_add_gpu_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size);
+/* "--gpu-lead N", 1..PC_FRONTEND_GPU_LEAD_MAX */
+int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--scale N", 1..8 */
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* 1 when an option that needs the frontend was given */
@@ -64,7 +78,7 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
 PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
 
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run
- * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */
+ * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`, the same for `--dump-gpu-at`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */
 int pc_frontend_missed_dumps(const PcFrontend *f);
 
 #endif /* PC_GAME_FRONTEND_H */

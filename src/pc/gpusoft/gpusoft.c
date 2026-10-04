@@ -6,6 +6,7 @@
 
 #include "gpu_classic.h"
 #include "gpu_soft.h"
+#include "gpucap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "scenes.h"
@@ -2517,6 +2518,206 @@ static void test_recorded_reset(void) {
     CHECK(nonzero == 0);
 }
 
+/* ---- the GPU input capture (src/pc/gpu/gpucap.c) ---------------------------------------------------------------- */
+
+static u16 cap_vram[GPU_SOFT_VRAM_W * GPU_SOFT_VRAM_H];
+static u32 cap_played;
+
+static void cap_note(u32 index, const char *name, u32 nwords, void *user) {
+    (void)index;
+    (void)name;
+    (void)nwords;
+    (void)user;
+    cap_played++;
+}
+
+static int same_display(const GpuSoftDisplay *a, const GpuSoftDisplay *b) {
+    return a->start_x == b->start_x && a->start_y == b->start_y && a->hrange_x1 == b->hrange_x1 && a->hrange_x2 == b->hrange_x2 &&
+           a->vrange_y1 == b->vrange_y1 && a->vrange_y2 == b->vrange_y2 && a->mode == b->mode && a->display_off == b->display_off;
+}
+
+/* the state gpu_soft is in: VRAM kept in cap_vram, the environment and display next to it */
+static void cap_state(GpuSoftEnv *env, GpuSoftDisplay *disp) {
+    memcpy(cap_vram, gpu_soft_vram(), sizeof(cap_vram));
+    gpu_soft_env(env);
+    gpu_soft_display(disp);
+}
+
+/* plays `w` into a fresh gpu_soft and checks it ends in the state `env`/`disp`/cap_vram describe */
+static int cap_replays(const u32 *w, u32 n, const GpuSoftEnv *env, const GpuSoftDisplay *disp) {
+    GpuSoftEnv e2;
+    GpuSoftDisplay d2;
+    char err[200];
+    int ok;
+
+    gpu_soft_reset();
+    ok = scenes_play_words(w, n, err, sizeof(err)) == 0;
+    gpu_soft_env(&e2);
+    gpu_soft_display(&d2);
+    return ok && memcmp(cap_vram, gpu_soft_vram(), sizeof(cap_vram)) == 0 && memcmp(env, &e2, sizeof(e2)) == 0 && same_display(disp, &d2);
+}
+
+static void test_gpucap(void) {
+    const u16 img[8] = {(u16)P5(31, 0, 0), (u16)P5(0, 31, 0), (u16)P5(0, 0, 31), (u16)P5(31, 31, 0), (u16)P5(0, 31, 31), (u16)P5(31, 0, 31),
+                        (u16)P5(9, 17, 25), (u16)P5(30, 2, 12)};
+    GpuSoftEnv env, env2;
+    GpuSoftDisplay disp;
+    char err[200];
+    u32 *w, n, i;
+    u8 *data;
+    size_t size;
+    FILE *mem;
+    const u32 *fills;
+
+    /* the environment words, hand-derived: each GP0(E1h..E6h) word masked to its field, the command byte put back */
+    setup();
+    GP0(E1(PAGE(5, 1, 2, 1) | E1_DITHER | 0x400u));
+    GP0(0xE2012345u);
+    GP0(E3(3, 4));
+    GP0(E4(900, 500));
+    GP0(E5(-5, 7));
+    GP0(E6(1));
+    gpu_soft_env(&env);
+    CHECK(env.e[0] == (0xE1000000u | PAGE(5, 1, 2, 1) | 0x600u) && env.e[1] == 0xE2012345u && env.e[2] == E3(3, 4) && env.e[3] == E4(900, 500) &&
+          env.e[4] == E5(-5, 7) && env.e[5] == 0xE6000001u);
+    GP0(E6(2));
+    gpu_soft_env(&env2);
+    CHECK(env2.e[5] == 0xE6000002u && memcmp(env.e, env2.e, 5 * sizeof(u32)) == 0);
+    GP0(E1(0x3000u | PAGE(1, 0, 0, 0)));            /* the flips are part of the draw mode */
+    gpu_soft_env(&env2);
+    CHECK(env2.e[0] == (0xE1000000u | 0x3000u | PAGE(1, 0, 0, 0)));
+    gpu_soft_gp0((const u32[]){0xE1FFFFFFu}, 1);    /* bits beyond the 14 of the draw mode do not show */
+    gpu_soft_env(&env2);
+    CHECK(env2.e[0] == 0xE1003FFFu);
+
+    /* state before the capture: an environment, a display area and something drawn */
+    setup();
+    GP0(E1(E1_DITHER | PAGE(3, 0, 0, 2)));
+    GP0(E5(2, 3));
+    GP0(CMD(0x38, RGB(255, 0, 0)), XY(10, 10), RGB(0, 255, 0), XY(60, 14), RGB(0, 0, 255), XY(20, 70), RGB(255, 255, 0), XY(64, 66));
+    gpu_soft_gp1(0x03000000u);                  /* the display on (GP1(00h) leaves it blanked) */
+    gpu_soft_gp1(0x08000001u);
+    gpu_soft_gp1(0x06000000u | 0x260u | (0xC60u << 12));
+    gpu_soft_gp1(0x07000000u | 0x10u | (0x100u << 10));
+    gpu_soft_gp1(0x05000000u | 8u | (256u << 10));
+    CHECK(gpucap_begin(err, sizeof(err)) == 0 && gpucap_active());
+    CHECK(gpucap_begin(err, sizeof(err)) != 0 && strstr(err, "already") != NULL);
+
+    /* inside the capture: an image uploaded in two calls, a textured quad from it, a polyline, a VRAM copy, a read, a display change */
+    GP0(0xA0000000u, XY(192, 0), WH(8, 1), img[0] | ((u32)img[1] << 16), img[2] | ((u32)img[3] << 16));
+    CHECK(gpu_soft_xfer_pending());
+    gpu_soft_gp0((const u32[]){img[4] | ((u32)img[5] << 16), img[6] | ((u32)img[7] << 16)}, 2);
+    GP0(E1(PAGE(3, 0, 0, 2)));
+    GP0(CMD(0x2C, RGB(128, 128, 128)), XY(100, 100), UV(0, 0, 0), XY(116, 100), UV(7, 0, PAGE(3, 0, 0, 2)), XY(100, 112), UV(0, 0, 0),
+        XY(116, 112), UV(7, 0, 0));
+    GP0(CMD(0x48, RGB(0, 200, 100)), XY(0, 200), XY(50, 230), XY(90, 205), TERM);
+    GP0(GP0_VV, XY(100, 100), XY(300, 300), WH(16, 12));
+    GP0(0xC0000000u, XY(100, 100), WH(4, 2));
+    for (i = 0; i < 4; i++) {
+        (void)gpu_soft_gpuread();
+    }
+    gpu_soft_gp1(0x05000000u | 0u | (0u << 10));
+    gpu_soft_gp1(0x03000001u);                  /* and blanked again */
+    CHECK(gpucap_primitives() == 2);       /* the quad and the polyline; the copy and the upload are transfers */
+    CHECK(gpucap_event_words() > 40);
+    gpucap_end();
+    CHECK(!gpucap_active());
+    cap_state(&env, &disp);                                     /* the state the capture ended in */
+    {
+        u32 recorded = gpucap_event_words();
+
+        GP0(CMD(0x02, RGB(1, 2, 3)), XY(0, 0), WH(16, 16));     /* after the end: not recorded */
+        CHECK(gpucap_event_words() == recorded);
+    }
+    w = gpucap_scene_words(&n, err, sizeof(err));
+    CHECK(w != NULL);
+    if (w != NULL) {
+        GpuSoftEnv e2;
+        GpuSoftDisplay d2;
+
+        /* structure: the reset (GP1 then the four recorded fills), then the upload of the whole VRAM */
+        CHECK(w[0] == ((1u << 24) | 1u) && w[1] == 0);
+        CHECK(scenes_reset_fills(&fills) == 12);
+        for (i = 0; i < 4; i++) {
+            CHECK(w[2 + 4 * i] == 3u && memcmp(w + 3 + 4 * i, fills + 3 * i, 3 * sizeof(u32)) == 0);
+        }
+        CHECK(w[18] == 3u && w[19] == 0xA0000000u && w[20] == 0 && w[21] == WH(1024, 512) && w[22] == ((2u << 24) | 262144u));
+        /* the stream ends in the state the capture ended in: VRAM, environment and display exactly */
+        CHECK(cap_replays(w, n, &env, &disp));
+        CHECK(disp.start_x == 0 && disp.start_y == 0 && disp.display_off == 1 && env.e[0] == (0xE1000000u | PAGE(3, 0, 0, 2)));
+        CHECK(px(110, 110) != 0 && px(192, 0) == P5(31, 0, 0) && px(199, 0) == P5(30, 2, 12));      /* the quad (drawn at the offset 2,3) and the upload */
+        /* the start alone (up to the display words) is the state before the capture */
+        gpu_soft_reset();
+        CHECK(scenes_play_words(w, 23 + 262144 + 12 + 6, err, sizeof(err)) == 0);
+        gpu_soft_env(&e2);
+        gpu_soft_display(&d2);
+        CHECK(e2.e[0] == (0xE1000000u | E1_DITHER | PAGE(3, 0, 0, 2)) && e2.e[4] == E5(2, 3));
+        CHECK(d2.start_x == 8 && d2.start_y == 256 && d2.mode == 1 && d2.hrange_x1 == 0x260 && d2.hrange_x2 == 0xC60 && d2.vrange_y1 == 0x10 &&
+              d2.vrange_y2 == 0x100 && d2.display_off == 0);
+        CHECK(px(30, 30) != 0 && px(192, 0) == 0 && px(110, 110) == 0);       /* the gradient triangle was in; the upload and the quad were not */
+        free(w);
+    }
+
+    /* the file form: written, parsed and played, in the same state */
+    mem = open_memstream((char **)(void *)&data, &size);
+    CHECK(mem != NULL);
+    if (mem != NULL) {
+        u32 h_file;
+
+        CHECK(gpucap_write(mem, "gpucap-test", err, sizeof(err)) == 0);
+        fclose(mem);
+        gpu_soft_reset();
+        cap_played = 0;
+        CHECK(scenes_play_image(data, size, cap_note, NULL, err, sizeof(err)) == 0 && cap_played == 1);
+        h_file = gpu_soft_vram_hash();
+        w = gpucap_scene_words(&n, err, sizeof(err));
+        gpu_soft_reset();
+        CHECK(w != NULL && scenes_play_words(w, n, err, sizeof(err)) == 0 && gpu_soft_vram_hash() == h_file);
+        CHECK(size == 8 + 4 + 2 + 11 + 8 + 4 * (size_t)n && memcmp(data, "GPUSCN01", 8) == 0 && memcmp(data + 14, "gpucap-test", 11) == 0);
+        free(w);
+        /* negative controls: the parser refuses what is not a scenes file */
+        CHECK(scenes_play_image(data, size - 4, cap_note, NULL, err, sizeof(err)) != 0 && strstr(err, "truncated") != NULL);
+        data[0] ^= 1;
+        CHECK(scenes_play_image(data, size, cap_note, NULL, err, sizeof(err)) != 0 && strstr(err, "magic") != NULL);
+        data[0] ^= 1;
+        {
+            u32 bad[2] = {(9u << 24) | 1u, 0};
+
+            CHECK(scenes_play_words(bad, 2, err, sizeof(err)) != 0 && strstr(err, "chunk header") != NULL);
+        }
+        free(data);
+    }
+    {
+        char name[200];
+
+        memset(name, 'x', sizeof(name) - 1);
+        name[sizeof(name) - 1] = 0;
+        mem = open_memstream((char **)(void *)&data, &size);
+        CHECK(gpucap_write(mem, name, err, sizeof(err)) != 0);
+        fclose(mem);
+        free(data);
+    }
+
+    /* a capture refuses to start with a GP0(A0h) upload waiting for data, and one with a reset inside replays to the same VRAM */
+    setup();
+    GP0(0xA0000000u, XY(0, 0), WH(4, 2), 0x00020001u);
+    CHECK(gpu_soft_xfer_pending() && gpucap_begin(err, sizeof(err)) != 0 && strstr(err, "waiting") != NULL && !gpucap_active());
+    gpu_soft_gp1(0x01000000u);
+    setup();
+    GP0(CMD(0x02, RGB(0, 90, 0)), XY(0, 0), WH(64, 64));
+    CHECK(gpucap_begin(err, sizeof(err)) == 0);
+    gpu_soft_reset();                                           /* recorded as GP1(00h) and the four fills */
+    GP0(E3(0, 0));
+    GP0(E4(255, 255));
+    GP0(CMD(0x20, RGB(200, 100, 50)), XY(5, 5), XY(50, 8), XY(20, 40));
+    gpucap_end();
+    cap_state(&env, &disp);
+    w = gpucap_scene_words(&n, err, sizeof(err));
+    CHECK(w != NULL && cap_replays(w, n, &env, &disp));
+    CHECK(gpu_soft_vram()[0] == 0 && gpu_soft_vram()[10 * 1024 + 20] != 0);     /* the first fill's green is gone: the reset cleared it */
+    free(w);
+}
+
 /* `pc_gpusoft --export-scenes DIR`: the scenes for the comparison with PCSX-Redux (scenes.h; tools/pc/redux_vram.py): the
  * two scenes above and the sweeps of sweeps.c. Nothing is checked here; the VRAM of every scene is saved as it is. */
 static int export_scenes(const char *dir) {
@@ -2545,8 +2746,11 @@ int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "--export-scenes") == 0) {
         return export_scenes(argv[2]);
     }
+    if (argc == 4 && strcmp(argv[1], "--play-scenes") == 0) {
+        return scenes_play_file(argv[2], argv[3]);
+    }
     if (argc != 1) {
-        fprintf(stderr, "usage: pc_gpusoft [--export-scenes DIR]\n");
+        fprintf(stderr, "usage: pc_gpusoft [--export-scenes DIR | --play-scenes FILE DIR]\n");
         return 2;
     }
     test_gp1_and_status();
@@ -2581,6 +2785,7 @@ int main(int argc, char **argv) {
     test_hle_env();
     test_tim_scene();
     test_recorded_reset();
+    test_gpucap();
     if (n_failed != 0) {
         printf("pc-gpusoft: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;

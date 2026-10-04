@@ -1156,6 +1156,15 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     return 1;
 }
 
+void gpu_soft_env(GpuSoftEnv *out) {
+    out->e[0] = 0xE1000000u | (g.draw_mode & 0x3FFFu);
+    out->e[1] = 0xE2000000u | (g.tex_window & 0xFFFFFu);
+    out->e[2] = 0xE3000000u | (g.area_tl & 0xFFFFFu);
+    out->e[3] = 0xE4000000u | (g.area_br & 0xFFFFFu);
+    out->e[4] = 0xE5000000u | (g.offset_raw & 0x3FFFFFu);
+    out->e[5] = 0xE6000000u | (g.mask_set & 1u) | ((g.mask_check & 1u) << 1);
+}
+
 void gpu_soft_display(GpuSoftDisplay *out) {
     *out = g.disp;
 }

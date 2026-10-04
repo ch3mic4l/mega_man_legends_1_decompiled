@@ -67,6 +67,7 @@ VRAM_BYTES = VRAM_W * VRAM_H * 2
 # the guest's memory map (gpu_player.S): the Lua side copies a scene into IN_BUF and reads VRAM_BUF and LOG_BUF
 IN_BUF, IN_BUF_SIZE = 0x80020000, 0xA0000
 VRAM_BUF = 0x800C0000
+BIG_IN_BUF_SIZE = 0x1A0000                       # BIG_INPUT build: IN_BUF up to LOG_BUF (0x80020000..0x801C0000), VRAM_BUF = IN_BUF
 LOG_BUF, LOG_SIZE = 0x801C0000, 0x30000          # the GPUREAD words of a scene's kind-3 chunks
 STACK_TOP = 0x801FFF00
 PLAYER_SYMBOLS = ("mailbox", "sync_point", "finished_spin")
@@ -159,13 +160,13 @@ def write_scenes(scenes):
     return bytes(out)
 
 
-def make_pack(scenes):
+def make_pack(scenes, limit=IN_BUF_SIZE):
     """(pack bytes, [(offset, length)]): every scene's chunk stream back to back, for redux/gpu_vram.lua. A scene larger than
-    the guest's input buffer is a ValueError."""
+    the guest's input buffer (`limit` bytes) is a ValueError."""
     pack, index = bytearray(), []
     for s in scenes:
-        if len(s.words) > IN_BUF_SIZE:
-            raise ValueError(f"{s.name}: {len(s.words)} bytes do not fit the guest's {IN_BUF_SIZE}-byte input buffer")
+        if len(s.words) > limit:
+            raise ValueError(f"{s.name}: {len(s.words)} bytes do not fit the guest's {limit}-byte input buffer")
         index.append((len(pack), len(s.words)))
         pack += s.words
     return bytes(pack), index
@@ -185,16 +186,18 @@ def syms_lua(syms):
 
 # --- the guest ---------------------------------------------------------------------------------------------------
 
-def build_guest(workdir, source, link_script, stem, symbols):
+def build_guest(workdir, source, link_script, stem, symbols, defsyms=()):
     """Assemble and link a guest program of ours (`source` with `link_script`: tools/pc/redux/*.S and *.ld) and wrap it as a
     PS-X EXE. Returns (exe path, {symbol: address} for `symbols`). SetupError when the MIPS binutils are missing or the build
-    fails or a symbol is absent. Shared by the VRAM player and the GTE player (tools/pc/redux_gte.py)."""
+    fails or a symbol is absent. `defsyms` are assembler symbols (`as --defsym NAME=1`). Shared by the VRAM player and the GTE player
+    (tools/pc/redux_gte.py)."""
     for tool in ("mipsel-linux-gnu-as", "mipsel-linux-gnu-ld"):
         if shutil.which(tool) is None:
             raise SetupError(f"{tool} not found (apt: binutils-mipsel-linux-gnu)")
     workdir = Path(workdir)
     obj, elf, exe = workdir / f"{stem}.o", workdir / f"{stem}.elf", workdir / f"{stem}.exe"
-    for cmd in (["mipsel-linux-gnu-as", "-march=r3000", "-no-pad-sections", "-o", str(obj), str(source)],
+    defs = [a for name in defsyms for a in ("--defsym", f"{name}=1")]
+    for cmd in (["mipsel-linux-gnu-as", "-march=r3000", "-no-pad-sections", *defs, "-o", str(obj), str(source)],
                 ["mipsel-linux-gnu-ld", "-T", str(link_script), "-o", str(elf), str(obj)]):
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
@@ -208,10 +211,12 @@ def build_guest(workdir, source, link_script, stem, symbols):
     return exe, {s: by_name[s] for s in symbols}
 
 
-def build_player(workdir):
-    """The GPU player (gpu_player.S) as an EXE. Returns (exe path, {symbol: address}) with in_buf, vram_buf and log_buf added."""
-    exe, syms = build_guest(workdir, PLAYER_S, PLAYER_LD, "gpu_player", PLAYER_SYMBOLS)
-    syms.update(in_buf=IN_BUF, vram_buf=VRAM_BUF, log_buf=LOG_BUF)
+def build_player(workdir, big=False):
+    """The GPU player (gpu_player.S) as an EXE. Returns (exe path, {symbol: address}) with in_buf, in_size, vram_buf and log_buf
+    added. `big`: the BIG_INPUT build (the GPU input capture, tools/pc/redux_gpucap.py): the readback lands on the input buffer,
+    which then holds BIG_IN_BUF_SIZE bytes."""
+    exe, syms = build_guest(workdir, PLAYER_S, PLAYER_LD, "gpu_player", PLAYER_SYMBOLS, ("BIG_INPUT",) if big else ())
+    syms.update(in_buf=IN_BUF, in_size=BIG_IN_BUF_SIZE if big else IN_BUF_SIZE, vram_buf=IN_BUF if big else VRAM_BUF, log_buf=LOG_BUF)
     return exe, syms
 
 
@@ -507,11 +512,11 @@ def read_words(data):
     return list(struct.unpack(f"<{len(data) // 4}I", data))
 
 
-def run_redux(redux, scenes, work, timeout, log=None, grace=5.0):
+def run_redux(redux, scenes, work, timeout, log=None, grace=5.0, big=False):
     """Run `scenes` through Redux in the scratch directory `work`; returns (ok, message, {index: Result}). `ok` is True
-    when the Lua side reported PASS for every scene and Redux exited with status 0."""
-    exe, syms = build_player(work)
-    pack, index = make_pack(scenes)
+    when the Lua side reported PASS for every scene and Redux exited with status 0. `big`: the big-input player (build_player)."""
+    exe, syms = build_player(work, big)
+    pack, index = make_pack(scenes, syms["in_size"])
     out = work / "redux"
     out.mkdir()
     (work / "pack.bin").write_bytes(pack)

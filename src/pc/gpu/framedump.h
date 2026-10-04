@@ -39,4 +39,9 @@ int pc_frametarget_open(PcFrameTarget *t, const char *root, const char *file, ch
 /* Writes the area `a` of `vram` as `t`->path. 0, or -1 with a message. */
 int pc_frametarget_write(PcFrameTarget *t, const u16 *vram, const PcDisplayArea *a, char *err, size_t err_size);
 
+/* Writes any file through the same steps (the looks at the directory and the destination, the unique temporary, fsync, the rename): `fill`
+ * writes the body to the temporary's stream, 0 or -1 with a message in err. Used by the GPU input capture (gpucap.h). */
+typedef int (*PcFrameFill)(FILE *f, void *user, char *err, size_t err_size);
+int pc_frametarget_write_with(PcFrameTarget *t, PcFrameFill fill, void *user, char *err, size_t err_size);
+
 #endif /* PC_GPU_FRAMEDUMP_H */

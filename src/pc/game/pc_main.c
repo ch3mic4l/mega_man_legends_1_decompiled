@@ -1,7 +1,8 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]
- *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]... [--exit-after-dumps]
+ *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -25,7 +26,9 @@
  *
  * --window and --dump-frame show the picture (src/pc/game/frontend.h; docs/pc-port.md, "Video"): an SDL3 window with the display area of the
  * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks
- * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, "Same-moment frames"); --exit-after-dumps ends the run (exit 0, `pc_game:
+ * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, "Same-moment frames"); --dump-gpu-at MOMENT FILE writes the GPU's
+ * input up to a moment instead (docs/pc-port.md, "GPU input capture"; --gpu-lead N passes before it the capture starts, default 3);
+ * --exit-after-dumps ends the run (exit 0, `pc_game:
  * dumps done`) once every one of them is written. Without them SDL's video is never started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
@@ -73,7 +76,8 @@ static u32 frame_limit;                  /* --frames, 0 = none */
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]... [--exit-after-dumps]\n");
+                    "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n");
     return 2;
 }
 
@@ -179,6 +183,15 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 2;
+        } else if (strcmp(argv[i], "--dump-gpu-at") == 0 && i + 2 < argc) {
+            if (pc_frontend_add_gpu_moment(&fe_opts, argv[i + 1], argv[i + 2], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            i += 2;
+        } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
         } else {
             return usage("unknown or incomplete argument");
         }
@@ -188,6 +201,16 @@ int main(int argc, char **argv) {
     }
     if (ramlines_file != NULL && ramhash_file == NULL) {
         return usage("--ramlines needs --ramhash");
+    }
+    if (fe_opts.gpu_lead != 0) {
+        int has_gpu = 0, k;
+
+        for (k = 0; k < fe_opts.ndumps; k++) {
+            has_gpu |= fe_opts.dump_gpu[k];
+        }
+        if (!has_gpu) {
+            return usage("--gpu-lead needs --dump-gpu-at");
+        }
     }
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
