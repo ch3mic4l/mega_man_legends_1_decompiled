@@ -738,8 +738,8 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. */
 /* A cursor is 0 until the first trigger of its list sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same,
- * every pass: address 0 is the bottom of RAM (the BIOS area; Redux's holds 0 at +2, so `ticks` is 0 and the step does nothing but count). The
- * PC maps 0 to NULL (ps1_to_host), so a cursor of 0 reads the start of RAM instead. */
+ * every pass: address 0 is the bottom of RAM (the BIOS area; Redux's holds 0 at +2, so `ticks` is 0 and the step does nothing but
+ * count). The PC maps 0 to NULL (ps1_to_host), so a cursor of 0 reads the start of RAM instead. */
 static StgSeq *seq_at(u32 cursor) {
     return PS1_P(StgSeq, cursor != 0 ? cursor : PS1_KSEG0_BASE);
 }
