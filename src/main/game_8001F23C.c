@@ -1660,18 +1660,21 @@ void func_80025900(u8 *arg0);
 
 /* Draws a model block: the head word gives the number of entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head
  * and the three words that follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each
- * 8-byte entry. */
+ * 8-byte entry (the loop is tested after the call: the first entry is drawn even when the count is zero). */
 void func_80025874(u8 *arg0) {
     u32 head = *(u32 *)arg0; /* PS1-layout */
-    u32 i;
+    u32 i = 0;
+    u32 count = (head & 0x3F00) >> 7; /* two per entry */
     u8 *entry = arg0 + ((head & 0xFF) * 4 + 4);
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC);
-    for (i = 0; i < ((head & 0x3F00) >> 7); i += 2, entry += 8) {
+    do {
         func_80025900(entry);
-    }
+        i += 2;
+        entry += 8;
+    } while (i < count);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025874);
