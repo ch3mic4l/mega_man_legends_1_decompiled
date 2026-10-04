@@ -1333,7 +1333,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801132EC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011334C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113354);
+extern u32 D_8011CA3C[];
+
+void func_80113354(StgRec *arg0) {
+    u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
+    PS1_FN(StgFn, D_8011CA3C[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113390);
 
