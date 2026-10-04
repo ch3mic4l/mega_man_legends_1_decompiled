@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_fncov  # noqa: E402
+import buildpath  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
 
@@ -388,15 +389,14 @@ def to_json(log, redux_note=""):
 # --- running ---------------------------------------------------------------------------------------------------------------
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def checked_destination(path, what):
-    """The path of a file this tool writes: under build/ after resolving, not a directory, not a symlink itself and, when it
+    """The path of a file this tool writes: under build/ by its own spelling (`under_build`), not a directory, not a symlink itself and, when it
     exists, a plain file with exactly one hard link (a second name would let the truncating write reach a file outside build/).
     Checked before Redux starts or any file is opened; the writes themselves go through redux_libcd.write_output_file, which
     checks the open descriptor again."""
@@ -444,11 +444,14 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
                     ("boot script", SCRIPT), ("probe script", PROBE)):
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
+    # every path this run writes is judged here, before the first directory is created, file written or subprocess started (the
+    # objdump of `universe` included)
     out = under_build(out, "--out")
     final_log = checked_destination(out / "libsnd.log", "the final log")
     checked_destination(out / "libsnd.json", "the JSON file")
     if log:
         log = checked_destination(log, "--log")     # preliminary: the file itself is only opened at the end, by write_output()
+    parent = under_build(SCRATCH_PARENT, "the scratch directory")
     try:
         funcs, tiers, calls, symbols = universe(elf)
     except redux_fncov.SetupError as e:
@@ -458,7 +461,6 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
         out.mkdir(parents=True, exist_ok=True)      # before anything inside it (--log may sit directly in --out) is opened
         if log and not log.parent.is_dir():
             raise SetupError(f"--log {log}: the directory {log.parent} does not exist")
-        parent = under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-libsnd-", dir=parent))
     except OSError as e:

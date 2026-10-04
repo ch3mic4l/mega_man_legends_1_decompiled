@@ -47,6 +47,7 @@ terminating signal n.
 import argparse
 import bisect
 import collections
+import glob
 import json
 import math
 import os
@@ -59,7 +60,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT))
+import buildpath  # noqa: E402
 import configure  # noqa: E402
 import progress  # noqa: E402
 import smoke  # noqa: E402
@@ -481,15 +484,14 @@ def describe_plan(universe, passes):
 # --- running ------------------------------------------------------------------------------------------------------------------
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def checked_destination(path, what):
-    """The path of a file this tool writes: under build/ after resolving, not a directory, not a symlink itself. Checked before
+    """The path of a file this tool writes: under build/ by its own spelling (`under_build`), not a directory, not a symlink itself. Checked before
     Redux starts or any file is opened."""
     p = Path(path)
     if p.is_symlink():
@@ -497,6 +499,7 @@ def checked_destination(path, what):
     p = under_build(p, what)
     if p.is_dir():
         raise SetupError(f"{what} {p} is a directory")
+    buildpath.check_output_file(p, what, SetupError)
     return p
 
 
@@ -513,9 +516,11 @@ def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=Non
     """One boot with the probe on `addrs`. Returns (ok, message, log text, smoke result dict). The probe's raw log is kept as
     <out>/pass<index>.log whatever happens."""
     final_log = checked_destination(Path(out) / f"pass{index}.log", "the pass log")
+    if log:
+        log = checked_destination(log, "--log")
+    parent = under_build(SCRATCH_PARENT, "the scratch directory")
     try:
         Path(out).mkdir(parents=True, exist_ok=True)
-        parent = under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-fncov-", dir=parent))
     except OSError as e:
@@ -527,7 +532,7 @@ def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=Non
         probe_syms_path.write_text(smoke.syms_lua(probe_syms(smoke.elf_symbols(elf))))
         listing = work / "list.txt"
         listing.write_text("".join(f"{a:08x}\n" for a in addrs))
-        result, probe_log = work / "result.txt", work / "fncov.log"
+        result, probe_log, redux_out = work / "result.txt", work / "fncov.log", work / "redux.log"
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_FNCOV_LOG=str(probe_log), MML_FNCOV_LIST=str(listing),
                    MML_FNCOV_SYMS=str(probe_syms_path))
@@ -537,13 +542,28 @@ def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=Non
         if dwell > 0:
             env["MML_SMOKE_MENU_DWELL"] = str(dwell)
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
-        r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
+
+        def publish():
+            """The probe's raw log (kept for a failed or interrupted run too: it is the diagnostic) and Redux's stdout to --log,
+            both written without following a link."""
+            text = probe_log.read_text() if probe_log.is_file() else ""
+            buildpath.write_output_file(final_log, text, "the pass log", SetupError)
+            if log:
+                buildpath.write_output_file(log, redux_out.read_text(errors="replace") if redux_out.is_file() else "", "--log", SetupError)
+            return text
+
+        # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (smoke.run_group opens
+        # its log with a plain open("wb"), which follows links); --log is published by publish().
+        try:
+            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=redux_out)
+        except smoke.Terminated:
+            try:
+                publish()
+            except SetupError as e:
+                print(f"redux_fncov: not published: {e}", file=sys.stderr)
+            raise
         text = result.read_text() if result.is_file() else ""
-        log_text = probe_log.read_text() if probe_log.is_file() else ""
-        try:    # kept for a failed run too: it is the diagnostic
-            final_log.write_text(log_text)
-        except OSError as e:
-            raise SetupError(f"{final_log}: {e.strerror or e}") from e
+        log_text = publish()
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
@@ -569,8 +589,17 @@ def measure(args):
     for what, p in needed:
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
-    out = under_build(args.out, "--out")
-    json_path = checked_destination(args.json, "--json") if args.json else None
+    # every path a run writes is judged before the first directory is created, file written or subprocess started (read_universe
+    # runs objdump): the pass count is not known yet, so what exists already under the pass names is judged by pattern, and the exact
+    # names once the plan is made
+    pre = buildpath.Preflight(under_build, SetupError)
+    out = pre.tree(args.out, "--out", "pass[0-9]*.log")
+    if args.json:
+        pre.file(args.json, "--json")
+    if args.log:
+        base = under_build(args.log, "--log")
+        buildpath.check_tree(base.parent, "--log", SetupError, glob.escape(base.name) + ".[0-9]*")
+    pre.scratch(SCRATCH_PARENT)
     universe = read_universe(elf, args.ovl_dir)
     passes = plan_passes(universe["breakpoints"], args.pass_size)
     plan_text = describe_plan(universe, passes)
@@ -578,8 +607,8 @@ def measure(args):
     if args.plan:
         return 0, plan_text, None
     for i in range(len(passes)):
-        checked_destination(out / f"pass{i}.log", "the pass log")
-    logs_for = [checked_destination(f"{args.log}.{i}", "--log") for i in range(len(passes))] if args.log else [None] * len(passes)
+        pre.file(out / f"pass{i}.log", "the pass log")
+    logs_for = [pre.file(f"{args.log}.{i}", "--log") for i in range(len(passes))] if args.log else [None] * len(passes)
     logs, frames, status = [], [], 0
     for i, addrs in enumerate(passes):
         ok, msg, text, res = run_pass(i, addrs, cue, elf, args.frames, args.menu_dwell, args.timeout, out, redux,
@@ -656,7 +685,7 @@ def main(argv=None):
         if args.json and result is not None:
             path = checked_destination(args.json, "--json")
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(json_report(result), indent=1, sort_keys=True) + "\n")
+            buildpath.write_output_file(path, json.dumps(json_report(result), indent=1, sort_keys=True) + "\n", "--json", SetupError)
         return 0
     except SetupError as e:
         print(f"redux_fncov: setup error: {e}", file=sys.stderr)

@@ -30,13 +30,14 @@ import argparse
 import os
 import re
 import shutil
-import stat
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import smoke  # noqa: E402
 
 REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
@@ -216,36 +217,14 @@ def describe(log, symbols=()):
 # --- running ------------------------------------------------------------------------------------------------------------
 
 def under_build(path, what):
-    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component, and no existing
-    component from build/ itself down (build/, every directory below it, the final name) a symbolic link, checked with lstat
-    before anything is resolved (resolving first would forget which link led where: a directory link to another place inside
-    build/ would pass as that place, a linked build/ would become the root). Missing components are fine (they are created as
-    plain directories later). Returns the lexical path, which then equals its resolved form."""
-    raw = Path(path)
-    if ".." in raw.parts:
-        raise SetupError(f"{what} {raw} is not under {BUILD}: a `..` component (every output of this tool stays under build/)")
-    p = Path(os.path.abspath(raw))
-    build = Path(os.path.abspath(BUILD))
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    here = build
-    for part in (None, *p.relative_to(build).parts):
-        if part is not None:
-            here = here / part
-        try:
-            st = os.lstat(here)
-        except FileNotFoundError:
-            break
-        except OSError as e:
-            raise SetupError(f"{what} {p}: {here}: {e.strerror or e}") from e
-        if stat.S_ISLNK(st.st_mode):
-            raise SetupError(f"{what} {p}: {here} is a symbolic link, so the output is not under build/ "
-                             f"by its own spelling: every output of this tool is a plain file in a real directory tree under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def checked_destination(path, what):
-    """The path of a file this tool writes: under build/ after resolving (so no `..` or directory symlink leads out), not a
+    """The path of a file this tool writes: under build/ by its own spelling (no `..`, no link on the way: `under_build`), not a
     directory and not a symlink itself (a link inside build/ would still make the write land on another file, and one to the
     outside would escape). Checked before Redux starts or any file is opened."""
     p = Path(path)
@@ -254,6 +233,7 @@ def checked_destination(path, what):
     p = under_build(p, what)
     if p.is_dir():
         raise SetupError(f"{what} {p} is a directory")
+    buildpath.check_output_file(p, what, SetupError)
     return p
 
 
@@ -277,13 +257,15 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
                     ("boot script", SCRIPT), ("probe script", PROBE)):
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
-    out = under_build(out, "--out")
-    final_log = checked_destination(out / "otmap.log", "the final log")
+    # every path this run writes is judged here, before the first directory is created, file written or subprocess started
+    pre = buildpath.Preflight(under_build, SetupError)
+    out = pre.dir(out, "--out")
+    final_log = pre.file(out / "otmap.log", "the final log")
     if log:
-        log = checked_destination(log, "--log")
+        log = pre.file(log, "--log")
+    parent = pre.scratch(SCRATCH_PARENT)
     try:
         out.mkdir(parents=True, exist_ok=True)
-        parent = under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-otmap-", dir=parent))
     except OSError as e:
@@ -294,20 +276,35 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
         smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
         probe_syms_path = work / "otmap_syms.lua"
         probe_syms_path.write_text(smoke.syms_lua(probe_syms(symbols)))
-        result, probe_log = work / "result.txt", work / "otmap.log"
+        result, probe_log, redux_out = work / "result.txt", work / "otmap.log", work / "redux.log"
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_OTMAP_LOG=str(probe_log), MML_OTMAP_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
         env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
-        r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
+
+        def publish():
+            """The probe's raw log (kept for a failed or interrupted run too: it is the diagnostic) and Redux's stdout to --log,
+            both written without following a link."""
+            text = probe_log.read_text() if probe_log.is_file() else ""
+            buildpath.write_output_file(final_log, text, "the final log", SetupError)
+            if log:
+                buildpath.write_output_file(log, redux_out.read_text(errors="replace") if redux_out.is_file() else "", "--log", SetupError)
+            return text
+
+        # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (smoke.run_group opens
+        # its log with a plain open("wb"), which follows links); --log is published by publish().
+        try:
+            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=redux_out)
+        except smoke.Terminated:
+            try:
+                publish()
+            except SetupError as e:
+                print(f"redux_otmap: not published: {e}", file=sys.stderr)
+            raise
         text = result.read_text() if result.is_file() else ""
-        log_text = probe_log.read_text() if probe_log.is_file() else ""
-        try:    # kept for a failed run too: it is the diagnostic
-            final_log.write_text(log_text)
-        except OSError as e:
-            raise SetupError(f"{final_log}: {e.strerror or e}") from e
+        log_text = publish()
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)

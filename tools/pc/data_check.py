@@ -224,6 +224,7 @@ def main(argv=None):
 def check(args):
     out = under_build(args.out)
     program = under_build(args.program)
+    cd_check.preflight(out, ["datacheck.log"])      # before the first mkdir or subprocess
     config = yaml.safe_load((ROOT / CONFIG).read_text())
     if not (ROOT / DISC_XML).is_file():
         raise SetupError(f"{DISC_XML} is missing (make extract)")

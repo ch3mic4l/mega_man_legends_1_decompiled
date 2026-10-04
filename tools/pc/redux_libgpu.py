@@ -30,6 +30,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import psxexe  # noqa: E402
 import smoke  # noqa: E402
 
@@ -212,11 +214,10 @@ def redux_command(redux, exe, script, memcards):
 
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def run_plan(redux, exe_key, steps, work, timeout, log=None):
@@ -674,29 +675,29 @@ def main(argv=None):
         redux = os.path.abspath(args.redux)
         if not Path(redux).is_file():
             raise SetupError(f"no Redux binary {args.redux} (make redux)")
-        out = under_build(args.out, "--out")
         keys = args.exe or ["main"]
+        # every path this run writes is judged here, before the first directory is created, file written or subprocess started
+        pre = buildpath.Preflight(under_build, SetupError)
+        out = pre.dir(args.out, "--out")
+        for key in keys:
+            pre.file(out / f"{key}.log", "the final log")
+        parent = pre.scratch(SCRATCH_PARENT)
         try:
             out.mkdir(parents=True, exist_ok=True)
-            for key in keys:
-                if (out / f"{key}.log").is_dir():
-                    raise SetupError(f"{out / (key + '.log')} is a directory")
         except OSError as e:
             raise SetupError(f"--out {out}: {e.strerror or e}") from e
         rc = 0
         for key in keys:
             try:
-                parent = under_build(SCRATCH_PARENT, "the scratch directory")
                 parent.mkdir(parents=True, exist_ok=True)
                 work = Path(tempfile.mkdtemp(prefix="mml-libgpu-", dir=parent))
             except OSError as e:
                 raise SetupError(f"scratch directory {SCRATCH_PARENT}: {e.strerror or e}") from e
             try:
                 ok, msg, logs = run_plan(redux, key, steps, work, args.timeout)
-                try:    # the raw log is kept for a failed run too: it is the diagnostic
-                    (out / f"{key}.log").write_text((work / "probe.log").read_text() if (work / "probe.log").is_file() else "")
-                except OSError as e:
-                    raise SetupError(f"{out / (key + '.log')}: {e.strerror or e}") from e
+                # the raw log is kept for a failed run too: it is the diagnostic
+                buildpath.write_output_file(out / f"{key}.log", (work / "probe.log").read_text() if (work / "probe.log").is_file() else "",
+                                            "the final log", SetupError)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
             print(f"== {key}: {msg}")

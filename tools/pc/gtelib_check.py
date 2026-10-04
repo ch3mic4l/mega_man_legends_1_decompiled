@@ -127,6 +127,7 @@ def main(argv=None):
 def check(args):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
+    cd_check.preflight(out, ["gtelib.log", "real.bin"])     # before the first mkdir or subprocess
     config = yaml.safe_load((ROOT / cd_check.CONFIG).read_text())
     sha1 = cd_check.expected_sha1(config)
     for needed in (cd_check.MAIN_ELF, cd_check.EXTRACTED_EXE):

@@ -219,6 +219,7 @@ def check(args):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
     json_path = cd_check.under_build(args.json)
+    cd_check.preflight(out, ["libsnd_check.log", "replay.in", "replay.out"])     # before the first mkdir or subprocess
     if not json_path.is_file():
         raise SetupError(f"{cd_check.label_of(json_path)} is missing (run tools/pc/redux_libsnd.py: needs make redux)")
     acks = load_acknowledged(args.acknowledged)

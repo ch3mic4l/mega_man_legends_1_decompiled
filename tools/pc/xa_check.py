@@ -264,6 +264,7 @@ def main(argv=None):
 def check(args):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
+    cd_check.preflight(out, ["xacheck.log"])        # before the first mkdir or subprocess (the image directories follow below)
     config = yaml.safe_load((ROOT / CONFIG).read_text())
     if not (ROOT / DISC_XML).is_file():
         raise SetupError(f"{DISC_XML} is missing (make extract)")
@@ -278,6 +279,9 @@ def check(args):
     for c in cues:
         if not c.is_file():
             raise SetupError(f"{c}: no such image (make extract / make disc)")
+    # every output is judged before the first mkdir or subprocess: the log and, per image, its directory and the wav one below it
+    stream = "f[0-9a-f][0-9a-f]c[0-9a-f][0-9a-f]"              # the generated names: f<file>c<channel>.pcm / .wav
+    cd_check.preflight(out, [], [(f"{image_label(c)}{sub}", f"{stream}.{ext}") for c in cues for sub, ext in (("", "pcm"), ("/wav", "wav"))])
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
         r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j3", str(program.relative_to(ROOT))], cwd=ROOT)

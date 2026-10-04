@@ -31,6 +31,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import psxexe  # noqa: E402
 
 EXE_NAME = "ROCK_NEO.EXE"
@@ -49,19 +51,28 @@ class SetupError(Exception):
 
 
 def under_build(path, root=None):
-    """`path` resolved, which must lie under root/build, with no symbolic link among its components below root."""
+    """`path` (relative to `root`) as an absolute path that must lie under root/build **by its own spelling**: no `..` component and
+    no symbolic link among the existing components from root/build down (`buildpath.under_build`, lstat before anything is resolved).
+    root/build itself is accepted (`--out build` always was; its own link check stays)."""
     root = ROOT if root is None else root
     p = Path(path)
     p = p if p.is_absolute() else root / p
-    base = (root / "build").resolve()
-    if not p.resolve().is_relative_to(base):
-        raise SetupError(f"{path}: not under {base}")
-    cur = root
-    for part in p.absolute().relative_to(root).parts:
-        cur = cur / part
-        if cur.is_symlink():
-            raise SetupError(f"{path}: a symbolic link ({cur})")
-    return p.resolve()
+    return buildpath.under_build(p, None, build=root / "build", error=SetupError, allow_root=True)
+
+
+def preflight(out, files=(), dirs=(), root=None):
+    """Judges every output a wrapper will write under `out` (a path `under_build` returned) before it creates a directory, writes a
+    file or starts a subprocess (the ninja build included): `files` are names of final files (a plain file with one hard link, or
+    missing), `dirs` are `(name, pattern)` pairs, a derived directory (no link on the way) whose existing entries matching the
+    fnmatch `pattern` are judged the same way. Returns nothing; SetupError otherwise."""
+    for name in files:
+        p = under_build(out / name, root)
+        buildpath.check_output_file(p, name, SetupError)
+    for name, pattern in dirs:
+        p = under_build(out / name, root)
+        if p.is_file():
+            raise SetupError(f"{p} is a file, not a directory")
+        buildpath.check_tree(p, name, SetupError, pattern)
 
 
 def open_log(path, root=None):
@@ -184,6 +195,8 @@ def main(argv=None):
 def check(args):
     out = under_build(args.out)
     program = under_build(args.program)
+    preflight(out, ["cdcheck.log"])         # before the first subprocess; open_log judges the log again when it opens it
+    log_path = out / "cdcheck.log"
     config = yaml.safe_load((ROOT / CONFIG).read_text())
     sha1 = expected_sha1(config)
     for needed in (DISC_XML, MAIN_ELF, EXTRACTED_EXE):
@@ -217,7 +230,6 @@ def check(args):
     if not syms_ld.is_file():
         raise SetupError(f"{label_of(syms_ld)} is missing (make pc, or make pc-san for the sanitizer tree)")
 
-    log_path = out / "cdcheck.log"
     failures = []
     with open_log(log_path) as log:
         for cue in cues:

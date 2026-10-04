@@ -41,6 +41,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import psxexe  # noqa: E402
 import smoke  # noqa: E402
 
@@ -289,49 +291,21 @@ def redux_command(redux, exe, cue, script, memcards):
 
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def check_output_file(path, what="the log"):
-    """An existing `path` must be a plain file with one hard link: a symbolic link, another kind of file or a second name would let
-    the write reach outside build/ (or somewhere else) through it. Missing is fine."""
-    try:
-        st = os.lstat(path)
-    except FileNotFoundError:
-        return
-    except OSError as e:
-        raise SetupError(f"{what} {path}: {e.strerror or e}") from e
-    if stat.S_ISLNK(st.st_mode):
-        raise SetupError(f"{what} {path} is a symbolic link; refusing to write through it")
-    if not stat.S_ISREG(st.st_mode):
-        raise SetupError(f"{what} {path} exists and is not a plain file")
-    if st.st_nlink != 1:
-        raise SetupError(f"{what} {path} has {st.st_nlink} hard links; refusing to truncate a file with another name")
+    """An existing `path` must be a plain file with one hard link (`buildpath.check_output_file` with this tool's SetupError)."""
+    buildpath.check_output_file(path, what, SetupError)
 
 
 def write_output_file(path, text, what="the log"):
-    """Writes `text` to `path`, replacing it: opened without following a link, checked on the open descriptor (a plain file, one hard
-    link) before it is truncated."""
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o644)
-    except OSError as e:
-        raise SetupError(f"{what} {path}: {e.strerror or e}") from e
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
-            raise SetupError(f"{what} {path} is not a plain file with one hard link; not truncating it")
-        os.ftruncate(fd, 0)
-        data = text.encode()
-        while data:
-            data = data[os.write(fd, data):]
-    except OSError as e:
-        raise SetupError(f"{what} {path}: {e.strerror or e}") from e
-    finally:
-        os.close(fd)
+    """Writes `text` to `path`, replacing it, without following a link and with the descriptor checked
+    (`buildpath.write_output_file` with this tool's SetupError)."""
+    buildpath.write_output_file(path, text, what, SetupError)
 
 
 def publish_output_file(path, text, what="the result"):
@@ -1457,18 +1431,20 @@ def main(argv=None):
         cue = os.path.abspath(args.cue)
         if not Path(redux).is_file():
             raise SetupError(f"no Redux binary {args.redux} (make redux)")
-        out = under_build(args.out, "--out")
         keys = args.exe or ["main"]
+        # every path this run writes is judged here, before the first directory is created, file written or subprocess started
+        pre = buildpath.Preflight(under_build, SetupError)
+        out = pre.dir(args.out, "--out")
+        for key in keys:
+            pre.file(out / f"{key}.log", "the final log")
+        parent = pre.scratch(SCRATCH_PARENT)
         try:
             out.mkdir(parents=True, exist_ok=True)
-            for key in keys:    # every final output is checked before Redux starts
-                check_output_file(out / f"{key}.log")
         except OSError as e:
             raise SetupError(f"--out {out}: {e.strerror or e}") from e
         rc = 0
         for key in keys:
             try:
-                parent = under_build(SCRATCH_PARENT, "the scratch directory")
                 parent.mkdir(parents=True, exist_ok=True)
                 work = Path(tempfile.mkdtemp(prefix="mml-libcd-", dir=parent))
             except OSError as e:

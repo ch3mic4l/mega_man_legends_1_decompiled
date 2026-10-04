@@ -46,6 +46,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import psxexe  # noqa: E402
 import smoke  # noqa: E402
 
@@ -541,18 +543,16 @@ def run_redux(redux, scenes, work, timeout, log=None, grace=5.0):
 # --- main --------------------------------------------------------------------------------------------------------
 
 def under_build(path, what):
-    """`path` resolved, which must lie inside this repository's build/ (the outputs are VRAM dumps: nothing leaves build/, and
-    never the system temp directory). SetupError otherwise, before anything has run."""
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
-def make_scratch():
-    """A fresh scratch directory under build/pc/vram-work/ (the player, the pack, Redux's raw dumps)."""
-    parent = under_build(SCRATCH_PARENT, "the scratch directory")
+def make_scratch(parent=None):
+    """A fresh scratch directory under build/pc/vram-work/ (the player, the pack, Redux's raw dumps); `parent` is the validated
+    parent (main's preflight), else it is judged here."""
+    parent = under_build(SCRATCH_PARENT, "the scratch directory") if parent is None else parent
     parent.mkdir(parents=True, exist_ok=True)
     return Path(tempfile.mkdtemp(prefix="mml-vram-", dir=parent))
 
@@ -565,6 +565,42 @@ def run_exporter(exporter, out):
     r = subprocess.run([str(exporter), "--export-scenes", str(out)], capture_output=True, text=True)
     if r.returncode != 0:
         raise SetupError(f"{exporter} --export-scenes failed ({r.returncode}): {(r.stdout + r.stderr).strip()[-400:]}")
+
+
+def write_output(path, data, what):
+    """`data` (bytes) as `path` without following a link, a plain file with one hard link checked on the open descriptor."""
+    buildpath.write_output_file(path, data, what, SetupError)
+
+
+def diff_names(i, name):
+    """The three image names of scene `i` (its index in the file) called `name`."""
+    stem = f"{i:04d}-{safe_name(name)}"
+    return [f"{stem}-ours.png", f"{stem}-redux.png", f"{stem}-diff.png"]
+
+
+# the file names this tool generates (`compare_all` writes OUT/redux and OUT/diff; the exporter writes OUT/ours): the preflight judges
+# what exists under these shapes, which covers every destination of every scene
+# (`{i:04d}` is a minimum width: index 10000 and up make five digits or more, so the shapes take four or more)
+GENERATED_OURS = re.compile(r"[0-9]{4,}\.vram")
+GENERATED_REDUX = (re.compile(r"[0-9]{4,}\.vram"), re.compile(r"[0-9]{4,}\.reads"))
+GENERATED_DIFF = re.compile(r"[0-9]{4,}-.*\.png", re.DOTALL)
+
+
+def check_destinations(indexes, scenes, out):
+    """The exact files `compare_all` may write for the selected scenes (`indexes`: their numbers in the file, `scenes`: the Scenes):
+    OUT/redux/NNNN.vram and .reads and the three OUT/diff images each must not be a link, a directory or a second name. Reads
+    only (lstat); main calls it once the scenes are parsed, before the scratch directory or Redux."""
+    for i, s in zip(indexes, scenes):
+        for f in (out / "redux" / f"{i:04d}.vram", out / "redux" / f"{i:04d}.reads"):
+            buildpath.check_output_file(f, "the Redux output", SetupError)
+        for n in diff_names(i, s.name):
+            buildpath.check_output_file(out / "diff" / n, "a diff image", SetupError)
+
+
+def diff_images(i, name, ours, theirs):
+    """[(file name, PNG bytes)] for a differing scene."""
+    a, b, c = diff_names(i, name)
+    return [(a, vram_png(ours)), (b, vram_png(theirs)), (c, diff_png(ours, theirs))]
 
 
 def compare_all(scenes, indexes, theirs, out, keep_all=False):
@@ -581,16 +617,14 @@ def compare_all(scenes, indexes, theirs, out, keep_all=False):
         results.append((s.name, o))
         if o or keep_all:
             (out / "redux").mkdir(parents=True, exist_ok=True)
-            (out / "redux" / f"{i:04d}.vram").write_bytes(r.vram)
+            write_output(out / "redux" / f"{i:04d}.vram", r.vram, "the Redux VRAM")
             if r.reads:
-                (out / "redux" / f"{i:04d}.reads").write_bytes(struct.pack(f"<{len(r.reads)}I", *r.reads))
+                write_output(out / "redux" / f"{i:04d}.reads", struct.pack(f"<{len(r.reads)}I", *r.reads), "the Redux GPUREAD words")
         if d:
             img = out / "diff"
             img.mkdir(parents=True, exist_ok=True)
-            stem = f"{i:04d}-{safe_name(s.name)}"
-            (img / f"{stem}-ours.png").write_bytes(vram_png(ours))
-            (img / f"{stem}-redux.png").write_bytes(vram_png(r.vram))
-            (img / f"{stem}-diff.png").write_bytes(diff_png(ours, r.vram))
+            for name, data in diff_images(i, s.name, ours, r.vram):
+                write_output(img / name, data, "a diff image")
     return results
 
 
@@ -614,25 +648,46 @@ def main(argv=None):
     ap.add_argument("--grace", type=float, default=5.0, help="seconds between SIGINT and SIGKILL")
     args = ap.parse_args(argv)
     try:
-        out = under_build(args.out, "--out")
-        log = under_build(args.log, "--log") if args.log else None
+        # every path this run writes is judged here, before the first directory is created, file written or subprocess started
+        # (the exporter included): the directories the exporter and the comparison write into, with what they already hold (a
+        # link or a second name among the generated files is the hazard; the names are index-based, a missing one is not)
+        pre = buildpath.Preflight(under_build, SetupError)
+        out = pre.dir(args.out, "--out")
+        scenes_bin = pre.file(out / "scenes.bin", "scenes.bin") if not args.no_export else under_build(out / "scenes.bin", "scenes.bin")
+        # (only the generated file-name shapes: an unrelated entry of the user's in these directories is not ours to refuse). With
+        # --no-export OUT/ours is an input, only read: no output rule applies to it
+        if not args.no_export:
+            pre.tree(out / "ours", "OUT/ours", GENERATED_OURS)
+        pre.tree(out / "redux", "OUT/redux", GENERATED_REDUX)
+        pre.tree(out / "diff", "OUT/diff", GENERATED_DIFF)
+        log = pre.file(args.log, "--log") if args.log else None
+        parent = pre.scratch(SCRATCH_PARENT)
         if not Path(args.redux).is_file():
             raise SetupError(f"no Redux binary {args.redux}: make redux")
         if not args.no_export:
             run_exporter(args.exporter, out)
         try:
-            scenes = parse_scenes((out / "scenes.bin").read_bytes())
+            scenes = parse_scenes(scenes_bin.read_bytes())
         except (OSError, ValueError) as e:
-            raise SetupError(f"{out / 'scenes.bin'}: {e}") from e
+            raise SetupError(f"{scenes_bin}: {e}") from e
         acks = load_acknowledged(args.acknowledged, {s.name for s in scenes})
         picked = select(scenes, args.only)
         if not picked:
             raise SetupError("no scene matches --only " + ", ".join(args.only))
-        work = make_scratch()
+        check_destinations([i for i, _ in picked], [s for _, s in picked], out)
+        work = make_scratch(parent)
         try:
             with smoke.terminate_guard() as guard:
                 guard.check()
-                ok, message, got = run_redux(Path(args.redux), [s for _, s in picked], work, args.timeout, log, args.grace)
+                redux_log = work / "redux.log"
+                try:
+                    ok, message, got = run_redux(Path(args.redux), [s for _, s in picked], work, args.timeout, redux_log, args.grace)
+                finally:
+                    if log:         # Redux's stdout to --log, kept for a failed or interrupted run too (written without following a link)
+                        try:
+                            write_output(log, redux_log.read_text(errors="replace") if redux_log.is_file() else "", "--log")
+                        except SetupError as e:
+                            print(f"pc-vram: --log not written: {e}", file=sys.stderr)
                 guard.check()
         finally:
             shutil.rmtree(work, ignore_errors=True)
@@ -646,7 +701,11 @@ def main(argv=None):
         print(f"pc-vram: stopped by signal {e.signum}; Redux stopped and the scratch directory removed", file=sys.stderr)
         return 128 + e.signum
     done = sorted(got)
-    results = compare_all([picked[k][1] for k in done], [picked[k][0] for k in done], [got[k] for k in done], out, args.keep_all)
+    try:
+        results = compare_all([picked[k][1] for k in done], [picked[k][0] for k in done], [got[k] for k in done], out, args.keep_all)
+    except SetupError as e:         # an output that became a link or got a second name since the preflight
+        print(f"pc-vram: setup error: {e}", file=sys.stderr)
+        return 2
     judged = []
     for name, d in results:
         status, lines = judge(name, d, acks)

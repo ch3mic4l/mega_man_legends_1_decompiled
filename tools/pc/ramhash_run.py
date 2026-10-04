@@ -70,7 +70,7 @@ def main(argv=None):
         print(f"pc-ramhash: error: {a.program} not found: run `make pc-ramhash` (or `make pc`)", file=sys.stderr)
         return 2
     try:
-        for name in ("redux.json", "pc.json", "pc_game.log", "redux.lines.json", "pc.lines.json", "lines.txt"):      # under build/ after resolving, no symbolic link, not a directory
+        for name in ("redux.json", "pc.json", "pc_game.log", "redux.lines.json", "pc.lines.json", "lines.txt"):      # under build/ by its own spelling, no symbolic link, not a directory
             ramhash_compare.rr.checked_destination(out / name, name)      # also: an existing file is plain with one hard link
     except redux_otmap.SetupError as e:
         print(f"pc-ramhash: error: {e}", file=sys.stderr)

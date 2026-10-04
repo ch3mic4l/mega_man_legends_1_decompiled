@@ -52,6 +52,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import gte_vectors as gv  # noqa: E402
 import redux_vram as rv  # noqa: E402
 import smoke  # noqa: E402
@@ -207,19 +208,12 @@ def run_replay(binary, pack_path, out_path):
 # --- the outputs: only regular files under build/ ------------------------------------------------------------------------------
 
 def check_output(path, what):
-    """The absolute `path`, which must lie inside build/ lexically and once resolved, with no symbolic link on the way below build/
-    (the path itself included: a symlink at an output would let a write truncate whatever it points to) and, when it is an existing
-    file, no second hard link. SetupError otherwise. Called for every output before the first write or subprocess."""
-    build = Path(os.path.abspath(rv.BUILD))
-    p = Path(os.path.abspath(path))
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    cur = build
-    for part in p.relative_to(build).parts:
-        cur = cur / part
-        if cur.is_symlink():
-            raise SetupError(f"{what} {p}: {cur} is a symbolic link (outputs must be plain files and directories under build/)")
-    rv.under_build(p, what)
+    """The absolute path of an output, which `rv.under_build` judges by its **raw spelling** (no `..` component, below build/, no
+    symbolic link among the existing components from build/ down, the path itself included: a symlink at an output would let a write
+    truncate whatever it points to) and, when it is an existing file, no second hard link. SetupError otherwise. The raw spelling goes to
+    the helper first: normalizing it here would erase a `..` and the link it cancels before the rule saw them. Called for every output
+    before the first write or subprocess."""
+    p = rv.under_build(path, what)
     if p.is_file() and p.stat().st_nlink > 1:
         raise SetupError(f"{what} {p} has {p.stat().st_nlink} hard links (outputs must be plain files)")
     return p
@@ -565,7 +559,19 @@ def main(argv=None):
                     print(f"info:  not reusing the kept Redux results: {reason}; running Redux")
                 with smoke.terminate_guard() as guard:
                     guard.check()
-                    ok, message, theirs, redux_s = run_redux(Path(args.redux), pack, work, args.timeout, log, args.grace, player=player)
+                    # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose
+                    # (smoke.run_group opens its log with a plain open("wb")); --log gets it afterwards without following a link
+                    redux_log = work / "redux.log"
+                    try:
+                        ok, message, theirs, redux_s = run_redux(Path(args.redux), pack, work, args.timeout, redux_log, args.grace,
+                                                                 player=player)
+                    finally:
+                        if log:
+                            try:
+                                buildpath.write_output_file(log, redux_log.read_text(errors="replace") if redux_log.is_file() else "",
+                                                            "--log", SetupError)
+                            except SetupError as e:
+                                print(f"pc-gte: --log not written: {one_line(e)}", file=sys.stderr)
                     guard.check()
                 if ok:
                     save_cache(paths["redux.out"], paths["redux.meta.json"], ident, theirs, message, redux_s)

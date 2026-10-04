@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import psxexe  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
@@ -245,11 +246,10 @@ def redux_command(redux, exe, script, memcards):
 
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
-    if p == build or not p.is_relative_to(build):
-        raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
-    return p
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component and no symbolic link
+    among the existing components from build/ down (`buildpath.under_build`, shared by every runner; lstat before anything is
+    resolved). Missing components are fine. Returns the lexical path."""
+    return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
 
 def checked_destination(path, what):
@@ -693,14 +693,16 @@ def run(steps, out, redux, timeout, log=None):
         raise SetupError(f"no Redux binary (make redux): {redux}")
     if not LUA.is_file():
         raise SetupError(f"no probe script: {LUA}")
-    out = under_build(out, "--out")
-    dests = {n: checked_destination(out / n, n) for n in ("gtemat.log", "replay.in", "redux.out")}
+    # every path this run writes is judged here, before the first directory is created, file written or subprocess started
+    pre = buildpath.Preflight(under_build, SetupError)
+    out = pre.dir(out, "--out")
+    dests = {n: pre.file(out / n, n) for n in ("gtemat.log", "replay.in", "redux.out")}
     if log:
-        log = checked_destination(log, "--log")
+        log = pre.file(log, "--log")
+    parent = pre.scratch(SCRATCH_PARENT)
     universe_check(steps)
     try:
         out.mkdir(parents=True, exist_ok=True)
-        parent = under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-gtemat-", dir=parent))
     except OSError as e:
