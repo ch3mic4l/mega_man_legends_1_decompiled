@@ -33,7 +33,9 @@ void func_80030150(void *, void *);
 void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
 
+extern u32 D_8011CF28[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_8011974C(StgAnim *);
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern u32 D_8011C338[], D_8011C3A4[];
@@ -1371,7 +1373,16 @@ void func_80119398(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CF48[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801193D4);
+void func_801193D4(StgAnim *a) {
+    a->f1C = a->f20 = D_8011CF28[a->f03];
+    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->f1C)->lo + (PS1_P(StgAnimCmd, a->f1C)->hi << 8)) * 2;
+    if (func_8011974C(a) != 0) {
+        func_80031988((u8 *)a);
+    }
+    a->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119470);
 
