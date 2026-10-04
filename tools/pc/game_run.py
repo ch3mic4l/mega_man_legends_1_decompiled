@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
                                           [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
-                                          [--dump-frame N FILE]... [-- ARG ...]
+                                          [--dump-frame N FILE]... [--press MOMENT BUTTON[,HOLD]]... [--trace-state] [-- ARG ...]
 
 The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
 `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
@@ -33,6 +33,14 @@ a directory there); `--dump-frame N FILE` is the program's own option, passed on
 build/). Both headless: the window (`pc_game --window`) is never opened by this script. A dump the run ended before is the program's exit
 status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
 `pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
+
+Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the
+program's own option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes
+of the frame loop later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever
+`Game_stage` or the stage window's word changes. `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both
+are headless-only (`--press` is refused with `--window`). A run with presses and no `--frames` of its own gets the bound that reaches
+its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
+afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
@@ -74,6 +82,12 @@ DISC_CONFIG = "config/disc.us.yaml"
 DEFAULT_CUE = "disks/us/MML.cue"
 EXE_NAME = "ROCK_NEO.EXE"
 DEFAULT_FRAMES = 600
+DEFAULT_PRESS_HOLD = 6              # passes, pc_game --press's default hold (src/pc/runtime/pad_script.h)
+# The frame bound of a scripted run with no bound of its own. A `pass:P` press is reached at pass P, so the bound is P + its hold +
+# DEFAULT_FRAMES. A `cd:N+K` press is reached at a pass nobody knows before the run (it follows the N-th CD request), so such a run gets
+# one bound that covers the menu path: the New Game menu is up at pass 3820 (`cd:9+401`) and the CROSS that starts the first stage at
+# pass 4119, both with room.
+PRESS_CD_FRAMES = 6000
 # what an aborting stub prints after its stop line (src/pc/runtime/missing.c, `where`): the thread and the frames, indented
 CONTINUATION = ("  thread:", "  from:")
 
@@ -111,15 +125,61 @@ def frames_args(frames, extra):
     return [] if frames == 0 or "--frames" in extra else ["--frames", str(frames)]
 
 
-def resolve_frames(frames, dumps_asked, extra):
-    """(frames, [extra program args]) for the frame bound: an explicit `frames` is kept; with none, the default bound, except that a run
-    which asks for pictures (`dumps_asked`) has no bound and ends by itself after the last one (`--exit-after-dumps`), unless `extra`
-    already holds an option that decides it (`--frames`, `--exit-after-dumps`, `--window`, `--ramhash`)."""
+def press_list(pairs, extra):
+    """[(moment, what)] of every scripted press in the order of the program's arguments, which is the order its press numbers (K of the
+    `press K ...` lines) follow: those given after `--` in `extra` (the program's own spelling) come first (`main` puts `a.args` before
+    its own `--press` pairs), then the `--press MOMENT WHAT` pairs of this script's own option. A trailing `--press` with fewer than two
+    words after it is left to the program to refuse."""
+    out = [(extra[i + 1], extra[i + 2]) for i, a in enumerate(extra) if a == "--press" and i + 2 < len(extra)]
+    out += [(m, w) for m, w in pairs]
+    return out
+
+
+def press_bound(presses):
+    """The frame bound that reaches every press in `presses` ([(moment, what)]) and lets the game see its release, or None without presses:
+    for `pass:P` P + hold + DEFAULT_FRAMES, for a `cd:N+K` moment PRESS_CD_FRAMES (its pass is unknown before the run); the largest."""
+    bound = None
+    for moment, what in presses:
+        hold = what.partition(",")[2]
+        hold = int(hold) if hold.isdigit() else DEFAULT_PRESS_HOLD
+        pass_no = moment[5:] if moment.startswith("pass:") else ""
+        need = int(pass_no) + hold + DEFAULT_FRAMES if pass_no.isdigit() else PRESS_CD_FRAMES
+        bound = need if bound is None else max(bound, need)
+    return bound
+
+
+def resolve_frames(frames, dumps_asked, extra, presses=()):
+    """(frames, [extra program args]) for the frame bound: an explicit `frames` is kept; with none, a run which asks for pictures
+    (`dumps_asked`) has no bound and ends by itself after the last one (`--exit-after-dumps`), unless `extra` already holds an option that
+    decides it (`--frames`, `--exit-after-dumps`, `--window`, `--ramhash`); else a scripted run (`presses`, see press_list) gets the bound
+    that reaches its latest press (press_bound); else DEFAULT_FRAMES."""
     if frames is not None:
         return frames, []
     if dumps_asked and not any(o in extra for o in ("--frames", "--exit-after-dumps", "--window", "--ramhash")):
         return 0, ["--exit-after-dumps"]
+    if presses:
+        return press_bound(presses), []
     return DEFAULT_FRAMES, []
+
+
+PRESS_LINE_RE = re.compile(r"^pc_game: press (\d+) \S+ \S+ down at pass=(\d+) ", re.M)
+
+
+def press_summary(output, presses, frame_bound):
+    """(line, failed) for the scripted `presses` ([(moment, what)]) after a run whose program output was `output`: `pc-game: presses: all N
+    went down` or `pc-game: presses: K of N went down; never went down: <moment>...`. A press that never went down because the run ended
+    at the frame bound (`frame_bound`: the output has `frames N reached`) is a failure (`failed`), the bound was too small; after a stop
+    at a stub the line is only a note. None without presses."""
+    if not presses:
+        return None, False
+    down = {int(k) for k, _ in PRESS_LINE_RE.findall(output)}
+    lost = [f"{i}: {m} {w}" for i, (m, w) in enumerate(presses, 1) if i not in down]
+    if not lost:
+        return f"pc-game: presses: all {len(presses)} went down", False
+    line = f"pc-game: presses: {len(down)} of {len(presses)} went down; never went down: " + "; ".join(lost)
+    if frame_bound:
+        return line + " (the frame bound ended the run first: raise --frames / FRAMES=)", True
+    return line, False
 
 
 def classify(returncode, output):
@@ -226,6 +286,10 @@ def main(argv=None):
                     help=f"write the display area at vblank N as {DUMP_DIR}/vblank<N>.png (each N >= 1)")
     ap.add_argument("--dump-frame", nargs=2, action="append", default=[], metavar=("N", "FILE"),
                     help="the program's own --dump-frame N FILE (FILE under build/), repeatable")
+    ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
+                    help="the program's own --press MOMENT BUTTON[+BUTTON...][,HOLD] (scripted pad input at a game moment), repeatable")
+    ap.add_argument("--trace-state", action="store_true",
+                    help="the program's own --trace-state (a line at every change of Game_stage / window word)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -242,8 +306,10 @@ def main(argv=None):
             raise SetupError("--frames must be 0 or more")
         dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
         asked = bool(dumps) or any(o in a.args for o in ("--dump-at", "--dump-gpu-at", "--dump-frame"))
-        frames, more = resolve_frames(a.frames, asked, a.args)
-        extra = [*a.args, *dumps, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
+        scripted = press_list(a.press, a.args)
+        frames, more = resolve_frames(a.frames, asked, a.args, scripted)
+        presses = [w for pair in a.press for w in ("--press", *pair)] + (["--trace-state"] if a.trace_state else [])
+        extra = [*a.args, *dumps, *presses, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)
@@ -254,13 +320,18 @@ def main(argv=None):
         print(f"pc-game: interrupted by {signal.Signals(e.signum).name}: the program's process group was stopped", file=sys.stderr)
         return 128 + e.signum
     print(msg)
-    summary = None if msg.startswith("pc-game: setup error:") else dump_summary(log.read_text(errors="replace"), extra)
+    setup_failed = msg.startswith("pc-game: setup error:")
+    text = "" if setup_failed else log.read_text(errors="replace")
+    summary = None if setup_failed else dump_summary(text, extra)
     if summary:
         print(summary)
+    press_line, press_failed = (None, False) if setup_failed else press_summary(text, scripted, FRAMES_RE.search(text) is not None)
+    if press_line:
+        print(press_line)
     print(f"pc-game: output in {log.relative_to(ROOT)}; `closure.py --report --log {log.relative_to(ROOT)}` for the rung view")
-    if msg.startswith("pc-game: setup error:"):
+    if setup_failed:
         return 2
-    return 0 if ok else 1
+    return 0 if ok and not press_failed else 1
 
 
 if __name__ == "__main__":

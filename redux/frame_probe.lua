@@ -12,6 +12,18 @@
 -- from 1): the screenshot's bytes, as the GPU has them (16 bpp: little-endian 1555 halfwords, the mask bit included; 24 bpp: R, G, B bytes).
 -- When every moment is taken the probe ends the run (MML_SMOKE.finish).
 --
+-- Scripted input (optional, MML_FRAME_PRESS): the PC side's `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]` at the same game event.
+-- The smoke runs with MML_SMOKE_NO_INPUT=1 (its own taps are by vsync counts, which differ on the PC), so this probe presses and
+-- releases the pad itself: at the loop top that is the press's moment the buttons go down, HOLD tops later they come up; the pad calls
+-- are made at the next GPU::Vsync (not from inside a breakpoint), which is when the PC's pad core hands the mask over too (its mask is
+-- set at the top, read at the next vblank). Presses may overlap: like the PC's pad core (the masks are ORed) the probe holds the UNION
+-- of the buttons of the presses that are down, so a button one press releases stays down while another press still holds it (P.want at
+-- the tops, P.applied what the pad has been given; the vsync makes the pad match P.want). MML_FRAME_PRESS = ";"-separated
+-- `MOMENT|BUTTON[+BUTTON...]|HOLD` (hold in tops, >= MIN_HOLD = 4: the smoke's pad use is never shorter than four frames and a pass
+-- takes at least one vsync, so a shorter hold would be a tap the pad was never shown to read; the PC alone may use shorter holds). A
+-- press never fires if its moment is passed over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=..
+-- frame=.. stage=.. window=..` and `up`.
+--
 -- Environment: MML_FRAME_LOG (the log), MML_FRAME_OUT (the directory for the raw files, existing), MML_FRAME_SYMS (a Lua chunk returning
 -- { Game_stage, Main_gp, Main_entry, Loop_top, Cd_request_finish, Frame_buf }, written by the runner from the ELF; Frame_buf = the word
 -- holding the current display buffer, D_80098934), MML_FRAME_MOMENTS (comma-separated moments, each pass:P or cd:N+K).
@@ -22,6 +34,8 @@
 --          counter=<u16 at scratchpad 2> db=0x<word at Frame_buf> off=<0|1> sx=<x> sy=<y> mode=<n> w=<W> h=<H> bpp=<16|24> bytes=<n>
 --          (one line; off/sx/sy/mode are what the game last commanded through the GP1 port: GP1(03h) display off, GP1(05h) start, GP1(08h)
 --          mode bits 0-6, GP1(00h) resetting them to on-after-3 / 0,0 / 0 as psx-spx says: the screenshot reads VRAM whatever the display state)
+--   press <k> <spec> <buttons> <down|up> pass=<P> cd=<N> since=<K> frame=<smoke frame> stage=<Game_stage> window=0x<word>
+--                                     (the top at which the press went down / came up, not the vsync the pad call is made at)
 --   error <k> <text>                  a handler error or a failed write (at most 5 texts)
 --   end errors=<n> moments=<n>        last line, only in the final dump; a log without it is incomplete
 -- The state words are the same ones the PC prints (pc_game's `dumped moment` line), for the comparison.
@@ -45,6 +59,8 @@ local FRAME_BUF = assert(SYMS.Frame_buf, "MML_FRAME_SYMS has no Frame_buf")
 
 local WINDOW_ADDR = 0x80100000
 local DUMP_EVERY = 300
+local MIN_HOLD = 4              -- passes; redux_frame.py's MIN_REDUX_HOLD
+local PRESS_TEXT = os.getenv("MML_FRAME_PRESS")
 
 MML_FRAME = { handles = {}, vsync = nil, moments = {}, taken = {}, ntaken = 0, errors = {}, nerrors = 0, got_main = false,
                pass = 0, cd = 0, since = 0, want_end = false, ended = false }
@@ -75,6 +91,32 @@ for spec in string.gmatch(MOMENTS_TEXT, "[^,]+") do
     P.moments[#P.moments + 1] = m
 end
 assert(#P.moments > 0, "MML_FRAME_MOMENTS is empty")
+
+-- scripted presses: { spec, after_cd, pass, cd, since, buttons = {names}, hold, fired, released, release_pass }
+P.presses, P.press_log, P.want, P.applied = {}, {}, {}, {}
+if PRESS_TEXT and PRESS_TEXT ~= "" then
+    for item in string.gmatch(PRESS_TEXT, "[^;]+") do
+        local spec, buttons, hold = string.match(item, "^([^|]+)|([^|]+)|(%d+)$")
+        assert(spec, "MML_FRAME_PRESS: not MOMENT|BUTTON[+BUTTON...]|HOLD: " .. item)
+        local pr = { spec = spec, buttons_text = buttons, hold = tonumber(hold), buttons = {}, fired = false, released = false }
+        assert(pr.hold >= MIN_HOLD, "MML_FRAME_PRESS: hold < " .. MIN_HOLD .. " passes (the pad needs four frames): " .. item)
+        local p = string.match(spec, "^pass:(%d+)$")
+        local n, k = string.match(spec, "^cd:(%d+)%+(%d+)$")
+        if p and tonumber(p) >= 1 then
+            pr.after_cd, pr.pass = false, tonumber(p)
+        elseif n and tonumber(n) >= 1 and tonumber(k) >= 1 then
+            pr.after_cd, pr.cd, pr.since = true, tonumber(n), tonumber(k)
+        else
+            error("MML_FRAME_PRESS: not pass:P or cd:N+K: " .. spec)
+        end
+        for name in string.gmatch(buttons, "[^+]+") do
+            local b = PCSX.CONSTS.PAD.BUTTON[name]
+            assert(b ~= nil, "MML_FRAME_PRESS: not a pad button: " .. name)
+            pr.buttons[#pr.buttons + 1] = b
+        end
+        P.presses[#P.presses + 1] = pr
+    end
+end
 
 -- the display state the game commanded (GP1 port stores seen since the start of the run; a reset leaves the display off, start 0,0, mode 0)
 local gp1 = { off = 1, sx = 0, sy = 0, mode = 0 }
@@ -132,11 +174,62 @@ local function take(k, m)
     P.ntaken = P.ntaken + 1
 end
 
+local function press_line(k, pr, what)
+    local gs = mem[bit.band(GAME_STAGE, 0x1FFFFF)]
+    if gs >= 128 then gs = gs - 256 end
+    P.press_log[#P.press_log + 1] = string.format("press %d %s %s %s pass=%d cd=%d since=%d frame=%d stage=%d window=0x%08x", k, pr.spec,
+                                                  pr.buttons_text, what, P.pass, P.cd, P.since, SMOKE.frame, gs, u32(WINDOW_ADDR))
+end
+
+-- the scripted presses at this top: the buttons wanted down are the union of the presses that have fired and not yet been released; the pad
+-- calls themselves wait for the next vsync (apply_wanted)
+local function press_tops()
+    for k, pr in ipairs(P.presses) do
+        if not pr.fired then
+            if pr.after_cd and (P.cd == pr.cd and P.since == pr.since) or (not pr.after_cd and P.pass == pr.pass) then
+                pr.fired, pr.release_pass = true, P.pass + pr.hold
+                press_line(k, pr, "down")
+            end
+        elseif not pr.released and P.pass >= pr.release_pass then
+            pr.released = true
+            press_line(k, pr, "up")
+        end
+    end
+    local want = {}
+    for _, pr in ipairs(P.presses) do
+        if pr.fired and not pr.released then
+            for _, b in ipairs(pr.buttons) do want[b] = true end
+        end
+    end
+    P.want = want
+end
+
+-- the vsync: the pad is made to hold exactly P.want (a button is set when wanted and not applied, cleared when applied and not wanted)
+local function apply_wanted()
+    local pad = PCSX.SIO0.slots[1].pads[1]
+    for b in pairs(P.want) do
+        if not P.applied[b] then pad.setOverride(b) end
+    end
+    for b in pairs(P.applied) do
+        if not P.want[b] then pad.clearOverride(b) end
+    end
+    local applied = {}
+    for b in pairs(P.want) do applied[b] = true end
+    P.applied = applied
+end
+
+local function want_differs()
+    for b in pairs(P.want) do if not P.applied[b] then return true end end
+    for b in pairs(P.applied) do if not P.want[b] then return true end end
+    return false
+end
+
 -- the loop top: update the counters first, then take every moment this arrival is (an arrival can be several)
 local function on_top()
     if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
     P.pass = P.pass + 1
     P.since = P.since + 1
+    press_tops()
     for k, m in ipairs(P.moments) do
         if not P.taken[k] then
             local hit = m.after_cd and (P.cd == m.cd and P.since == m.since) or (not m.after_cd and P.pass == m.pass)
@@ -187,6 +280,7 @@ local function dump(final)
         for k = 1, #P.moments do
             if P.taken[k] then f:write(P.taken[k], "\n") end
         end
+        for _, line in ipairs(P.press_log) do f:write(line, "\n") end
         for i, text in ipairs(P.errors) do f:write(string.format("error %d %s\n", i, (text:gsub("[\r\n]", " ")))) end
         if final then f:write(string.format("end errors=%d moments=%d\n", P.nerrors, P.ntaken)) end
     end)
@@ -200,6 +294,10 @@ end
 
 P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
     pcall(function() if SMOKE.frame % DUMP_EVERY == 0 then dump(false) end end)
+    if want_differs() then
+        local ok, err = pcall(apply_wanted)
+        if not ok then note_error("pad: " .. tostring(err)) end
+    end
     if P.want_end and not P.ended then
         P.ended = true
         pcall(function() SMOKE.finish(true, string.format("PASS frame-probe moments=%d", P.ntaken)) end)

@@ -3,6 +3,7 @@
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
+ *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -28,8 +29,17 @@
  * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks
  * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, "Same-moment frames"); --dump-gpu-at MOMENT FILE writes the GPU's
  * input up to a moment instead (docs/pc-port.md, "GPU input capture"; --gpu-lead N passes before it the capture starts, default 3);
- * --exit-after-dumps ends the run (exit 0, `pc_game:
- * dumps done`) once every one of them is written. Without them SDL's video is never started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
+ * --exit-after-dumps ends the run (exit 0, `pc_game: dumps done`) once every one of them is written. Without them SDL's video is never
+ * started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
+ *
+ * --press MOMENT BUTTON[+BUTTON...][,HOLD] (repeatable, up to 32; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses
+ * pad buttons at a game moment (pass:P or cd:N+K, as --dump-at) for HOLD passes of the frame loop (default 6): the mask goes to port 1
+ * through the pad core (pc_pad_set_mask) and the game reads it at the next vblank, the way it reads the SDL keyboard. Each press going
+ * down and coming up prints a `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=..` line (the observations the Redux
+ * comparison checks; MOMENT and BUTTONS are rendered from the parsed press, the buttons in the list's order, each once), and a change of
+ * the pad mask a `pc_game: pad mask ...` line, both with the game's state words. Not with --window (the SDL input owns the mask there).
+ * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
+ * to a menu).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -44,6 +54,8 @@
 #include "frontend.h"
 #include "hooks.h"
 #include "outpath.h"
+#include "pad.h"
+#include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
 
@@ -77,7 +89,8 @@ static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
-                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n");
+                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n");
     return 2;
 }
 
@@ -128,6 +141,52 @@ static void on_cd_finish(void) {
         ps1_fatal("ramhash: %s", err);
     }
     exit_if_done();
+}
+
+static int trace_state;                  /* --trace-state */
+
+/* one line with the game's state words, for the press, release and state lines */
+static void print_state(const char *what, const PcPassEvent *ev) {
+    printf("pc_game: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", what, ev->pass, ev->cd, ev->since,
+           pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW));
+    fflush(stdout);
+}
+
+/* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
+static void on_input_pass(const PcPassEvent *ev) {
+    static s8 last_stage = 127;
+    static u32 last_window = 0xFFFFFFFFu;
+    int changed = 0;
+
+    if (pc_pad_script_count() != 0) {
+        u16 mask = pc_pad_script_step(ev, &changed);
+        PcPadScriptEvent events[2 * PC_PAD_SCRIPT_MAX];
+        int n = pc_pad_script_events(events, 2 * PC_PAD_SCRIPT_MAX), j;
+
+        for (j = 0; j < n; j++) {
+            char what[160];
+
+            snprintf(what, sizeof(what), "press %d %s %s %s", events[j].index, events[j].moment, events[j].buttons,
+                     events[j].released ? "up" : "down");
+            print_state(what, ev);
+        }
+        if (changed) {
+            char what[40];
+
+            pc_pad_set_mask(mask);
+            snprintf(what, sizeof(what), "pad mask 0x%04x (%s)", (unsigned)mask, mask != 0 ? "press" : "release");
+            print_state(what, ev);
+        }
+    }
+    if (trace_state) {
+        u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
+
+        if (Game_stage != last_stage || window != last_window) {
+            last_stage = Game_stage;
+            last_window = window;
+            print_state("state", ev);
+        }
+    }
 }
 
 int main(int argc, char **argv) {
@@ -188,6 +247,13 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 2;
+        } else if (strcmp(argv[i], "--press") == 0 && i + 2 < argc) {
+            if (pc_pad_script_add(argv[i + 1], argv[i + 2], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            i += 2;
+        } else if (strcmp(argv[i], "--trace-state") == 0) {
+            trace_state = 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -214,6 +280,9 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
+    }
+    if (pc_pad_script_count() != 0 && fe_opts.window) {
+        return usage("--press needs a headless run (the SDL input of --window owns the pad mask)");
     }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
@@ -245,6 +314,9 @@ int main(int argc, char **argv) {
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
+    }
+    if (pc_pad_script_count() != 0 || trace_state) {
+        pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);

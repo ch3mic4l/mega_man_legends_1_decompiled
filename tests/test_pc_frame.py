@@ -645,8 +645,10 @@ class PcWorld:
             recs.append({"name": m["name"], "spec": m["spec"], "what": "x", "pass": 207, "cd": 7, "since": 3, "frame": 1, "stage": 1, "window": "0x00000014",
                          "buf": 0, "counter": 206, "db": "0x800c0c48", "off": 0, "sx": 0, "sy": 0, "mode": 1, "w": W, "h": H, "bpp": 16,
                          "rgb_sha1": hashlib.sha1(self.rgb_redux[m["name"]]).hexdigest(), "png": f"redux/{m['name']}.png"})
-        (self.out / "redux.json").write_text(json.dumps({"schema": 1, "side": "redux", "redux": {"commit": "abc1234", "runs": 2, "run_to_run_identical": True},
-                                                  "moments": recs}))
+        self.ref_doc = {"schema": 1, "side": "redux", "redux": {"commit": "abc1234", "runs": 2, "run_to_run_identical": True},
+                        "moments": recs}
+        self.write_ref()
+        self.press_text = ""
         self.rgb_pc = rgb_pc or {m["name"]: picture(1) for m in self.moments}
         self.reached = {m["name"] for m in self.moments}
         self.ended = (True, "pc-game: exited with status 0 (pc_game: dumps done)")
@@ -661,10 +663,13 @@ class PcWorld:
                     dest = Path(extra[extra.index(m["spec"]) + 1])
                     dest.write_bytes(rf.png_bytes(W, H, self.rgb_pc[m["name"]]))
                     text += pc_line(m["spec"], p=209, since=3, w=W, h=H, path=str(dest))
-            Path(log).write_text(text)
+            Path(log).write_text(self.press_text + text)
             return self.ended
 
         monkeypatch.setattr(game_run, "run", fake_run)
+
+    def write_ref(self):
+        (self.out / "redux.json").write_text(json.dumps(self.ref_doc))
 
     def main(self, capsys, *extra):
         rc = fr.main(["--moments", str(self.mfile), "--acknowledged", str(self.tmp / "ack.yaml"), *extra])
@@ -1055,3 +1060,433 @@ def test_frame_run_refuses_a_picture_name_that_leaves_the_directory(pcw, capsys)
     (pcw.out / "redux.json").write_text(json.dumps(doc))
     rc, out, err = pcw.main(capsys)
     assert rc == 2 and "not under" in err and pcw.calls == []
+
+
+# --- scripted pad input at game events (docs/pc-port.md, "Scripted input") --------------------------------------------------
+
+def press_yaml(tmp_path, presses, name="pm.yaml"):
+    p = tmp_path / name
+    p.write_text("press:\n" + "".join(f"  - {{{e}}}\n" for e in presses) + "moments:\n  - {name: a, spec: \"pass:5\", what: x}\n")
+    return p
+
+
+def test_load_presses_accepts_every_chord_and_prints_it_in_the_list_order(tmp_path):
+    """all 14 buttons, 72 characters, given in reverse with a repeat: no length limit, and the text both sides print is the one in BUTTONS'
+    order (what pc_game --press renders from its mask)"""
+    rev = "+".join(reversed(rf.BUTTONS)) + "+SELECT"
+    got = rf.load_presses(press_yaml(tmp_path, [f'spec: "pass:5", button: {rev}, hold: 4']))
+    assert got == [{"spec": "pass:5", "button": "+".join(rf.BUTTONS), "hold": 4}] and len(got[0]["button"]) == 72
+    assert rf.press_args(got) == ["--press", "pass:5", "+".join(rf.BUTTONS) + ",4"]
+    assert rf.press_env(got) == "pass:5|" + "+".join(rf.BUTTONS) + "|4"
+
+
+def test_load_presses_reads_spec_button_hold_with_the_default(tmp_path):
+    p = press_yaml(tmp_path, ['spec: "cd:9+400", button: START', 'spec: "pass:7", button: "START+CROSS", hold: 12'])
+    assert rf.load_presses(p) == [{"spec": "cd:9+400", "button": "START", "hold": 6},
+                                  {"spec": "pass:7", "button": "START+CROSS", "hold": 12}]
+    assert rf.load_presses(moments_yaml(tmp_path, [("a", "pass:5", "x")])) == []              # no list: no input at all
+
+
+@pytest.mark.parametrize("entry, why", [
+    ('spec: "cd:9+400"', "needs spec and button"),
+    ('button: START', "needs spec and button"),
+    ('spec: "cd:9+400", button: START, extra: 1', "needs spec and button"),
+    ('spec: "pass:0", button: START', "not pass:P or cd:N+K"),
+    ('spec: "pass:5", button: start', "not button names"),
+    ('spec: "pass:5", button: L3', "not button names"),
+    ('spec: "pass:5", button: "START+"', "not button names"),
+    ('spec: "pass:5", button: START, hold: 0', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: 1', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: 3', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: 1000001', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: "6"', "the hold must be"),
+])
+def test_a_malformed_press_is_a_setup_error(tmp_path, entry, why):
+    with pytest.raises(rf.SetupError) as e:
+        rf.load_presses(press_yaml(tmp_path, [entry]))
+    assert why in str(e.value)
+
+
+def test_the_shortest_hold_for_the_redux_comparison_is_four_passes(tmp_path):
+    assert rf.MIN_REDUX_HOLD == 4
+    assert rf.load_presses(press_yaml(tmp_path, ['spec: "pass:5", button: START, hold: 4'])) == [
+        {"spec": "pass:5", "button": "START", "hold": 4}]
+    with pytest.raises(rf.SetupError, match="at least four frames"):
+        rf.load_presses(press_yaml(tmp_path, ['spec: "pass:5", button: START, hold: 3']))
+
+
+def test_press_env_and_pc_game_arguments_name_the_same_presses():
+    ps = [{"spec": "cd:9+400", "button": "START", "hold": 6}, {"spec": "pass:7", "button": "START+CROSS", "hold": 12}]
+    assert rf.press_env(ps) == "cd:9+400|START|6;pass:7|START+CROSS|12"
+    assert rf.press_args(ps) == ["--press", "cd:9+400", "START,6", "--press", "pass:7", "START+CROSS,12"]
+    assert rf.press_env([]) == "" and rf.press_args([]) == []
+
+
+PRESS = [{"spec": "cd:9+400", "button": "START", "hold": 6}]
+
+
+def pline(k=1, spec="cd:9+400", buttons="START", what="down", p=3819, cd=9, since=400, stage=1, window=0x14):
+    return f"press {k} {spec} {buttons} {what} pass={p} cd={cd} since={since} frame=7000 stage={stage} window=0x{window:08x}\n"
+
+
+def test_the_probe_log_carries_the_press_lines():
+    log = rf.parse_log(synth_log(extra=pline() + pline(what="up", p=3825, since=406, stage=0)))
+    assert [(r["k"], r["what"], r["pass"], r["since"], r["stage"], r["window"]) for r in log["presses"]] == [
+        (1, "down", 3819, 400, 1, 0x14), (1, "up", 3825, 406, 0, 0x14)]
+    assert rf.validate_log(log, MOMS, PRESS) == []
+    assert rf.parse_log(synth_log())["presses"] == []
+
+
+@pytest.mark.parametrize("extra, what", [
+    ("", "never went down"),
+    (pline() + pline(), "went down twice"),
+    (pline(what="up"), "came up before it went down"),
+    (pline(buttons="CROSS"), "expected cd:9+400 START"),
+    (pline() + pline(k=2, spec="pass:3"), "is not in the list"),
+])
+def test_validate_log_checks_the_presses(extra, what):
+    problems = rf.validate_log(rf.parse_log(synth_log(extra=extra)), MOMS, PRESS)
+    assert any(what in pr for pr in problems), problems
+
+
+def test_a_log_with_a_press_nobody_asked_for_is_refused():
+    assert any("is not in the list" in pr for pr in rf.validate_log(rf.parse_log(synth_log(extra=pline())), MOMS))
+
+
+EVENTS = [{"k": 1, "what": "down", "pass": 3819, "cd": 9, "since": 400}, {"k": 1, "what": "up", "pass": 3825, "cd": 9, "since": 406}]
+
+
+@pytest.mark.parametrize("extra, what", [
+    (pline(since=399), "not at its moment cd:9+400"),
+    (pline(cd=8), "not at its moment cd:9+400"),
+    (pline() + pline(what="up", p=3826, since=407), "not hold 6 passes later"),
+    (pline() + pline(what="up", p=3824, since=405), "not hold 6 passes later"),
+    (pline() + pline(what="up", p=3825, since=406) + pline(what="up", p=3825, since=406), "came up twice"),
+])
+def test_validate_log_checks_the_observed_timing(extra, what):
+    problems = rf.validate_log(rf.parse_log(synth_log(extra=extra)), MOMS, PRESS)
+    assert any(what in pr for pr in problems), problems
+
+
+def test_a_release_due_before_the_last_pass_reached_must_be_in_the_log():
+    two = PRESS + [{"spec": "pass:3830", "button": "CROSS", "hold": 6}]
+    # the run was at pass 3830, press 1's release was due at 3825
+    late = pline(k=2, spec="pass:3830", buttons="CROSS", p=3830)
+    problems = rf.validate_log(rf.parse_log(synth_log(extra=pline() + late)), MOMS, two)
+    assert any("press 1 was not released at pass 3825 although the run reached pass 3830" in pr for pr in problems), problems
+    # a run that ended before the release was due is fine
+    assert rf.validate_log(rf.parse_log(synth_log(extra=pline())), MOMS, PRESS) == []
+    assert any("never went down" in p for p in rf.press_event_problems([], PRESS, 10 ** 6))      # nothing went down: a problem
+
+
+def test_a_pass_spec_is_checked_against_the_pass_number():
+    ps = [{"spec": "pass:50", "button": "START", "hold": 4}]
+    ok = [{"k": 1, "what": "down", "pass": 50, "cd": 1, "since": 3}, {"k": 1, "what": "up", "pass": 54, "cd": 1, "since": 7}]
+    assert rf.press_event_problems(ok, ps, 54) == []
+    assert any("not at its moment pass:50" in p for p in rf.press_event_problems([{**ok[0], "pass": 51}], ps, 51))
+
+
+def test_the_result_file_records_the_presses():
+    log = rf.parse_log(synth_log())
+    rgbs = [bytes(320 * 240 * 3)] * 2
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2)["presses"] == []
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2, PRESS)["presses"] == PRESS
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2)["press_events"] == []
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2, PRESS, EVENTS)["press_events"] == EVENTS
+
+
+def test_the_presses_reach_redux_through_the_environment(world, capsys, tmp_path):
+    mfile = tmp_path / "pm.yaml"
+    mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START}\nmoments:\n"
+                     + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
+    args = list(world["args"])
+    args[args.index("--moments") + 1] = str(mfile)
+    world = dict(world, args=args)
+    fake = Fake(logs=[synth_log(extra=pline())])
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and err == "", (out, err)
+    assert all(env["MML_FRAME_PRESS"] == "cd:9+400|START|6" and env["MML_SMOKE_NO_INPUT"] == "1" for _, env, _ in fake.calls)
+    doc = json.loads((world["build"] / "pc" / "frame" / "redux.json").read_text())
+    assert doc["presses"] == [{"spec": "cd:9+400", "button": "START", "hold": 6}]
+    assert [(e["k"], e["what"]) for e in doc["press_events"]] == [(1, "down")]
+    # without a list the variable is not set at all, even when the caller's environment has one
+    fake2 = Fake()
+    plain = moments_yaml(tmp_path, [(m["name"], m["spec"], m["what"]) for m in MOMS], "plain.yaml")
+    rc, out, err = run_main(dict(world, args=world["args"][:world["args"].index("--moments") + 1] + [str(plain)]
+                                 + world["args"][world["args"].index("--moments") + 2:]), capsys, fake2)
+    assert rc == 0 and all("MML_FRAME_PRESS" not in env for _, env, _ in fake2.calls)
+
+
+def test_a_missed_press_fails_the_run(world, capsys, tmp_path):
+    mfile = tmp_path / "pm.yaml"
+    mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START}\nmoments:\n"
+                     + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
+    args = list(world["args"])
+    args[args.index("--moments") + 1] = str(mfile)
+    rc, out, err = run_main(dict(world, args=args), capsys, Fake())
+    assert rc == 1 and "never went down" in err
+
+
+PC_PRESS = [{"spec": "cd:7+1", "button": "START", "hold": 4}]
+REF_EVENTS = [{"k": 1, "what": "down", "pass": 200, "cd": 7, "since": 1}, {"k": 1, "what": "up", "pass": 204, "cd": 7, "since": 5}]
+
+
+def pc_press(k=1, spec="cd:7+1", buttons="START", what="down", p=202, cd=7, since=1):
+    return f"pc_game: press {k} {spec} {buttons} {what} at pass={p} cd={cd} since={since} vblank=5 stage=1 window=0x00000014\n"
+
+
+def press_world(pcw, events=REF_EVENTS, presses=PC_PRESS):
+    """pcw with the moments file asking for `presses` and a reference that was taken with them and observed `events`"""
+    pcw.mfile.write_text("press:\n" + "".join(f"  - {{spec: \"{p['spec']}\", button: {p['button']}, hold: {p['hold']}}}\n" for p in presses)
+                         + pcw.mfile.read_text())
+    pcw.ref_doc["presses"] = [dict(p) for p in presses]
+    pcw.ref_doc["press_events"] = [dict(e) for e in events]
+    pcw.write_ref()
+    return pcw
+
+
+def test_frame_run_hands_the_presses_to_pc_game_and_checks_the_reference(pcw, capsys):
+    pcw.mfile.write_text("press:\n  - {spec: \"cd:7+1\", button: START, hold: 8}\n" + pcw.mfile.read_text())
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "scripted input" in err and pcw.calls == []                 # the reference was taken with no input
+    pcw.ref_doc["presses"] = [{"spec": "cd:7+1", "button": "START", "hold": 8}]
+    pcw.write_ref()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "press_events" in err and pcw.calls == []                    # taken with the input, but no observations kept
+    pcw.ref_doc["press_events"] = [{"k": 1, "what": "down", "pass": 200, "cd": 7, "since": 1},
+                                   {"k": 1, "what": "up", "pass": 208, "cd": 7, "since": 9}]
+    pcw.write_ref()
+    pcw.press_text = pc_press(p=202) + pc_press(what="up", p=210, since=9)
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0, (out, err)
+    extra = pcw.calls[0][2]
+    assert extra[extra.index("--press"):extra.index("--press") + 3] == ["--press", "cd:7+1", "START,8"]
+
+
+def test_the_pc_events_equal_the_observed_ones_by_cd_coordinates_not_pass_numbers(pcw, capsys):
+    press_world(pcw)
+    pcw.press_text = pc_press(p=202) + pc_press(what="up", p=206, since=5)           # the PC's pass numbers are the Redux ones + 2
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0 and "DIFF" not in out, (out, err)
+
+
+@pytest.mark.parametrize("text, what", [
+    ("", "press 1 (cd:7+1) down missing on the PC"),                                            # a fire is missing
+    (pc_press(p=203, since=2) + pc_press(what="up", p=207, since=6), "press 1 (cd:7+1) down: PC at (7, 2)"),   # shifted by one top
+    (pc_press(p=202) + pc_press(what="up", p=205, since=4), "press 1 (cd:7+1) up: PC at (7, 4)"),             # released early
+    (pc_press(p=202), "press 1 (cd:7+1) up missing on the PC"),                                 # never released
+    (pc_press(p=202) + pc_press(what="up", p=206, since=5) + pc_press(what="up", p=206, since=5), "up twice on the PC"),
+    (pc_press(p=202) + pc_press(what="up", p=206, since=5) + pc_press(k=2, spec="pass:3", p=3), "not in the list of presses"),
+    (pc_press(p=202, buttons="CROSS") + pc_press(what="up", p=206, since=5), "which is not what was asked"),
+])
+def test_a_missing_shifted_or_early_pc_event_is_a_difference_even_when_the_list_agrees(pcw, capsys, text, what):
+    press_world(pcw)
+    pcw.press_text = text
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1 and any(l.startswith("DIFF    input: ") and what in l for l in out.splitlines()), (out, err)
+    assert "unexpected" in out.strip().splitlines()[-1] and ", 0 unexpected" not in out.strip().splitlines()[-1]
+
+
+def test_events_after_the_last_common_moment_are_not_compared(pcw, capsys):
+    """Redux's moments are at pass 207 and the PC's at 209: an up at pass 213 (Redux) or 215 (PC) is beyond what either run is known to
+    have seen"""
+    ev = [{"k": 1, "what": "down", "pass": 205, "cd": 7, "since": 1}, {"k": 1, "what": "up", "pass": 209, "cd": 7, "since": 5}]
+    press_world(pcw, ev)
+    pcw.press_text = pc_press(p=207)
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0 and "DIFF" not in out, (out, err)
+
+
+def test_a_reference_whose_events_break_the_press_timing_is_a_setup_error(pcw, capsys):
+    press_world(pcw, [REF_EVENTS[0], {**REF_EVENTS[1], "pass": 203}])
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "observed press events are not the scripted input" in err and pcw.calls == []
+
+
+@pytest.mark.parametrize("events, what", [
+    ([], "press 1 (cd:7+1 START) never went down"),                                             # asked for, nothing observed
+    ([REF_EVENTS[0], REF_EVENTS[0], REF_EVENTS[1]], "press 1 went down twice"),                 # a duplicate down
+    ([REF_EVENTS[1]], "press 1 came up before it went down"),                                   # an orphan release
+    ([REF_EVENTS[0], REF_EVENTS[1], {**REF_EVENTS[0], "k": 2}], "press 2 is not in the list"),   # a press nobody asked for
+    ([REF_EVENTS[1], REF_EVENTS[0]], "press 1 came up before it went down"),                     # the release comes first
+    ([REF_EVENTS[0], REF_EVENTS[1], REF_EVENTS[1]], "press 1 came up twice"),
+])
+def test_a_reference_with_a_broken_event_structure_is_a_setup_error_before_the_pc_runs(pcw, capsys, events, what):
+    press_world(pcw, events)
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "observed press events are not the scripted input" in err and what in err and pcw.calls == []
+
+
+def test_the_structure_checks_are_the_log_validations(pcw):
+    """validate_log and the reference consumer call one function: the same events give the same problems from both"""
+    ev = [REF_EVENTS[0], REF_EVENTS[0], REF_EVENTS[1], {**REF_EVENTS[1], "k": 3}]
+    problems = rf.press_event_problems(ev, PC_PRESS, 10 ** 6)
+    assert "press 1 went down twice" in problems and "press 3 is not in the list" in problems
+    log = rf.parse_log(synth_log(extra=pline(k=1, spec="cd:7+1", buttons="START", p=200) * 2))
+    assert "press 1 went down twice" in rf.validate_log(log, MOMS, PC_PRESS)
+
+
+def test_compare_press_events_by_spec_kind():
+    ps = [{"spec": "pass:50", "button": "START", "hold": 4}, {"spec": "cd:2+3", "button": "UP", "hold": 4}]
+    ref = [{"k": 1, "what": "down", "pass": 50, "cd": 1, "since": 9}, {"k": 2, "what": "down", "pass": 60, "cd": 2, "since": 3}]
+    pc = [{"k": 1, "what": "down", "pass": 50, "cd": 1, "since": 9}, {"k": 2, "what": "down", "pass": 62, "cd": 2, "since": 3}]
+    assert fr.compare_press_events(ps, ref, pc, 100, 100) == []
+    pc[0]["pass"] = 51                                                                  # a `pass:` event is compared by pass number
+    assert any("press 1 (pass:50) down: PC at (51,)" in p for p in fr.compare_press_events(ps, ref, pc, 100, 100))
+    pc[0]["pass"], pc[1]["since"] = 50, 4                                                              # a `cd:` event by (cd, since)
+    assert any("press 2 (cd:2+3) down: PC at (2, 4)" in p for p in fr.compare_press_events(ps, ref, pc, 100, 100))
+    pc[1]["since"] = 3
+    assert fr.compare_press_events(ps, ref, pc, 55, 100) != []                          # Redux's limit cuts press 2's down: extra on the PC
+    assert fr.compare_press_events(ps, ref, pc[:1], 55, 100) == []
+    assert fr.parse_pc_press_events(pc_press() + "junk\n" + pc_press(what="up", p=206, since=5)) == [
+        {"k": 1, "spec": "cd:7+1", "buttons": "START", "what": "down", "pass": 202, "cd": 7, "since": 1},
+        {"k": 1, "spec": "cd:7+1", "buttons": "START", "what": "up", "pass": 206, "cd": 7, "since": 5}]
+
+
+def test_game_run_passes_press_and_trace_state_to_the_program(monkeypatch, tmp_path):
+    prog = tmp_path / "build" / "pc"
+    prog.mkdir(parents=True)
+    (prog / "pc_game").write_text("")
+    monkeypatch.setattr(game_run, "ROOT", tmp_path)
+    seen = []
+
+    def fake_run(program, timeout, log, extra):
+        seen.append(list(extra))
+        Path(log).write_text("")
+        return True, "pc-game: exited with status 0"
+
+    monkeypatch.setattr(game_run, "run", fake_run)
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    game_run.main(["--frames", "0", "--press", "cd:9+400", "START,8", "--press", "pass:9", "CROSS", "--trace-state"])
+    extra = seen[0]
+    assert extra[:6] == ["--press", "cd:9+400", "START,8", "--press", "pass:9", "CROSS"] and "--trace-state" in extra
+
+
+def test_the_probe_presses_from_the_vsync_not_from_a_breakpoint():
+    assert "MML_FRAME_PRESS" in PROBE and "setOverride" in PROBE and "clearOverride" in PROBE
+    body = PROBE[PROBE.index("local function apply_wanted"):PROBE.index("-- the loop top")]
+    assert "setOverride" in body
+    assert "apply_wanted" in PROBE[PROBE.index("P.vsync = "):]
+
+
+@needs_game
+@pytest.mark.parametrize("args, why", [
+    (["--press", "pass:0", "START"], "--press: the moment is not pass:P or cd:N+K"),
+    (["--press", "pass:5", "start"], "--press: not a button name"),
+    (["--press", "pass:5", "START,0"], "--press: the hold is not a count"),
+    (["--press", "pass:5"], "unknown or incomplete argument"),
+    (["--press", "pass:5", "START", "--window"], "--press needs a headless run"),
+])
+def test_pc_game_refuses_bad_press_arguments(args, why):
+    p = run_game(*args)
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: ") and why in p.stderr, (p.returncode, p.stderr)
+
+
+@needs_game
+def test_pc_game_takes_the_full_fourteen_button_chord_and_prints_it_whole():
+    """every chord the Redux side accepts: 72 characters, in the list's order, each once, in both event lines (a reversed one with a
+    repeat too)"""
+    chord = "+".join(rf.BUTTONS)
+    p = run_game("--press", "pass:5", chord + ",4", "--press", "pass:6", "+".join(reversed(rf.BUTTONS)) + "+SELECT", "--frames", "20")
+    lines = [l for l in p.stdout.splitlines() if l.startswith("pc_game: press ")]
+    assert "too long" not in p.stderr and p.returncode in (0, 1), (p.returncode, p.stderr)
+    assert [l.split()[2:6] for l in lines if " down " in l] == [["1", "pass:5", chord, "down"], ["2", "pass:6", chord, "down"]], lines
+
+
+# --- the frame bound of a scripted run (game_run.py; finding: a late press must be reached) -----------------------------------
+
+def test_press_list_reads_both_spellings():
+    # the program's own order: what follows `--` comes before the wrapper's --press pairs (main builds a.args, dumps, presses)
+    assert game_run.press_list([("cd:9+400", "START")], ["--press", "pass:7", "CROSS,3", "--trace-state"]) == [
+        ("pass:7", "CROSS,3"), ("cd:9+400", "START")]
+    assert game_run.press_list([], ["--press", "pass:7"]) == []                                       # incomplete: the program refuses it
+    assert game_run.press_list([], []) == []
+
+
+@pytest.mark.parametrize("presses, bound", [
+    ([], None),
+    ([("pass:5000", "START")], 5000 + 6 + game_run.DEFAULT_FRAMES),
+    ([("pass:5000", "START,100"), ("pass:20", "CROSS")], 5000 + 100 + game_run.DEFAULT_FRAMES),
+    ([("cd:9+400", "START")], game_run.PRESS_CD_FRAMES),
+    ([("cd:9+400", "START"), ("pass:9000", "CROSS")], 9000 + 6 + game_run.DEFAULT_FRAMES),
+])
+def test_press_bound_reaches_the_latest_press(presses, bound):
+    assert game_run.press_bound(presses) == bound
+
+
+def test_the_documented_example_press_is_inside_its_default_bound():
+    # cd:9+400 fires at pass 3819 and the menu is up at 3820 (m7-start r1 report); the CROSS of the same walk at cd:9+700 is pass 4119
+    assert game_run.PRESS_CD_FRAMES >= 4119 + 6 + 400
+
+
+def test_resolve_frames_with_presses():
+    p = [("cd:9+400", "START")]
+    assert game_run.resolve_frames(None, False, [], p) == (game_run.PRESS_CD_FRAMES, [])
+    assert game_run.resolve_frames(None, False, [], []) == (game_run.DEFAULT_FRAMES, [])
+    assert game_run.resolve_frames(250, False, [], p) == (250, [])                      # an explicit bound is kept, even a short one
+    assert game_run.resolve_frames(0, False, [], p) == (0, [])
+    assert game_run.resolve_frames(None, True, [], p) == (0, ["--exit-after-dumps"])    # pictures asked for: the dumps end the run
+
+
+def test_press_summary():
+    out = "pc_game: press 1 cd:9+400 START down at pass=3819 cd=9 since=400 vblank=7643 stage=1 window=0x00000014\n"
+    assert game_run.press_summary(out, [], True) == (None, False)
+    assert game_run.press_summary(out, [("cd:9+400", "START")], True) == ("pc-game: presses: all 1 went down", False)
+    line, failed = game_run.press_summary("", [("cd:9+400", "START"), ("pass:3", "UP")], True)
+    assert failed and "0 of 2 went down" in line and "1: cd:9+400 START" in line and "2: pass:3 UP" in line and "raise --frames" in line
+    line, failed = game_run.press_summary(out, [("cd:9+400", "START"), ("pass:3", "UP")], False)       # a stop at a stub first: only a note
+    assert not failed and "1 of 2 went down" in line and "2: pass:3 UP" in line
+
+
+def _game_main(monkeypatch, tmp_path, argv, log_text=""):
+    prog = tmp_path / "build" / "pc"
+    prog.mkdir(parents=True, exist_ok=True)
+    (prog / "pc_game").write_text("")
+    monkeypatch.setattr(game_run, "ROOT", tmp_path)
+    seen = []
+
+    def fake_run(program, timeout, log, extra):
+        seen.append(list(extra))
+        Path(log).write_text(log_text)
+        return True, "pc-game: exited with status 0 (pc_game: frames 1 reached)"
+
+    monkeypatch.setattr(game_run, "run", fake_run)
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    return game_run.main(argv), seen[0]
+
+
+def test_game_run_gives_a_late_press_a_bound_that_reaches_it(monkeypatch, tmp_path, capsys):
+    log = "pc_game: frames 6000 reached\n" + "pc_game: press 1 cd:9+400 START down at pass=3819 cd=9 since=400 \n"
+    rc, extra = _game_main(monkeypatch, tmp_path, ["--press", "cd:9+400", "START"], log)
+    assert rc == 0 and extra[extra.index("--frames") + 1] == str(game_run.PRESS_CD_FRAMES), extra
+    assert "presses: all 1 went down" in capsys.readouterr().out
+
+
+def test_game_run_sees_a_press_after_the_double_dash(monkeypatch, tmp_path):
+    _, extra = _game_main(monkeypatch, tmp_path, ["--", "--press", "pass:5000", "START,10"])
+    assert extra[extra.index("--frames") + 1] == str(5000 + 10 + game_run.DEFAULT_FRAMES), extra
+
+
+def test_game_run_keeps_an_explicit_frames_and_fails_a_press_the_bound_cut_off(monkeypatch, tmp_path, capsys):
+    rc, extra = _game_main(monkeypatch, tmp_path, ["--frames", "100", "--press", "cd:9+400", "START"], "pc_game: frames 100 reached\n")
+    out = capsys.readouterr().out
+    assert extra[extra.index("--frames") + 1] == "100" and rc == 1 and "never went down" in out and "raise --frames" in out
+
+
+def test_the_summary_names_the_press_the_program_numbered_when_wrapper_and_program_presses_mix(monkeypatch, tmp_path, capsys):
+    """the program's press 1 is the one after `--` (main puts a.args first); only that one fires: the summary must name the wrapper's
+    START"""
+    log = "pc_game: frames 100 reached\npc_game: press 1 pass:5 CROSS down at pass=5 cd=1 since=2 vblank=9 stage=1 window=0x00000014\n"
+    argv = ["--frames", "100", "--press", "pass:5000", "START", "--", "--press", "pass:5", "CROSS"]
+    rc, extra = _game_main(monkeypatch, tmp_path, argv, log)
+    out = capsys.readouterr().out
+    first = extra.index("--press")
+    assert extra[first:first + 3] == ["--press", "pass:5", "CROSS"], extra
+    assert extra[first + 3:first + 6] == ["--press", "pass:5000", "START"], extra
+    assert rc == 1 and "1 of 2 went down" in out and "2: pass:5000 START" in out and "1: pass:5 CROSS" not in out, out
+
+
+def test_make_pc_game_hands_frames_on():
+    mk = (ROOT / "Makefile").read_text()
+    rule = mk[mk.index("\npc-game:"):mk.index("\npc-ramhash:")]
+    assert "--frames $(FRAMES)" in rule and "--press $(PRESS)" in rule and "--trace-state" in rule

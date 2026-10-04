@@ -17,6 +17,7 @@
 #include "clock.h"
 #include "hooks.h"
 #include "pad.h"
+#include "pad_script.h"
 #include "runtime.h"
 
 #include <errno.h>
@@ -1340,6 +1341,192 @@ static void test_idle_and_frame_hooks(void) {
     }
 }
 
+
+/* scripted pad input (src/pc/runtime/pad_script.c, `pc_game --press`; docs/pc-port.md, "Scripted input"): the grammar, the press and
+ * release tops by hand-counted events, the overlap rule, and the mask through the hooks and the pad core into port 1's buffer */
+static unsigned input_order[4], input_n;
+
+static void input_obs(const PcPassEvent *ev) {
+    input_order[input_n++ & 3] = ev->pass * 10 + 1;
+}
+
+static void pass_obs(const PcPassEvent *ev) {
+    input_order[input_n++ & 3] = ev->pass * 10 + 2;
+}
+
+static void top(u32 pass, u32 cd, u32 since, u16 want, int want_changed, int line) {
+    PcPassEvent ev;
+    int changed = -1;
+    u16 mask;
+
+    ev.pass = pass;
+    ev.cd = cd;
+    ev.since = since;
+    mask = pc_pad_script_step(&ev, &changed);
+    check(mask == want && changed == want_changed, "pc_pad_script_step", line);
+}
+
+#define TOP(pass, cd, since, want, changed) top(pass, cd, since, want, changed, __LINE__)
+
+static void test_pad_script(void) {
+    char err[200];
+    static const struct { const char *moment, *what; int ok; } adds[] = {
+        {"pass:5", "START", 1}, {"cd:9+400", "CROSS,8", 1}, {"cd:9+400", "START+CROSS", 1}, {"cd:9+400", "L1+R1+SQUARE,1", 1},
+        {"cd:9+400", "SELECT,1000000", 1},
+        {"pass:0", "START", 0}, {"vblank:5", "START", 0}, {"pass:5", "start", 0}, {"pass:5", "", 0}, {"pass:5", ",6", 0},
+        {"pass:5", "START,", 0}, {"pass:5", "START,0", 0}, {"pass:5", "START,-1", 0}, {"pass:5", "START,1000001", 0},
+        {"pass:5", "START,6x", 0}, {"pass:5", "START+", 0},
+        {"pass:5", "+START", 0}, {"pass:5", "START++CROSS", 0}, {"pass:5", "START CROSS", 0}, {"pass:5", "L3", 0}, {"pass:5", "STARTS", 0},
+        {"pass:5", "START,6,7", 0}, {"pass:5", "START,99999999999999999999", 0},
+        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1", 1},      /* a repeated name is one button: no length limit */
+        /* all 14 buttons, 72 characters */
+        {"pass:5", "SELECT+START+UP+RIGHT+DOWN+LEFT+L1+L2+R1+R2+TRIANGLE+CIRCLE+CROSS+SQUARE,3", 1},
+    };
+    size_t i;
+    int j;
+
+    pc_pad_script_reset();
+    CHECK(pc_pad_script_count() == 0);
+    for (i = 0; i < sizeof(adds) / sizeof(adds[0]); i++) {
+        int before = pc_pad_script_count();
+
+        err[0] = 0;
+        if (adds[i].ok) {
+            CHECK(pc_pad_script_add(adds[i].moment, adds[i].what, err, sizeof(err)) == 0 && pc_pad_script_count() == before + 1);
+        } else {
+            CHECK(pc_pad_script_add(adds[i].moment, adds[i].what, err, sizeof(err)) == -1 && pc_pad_script_count() == before &&
+                  err[0] != 0);
+        }
+    }
+    CHECK(pc_pad_button_from_name("START", 5) == PC_PAD_START && pc_pad_button_from_name("STARTX", 6) == 0 &&
+          pc_pad_button_from_name("STAR", 4) == 0 && pc_pad_button_from_name("", 0) == 0);
+    CHECK(pc_pad_button_from_name("TRIANGLE", 8) == PC_PAD_TRIANGLE && pc_pad_button_from_name("SQUARE", 6) == PC_PAD_SQUARE);
+    pc_pad_script_reset();
+    for (j = 0; j < PC_PAD_SCRIPT_MAX; j++) {
+        CHECK(pc_pad_script_add("pass:1", "UP", err, sizeof(err)) == 0);
+    }
+    CHECK(pc_pad_script_add("pass:1", "UP", err, sizeof(err)) == -1 && pc_pad_script_count() == PC_PAD_SCRIPT_MAX);
+
+    /* one press, the default hold (6): down at the moment's top, still down at the next 5, up at the 6th after */
+    pc_pad_script_reset();
+    CHECK(pc_pad_script_add("cd:2+3", "START", err, sizeof(err)) == 0);
+    TOP(100, 1, 9, 0, 0);
+    TOP(101, 2, 2, 0, 0);
+    TOP(102, 2, 3, PC_PAD_START, 1);                    /* the moment: cd 2, 3rd top after it */
+    TOP(103, 2, 4, PC_PAD_START, 0);
+    TOP(107, 2, 8, PC_PAD_START, 0);                    /* pass 102 + 5: the 6th top that holds it */
+    TOP(108, 2, 9, 0, 1);                               /* pass 102 + 6 = 108: released */
+    TOP(109, 2, 10, 0, 0);
+    CHECK(pc_pad_script_fired() == 1 && pc_pad_script_released() == 1);
+    TOP(110, 2, 3, 0, 0);                               /* the moment again (a restarted count): a press fires once */
+    CHECK(pc_pad_script_fired() == 1);
+
+    /* the events of a step: the press that fires and the press that is released, in press order, with the text they were given */
+    {
+        PcPadScriptEvent e[4];
+
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("cd:2+3", "START+CROSS,2", err, sizeof(err)) == 0);
+        CHECK(pc_pad_script_add("pass:104", "UP", err, sizeof(err)) == 0);
+        TOP(101, 2, 2, 0, 0);
+        CHECK(pc_pad_script_events(e, 4) == 0);
+        TOP(102, 2, 3, PC_PAD_START | PC_PAD_CROSS, 1);
+        CHECK(pc_pad_script_events(e, 4) == 1 && e[0].index == 1 && e[0].released == 0 && strcmp(e[0].moment, "cd:2+3") == 0 &&
+              strcmp(e[0].buttons, "START+CROSS") == 0 && e[0].hold == 2);
+        TOP(103, 2, 4, PC_PAD_START | PC_PAD_CROSS, 0);
+        CHECK(pc_pad_script_events(e, 4) == 0);                 /* nothing happened at this top: the list is the last step's only */
+        TOP(104, 2, 5, PC_PAD_UP, 1);                           /* press 1 comes up (102 + 2) and press 2 goes down, one top */
+        CHECK(pc_pad_script_events(e, 4) == 2 && e[0].index == 1 && e[0].released == 1 && e[1].index == 2 && e[1].released == 0 &&
+              strcmp(e[1].moment, "pass:104") == 0 && strcmp(e[1].buttons, "UP") == 0 && e[1].hold == PC_PAD_SCRIPT_HOLD);
+        CHECK(pc_pad_script_events(e, 1) == 1 && e[0].index == 1);          /* a short buffer truncates */
+        TOP(110, 2, 11, 0, 1);
+        CHECK(pc_pad_script_events(e, 4) == 1 && e[0].index == 2 && e[0].released == 1);
+    }
+
+    /* the event text is rendered from the parsed press: the buttons in the list's order, each once, the moment in canonical form; all 14
+     * buttons given in reverse order with a repeat make the full 72-character chord */
+    {
+        PcPadScriptEvent e[2];
+        static const u16 all = PC_PAD_SELECT | PC_PAD_START | PC_PAD_UP | PC_PAD_RIGHT | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_L1 | PC_PAD_L2 |
+                               PC_PAD_R1 | PC_PAD_R2 | PC_PAD_TRIANGLE | PC_PAD_CIRCLE | PC_PAD_CROSS | PC_PAD_SQUARE;
+        static const char *chord = "SELECT+START+UP+RIGHT+DOWN+LEFT+L1+L2+R1+R2+TRIANGLE+CIRCLE+CROSS+SQUARE";
+
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("pass:7", "SQUARE+CROSS+CIRCLE+TRIANGLE+R2+R1+L2+L1+LEFT+DOWN+RIGHT+UP+START+SELECT+SELECT,4", err,
+                                sizeof(err)) == 0);
+        CHECK(pc_pad_script_add("cd:2147483647+2147483647", "CROSS+START", err, sizeof(err)) == 0);
+        TOP(7, 0, 0, all, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && e[0].index == 1 && e[0].released == 0 && e[0].mask == all && e[0].hold == 4 &&
+              strcmp(e[0].moment, "pass:7") == 0 && strlen(chord) == 72 && strcmp(e[0].buttons, chord) == 0);
+        TOP(11, 0, 0, 0, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && e[0].released == 1 && strcmp(e[0].buttons, chord) == 0);
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("cd:2147483647+2147483647", "CROSS+START", err, sizeof(err)) == 0);
+        TOP(3, 2147483647, 2147483647, PC_PAD_START | PC_PAD_CROSS, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && strcmp(e[0].moment, "cd:2147483647+2147483647") == 0 &&
+              strcmp(e[0].buttons, "START+CROSS") == 0);
+    }
+
+    /* a hold of 1, a pass: moment; two presses overlapping (masks ORed, each released at its own top); a moment passed over never fires */
+    pc_pad_script_reset();
+    CHECK(pc_pad_script_add("pass:4", "CROSS,1", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:4", "START+UP,3", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:5", "CROSS,2", err, sizeof(err)) == 0);
+    CHECK(pc_pad_script_add("pass:2", "DOWN", err, sizeof(err)) == 0);
+    TOP(1, 0, 0, 0, 0);
+    TOP(3, 0, 0, 0, 0);                                 /* pass 2 is passed over: DOWN never fires */
+    TOP(4, 0, 0, PC_PAD_CROSS | PC_PAD_START | PC_PAD_UP, 1);
+    TOP(5, 0, 0, PC_PAD_START | PC_PAD_UP | PC_PAD_CROSS, 0);        /* CROSS (hold 1) is up, the second CROSS is down: same mask */
+    TOP(6, 0, 0, PC_PAD_START | PC_PAD_UP | PC_PAD_CROSS, 0);
+    TOP(7, 0, 0, 0, 1);                                 /* 4 + 3 and 5 + 2 are both 7: START+UP and the second CROSS come up together */
+    TOP(8, 0, 0, 0, 0);
+    CHECK(pc_pad_script_fired() == 3 && pc_pad_script_released() == 3);
+
+    /* the hooks: the input observer runs first at a top, the mask goes through the pad core into port 1's buffer at the next vblank */
+    {
+        Buf p1, p2;
+        static const u8 pressed[4] = {0x00, 0x41, 0xF7, 0xFF};      /* START down: bit 3 of the low byte clear */
+        static const u8 idle[4] = {0x00, 0x41, 0xFF, 0xFF};
+        int k;
+
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("pass:3", "START,2", err, sizeof(err)) == 0);
+        fresh();
+        pc_hooks_set_frame_limit(0, NULL);
+        fill_buf(&p1);
+        fill_buf(&p2);
+        pc_pad_init(p1.b, 16, p2.b, 16);
+        pc_pad_start();
+        input_n = 0;
+        memset(input_order, 0, sizeof(input_order));
+        pc_hooks_set_input_observer(input_obs);
+        pc_hooks_set_pass_observer(pass_obs);
+        pc_hook_frame();
+        pc_hook_frame();
+        CHECK(input_n == 4 && input_order[0] == 11 && input_order[1] == 12 && input_order[2] == 21 && input_order[3] == 22);
+        pc_hooks_set_input_observer(NULL);
+        pc_hooks_set_pass_observer(NULL);
+        pc_hooks_set_frame_limit(0, NULL);              /* the counts restart: pass 1 is the next call */
+        for (k = 1; k <= 6; k++) {
+            PcPassEvent ev;
+            int changed;
+            u16 mask;
+
+            ev.pass = (u32)k;
+            ev.cd = 0;
+            ev.since = 0;
+            mask = pc_pad_script_step(&ev, &changed);
+            if (changed) {
+                pc_pad_set_mask(mask);
+            }
+            pc_clock_advance(150);                      /* a vblank: the pad core refreshes the buffer from the mask */
+            CHECK(buf_is(&p1, k == 3 || k == 4 ? pressed : idle, 4));
+        }
+        pc_pad_script_reset();
+        pc_pad_set_mask(0);
+    }
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/padtest-work";
     struct stat st;
@@ -1369,6 +1556,7 @@ int main(int argc, char **argv) {
     test_zero_tick_cd();
     test_reentrancy();
     test_idle_and_frame_hooks();
+    test_pad_script();
 
     if (n_failed != 0) {
         printf("pc-padtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

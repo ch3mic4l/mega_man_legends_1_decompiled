@@ -5,13 +5,14 @@
                                              [--cue build/us/MML.cue] [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE]
                                              [--timeout 600] [--out build/pc/frame] [--redux PATH] [--log FILE]
 
-Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input at all)
-with redux/frame_probe.lua loaded through MML_SMOKE_PROBE. The probe stops the game at each moment of the list and reads the display area
-as Redux's software GPU shows it (PCSX.GPU.takeScreenShot()). A moment is named by game events both sides see, never by a vblank number:
-`pass:P` is the P-th arrival at the top of the game's frame loop (counted from 1 since the first entry of `main`), `cd:N+K` the K-th
-arrival after the N-th entry of Cd_request_finish (the list is `config/pc_frame_moments.yaml`: name, spec, what it is). The loop top is
-func_80011C90 + 0x58, checked here against the built EXE (`lbu $v1, 0($s2)` after the `addiu $s1` that ends the set-up): the address of
-the instruction `PC_HOOK(frame)` marks in the C.
+Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input of the
+smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port.md,
+"Scripted input") with redux/frame_probe.lua loaded through MML_SMOKE_PROBE. The probe stops the game at each moment of the list and
+reads the display area as Redux's software GPU shows it (PCSX.GPU.takeScreenShot()). A moment is named by game events both sides see,
+never by a vblank number: `pass:P` is the P-th arrival at the top of the game's frame loop (counted from 1 since the first entry of
+`main`), `cd:N+K` the K-th arrival after the N-th entry of Cd_request_finish (the list is `config/pc_frame_moments.yaml`: name, spec,
+what it is). The loop top is func_80011C90 + 0x58, checked here against the built EXE (`lbu $v1, 0($s2)` after the `addiu $s1` that ends
+the set-up): the address of the instruction `PC_HOOK(frame)` marks in the C.
 
 Result: `build/pc/frame/redux.json` (schema `SCHEMA` below: the Redux commit, the ELF's SHA-1, per moment the game's state words at the
 moment, the display area's size and depth, the SHA-1 of its RGB bytes) and `build/pc/frame/redux/<name>.png` (the picture as 8-bit RGB,
@@ -76,6 +77,13 @@ LOOP_TOP_OFFSET = 0x58            # .L80011CE8 - func_80011C90: the frame loop's
 LBU_V1_0_S2 = 0x92430000          # lbu $v1, 0($s2): the loop top's instruction
 ADDIU_S1_S1 = 0x26310000          # addiu $s1, $s1, imm: the instruction before it (upper 16 bits)
 
+BUTTONS = ("SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE")
+DEFAULT_HOLD = 6                  # passes, pc_game --press's default (src/pc/runtime/pad_script.h)
+MIN_REDUX_HOLD = 4                # passes; the Redux comparison's shortest hold (redux/frame_probe.lua MIN_HOLD): a pass takes at least one
+                                  # vsync and the smoke's pad use is never shorter than four frames. pc_game --press alone accepts 1.
+MAX_PRESSES = 32
+MAX_HOLD = 1000000
+
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,39}$")
 PASS_RE = re.compile(r"pass:([1-9][0-9]{0,9})$")
 CD_RE = re.compile(r"cd:([1-9][0-9]{0,9})\+([1-9][0-9]{0,9})$")
@@ -115,6 +123,48 @@ def load_moments(path=MOMENTS_FILE):
         specs.add(spec)
         out.append({"name": name, "spec": spec, "what": what.strip()})
     return out
+
+
+def load_presses(path=MOMENTS_FILE):
+    """[{spec, button, hold}] from the optional `press:` list of the moments file (scripted pad input at game events: both sides press the
+    same button at the same moment and release it `hold` loop tops later; docs/pc-port.md, "Scripted input"). `button` is one name or names
+    joined by '+' (kept in BUTTONS' order, each once: the text both sides print in their press lines; any chord of the 14 is accepted, no
+    length limit), `hold` a count of passes (default DEFAULT_HOLD, at least MIN_REDUX_HOLD: the pad is never shown a tap shorter than four
+    frames; a shorter hold is for `pc_game --press` by hand only). No list: no input at all. A malformed list is a SetupError."""
+    try:
+        doc = yaml.safe_load(Path(path).read_text())
+    except (OSError, yaml.YAMLError) as e:
+        raise SetupError(f"{path}: {e}") from e
+    raw = doc.get("press", []) if isinstance(doc, dict) else []
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list) or len(raw) > MAX_PRESSES:
+        raise SetupError(f"{path}: `press:` must be a list of at most {MAX_PRESSES} entries")
+    out = []
+    for i, e in enumerate(raw, 1):
+        if not isinstance(e, dict) or set(e) - {"spec", "button", "hold"} or not {"spec", "button"} <= set(e):
+            raise SetupError(f"{path}: press {i} needs spec and button (and optionally hold)")
+        spec, button, hold = e["spec"], e["button"], e.get("hold", DEFAULT_HOLD)
+        if not isinstance(spec, str) or not valid_spec(spec):
+            raise SetupError(f"{path}: press {i}: the spec {spec!r} is not pass:P or cd:N+K with counts of at least 1")
+        if not isinstance(button, str) or not button.split("+") or not all(b in BUTTONS for b in button.split("+")):
+            raise SetupError(f"{path}: press {i}: {button!r} is not button names ({' '.join(BUTTONS)}) joined by '+'")
+        if not isinstance(hold, int) or isinstance(hold, bool) or not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
+            raise SetupError(f"{path}: press {i}: the hold must be a count of passes in {MIN_REDUX_HOLD}..{MAX_HOLD} "
+                             f"(the Redux pad needs at least four frames; shorter holds are for pc_game --press by hand)")
+        names = set(button.split("+"))
+        out.append({"spec": spec, "button": "+".join(b for b in BUTTONS if b in names), "hold": hold})
+    return out
+
+
+def press_env(presses):
+    """The probe's MML_FRAME_PRESS text: `MOMENT|BUTTON[+BUTTON...]|HOLD`, ';'-separated."""
+    return ";".join(f"{p['spec']}|{p['button']}|{p['hold']}" for p in presses)
+
+
+def press_args(presses):
+    """pc_game's arguments for the same presses: `--press MOMENT BUTTON[+BUTTON...],HOLD` for each."""
+    return [w for p in presses for w in ("--press", p["spec"], f"{p['button']},{p['hold']}")]
 
 
 def select_moments(moments, only):
@@ -243,6 +293,9 @@ MOMENT_LINE_RE = re.compile(
     rf"window=(?P<window>{HEX8}) buf=(?P<buf>\d+) counter=(?P<counter>\d+) db=(?P<db>{HEX8}) off=(?P<off>[01]) sx=(?P<sx>\d+) "
     rf"sy=(?P<sy>\d+) mode=(?P<mode>\d+) w=(?P<w>\d+) h=(?P<h>\d+) "
     rf"bpp=(?P<bpp>\d+) bytes=(?P<bytes>\d+)$")
+PRESS_LINE_RE = re.compile(
+    rf"press (?P<k>\d+) (?P<spec>\S+) (?P<buttons>\S+) (?P<what>down|up) pass=(?P<pass>\d+) cd=(?P<cd>\d+) since=(?P<since>\d+) "
+    rf"frame=(?P<frame>\d+) stage=(?P<stage>-?\d+) window=(?P<window>{HEX8})$")
 LINE_RES = {
     "frame": re.compile(r"frame (?P<version>\d+)$"),
     "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
@@ -253,13 +306,14 @@ LINE_RES = {
 def parse_log(text):
     """The probe's log -> {'version', 'moments': [{k, spec, pass, cd, since, frame, stage, window, buf, counter, db, off, sx, sy, mode, w, h, bpp, bytes}],
     'errors': [text], 'end': {...}|None, 'after_end': bool}. A line that is not in the format is a ValueError naming it."""
-    out = {"version": None, "moments": [], "errors": [], "end": None, "after_end": False}
+    out = {"version": None, "moments": [], "presses": [], "errors": [], "end": None, "after_end": False}
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line:
             continue
         word = line.split(None, 1)[0]
-        m = MOMENT_LINE_RE.match(line) if word == "moment" else (LINE_RES[word].match(line) if word in LINE_RES else None)
+        regex = MOMENT_LINE_RE if word == "moment" else PRESS_LINE_RE if word == "press" else LINE_RES.get(word, re.compile("(?!)"))
+        m = regex.match(line)
         if not m:
             raise ValueError(f"line {n}: not a frame-probe line: {line[:140]!r}")
         d = m.groupdict()
@@ -270,6 +324,10 @@ def parse_log(text):
         elif word == "moment":
             rec = {k: (int(v, 16) if k in ("window", "db") else int(v) if k != "spec" else v) for k, v in d.items()}
             out["moments"].append(rec)
+        elif word == "press":
+            ints = ("k", "pass", "cd", "since", "frame", "stage")
+            rec = {k: (int(v, 16) if k == "window" else int(v) if k in ints else v) for k, v in d.items()}
+            out["presses"].append(rec)
         elif word == "error":
             out["errors"].append(d["text"])
         else:
@@ -279,9 +337,67 @@ def parse_log(text):
     return out
 
 
-def validate_log(log, moments):
-    """[problem, ...]: why a parsed log cannot be a finished, clean measurement of `moments` (empty = fine)."""
-    out = []
+def press_event_problems(events, presses, reached):
+    """[problem, ...] for the observed press events (the parsed `press` lines of a probe log, or the `press_events` of a redux.json: k,
+    what, pass, cd, since, and for a log line also spec and buttons) against the asked `presses` ([{spec, button, hold}]); the one check
+    the log validation and the reference consumer share. Structure: every record is of a press in the list (and, where it names them, of
+    its spec and buttons); every press went down exactly once (so a list asked for and an empty observation is a problem for each
+    press); a release follows its own down and comes once. Timing: a down record's own counters satisfy its spec (`pass:P` at pass P,
+    `cd:N+K` at cd N since K), the release is at the down pass + hold, and a press whose release was due at or before `reached` (the
+    last pass the run is known to have reached) was released."""
+    out, downs, ups = [], {}, {}
+    for r in events:
+        k = r["k"]
+        if not 1 <= k <= len(presses):
+            out.append(f"press {k} is not in the list")
+            continue
+        want = presses[k - 1]
+        if "spec" in r and (r["spec"] != want["spec"] or r["buttons"] != want["button"]):
+            out.append(f"press {k} is {r['spec']} {r['buttons']}, expected {want['spec']} {want['button']}")
+        if r["what"] == "down":
+            if k in downs:
+                out.append(f"press {k} went down twice")
+                continue
+            downs[k] = r
+            m = PASS_RE.fullmatch(want["spec"])
+            if m:
+                ok = r["pass"] == int(m.group(1))
+            else:
+                n, kk = map(int, CD_RE.fullmatch(want["spec"]).groups())
+                ok = r["cd"] == n and r["since"] == kk
+            if not ok:
+                out.append(f"press {k} went down at pass {r['pass']} (cd {r['cd']}+{r['since']}), not at its moment {want['spec']}")
+        elif k not in downs:
+            out.append(f"press {k} came up before it went down")
+        elif k in ups:
+            out.append(f"press {k} came up twice")
+        else:
+            ups[k] = r
+    for k, want in enumerate(presses, 1):
+        if k not in downs:
+            out.append(f"press {k} ({want['spec']} {want['button']}) never went down: its moment was not reached")
+    for k, u in ups.items():
+        d = downs[k]
+        if u["pass"] != d["pass"] + presses[k - 1]["hold"]:
+            out.append(f"press {k} went down at pass {d['pass']} and came up at pass {u['pass']}, "
+                       f"not hold {presses[k - 1]['hold']} passes later")
+    for k, d in downs.items():
+        due = d["pass"] + presses[k - 1]["hold"]
+        if k not in ups and due <= reached:
+            out.append(f"press {k} was not released at pass {due} although the run reached pass {reached}")
+    return out
+
+
+def reached_pass(log):
+    """The last pass a parsed log shows the run reached: the largest `pass` of its moment and press lines (0 for none)."""
+    return max([r["pass"] for r in log["moments"]] + [r["pass"] for r in log["presses"]], default=0)
+
+
+def validate_log(log, moments, presses=()):
+    """[problem, ...]: why a parsed log cannot be a finished, clean measurement of `moments` with the scripted `presses` (empty = fine):
+    every press must have gone down (once) at its own spec with its own buttons, no press that was not asked for, and a release only
+    after its press, in time (`press_event_problems`)."""
+    out = press_event_problems(log["presses"], presses, reached_pass(log))
     end = log["end"]
     if end is None:
         out.append("no `end` line: the probe's final dump was never written (cut-off run, or the log could not be written)")
@@ -313,12 +429,17 @@ def validate_log(log, moments):
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs):
+def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=()):
     """The dict written as redux.json; `runs` is the number of boots that agreed, at least MIN_RUNS (a reference nobody cross-checked
     is not written). Schema (SCHEMA = 1):
         schema: 1, side: "redux"
         redux: {commit, mode: "-interpreter -softgpu", runs, run_to_run_identical: true}
         elf_sha1: SHA-1 of build/us/main.elf (the symbols the probe was placed with)
+        presses: [{spec, button, hold}] the scripted pad input of the run (the moments file's `press:` list; [] = no input); frame_run.py
+                 refuses a reference whose presses are not the ones the PC is given
+        press_events: [{k, what: "down"|"up", pass, cd, since}] what the probe observed: the loop top (Redux's own pass number, the CD
+                 request count and the tops since it) at which press k went down and came up; frame_run.py compares the PC's events
+                 with them
         moments: [{name, spec, what, pass, cd, since, frame, stage, window: "0x..", buf, counter, db: "0x..", off, sx, sy, mode, w, h, bpp,
                    rgb_sha1, png}]
     `off`, `sx`, `sy`, `mode` are what the game commanded through the GP1 port (display off, start, mode bits 0-6); the picture is black
@@ -335,7 +456,7 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs):
                     "rgb_sha1": hashlib.sha1(rgb).hexdigest(), "png": f"redux/{m['name']}.png"})
     return {"schema": SCHEMA, "side": "redux",
             "redux": {"commit": redux_commit, "mode": "-interpreter -softgpu", "runs": runs, "run_to_run_identical": True},
-            "elf_sha1": elf_sha1, "moments": out}
+            "elf_sha1": elf_sha1, "presses": [dict(p) for p in presses], "press_events": [dict(e) for e in press_events], "moments": out}
 
 
 # --- running ------------------------------------------------------------------------------------------------------------
@@ -383,7 +504,7 @@ def probe_syms(symbols, exe):
     return out
 
 
-def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0):
+def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=()):
     """One boot with the probe. Returns (ok, message, log text, [raw bytes per moment or None]); the probe's raw log is kept as
     <out>/run<index>.log whatever happens (state words only)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
@@ -414,6 +535,10 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
                    MML_SMOKE_PROBE=str(PROBE), MML_FRAME_LOG=str(probe_log), MML_FRAME_SYMS=str(probe_syms_path),
                    MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=",".join(m["spec"] for m in moments))
+        if presses:
+            env["MML_FRAME_PRESS"] = press_env(presses)
+        else:
+            env.pop("MML_FRAME_PRESS", None)
         for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL"):
             env.pop(k, None)
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
@@ -467,6 +592,7 @@ def main(argv=None):
     try:
         with smoke.terminate_guard() as guard:
             moments = select_moments(load_moments(args.moments), args.only)
+            presses = load_presses(args.moments)
             out = under_build(args.out, "--out")
             json_path = checked_destination(out / "redux.json", "the result file")
             pngs = {m["name"]: checked_destination(out / "redux" / f"{m['name']}.png", "a picture") for m in moments}
@@ -485,7 +611,8 @@ def main(argv=None):
                 raise SetupError(f"{json_path}: {e.strerror or e}") from e
             runs = []
             for k in range(1, args.runs + 1):
-                ok, msg, text, raws = run_once(k, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log, args.grace)
+                ok, msg, text, raws = run_once(k, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
+                                               args.grace, presses)
                 guard.check()
                 print(f"== run {k}: {msg}")
                 try:
@@ -495,7 +622,7 @@ def main(argv=None):
                     return fail(f"run {k}: malformed probe log")
                 if not ok:
                     return fail(f"run {k}: {msg}")
-                problems = validate_log(log, moments)
+                problems = validate_log(log, moments, presses)
                 if problems:
                     for pr in problems:
                         print(f"redux_frame: run {k}: probe log: {pr} (raw log: {out / f'run{k}.log'})", file=sys.stderr)
@@ -509,8 +636,11 @@ def main(argv=None):
                         rgbs.append(to_rgb(raw, rec["w"], rec["h"], rec["bpp"], rec["off"]))
                     except ValueError as e:
                         return fail(f"run {k}: moment {m['name']}: {e}")
-                runs.append((recs, rgbs))
-            for k, (recs, rgbs) in enumerate(runs[1:], 2):
+                runs.append((recs, rgbs, log['presses']))
+            for k, (recs, rgbs, prs) in enumerate(runs[1:], 2):
+                if prs != runs[0][2]:
+                    print(f"run 1 vs run {k}: the scripted presses differ (the tops they went down / came up at)")
+                    return fail(f"run 1 and run {k} differ in the scripted presses")
                 for m, a, b, ra, rb in zip(moments, runs[0][0], recs, runs[0][1], rgbs):
                     keys = ("pass", "cd", "since", "stage", "window", "buf", "counter", "db", "off", "sx", "sy", "mode", "w", "h", "bpp")
                     diffs = [f"{x} {a[x]} vs {b[x]}" for x in keys if a[x] != b[x]]
@@ -519,13 +649,14 @@ def main(argv=None):
                     if diffs:
                         print(f"run 1 vs run {k}: moment {m['name']}: " + "; ".join(diffs))
                         return fail(f"run 1 and run {k} differ at moment {m['name']}")
-            recs, rgbs = runs[0]
+            recs, rgbs, _ = runs[0]
             for m, rec, rgb in zip(moments, recs, rgbs):
                 publish_bytes(pngs[m["name"]], png_bytes(rec["w"], rec["h"], rgb), "a picture")
                 print(f"moment {m['name']} ({m['spec']}): pass {rec['pass']} cd {rec['cd']}+{rec['since']} stage {rec['stage']} "
                       f"window 0x{rec['window']:08x} buf {rec['buf']} counter {rec['counter']} db 0x{rec['db']:08x}; display "
                       f"{'off' if rec['off'] else 'on'} start {rec['sx']},{rec['sy']} mode {rec['mode']}; {rec['w']}x{rec['h']} {rec['bpp']} bpp")
-            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs)
+            events = [{key: r[key] for key in ("k", "what", "pass", "cd", "since")} for r in runs[0][2]]
+            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, events)
             publish_bytes(json_path, (json.dumps(doc, indent=1) + "\n").encode(), "the result file")
             print(f"wrote {json_path}")
             print(f"redux-frame: PASS (moments {len(moments)}, {args.runs} runs, run-to-run identical)")

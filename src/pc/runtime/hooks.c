@@ -11,6 +11,7 @@
 
 static PcHookFn checkpoint_fn;
 static PcPassObserver pass_observer;
+static PcPassObserver input_observer;
 static u32 cd_finishes;                 /* entries of Cd_request_finish */
 static u32 tops_since_finish;           /* loop tops reached since the latest one */
 
@@ -52,6 +53,10 @@ void pc_hooks_set_frame_limit(u32 limit, PcHookFn on_limit) {
 
 void pc_hooks_set_pass_observer(PcPassObserver fn) {
     pass_observer = fn;
+}
+
+void pc_hooks_set_input_observer(PcPassObserver fn) {
+    input_observer = fn;
 }
 
 /* digits only, 1 .. 2^31 - 1; *end is left after the number */
@@ -126,13 +131,18 @@ u32 pc_hooks_frames_completed(void) {
 void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
-    if (pass_observer != NULL) {
+    if (pass_observer != NULL || input_observer != NULL) {
         PcPassEvent ev;
 
         ev.pass = frame_calls;
         ev.cd = cd_finishes;
         ev.since = cd_finishes == 0 ? 0 : tops_since_finish;
-        pass_observer(&ev);
+        if (input_observer != NULL) {
+            input_observer(&ev);
+        }
+        if (pass_observer != NULL) {
+            pass_observer(&ev);
+        }
     }
     if (frame_limit != 0 && frame_calls - 1 == frame_limit && frame_limit_fn != NULL) {
         frame_limit_fn();

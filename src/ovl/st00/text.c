@@ -18,7 +18,7 @@ extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresse
 void func_80113EA4(StgRec *);
 void func_80112BDC(StgRec *);
 
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C4DC[];
+extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -737,31 +737,38 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. */
+/* A cursor is 0 until the first trigger of its list sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same,
+ * every pass: address 0 is the bottom of RAM (the BIOS area; Redux's holds 0 at +2, so `ticks` is 0 and the step does nothing but
+ * count). The PC maps 0 to NULL (ps1_to_host), so a cursor of 0 reads the start of RAM instead. */
+static StgSeq *seq_at(u32 cursor) {
+    return PS1_P(StgSeq, cursor != 0 ? cursor : PS1_KSEG0_BASE);
+}
+
 void func_8010C6B8(StgRec *a) {
     StgSeq *p;
     s16 d;
     u16 n;
-    d = PS1_P(StgSeq, D_80122460)->ticks;
+    d = seq_at(D_80122460)->ticks;
     if (d <= 0) {
         D_80122464 = 0;
         D_80122460 += d * 4;
     }
     n = D_80122464 + 1;
     D_80122464 = n;
-    p = PS1_P(StgSeq, D_80122460);
+    p = seq_at(D_80122460);
     if ((s16)n == p->ticks) {
         D_80122460 = PS1_A(p) + 4;
         D_80122464 = 0;
         func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P(StgSeq, D_80122468)->ticks;
+    d = seq_at(D_80122468)->ticks;
     if (d <= 0) {
         D_8012246C = 0;
         D_80122468 += d * 4;
     }
     n = D_8012246C + 1;
     D_8012246C = n;
-    p = PS1_P(StgSeq, D_80122468);
+    p = seq_at(D_80122468);
     if ((s16)n == p->ticks) {
         D_80122468 = PS1_A(p) + 4;
         D_8012246C = 0;
@@ -875,7 +882,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D144);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D184);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D18C);
+void func_8010D18C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C47C[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D1C8);
 

@@ -52,6 +52,54 @@ DUMPED_RE = re.compile(
     r"counter=(?P<counter>\d+) db=(?P<db>0x[0-9a-f]{8}) off=(?P<off>[01]) sx=(?P<sx>\d+) sy=(?P<sy>\d+) mode=(?P<mode>\d+)$", re.M)
 
 
+PC_PRESS_RE = re.compile(
+    r"^pc_game: press (?P<k>\d+) (?P<spec>\S+) (?P<buttons>\S+) (?P<what>down|up) at pass=(?P<pass>\d+) cd=(?P<cd>\d+) "
+    r"since=(?P<since>\d+) ", re.M)
+
+
+def parse_pc_press_events(text):
+    """[{k, spec, buttons, what, pass, cd, since}] from the program's `press K SPEC BUTTONS down|up at ...` lines, in order."""
+    return [{"k": int(m["k"]), "spec": m["spec"], "buttons": m["buttons"], "what": m["what"], "pass": int(m["pass"]), "cd": int(m["cd"]),
+             "since": int(m["since"])} for m in PC_PRESS_RE.finditer(text)]
+
+
+def press_coordinate(spec, e):
+    """What an event is compared by: a `cd:` press by (CD request count, tops since it), the coordinate both sides count the same;
+    a `pass:` press by the pass number (each side counts it from its own `main`, and the spec names that number)."""
+    return (e["cd"], e["since"]) if spec.startswith("cd:") else (e["pass"],)
+
+
+def compare_press_events(presses, ref_events, pc_events, ref_limit, pc_limit):
+    """[problem, ...]: the PC's press and release events against what the Redux probe observed. `presses` is the asked list
+    ([{spec, button, hold}]); each event is {k, what, pass, cd, since}. Only the events up to the last moment both sides reached are
+    compared: Redux's with pass <= ref_limit (Redux's own pass number of that moment), the PC's with pass <= pc_limit (the PC's). A
+    `cd:` event is compared by (cd, since), a `pass:` event by its pass; a missing, extra, shifted or early event is a problem line."""
+    out = []
+    ref = {(e["k"], e["what"]): e for e in ref_events if e["pass"] <= ref_limit}
+    pc = {}
+    for e in pc_events:
+        if e["pass"] <= pc_limit:
+            key = (e["k"], e["what"])
+            if key in pc:
+                out.append(f"press {e['k']} {e['what']} twice on the PC")
+            pc[key] = e
+    for key in sorted(set(ref) | set(pc)):
+        k, what = key
+        if not 1 <= k <= len(presses):
+            out.append(f"press {k} {what}: not in the list of presses")
+            continue
+        spec = presses[k - 1]["spec"]
+        r, c = ref.get(key), pc.get(key)
+        if r is None:
+            out.append(f"press {k} ({spec}) {what} on the PC at pass {c['pass']} (cd {c['cd']}+{c['since']}), not in Redux")
+        elif c is None:
+            out.append(f"press {k} ({spec}) {what} missing on the PC: Redux has it at pass {r['pass']} (cd {r['cd']}+{r['since']})")
+        elif press_coordinate(spec, r) != press_coordinate(spec, c):
+            out.append(f"press {k} ({spec}) {what}: PC at {press_coordinate(spec, c)} (pass {c['pass']}), "
+                       f"Redux at {press_coordinate(spec, r)} (pass {r['pass']})")
+    return out
+
+
 def parse_pc_log(text):
     """{spec: {pass, cd, since, vblank, stage, window, buf, counter, db, off, sx, sy, mode, w, h, depth24}} from the program's `dumped moment` lines."""
     out = {}
@@ -200,6 +248,29 @@ def judge(name, spec, d, state, acks, off=False):
 
 # --- running ------------------------------------------------------------------------------------------------------------
 
+def check_presses(doc, presses, path):
+    """The reference must have been taken with the scripted input the PC is given: a SetupError otherwise (an old redux.json without a
+    `presses` key means no input)."""
+    have = doc.get("presses", [])
+    want = [dict(p) for p in presses]
+    if have != want:
+        raise SetupError(f"{path} was taken with the scripted input {have!r}, the moments file now asks for {want!r}: rerun "
+                         f"tools/pc/redux_frame.py (the same --moments)")
+    events = doc.get("press_events")
+    if not want:
+        return []
+    if not isinstance(events, list) or not all(
+            isinstance(e, dict) and set(e) == {"k", "what", "pass", "cd", "since"} and e["what"] in ("down", "up")
+            and all(isinstance(e[x], int) and not isinstance(e[x], bool) for x in ("k", "pass", "cd", "since")) for e in events):
+        raise SetupError(f"{path} has no (or malformed) `press_events`: rerun tools/pc/redux_frame.py (an older result)")
+    moments = doc.get("moments", [])
+    reached = max([m["pass"] for m in moments if isinstance(m, dict) and isinstance(m.get("pass"), int)] + [e["pass"] for e in events])
+    problems = rf.press_event_problems(events, want, reached)
+    if problems:
+        raise SetupError(f"{path}: the observed press events are not the scripted input: " + "; ".join(problems))
+    return events
+
+
 def load_redux(path, moments):
     """{name: record} from redux.json; a missing or malformed file, or one that does not hold exactly the wanted moments with the wanted
     specs, is a SetupError saying to run redux_frame.py."""
@@ -256,6 +327,8 @@ def main(argv=None):
         pc_png = {m["name"]: rf.checked_destination(out / "pc" / f"{m['name']}.png", "a PC picture") for m in moments}
         diff_png = {m["name"]: rf.checked_destination(out / "diff" / f"{m['name']}.png", "a diff picture") for m in moments}
         doc, redux = load_redux(out / "redux.json", moments)
+        presses = rf.load_presses(a.moments)
+        ref_events = check_presses(doc, presses, out / "redux.json")
         redux_rgb = {}
         for m in moments:
             p = rf.checked_destination(out / redux[m["name"]]["png"], "a Redux picture")
@@ -274,6 +347,7 @@ def main(argv=None):
         extra = []
         for m in moments:
             extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
+        extra += rf.press_args(presses)
         extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, [])]
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except SetupError as e:
@@ -304,6 +378,19 @@ def main(argv=None):
         return 1
     ended = msg.removeprefix("pc-game: ")
     n_match = n_ack = n_bad = n_pending = 0
+    if presses:
+        reached = [m for m in moments if m["spec"] in got]
+        if reached:
+            last = max(reached, key=lambda m: redux[m["name"]]["pass"])
+            pc_events = parse_pc_press_events(text)
+            for e in pc_events:
+                if (not 1 <= e["k"] <= len(presses) or e["spec"] != presses[e["k"] - 1]["spec"]
+                        or e["buttons"] != presses[e["k"] - 1]["button"]):
+                    print(f"DIFF    input: the PC pressed {e['spec']} {e['buttons']} as press {e['k']}, which is not what was asked")
+                    n_bad += 1
+            for problem in compare_press_events(presses, ref_events, pc_events, redux[last["name"]]["pass"], got[last["spec"]]["pass"]):
+                print(f"DIFF    input: {problem}")
+                n_bad += 1
     for m in moments:
         name, spec = m["name"], m["spec"]
         pc = got.get(spec)

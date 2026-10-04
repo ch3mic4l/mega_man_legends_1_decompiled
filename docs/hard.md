@@ -578,6 +578,14 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80019DE0` (sound start-up: fills the five SndSlot records and the two-word `SpuEnvRec`, then `SpuSetEnv`/`SsStart`): not attempted for a match.
 - `func_8001DA8C` (set scene flag, then its dependent flags): 12 differing lines. The target keeps the first byte store above the compare, so the branch delay slot is not filled; the permuter's better results read an uninitialised variable. Size 576 vs 580 bytes. The form tried: `u32 n` parameter, `D_800BE378[n >> 3] |= 0x80 >> (n & 7)`.
 
+### Stage-load FUNCTIONAL function: `func_80018BB8` (`game_80017618.c`, m7-load)
+`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else` (1624 bytes, a three-sub-state ring of 32 quads). about 115-120 differing lines at best after a
+20-minute attempt (size 1612-1632 vs 1624; the committed form, with field stores for the quad set-up, is 179 lines, 1692 bytes). What was learned: the cos/sin table is one `SinCos {s16 cos, sin}` array (a separate array per half gives the
+wrong `lui/addu` addressing; the relocation then names `D_80099AD8` where the target names `D_80099ADA`, which `tools/diff.py` counts as a
+difference); the inner radius of sub-states 1 and 2 must share one variable with the buffer counter of sub-state 0 (`k`), or cc1 picks other registers; the target
+shares the tail `D_80098A6C = n; D_80098A6B++` between sub-states 0 and 1 (a `goto` into the block did not reproduce it). What is left is register
+allocation of the quad pointer and the OT pointer and the tail.
+
 ### Boot-rung FUNCTIONAL functions: the loader, the sound mixer and the text/message code (decomp7-r1)
 All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
 Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `func_800203A8` (the debug text queue, 0x450), `func_8001AEF0`
