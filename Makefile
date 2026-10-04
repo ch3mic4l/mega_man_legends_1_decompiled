@@ -63,6 +63,8 @@ help:
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
+	@echo "               DUMP=\"300 600\" also writes the display area at those vblanks as build/pc/frames/vblank<N>.png (PNG, game output: stays under build/);"
+	@echo "               pc_game --window (by hand, never automated) opens the SDL3 window: docs/pc-port.md, \"Video\""
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
@@ -240,10 +242,11 @@ pc:
 
 # the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (no SDL3 needed) and runs it under a timeout; while main is mostly asm it ends at
 # a closure stub, `pc_missing_func: <name> ...` or `pc_missing_lib: <name> ...`, which is printed (any other end is a failure); never part of make or make check
+# DUMP="300 600": also write the display area at those vblanks as build/pc/frames/vblank<N>.png (tools/pc/game_run.py --dump)
 pc-game:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
-	$(PYTHON) tools/pc/game_run.py
+	$(PYTHON) tools/pc/game_run.py $(if $(DUMP),--dump $(DUMP))
 
 # the boot-rung RAM comparison's PC side (docs/pc-port.md, "Boot-rung RAM comparison"): pc_game --ramhash build/pc/ramhash/pc.json, compared
 # with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py writes it; needs make redux) over the checkpoints both reached
@@ -266,6 +269,7 @@ pc-test: pc
 	build/pc/pc_libgtetest
 	build/pc/pc_threadtest
 	build/pc/pc_sndtest
+	build/pc/pc_videotest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
 # make check or tools/ci_local.sh's default run (its --pc step runs pc-san-test)

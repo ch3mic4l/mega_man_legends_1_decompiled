@@ -1104,3 +1104,26 @@ def test_an_integer_ccos_call_reaches_the_missing_lib_handler_not_libm(tmp_path)
     r = run_prog(exe)
     assert r.returncode == -signal.SIGABRT and r.stderr.splitlines()[0].startswith("pc_missing_lib: psyq_ccos (0x8007A230"), r.stdout + r.stderr
     assert "returned" not in r.stdout
+
+
+def test_game_run_dump_options(tmp_path):
+    # --dump N ... becomes the program's own --dump-frame N build/pc/frames/vblank<N>.png, each once, in order
+    assert game_run.dump_args([300, 600, 300]) == ["--dump-frame", "300", "build/pc/frames/vblank300.png",
+                                                  "--dump-frame", "600", "build/pc/frames/vblank600.png"]
+    assert game_run.dump_args([]) == []
+    with pytest.raises(game_run.SetupError):
+        game_run.dump_args([0])
+    # a run the program ended before a dump is its exit status 1 with the line the program prints
+    out = "pc_game: dumped vblank 100 (320x240) to /x/a.png\npc_game: frames 50 reached\npc_game: --dump-frame 900: the run ended at vblank 120\n"
+    ok, msg = game_run.classify(1, out)
+    assert not ok and msg == "pc-game: FAIL (--dump-frame 900: the run ended at vblank 120)"
+    ok, msg = game_run.classify(1, "something else\n")
+    assert not ok and msg == "pc-game: FAIL (exit status 1)"
+    # the summary names what was taken and what was not
+    extra = ["--dump-frame", "100", "a.png", "--dump-frame", "900", "b.png", "--frames", "50"]
+    assert game_run.dump_summary(out, extra) == "pc-game: dumps: written 100; not reached 900"
+    assert game_run.dump_summary("pc_game: dumped vblank 100 (1x1) to x\n", extra[:3]) == "pc-game: dumps: written 100"
+    assert game_run.dump_summary(out, ["--frames", "50"]) is None
+    # the arguments reach the program, in main(): --dump and --dump-frame together
+    ok, msg = game_run.run(script(tmp_path, 'echo "$@"\nexit 0\n'), 10, tmp_path / "log", extra)
+    assert ok and (tmp_path / "log").read_text().split() == extra

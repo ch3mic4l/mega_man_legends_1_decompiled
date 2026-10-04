@@ -1,6 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]
+ *             [--window [--scale N]] [--dump-frame N FILE]...
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -21,6 +22,10 @@
  * the program exits 0 when the stop rule is met (`--checkpoints N` takes 0..N, else the first title-loaded one plus `--margin`, default 1).
  * FILE lies under <repository root>/build (a relative one is relative to the root).
  *
+ * --window and --dump-frame show the picture (src/pc/game/frontend.h; docs/pc-port.md, "Video"): an SDL3 window with the display area of the
+ * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks. Without
+ * them SDL's video is never started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
@@ -31,6 +36,7 @@
 
 #include "cd_drive.h"
 #include "cd_exe.h"
+#include "frontend.h"
 #include "hooks.h"
 #include "outpath.h"
 #include "ramhash.h"
@@ -59,11 +65,13 @@ extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
 
 static PcRamhash *ramhash;
+static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]\n");
+    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]\n"
+                    "                [--window [--scale N]] [--dump-frame N FILE]...\n");
     return 2;
 }
 
@@ -76,7 +84,7 @@ static int setup_error(const char *what, const char *why) {
 static void on_frames_reached(void) {
     printf("pc_game: frames %u reached\n", frame_limit);
     fflush(stdout);
-    exit(0);
+    exit(pc_frontend_missed_dumps(frontend) != 0 ? 1 : 0);
 }
 
 static int parse_count(const char *s, int *out) {
@@ -121,6 +129,9 @@ int main(int argc, char **argv) {
     int checkpoints = 0, margin = 1, i;
     char err[PC_CD_ERR_SIZE];
     PcExeLoad exe;
+    PcFrontendOptions fe_opts;
+
+    pc_frontend_options_init(&fe_opts);
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--cue") == 0 && i + 1 < argc) {
@@ -144,12 +155,26 @@ int main(int argc, char **argv) {
             if (parse_count(argv[++i], &margin) != 0) {
                 return usage("--margin is not a count");
             }
+        } else if (strcmp(argv[i], "--window") == 0) {
+            fe_opts.window = 1;
+        } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_scale(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if (strcmp(argv[i], "--dump-frame") == 0 && i + 2 < argc) {
+            if (pc_frontend_add_dump(&fe_opts, argv[i + 1], argv[i + 2], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            i += 2;
         } else {
             return usage("unknown or incomplete argument");
         }
     }
     if (ramhash_file == NULL && (checkpoints != 0 || margin != 1)) {
         return usage("--checkpoints and --margin need --ramhash");
+    }
+    if (fe_opts.scale != 0 && !fe_opts.window) {
+        return usage("--scale needs --window");
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
         return setup_error("the disc image", err);
@@ -164,6 +189,12 @@ int main(int argc, char **argv) {
             return setup_error("--ramhash", err);
         }
         pc_hooks_set_checkpoint(on_cd_finish);
+    }
+    if (pc_frontend_wanted(&fe_opts)) {
+        frontend = pc_frontend_start(&fe_opts, PC_REPO_ROOT, err, sizeof(err));
+        if (frontend == NULL) {
+            return setup_error("the picture", err);
+        }
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);

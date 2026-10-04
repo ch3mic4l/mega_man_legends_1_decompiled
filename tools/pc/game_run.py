@@ -2,7 +2,8 @@
 """Runs `build/pc/pc_game` and says where it stopped (`make pc-game`; docs/pc-port.md, "Closure", "How to read a stop line").
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
-                                          [--log build/pc/pc_game.log] [--frames 600] [-- ARG ...]
+                                          [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
+                                          [--dump-frame N FILE]... [-- ARG ...]
 
 The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
 `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
@@ -19,6 +20,12 @@ off (the distribution's crash handler takes a second per abort), under a wall-cl
 The program also gets `--frames N` (default 600, `--frames 0` for none; not added when ARG ... has its own): the game's frame loop ends the run
 by itself, exit 0 and a `pc_game: frames N reached` line, after N passes (docs/pc-port.md, "Idle hook"). A stop at a `pc_missing_*` stub
 before that is the same stop as ever.
+
+Pictures (docs/pc-port.md, "Video"): `--dump N [N ...]` writes the display area at each vblank N of the virtual clock as
+`build/pc/frames/vblank<N>.png` (`make pc-game DUMP="300 600"`); `--dump-frame N FILE` is the program's own option, passed on (FILE under
+build/). Both headless: the window (`pc_game --window`) is never opened by this script. A dump the run ended before is the program's exit
+status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
+`pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
 
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
@@ -50,6 +57,9 @@ import yaml  # noqa: E402
 STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
 FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
+MISSED_DUMP_RE = re.compile(r"^pc_game: --dump-frame (\d+): the run ended at vblank (\d+)$", re.M)
+DUMPED_RE = re.compile(r"^pc_game: dumped vblank (\d+) ", re.M)
+DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
 DISC_CONFIG = "config/disc.us.yaml"
 DEFAULT_CUE = "disks/us/MML.cue"
@@ -109,6 +119,9 @@ def classify(returncode, output):
     if returncode == 0:
         frames = FRAMES_RE.findall(output)
         return True, "pc-game: exited with status 0" + (f" ({frames[-1]})" if frames else "")
+    missed = MISSED_DUMP_RE.findall(output)
+    if returncode == 1 and missed:
+        return False, f"pc-game: FAIL (--dump-frame {missed[0][0]}: the run ended at vblank {missed[0][1]})"
     if returncode == 2 and SETUP_RE.search(output):
         return False, "pc-game: setup error: " + SETUP_RE.findall(output)[-1][len("pc_game: setup error: "):]
     if returncode < 0:
@@ -117,6 +130,26 @@ def classify(returncode, output):
         why = f"killed by {name}" + (f"; last message: {fatal[-1]}" if fatal else "; no stop line")
         return False, f"pc-game: FAIL ({why})"
     return False, f"pc-game: FAIL (exit status {returncode})"
+
+
+def dump_args(vblanks):
+    """[--dump-frame N build/pc/frames/vblank<N>.png ...] for `--dump N ...` (each N a count of at least 1; repeats once)."""
+    out = []
+    for n in dict.fromkeys(vblanks):
+        if n < 1:
+            raise SetupError("--dump takes vblank numbers of at least 1")
+        out += ["--dump-frame", str(n), f"{DUMP_DIR}/vblank{n}.png"]
+    return out
+
+
+def dump_summary(output, extra):
+    """`pc-game: dumps: written 300, 600; not reached 900` for the dumps `extra` asked for, from the program's `dumped vblank` lines, or None."""
+    asked = [int(extra[i + 1]) for i, a in enumerate(extra) if a == "--dump-frame" and i + 1 < len(extra) and extra[i + 1].isdigit()]
+    if not asked:
+        return None
+    done = {int(n) for n in DUMPED_RE.findall(output)}
+    got, lost = [n for n in asked if n in done], [n for n in asked if n not in done]
+    return "pc-game: dumps: written " + (", ".join(map(str, got)) or "none") + ("; not reached " + ", ".join(map(str, lost)) if lost else "")
 
 
 def run(program, timeout, log, extra, grace=2.0, poll=0.05):
@@ -164,6 +197,10 @@ def main(argv=None):
     ap.add_argument("--log", default="build/pc/pc_game.log", help="its output (must be under build/)")
     ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES,
                     help=f"end the run after this many passes of the game's frame loop (default {DEFAULT_FRAMES}, 0 = no bound)")
+    ap.add_argument("--dump", type=int, nargs="+", default=[], metavar="N",
+                    help=f"write the display area at vblank N as {DUMP_DIR}/vblank<N>.png (each N >= 1)")
+    ap.add_argument("--dump-frame", nargs=2, action="append", default=[], metavar=("N", "FILE"),
+                    help="the program's own --dump-frame N FILE (FILE under build/), repeatable")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -178,7 +215,10 @@ def main(argv=None):
     try:
         if a.frames < 0:
             raise SetupError("--frames must be 0 or more")
-        extra = [*a.args, *disc_args(a.cue, a.args), *frames_args(a.frames, a.args)]
+        dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
+        extra = [*a.args, *dumps, *disc_args(a.cue, a.args), *frames_args(a.frames, a.args)]
+        if a.dump:
+            (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-game: {e}" if str(e).startswith("skipped") else f"pc-game: error: {e}", file=sys.stderr)
@@ -187,6 +227,9 @@ def main(argv=None):
         print(f"pc-game: interrupted by {signal.Signals(e.signum).name}: the program's process group was stopped", file=sys.stderr)
         return 128 + e.signum
     print(msg)
+    summary = dump_summary(log.read_text(errors="replace"), extra)
+    if summary:
+        print(summary)
     print(f"pc-game: output in {log.relative_to(ROOT)}; `closure.py --report --log {log.relative_to(ROOT)}` for the rung view")
     if msg.startswith("pc-game: setup error:"):
         return 2
