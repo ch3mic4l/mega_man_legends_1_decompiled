@@ -2602,7 +2602,134 @@ u8 *func_8001EAE8(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EB98);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_800BC7F0; /* the address of a word that is -1 while the script is stopped */
+void func_8003697C(void);
+void func_800369C0(void);
+void func_80036A1C(void);
+
+#define OW(o) (*(s32 *)(obj + (o)))
+#define SCENE_W(o) (*(u32 *)(D_800C4C48 + (o)))
+/* Loads a 3-word vector command (after its head word) into the object's words at a, b and c and steps the script past it. */
+#define LOAD_VEC(a, b, c)         \
+    OW(a) = sc[1];                \
+    OW(b) = sc[2];                \
+    *(u32 *)(obj + 0xC0) += 0x10; \
+    OW(c) = sc[3]
+
+/* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
+ * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 and the unlisted ones
+ * wait until the scene record's frame word (+0x14) reaches the low 24 bits; 1 and 2 wait for the scene's bytes +8 / +9 (operand byte) and
+ * words +0x18 / +0x1C (operand halfword); 3 and 4 set the object byte +8, 5 and 6 its byte +3; 0x10..0x16 load a 16-byte vector command into
+ * the object's position, rate or camera words (0x10 and 0x14 also set byte +3, 0x14 its byte +9); 0x20..0x22 call the fog set-ups; 0xFF stops. Then
+ * the three position vectors (+0x10, +0x40, +0x70) are advanced by their rates (+0x20, +0x50, +0x80). */
+void func_8001EC0C(void) {
+    u8 *obj = D_800BC730;
+    s32 done;
+
+    if (PS1_P(s32, D_800BC7F0)[0] != -1) {
+        done = 0;
+        do {
+            u32 *sc = PS1_P(u32, *(u32 *)(obj + 0xC0));
+            u32 w = sc[0];
+
+            switch (w >> 24) {
+            case 1:
+                if (D_800C4C48[8] == ((w & 0xFF0000) >> 16) && SCENE_W(0x18) == (w & 0xFFFF)) {
+                    *(u32 *)(obj + 0xC0) += 4;
+                } else {
+                    done = 1;
+                }
+                break;
+            case 2:
+                if (D_800C4C48[9] == ((w & 0xFF0000) >> 16) && SCENE_W(0x1C) == (w & 0xFFFF)) {
+                    *(u32 *)(obj + 0xC0) += 4;
+                } else {
+                    done = 1;
+                }
+                break;
+            case 3:
+                obj[8] = 0;
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 4:
+                obj[8] = 1;
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 5:
+                obj[3] = 0;
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 6:
+                obj[3] = 1;
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 0x10:
+                obj[3] = 0;
+                LOAD_VEC(0x10, 0x14, 0x18);
+                break;
+            case 0x11:
+                LOAD_VEC(0x40, 0x44, 0x48);
+                break;
+            case 0x12:
+                LOAD_VEC(0x20, 0x24, 0x28);
+                break;
+            case 0x13:
+                LOAD_VEC(0x50, 0x54, 0x58);
+                break;
+            case 0x14:
+                obj[3] = 1;
+                obj[9] = (w & 0xFF0000) >> 16;
+                LOAD_VEC(0xB0, 0xB4, 0xB8);
+                break;
+            case 0x15:
+                LOAD_VEC(0x70, 0x74, 0x78);
+                break;
+            case 0x16:
+                LOAD_VEC(0x80, 0x84, 0x88);
+                break;
+            case 0x20:
+                func_8003697C();
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 0x21:
+                func_800369C0();
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 0x22:
+                func_80036A1C();
+                *(u32 *)(obj + 0xC0) += 4;
+                break;
+            case 0xFF:
+                done = 1;
+                break;
+            default:
+                if (SCENE_W(0x14) >= (w & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
+                    *(u32 *)(obj + 0xC0) += 4;
+                } else {
+                    done = 1;
+                }
+                break;
+            }
+        } while (done == 0);
+    }
+    OW(0x10) += OW(0x20);
+    OW(0x14) += OW(0x24);
+    OW(0x18) += OW(0x28);
+    OW(0x40) += OW(0x50);
+    OW(0x44) += OW(0x54);
+    OW(0x48) += OW(0x58);
+    OW(0x70) += OW(0x80);
+    OW(0x74) += OW(0x84);
+    OW(0x78) += OW(0x88);
+}
+#undef OW
+#undef SCENE_W
+#undef LOAD_VEC
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001EC0C);
+#endif
 
 /* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
  * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC
