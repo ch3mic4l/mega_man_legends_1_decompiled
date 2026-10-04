@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "objhdr.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
@@ -235,7 +236,8 @@ void func_8001F798(s32 stage) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F798);
 #endif
-void func_8001F820(void) {
+/* ObjCall handlers (D_80089820 / D_80089858 entries); the argument is unused. */
+void func_8001F820(ObjHdr *h) {
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F828);
@@ -254,7 +256,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FA94);
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
 /* Sets the four halfwords to 0x67 while the Game_work byte at +0x52 is 6, else to 0x66. */
-void func_8001FB24(void) {
+void func_8001FB24(ObjHdr *h) {
     u16 v = D_800C1B62[0] == 6 ? 0x67 : 0x66;
 
     D_8009820E = v;
@@ -278,7 +280,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FCA4);
 
 extern s16 D_80098276;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-void func_8001FCE4(void) {
+void func_8001FCE4(ObjHdr *h) {
     s16 var_v0;
 
     switch (D_800C1B62[0]) {
@@ -494,7 +496,58 @@ void func_80020A40(void) {
     D_80097C3C = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s and keeps the loop bounds in saved
+ * registers in an order cc1 does not choose; the C builds to 364 bytes against 360 (24 differing lines). */
+extern u32 D_8009886C;
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void func_8001782C(s32 *src, s32 *dst);
+void func_800221E0(void);
+
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
+ * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
+ * extent bytes 0x42, 0x43) to func_80021834 with its position; the tile is the halfword at row * width (0x44) + column in the map at the
+ * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
+void func_80020A4C(void) {
+    s32 x, y, x0, x1, y0, y1;
+    SVECTOR pos;
+
+    D_8009886C = 0;
+    gte_ctc2(5, SP_U32(0x30));
+    gte_ctc2(6, SP_U32(0x34));
+    gte_ctc2(7, SP_U32(0x38));
+    pos.pad = 0x320;
+    y0 = SP_U8(0x41);
+    y1 = SP_U8(0x43);
+    x0 = SP_U8(0x40);
+    x1 = SP_U8(0x42);
+    for (y = y0; y < y1; y++) {
+        pos.vz = (y << 9) - 0x7F00;
+        for (x = x0; x < x1; x++) {
+            s32 tile;
+
+            pos.vx = (x << 9) - 0x7F00;
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            if (tile != 0) {
+                func_80021834(x, y, tile, &pos);
+            }
+        }
+    }
+    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    func_800221E0();
+}
+
+#undef SP_U16
+#undef SP_U8
+#undef SP_U32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A4C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -1762,7 +1815,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024BAC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024D4C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024E94);
+void func_80024F30(u32 *block);
+
+/* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
+typedef struct {
+    u8 pad[0xC8];
+    u32 w[1];
+} ScratchWords;
+PS1_LAYOUT(ScratchWords, 0xCC);
+
+/* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
+ * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
+ * then func_80024F30 is called on every second word of the rest, m / 2 times, rounded up to at least once. */
+void func_80024E94(u8 *data, s32 depth) {
+    u32 *block = (u32 *)data;
+    u32 i, n, m;
+    u32 *p;
+
+    i = block[0];
+    m = (i & 0x3F00) >> 7;
+    n = i & 0xFF;
+    for (i = 0; i < n; i++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    }
+    i = 0;
+    p = block + 1 + n;
+    do {
+        func_80024F30(p);
+        i += 2;
+        p += 2;
+    } while (i < m);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024F30);
 

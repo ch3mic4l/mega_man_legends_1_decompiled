@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "objhdr.h"
 
 extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
@@ -300,8 +301,9 @@ typedef void ActFn(u8 *rec, u8 *sub);
 extern u32 D_80082104[]; /* per-kind handler addresses (PS1-layout: code addresses are u32) */
 
 /* Runs the handler for the record's kind (byte at +8), passing the record and its flag group at +0x348. */
-void func_800153EC(u8 *arg0) {
-    PS1_FN(ActFn, D_80082104[arg0[8]])(arg0, arg0 + 0x348); /* PS1-layout: the group at +0x348 */
+/* An ObjCall handler (D_800808A0[0], the +0x58 table): the slot is viewed as bytes inside. */
+void func_800153EC(ObjHdr *h) {
+    PS1_FN(ActFn, D_80082104[((u8 *)h)[8]])((u8 *)h, (u8 *)h + 0x348); /* PS1-layout: the group at +0x348 */
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */
