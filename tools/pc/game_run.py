@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
                                           [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
-                                          [--dump-frame N FILE]... [-- ARG ...]
+                                          [--dump-frame N FILE]... [--press MOMENT BUTTON[,HOLD]]... [--trace-state] [-- ARG ...]
 
 The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
 `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
@@ -33,6 +33,12 @@ a directory there); `--dump-frame N FILE` is the program's own option, passed on
 build/). Both headless: the window (`pc_game --window`) is never opened by this script. A dump the run ended before is the program's exit
 status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
 `pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
+
+Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the program's own
+option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes of the frame loop
+later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever `Game_stage` or the stage
+window's word changes. `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both are headless-only
+(`--press` is refused with `--window`).
 
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
@@ -226,6 +232,9 @@ def main(argv=None):
                     help=f"write the display area at vblank N as {DUMP_DIR}/vblank<N>.png (each N >= 1)")
     ap.add_argument("--dump-frame", nargs=2, action="append", default=[], metavar=("N", "FILE"),
                     help="the program's own --dump-frame N FILE (FILE under build/), repeatable")
+    ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
+                    help="the program's own --press MOMENT BUTTON[+BUTTON...][,HOLD] (scripted pad input at a game moment), repeatable")
+    ap.add_argument("--trace-state", action="store_true", help="the program's own --trace-state (a line at every change of Game_stage / window word)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -243,7 +252,8 @@ def main(argv=None):
         dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
         asked = bool(dumps) or any(o in a.args for o in ("--dump-at", "--dump-gpu-at", "--dump-frame"))
         frames, more = resolve_frames(a.frames, asked, a.args)
-        extra = [*a.args, *dumps, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
+        presses = [w for pair in a.press for w in ("--press", *pair)] + (["--trace-state"] if a.trace_state else [])
+        extra = [*a.args, *dumps, *presses, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)

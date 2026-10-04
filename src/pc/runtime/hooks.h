@@ -39,6 +39,9 @@ typedef void (*PcPassObserver)(const PcPassEvent *ev);
 
 /* Installs the observer called at every top of the frame loop, after the counters are updated and before the frame bound; NULL removes it. */
 void pc_hooks_set_pass_observer(PcPassObserver fn);
+/* A second slot, called at the same top before the observer above: the scripted pad input (pad_script.h) sets its mask there, so the
+ * dump observers and the input never compete for one slot. NULL removes it. */
+void pc_hooks_set_input_observer(PcPassObserver fn);
 
 /* A moment: "pass:P" is the P-th top (P >= 1); "cd:N+K" is the K-th top after the N-th Cd_request_finish entry (N >= 1, K >= 1). */
 typedef struct {

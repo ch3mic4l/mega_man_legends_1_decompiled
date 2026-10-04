@@ -1055,3 +1055,162 @@ def test_frame_run_refuses_a_picture_name_that_leaves_the_directory(pcw, capsys)
     (pcw.out / "redux.json").write_text(json.dumps(doc))
     rc, out, err = pcw.main(capsys)
     assert rc == 2 and "not under" in err and pcw.calls == []
+
+
+# --- scripted pad input at game events (docs/pc-port.md, "Scripted input") --------------------------------------------------
+
+def press_yaml(tmp_path, presses, name="pm.yaml"):
+    p = tmp_path / name
+    p.write_text("press:\n" + "".join(f"  - {{{e}}}\n" for e in presses) + "moments:\n  - {name: a, spec: \"pass:5\", what: x}\n")
+    return p
+
+
+def test_load_presses_reads_spec_button_hold_with_the_default(tmp_path):
+    p = press_yaml(tmp_path, ['spec: "cd:9+400", button: START', 'spec: "pass:7", button: "START+CROSS", hold: 12'])
+    assert rf.load_presses(p) == [{"spec": "cd:9+400", "button": "START", "hold": 6}, {"spec": "pass:7", "button": "START+CROSS", "hold": 12}]
+    assert rf.load_presses(moments_yaml(tmp_path, [("a", "pass:5", "x")])) == []              # no list: no input at all
+
+
+@pytest.mark.parametrize("entry, why", [
+    ('spec: "cd:9+400"', "needs spec and button"),
+    ('button: START', "needs spec and button"),
+    ('spec: "cd:9+400", button: START, extra: 1', "needs spec and button"),
+    ('spec: "pass:0", button: START', "not pass:P or cd:N+K"),
+    ('spec: "pass:5", button: start', "not button names"),
+    ('spec: "pass:5", button: L3', "not button names"),
+    ('spec: "pass:5", button: "START+"', "not button names"),
+    ('spec: "pass:5", button: START, hold: 0', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: 1000001', "the hold must be"),
+    ('spec: "pass:5", button: START, hold: "6"', "the hold must be"),
+])
+def test_a_malformed_press_is_a_setup_error(tmp_path, entry, why):
+    with pytest.raises(rf.SetupError) as e:
+        rf.load_presses(press_yaml(tmp_path, [entry]))
+    assert why in str(e.value)
+
+
+def test_press_env_and_pc_game_arguments_name_the_same_presses():
+    ps = [{"spec": "cd:9+400", "button": "START", "hold": 6}, {"spec": "pass:7", "button": "START+CROSS", "hold": 12}]
+    assert rf.press_env(ps) == "cd:9+400|START|6;pass:7|START+CROSS|12"
+    assert rf.press_args(ps) == ["--press", "cd:9+400", "START,6", "--press", "pass:7", "START+CROSS,12"]
+    assert rf.press_env([]) == "" and rf.press_args([]) == []
+
+
+PRESS = [{"spec": "cd:9+400", "button": "START", "hold": 6}]
+
+
+def pline(k=1, spec="cd:9+400", buttons="START", what="down", p=3819, cd=9, since=400, stage=1, window=0x14):
+    return f"press {k} {spec} {buttons} {what} pass={p} cd={cd} since={since} frame=7000 stage={stage} window=0x{window:08x}\n"
+
+
+def test_the_probe_log_carries_the_press_lines():
+    log = rf.parse_log(synth_log(extra=pline() + pline(what="up", p=3825, since=406, stage=0)))
+    assert [(r["k"], r["what"], r["pass"], r["since"], r["stage"], r["window"]) for r in log["presses"]] == [
+        (1, "down", 3819, 400, 1, 0x14), (1, "up", 3825, 406, 0, 0x14)]
+    assert rf.validate_log(log, MOMS, PRESS) == []
+    assert rf.parse_log(synth_log())["presses"] == []
+
+
+@pytest.mark.parametrize("extra, what", [
+    ("", "never went down"),
+    (pline() + pline(), "went down twice"),
+    (pline(what="up"), "came up before it went down"),
+    (pline(buttons="CROSS"), "expected cd:9+400 START"),
+    (pline() + pline(k=2, spec="pass:3"), "is not in the list"),
+])
+def test_validate_log_checks_the_presses(extra, what):
+    problems = rf.validate_log(rf.parse_log(synth_log(extra=extra)), MOMS, PRESS)
+    assert any(what in pr for pr in problems), problems
+
+
+def test_a_log_with_a_press_nobody_asked_for_is_refused():
+    assert any("is not in the list" in pr for pr in rf.validate_log(rf.parse_log(synth_log(extra=pline())), MOMS))
+
+
+def test_the_result_file_records_the_presses():
+    log = rf.parse_log(synth_log())
+    rgbs = [bytes(320 * 240 * 3)] * 2
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2)["presses"] == []
+    assert rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2, PRESS)["presses"] == PRESS
+
+
+def test_the_presses_reach_redux_through_the_environment(world, capsys, tmp_path):
+    mfile = tmp_path / "pm.yaml"
+    mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START}\nmoments:\n"
+                     + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
+    args = list(world["args"])
+    args[args.index("--moments") + 1] = str(mfile)
+    world = dict(world, args=args)
+    fake = Fake(logs=[synth_log(extra=pline())])
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and err == "", (out, err)
+    assert all(env["MML_FRAME_PRESS"] == "cd:9+400|START|6" and env["MML_SMOKE_NO_INPUT"] == "1" for _, env, _ in fake.calls)
+    doc = json.loads((world["build"] / "pc" / "frame" / "redux.json").read_text())
+    assert doc["presses"] == [{"spec": "cd:9+400", "button": "START", "hold": 6}]
+    # without a list the variable is not set at all, even when the caller's environment has one
+    fake2 = Fake()
+    rc, out, err = run_main(dict(world, args=world["args"][:world["args"].index("--moments") + 1] + [str(moments_yaml(tmp_path, [(m["name"], m["spec"], m["what"]) for m in MOMS], "plain.yaml"))]
+                                 + world["args"][world["args"].index("--moments") + 2:]), capsys, fake2)
+    assert rc == 0 and all("MML_FRAME_PRESS" not in env for _, env, _ in fake2.calls)
+
+
+def test_a_missed_press_fails_the_run(world, capsys, tmp_path):
+    mfile = tmp_path / "pm.yaml"
+    mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START}\nmoments:\n"
+                     + "".join(f"  - {{name: {m['name']}, spec: \"{m['spec']}\", what: x}}\n" for m in MOMS))
+    args = list(world["args"])
+    args[args.index("--moments") + 1] = str(mfile)
+    rc, out, err = run_main(dict(world, args=args), capsys, Fake())
+    assert rc == 1 and "never went down" in err
+
+
+def test_frame_run_hands_the_presses_to_pc_game_and_checks_the_reference(pcw, capsys):
+    pcw.mfile.write_text("press:\n  - {spec: \"cd:9+400\", button: START, hold: 8}\n" + pcw.mfile.read_text())
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "scripted input" in err and pcw.calls == []                 # the reference was taken with no input
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["presses"] = [{"spec": "cd:9+400", "button": "START", "hold": 8}]
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0, (out, err)
+    extra = pcw.calls[0][2]
+    assert extra[extra.index("--press"):extra.index("--press") + 3] == ["--press", "cd:9+400", "START,8"]
+
+
+def test_game_run_passes_press_and_trace_state_to_the_program(monkeypatch, tmp_path):
+    prog = tmp_path / "build" / "pc"
+    prog.mkdir(parents=True)
+    (prog / "pc_game").write_text("")
+    monkeypatch.setattr(game_run, "ROOT", tmp_path)
+    seen = []
+
+    def fake_run(program, timeout, log, extra):
+        seen.append(list(extra))
+        Path(log).write_text("")
+        return True, "pc-game: exited with status 0"
+
+    monkeypatch.setattr(game_run, "run", fake_run)
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    game_run.main(["--frames", "0", "--press", "cd:9+400", "START,8", "--press", "pass:9", "CROSS", "--trace-state"])
+    extra = seen[0]
+    assert extra[:6] == ["--press", "cd:9+400", "START,8", "--press", "pass:9", "CROSS"] and "--trace-state" in extra
+
+
+def test_the_probe_presses_from_the_vsync_not_from_a_breakpoint():
+    assert "MML_FRAME_PRESS" in PROBE and "setOverride" in PROBE and "clearOverride" in PROBE
+    body = PROBE[PROBE.index("local function apply_pending"):PROBE.index("-- the loop top")]
+    assert "setOverride" in body
+    assert "apply_pending" in PROBE[PROBE.index("P.vsync = "):]
+
+
+@needs_game
+@pytest.mark.parametrize("args, why", [
+    (["--press", "pass:0", "START"], "--press: the moment is not pass:P or cd:N+K"),
+    (["--press", "pass:5", "start"], "--press: not a button name"),
+    (["--press", "pass:5", "START,0"], "--press: the hold is not a count"),
+    (["--press", "pass:5"], "unknown or incomplete argument"),
+    (["--press", "pass:5", "START", "--window"], "--press needs a headless run"),
+])
+def test_pc_game_refuses_bad_press_arguments(args, why):
+    p = run_game(*args)
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: ") and why in p.stderr, (p.returncode, p.stderr)

@@ -200,6 +200,16 @@ def judge(name, spec, d, state, acks, off=False):
 
 # --- running ------------------------------------------------------------------------------------------------------------
 
+def check_presses(doc, presses, path):
+    """The reference must have been taken with the scripted input the PC is given: a SetupError otherwise (an old redux.json without a
+    `presses` key means no input)."""
+    have = doc.get("presses", [])
+    want = [dict(p) for p in presses]
+    if have != want:
+        raise SetupError(f"{path} was taken with the scripted input {have!r}, the moments file now asks for {want!r}: rerun "
+                         f"tools/pc/redux_frame.py (the same --moments)")
+
+
 def load_redux(path, moments):
     """{name: record} from redux.json; a missing or malformed file, or one that does not hold exactly the wanted moments with the wanted
     specs, is a SetupError saying to run redux_frame.py."""
@@ -256,6 +266,8 @@ def main(argv=None):
         pc_png = {m["name"]: rf.checked_destination(out / "pc" / f"{m['name']}.png", "a PC picture") for m in moments}
         diff_png = {m["name"]: rf.checked_destination(out / "diff" / f"{m['name']}.png", "a diff picture") for m in moments}
         doc, redux = load_redux(out / "redux.json", moments)
+        presses = rf.load_presses(a.moments)
+        check_presses(doc, presses, out / "redux.json")
         redux_rgb = {}
         for m in moments:
             p = rf.checked_destination(out / redux[m["name"]]["png"], "a Redux picture")
@@ -274,6 +286,7 @@ def main(argv=None):
         extra = []
         for m in moments:
             extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
+        extra += rf.press_args(presses)
         extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, [])]
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except SetupError as e:
