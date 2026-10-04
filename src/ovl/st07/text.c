@@ -753,7 +753,37 @@ void func_8010470C(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801047E0);
+extern u8 D_800C4C50;
+
+/* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
+ * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
+void func_801047E0(StgRec *rec) {
+    StgFx *a = (StgFx *)rec;
+    s8 n;
+    s32 one;
+
+    if (D_800C4C50 == 1) {
+        a->kind |= 2;
+    } else {
+        a->kind &= 0xFD;
+    }
+    n = a->f0E;
+    if (n > 0) {
+        switch (n) {
+        case 5:
+        case 10:
+        case 15:
+            a->f22 += 0x20;
+            break;
+        }
+        one = 1; /* permuter: the shared constant keeps the original's register use */
+        a->f1E = a->f1E - one - (s8)((s8)a->f0E / 3);
+        a->f24 += (s8)((s8)a->f0E / 6) + one;
+        a->f0E--;
+    } else {
+        func_80031988((u8 *)a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104904);
 
