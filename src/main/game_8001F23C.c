@@ -2166,7 +2166,139 @@ void func_8002A158(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002A160);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+
+/* Draws a small mesh: arg0 is its head (byte +0 the triangle count, +1 the quad count, words +4 / +8 the triangle / quad arrays of 12-byte records, +0xC the
+ * clut / tpage word, +0x10 the vertex table of 8-byte vertices). A record holds up to four uv halfwords (+0..+6) and the vertex indices after them (+8..). Each
+ * face's vertices are copied to scratchpad 0x100, rotated (RTPT, the fourth of a quad by RTPS) and the face is dropped when it faces away (NCLIP, MAC0 <= 0)
+ * unless arg2 bit 0x40 is set; a kept one is coloured by DPCS from arg1 (RGBC code 0x24 / 0x2C) and becomes a POLY_FT3 (0x20 bytes) or POLY_FT4 (0x28), linked
+ * at its average depth / 2. arg2 bit 8 keeps the plain colour arg1; without it each face's colour is the one DPCS made (RGB2), which the next face then also
+ * stores. The fog word at scratchpad 0xE0 is or-ed into the first uv word. */
+void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
+    u32 n = arg0[0];
+    u16 *uv = PS1_P(u16, *(u32 *)(arg0 + 4));
+    u32 w = *(u32 *)(arg0 + 0xC);
+    u8 *vtab = PS1_P(u8, *(u32 *)(arg0 + 0x10));
+    SVECTOR *sv = SPAD(0x100);
+    u32 col = arg1 | 0x24000000;
+    u32 *slot;
+    u32 *p;
+    s32 mac0;
+    s32 otz;
+    s32 draw;
+
+    gte_mtc2(6, col);
+    while (n != 0) {
+        u8 *idx = (u8 *)uv + 8;
+
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        n--;
+        draw = (arg2 & 0x40) != 0;
+        if (!draw) {
+            gte_ld_wait();
+            gte_nclip();
+            mac0 = gte_mfc2(24);
+            draw = mac0 > 0;
+        }
+        if (draw) {
+            gte_ld_wait();
+            gte_dpcs();
+            p = PS1_P(u32, *(u32 *)SPAD(0x70));
+            *(u32 *)SPAD(0x70) += 0x20;
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            gte_ld_wait();
+            gte_avsz3();
+            otz = gte_mfc2(7);
+            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
+            setlen(p, 7);
+            addPrim(slot, p);
+            if (!(arg2 & 8)) {
+                col = gte_mfc2(22);
+            }
+            p[1] = col;
+            p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
+            p[5] = (w << 16) | uv[1];
+            p[7] = uv[2];
+        }
+        uv += 6;
+    }
+
+    n = arg0[1];
+    uv = PS1_P(u16, *(u32 *)(arg0 + 8));
+    col = arg1 | 0x2C000000;
+    gte_mtc2(6, col);
+    while (n != 0) {
+        u8 *idx = (u8 *)uv + 8;
+
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        n--;
+        draw = (arg2 & 0x40) != 0;
+        if (!draw) {
+            gte_ld_wait();
+            gte_nclip();
+            mac0 = gte_mfc2(24);
+            draw = mac0 > 0;
+        }
+        if (draw) {
+            gte_ld_wait();
+            gte_dpcs();
+            p = PS1_P(u32, *(u32 *)SPAD(0x70));
+            *(u32 *)SPAD(0x70) += 0x28;
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            gte_lwc2(0, sv, 24);
+            gte_lwc2(1, sv, 28);
+            gte_ld_wait();
+            gte_rtps();
+            gte_swc2(14, p, 0x20);
+            gte_ld_wait();
+            gte_avsz4();
+            otz = gte_mfc2(7);
+            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
+            setlen(p, 9);
+            addPrim(slot, p);
+            if (!(arg2 & 8)) {
+                col = gte_mfc2(22);
+            }
+            p[1] = col;
+            p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
+            p[5] = (w << 16) | uv[1];
+            p[7] = uv[2];
+            p[9] = uv[3];
+        }
+        uv += 6;
+    }
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002A6E8);
+#endif
 
 void func_8002AB68(void) {
 }
