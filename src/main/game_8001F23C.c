@@ -3114,7 +3114,7 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
  * flags bit 3; bit 7 moves the table value's bits 2.. up four places), the camera matrix multiplied by the model's into scratchpad 0xC0 and the camera's
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
-void func_8002A160(u8 *rec, u32 flags) {
+void func_8002A160(u8 *rec, s32 flags) {
     extern u8 D_800C0DC0[];
     SVECTOR pos;
     s16 m[9];
