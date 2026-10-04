@@ -1,4 +1,5 @@
 #include "common.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 
 #include "ps1ptr.h"
@@ -18,7 +19,16 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100048);
+extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
+
+void func_80100048(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801054D4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80105584);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801055B4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_801055B8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801055F0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80105604);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801000B0);
 
