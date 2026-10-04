@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 
 #include "psyq/libc.h"
 
@@ -514,11 +515,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801051F4);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105290);
 
-void func_801052F8(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801052F8(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_80105108();
     }
-    func_80105290(arg0);
+    func_80105290((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010533C);
@@ -580,11 +582,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801060F8);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010617C);
 
-void func_801061E4(StgRec *arg0) {
-    if (arg0->f08 == 0) {
+/* An object-loop handler (D_8010C608[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801061E4(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
         func_8010603C();
     }
-    func_8010617C(arg0);
+    func_8010617C((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106228);
