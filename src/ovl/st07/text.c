@@ -415,7 +415,39 @@ void func_8010205C(ObjHdr *h) {
     PS1_FN(StgFn, D_8010663C[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
+void func_8002F9C4(StgRec *, s32);
+s32 func_80048E6C(u8 *);
+
+/* First-call set-up of the actor handled by func_8010205C: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
+ * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
+ * and keeps it as a 16.16 value at +0x20. */
+void func_8010212C(StgRec *a) {
+    s32 h;
+    s32 y;
+
+    ((StgMove *)a)->rot.x = 0;
+    ((StgMove *)a)->rot.z = 0;
+    a->f00 |= 2;
+    func_8002F9C4(a, 0);
+    if ((s8)a->f0E == 1) {
+        a->f158 = 0x04000400;
+        *(u32 *)&a->f15C = 0x400; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    } else {
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: as above */
+    }
+    if ((s8)a->f0F == 1) {
+        a->f15E = 0x318C;
+    } else {
+        a->f15E = 0x4210;
+    }
+    a->f78 = 0;
+    h = func_80048E6C((u8 *)a);
+    a->f09 = 0;
+    y = (u16)((StgMove *)a)->pos.y + h;
+    ((StgMove *)a)->pos.y = y;
+    ((StgMove *)a)->fix.y = y << 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801021DC);
 
