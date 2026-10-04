@@ -812,7 +812,135 @@ void func_80013890(u8* p) {
     p[1] = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches instruction for instruction (only the jumps to the shared epilogue show as label differences) with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars, jump table in the object's rodata). */
+extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] for the NON_MATCHING link only (outside the gp window) */
+void func_8001456C(s8 arg0);
+#define GW_U8(o) (gw[o])
+#define GW_U16(o) (*(u16 *)(gw + (o)))
+
+/* The title menu object (step = the byte at +1, the cursor = the signed byte at +0xC): steps 0 and 1 wait for the fade and set the hold timer
+ * (u16 at +4) to 0x384, step 2 runs the shared updates, step 3 is the menu itself: Up and Down (0x10, 0x40) move the cursor (four entries, the
+ * last only when the u16 at Game_work+0x18 is set), Left and Right (0x80, 0x20) at the cursor 3 step the byte at Game_work+0x5B between 0 or 1
+ * and 2 (0 is allowed only when the u16 at +0x1A is set), and a confirm press (0x4008) acts on the cursor: 0 goes to step 2 of this object,
+ * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for func_800155A4. */
+void func_8001389C(u8 *arg0) {
+    u8 *gw = D_800C1B10;
+    s32 v;
+    s32 a0;
+
+    switch ((s8)arg0[1]) {
+    case 0:
+        if (D_80098A72[0] != 0) {
+            break;
+        }
+        func_80017C30(1);
+        arg0[1]++;
+        /* fall through */
+    case 1:
+        func_80053A30();
+        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
+        arg0[1]++;
+        GW_U8(0x50) = 0;
+        GW_U8(0x51) = 0;
+        func_80013FB8();
+        func_8001456C((s8)arg0[0xC]);
+        break;
+    case 2:
+        func_80013FB8();
+        func_8001456C((s8)arg0[0xC]);
+        func_80013F60(arg0);
+        break;
+    case 3:
+        func_80013FB8();
+        func_8001456C((s8)arg0[0xC]);
+        if ((D_800C0C2A[0] & 0x10) && (s8)arg0[0xC] > 0) {
+            func_8001A008(0x81, 1, 0);
+            arg0[0xC]--;
+            return;
+        }
+        if (D_800C0C2A[0] & 0x40) {
+            s32 cur = (s8)arg0[0xC];
+
+            if (GW_U16(0x18) != 0 ? cur < 3 : cur < 2) {
+                func_8001A008(0x81, 1, 0);
+                arg0[0xC]++;
+                return;
+            }
+        }
+        if ((D_800C0C2A[0] & 0x80) && (s8)arg0[0xC] == 3) {
+            func_8001A008(0x81, 1, 0);
+            GW_U8(0x5B)--;
+            v = (s8)GW_U8(0x5B);
+            if ((GW_U16(0x1A) == 0 && v <= 0) || (GW_U16(0x1A) != 0 && v < 0)) {
+                GW_U8(0x5B) = 2;
+            }
+        }
+        if ((D_800C0C2A[0] & 0x20) && (s8)arg0[0xC] == 3) {
+            func_8001A008(0x81, 1, 0);
+            GW_U8(0x5B)++;
+            if ((s8)GW_U8(0x5B) >= 3) {
+                if (GW_U16(0x1A) != 0) {
+                    GW_U8(0x5B) = 0;
+                } else {
+                    GW_U8(0x5B) = 1;
+                }
+            }
+        }
+        if (D_800C0C2A[0] & 0x4008) {
+            switch ((s8)arg0[0xC]) {
+            case 0:
+                arg0[1] += 2;
+                func_80017C30(0x16);
+                func_8001A008(0xA6, 0, 0);
+                break;
+            case 1:
+                arg0[0] = 5;
+                arg0[1] = 0;
+                func_80017C30(9);
+                func_8001A008(0xA7, 0, 0);
+                break;
+            case 2:
+                arg0[0] = 6;
+                arg0[1] = 0;
+                func_80017C30(9);
+                func_8001A008(0xA8, 0, 0);
+                break;
+            case 3:
+                GW_U8(0x5B)++;
+                a0 = 0x81;
+                if ((s8)GW_U8(0x5B) >= 3) {
+                    if (GW_U16(0x1A) != 0) {
+                        GW_U8(0x5B) = 0;
+                    } else {
+                        GW_U8(0x5B) = 1;
+                        a0 = 0x81;
+                    }
+                }
+                func_8001A008(a0, 1, 0);
+                break;
+            }
+        } else if (D_800C0C2A[0] & 0x1000) {
+            func_8001A008(0x83, 1, 0);
+            *(u16 *)(arg0 + 0xE) = 1; /* PS1-layout */
+            arg0[0] = 2;
+            arg0[1] = 1;
+        }
+        break;
+    case 5:
+        func_80013FB8();
+        func_8001456C((s8)arg0[0xC]);
+        func_80053A30();
+        D_800C1B92[0] = 0;
+        func_80012F78(func_800155A4);
+        break;
+    }
+}
+#undef GW_U8
+#undef GW_U16
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013CA0);
 
