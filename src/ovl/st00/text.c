@@ -19,7 +19,7 @@ void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
-extern u16 D_8011CDA8;
+extern u16 D_8011CDA8[];
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
@@ -1832,7 +1832,7 @@ void func_80117368(StgFx *a) {
         e->f18 = 0x2C804040;
         e->f20 = a->f20 + r - 3;
         e->f23 = 0;
-        e->f22 = D_8011CDA8;
+        e->f22 = D_8011CDA8[0];
         e->f24 = a->f0F == 0 ? 0x30 : 0x18;
         e->f08 = 0;
         e->f0A = 1;
@@ -1851,7 +1851,22 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174BC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174C4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174CC);
+/* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
+ * next entry is -1, advances f08. */
+void func_801174CC(StgFx *a) {
+    u16 *p;
+    u16 v;
+    u8 n;
+    p = &D_8011CDA8[a->f0A];
+    a->f1E += 6;
+    v = *p;
+    n = a->f0A + 1;
+    a->f0A = n;
+    a->f22 = v;
+    if ((s16)D_8011CDA8[n] == -1) {
+        a->f08++;
+    }
+}
 
 void func_80117538(u8 *arg0) {
     func_80031988(arg0);
