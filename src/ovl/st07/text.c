@@ -923,8 +923,21 @@ void func_801037F0(u8 *arg0) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103810);
 
 extern u8 D_800C4C50, D_800C4C51;
-void func_80103A24(StgRec *, u8 *, s32);
-void func_80103A6C(StgRec *, u8 *);
+
+/* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two scripts
+ * (u32, followed with PS1_P), and per script the current index and the previous value; the bytes at +0xC and +0x9 start at -1. */
+typedef struct {
+    u32 f0;  /* 0x00 */
+    u32 f4;  /* 0x04 */
+    u8 f8;   /* 0x08 */
+    s8 f9;   /* 0x09 */
+    s8 fA;   /* 0x0A */
+    u8 fB;   /* 0x0B */
+    s8 fC;   /* 0x0C */
+    s8 fD;   /* 0x0D */
+} StgSeq;
+void func_80103A24(StgRec *, StgSeq *, s32);
+void func_80103A6C(StgRec *, StgSeq *);
 
 /* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
  * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
@@ -934,12 +947,12 @@ void func_80103A6C(StgRec *, u8 *);
  * func_80032488. Every path ends with func_80103A6C on the record and the sub-record. */
 void func_8010384C(ObjHdr *h) {
     StgRec *a;
-    u8 *q;
+    StgSeq *q;
     s32 hgt;
     s32 y;
 
     a = (StgRec *)h;
-    q = (u8 *)a + 0x4E0; /* PS1-layout: a sub-record behind the record */
+    q = (StgSeq *)((u8 *)a + 0x4E0); /* PS1-layout: a sub-record behind the record */
     if (a->f08 == 0) {
         a->f00 |= 2;
         func_8002F9C4(a, 0);
@@ -978,7 +991,20 @@ void func_8010384C(ObjHdr *h) {
     func_80103A6C(a, q);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A24);
+extern u32 D_80106944[], D_80106950[]; /* three entries each: the two script addresses of each of the three scripts */
+
+/* Resets the sub-record at +0x4E0 of func_8010384C's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
+ * to -1, and the two script addresses from D_80106944[n] and D_80106950[n]. The record itself is not used. */
+void func_80103A24(StgRec *a, StgSeq *q, s32 n) {
+    q->fA = 0;
+    q->f8 = 0;
+    q->fD = 0;
+    q->fB = 0;
+    q->fC = -1;
+    q->f9 = -1;
+    q->f0 = D_80106944[n];
+    q->f4 = D_80106950[n];
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A6C);
 
