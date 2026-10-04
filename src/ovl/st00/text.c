@@ -1379,7 +1379,12 @@ void func_80113528(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113544);
+void func_80113544(StgRec *arg0) {
+    s32 v = *(s32 *)&arg0->f44; /* PS1-layout: the word at 0x44 */
+    v += -0x28000;
+    *(s32 *)&arg0->f44 = v;
+    arg0->f38.z = v >> 16;
+}
 
 extern u32 D_8011CA68[];
 
