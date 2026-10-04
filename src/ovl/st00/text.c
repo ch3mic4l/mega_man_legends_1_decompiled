@@ -56,7 +56,6 @@ extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, u16);
 void func_8010C6B8(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
-StgFx *func_80031618(void);
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
@@ -313,7 +312,7 @@ void func_80100EFC(TitleCtl *c) {
     PS1_P(StgRec, c->f28)->f40 = 0x808080;
     PS1_P(StgRec, c->f60)->f40 = 0x2808080;
     PS1_P(StgRec, c->obj2)->f40 = 0;
-    fx = func_80031618();
+    fx = (StgFx *)func_80031618();
     fx->kind = 1;
     fx->f2 = 2;
     fx->f0C = 2;
@@ -1569,7 +1568,7 @@ void func_80116E68(StgRec *arg0) {
 void func_80116ED4(StgFx *a) {
     StgFx *e;
     if ((a->f0B & 3) == 0) {
-        e = func_80031618();
+        e = (StgFx *)func_80031618();
         e->kind = 3;
         e->f2 = 2;
         e->f0C = 2;

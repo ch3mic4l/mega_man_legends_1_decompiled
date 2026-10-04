@@ -261,7 +261,6 @@ void func_80100834(TitleCtl *c) {
     }
 }
 
-StgFx *func_80031618(void);
 
 /* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
  * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
@@ -277,7 +276,7 @@ void func_8010086C(TitleCtl *c) {
     }
     if (c->f10 == 0x82) {
         do {
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             k = i;
             i++;
             fx->kind = 1;
@@ -772,7 +771,7 @@ void func_8010470C(StgFx *a) {
     u16 y;
 
     if ((a->f09 & 7) == 0) {
-        e = func_80031618();
+        e = (StgFx *)func_80031618();
         if (e != NULL) {
             e->kind = 3;
             e->f2 = 8;

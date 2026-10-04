@@ -123,4 +123,7 @@ STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
 /* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
 typedef void StgFxFn(StgFx *);
 
+/* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
+u8 *func_80031618(void);
+
 #endif /* OVL_STGREC_H */
