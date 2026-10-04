@@ -1357,7 +1357,22 @@ void func_8011316C(StgRec *arg0) {
     w[13] = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113194);
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+
+void func_80113194(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record */
+    s32 *w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+    arg0->f38.y = *(u16 *)(PS1_P(u8, D_800C4C6C[0]) + 0x1BA); /* PS1-layout: a halfword of the actor at slot 0 */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801131D8);
 
