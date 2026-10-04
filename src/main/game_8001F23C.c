@@ -1749,7 +1749,16 @@ u32 func_8002466C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002466C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand (the two bodies are identical apart from their names) and by make nonmatching-check;
+ * the title-rung RAM compare (M7) is pending. */
+/* The original has two byte-for-byte copies of the model walk: this one and func_800267AC. Both are the same C, so this one forwards. */
+void func_80024BAC(void *block, s32 mode) {
+    func_800267AC(block, mode);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024BAC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024D4C);
 
