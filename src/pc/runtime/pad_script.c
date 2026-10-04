@@ -6,8 +6,6 @@
 
 typedef struct {
     PcMoment moment;
-    char moment_text[48];
-    char buttons_text[48];
     u16 mask;
     u32 hold;
     int fired;
@@ -69,12 +67,6 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
     }
     comma = strchr(what, ',');
     end = comma != NULL ? (size_t)(comma - what) : strlen(what);
-    if (strlen(moment) >= sizeof(p->moment_text) || end >= sizeof(p->buttons_text)) {
-        set_err(err, err_size, "--press: the moment or the button list is too long: %s", what);
-        return -1;
-    }
-    memcpy(p->moment_text, moment, strlen(moment));
-    memcpy(p->buttons_text, what, end);
     p->hold = PC_PAD_SCRIPT_HOLD;
     while (q < what + end) {
         const char *plus = memchr(q, '+', (size_t)(what + end - q));
@@ -82,7 +74,8 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
         u16 m = pc_pad_button_from_name(q, len);
 
         if (m == 0) {
-            set_err(err, err_size, "--press: not a button name (SELECT START UP RIGHT DOWN LEFT L1 L2 R1 R2 TRIANGLE CIRCLE CROSS SQUARE): %s", what);
+            set_err(err, err_size,
+                    "--press: not a button name (SELECT START UP RIGHT DOWN LEFT L1 L2 R1 R2 TRIANGLE CIRCLE CROSS SQUARE): %s", what);
             return -1;
         }
         p->mask |= m;
@@ -126,12 +119,25 @@ int pc_pad_script_count(void) {
 
 static void note_event(int i, int released) {
     PcPadScriptEvent *e = &s.last[s.nlast++];
+    size_t b;
 
     e->index = i + 1;
     e->released = released;
-    e->moment = s.press[i].moment_text;
-    e->buttons = s.press[i].buttons_text;
+    e->mask = s.press[i].mask;
     e->hold = s.press[i].hold;
+    if (s.press[i].moment.after_cd) {
+        snprintf(e->moment, sizeof(e->moment), "cd:%u+%u", (unsigned)s.press[i].moment.cd, (unsigned)s.press[i].moment.since);
+    } else {
+        snprintf(e->moment, sizeof(e->moment), "pass:%u", (unsigned)s.press[i].moment.pass);
+    }
+    e->buttons[0] = 0;
+    for (b = 0; b < sizeof(buttons) / sizeof(buttons[0]); b++) {
+        if ((e->mask & buttons[b].mask) != 0) {
+            size_t used = strlen(e->buttons);
+
+            snprintf(e->buttons + used, sizeof(e->buttons) - used, "%s%s", used != 0 ? "+" : "", buttons[b].name);
+        }
+    }
 }
 
 u16 pc_pad_script_step(const PcPassEvent *ev, int *changed) {

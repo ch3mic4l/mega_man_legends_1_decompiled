@@ -8,11 +8,12 @@
 #include <stddef.h>
 
 /* Scripted pad input at game events (docs/pc-port.md, "Clock and pad", "Scripted input"):
- * `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]`. A press is named by the game's own moment (hooks.h: `pass:P` or `cd:N+K`), never by a
- * vblank number, so the PS1 side (redux/frame_probe.lua, `MML_FRAME_PRESS`) can press at the same event. The button is down from the top of
- * the frame loop that is the moment and up again at the top HOLD passes later (the mask is set at the top, the pad core hands it to the game
- * at the next vertical blank, as the SDL input does). HOLD defaults to PC_PAD_SCRIPT_HOLD passes. Presses may overlap (the masks are ORed)
- * and each fires once. The button reaches the game only through the pad core: the caller applies the mask with pc_pad_set_mask. */
+ * `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]`. A press is named by the game's own moment (hooks.h: `pass:P` or `cd:N+K`), never by
+ * a vblank number, so the PS1 side (redux/frame_probe.lua, `MML_FRAME_PRESS`) can press at the same event. The button is down from the
+ * top of the frame loop that is the moment and up again at the top HOLD passes later (the mask is set at the top, the pad core hands it
+ * to the game at the next vertical blank, as the SDL input does). HOLD defaults to PC_PAD_SCRIPT_HOLD passes. Presses may overlap (the
+ * masks are ORed) and each fires once. The button reaches the game only through the pad core: the caller applies the mask with
+ * pc_pad_set_mask. */
 
 #define PC_PAD_SCRIPT_MAX 32
 #define PC_PAD_SCRIPT_HOLD 6u
@@ -24,14 +25,18 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
 /* The presses added so far */
 int pc_pad_script_count(void);
 /* One press that fired or was released at the last step, for the program's per-event lines (the observations the Redux comparison checks):
- * `index` is the press's 1-based number in the order of --press, `moment` and `buttons` the text it was given (`BUTTON[+BUTTON...]` without
- * the hold), `hold` its hold in passes. */
+ * `index` is the press's 1-based number in the order of --press, `mask` its buttons, `hold` its hold in passes. `moment` (`pass:P` or
+ * `cd:N+K`) and `buttons` (`BUTTON[+BUTTON...]` in the order of the list above, each once, no hold) are rendered from the parsed press, not
+ * kept from the text given, so no length of a chord is refused: all 14 buttons are 72 characters, PC_PAD_SCRIPT_BUTTONS_TEXT holds them. */
+#define PC_PAD_SCRIPT_BUTTONS_TEXT 80
+#define PC_PAD_SCRIPT_MOMENT_TEXT 32
 typedef struct {
     int index;
     int released;           /* 0 = went down at this top, 1 = came up at this top */
-    const char *moment;
-    const char *buttons;
+    u16 mask;
     u32 hold;
+    char moment[PC_PAD_SCRIPT_MOMENT_TEXT];
+    char buttons[PC_PAD_SCRIPT_BUTTONS_TEXT];
 } PcPadScriptEvent;
 
 /* The mask of one name ("CROSS" -> PC_PAD_CROSS), 0 for an unknown one */
@@ -42,7 +47,7 @@ u16 pc_pad_button_from_name(const char *name, size_t len);
  * never fired. */
 u16 pc_pad_script_step(const PcPassEvent *ev, int *changed);
 /* The events of the last pc_pad_script_step call, in press order (at most one per press, as a hold is at least 1 pass). Returns how many
- * were copied to `out` (room for `cap`). The strings stay valid until pc_pad_script_reset. */
+ * were copied to `out` (room for `cap`). */
 int pc_pad_script_events(PcPadScriptEvent *out, int cap);
 /* How many presses have fired / been released so far */
 int pc_pad_script_fired(void);

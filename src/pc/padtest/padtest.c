@@ -1373,12 +1373,14 @@ static void test_pad_script(void) {
     static const struct { const char *moment, *what; int ok; } adds[] = {
         {"pass:5", "START", 1}, {"cd:9+400", "CROSS,8", 1}, {"cd:9+400", "START+CROSS", 1}, {"cd:9+400", "L1+R1+SQUARE,1", 1},
         {"cd:9+400", "SELECT,1000000", 1},
-        {"pass:0", "START", 0}, {"vblank:5", "START", 0}, {"pass:5", "start", 0}, {"pass:5", "", 0}, {"pass:5", ",6", 0}, {"pass:5", "START,", 0},
-        {"pass:5", "START,0", 0}, {"pass:5", "START,-1", 0}, {"pass:5", "START,1000001", 0}, {"pass:5", "START,6x", 0}, {"pass:5", "START+", 0},
+        {"pass:0", "START", 0}, {"vblank:5", "START", 0}, {"pass:5", "start", 0}, {"pass:5", "", 0}, {"pass:5", ",6", 0},
+        {"pass:5", "START,", 0}, {"pass:5", "START,0", 0}, {"pass:5", "START,-1", 0}, {"pass:5", "START,1000001", 0},
+        {"pass:5", "START,6x", 0}, {"pass:5", "START+", 0},
         {"pass:5", "+START", 0}, {"pass:5", "START++CROSS", 0}, {"pass:5", "START CROSS", 0}, {"pass:5", "L3", 0}, {"pass:5", "STARTS", 0},
         {"pass:5", "START,6,7", 0}, {"pass:5", "START,99999999999999999999", 0},
-        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1", 0},      /* a list that does not fit the text kept for the lines */
-        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1,3", 1},         /* 47 characters fit */
+        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1", 1},      /* a repeated name is one button: no length limit */
+        /* all 14 buttons, 72 characters */
+        {"pass:5", "SELECT+START+UP+RIGHT+DOWN+LEFT+L1+L2+R1+R2+TRIANGLE+CIRCLE+CROSS+SQUARE,3", 1},
     };
     size_t i;
     int j;
@@ -1392,10 +1394,12 @@ static void test_pad_script(void) {
         if (adds[i].ok) {
             CHECK(pc_pad_script_add(adds[i].moment, adds[i].what, err, sizeof(err)) == 0 && pc_pad_script_count() == before + 1);
         } else {
-            CHECK(pc_pad_script_add(adds[i].moment, adds[i].what, err, sizeof(err)) == -1 && pc_pad_script_count() == before && err[0] != 0);
+            CHECK(pc_pad_script_add(adds[i].moment, adds[i].what, err, sizeof(err)) == -1 && pc_pad_script_count() == before &&
+                  err[0] != 0);
         }
     }
-    CHECK(pc_pad_button_from_name("START", 5) == PC_PAD_START && pc_pad_button_from_name("STARTX", 6) == 0 && pc_pad_button_from_name("STAR", 4) == 0 && pc_pad_button_from_name("", 0) == 0);
+    CHECK(pc_pad_button_from_name("START", 5) == PC_PAD_START && pc_pad_button_from_name("STARTX", 6) == 0 &&
+          pc_pad_button_from_name("STAR", 4) == 0 && pc_pad_button_from_name("", 0) == 0);
     CHECK(pc_pad_button_from_name("TRIANGLE", 8) == PC_PAD_TRIANGLE && pc_pad_button_from_name("SQUARE", 6) == PC_PAD_SQUARE);
     pc_pad_script_reset();
     for (j = 0; j < PC_PAD_SCRIPT_MAX; j++) {
@@ -1437,6 +1441,30 @@ static void test_pad_script(void) {
         CHECK(pc_pad_script_events(e, 1) == 1 && e[0].index == 1);          /* a short buffer truncates */
         TOP(110, 2, 11, 0, 1);
         CHECK(pc_pad_script_events(e, 4) == 1 && e[0].index == 2 && e[0].released == 1);
+    }
+
+    /* the event text is rendered from the parsed press: the buttons in the list's order, each once, the moment in canonical form; all 14
+     * buttons given in reverse order with a repeat make the full 72-character chord */
+    {
+        PcPadScriptEvent e[2];
+        static const u16 all = PC_PAD_SELECT | PC_PAD_START | PC_PAD_UP | PC_PAD_RIGHT | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_L1 | PC_PAD_L2 |
+                               PC_PAD_R1 | PC_PAD_R2 | PC_PAD_TRIANGLE | PC_PAD_CIRCLE | PC_PAD_CROSS | PC_PAD_SQUARE;
+        static const char *chord = "SELECT+START+UP+RIGHT+DOWN+LEFT+L1+L2+R1+R2+TRIANGLE+CIRCLE+CROSS+SQUARE";
+
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("pass:7", "SQUARE+CROSS+CIRCLE+TRIANGLE+R2+R1+L2+L1+LEFT+DOWN+RIGHT+UP+START+SELECT+SELECT,4", err,
+                                sizeof(err)) == 0);
+        CHECK(pc_pad_script_add("cd:2147483647+2147483647", "CROSS+START", err, sizeof(err)) == 0);
+        TOP(7, 0, 0, all, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && e[0].index == 1 && e[0].released == 0 && e[0].mask == all && e[0].hold == 4 &&
+              strcmp(e[0].moment, "pass:7") == 0 && strlen(chord) == 72 && strcmp(e[0].buttons, chord) == 0);
+        TOP(11, 0, 0, 0, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && e[0].released == 1 && strcmp(e[0].buttons, chord) == 0);
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("cd:2147483647+2147483647", "CROSS+START", err, sizeof(err)) == 0);
+        TOP(3, 2147483647, 2147483647, PC_PAD_START | PC_PAD_CROSS, 1);
+        CHECK(pc_pad_script_events(e, 2) == 1 && strcmp(e[0].moment, "cd:2147483647+2147483647") == 0 &&
+              strcmp(e[0].buttons, "START+CROSS") == 0);
     }
 
     /* a hold of 1, a pass: moment; two presses overlapping (masks ORed, each released at its own top); a moment passed over never fires */

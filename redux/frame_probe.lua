@@ -12,16 +12,17 @@
 -- from 1): the screenshot's bytes, as the GPU has them (16 bpp: little-endian 1555 halfwords, the mask bit included; 24 bpp: R, G, B bytes).
 -- When every moment is taken the probe ends the run (MML_SMOKE.finish).
 --
--- Scripted input (optional, MML_FRAME_PRESS): the PC side's `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]` at the same game event. The
--- smoke runs with MML_SMOKE_NO_INPUT=1 (its own taps are by vsync counts, which differ on the PC), so this probe presses and releases the pad
--- itself: at the loop top that is the press's moment the buttons go down, HOLD tops later they come up; the pad calls are made at the next
--- GPU::Vsync (not from inside a breakpoint), which is when the PC's pad core hands the mask over too (its mask is set at the top, read at
--- the next vblank). Presses may overlap: like the PC's pad core (the masks are ORed) the probe holds the UNION of the buttons of the
--- presses that are down, so a button one press releases stays down while another press still holds it (P.want at the tops, P.applied
--- what the pad has been given; the vsync makes the pad match P.want). MML_FRAME_PRESS = ";"-separated `MOMENT|BUTTON[+BUTTON...]|HOLD`
--- (hold in tops, >= MIN_HOLD = 4: the smoke's pad use is never shorter than four frames and a pass takes at least one vsync, so a shorter
--- hold would be a tap the pad was never shown to read; the PC alone may use shorter holds). A press never fires if its moment is passed
--- over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=.. frame=.. stage=.. window=..` and `up`.
+-- Scripted input (optional, MML_FRAME_PRESS): the PC side's `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]` at the same game event.
+-- The smoke runs with MML_SMOKE_NO_INPUT=1 (its own taps are by vsync counts, which differ on the PC), so this probe presses and
+-- releases the pad itself: at the loop top that is the press's moment the buttons go down, HOLD tops later they come up; the pad calls
+-- are made at the next GPU::Vsync (not from inside a breakpoint), which is when the PC's pad core hands the mask over too (its mask is
+-- set at the top, read at the next vblank). Presses may overlap: like the PC's pad core (the masks are ORed) the probe holds the UNION
+-- of the buttons of the presses that are down, so a button one press releases stays down while another press still holds it (P.want at
+-- the tops, P.applied what the pad has been given; the vsync makes the pad match P.want). MML_FRAME_PRESS = ";"-separated
+-- `MOMENT|BUTTON[+BUTTON...]|HOLD` (hold in tops, >= MIN_HOLD = 4: the smoke's pad use is never shorter than four frames and a pass
+-- takes at least one vsync, so a shorter hold would be a tap the pad was never shown to read; the PC alone may use shorter holds). A
+-- press never fires if its moment is passed over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=..
+-- frame=.. stage=.. window=..` and `up`.
 --
 -- Environment: MML_FRAME_LOG (the log), MML_FRAME_OUT (the directory for the raw files, existing), MML_FRAME_SYMS (a Lua chunk returning
 -- { Game_stage, Main_gp, Main_entry, Loop_top, Cd_request_finish, Frame_buf }, written by the runner from the ELF; Frame_buf = the word

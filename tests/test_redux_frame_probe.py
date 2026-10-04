@@ -1,8 +1,8 @@
-"""redux/frame_probe.lua's scripted presses, run for real: the unmodified script under the installed libluajit-5.1 (python ctypes in a child
-process, as tests/test_redux_ramhash.py does for the hash) with a mocked PCSX table written in Lua (memory and scratchpad buffers, a recorded
-breakpoint table, the vsync listener, a pad that logs setOverride/clearOverride). A scenario is a string of steps: `T` one arrival at the
-game's frame loop top, `V` one GPU::Vsync (SMOKE.frame counts up first), `C` one entry of Cd_request_finish. The child prints every call the
-pad received with the vsync it came at, and the probe's press log lines.
+"""redux/frame_probe.lua's scripted presses, run for real: the unmodified script under the installed libluajit-5.1 (python ctypes in a
+child process, as tests/test_redux_ramhash.py does for the hash) with a mocked PCSX table written in Lua (memory and scratchpad buffers, a
+recorded breakpoint table, the vsync listener, a pad that logs setOverride/clearOverride). A scenario is a string of steps: `T` one
+arrival at the game's frame loop top, `V` one GPU::Vsync (SMOKE.frame counts up first), `C` one entry of Cd_request_finish. The child
+prints every call the pad received with the vsync it came at, and the probe's press log lines.
 """
 import ctypes
 import ctypes.util
@@ -39,7 +39,8 @@ local rom = ffi.new("uint8_t[?]", 0x80000)
 local regs = { GPR = { n = { gp = 0x80097864 }, r = {} }, pc = 0 }
 local bps, listeners, ops = {}, {}, {}
 local frame = 0
-local BUTTON = { SELECT = 0, START = 3, UP = 4, CROSS = 14, SQUARE = 15 }
+local BUTTON = { SELECT = 0, START = 3, UP = 4, RIGHT = 5, DOWN = 6, LEFT = 7, L2 = 8, R2 = 9, L1 = 10, R1 = 11, TRIANGLE = 12, CIRCLE = 13,
+                 CROSS = 14, SQUARE = 15 }
 local NAME = {}
 for k, v in pairs(BUTTON) do NAME[v] = k end
 PCSX = {
@@ -180,3 +181,15 @@ def test_a_cd_relative_press_counts_from_the_cd_event(tmp_path):
     lines = run_probe(tmp_path, "TV" * 3 + "C" + tv(10), "cd:1+2|START|4")
     assert press_events(lines) == [(1, "down", 5), (1, "up", 9)]
     assert pad_ops(lines)[0][1:] == ("set", "START")
+
+
+CHORD = "SELECT+START+UP+RIGHT+DOWN+LEFT+L1+L2+R1+R2+TRIANGLE+CIRCLE+CROSS+SQUARE"
+
+
+def test_a_chord_of_all_fourteen_buttons_is_pressed_and_released(tmp_path):
+    """the longest chord (72 characters; the PC's --press takes it too, tests in pc_padtest): every button is set once and cleared once"""
+    lines = run_probe(tmp_path, tv(20), f"pass:5|{CHORD}|6")
+    ops = pad_ops(lines)
+    assert sorted(b for f, w, b in ops if w == "set") == sorted(CHORD.split("+")) and {f for f, w, b in ops if w == "set"} == {5}
+    assert sorted(b for f, w, b in ops if w == "clear") == sorted(CHORD.split("+")) and {f for f, w, b in ops if w == "clear"} == {11}
+    assert any(l.startswith(f"press 1 pass:5 {CHORD} down pass=5 ") for l in lines), lines

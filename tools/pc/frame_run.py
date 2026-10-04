@@ -53,7 +53,8 @@ DUMPED_RE = re.compile(
 
 
 PC_PRESS_RE = re.compile(
-    r"^pc_game: press (?P<k>\d+) (?P<spec>\S+) (?P<buttons>\S+) (?P<what>down|up) at pass=(?P<pass>\d+) cd=(?P<cd>\d+) since=(?P<since>\d+) ", re.M)
+    r"^pc_game: press (?P<k>\d+) (?P<spec>\S+) (?P<buttons>\S+) (?P<what>down|up) at pass=(?P<pass>\d+) cd=(?P<cd>\d+) "
+    r"since=(?P<since>\d+) ", re.M)
 
 
 def parse_pc_press_events(text):
@@ -94,8 +95,8 @@ def compare_press_events(presses, ref_events, pc_events, ref_limit, pc_limit):
         elif c is None:
             out.append(f"press {k} ({spec}) {what} missing on the PC: Redux has it at pass {r['pass']} (cd {r['cd']}+{r['since']})")
         elif press_coordinate(spec, r) != press_coordinate(spec, c):
-            out.append(f"press {k} ({spec}) {what}: PC at {press_coordinate(spec, c)} (pass {c['pass']}), Redux at {press_coordinate(spec, r)} "
-                       f"(pass {r['pass']})")
+            out.append(f"press {k} ({spec}) {what}: PC at {press_coordinate(spec, c)} (pass {c['pass']}), "
+                       f"Redux at {press_coordinate(spec, r)} (pass {r['pass']})")
     return out
 
 
@@ -264,7 +265,7 @@ def check_presses(doc, presses, path):
         raise SetupError(f"{path} has no (or malformed) `press_events`: rerun tools/pc/redux_frame.py (an older result)")
     moments = doc.get("moments", [])
     reached = max([m["pass"] for m in moments if isinstance(m, dict) and isinstance(m.get("pass"), int)] + [e["pass"] for e in events])
-    problems = rf.press_timing_problems(events, want, reached)
+    problems = rf.press_event_problems(events, want, reached)
     if problems:
         raise SetupError(f"{path}: the observed press events are not the scripted input: " + "; ".join(problems))
     return events

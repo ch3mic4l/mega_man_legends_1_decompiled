@@ -34,13 +34,13 @@ build/). Both headless: the window (`pc_game --window`) is never opened by this 
 status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
 `pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
 
-Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the program's own
-option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes of the frame loop
-later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever `Game_stage` or the stage
-window's word changes. `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both are headless-only
-(`--press` is refused with `--window`). A run with presses and no `--frames` of its own gets the bound that reaches its latest press
-(`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound); afterwards
-`pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
+Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the
+program's own option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes
+of the frame loop later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever
+`Game_stage` or the stage window's word changes. `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both
+are headless-only (`--press` is refused with `--window`). A run with presses and no `--frames` of its own gets the bound that reaches
+its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
+afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
@@ -83,9 +83,10 @@ DEFAULT_CUE = "disks/us/MML.cue"
 EXE_NAME = "ROCK_NEO.EXE"
 DEFAULT_FRAMES = 600
 DEFAULT_PRESS_HOLD = 6              # passes, pc_game --press's default hold (src/pc/runtime/pad_script.h)
-# The frame bound of a scripted run with no bound of its own. A `pass:P` press is reached at pass P, so the bound is P + its hold + DEFAULT_FRAMES.
-# A `cd:N+K` press is reached at a pass nobody knows before the run (it follows the N-th CD request), so such a run gets one bound that
-# covers the menu path: the New Game menu is up at pass 3820 (`cd:9+401`) and the CROSS that starts the first stage at pass 4119, both with room.
+# The frame bound of a scripted run with no bound of its own. A `pass:P` press is reached at pass P, so the bound is P + its hold +
+# DEFAULT_FRAMES. A `cd:N+K` press is reached at a pass nobody knows before the run (it follows the N-th CD request), so such a run gets
+# one bound that covers the menu path: the New Game menu is up at pass 3820 (`cd:9+401`) and the CROSS that starts the first stage at
+# pass 4119, both with room.
 PRESS_CD_FRAMES = 6000
 # what an aborting stub prints after its stop line (src/pc/runtime/missing.c, `where`): the thread and the frames, indented
 CONTINUATION = ("  thread:", "  from:")
@@ -125,10 +126,12 @@ def frames_args(frames, extra):
 
 
 def press_list(pairs, extra):
-    """[(moment, what)] of every scripted press: the `--press MOMENT WHAT` pairs of this script's own option and those given after `--` in
-    `extra` (the program's own spelling). A trailing `--press` with fewer than two words after it is left to the program to refuse."""
-    out = [(m, w) for m, w in pairs]
-    out += [(extra[i + 1], extra[i + 2]) for i, a in enumerate(extra) if a == "--press" and i + 2 < len(extra)]
+    """[(moment, what)] of every scripted press in the order of the program's arguments, which is the order its press numbers (K of the
+    `press K ...` lines) follow: those given after `--` in `extra` (the program's own spelling) come first (`main` puts `a.args` before
+    its own `--press` pairs), then the `--press MOMENT WHAT` pairs of this script's own option. A trailing `--press` with fewer than two
+    words after it is left to the program to refuse."""
+    out = [(extra[i + 1], extra[i + 2]) for i, a in enumerate(extra) if a == "--press" and i + 2 < len(extra)]
+    out += [(m, w) for m, w in pairs]
     return out
 
 
@@ -165,8 +168,8 @@ PRESS_LINE_RE = re.compile(r"^pc_game: press (\d+) \S+ \S+ down at pass=(\d+) ",
 def press_summary(output, presses, frame_bound):
     """(line, failed) for the scripted `presses` ([(moment, what)]) after a run whose program output was `output`: `pc-game: presses: all N
     went down` or `pc-game: presses: K of N went down; never went down: <moment>...`. A press that never went down because the run ended
-    at the frame bound (`frame_bound`: the output has `frames N reached`) is a failure (`failed`), the bound was too small; after a stop at a
-    stub the line is only a note. None without presses."""
+    at the frame bound (`frame_bound`: the output has `frames N reached`) is a failure (`failed`), the bound was too small; after a stop
+    at a stub the line is only a note. None without presses."""
     if not presses:
         return None, False
     down = {int(k) for k, _ in PRESS_LINE_RE.findall(output)}
@@ -285,7 +288,8 @@ def main(argv=None):
                     help="the program's own --dump-frame N FILE (FILE under build/), repeatable")
     ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
                     help="the program's own --press MOMENT BUTTON[+BUTTON...][,HOLD] (scripted pad input at a game moment), repeatable")
-    ap.add_argument("--trace-state", action="store_true", help="the program's own --trace-state (a line at every change of Game_stage / window word)")
+    ap.add_argument("--trace-state", action="store_true",
+                    help="the program's own --trace-state (a line at every change of Game_stage / window word)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
