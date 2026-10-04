@@ -951,7 +951,13 @@ void func_80013F60(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013F8C);
+/* Once the fade-in countdown D_80098A72 is 0: back to step 0 of the next kind (the kind is the byte at +0, the step the byte at +1). */
+void func_80013F8C(u8 *arg0) {
+    if (D_80098A72[0] == 0) {
+        arg0[1] = 0;
+        arg0[0]++;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (a long run of primitive field stores). */
