@@ -18,7 +18,9 @@ typedef struct {
     s32 f10;         /* 0x10 */
     u8 pad14[0x10];
     u32 obj;         /* 0x24, address of the sprite object (StgRec) */
-    u8 pad28[0x7C];
+    u8 pad28[0x8];
+    u32 obj2;        /* 0x30, address of a second object (a StgRec) */
+    u8 pad34[0x70];
     u32 cb;          /* 0xA4, address of D_80100F7C: {u8 first; pad; u32 per-frame code; ...} */
 } TitleCtl;
 PS1_LAYOUT(TitleCtl, 0xA8);
