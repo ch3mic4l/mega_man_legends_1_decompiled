@@ -36,7 +36,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003234C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 18 differing lines (the original's frame is 8 bytes larger and the control byte lives in two registers; not understood). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 18 differing lines (the original's frame is 8 bytes larger and the control byte lives in two registers; not
+ * understood). */
 /* Animation tick: counts the record's delay (byte +0xA5) down; at 0 reads the current entry's control byte (+3): negative with the low 7 bits
  * selecting another entry (jump) or -1 (restart this entry's delay from its byte +1), otherwise the next entry (8 bytes on). Then reloads the pose. */
 void func_80032488(u8 *arg0) {
@@ -247,7 +249,8 @@ extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside 
 extern s8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_80033EBC(void) {
     D_800988E0[0] = 0;
     D_80098798[0] = 0xFF;
@@ -315,7 +318,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003450C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800346AC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A handwritten asm function (GTE), no C form was tried to match. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * handwritten asm function (GTE), no C form was tried to match. */
 /* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15; bits 10..9 join it with the next
  * record) and the link word (object id in the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
 typedef struct {
@@ -458,7 +462,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800354E0);
 extern u32 D_800BE478[]; /* 24 stored addresses of objects (C1) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A handwritten asm function (GTE), no C form was tried to match. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * handwritten asm function (GTE), no C form was tried to match. */
 /* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
  * 24 objects whose bit (31 - n of D_80098798, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
  * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two dead stack slots; not kept. */
@@ -670,7 +675,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800364B0);
 extern u16 D_800BC81C[]; /* the fog start distance; [] for the NON_MATCHING link (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_8003697C(void) {
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
@@ -682,7 +688,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003697C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same shape as func_8003697C (unsized extern for a scalar: not a MATCHING form). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+ * shape as func_8003697C (unsized extern for a scalar: not a MATCHING form). */
 /* The second fog set-up (like func_8003697C, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
 void func_800369C0(void) {

@@ -22,8 +22,8 @@ void func_80017684(s32 *src, s32 *dst, s32 count) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies `count` blocks of 16 bytes
- * (a do-while: at least one block); no match found, docs/hard.md. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies
+ * `count` blocks of 16 bytes (a do-while: at least one block); no match found, docs/hard.md. */
 void func_800176A4(void *src, void *dst, s32 count) {
     u32 *s = src;
     u32 *d = dst;
@@ -48,8 +48,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies `blocks` blocks of 32 bytes
- * (a do-while: at least one block); no match found, docs/hard.md. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies
+ * `blocks` blocks of 32 bytes (a do-while: at least one block); no match found, docs/hard.md. */
 void func_800176DC(void *src, void *dst, s32 blocks) {
     u32 *s = src;
     u32 *d = dst;
@@ -82,9 +82,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not attempted for a match.
- * Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168) 0x4000 bytes
- * on, then clears the set. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+ * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
+ * 0x4000 bytes on, then clears the set. */
 extern u32 D_80098868;
 extern u8 D_800AD168[];
 
@@ -107,8 +107,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Zeroes the words from `first` up to
- * and including `last`; no match found, docs/hard.md. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Zeroes
+ * the words from `first` up to and including `last`; no match found, docs/hard.md. */
 void func_800177CC(void *first, void *last) {
     u32 *p = first;
     u32 *end = last;
@@ -132,7 +132,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Register allocation only (8 differing lines, permuter best 65). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Register allocation only (8 differing lines, permuter best 65). */
 /* Clears in dst (64 words) every bit set in src. */
 void func_8001782C(s32 *src, s32 *dst) {
     s32 *end = src + 0x40;
@@ -200,7 +201,9 @@ extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords):
 extern u8 D_80097A3A[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base pointers; 284 vs 296 bytes). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base
+ * pointers; 284 vs 296 bytes). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
@@ -281,7 +284,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern s8 D_80098A68, D_80098A6A, D_80098A6B;
 extern u8 D_80098A69;
 extern s32 D_80098A6C;
@@ -435,7 +439,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Never returns (a task entry). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Never
+ * returns (a task entry). */
 extern u32 D_800821BC[]; /* code addresses of the stage-load steps */
 extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
 
@@ -451,7 +456,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
@@ -496,7 +502,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800180D4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800181D4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
  * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task). */
@@ -549,7 +556,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern DR_MODE D_80098160[]; /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 extern TILE D_80098178[];
 
@@ -609,7 +617,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+ * code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
 extern POLY_FT4 D_80098E70[]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
 /* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
@@ -704,7 +713,8 @@ extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the
 extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 8 differing lines (how the table id is tested and kept in a0; permuter 5 min found nothing). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 8 differing lines (how the table id is tested and kept in a0; permuter 5 min found nothing). */
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
  * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit. */
 void func_80019D18(void) {
@@ -930,7 +940,8 @@ extern s8 D_800C1B68[];
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not attempted for a match (the long run of scaled stores). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
+ * attempted for a match (the long run of scaled stores). */
 /* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `srcAddr` the address of the 12-byte
  * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
@@ -1025,7 +1036,8 @@ s32 func_8001A63C(s32 arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
 /* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128. */
 s32 func_8001A6DC(s32 arg0, s32 arg1) {
     s32 a, b, d;
@@ -1118,7 +1130,8 @@ s32 func_8001A834(u8 *cmd, u8 *arg0) {
 s32 func_8001A834(u8 *cmd, u8 *arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 23-33 differing lines (s-register assignment of the loop variables; the loop shape is rotated differently). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 23-33 differing lines (s-register assignment of the loop variables; the loop shape is rotated differently). */
 /* Starts the voices of command arg0's table record (D_8008241C[halfword at +2]): the record names the sound bank slot (func_8001A1FC of its
  * first byte's low 6 bits), the tone block (bytes 1..2) and in byte 3 the voice (low 5 bits) and the number of further voices (bits 5-6);
  * each voice whose func_8001A834 check passes is started with func_8001A744 on the next 0x20-byte tone record of the bank. */
@@ -1181,10 +1194,11 @@ s32 func_8001AE6C(s32 arg0, u16 *arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not attempted for a match (decomp7 time box).
- * The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs of D_80098788 ask for, set the
- * master, serial-input and CD volumes from the products of the levels and fades (each scaled by 127), the mono/stereo mode, the
- * volume of each active voice, the reserved voice count, and walk the reverb change (type first, depth 30 frames later). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+ * attempted for a match (decomp7 time box). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs
+ * of D_80098788 ask for, set the master, serial-input and CD volumes from the products of the levels and fades (each scaled by 127), the
+ * mono/stereo mode, the volume of each active voice, the reserved voice count, and walk the reverb change (type first, depth 30 frames
+ * later). */
 typedef struct {
     u8 pad0[2];
     u16 flags;                          /* 0x02 */
@@ -1302,7 +1316,8 @@ void func_80070114(s32 voice);
 void _SsSndPlay_8007013c(s32 voice, s32 seq);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
  * otherwise with its sequence number. */
 void func_8001B33C(u8 *unused) {
@@ -1536,11 +1551,11 @@ void Cd_state_dispatch(void) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Matching attempts: docs/hard.md.
- * The state handler of a kind-4 request (a ranged read of a file by sector offset): 0 pauses the drive unless it is idle, 1 sets
- * the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8), Setloc and ReadS, 3 waits for the
- * drive's "reading" status bit and then ends the request; the states fall through into the next one. A drive that does not
- * report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Matching attempts: docs/hard.md. The state handler of a kind-4 request (a ranged read of a file by sector offset): 0 pauses the drive
+ * unless it is idle, 1 sets the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8),
+ * Setloc and ReadS, 3 waits for the drive's "reading" status bit and then ends the request; the states fall through into the next one. A
+ * drive that does not report reading within 0x96 polls sets error flag 0x10. D_800988C0 is the flag the CD callbacks set (volatile). */
 void func_8001B89C(void) {
     u8 filter[2];
     u8 pos[8];
@@ -1611,12 +1626,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Matching attempts: docs/hard.md (88 differing lines at best).
- * The loader's chunk dispatcher: Cd_state 0..2 start the read (as Cd_state_read_buffer does), state 3 consumes the sectors the
- * ring holds, one by one: sub-state D_800989C8 0 reads a record header (type, size, count and up to eight parameters, as words)
- * into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then take the data sectors: copies to RAM,
- * image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the request.
- * Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Matching attempts: docs/hard.md (88 differing lines at best). The loader's chunk dispatcher: Cd_state 0..2 start the read (as
+ * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
+ * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
+ * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
+ * request. Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
 extern RECT D_8009BE48; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
 extern s32 D_800987A8; /* the ring slot being consumed */
@@ -1974,10 +1989,10 @@ c3:
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Matches only under
- * -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor: after an error reset the drive; while reading, poll the
- * status and, once the position reaches the end of the request's range, queue the next chunk or pause; then run the state
- * handler of the current request. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor: after an error reset the drive; while
+ * reading, poll the status and, once the position reaches the end of the request's range, queue the next chunk or pause; then run the
+ * state handler of the current request. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8, D_800989B8, D_800989C0;
@@ -2139,9 +2154,9 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not matched (docs/hard.md).
- * Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file
- * `file` and install Cd_ready_cb_ring. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+ * matched (docs/hard.md). Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position
+ * and size of file `file` and install Cd_ready_cb_ring. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
@@ -2590,7 +2605,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 22 differing lines (register allocation of the two search loops and where the flag store lands). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 22 differing lines (register allocation of the two search loops and where the flag store lands). */
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 
@@ -2752,7 +2768,8 @@ extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B
 void func_800398E0(s32 arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
 /* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
  * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
  * func_800398E0(0). */

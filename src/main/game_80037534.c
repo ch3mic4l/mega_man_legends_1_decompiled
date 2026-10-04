@@ -284,7 +284,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a jump table (the switch on the camera's state byte). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
+ * jump table (the switch on the camera's state byte). */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -565,7 +566,8 @@ extern s32 D_80097D2C;
 extern s8 D_800A3962[], D_800B55FD[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_800397E8(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
@@ -582,7 +584,8 @@ extern s32 D_800A39A0[], D_800A39A4[], D_800A39A8[], D_800A39B4[], D_800A39C0[],
 extern s16 D_800B5206[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_80039820(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
@@ -642,7 +645,8 @@ extern u8 D_800A395D[];       /* a mode byte (outside the gp window: []) */
 extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A jump table (cases 0..6) at 4 mod 8 of this file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table (cases 0..6) at 4 mod 8 of this file's .rodata, so it cannot match yet (docs/rodata.md). */
 /* Takes the oldest queued record off the ring (func_800399EC fills it; the record's first word is a command) and runs it: 1 clears the mode
  * byte D_800A395D; 2 sets it to 4; 3 copies D_800A3958 to D_8009A478 and sets the mode 6; 4 copies D_8009A478 back to D_800A3958 and sets
  * the mode 4; any other command does nothing. */
@@ -766,7 +770,8 @@ u32 func_8003A13C(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads
+ * the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
 /* Limits the yaw arg0 (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
  * arg2 is the largest step allowed from the current yaw, arg1 the margin kept beyond it when the target is on the far side. Returns the angle to
  * use. */
@@ -830,7 +835,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A154);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads
+ * the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
 /* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968. */
 s32 func_8003A218(s32 arg0) {
     s32 a = arg0 & 0xFFF;
@@ -861,7 +867,9 @@ void func_8003A538(void);
 void func_8003A480(void);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matching stopped at 19 differing lines (196 vs 204 bytes); the objects are outside the -G32 gp window, so the [] ruling applies anyway. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 19 differing lines (196 vs 204 bytes); the objects are outside the -G32 gp window, so the [] ruling applies
+ * anyway. */
 /* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
  * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
  * func_8003A480 and func_8003A538. */
@@ -900,7 +908,8 @@ extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D
 extern s32 D_80098900, D_80098904[], D_80098908[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling (matches but for one differing line). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling (matches but for one differing line). */
 /* Sets up the scene's three 3-component vectors: bound words 0x93C (and -0x93C), the 0xA0 and 0x60 byte triples, zero angles and the
  * 0xA0 word triple. The [] externs are objects outside the -G32 gp window that the original reaches through lui. */
 void func_8003A480(void) {
@@ -1066,7 +1075,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling. */
 extern s8 Game_stage[], D_80089F04[];
 extern u16 D_800C1B74[];
 extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */

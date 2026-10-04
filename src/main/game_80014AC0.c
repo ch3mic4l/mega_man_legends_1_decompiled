@@ -309,7 +309,8 @@ u8 *func_80031418(void);
 void func_8002EE90(s32 a, s32 b);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Matches byte for byte with the []-declared scalar D_80098A72 (outside the gp window); kept FUNCTIONAL per the [] ruling. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matches byte for byte with the []-declared scalar D_80098A72 (outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* The scene start object's sub-state machine (s16 at +0xA): step 0 (once D_80098A72 is 0) spawns 16 pool records and sets the
  * 0x12C-frame countdown (s16 at +6); step 1 counts it down, then plays a sound and advances the index at +8 (0..8); step 2 waits for
  * D_80098A72 and, for kinds 4, 5 and 6, goes back to step 0. */

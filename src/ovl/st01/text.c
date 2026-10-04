@@ -77,7 +77,8 @@ void func_80100030(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. */
 /* Set up the title's draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, the word of
  * its table entry at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run the follow-ups. */
 void func_80100098(void) {
@@ -145,7 +146,8 @@ INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002D4);
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002DC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. */
 /* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
  * state 1 and shifts two screen values; it only reads the counter f10 (advanced elsewhere): at 0x898 it sets a flag, and from 0x899 on it
  * ticks every third frame until the screen value reaches -11. */
@@ -193,7 +195,8 @@ void func_8010045C(TitleCtl *c) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. */
 /* The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
  * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
  * once the vsync counter is zero, hands the game over to the main task loop. */
@@ -333,7 +336,8 @@ void func_801008FC(StgRec *o) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. */
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
  * a one-line quad through func_80100A70 at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
  * func_800319F4 ends the object. */
@@ -365,7 +369,8 @@ INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100920);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. */
 /* One textured, semi-transparent quad (POLY_FT4) two screen rows high, from x 0x20 to 0x11F, at screen row `row`, texture
  * page and v chosen by `depth` (0..0x3FF, anything else draws nothing), colour `color`; linked into entry 0x78 of the display buffer. */
 void func_80100A70(StgRec *o, s32 row, s32 depth, u32 color) {
