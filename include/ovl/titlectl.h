@@ -9,12 +9,13 @@ typedef struct {
     u8 f00;          /* 0x00 */
     u8 pad1[3];
     u8 state;        /* 0x04 */
-    u8 pad5;
+    u8 sub;          /* 0x05, the sub-state of a state */
     u8 f06;          /* 0x06 */
     u8 pad7;
     u8 f08;          /* 0x08, 0xFF = no callback */
     u8 f09;          /* 0x09 */
-    u8 pad0A[2];
+    u8 f0A;          /* 0x0A */
+    u8 f0B;          /* 0x0B, a frame counter */
     s32 f0C;         /* 0x0C */
     s32 f10;         /* 0x10 */
     u8 pad14[0x10];

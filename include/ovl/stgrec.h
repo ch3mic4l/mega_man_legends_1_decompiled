@@ -93,13 +93,16 @@ typedef struct {
     u8 pad1;
     u8 f2;         /* 0x02 */
     u8 f3;         /* 0x03 */
-    u8 pad4[0x4];
+    u8 pad4[0x2];
+    u8 f06;        /* 0x06 */
+    u8 pad7;
     u8 f08;        /* 0x08 */
-    u8 pad9[0x2];
+    u8 f09;        /* 0x09 */
+    u8 pad0A;
     u8 f0B;        /* 0x0B */
     u8 f0C;        /* 0x0C */
     u8 f0D;        /* 0x0D */
-    s8 f0E;        /* 0x0E */
+    u8 f0E;        /* 0x0E */
     u8 pad0F[0x5];
     u32 f14;       /* 0x14 */
     s32 f18;       /* 0x18 */
@@ -116,5 +119,11 @@ typedef struct {
     StgPos f38;    /* 0x38 */
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
+
+/* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
+typedef void StgFxFn(StgFx *);
+
+/* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
+u8 *func_80031618(void);
 
 #endif /* OVL_STGREC_H */

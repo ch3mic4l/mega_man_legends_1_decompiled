@@ -1,9 +1,11 @@
 #include "common.h"
 #include "memmap.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -114,19 +116,207 @@ void func_80100330(TitleCtl *c) {
     PS1_FN(TitleFn, D_80105B80[c->state])(c);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010036C);
+extern u8 D_80105B8C[], D_80105DD0[], D_80105E1C[], D_80105E2C[], D_801060D4[];
+extern u8 D_80106124, D_80106128, D_8010612A; /* 8-byte records at +0, +4, +6: a byte and two halfwords (PS1-layout) */
+extern u8 D_800BBA90, D_800BBAB0, D_800BBAB2; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern s32 D_800BBC20;
+extern s16 D_800BBC26;
+extern u32 D_800BC7F0;
+extern u16 D_800C0C2A;
+extern s32 D_80108C0C;
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *rec);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+void func_80017C30(s32);
+s32 func_8001D878(void);
+void Cd_enqueue_4_id(u32);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100598);
+/* The title's second controller step, on the sub-state at +5: 0 sets the scripts and the eleven title records up and asks for the CD
+ * (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it for 30 frames (sound 2 at frame 10),
+ * then installs the next scripts and goes to state 1. Every frame ends with the START bit of D_800C0C2A turning on bit 0 of +0xA. */
+void func_8010036C(TitleCtl *c) {
+    s32 i;
+    s32 j;
+
+    switch (c->sub) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80105DD0);
+        c->cb = PS1_A(D_80105E1C);
+        c->f0A = 0x80;
+        c->f0B = 0;
+        c->f0C = 0;
+        func_8001EAE8(D_80105B8C);
+        i = 0;
+        j = 0;
+        do {
+            *(&D_800BBA90 + i) = *(&D_80106124 + j);
+            do { /* the do/while (0) keeps cc1 from hoisting the loads above the first store (found by the permuter) */
+                *(u16 *)(&D_800BBAB0 + i) = *(u16 *)(&D_80106128 + j);
+            } while (0);
+            *(u16 *)(&D_800BBAB2 + i) = *(u16 *)(&D_8010612A + j);
+            i += 0x38;
+            j += 8;
+        } while (i < 0x1C0);
+        D_800BBC26 = 0xF0;
+        D_800BBC20 = 0xF00000;
+        D_80108C0C = 0;
+        Cd_enqueue_4_id(0x20000005);
+        c->sub++;
+        break;
+    case 1:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (func_8001D878() != 0) {
+            c->sub++;
+        }
+        break;
+    case 2:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (c->f0B == 0xA) {
+            func_80017C30(2);
+        }
+        if (c->f0B == 0x1E) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80105E2C);
+            c->cb = PS1_A(D_801060D4);
+            c->state = 1;
+            c->sub = 0;
+        }
+        c->f0B++;
+        break;
+    }
+    if (D_800C0C2A & 8) {
+        c->f0A |= 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+
+extern s16 D_80098A72;
+
+/* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until D_80098A72 is 0, then
+ * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
+ * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
+ * func_8010036C's does. */
+void func_80100598(TitleCtl *c) {
+    switch (c->sub) {
+    case 0:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (D_80098A72 == 0) {
+            c->f0A &= 0x7F;
+            c->sub++;
+        }
+        break;
+    case 1:
+        if (c->f08 == 0xFF) {
+            func_80017C30(0x14);
+            c->state = 2;
+            c->sub = 0;
+            c->f0A |= 0x80;
+        } else {
+            PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+            if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+                func_80017C30(0xA);
+                c->state = 2;
+                c->sub = 0;
+            }
+        }
+        break;
+    }
+    if (D_800C0C2A & 8) {
+        c->f0A |= 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801006D8);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801007E0);
+/* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
+extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100834);
+/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
+ * records. */
+void func_801007E0(TitleCtl *c) {
+    if (D_80108C0C == 0xDE) {
+        D_800BBB00[0] = 0;
+        D_800BBB70[0] = 0;
+        D_800BBBA8[0] = 0;
+        D_800BBBE0[0] = 0;
+    }
+    D_80108C0C += 1;
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010086C);
+extern s8 D_800BBAC8[], D_800BBB38[], D_800BBC18[]; /* byte 0 of title records 1, 3 and 7 */
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100944);
+/* A title controller handler: while the word at +0x10 is 0, put title record 0's byte at 0 and records 1, 3 and 7's at 3. */
+void func_80100834(TitleCtl *c) {
+    if (c->f10 == 0) {
+        D_800BBA90 = 0;
+        D_800BBAC8[0] = 3;
+        D_800BBB38[0] = 3;
+        D_800BBC18[0] = 3;
+    }
+}
+
+
+/* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
+ * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
+void func_8010086C(TitleCtl *c) {
+    s16 i;
+    s32 k;
+    StgFx *fx;
+
+    i = 0;
+    if (c->f10 == 0) {
+        D_800BBB38[0] = 0;
+        D_800BBC18[0] = 0;
+    }
+    if (c->f10 == 0x82) {
+        do {
+            fx = (StgFx *)func_80031618();
+            k = i;
+            i++;
+            fx->kind = 1;
+            fx->f2 = 8;
+            fx->f1C = -0x100;
+            fx->f1E = -0x2A0 - k * 32;
+            fx->f20 = k * 63 + 0x118;
+            fx->f3 = 0;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f09 = 6 - k * 2;
+            fx->f06 |= 0x20;
+        } while (i < 4);
+    }
+}
+
+/* PS1-layout: three 0x14-byte entries, walked by byte stride in func_80100944. */
+extern u8 D_80105BA0[];
+void func_80100CD4(s32);
+
+/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
+ * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
+ * func_80100CD4(1). */
+void func_80100944(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        i = 1;
+        p = D_80105BA0;
+        func_80031824(PS1_P(u8, c->obj));
+        D_800BBAC8[0] = 0;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14;
+        } while (i < 4);
+        func_80100CD4(1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801009B8);
 
@@ -138,7 +328,24 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100C4C);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CD4);
+extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
+extern s8 D_800C356C, D_800C356E, D_800C356F;
+extern u8 D_800C3570, D_800C3571;
+
+/* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
+ * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
+void func_80100CD4(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 7;
+    D_800C356F = arg0;
+    D_800C3560 = 0;
+    D_800C3562 = 0;
+    D_800C3564 = 0;
+    D_800C356A = 0;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100D38);
 
@@ -273,9 +480,46 @@ void func_80102A90(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AEC);
+typedef void StgFn(StgRec *);
+extern u32 D_801066D0[];
 
+/* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
+ * record's byte at +3 selects from the table D_801066D0 (StgFn, on the slot viewed as a StgRec). */
+void func_80102AEC(ObjHdr *h) {
+    PS1_FN(StgFn, D_801066D0[((StgRec *)h)->f03])((StgRec *)h);
+}
+
+void func_8002F9C4(StgRec *, s32);
+void func_80032488(StgRec *);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. The match attempt stopped at 15 differing lines (cc1 copies arg0 into a0 early and then uses
+ * a0 as the base of the later stores; 4 bytes larger). */
+/* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
+ * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the words 0x1C, 0x20, 0x24, 0x28 -> 0x34, 0x38, 0x3C, 0x40) and calls func_80032488. */
+void func_80102B28(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 2;
+        func_8002F9C4(arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        arg0->f15E = 0x4210;
+        func_800322A8(arg0, 0, 0);
+        arg0->f08++;
+        return;
+    }
+    *(StgPos *)((u8 *)arg0 + 0x2C) = *(StgPos *)((u8 *)arg0 + 0x14);
+    *(u32 *)((u8 *)arg0 + 0x34) = *(u32 *)((u8 *)arg0 + 0x1C);
+    *(u32 *)((u8 *)arg0 + 0x38) = *(u32 *)((u8 *)arg0 + 0x20);
+    *(u32 *)((u8 *)arg0 + 0x3C) = *(u32 *)((u8 *)arg0 + 0x24);
+    *(u32 *)((u8 *)arg0 + 0x40) = *(u32 *)((u8 *)arg0 + 0x28);
+    *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54);
+    func_80032488(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102C18);
 
@@ -511,11 +755,76 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104520);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010453C);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801046A0);
+extern u32 D_80106C14[], D_80106C1C[];
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010470C);
+/* An effect pool slot's handler (D_801055B8 entry 8, at scratchpad +0x64: main's func_800172F4 calls it through ObjCall): run the
+ * handler the byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
+void func_801046A0(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_80106C14[((StgFx *)h)->f3])((StgFx *)h);
+    } else {
+        PS1_FN(StgFxFn, D_80106C1C[((StgFx *)h)->f3])((StgFx *)h);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801047E0);
+/* Every eighth call (the counter at +9) spawns a kind-3 effect at the object's position (f1C/f1E/f20), f0E 0x14, f24 0x10..0x17. */
+void func_8010470C(StgFx *a) {
+    StgFx *e;
+    u16 y;
+
+    if ((a->f09 & 7) == 0) {
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 3;
+            e->f2 = 8;
+            e->f0D = 1;
+            e->f3 = 0;
+            e->f0C = 0;
+            e->f0E = 0x14;
+            e->f20 = a->f20;
+            e->f1C = a->f1C;
+            y = a->f1E;
+            e->f14 = 0x3D48000E;
+            e->f18 = 0x2E808080;
+            e->f22 = 0x20;
+            e->f23 = 0;
+            e->f1E = y;
+            e->f24 = (rand() & 7) + 0x10;
+        }
+    }
+    a->f09++;
+}
+
+extern u8 D_800C4C50;
+
+/* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
+ * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
+void func_801047E0(StgFx *a) {
+    s8 n;
+    s32 one;
+
+    if (D_800C4C50 == 1) {
+        a->kind |= 2;
+    } else {
+        a->kind &= 0xFD;
+    }
+    n = a->f0E;
+    if (n > 0) {
+        switch (n) {
+        case 5:
+        case 10:
+        case 15:
+            a->f22 += 0x20;
+            break;
+        }
+        one = 1; /* permuter: the shared constant keeps the original's register use */
+        a->f1E = a->f1E - one - (s8)((s8)a->f0E / 3);
+        a->f24 += (s8)((s8)a->f0E / 6) + one;
+        a->f0E--;
+    } else {
+        func_80031988((u8 *)a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104904);
 

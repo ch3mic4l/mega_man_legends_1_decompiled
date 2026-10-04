@@ -56,7 +56,6 @@ extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, u16);
 void func_8010C6B8(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
-StgFx *func_80031618(void);
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
@@ -313,7 +312,7 @@ void func_80100EFC(TitleCtl *c) {
     PS1_P(StgRec, c->f28)->f40 = 0x808080;
     PS1_P(StgRec, c->f60)->f40 = 0x2808080;
     PS1_P(StgRec, c->obj2)->f40 = 0;
-    fx = func_80031618();
+    fx = (StgFx *)func_80031618();
     fx->kind = 1;
     fx->f2 = 2;
     fx->f0C = 2;
@@ -1569,7 +1568,7 @@ void func_80116E68(StgRec *arg0) {
 void func_80116ED4(StgFx *a) {
     StgFx *e;
     if ((a->f0B & 3) == 0) {
-        e = func_80031618();
+        e = (StgFx *)func_80031618();
         e->kind = 3;
         e->f2 = 2;
         e->f0C = 2;
@@ -1608,21 +1607,22 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171C4);
  * stage-rung RAM compare (M7) is pending. Matching stopped at 41 differing lines (the original keeps the record pointer in a2 and loads
  * f28 twice; permuter best 735). */
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
- * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. */
+ * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
+ * f0E is a signed byte (lb), hence the casts. */
 void func_801171CC(StgFx *a) {
     switch (a->f3) {
     case 0:
         if (a->f0B >= 9) {
-            a->f18 += D_8011CD74[a->f0E] * 8;
+            a->f18 += D_8011CD74[(s8)a->f0E] * 8;
         } else {
-            a->f18 -= D_8011CD74[a->f0E] * 0x10;
+            a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
         }
         break;
     case 1: {
         s32 t = a->f28;
         a->f28 -= 8;
         a->f2C += t;
-        a->f18 -= D_8011CD74[a->f0E] * 4;
+        a->f18 -= D_8011CD74[(s8)a->f0E] * 4;
         a->f24 = a->f2C >> 8;
         break;
     }

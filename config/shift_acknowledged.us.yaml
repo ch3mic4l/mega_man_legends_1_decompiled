@@ -66,30 +66,30 @@ units:
   shl_0d:
     src/ovl/shl_0d/text.c.o: {abs-sym.bss: 8}
   st00:
-    asm/us/ovl/st00/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 13}
+    asm/us/ovl/st00/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
     src/ovl/st00/text.c.o: {abs-sym.bss: 40, abs-sym.data: 2}
   st01:
     src/ovl/st01/text.c.o: {abs-sym.bss: 14, abs-sym.text: 2}
   st02:
-    asm/us/ovl/st02/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 5}
+    asm/us/ovl/st02/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 4}
     src/ovl/st02/text.c.o: {abs-sym.bss: 196}
   st03:
-    asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 81}
+    asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 80}
     src/ovl/st03/text.c.o: {abs-sym.bss: 70, abs-sym.data: 4}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
     src/ovl/st04/text.c.o: {abs-sym.bss: 32}
   st05:
-    asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
+    asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 41}
     src/ovl/st05/text.c.o: {abs-sym.bss: 174, abs-sym.data: 16}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
     src/ovl/st06/text.c.o: {abs-sym.bss: 210}
   st07:
-    asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 11}
+    asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
     src/ovl/st07/text.c.o: {abs-sym.bss: 114, abs-sym.text: 2}
   st08:
-    asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 17}
+    asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 16}
     src/ovl/st08/text.c.o: {abs-sym.bss: 70, abs-sym.data: 16}
   st09:
     asm/us/ovl/st09/data/data.data.s.o: {word.text: 2}
@@ -98,13 +98,13 @@ units:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
     src/ovl/st0a/text.c.o: {abs-sym.bss: 92}
   st0b:
-    asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 33}
+    asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 32}
     src/ovl/st0b/text.c.o: {abs-sym.bss: 40}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 54}
   st0d:
-    asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 45}
+    asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 44}
     src/ovl/st0d/text.c.o: {abs-sym.bss: 34}
   st0e:
     asm/us/ovl/st0e/data/data.data.s.o: {word.text: 3}
@@ -122,19 +122,19 @@ units:
     asm/us/ovl/st12/data/data.data.s.o: {word.text: 1}
     src/ovl/st12/text.c.o: {abs-sym.bss: 8}
   st13:
-    asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 22}
+    asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
     src/ovl/st13/text.c.o: {abs-sym.bss: 78, abs-sym.data: 6}
   st14:
-    asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 15}
+    asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 14}
     src/ovl/st14/text.c.o: {abs-sym.bss: 60, abs-sym.data: 2}
   st15:
-    asm/us/ovl/st15/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 7}
+    asm/us/ovl/st15/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
     src/ovl/st15/text.c.o: {abs-sym.bss: 12, abs-sym.data: 2, abs-sym.text: 2}
   st16:
-    asm/us/ovl/st16/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
+    asm/us/ovl/st16/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 7}
     src/ovl/st16/text.c.o: {abs-sym.bss: 2}
   st17:
-    asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 9}
+    asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
     src/ovl/st17/text.c.o: {abs-sym.bss: 294}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}
@@ -143,7 +143,7 @@ units:
     asm/us/ovl/st19/data/data.data.s.o: {word.text: 17}
     src/ovl/st19/text.c.o: {abs-sym.bss: 118, abs-sym.data: 16}
   st1a:
-    asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 24}
+    asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 23}
     src/ovl/st1a/text.c.o: {abs-sym.bss: 334, abs-sym.data: 2}
   st1b:
     asm/us/ovl/st1b/data/data.data.s.o: {word.text: 17}
@@ -151,10 +151,10 @@ units:
   st1c:
     src/ovl/st1c/text.c.o: {abs-sym.bss: 2}
   st1d:
-    asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 11}
+    asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
     src/ovl/st1d/text.c.o: {abs-sym.bss: 12, abs-sym.data: 2}
   st1e:
-    asm/us/ovl/st1e/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
+    asm/us/ovl/st1e/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 11}
     src/ovl/st1e/text.c.o: {abs-sym.bss: 4}
   support:
     src/ovl/support/text.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
@@ -172,3 +172,19 @@ units:
 # site is gone, and leaves a mismatched one exactly as it is (still failing).
 not_address:
   - {unit: main, object: asm/us/main/psyq_text.s.o, section: .text, offset: 0xc114, kind: lui, insns: [lui, ori], partner_offsets: [0xc118], targets: [0x80020009], note: "lui+ori forms a multiplier constant for a mult/mfhi pair, not a pointer"}
+  - {unit: st00, object: asm/us/ovl/st00/data/data.data.s.o, section: .data, offset: 0x33a4, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st02, object: asm/us/ovl/st02/data/data.data.s.o, section: .data, offset: 0x14b8, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st03, object: asm/us/ovl/st03/data/data.data.s.o, section: .data, offset: 0x82f0, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st05, object: asm/us/ovl/st05/data/data.data.s.o, section: .data, offset: 0xa2b0, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st07, object: asm/us/ovl/st07/data/data.data.s.o, section: .data, offset: 0x1a04, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st08, object: asm/us/ovl/st08/data/data.data.s.o, section: .data, offset: 0x60dc, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st0b, object: asm/us/ovl/st0b/data/data.data.s.o, section: .data, offset: 0x2ef0, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st0d, object: asm/us/ovl/st0d/data/data.data.s.o, section: .data, offset: 0x2930, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st13, object: asm/us/ovl/st13/data/data.data.s.o, section: .data, offset: 0x34dc, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st14, object: asm/us/ovl/st14/data/data.data.s.o, section: .data, offset: 0x2be0, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st15, object: asm/us/ovl/st15/data/data.data.s.o, section: .data, offset: 0xb00, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st16, object: asm/us/ovl/st16/data/data.data.s.o, section: .data, offset: 0xbfc, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st17, object: asm/us/ovl/st17/data/data.data.s.o, section: .data, offset: 0x1c18, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st1a, object: asm/us/ovl/st1a/data/data.data.s.o, section: .data, offset: 0xd140, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st1d, object: asm/us/ovl/st1d/data/data.data.s.o, section: .data, offset: 0x1548, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
+  - {unit: st1e, object: asm/us/ovl/st1e/data/data.data.s.o, section: .data, offset: 0x1bf4, kind: word, insns: [], partner_offsets: [], targets: [0x80021270], note: "the last entry of a table of 0x...12x0 numbers (a flag in bit 31), not a pointer into func_80021258"}
