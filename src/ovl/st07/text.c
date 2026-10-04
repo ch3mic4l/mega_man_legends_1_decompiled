@@ -32,7 +32,11 @@ void func_80100048(void) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801000B0);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010020C);
+extern s32 D_800989FC;
+
+void func_8010020C(void) {
+    D_800989FC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010021C);
 
