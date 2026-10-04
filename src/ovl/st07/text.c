@@ -396,9 +396,55 @@ void func_80100B14(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100B98);
+extern u8 D_80105C7C[];
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100C4C);
+/* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
+ * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
+ * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then func_80100CD4(4). */
+void func_80100B98(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        for (i = 0; i < 5; i++) {
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
+        }
+        for (i = 0; i < 0x40; i++) {
+            func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+        }
+        D_800BBA90 = 3;
+        i = 12;
+        p = D_80105C7C;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 15);
+        func_80100CD4(4);
+    }
+}
+
+extern u8 D_80105CB8[];
+
+/* A title controller handler (the sibling of func_80100B14): while the word at +0x10 is 0 return the three objects' slots at +0x24,
+ * +0x28, +0x2C to their pool (func_80031824), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
+void func_80100C4C(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    if (c->f10 == 0) {
+        i = 15;
+        func_80031824(PS1_P(u8, c->obj));
+        func_80031824(PS1_P(u8, c->f28));
+        func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
+        p = D_80105CB8;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 0x1D);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
 
@@ -628,7 +674,31 @@ void func_80102500(StgRec *a) {
     func_8002C8CC(a, 0x50, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102590);
+/* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
+ * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
+ * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
+ * 0x28. */
+void func_80102590(StgRec *a) {
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else if (D_800C4C58 < 0x51) {
+        func_80032488(a);
+    } else if (D_800C4C58 < 0x7D) {
+        func_8002FEA4((u8 *)a, 0x80, 0, 0);
+        func_80032488(a);
+    } else if (D_800C4C58 < 0x8B) {
+        func_8002FEA4((u8 *)a, 0x80, 0, 0);
+        if (D_800C4C58 == 0x7D) {
+            func_800322A8(a, 0x13, 0);
+        } else {
+            func_80032488(a);
+        }
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102678);
 
@@ -852,11 +922,125 @@ void func_801037F0(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103810);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010384C);
+extern u8 D_800C4C50, D_800C4C51;
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A24);
+/* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
+ * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
+ * (func_80103A6C); the kept values start at -1. */
+typedef struct {
+    u32 f0;  /* 0x00 */
+    u32 f4;  /* 0x04 */
+    u8 f8;   /* 0x08 */
+    s8 f9;   /* 0x09 */
+    s8 fA;   /* 0x0A */
+    u8 fB;   /* 0x0B */
+    s8 fC;   /* 0x0C */
+    s8 fD;   /* 0x0D */
+} StgSeq;
+void func_80103A24(StgRec *, StgSeq *, s32);
+void func_80103A6C(StgRec *, StgSeq *);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103A6C);
+/* An actor slot's handler (ObjCall: D_80105584[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
+ * on the first call (byte +8 == 0) the set-up of func_8010212C (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
+ * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and func_80103A24 with the sub-record at +0x4E0 and 0, and
+ * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls func_80103A24:
+ * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
+ * func_80032488. Every path ends with func_80103A6C on the record and the sub-record. */
+void func_8010384C(ObjHdr *h) {
+    StgRec *a;
+    StgSeq *q;
+    s32 hgt;
+    s32 y;
+
+    a = (StgRec *)h;
+    q = (StgSeq *)((u8 *)a + 0x4E0); /* PS1-layout: a sub-record behind the record */
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0, 0);
+        func_80103A24(a, q, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        if (D_800C4C50 == 4) {
+            if (D_800C4C51 == 1) {
+                if (D_800C4C58 == 10) {
+                    func_80103A24(a, q, 2);
+                } else if (D_800C4C58 == 0x5A) {
+                    func_80103A24(a, q, 0);
+                }
+            } else if (D_800C4C51 == 2) {
+                if (D_800C4C58 == 1) {
+                    func_80103A24(a, q, 2);
+                } else if (D_800C4C58 == 0x32) {
+                    func_80103A24(a, q, 1);
+                }
+            }
+        }
+        func_80032488(a);
+    }
+    func_80103A6C(a, q);
+}
+
+extern u32 D_80106944[], D_80106950[]; /* three entries each: the two script addresses of each of the three scripts */
+
+/* Resets the sub-record at +0x4E0 of func_8010384C's actor for script n (0..2): the bytes +0xA, +0x8, +0xD and +0xB to 0, +0xC and +0x9
+ * to -1, and the two script addresses from D_80106944[n] and D_80106950[n]. The record itself is not used. */
+void func_80103A24(StgRec *a, StgSeq *q, s32 n) {
+    q->fA = 0;
+    q->f8 = 0;
+    q->fD = 0;
+    q->fB = 0;
+    q->fC = -1;
+    q->f9 = -1;
+    q->f0 = D_80106944[n];
+    q->f4 = D_80106950[n];
+}
+
+/* Steps the two scripts of the sub-record q (see func_80103A24) once for the actor a: for each script the index (+0xA / +0xD) advances by
+ * one unless the byte after the current one is 0x7E (stay) or 0x7F (back to 0); the value at the index is kept (+8 / +0xB) and, when it
+ * differs from the one kept last time (+9 / +0xC), func_8002D320 gets the actor's word +0x88, 0x110010 (first script) or 0x130012
+ * (second) and what func_8002D404 returns for the value, 0x2A, 0x40 and 6. */
+void func_80103A6C(StgRec *a, StgSeq *q) {
+    s8 t;
+
+    t = ((s8 *)PS1_P(u8, q->f0))[q->fA + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            q->fA = 0;
+        } else {
+            q->fA = q->fA + 1;
+        }
+    }
+    q->f8 = PS1_P(u8, q->f0)[q->fA];
+    if ((s8)q->f8 != q->f9) {
+        func_8002D320(a->f88, 0x110010, func_8002D404((s8)q->f8, 0x2A, 0x40, 6));
+    }
+    q->f9 = q->f8;
+    t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            q->fD = 0;
+        } else {
+            q->fD = q->fD + 1;
+        }
+    }
+    q->fB = PS1_P(u8, q->f4)[q->fD];
+    if ((s8)q->fB != q->fC) {
+        func_8002D320(a->f88, 0x130012, func_8002D404((s8)q->fB, 0x2A, 0x40, 6));
+    }
+    q->fC = q->fB;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103BB4);
 
