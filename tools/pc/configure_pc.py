@@ -296,11 +296,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     rt_objs = objects(runtime, lambda rel: rt_flags)
     st_objs = objects(selftest, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     gt_objs = objects(gputest, lambda rel: rt_flags)
-    gs_objs = objects(gpusoft, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
     # this repository, not to the current directory: the root is baked in
     root_define = repo_root_define(root)
+    gs_objs = objects(gpusoft, lambda rel: rt_flags + [root_define])     # --play-scenes writes VRAM images, so it is confined to build/
     cdt_objs = objects(cdtest, lambda rel: rt_flags + [root_define])
     cdc_objs = objects(cdcheck, lambda rel: rt_flags)
     xat_objs = objects(xatest, lambda rel: rt_flags)

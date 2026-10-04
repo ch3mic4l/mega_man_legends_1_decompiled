@@ -962,7 +962,8 @@ def test_the_exporter_rejects_a_primitive_drawn_after_a_gp1_reset_without_the_dr
     the reset's again, a drawn primitive is an error even though the VRAM the first one drew stays; sending E3h/E4h again is fine."""
     from test_pc_gpusoft import PC, ROOT, SOURCES
     flags = ["-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing",
-             "-fno-pie", "-fcommon", f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}", f"-I{PC / 'gpusoft'}"]
+             "-fno-pie", "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"', f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}",
+             f"-I{PC / 'gpusoft'}"]
     probe = tmp_path / "probe.c"
     probe.write_text(GUARD_PROBE)
     srcs = [probe] + [src for src in SOURCES if src.name != "gpusoft.c"]
