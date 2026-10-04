@@ -1779,8 +1779,10 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80118FF4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011917C);
 
-void func_80119398(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011CF48[arg0->f08])(arg0);
+/* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
+ * at +8 selects from D_8011CF48 (StgAnimFn, on the slot viewed as a StgAnim). */
+void func_80119398(ObjHdr *h) {
+    PS1_FN(StgAnimFn, D_8011CF48[((StgAnim *)h)->f08])((StgAnim *)h);
 }
 
 void func_801193D4(StgAnim *a) {
