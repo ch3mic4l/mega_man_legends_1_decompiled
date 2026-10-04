@@ -349,7 +349,13 @@ void func_80102A90(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AEC);
+typedef void StgFn(StgRec *);
+extern u32 D_801066D0[];
+
+/* Run the handler the record's byte at +3 selects from the table D_801066D0. */
+void func_80102AEC(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066D0[arg0->f03])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
 
