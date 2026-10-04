@@ -112,13 +112,17 @@ void gpu_soft_stats_reset(void);
  *   GPU_SOFT_TAP_READ      the one word a pending GP0(C0h) read delivered through gpu_soft_gpuread;
  *   GPU_SOFT_TAP_RESET     (no words) gpu_soft_reset, which stands for GP1(00h) followed by GP0(02h) fills that clear the
  *                          whole VRAM with 0 (what a renderer that cannot clear its VRAM from outside must run to start
- *                          from the same state).
+ *                          from the same state);
+ *   GPU_SOFT_TAP_OT_PACKET (no words; `count` the packet's word count) gpu_soft_sink, the ordering-table walker's delivery of one packet,
+ *                          called just before that packet's commands arrive as GP0 commands: the only thing that tells a command that
+ *                          came through DrawOTag from one a libgpu call (PutDrawEnv, LoadImage...) sent directly.
  * NULL (the default) records nothing. */
 #define GPU_SOFT_TAP_GP0_CMD 0
 #define GPU_SOFT_TAP_GP1 1
 #define GPU_SOFT_TAP_RESET 2
 #define GPU_SOFT_TAP_GP0_DATA 3
 #define GPU_SOFT_TAP_READ 4
+#define GPU_SOFT_TAP_OT_PACKET 5
 typedef void (*GpuSoftTap)(int kind, const u32 *words, u32 count, void *user);
 void gpu_soft_set_tap(GpuSoftTap tap, void *user);
 

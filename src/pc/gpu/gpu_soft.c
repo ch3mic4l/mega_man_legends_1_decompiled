@@ -1183,6 +1183,9 @@ void gpu_soft_stats_reset(void) {
 
 void gpu_soft_sink(const u32 *words, u32 count, void *user) {
     (void)user;
+    if (tap_fn != NULL) {
+        tap_fn(GPU_SOFT_TAP_OT_PACKET, NULL, count, tap_user);
+    }
     gpu_soft_gp0(words, count);
 }
 

@@ -2961,8 +2961,25 @@ through `gpu_soft`: (a); its VRAM hash must equal the game run's, which proves t
 buffer) plays the same scene through Redux's GPU: (b). (4) `--redux-words` boots the game in Redux (`redux/gpuwords_probe.lua`, passive: it walks the OT chain at every `DrawOTag` of the lead window,
 logs each packet with its OT slot, takes the screenshot at the moment, writes the log, pauses, and the runner reads the whole VRAM through Redux's web server, `GET /api/v1/gpu/vram/raw`; Lua has no
 VRAM accessor) on a private copy of the disc image. The runner prints (a) vs (b) on the same words, (b) vs Redux's in-game picture, (a) vs the PC's picture, each by pixel count, bbox, channel steps and
-the primitives (kind and count) whose bounding boxes hold the differing pixels, the whole-VRAM differences by 64x64 block, and the first command at which the two GP0 streams differ (slot and kind).
+the primitives (kind and count) whose bounding boxes hold the differing pixels, the whole-VRAM differences by 64x64 block, and the first OT command at which the two GP0 streams differ (slot, kind, size and decoded vertex coordinates; **never packet words**: those stay in the scene file and the optional words log under `build/`).
 Exit 0 measured, 1 not exact or a run failed, 2 setup.
+
+**What the command comparison covers (OT input only, partial).** Redux's probe sees only the ordering-table chain at `DrawOTag`; the PC's capture also holds what libgpu sends directly (`PutDrawEnv`,
+`LoadImage`, `ClearImage`; `PutDrawEnv` can send a direct `60h` tile), the upload data and every GP1 word. Comparing the two lists whole made the first "difference" a direct PC command. So both sides are
+restricted to OT input: `gpu_soft_sink` (the `DrawOTag` path) announces each OT packet to the tap (`GPU_SOFT_TAP_OT_PACKET`) and the capture records, in the stream before that packet, a GP0(00h) NOP
+`GPUCAP_OT_MARK | word count` (0x0054nnnn; a NOP changes nothing in any GPU, so replays and hashes are unchanged); the reader (`pc_commands`) takes the next `count` words as the packet's and treats
+the rest as direct. The report is headed "command comparison, OT input only (partial)", counts the direct commands by command byte as not compared, and never claims all GPU input equal or different.
+Chosen over capturing Redux's direct writes (that needs Redux breakpoints on the GP0/GP1 ports for the whole lead, heavy and slow) and over a sidecar file (it would have needed `frontend.c`
+changes); the in-stream marker needs neither. Equal OT lists plus a direct PC command are reported as equal OT input.
+
+**Output confinement.** `pc_gpusoft --play-scenes FILE DIR` is confined by the C command itself (`playscenes.c`, `outpath.h`, `framedump.h`): DIR must be an existing plain directory under the repository's
+real `build/` (it no longer creates it), every `DIR/NNNN.vram` is preflighted before anything is created (no symbolic link, no hard-linked file, no truncated path, not FILE itself), and each is
+published through a temporary file and a rename. `redux_gpucap.py` rejects, before any write, a collision between an input and an output or between two outputs (resolved path and file identity), and loads
+`--redux-picture` before anything is created.
+
+**Redux's web server.** The pinned build (6a5223a1) binds `0.0.0.0` (`WebServer::startServer`, a literal; there is no option; measured: `/proc/net/tcp` shows the listener on `00000000`) and the API
+has no authentication. `tools/redux-patches/0002-webserver-loopback.patch` makes it `127.0.0.1`; `make redux` applies it. Until the build has it, `redux_gpucap.py --redux-words` stops the run
+(SIGTERM to the listener's owner, found through `/proc/net/tcp` and `/proc/<pid>/fd`) unless `--allow-open-webserver`.
 
 **Result at `cd:12+1100`** (display 320x240; PC pass 5559, Redux pass 5556).
 - (a) PC picture = gpu_soft's replay (hash 0x558e66d1 = the game's). The capture is exact.
@@ -2971,7 +2988,7 @@ Exit 0 measured, 1 not exact or a run failed, 2 setup.
   Redux's own frame from the PC's words, so the difference is above the GPU. It is **not R9**.
 - Redux's screenshot is exactly its VRAM at display start (0,256); the PC's captured display start is (0,0). The PC's buffer 0 equals Redux's buffer 0 to 89 px; the whole-VRAM difference of 3,628 px
   lies in buffer 256 (the blocks (0..320, 256..383)). Redux's frame displayed at `+1100` differs from its own frame at `+1101` by 3,549 px, while the PC's frames at `+1100` and `+1101` differ by 60.
-- The command streams: of Redux's 2,009 commands in the 3 passes, 1,909 equal the PC's word for word; the displayed frame's (last pass) are identical. What differs is outside the OT: the direct GP0 words
+- The command streams (r1's comparison mixed the PC's whole input with Redux's OT packets only; read it as **OT input only, partial**: it does not cover upload data or GP1, and the direct commands were not seen on Redux's side): of Redux's 2,009 commands in the 3 passes, 1,909 equal the PC's word for word; the displayed frame's (last pass) are identical. What differs is outside the OT: the direct GP0 words
   (`PutDrawEnv`, the 256x16 `LoadImage` at (0,240) around the cache-clear `01h`) and, in the first of the 3 passes only, the 32x32 sky tile rectangles (`64h`): the PC has 80 at x = 0..288, Redux 88 at
   x = -1..319, a one-pixel scroll phase.
 - **`cd:12+1101`** (PC pass 5560, display start (0,256)): (b) vs Redux's picture **MATCH**; (a) vs Redux's picture **29 px**, the same textured-quad residual as (a) vs (b) (28 px on `2Ch`, 1 px on `2Eh`).
@@ -2982,7 +2999,7 @@ or animation phase (the sky scroll differs by one pixel; the CD event 12 arrives
 `config/pc_frame_acknowledged.yaml`, `cd:12+1100`, class `timing`, ~3,482 px, "the PC and Redux display different frames at this pass (frame phase, 1-px sky scroll); the GPUs agree to 29 px on the same words
 (`make pc-gpucap`-style capture at +1101)". No synthetic `pc-vram` scene is needed: (a) vs (b) already runs on 98 scenes and the 30 px are the known textured-quad ties.
 
-Tests: `tests/test_redux_gpucap.py` (parsers, comparisons, a whole mocked run, the `pc_game` argument refusals), `tests/test_pc_gpusoft.py` (the recorder and the player, in `pc_gpusoft`).
+Tests: `tests/test_redux_gpucap.py` (parsers, the OT-only comparison and its framing, no packet words on stdout, collisions, the listener guard, a whole mocked run, the `pc_game` argument refusals), `tests/test_pc_gpusoft.py` (the recorder and the player in `pc_gpusoft`, and the `--play-scenes` refusals).
 
 ## Matching safety
 

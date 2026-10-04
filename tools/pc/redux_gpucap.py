@@ -29,10 +29,13 @@ import argparse
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import threading
+import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -325,6 +328,31 @@ def size_stats(prims, label):
 
 # --- the steps ---------------------------------------------------------------------------------------------------
 
+def file_identity(path):
+    """(the path behind every link, (device, inode) or None when it does not exist): two names of one file agree in at least one."""
+    real = os.path.realpath(path)
+    try:
+        st = os.stat(real)
+    except OSError:
+        return real, None
+    return real, (st.st_dev, st.st_ino)
+
+
+def reject_collisions(outputs, inputs):
+    """Every file the run writes (`outputs`) differs from every other one and from every file it reads (`inputs`), by resolved path and by
+    file identity (a hard link or a link in an input's path is the same file as its target); each is a list of (path, what). Raises
+    SetupError naming the pair: an output over an input would replace what the comparison reads (a reference picture the replay then
+    overwrites makes the verdict true by construction), and two outputs over one file would leave only the last."""
+    seen = [(role, what, *file_identity(p)) for role, items in (("output", outputs), ("input", inputs)) for p, what in items]
+    for i, (role_a, what_a, real_a, id_a) in enumerate(seen):
+        for role_b, what_b, real_b, id_b in seen[:i]:
+            if "output" not in (role_a, role_b):
+                continue
+            if real_a == real_b or (id_a is not None and id_a == id_b):
+                raise SetupError(f"{what_a} and {what_b} are the same file ({real_a}): one run's outputs must not overwrite each other or "
+                                 f"anything it reads")
+
+
 def under_build(path, what):
     return buildpath.under_build(path, what, build=BUILD, error=SetupError)
 
@@ -351,6 +379,7 @@ def run_capture(moment, lead, scn, pic, log, timeout):
 
 
 def run_ours(exporter, scn, out):
+    Path(out).mkdir(parents=True, exist_ok=True)         # the C command wants an existing plain directory under build/
     r = subprocess.run([str(exporter), "--play-scenes", str(scn), str(out)], capture_output=True, text=True)
     if r.returncode != 0:
         raise RunError(f"{exporter} --play-scenes failed ({r.returncode}): {(r.stdout + r.stderr).strip()[-300:]}")
@@ -474,15 +503,42 @@ def redux_commands(text):
     return moment, packets
 
 
+OT_MARK = 0x00540000        # src/pc/gpu/gpucap.h GPUCAP_OT_MARK: a GP0(00h) NOP, | the word count of the ordering-table packet that follows
+OT_MARK_MASK = 0xFFFF0000
+
+
 def pc_commands(chunks):
-    """[[word, ...]] of the capture's recorded GP0 commands after the 14 start-state chunks (gpucap.c: reset, four fills, the upload with its
-    data, six environment words, the display words), the data chunks of image transfers left out."""
-    return [list(ws) for kind, ws in chunks[14:] if kind == rv.KIND_GP0_CMD]
+    """([ot], [direct]): the capture's recorded GP0 commands after the 14 start-state chunks (gpucap.c: reset, four fills, the upload with
+    its data, six environment words, the display words), each a list of words, split by provenance: `ot` the commands of the packets the
+    ordering-table walker delivered (each announced by a GPUCAP_OT_MARK NOP carrying the packet's word count, the marker itself not a
+    command), `direct` the others (libgpu's PutDrawEnv, LoadImage, ... sent them straight to the GPU). The data chunks of image transfers
+    are not commands, but their words count toward a packet. Markers that do not frame the commands exactly are a RunError."""
+    ot, direct = [], []
+    left = 0                                            # words of the current OT packet still to come
+    for kind, ws in chunks[14:]:
+        if kind not in (rv.KIND_GP0_CMD, rv.KIND_GP0_DATA):
+            continue
+        if kind == rv.KIND_GP0_CMD and len(ws) == 1 and ws[0] & OT_MARK_MASK == OT_MARK:
+            if left:
+                raise RunError("the capture's ordering-table markers do not frame its commands (a packet ended early)")
+            left = ws[0] & 0xFFFF
+            continue
+        from_ot = left > 0
+        if from_ot:
+            if len(ws) > left:
+                raise RunError("the capture's ordering-table markers do not frame its commands (a command crosses a packet's end)")
+            left -= len(ws)
+        if kind == rv.KIND_GP0_CMD:
+            (ot if from_ot else direct).append(list(ws))
+    if left:
+        raise RunError("the capture's last ordering-table packet is incomplete")
+    return ot, direct
 
 
 def compare_commands(pc, theirs):
-    """The first difference between the PC's command list and Redux's: None when equal, else a dict (index, pc command, redux entry) and
-    the counts. Commands that are image transfers (80h, A0h, C0h) and fills (02h) are compared too: the capture records them at the port."""
+    """The first difference between the PC's OT command list and Redux's: None when equal, else a dict (index, pc command, redux entry)
+    and the counts. Both lists are the commands of ordering-table packets only (`pc_commands`' `ot`, `redux_commands`' packets): what the
+    game hands either GPU directly, GP1 words, upload data and GPUREAD words are not in them, so equal lists say nothing about those."""
     n = min(len(pc), len(theirs))
     for i in range(n):
         if pc[i] != theirs[i][3]:
@@ -493,16 +549,29 @@ def compare_commands(pc, theirs):
     return None
 
 
-def hexwords(ws, limit=12):
-    return " ".join(f"{w:08x}" for w in ws[:limit]) + (" ..." if len(ws) > limit else "")
+def differing_words(a, b):
+    """The number of word positions at which two commands differ (a missing word counts)."""
+    return sum(1 for i in range(max(len(a), len(b))) if i >= len(a) or i >= len(b) or a[i] != b[i])
 
 
 def describe_command(ws):
+    """The kind, the word count and, for a polygon or rectangle, the vertex coordinates of a command; never the words themselves (captured
+    packets are game output: they stay in the files under build/ the run was asked to keep)."""
     cmd = ws[0] >> 24
-    if 0x20 <= cmd <= 0x7F:
-        p = Prim(0, cmd, decode_vertices(cmd, ws, (0, 0)) or [(0, 0)], (0, 0, 0, 0), (0, 0))
-        return p.label()
-    return f"command {cmd:02X}"
+    if 0x20 <= cmd <= 0x3F or 0x60 <= cmd <= 0x7F:
+        verts = decode_vertices(cmd, ws, (0, 0))
+        if verts:
+            p = Prim(0, cmd, verts, (0, 0, 0, 0), (0, 0))
+            return f"{p.label()}, {len(ws)} words, vertices " + " ".join(f"({x},{y})" for x, y in verts)
+    return f"command {cmd:02X}, {len(ws)} words"
+
+
+def direct_summary(direct):
+    """'E1 x2, A0 x1': the command bytes of the directly sent commands with their counts."""
+    counts = {}
+    for ws in direct:
+        counts[ws[0] >> 24] = counts.get(ws[0] >> 24, 0) + 1
+    return ", ".join(f"{c:02X} x{n}" for c, n in sorted(counts.items())) or "none"
 
 
 def free_port():
@@ -512,10 +581,77 @@ def free_port():
         return sk.getsockname()[1]
 
 
+def listeners(port, tcp_text):
+    """[(address as /proc/net/tcp prints it, socket inode)] of the LISTEN sockets on `port` in the text of /proc/net/tcp or tcp6."""
+    found = []
+    for line in tcp_text.splitlines()[1:]:
+        f = line.split()
+        if len(f) < 10 or f[3] != "0A":
+            continue
+        addr, _, p = f[1].rpartition(":")
+        if int(p, 16) == port:
+            found.append((addr, int(f[9])))
+    return found
+
+
+def is_loopback(addr):
+    """The address column of /proc/net/tcp (127.x.y.z: the first octet is the last byte, hex, little-endian) or of tcp6 (::1, or an
+    IPv4-mapped 127.x.y.z)."""
+    a = addr.upper()
+    if len(a) == 8:
+        return a[-2:] == "7F"
+    return a == "00000000000000000000000001000000" or (a.startswith("0000000000000000FFFF0000") and a[-2:] == "7F")
+
+
+def listener_pids(inodes, proc="/proc"):
+    """The processes holding one of the socket inodes (a scan of /proc/<pid>/fd)."""
+    want = {f"socket:[{i}]" for i in inodes}
+    pids = []
+    for entry in os.listdir(proc):
+        if not entry.isdigit():
+            continue
+        try:
+            for fd in os.listdir(f"{proc}/{entry}/fd"):
+                if os.readlink(f"{proc}/{entry}/fd/{fd}") in want:
+                    pids.append(int(entry))
+                    break
+        except OSError:
+            continue
+    return pids
+
+
+def guard_listener(port, out, timeout, kill=True, proc="/proc"):
+    """Thread: watches for the web server's listening socket and checks its address. Redux (pin 6a5223a1) binds 0.0.0.0 unless
+    tools/redux-patches/0002-webserver-loopback.patch is in the build: the API reads and writes the emulated machine and has no
+    authentication, so a listener that is not loopback stops the run (with `kill`: its owner gets SIGTERM, within the poll time of the
+    socket appearing) and `out['open']` names the address. `out['listening']` is set when a loopback listener is seen.
+    Ends at out['stop']."""
+    t0 = time.monotonic()
+    while not out.get("stop") and time.monotonic() - t0 < timeout:
+        seen = []
+        for name in ("tcp", "tcp6"):
+            try:
+                seen += listeners(port, Path(f"{proc}/net/{name}").read_text())
+            except OSError:
+                pass
+        if seen:
+            bad = [(a, i) for a, i in seen if not is_loopback(a)]
+            if not bad:
+                out["listening"] = True
+                return
+            out["open"] = bad[0][0]
+            for pid in listener_pids([i for _, i in bad], proc) if kill else []:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+            return
+        time.sleep(0.1)
+
+
 def fetch_vram(flag, port, timeout, out):
     """Thread: when the probe has paused Redux at the moment (`flag` exists), GET the whole VRAM from its web server into out['vram'], then
     resume it; an error goes to out['error']. Ends when out['stop'] is set or after `timeout` seconds."""
-    import time
     import urllib.request
     t0 = time.monotonic()
     while not flag.exists():
@@ -551,7 +687,8 @@ def run_words(args, moment, lead, out, pre_paths):
     """One boot of the game in Redux with gpuwords_probe.lua: returns (moment record, commands, the display area as RGB bytes, the whole
     VRAM at the moment as Redux's web server gives it)."""
     cue, elf, exe, redux = (Path(p).resolve() for p in (args.cue, args.elf, args.exe, args.redux))
-    for what, p in (("disc image cue (make disc)", cue), ("ELF (make)", elf), ("EXE (make)", exe), ("boot script", BOOT), ("probe script", PROBE)):
+    for what, p in (("disc image cue (make disc)", cue), ("ELF (make)", elf), ("EXE (make)", exe), ("boot script", BOOT),
+                    ("probe script", PROBE)):
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
     parent = pre_paths
@@ -591,12 +728,21 @@ def run_words(args, moment, lead, out, pre_paths):
         fetched = {}
         fetcher = threading.Thread(target=fetch_vram, args=(work / "paused.flag", port, args.timeout, fetched), daemon=True)
         fetcher.start()
+        watcher = threading.Thread(target=guard_listener, args=(port, fetched, args.timeout, not args.allow_open_webserver), daemon=True)
+        watcher.start()
         with smoke.terminate_guard() as guard:
             guard.check()
             r = smoke.run_group(cmd, cwd=work, env=env, timeout=args.timeout, grace=5.0, log=work / "redux.log")
             guard.check()
         fetched["stop"] = True
         fetcher.join(timeout=5)
+        watcher.join(timeout=5)
+        if "open" in fetched:
+            if not args.allow_open_webserver:
+                raise SetupError("Redux's web server listened on every interface, not on 127.0.0.1 (it binds 0.0.0.0 unless the build "
+                                 "has tools/redux-patches/0002-webserver-loopback.patch: `make redux` after the patch is in); the run "
+                                 "was stopped. --allow-open-webserver accepts the exposure for the minutes of a run")
+            print("gpucap: note: Redux's web server listened on every interface (--allow-open-webserver)", file=sys.stderr)
         text = result.read_text() if result.is_file() else ""
         log_text = log.read_text() if log.is_file() else ""
         data = raw.read_bytes() if raw.is_file() else b""
@@ -658,8 +804,8 @@ def report_vram(name, a, b, disp):
         for x in range(disp.x, disp.x + disp.w):
             i = (y % rv.VRAM_H) * rv.VRAM_W + x % rv.VRAM_W
             inside += ha[i] != hb[i]
-    print(f"gpucap: {name}: {total} of {rv.VRAM_W * rv.VRAM_H} VRAM pixels differ in {nblocks} 64x64 blocks; {inside} of them in the display area, "
-          f"{total - inside} elsewhere")
+    print(f"gpucap: {name}: {total} of {rv.VRAM_W * rv.VRAM_H} VRAM pixels differ in {nblocks} 64x64 blocks; {inside} of them in the "
+          f"display area, {total - inside} elsewhere")
     for n, (x0, y0, x1, y1), (bx, by) in rows:
         print(f"gpucap:   block ({bx * 64},{by * 64}): {n} px, bbox ({x0},{y0})-({x1},{y1})")
     return total
@@ -678,8 +824,11 @@ def main(argv=None):
     ap.add_argument("--redux", default=str(rv.REDUX))
     ap.add_argument("--keep-redux-vram", action="store_true", help="keep Redux's whole VRAM (1 MiB) as OUT/redux-NAME.vram")
     ap.add_argument("--redux-words", action="store_true",
-                    help="also boot the game in Redux with redux/gpuwords_probe.lua (3-8 min): its GP0 commands of the same passes are compared "
-                         "with the capture's, and its screenshot is the reference picture unless --redux-picture is given")
+                    help="also boot the game in Redux with redux/gpuwords_probe.lua (3-8 min): its GP0 commands of the same passes are "
+                         "compared with the capture's, and its screenshot is the reference picture unless --redux-picture is given")
+    ap.add_argument("--allow-open-webserver", action="store_true",
+                    help="run --redux-words although Redux's web server listens on every interface (the pinned build does, unless "
+                         "tools/redux-patches/0002-webserver-loopback.patch is built in); without it such a run is stopped")
     ap.add_argument("--keep-words-log", metavar="FILE", help="keep the probe's words log (under build/)")
     ap.add_argument("--cue", default=str(ROOT / "build/us/MML.cue"))
     ap.add_argument("--elf", default=str(ROOT / "build/us/main.elf"))
@@ -691,6 +840,8 @@ def main(argv=None):
         if args.lead < 1:
             raise SetupError("--lead must be at least 1")
         name = args.name or re.sub(r"[^A-Za-z0-9]+", "_", args.moment).strip("_")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
+            raise SetupError(f"--name {name!r}: letters, digits, '_', '.' and '-' only, starting with a letter or digit")
         pre = buildpath.Preflight(under_build, SetupError)
         out = pre.dir(args.out, "--out")
         scn = pre.file(out / f"{name}.scn", "the scene")
@@ -712,6 +863,26 @@ def main(argv=None):
             raise SetupError(f"no {args.exporter}: build it with `make pc-vram` (ninja -f build/pc/build.ninja build/pc/pc_gpusoft)")
         if not Path(args.redux).is_file():
             raise SetupError(f"no Redux binary {args.redux}: make redux")
+        # nothing is written yet: every output must be its own file and none may be a file the run reads, and the reference picture is
+        # read now, before the first write
+        outputs = [(scn, "the scene"), (pc_png, "the PC picture"), (cap_txt, "the capture record"), (gamelog, "the game log"),
+                   (out / "ours" / "0000.vram", "gpu_soft's VRAM image")]
+        outputs += [(pics[k], f"the {k} picture") for k in pics]
+        if words_log is not None:
+            outputs.append((words_log, "--keep-words-log"))
+        if redux_vram_file is not None:
+            outputs += [(redux_vram_file, "Redux's VRAM"), (out / f"redux-game-{name}.vram", "Redux's in-game VRAM")]
+        inputs = [(Path(a), what) for a, what in ((args.cue, "--cue"), (args.elf, "--elf"), (args.exe, "--exe"), (args.redux, "--redux"),
+                                                   (args.exporter, "--exporter"))]
+        if redux_pic is not None:
+            inputs.append((redux_pic, "--redux-picture"))
+        reject_collisions(outputs, inputs)
+        ref_pic = None
+        if redux_pic is not None:
+            try:
+                ref_pic = read_picture(redux_pic)
+            except (OSError, ValueError, struct.error, zlib.error) as e:
+                raise SetupError(f"--redux-picture {redux_pic}: {e}") from e
         out.mkdir(parents=True, exist_ok=True)
         # 1: the capture
         if args.reuse:
@@ -722,8 +893,8 @@ def main(argv=None):
             cap = {k: (int(v, 16) if k == "hash" else int(v)) for k, v in cap.items()}
         else:
             cap = run_capture(args.moment, args.lead, scn, pc_png, gamelog, args.timeout)
-            buildpath.write_output_file(cap_txt, "".join(f"{k}={cap[k]:x}\n" if k == "hash" else f"{k}={cap[k]}\n"
-                                                         for k in ("words", "prims", "pass", "cd", "since", "vblank", "hash", "sx", "sy", "mode")),
+            keys = ("words", "prims", "pass", "cd", "since", "vblank", "hash", "sx", "sy", "mode")
+            buildpath.write_output_file(cap_txt, "".join(f"{k}={cap[k]:x}\n" if k == "hash" else f"{k}={cap[k]}\n" for k in keys),
                                         "the capture record", SetupError)
         print(f"gpucap: capture of {args.moment}, lead {args.lead}: {cap['words']} words, {cap['prims']} primitives, PC VRAM hash "
               f"0x{cap['hash']:08x}, display start ({cap['sx']},{cap['sy']}) mode {cap['mode']}")
@@ -783,51 +954,63 @@ def main(argv=None):
                 raise RunError(f"Redux's screenshot is {rec['w']}x{rec['h']}, the display area {w}x{hh}")
             g_rgb = shot
             if redux_pic is not None:
-                rw, rh, other = read_picture(redux_pic)
+                rw, rh, other = ref_pic
                 same = (rw, rh) == (w, hh) and other == shot
                 print(f"gpucap: Redux's screenshot of this run {'equals' if same else 'DIFFERS from'} --redux-picture")
             if args.keep_redux_vram:
                 rv.write_output(out / f"redux-game-{name}.vram", game_vram, "Redux's in-game VRAM")
             report_vram("VRAM at the moment, the PC (replay) vs Redux running the game", ours, game_vram, disp)
             report_vram("VRAM at the moment, Redux's GPU on the captured words vs Redux running the game", theirs, game_vram, disp)
-            pcc = pc_commands(chunks)
-            cmp_words = compare_commands(pcc, rcmds)
-            print(f"gpucap: the PC recorded {len(pcc)} GP0 commands in those passes")
+            pc_ot, pc_direct = pc_commands(chunks)
+            cmp_words = compare_commands(pc_ot, rcmds)
+            print(f"gpucap: command comparison, OT input only (partial): the PC's {len(pc_ot)} commands in ordering-table packets "
+                  f"against the {len(rcmds)} Redux's probe saw at DrawOTag")
+            print(f"gpucap:   not compared: {len(pc_direct)} commands the PC sent directly to the GPU (command bytes: "
+                  f"{direct_summary(pc_direct)}), every GP1 word, the upload data and the GPUREAD words; Redux's side of those was not "
+                  f"captured")
             if cmp_words is None:
-                print("gpucap: the two command streams are identical, word for word")
+                print("gpucap:   the OT packets' commands are identical word for word (OT input only: the directly sent commands, GP1 "
+                      "words and upload data were not compared)")
             else:
                 i = cmp_words["index"]
                 r = cmp_words["redux"]
-                print(f"gpucap: the command streams first differ at command {i} (the PC has {cmp_words['pc_count']}, Redux {cmp_words['redux_count']})")
-                if cmp_words["pc"] is not None:
-                    print(f"gpucap:   PC:    {describe_command(cmp_words['pc'])}: {hexwords(cmp_words['pc'])}")
+                print(f"gpucap:   the OT commands first differ at command {i} (the PC has {cmp_words['pc_count']}, "
+                      f"Redux {cmp_words['redux_count']})")
+                p = cmp_words["pc"]
+                if p is not None:
+                    print(f"gpucap:   PC:    {describe_command(p)}")
                 if r is not None:
-                    print(f"gpucap:   Redux: {describe_command(r[3])}: {hexwords(r[3])}  (DrawOTag call {r[0]}, OT slot at 0x{r[1]:06x}, packet at 0x{r[2]:06x})")
+                    print(f"gpucap:   Redux: {describe_command(r[3])} (DrawOTag call {r[0]}, OT slot at 0x{r[1]:06x}, "
+                          f"packet at 0x{r[2]:06x})")
+                if p is not None and r is not None:
+                    print(f"gpucap:   {differing_words(p, r[3])} of {max(len(p), len(r[3]))} word positions differ")
         if g_rgb is not None or redux_pic is not None:
             if g_rgb is None:
-                rw, rh, g_rgb = read_picture(redux_pic)
+                rw, rh, g_rgb = ref_pic
                 if (rw, rh) != (w, hh):
                     raise RunError(f"--redux-picture is {rw}x{rh}, the display area {w}x{hh}")
-            d_bg = report_pair("(b) Redux's GPU on the captured words vs Redux running the game", b_rgb, g_rgb, PicDiff(b_rgb, g_rgb, w, hh),
-                               prims, disp)
+            d_bg = report_pair("(b) Redux's GPU on the captured words vs Redux running the game", b_rgb, g_rgb,
+                               PicDiff(b_rgb, g_rgb, w, hh), prims, disp)
             report_pair("(a) the PC's picture vs Redux running the game", a_rgb, g_rgb, PicDiff(a_rgb, g_rgb, w, hh), prims, disp)
             write_png(pics["bgame"], w, hh, diff_picture(b_rgb, g_rgb, w, hh))
         # 5: the verdict
         if not d_ab:
             verdict = "the renderers agree on these words: gpu_soft and Redux's GPU draw the captured frame identically"
         elif d_bg is None:
-            verdict = f"gpu_soft and Redux's GPU draw the same words differently in {d_ab.count} px (no --redux-picture: not compared with the game run)"
+            verdict = (f"gpu_soft and Redux's GPU draw the same words differently in {d_ab.count} px (no --redux-picture: not compared "
+                       f"with the game run)")
         elif not d_bg:
-            verdict = (f"the renderers differ on the same words ({d_ab.count} px) and Redux's GPU on the captured words reproduces Redux's own "
-                       f"picture: the difference is gpu_soft against Redux's GPU, not the words")
+            verdict = (f"the renderers differ on the same words ({d_ab.count} px) and Redux's GPU on the captured words reproduces "
+                       f"Redux's own picture: the difference is gpu_soft against Redux's GPU, not the words")
         else:
-            verdict = (f"Redux's GPU on the captured words does not reproduce Redux's picture of the game ({d_bg.count} px): the words or the "
-                       f"VRAM it was given differ above the GPU")
+            verdict = (f"Redux's GPU on the captured words does not reproduce Redux's picture of the game ({d_bg.count} px): the "
+                       f"words or the VRAM it was given differ above the GPU")
             if args.redux_words:
                 if cmp_words is None:
-                    verdict += "; the GP0 commands are identical word for word, so the VRAM (textures, CLUTs, the frame behind) differs"
+                    verdict += ("; the ordering-table commands are identical word for word (OT input only: the directly sent commands, "
+                                "GP1 words and upload data were not compared), so the VRAM or those directly sent words differ")
                 else:
-                    verdict += f"; the GP0 commands differ, first at command {cmp_words['index']}"
+                    verdict += f"; the ordering-table commands differ, first at OT command {cmp_words['index']} (OT input only: partial)"
         print(f"gpucap: {verdict}")
         return 0
     except SetupError as e:

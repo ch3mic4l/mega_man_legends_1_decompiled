@@ -93,6 +93,12 @@ static void tap(int kind, const u32 *words, u32 count, void *user) {
         record(KIND_GP0_CMD, reset_fills + 9, 3);
         break;
     }
+    case GPU_SOFT_TAP_OT_PACKET: {
+        u32 mark = GPUCAP_OT_MARK | (count & 0xFFFFu);       /* a packet is at most 255 words (the tag's 8-bit length) */
+
+        record(KIND_GP0_CMD, &mark, 1);
+        break;
+    }
     case GPU_SOFT_TAP_GP0_CMD: {
         u32 cmd = words[0] >> 24;
 
@@ -241,8 +247,8 @@ int gpucap_write(FILE *f, const char *name, char *err, size_t err_size) {
     head[13] = (unsigned char)(len >> 8);
     memset(tail, 0, 4);                         /* cell_w, cell_h: not a grid scene */
     memcpy(tail + 4, &nwords, 4);
-    if (fwrite(head, 1, sizeof(head), f) != sizeof(head) || fwrite(name, 1, len, f) != len || fwrite(tail, 1, sizeof(tail), f) != sizeof(tail) ||
-        fwrite(w, sizeof(u32), n, f) != n) {
+    if (fwrite(head, 1, sizeof(head), f) != sizeof(head) || fwrite(name, 1, len, f) != len ||
+        fwrite(tail, 1, sizeof(tail), f) != sizeof(tail) || fwrite(w, sizeof(u32), n, f) != n) {
         set_err(err, err_size, "writing the capture failed");
         free(w);
         return -1;

@@ -2578,8 +2578,8 @@ static void test_gpucap(void) {
     GP0(E5(-5, 7));
     GP0(E6(1));
     gpu_soft_env(&env);
-    CHECK(env.e[0] == (0xE1000000u | PAGE(5, 1, 2, 1) | 0x600u) && env.e[1] == 0xE2012345u && env.e[2] == E3(3, 4) && env.e[3] == E4(900, 500) &&
-          env.e[4] == E5(-5, 7) && env.e[5] == 0xE6000001u);
+    CHECK(env.e[0] == (0xE1000000u | PAGE(5, 1, 2, 1) | 0x600u) && env.e[1] == 0xE2012345u && env.e[2] == E3(3, 4) &&
+          env.e[3] == E4(900, 500) && env.e[4] == E5(-5, 7) && env.e[5] == 0xE6000001u);
     GP0(E6(2));
     gpu_soft_env(&env2);
     CHECK(env2.e[5] == 0xE6000002u && memcmp(env.e, env2.e, 5 * sizeof(u32)) == 0);
@@ -2645,16 +2645,18 @@ static void test_gpucap(void) {
         /* the stream ends in the state the capture ended in: VRAM, environment and display exactly */
         CHECK(cap_replays(w, n, &env, &disp));
         CHECK(disp.start_x == 0 && disp.start_y == 0 && disp.display_off == 1 && env.e[0] == (0xE1000000u | PAGE(3, 0, 0, 2)));
-        CHECK(px(110, 110) != 0 && px(192, 0) == P5(31, 0, 0) && px(199, 0) == P5(30, 2, 12));      /* the quad (drawn at the offset 2,3) and the upload */
+        /* the quad (drawn at the offset 2,3) and the upload */
+        CHECK(px(110, 110) != 0 && px(192, 0) == P5(31, 0, 0) && px(199, 0) == P5(30, 2, 12));
         /* the start alone (up to the display words) is the state before the capture */
         gpu_soft_reset();
         CHECK(scenes_play_words(w, 23 + 262144 + 12 + 6, err, sizeof(err)) == 0);
         gpu_soft_env(&e2);
         gpu_soft_display(&d2);
         CHECK(e2.e[0] == (0xE1000000u | E1_DITHER | PAGE(3, 0, 0, 2)) && e2.e[4] == E5(2, 3));
-        CHECK(d2.start_x == 8 && d2.start_y == 256 && d2.mode == 1 && d2.hrange_x1 == 0x260 && d2.hrange_x2 == 0xC60 && d2.vrange_y1 == 0x10 &&
-              d2.vrange_y2 == 0x100 && d2.display_off == 0);
-        CHECK(px(30, 30) != 0 && px(192, 0) == 0 && px(110, 110) == 0);       /* the gradient triangle was in; the upload and the quad were not */
+        CHECK(d2.start_x == 8 && d2.start_y == 256 && d2.mode == 1 && d2.hrange_x1 == 0x260 && d2.hrange_x2 == 0xC60 &&
+              d2.vrange_y1 == 0x10 && d2.vrange_y2 == 0x100 && d2.display_off == 0);
+        /* the gradient triangle was in; the upload and the quad were not */
+        CHECK(px(30, 30) != 0 && px(192, 0) == 0 && px(110, 110) == 0);
         free(w);
     }
 
@@ -2716,6 +2718,41 @@ static void test_gpucap(void) {
     CHECK(w != NULL && cap_replays(w, n, &env, &disp));
     CHECK(gpu_soft_vram()[0] == 0 && gpu_soft_vram()[10 * 1024 + 20] != 0);     /* the first fill's green is gone: the reset cleared it */
     free(w);
+
+    /* a packet the ordering-table walker delivers (gpu_soft_sink) is announced by a GP0(00h) NOP, GPUCAP_OT_MARK | its word count; a
+     * command sent directly is not, and the replay reaches the state of the capture all the same */
+    setup();
+    CHECK(gpucap_begin(err, sizeof(err)) == 0);
+    GP0(E3(0, 0));                                              /* direct */
+    {
+        const u32 pkt[4] = {CMD(0x20, RGB(10, 200, 30)), XY(40, 40), XY(80, 44), XY(50, 90)};
+
+        gpu_soft_sink(pkt, 4, NULL);                            /* through the walker's sink */
+    }
+    GP0(CMD(0x60, RGB(200, 10, 30)), XY(100, 100), WH(8, 8));  /* direct again: no marker */
+    gpucap_end();
+    cap_state(&env, &disp);
+    w = gpucap_scene_words(&n, err, sizeof(err));
+    CHECK(w != NULL);
+    if (w != NULL) {
+        u32 at = 23 + 262144 + 12 + 6 + 2, found = 0, direct = 0;     /* past the start state, then the E3 chunk */
+
+        CHECK(w[at - 2] == 1u && w[at - 1] == E3(0, 0));
+        while (at < n) {
+            u32 count = w[at] & ((1u << 24) - 1u), kind = w[at] >> 24;
+
+            if (kind == 0 && count == 1 && w[at + 1] == (GPUCAP_OT_MARK | 4u)) {
+                CHECK(w[at + 2] == 4u && w[at + 3] == CMD(0x20, RGB(10, 200, 30)));       /* the packet's command follows its marker */
+                found++;
+            } else if (kind == 0 && (w[at + 1] >> 24) == 0x60u) {
+                direct++;
+            }
+            at += 1 + count;
+        }
+        CHECK(found == 1 && direct == 1 && at == n);
+        CHECK(cap_replays(w, n, &env, &disp));                  /* the NOP leaves the VRAM and the environment as they were */
+        free(w);
+    }
 }
 
 /* `pc_gpusoft --export-scenes DIR`: the scenes for the comparison with PCSX-Redux (scenes.h; tools/pc/redux_vram.py): the

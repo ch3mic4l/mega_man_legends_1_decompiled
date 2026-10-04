@@ -138,6 +138,8 @@ static void tap(int kind, const u32 *words, u32 count, void *user) {
     case GPU_SOFT_TAP_READ:
         record(KIND_READ, words, count);
         break;
+    case GPU_SOFT_TAP_OT_PACKET:    /* not words: the exported scenes are what the ports saw (gpucap.c marks packets, this does not) */
+        break;
     default:
         if (count != 0 && words[0] >> 24 == 0xE3u) {
             seen_e3 = 1;

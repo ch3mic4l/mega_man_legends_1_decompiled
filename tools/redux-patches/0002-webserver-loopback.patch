@@ -1,0 +1,26 @@
+# MML1 patch, applied by tools/build_redux.sh after checkout of PCSX_REDUX_COMMIT.
+#
+# What: the web server (-webserver, src/core/web-server.cc, WebServer::startServer) binds 0.0.0.0, every interface, with no
+# authentication; the one-line change binds 127.0.0.1. Nothing else changes: the clients on this machine (tools/pc/redux_gpucap.py
+# reads the VRAM through GET /api/v1/gpu/vram/raw) connect to 127.0.0.1 already.
+#
+# Why: the API reads and writes the emulated machine (RAM, VRAM, registers, state load, Lua handlers); a run of ours keeps it up for
+# minutes, so anyone on the same network could reach it. There is no option for the address: the string is a literal in startServer.
+# Found by r9cloud r2 (.team/r9cloud-r2-report.md); tools/pc/redux_gpucap.py checks the listening address in /proc/net/tcp and stops
+# the run if it is not loopback.
+#
+# Generated from PCSX_REDUX_COMMIT 6a5223a169b6fff6001128f505c5906f586a424d via:
+#   git -C bin/pcsx-redux diff -- src/core/web-server.cc
+diff --git a/src/core/web-server.cc b/src/core/web-server.cc
+index e0969a82..886a9e4d 100644
+--- a/src/core/web-server.cc
++++ b/src/core/web-server.cc
+@@ -833,7 +833,7 @@ void PCSX::WebServer::startServer(uv_loop_t* loop, int port) {
+     m_server.data = this;
+ 
+     struct sockaddr_in bindAddr;
+-    int result = uv_ip4_addr("0.0.0.0", port, &bindAddr);
++    int result = uv_ip4_addr("127.0.0.1", port, &bindAddr);
+     if (result != 0) {
+         uv_close(reinterpret_cast<uv_handle_t*>(&m_server), closeCB);
+         return;
