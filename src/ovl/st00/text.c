@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 
 typedef void StgFn(StgRec *);
 
@@ -30,6 +31,13 @@ void func_8002C8CC(StgRec *, s32, s32, s32);
 void func_80030150(void *, void *);
 void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
+
+extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
+extern u8 D_80122424;
+extern u32 D_8011C338[], D_8011C3A4[];
+extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
+extern u16 D_800B51C4[], D_800B51C6[], D_800B51C8[], D_800B51DC[], D_800B51DE[], D_800B51E0[]; /* the player record's position copies */
+void func_8010C820(StgRec *);
 
 void func_80118960(StgRec *);
 void func_80118814(StgRec *);
@@ -120,7 +128,18 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100ECC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100EFC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010102C);
+void func_8010102C(TitleCtl *c) {
+    if (D_80122424 == 1) {
+        if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {
+            D_800BC744[0] += 0x20000;
+        } else {
+            D_800BC744[0] += 0xFFFE0000;
+        }
+    }
+    if (c->f08 != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801010C4);
 
