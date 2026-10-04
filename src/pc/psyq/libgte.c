@@ -72,19 +72,19 @@ s32 rcos(s32 a) {
 }
 
 /* [M] InitGeom: the original left OFX = OFY = 0, H = 0x3E8 (1000), DQA = 0xFFFFEF9E (-0x1062), DQB = 0x01400000, ZSF3 = 0x155,
- * ZSF4 = 0x100. In the recording only OFX, OFY, H and DQA were seen to change; DQB, ZSF3 and ZSF4 were already at those values
- * (LOGO had called InitGeom before ROCK_NEO.EXE did), so these three are [A]: the values are those of an earlier call, assumed to be
- * the library's constants. The cold-start probe (the M7 study's task 3, C.5 item 2) runs the original InitGeom after garbage was
- * written to these registers and retires the assumption. The original also sets the CU2 bit of the CP0 status register; the PC has
- * no CP0 and a GTE that is always enabled. */
+ * ZSF4 = 0x100. In the first recording only OFX, OFY, H and DQA were seen to change; DQB, ZSF3 and ZSF4 were already at those values
+ * (LOGO had called InitGeom before ROCK_NEO.EXE did). The cold-start probe (tools/pc/redux_kernel.py --poison-geom, d6aefd2; the M7
+ * study's task 3, C.5 item 2) ran the original InitGeom after garbage was written to control registers 24..30 and found all seven
+ * overwritten with these values and no other control register changed (verdict MATCH), so all seven are [M]. The original also sets
+ * the CU2 bit of the CP0 status register; the PC has no CP0 and a GTE that is always enabled. */
 void InitGeom(void) {
     gte_ctc2(CREG_OFX, 0u);
     gte_ctc2(CREG_OFY, 0u);
     gte_ctc2(CREG_H, 0x3E8u);
     gte_ctc2(CREG_DQA, 0xFFFFEF9Eu);      /* [M] seen to change */
-    gte_ctc2(CREG_DQB, 0x01400000u);      /* [A] */
-    gte_ctc2(CREG_ZSF3, 0x155u);          /* [A] */
-    gte_ctc2(CREG_ZSF4, 0x100u);          /* [A] */
+    gte_ctc2(CREG_DQB, 0x01400000u);      /* [M] written by the original (poison probe) */
+    gte_ctc2(CREG_ZSF3, 0x155u);          /* [M] */
+    gte_ctc2(CREG_ZSF4, 0x100u);          /* [M] */
 }
 
 /* [M] OFX = x << 16, OFY = y << 16 (the screen offset in 16.16): SetGeomOffset(0xA0, 0x78) left 0x00A00000 and 0x00780000. */

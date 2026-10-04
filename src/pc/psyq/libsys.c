@@ -5,13 +5,12 @@
  * and values only). The memory card itself (saves) is a later HLE of its own (PLAN M7): InitCARD and StartCARD become real there. */
 #include "psyq/libapi.h"
 
-/* [A] crt0 calls main's start-up hook once, and the game is assumed to have no static constructors, so the PC does nothing here.
- * Observed ([M], PCSX-Redux, the M7 study C.3): the call returned what v0 held on entry (the stack top), not a result. Evidence for
- * "nothing to run", none of it conclusive: the library body is 8 bytes (config/symbols.us.main.psyq.txt: size 0x8), which leaves no
- * room for a loop over a constructor list but would hold a tail call into one; and main.elf has no .ctors/.dtors section, but that
- * ELF is our reconstruction, so it says nothing about the original. Retired by M7 study task 3 (redux_kernel.py), which counts the
- * functions entered and the RAM stores made between __main's entry and its return in Redux (facts only). The C declaration is void;
- * the PC runtime does crt0's remaining work (EXE load, bss clear) before it calls main. */
+/* [M] crt0 calls main's start-up hook once; the game has no static constructors, so the PC does nothing here. Observed (PCSX-Redux,
+ * the M7 study C.3): the call returned what v0 held on entry (the stack top), not a result. Measured by tools/pc/redux_kernel.py
+ * (M7 study task 3, d6aefd2): between __main's entry and its return the original executes 2 instructions (pcs 0x80067ff8 and
+ * 0x80067ffc), enters no function and stores nothing to RAM (a control window shows the probe sees a change); main.elf has no
+ * ctor/dtor symbol and crt0 has no constructor loop. The C declaration is void; the PC runtime does crt0's remaining work (EXE
+ * load, bss clear) before it calls main. */
 void __main(void) {
 }
 
