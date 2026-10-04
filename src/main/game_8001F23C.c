@@ -823,7 +823,198 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define SW(o) (*(u32 *)SPAD(o))
+#define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
+
+/* Draws the faces of one tile of a tile table at the world point pos (func_8002196C passes the entry + 8). The entry holds the colour/uv list in its first word
+ * (shift count in bits 28.., the 24-bit address of 8-byte uv records) and the face list in its second (face count in bits 24.., the 24-bit address of 16-byte
+ * records; a negative-flag tile takes the clut / tpage word from the word before the entry, else from the table at D_800BADB0 by flags bits 2..6, whose
+ * second word goes to scratchpad 0x180). A face record is a flag word (bit 30 two-sided, 29 triangle else quad, 28 chained to the previous head primitive, the
+ * low 26 bits its colour) and then eight signed bytes that give the four corners' x / z (shifted by the entry's shift plus the scale byte at scratchpad 0x74;
+ * flags bit 0 turns them a quarter turn, bit 1 mirrors them about pos). The corners are at scratchpad 0x1A0 with y = pos y; RTPT (RTPS for the fourth) and
+ * NCLIP: a face turned away is dropped unless it is two-sided (and a dropped head zeroes the chain head). A kept one is a POLY_FT3 / POLY_FT4 of 0x28 bytes from
+ * the write pointer at scratchpad 0x70, coloured by DPCS; its uv words come from the record's uv list (flags bit 7: as they are and kept in 0x150 / 0x154;
+ * bit 15: moved by the page bits of s4 or of the byte at 0x187 minus the faces left; else the fixed 0x1F window) with the clut word of 0x13C and the fog word of
+ * 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
+ * The original keeps the head's address in a callee-saved register that the caller left as it was and, as scratchpad 0x178, the OT slot; neither is kept here
+ * (a host pointer cannot go into a 4-byte slot), and a chained face with no head is dropped. */
+void func_80021B14(u8 *arg0, SVECTOR *pos, u32 flags) {
+    extern u32 D_800BADB0[];
+    u32 w0 = *(u32 *)arg0;
+    u32 w1 = *(u32 *)(arg0 + 4);
+    u8 *rec = PS1_P(u8, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    u8 *col = PS1_P(u8, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    u32 n = w1 >> 24;
+    s32 sh = (w0 >> 28) + *(u8 *)SPAD(0x74);
+    s32 x, y, z;
+    u32 s4 = 0;
+    u32 *head = 0;
+    SVECTOR *V = SPAD(0x1A0);
+
+    if (flags & 0x80) {
+        SW(0x13C) = *(u32 *)(arg0 - 4);
+    } else {
+        u32 k = ((flags << 1) & 0xF8) >> 2;
+
+        s4 = D_800BADB0[k] & 0xFF;
+        SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
+        SW(0x180) = D_800BADB0[k + 1];
+    }
+    SW(0x190) = SW(0x13C) & 0xFFFF0000;
+    SW(0x194) = SW(0x13C) << 16;
+    x = pos->vx << *(u8 *)SPAD(0x74);
+    y = pos->vy << *(u8 *)SPAD(0x74);
+    z = pos->vz << *(u8 *)SPAD(0x74);
+    while (n != 0) {
+        u32 b4 = *(u32 *)(rec + 4);
+        u32 b8 = *(u32 *)(rec + 8);
+        u32 bc = *(u32 *)(rec + 0xC);
+        u32 t2;
+        u32 *p, *slot;
+        u32 len;
+        s32 mac0, maxz, zs[4], i;
+        u32 ta, tb;
+
+        n--;
+        V[0].vy = V[1].vy = V[2].vy = V[3].vy = y;
+        if (flags & 1) {
+            V[0].vz = -(SB(b4, 0) << sh);
+            V[0].vx = SB(b4, 2) << sh;
+            V[1].vz = -(SB(b4, 3) << sh);
+            V[1].vx = SB(b8, 1) << sh;
+            V[2].vz = -(SB(b8, 2) << sh);
+            V[2].vx = SB(bc, 0) << sh;
+            V[3].vz = -(SB(bc, 1) << sh);
+            V[3].vx = SB(bc, 3) << sh;
+        } else {
+            V[0].vx = SB(b4, 0) << sh;
+            V[0].vz = SB(b4, 2) << sh;
+            V[1].vx = SB(b4, 3) << sh;
+            V[1].vz = SB(b8, 1) << sh;
+            V[2].vx = SB(b8, 2) << sh;
+            V[2].vz = SB(bc, 0) << sh;
+            V[3].vx = SB(bc, 1) << sh;
+            V[3].vz = SB(bc, 3) << sh;
+        }
+        for (i = 0; i < 4; i++) {
+            if (flags & 2) {
+                V[i].vx = x - V[i].vx;
+                V[i].vz = z - V[i].vz;
+            } else {
+                V[i].vx = V[i].vx + x;
+                V[i].vz = V[i].vz + z;
+            }
+        }
+        gte_lwc2(0, V, 0);
+        gte_lwc2(1, V, 4);
+        gte_lwc2(2, V, 8);
+        gte_lwc2(3, V, 12);
+        gte_lwc2(4, V, 16);
+        gte_lwc2(5, V, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_ld_wait();
+        gte_nclip();
+        t2 = *(u32 *)rec;
+        mac0 = gte_mfc2(24);
+        if (mac0 <= 0 && !(t2 & 0x40000000)) {
+            if (!(t2 & 0x10000000)) {
+                head = 0;
+            }
+        } else if ((t2 & 0x10000000) && head == 0) {
+            /* a chained face with no head: dropped */
+        } else {
+            p = PS1_P(u32, SW(0x70));
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            if (t2 & 0x20000000) {
+                len = 7;
+                SW(0x144) = (t2 & 0x3FFFFFF) | 0x24000000;
+                zs[0] = gte_mfc2(17);
+                zs[1] = gte_mfc2(18);
+                zs[2] = gte_mfc2(19);
+                zs[3] = zs[2];
+            } else {
+                len = 9;
+                gte_lwc2(0, V, 24);
+                gte_lwc2(1, V, 28);
+                gte_ld_wait();
+                gte_rtps();
+                SW(0x144) = (t2 & 0x3FFFFFF) | 0x2C000000;
+                gte_swc2(14, p, 0x20);
+                zs[0] = gte_mfc2(16);
+                zs[1] = gte_mfc2(17);
+                zs[2] = gte_mfc2(18);
+                zs[3] = gte_mfc2(19);
+            }
+            gte_mtc2(6, SW(0x144));
+            slot = 0;
+            if (!(t2 & 0x10000000)) {
+                maxz = zs[0] < zs[1] ? zs[1] : zs[0];
+                maxz = maxz < (zs[2] < zs[3] ? zs[3] : zs[2]) ? (zs[2] < zs[3] ? zs[3] : zs[2]) : maxz;
+                if ((*(u8 *)SPAD(0x78) & 1) && y >= 0) {
+                    slot = PS1_P(u32, SW(0x3C)) + 0x7D0;
+                } else {
+                    slot = PS1_P(u32, SW(0x3C)) + (maxz >> 3);
+                }
+            }
+            gte_ld_wait();
+            gte_dpcs();
+            if (flags & 0x80) {
+                ta = *(u32 *)col;
+                tb = *(u32 *)(col + 4);
+                SW(0x150) = ta;
+                SW(0x154) = tb;
+            } else {
+                u32 sel, a4, hh, off;
+
+                if (flags & 0x8000) {
+                    ta = *(u32 *)col;
+                    tb = *(u32 *)(col + 4);
+                    sel = n < 4 ? s4 : *((u8 *)SPAD(0x180) + 7 - n);
+                } else {
+                    ta = 0x1F0000;
+                    tb = 0x1F1F1F00;
+                    sel = s4;
+                }
+                a4 = sel & 7;
+                hh = sel >> 3;
+                off = (a4 << 5) | (hh << 13) | (a4 << 21) | (hh << 29);
+                ta += off;
+                tb += off;
+            }
+            p[3] = (ta & 0xFFFF) | SW(0x190) | SW(0x138);
+            p[5] = (ta >> 16) | SW(0x194);
+            p[7] = tb & 0xFFFF;
+            if (len == 9) {
+                p[9] = tb >> 16;
+            }
+            if (t2 & 0x10000000) {
+                *(u32 *)p = *head | (len << 24);
+                catPrim(head, p);
+                setlen(head, len);
+            } else {
+                setlen(p, len);
+                addPrim(slot, p);
+                head = p;
+            }
+            gte_swc2(22, p, 4);
+            SW(0x70) += 0x28;
+        }
+        rec += 0x10;
+        col += 8;
+    }
+}
+#undef SB
+#undef SW
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
