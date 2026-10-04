@@ -38,8 +38,9 @@
 --                                            `geom-after` (its return site); seq is the InitGeom call's number, 0 at `main`
 --   main entry|ret instr=<n> stores=<n> pcs=<n> ...   `__main`: the instructions executed from its entry on (the entry instruction
 --                                            included), the stores made to RAM and the distinct program counters seen up to its
---                                            return (the instruction at the return address is not counted: it has not run), then `main pages differ=<n> [<page>,...]` (the 4 KiB pages of the
---                                            2 MiB whose hash changed between the two) and `main pc <hex> n=<count>` per distinct pc
+--                                            return (the instruction at the return address is not counted: it has not run),
+--                                            then `main pages differ=<n> [<page>,...]` (the 4 KiB pages of the 2 MiB whose hash
+--                                            changed between the two) and `main pc <hex> n=<count>` per distinct pc
 --   main control stores=<n> pages=<n>        the control: the same stores count and page hash from `__main`'s return to the next watched
 --                                            call (both must be above 0: the code after `__main` stores)
 --   phase <phase> frames=<n>                 vsyncs seen in the phase
