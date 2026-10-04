@@ -19,10 +19,17 @@ off (the distribution's crash handler takes a second per abort), under a wall-cl
 
 The program also gets `--frames N` (default 600, `--frames 0` for none; not added when ARG ... has its own): the game's frame loop ends the run
 by itself, exit 0 and a `pc_game: frames N reached` line, after N passes (docs/pc-port.md, "Idle hook"). A stop at a `pc_missing_*` stub
-before that is the same stop as ever.
+before that is the same stop as ever. **With a dump asked for (`--dump`, `--dump-frame`, or `--dump-at` in ARG ...) and no `--frames` of
+its own, the default bound does not apply**: a pass is not a vblank (a wait already satisfied spends none, a wait can spend three), so no
+bound derived from the vblank number is safe, and a fixed 600 could never reach `--dump 8700`. The program then gets `--frames 0
+--exit-after-dumps`: it runs until the last dump is written (`pc_game: dumps done`, exit 0), a stop at a `pc_missing_*` stub, or the
+timeout (`--timeout`, default 20 s, raise it for a late vblank). An own `--frames N` (or `--exit-after-dumps`, `--window`, `--ramhash` in
+ARG ...) is kept as given: a dump beyond that bound is the program's `the run ended at vblank M`, exit 1.
 
 Pictures (docs/pc-port.md, "Video"): `--dump N [N ...]` writes the display area at each vblank N of the virtual clock as
-`build/pc/frames/vblank<N>.png` (`make pc-game DUMP="300 600"`); `--dump-frame N FILE` is the program's own option, passed on (FILE under
+`build/pc/frames/vblank<N>.png` (`make pc-game DUMP="300 600"`; an earlier PNG of that name is replaced by the run: the program writes a temporary
+file and renames it over a plain single-link destination, and refuses, exit 2 with its own setup error, a symlink, a hard-linked file or
+a directory there); `--dump-frame N FILE` is the program's own option, passed on (FILE under
 build/). Both headless: the window (`pc_game --window`) is never opened by this script. A dump the run ended before is the program's exit
 status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
 `pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
@@ -102,6 +109,17 @@ def disc_args(cue, extra, root=ROOT):
 def frames_args(frames, extra):
     """[--frames N] for the program: none when `frames` is 0 or `extra` already has its own."""
     return [] if frames == 0 or "--frames" in extra else ["--frames", str(frames)]
+
+
+def resolve_frames(frames, dumps_asked, extra):
+    """(frames, [extra program args]) for the frame bound: an explicit `frames` is kept; with none, the default bound, except that a run
+    which asks for pictures (`dumps_asked`) has no bound and ends by itself after the last one (`--exit-after-dumps`), unless `extra`
+    already holds an option that decides it (`--frames`, `--exit-after-dumps`, `--window`, `--ramhash`)."""
+    if frames is not None:
+        return frames, []
+    if dumps_asked and not any(o in extra for o in ("--frames", "--exit-after-dumps", "--window", "--ramhash")):
+        return 0, ["--exit-after-dumps"]
+    return DEFAULT_FRAMES, []
 
 
 def classify(returncode, output):
@@ -201,8 +219,9 @@ def main(argv=None):
     ap.add_argument("--cue", default=DEFAULT_CUE, help="the disc image's CUE sheet (default disks/us/MML.cue)")
     ap.add_argument("--timeout", type=float, default=20.0, help="wall-clock seconds (default 20)")
     ap.add_argument("--log", default="build/pc/pc_game.log", help="its output (must be under build/)")
-    ap.add_argument("--frames", type=int, default=DEFAULT_FRAMES,
-                    help=f"end the run after this many passes of the game's frame loop (default {DEFAULT_FRAMES}, 0 = no bound)")
+    ap.add_argument("--frames", type=int, default=None,
+                    help=f"end the run after this many passes of the game's frame loop (default {DEFAULT_FRAMES}; with a dump asked for and "
+                         "no --frames: no bound, the run ends after the last dump; 0 = no bound)")
     ap.add_argument("--dump", type=int, nargs="+", default=[], metavar="N",
                     help=f"write the display area at vblank N as {DUMP_DIR}/vblank<N>.png (each N >= 1)")
     ap.add_argument("--dump-frame", nargs=2, action="append", default=[], metavar=("N", "FILE"),
@@ -219,10 +238,12 @@ def main(argv=None):
         return 2
     log.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if a.frames < 0:
+        if a.frames is not None and a.frames < 0:
             raise SetupError("--frames must be 0 or more")
         dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
-        extra = [*a.args, *dumps, *disc_args(a.cue, a.args), *frames_args(a.frames, a.args)]
+        asked = bool(dumps) or "--dump-at" in a.args or "--dump-frame" in a.args
+        frames, more = resolve_frames(a.frames, asked, a.args)
+        extra = [*a.args, *dumps, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)
@@ -233,7 +254,7 @@ def main(argv=None):
         print(f"pc-game: interrupted by {signal.Signals(e.signum).name}: the program's process group was stopped", file=sys.stderr)
         return 128 + e.signum
     print(msg)
-    summary = dump_summary(log.read_text(errors="replace"), extra)
+    summary = None if msg.startswith("pc-game: setup error:") else dump_summary(log.read_text(errors="replace"), extra)
     if summary:
         print(summary)
     print(f"pc-game: output in {log.relative_to(ROOT)}; `closure.py --report --log {log.relative_to(ROOT)}` for the rung view")

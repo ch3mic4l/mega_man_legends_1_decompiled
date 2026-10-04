@@ -1127,3 +1127,90 @@ def test_game_run_dump_options(tmp_path):
     # the arguments reach the program, in main(): --dump and --dump-frame together
     ok, msg = game_run.run(script(tmp_path, 'echo "$@"\nexit 0\n'), 10, tmp_path / "log", extra)
     assert ok and (tmp_path / "log").read_text().split() == extra
+
+
+def run_main_capturing(monkeypatch, tmp_path, argv):
+    """game_run.main(argv) with the program run replaced: returns the extra arguments the program would have got. `game_run.ROOT` is a
+    synthetic tree under `tmp_path`, so the log and `build/pc/frames/` are that test's own: nothing under the real `build/` is read,
+    created or written. `game_run.exe_sha1` is replaced by a dummy (`disc_args` captured the real `ROOT` at import time), and reading the
+    real `config/disc.us.yaml` fails the test."""
+    root = tmp_path / "root"
+    (root / "build/pc").mkdir(parents=True, exist_ok=True)
+    (root / "build/pc/pc_game").write_text("")
+    cue = tmp_path / "x.cue"
+    cue.write_text("")
+    got = {}
+
+    def fake_run(program, timeout, log, extra, **k):
+        got["extra"] = list(extra)
+        Path(log).write_text("")
+        return True, "pc-game: exited with status 0"
+    real_disc = ROOT / "config/disc.us.yaml"
+    real_read_text = Path.read_text
+
+    def guarded_read_text(self, *a, **k):
+        assert Path(self).resolve() != real_disc.resolve(), "the mocked test read the real config/disc.us.yaml"
+        return real_read_text(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", guarded_read_text)
+    monkeypatch.setattr(game_run, "ROOT", root)
+    monkeypatch.setattr(game_run, "exe_sha1", lambda *a, **k: "0" * 40)
+    monkeypatch.setattr(game_run, "run", fake_run)
+    assert game_run.main(["--cue", str(cue), "--log", "build/pc/test_game_run_frames.log", *argv]) == 0
+    assert (root / "build/pc/test_game_run_frames.log").is_file()
+    return got["extra"]
+
+
+def test_resolve_frames_default_bound_unless_a_dump_is_asked_for():
+    assert game_run.resolve_frames(None, False, []) == (600, [])
+    assert game_run.resolve_frames(None, True, []) == (0, ["--exit-after-dumps"])
+    assert game_run.resolve_frames(250, True, []) == (250, [])            # an own bound is kept
+    assert game_run.resolve_frames(0, False, []) == (0, [])
+    for own in ("--frames", "--exit-after-dumps", "--window", "--ramhash"):
+        assert game_run.resolve_frames(None, True, [own, "x"]) == (600, [])   # the program's own option decides
+
+
+def test_a_late_dump_lifts_the_frame_bound_and_ends_the_run_after_the_last_dump(monkeypatch, tmp_path):
+    extra = run_main_capturing(monkeypatch, tmp_path, ["--dump", "8700", "300"])
+    assert extra[:6] == ["--dump-frame", "8700", "build/pc/frames/vblank8700.png", "--dump-frame", "300", "build/pc/frames/vblank300.png"]
+    assert "--exit-after-dumps" in extra and "600" not in extra and "--frames" not in extra     # --frames 0 adds nothing
+    extra = run_main_capturing(monkeypatch, tmp_path, [])                    # no dump: the default bound
+    assert extra[-2:] == ["--frames", "600"] and "--exit-after-dumps" not in extra
+    extra = run_main_capturing(monkeypatch, tmp_path, ["--dump", "100", "--frames", "50"])   # explicit bound kept (the program reports a miss)
+    assert extra[-2:] == ["--frames", "50"] and "--exit-after-dumps" not in extra
+    extra = run_main_capturing(monkeypatch, tmp_path, ["--dump-frame", "7", "build/pc/frames/x.png"])
+    assert "--exit-after-dumps" in extra and "600" not in extra
+    extra = run_main_capturing(monkeypatch, tmp_path, ["--", "--dump-at", "pass:9", "build/pc/frames/m.png"])
+    assert "--exit-after-dumps" in extra and "600" not in extra
+
+
+PC_GAME_EXE = ROOT / "build" / "pc" / "pc_game"
+needs_real_game = pytest.mark.skipif(not (PC_GAME_EXE.is_file() and (ROOT / game_run.DEFAULT_CUE).is_file()),
+                                     reason="needs build/pc/pc_game and the disc image (make pc-game, make extract)")
+
+
+@needs_real_game
+def test_a_rerun_of_the_same_dump_replaces_its_own_earlier_png_but_not_a_linked_one(monkeypatch, capsys):
+    """The real program, in a directory of its own: `build/pc/frames/` (a manual `--dump`'s results) is never touched. The directory is made
+    here (an existing entry of that name is refused, never reused), `game_run.DUMP_DIR` points at it, the hard link and the log are in it,
+    and only it is removed afterwards."""
+    import shutil
+    rel = f"build/pc/test_game_run_dump-{os.getpid()}"
+    work = ROOT / rel
+    work.parent.mkdir(parents=True, exist_ok=True)
+    work.mkdir()                                                    # FileExistsError, a symlink included: refused
+    try:
+        monkeypatch.setattr(game_run, "DUMP_DIR", rel)
+        out, link, log = work / "vblank7.png", work / "link.png", f"{rel}/run.log"
+        assert game_run.main(["--dump", "7", "--log", log]) == 0
+        first = out.stat().st_ino
+        assert game_run.main(["--dump", "7", "--log", log]) == 0      # an existing plain file is replaced
+        assert out.is_file() and out.stat().st_nlink == 1 and out.stat().st_ino != first
+        capsys.readouterr()
+        os.link(out, link)                                            # a hard-linked file is refused, untouched
+        before = out.read_bytes()
+        assert game_run.main(["--dump", "7", "--log", log]) == 2
+        cap = capsys.readouterr()
+        assert "single link" in cap.out and "dumps: written" not in cap.out
+        assert out.read_bytes() == before and out.stat().st_nlink == 2
+    finally:
+        shutil.rmtree(work)
