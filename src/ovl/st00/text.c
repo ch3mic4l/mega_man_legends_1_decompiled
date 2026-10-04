@@ -2,8 +2,10 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
+#include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "stgspawn.h"
 #include "ovl/stganim.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -88,6 +90,50 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
+/* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
+extern s8 D_800C1B61[], D_800C356D[];
+extern u8 D_800B51B0[];
+extern u32 D_8009888C;
+extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
+/* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
+ * word; the original addresses each field as a symbol of its own. */
+extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
+extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
+void func_8001DA8C(s32);
+void func_80022FD4(void *);
+void func_8002EA50(void *, s32);
+void func_800371A0(void *, void *);
+void func_8005DC10(s32);
+
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+
+extern u32 D_800BC7F0;
+extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u8 D_8011B377[];
+void func_8001E6C0(s32, s32, s32);
+
+extern s16 D_80098A72;
+extern s8 D_800C356F[], D_800C356C[], D_800C356E[], D_800C3570[];
+extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
+extern u8 D_800C3571[];
+s32 func_80042238(void *);
+void func_80042314(void *);
+void func_8001B33C(void);
+void Cd_enqueue_4_id(u32);
+void Cd_enqueue_2(s32, s32, s32);
+s32 func_8001D878(void);
+void func_80017C30(s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_8001DE84(void);
+void func_8001DCD0(s32);
+
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
@@ -97,7 +143,64 @@ void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011A6CC);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* Set up the draw parameters for the entry D_800C1B61 selects (the same as the title overlay's func_80100098: a rectangle in
+ * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C, the table word at 0x50), then draw, and set the player
+ * record's mode bits and its 0x44E byte by the entry (0, 4: stop with sound 0x604 / 0x605, 1: bits 0..1 set, 2, 3: only the
+ * flag byte); the follow-up draw calls end it. */
+void func_8010038C(void) {
+    s32 i;
+    s32 o;
+    s32 x, y, w, h;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    func_80022FD4(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
+    i = D_800C1B61[0];
+    o = i * 8;
+    w = D_80164006[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = D_80164007[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = D_80164004[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = D_80164005[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
+    switch (i) {
+    case 0:
+        D_8009888C = 1u << 31; /* bit 31 (not an address) */
+        *(u32 *)(pl + 8) = 0;
+        pl[0] &= 0xFC;
+        func_8001DA8C(0x604);
+        break;
+    case 1:
+        pl[0x44E] = 1;
+        pl[0] |= 3;
+        break;
+    case 2:
+    case 3:
+        pl[0x44E] = 1;
+        break;
+    case 4:
+        *(u32 *)(pl + 8) = 0;
+        pl[0] &= 0xFC;
+        func_8001DA8C(0x605);
+        break;
+    default:
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_8011AB3C[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    func_800371A0(&D_8011AD1C[D_8011ADE4[i] * 2], &D_8011AC54[i * 10]);
+    func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
+#endif
 
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;
@@ -110,7 +213,31 @@ void func_80100598(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100614);
+/* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
+ * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
+void func_80100614(u8 r, u8 g, u8 b, u16 t) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile = PS1_P(TILE, *prim_ptr);
+    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *ot;
+    setlen(tile, 3);
+    setcode(tile, 0x60);
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->w = 0x140;
+    tile->h = 0xF0;
+    tile->r0 = r;
+    tile->g0 = g;
+    tile->b0 = b;
+    setcode(tile, getcode(tile) | 2);
+    dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+    *prim_ptr = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, (t << 5) | 0xF, NULL);
+    *prim_ptr += 0x28;
+    ot = &PS1_P(StgDB, D_80098934[0])->ot;
+    addPrim(ot, tile);
+    addPrim(ot, dm);
+}
 
 void func_80100738(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -166,7 +293,39 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100E9C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100ECC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100EFC);
+/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+ * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
+ * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+void func_80100EFC(TitleCtl *c) {
+    s32 i;
+    StgRec *r;
+    StgFx *fx;
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8011AF4C);
+    for (i = 0; i < 0x10; i++) {
+        r = (StgRec *)func_8001EAE8((u8 *)&D_8011AE0C[i * 5]);
+        if (i != 0) {
+            func_8002F9C4(r, &D_8011B377[i]);
+            r->f40 = 0x808080;
+        }
+    }
+    PS1_P(StgRec, c->f28)->f40 = 0x808080;
+    PS1_P(StgRec, c->f60)->f40 = 0x2808080;
+    PS1_P(StgRec, c->obj2)->f40 = 0;
+    fx = func_80031618();
+    fx->kind = 1;
+    fx->f2 = 2;
+    fx->f0C = 2;
+    fx->f1E = -0x194;
+    fx->f3 = 0;
+    fx->f0D = 0;
+    fx->f0E = 0;
+    fx->f1C = 0;
+    fx->f20 = 0xE00;
+    c->f64 = PS1_A(fx);
+    D_80122428 = 0;
+    c->cb = PS1_A(D_8011B2E8);
+}
 
 void func_8010102C(TitleCtl *c) {
     if (D_80122424 == 1) {
@@ -181,7 +340,89 @@ void func_8010102C(TitleCtl *c) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
+ * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
+ * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
+void func_801010C4(TitleCtl *c) {
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    switch (c->state) {
+    case 0:
+        if (D_80098A72 == 0) {
+            c->state++;
+        }
+        return;
+    case 1:
+        if (func_80042238(pl) != 0) {
+            pl[0] &= 0xFC;
+            c->state++;
+        }
+        return;
+    case 2:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000003);
+        c->state++;
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            c->f0C = 0x37;
+            c->state++;
+        }
+        return;
+    case 4:
+        if (--c->f0C == 0) {
+            c->state++;
+            func_80017C30(2);
+        }
+        return;
+    case 5:
+        func_80100EFC(c);
+        c->state++;
+        return;
+    case 6:
+        func_8010102C(c);
+        func_8001EC0C();
+        func_8001F070();
+        if (D_80098A72 == 0) {
+            if ((c->f09 == 0x13 && c->f10 == 0x2C) || func_8001DE84() != 0) {
+                func_80017C30(10);
+                c->state++;
+            }
+        }
+        break;
+    case 7:
+        func_8010102C(c);
+        func_8001EC0C();
+        func_8001F070();
+        if (D_80098A72 == 0) {
+            D_800C356F[0] = 1;
+            D_800C3560[0] = 0xB06;
+            D_800C3562[0] = -1;
+            D_800C3564[0] = -0x12E1;
+            D_800C356C[0] = 2;
+            D_800C356E[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            D_800C3570[0] = 2;
+            func_8001DCD0(0x604);
+            pl[0] |= 1;
+            func_80042314(pl);
+            c->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+        }
+        break;
+    default:
+        return;
+    }
+    if (D_80122428 != 0) {
+        func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801010C4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80101364);
 

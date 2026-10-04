@@ -6,6 +6,7 @@
 #include "psyq/libsnd.h"
 #include "psyq/libgte.h"
 #include "stgqueue.h"
+#include "stgspawn.h"
 #include "stgscroll.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */

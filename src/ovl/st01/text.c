@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "ovl/stgrec.h"
+#include "stgspawn.h"
 #include "ovl/titlectl.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence by the title-rung
@@ -41,7 +42,6 @@ void func_80012F78(void (*)(void));
 void func_80017C30(s32);
 void func_8001DDE4(s32);
 void func_8001E6C0(s32, s32, s32);
-void func_8001EAE8(void *);
 s32 func_80042238(void *);
 void func_80042314(void *);
 void func_8001B33C(void);
@@ -181,7 +181,7 @@ void func_80100400(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
     c->cb = PS1_A(D_80100F7C);
-    func_8001EAE8(D_80100F1C);
+    func_8001EAE8((u8 *)D_80100F1C);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
