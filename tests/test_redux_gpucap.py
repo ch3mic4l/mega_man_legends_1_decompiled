@@ -482,6 +482,34 @@ def test_cli_refuses_a_words_log_that_is_the_cues_bin(tmp_path, monkeypatch, cap
         shutil.rmtree(out, ignore_errors=True)
 
 
+def test_cli_refuses_a_words_log_that_is_the_bin_beside_a_symlinked_cue(tmp_path, monkeypatch, capsys):
+    """--cue is a link into another directory: the Redux step reads the BIN beside the *resolved* cue, so that is the file the words log
+    may not replace (the BIN beside the link is a different, absent file). Refused before any capture, emulator or output."""
+    import shutil
+    base, cue, binf = synthetic_cli(tmp_path, monkeypatch)
+    out = gc.BUILD / "pc" / "gpucap-test-alias5"
+    root = gc.BUILD / "pc" / "gpucap-test-link"
+    for d in (out, root):
+        shutil.rmtree(d, ignore_errors=True)
+    (root / "images").mkdir(parents=True)
+    try:
+        real_bin = root / "images" / "disc.bin"
+        shutil.copy(binf, real_bin)
+        shutil.copy(cue, root / "images" / "source.cue")
+        link = root / "cue-link.cue"
+        link.symlink_to(Path("images") / "source.cue")
+        base[base.index("--cue") + 1] = str(link)
+        rc = gc.main([*base, "--out", str(out), "--name", "a", "--keep-words-log", str(real_bin)])
+        err = capsys.readouterr().err
+        assert rc == 2 and "same file" in err and "BIN" in err, err
+        assert real_bin.read_bytes() == b"disc image bytes" and not out.exists()
+        assert gc.cue_images(link) == [root / "disc.bin"]                         # the capture's reader: beside the path as given
+        assert gc.cue_images(link, resolve=True) == [(root / "images").resolve() / "disc.bin"]
+    finally:
+        for d in (out, root):
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def test_cli_refuses_a_words_log_that_is_the_capture_program(tmp_path, monkeypatch, capsys):
     """--keep-words-log naming the capture program (pc_game): refused, the program untouched, nothing created. The program is a synthetic
     file under build/ (gc.CAPTURE_PROGRAM pointed at it), never the real binary."""

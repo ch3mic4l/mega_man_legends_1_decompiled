@@ -353,13 +353,16 @@ def reject_collisions(outputs, inputs):
                                  f"anything it reads")
 
 
-def cue_images(cue):
-    """The image files a CUE sheet names (its FILE lines, beside the sheet), as paths; a sheet that cannot be read names none."""
+def cue_images(cue, resolve=False):
+    """The image files a CUE sheet names (its FILE lines, beside the sheet), as paths; a sheet that cannot be read names none. `resolve`
+    follows a link the sheet itself is first (the Redux step's reader: `run_words` copies the BIN from beside the resolved sheet);
+    without it the images lie beside the path as given (the capture's reader, pc_game's `join_path(cue_path, ...)`)."""
+    cue = Path(cue).resolve() if resolve else Path(cue)
     try:
-        text = Path(cue).read_text(errors="replace")
+        text = cue.read_text(errors="replace")
     except OSError:
         return []
-    return [Path(cue).parent / m for m in re.findall(r'^\s*FILE\s+"([^"/]+)"', text, re.M)]
+    return [cue.parent / m for m in re.findall(r'^\s*FILE\s+"([^"/]+)"', text, re.M)]
 
 
 def run_inputs(args, redux_pic):
@@ -367,9 +370,9 @@ def run_inputs(args, redux_pic):
     run (game_run.py, `pc_game`: the program, the disc image it opens, which is game_run.py's default and not --cue), Redux (binary, the
     private copy's source image, ELF, EXE, scripts), the exporter and the reference picture."""
     inputs = []
-    for cue, tag in ((args.cue, "--cue"), (ROOT / game_run_default_cue(), "the capture's disc image")):
-        inputs.append((Path(cue), tag))
-        inputs += [(img, f"the disc image's BIN ({tag})") for img in cue_images(cue)]
+    for cue, tag, resolve in ((args.cue, "--cue", True), (ROOT / game_run_default_cue(), "the capture's disc image", False)):
+        inputs.append((Path(cue).resolve() if resolve else Path(cue), tag))
+        inputs += [(img, f"the disc image's BIN ({tag})") for img in cue_images(cue, resolve)]
     inputs += [(Path(a), what) for a, what in ((args.elf, "--elf"), (args.exe, "--exe"), (args.redux, "--redux"),
                                                (args.exporter, "--exporter"), (CAPTURE_PROGRAM, "the capture program (pc_game)"),
                                                (GAME_RUN, "game_run.py"), (BOOT, "the boot script"), (PROBE, "the probe script"))]
@@ -715,10 +718,10 @@ def run_words(args, moment, lead, out, pre_paths):
         for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL"):
             env.pop(k, None)
         # a private copy of the image (0.5 GB): the run takes many minutes and `make disc` rewrites build/us/MML.bin meanwhile
-        m = re.search(r'^FILE "([^"/]+)"', cue.read_text(), re.M)
-        if m is None or not (cue.parent / m.group(1)).is_file():
+        images = cue_images(cue, resolve=True)               # the reader run_inputs() registered the collision check with
+        if not images or not images[0].is_file():
             raise SetupError(f"{cue}: no FILE line naming an image beside it")
-        shutil.copyfile(cue.parent / m.group(1), work / m.group(1))
+        shutil.copyfile(images[0], work / images[0].name)
         shutil.copyfile(cue, work / "MML.cue")
         cmd = smoke.redux_command(redux, work / "MML.cue", BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
         cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")
@@ -737,8 +740,6 @@ def run_words(args, moment, lead, out, pre_paths):
         text = result.read_text() if result.is_file() else ""
         log_text = log.read_text() if log.is_file() else ""
         data = raw.read_bytes() if raw.is_file() else b""
-        if args.keep_words_log:
-            buildpath.write_output_file(args.keep_words_log, log_text, "the words log", SetupError)
         tail = ""
         if (work / "redux.log").is_file():
             lines = (work / "redux.log").read_text(errors="replace").strip().splitlines()[-6:]
@@ -749,6 +750,8 @@ def run_words(args, moment, lead, out, pre_paths):
             raise RunError(f"Redux: wall-clock timeout of {args.timeout:g} s{tail}")
         if "gpuwords-probe" not in text or r.returncode != 0:
             raise RunError(f"Redux: the run did not end by the probe: {text.strip() or 'no result'} (status {r.returncode}){tail}")
+        if args.keep_words_log:                    # only once the run's result is checked: a failed run publishes nothing
+            buildpath.write_output_file(args.keep_words_log, log_text, "the words log", SetupError)
         rec, packets = redux_commands(log_text)
         if len(data) != rec["bytes"]:
             raise RunError("the screenshot is missing or has the wrong size")
