@@ -6,6 +6,9 @@
 #include "psyq/libetc.h"
 #include "gte.h"
 
+/* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
+ * hygiene check's 1024-literal limit as more of its functions became C. */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the boot-rung RAM compare (M7); until then make nonmatching-check. */
 /* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
