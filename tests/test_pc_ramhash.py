@@ -2,6 +2,7 @@
 build/pc/cdtest-work/) against the Python reference (tools/pc/redux_ramhash.py's FNV-1a and the comparer's reader), and the runner
 `tools/pc/ramhash_run.py`. Needs `make pc` for the C files (those tests are skipped without them); no game data."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -65,6 +66,53 @@ def test_compare_the_sample_with_itself_and_with_a_changed_page(tmp_path, capsys
     # the partial file against the full one: only the common checkpoints with --common, an error without
     assert rc.main([str(SAMPLE), str(PARTIAL), "--common"]) == 0
     assert rc.main([str(SAMPLE), str(PARTIAL)]) != 0
+
+
+LINES = WORK / "ramhash-sample.lines.json"
+needs_lines = pytest.mark.skipif(not LINES.is_file(), reason="run `make pc-test` first (pc_cdtest writes the lines sample)")
+
+
+def line_hashes_ref(ram):
+    """Per 64-byte line, the Python reference's hash (a function of the formula RAM), as 64 x 8 hex digits per page."""
+    import struct
+    out = []
+    for p in range(rr.PAGES):
+        out.append("".join(f"{rr.fnv1a_words(ram[p * 4096 + 64 * i:p * 4096 + 64 * i + 64]):08x}" for i in range(64)))
+    return out
+
+
+@needs_c
+@needs_lines
+def test_the_lines_sample_holds_the_python_references_line_hashes():
+    doc = json.loads(LINES.read_text())
+    assert doc["schema"] == 1 and doc["kind"] == "lines" and doc["side"] == "pc"
+    assert doc["hash"]["definition"] == rr.LINES_DEFINITION and doc["hash"]["line_size"] == 64 and doc["hash"]["lines_per_page"] == 64
+    before, after = line_hashes_ref(formula_ram()), line_hashes_ref(formula_ram(0x14))
+    changed = [i for i in range(rr.PAGES) if before[i] != after[i]]
+    assert changed == [WINDOW_PAGE] and [i for i in range(64) if before[WINDOW_PAGE][i * 8:i * 8 + 8] != after[WINDOW_PAGE][i * 8:i * 8 + 8]] == [0]
+    cps = doc["checkpoints"]
+    assert [c["n"] for c in cps] == [0, 1, 2, 3]
+    assert cps[0]["pages"] == before and cps[1]["pages"] == before and cps[2]["pages"] == after and cps[3]["pages"] == after
+
+
+@needs_c
+@needs_lines
+def test_the_comparer_narrows_the_sample_to_the_window_words_line(tmp_path, capsys):
+    """The page files of the sample with checkpoint 2's window page changed against the unchanged: one differing line, 0x80100000."""
+    full = json.loads(SAMPLE.read_text())
+    other = json.loads(SAMPLE.read_text())
+    other["checkpoints"][2]["pages"][WINDOW_PAGE] = "deadbeef"
+    lines_other = json.loads(LINES.read_text())
+    pg = lines_other["checkpoints"][2]["pages"][WINDOW_PAGE]
+    lines_other["checkpoints"][2]["pages"][WINDOW_PAGE] = "cafef00d" + pg[8:]
+    paths = {}
+    for name, d in (("a.json", full), ("b.json", other), ("la.json", json.loads(LINES.read_text())), ("lb.json", lines_other)):
+        paths[name] = tmp_path / name
+        paths[name].write_text(json.dumps(d))
+    assert rc.main([str(paths["a.json"]), str(paths["b.json"]), "--lines-redux", str(paths["la.json"]), "--lines-pc", str(paths["lb.json"]),
+                    "--elf", str(tmp_path / "none.elf")]) == 1
+    out = capsys.readouterr().out
+    assert "1 differing line in 1 range of 1 differing page" in out and "0x80100000-0x8010003F (1 line)" in out
 
 
 # --- the runner ---------------------------------------------------------------------------------------------------------------------
@@ -183,6 +231,108 @@ def test_ramhash_run_outcomes(tmp_path, run_dir, capsys, monkeypatch):
     assert "no exit within 0.5 s: hang" in capsys.readouterr().out
 
 
+@needs_c
+@needs_lines
+def test_ramhash_run_line_mode(tmp_path, run_dir, capsys, monkeypatch):
+    """With redux.lines.json present the runner passes --ramlines and the comparer narrows; without it a note says pages only."""
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=ROOT: [])
+    redux_like(run_dir / "redux.json", 4)
+    argv = ["--out", "build/pc/ramhash-test-run"]
+    d = json.loads(PARTIAL.read_text())
+    d["checkpoints"][1]["pages"][0xA0] = "00000001"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(d))
+    lines = json.loads(LINES.read_text())
+    lines["side"] = "redux"
+    lines["checkpoints"] = lines["checkpoints"][:4]                  # the same checkpoints as redux.json (redux_like keeps 4)
+    (run_dir / "redux.lines.json").write_text(json.dumps(lines))
+    pcl = json.loads(LINES.read_text())
+    pcl["checkpoints"] = pcl["checkpoints"][:2]                      # and as the stand-in's pc.json (PARTIAL holds 2)
+    g = pcl["checkpoints"][1]["pages"][0xA0]
+    pcl["checkpoints"][1]["pages"][0xA0] = g[:8 * 5] + "ffffffff" + g[8 * 6:]
+    badl = tmp_path / "badl.json"
+    badl.write_text(json.dumps(pcl))
+    body = (f'f=""; l=""; while [ $# -gt 0 ]; do [ "$1" = --ramhash ] && f="$2"; [ "$1" = --ramlines ] && l="$2"; shift; done\n'
+            f'cp {bad} "$f"\n[ -n "$l" ] && cp {badl} "$l"\necho "pc_missing_lib: SsInit (0x8006B594, x)" >&2\nkill -ABRT $$\n')
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 1
+    out = capsys.readouterr().out
+    assert "1 differing line in 1 range of 1 differing page" in out and "0x800A0140-0x800A017F (1 line)" in out
+    assert (run_dir / "lines.txt").is_file() and "checkpoint 1" in (run_dir / "lines.txt").read_text()
+    (run_dir / "redux.lines.json").unlink()
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 1
+    out = capsys.readouterr().out
+    assert "pages only, no line narrowing" in out and "differing line" not in out and not (run_dir / "lines.txt").exists()
+
+
+def line_mode_setup(tmp_path, run_dir, monkeypatch, redux_line_cps=4):
+    """redux.json (4 checkpoints) and redux.lines.json (`redux_line_cps`) in the run directory; returns the stand-in program's body
+    writing PARTIAL (2 checkpoints) and, when `$MML_TEST_LINES` is not `none`, the two-checkpoint line file."""
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=ROOT: [])
+    redux_like(run_dir / "redux.json", 4)
+    lines = json.loads(LINES.read_text())
+    lines["side"] = "redux"
+    cps = lines["checkpoints"]
+    while len(cps) < redux_line_cps:                                 # more than the sample has: copies with the next numbers
+        cps.append({**cps[-1], "n": len(cps)})
+    lines["checkpoints"] = cps[:redux_line_cps]
+    (run_dir / "redux.lines.json").write_text(json.dumps(lines))
+    pcl = json.loads(LINES.read_text())
+    pcl["checkpoints"] = pcl["checkpoints"][:2]
+    good = tmp_path / "pcl.json"
+    good.write_text(json.dumps(pcl))
+    return (f'f=""; l=""; while [ $# -gt 0 ]; do [ "$1" = --ramhash ] && f="$2"; [ "$1" = --ramlines ] && l="$2"; shift; done\n'
+            f'cp {PARTIAL} "$f"\n[ -n "$l" ] && [ "$MML_TEST_LINES" != none ] && cp {good} "$l"\n'
+            f'echo "pc_missing_lib: SsInit (0x8006B594, x)" >&2\nkill -ABRT $$\n')
+
+
+@needs_c
+@needs_lines
+def test_line_mode_without_a_pc_lines_file_is_a_setup_error_not_a_fallback(tmp_path, run_dir, capsys, monkeypatch):
+    body = line_mode_setup(tmp_path, run_dir, monkeypatch)
+    argv = ["--out", "build/pc/ramhash-test-run"]
+    monkeypatch.setenv("MML_TEST_LINES", "none")
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 2
+    cap = capsys.readouterr()
+    assert "line mode is on" in cap.err and "pc.lines.json" in cap.err and "PASS" not in cap.out
+    monkeypatch.setenv("MML_TEST_LINES", "yes")
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 0      # with it, the same run passes
+    assert "pc-ramhash: PASS" in capsys.readouterr().out
+
+
+@needs_c
+@needs_lines
+def test_line_mode_with_a_line_file_that_does_not_cover_its_page_file_is_exit_2(tmp_path, run_dir, capsys, monkeypatch):
+    argv = ["--out", "build/pc/ramhash-test-run"]
+    monkeypatch.setenv("MML_TEST_LINES", "yes")
+    # Redux's line file stops at checkpoint 2 while redux.json has 4 (a stale or truncated file)
+    body = line_mode_setup(tmp_path, run_dir, monkeypatch, redux_line_cps=3)
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 2
+    err = capsys.readouterr().err
+    assert "redux.json" in err and "no line hashes for checkpoint(s) [3]" in err
+    # and one with an extra checkpoint
+    body = line_mode_setup(tmp_path, run_dir, monkeypatch, redux_line_cps=5)
+    assert ramhash_run.main([*argv, "--program", str(fake_program(tmp_path, body))]) == 2
+    assert "line hashes for checkpoint(s) [4] the page file does not have" in capsys.readouterr().err
+
+
+@needs_c
+@needs_lines
+@pytest.mark.parametrize("name", ["lines.txt", "pc.lines.json", "pc.json"])
+def test_the_runner_refuses_a_hard_linked_output_before_starting_the_program(tmp_path, run_dir, capsys, monkeypatch, name):
+    body = line_mode_setup(tmp_path, run_dir, monkeypatch)
+    # the second name must be on the output directory's file system (tmp_path may be another mount: EXDEV), so the source lies next to it
+    precious = run_dir.parent / "ramhash-test-precious.txt"
+    precious.write_text("keep me\n")
+    try:
+        os.link(precious, run_dir / name)
+        marker = tmp_path / "ran"
+        prog = fake_program(tmp_path, f"touch {marker}\n{body}")
+        assert ramhash_run.main(["--out", "build/pc/ramhash-test-run", "--program", str(prog)]) == 2
+        assert "hard links" in capsys.readouterr().err and not marker.exists() and precious.read_text() == "keep me\n"
+    finally:
+        precious.unlink(missing_ok=True)
+
+
 # --- start-up errors of the real program, on the synthetic images pc_cdtest's exetest.c writes ------------------------------------------
 
 PROGRAM = ROOT / "build" / "pc" / "pc_game"
@@ -232,7 +382,7 @@ def test_a_setup_error_comes_before_any_game_code_and_a_wrong_sha_is_one_too():
 def test_an_unusable_ramhash_output_is_a_setup_error_before_main_runs():
     # the review's repro: a 256-character base name; the image is the synthetic one that loads (no SHA check), so the open is what fails
     p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / ("a" * 256 + ".json")))
-    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: ") and "too long" in p.stderr, (p.returncode, p.stderr)
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash/--ramlines: ") and "too long" in p.stderr, (p.returncode, p.stderr)
     assert "ps1:" not in p.stderr
     link = WORK / "pg-tmp-link.json.tmp"
     link.unlink(missing_ok=True)
@@ -241,11 +391,46 @@ def test_an_unusable_ramhash_output_is_a_setup_error_before_main_runs():
         p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / "pg-tmp-link.json"))
     finally:
         link.unlink()
-    assert p.returncode == 2 and "setup error: --ramhash: cannot write" in p.stderr, (p.returncode, p.stderr)
+    assert p.returncode == 2 and "setup error: --ramhash/--ramlines: cannot write" in p.stderr, (p.returncode, p.stderr)
     assert not (WORK / "pg-tmp-link.json").exists()
     # outside build/
     p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", "/tmp/x.json")
     assert p.returncode == 2 and "not under" in p.stderr
+
+
+@needs_game
+def test_ramlines_needs_ramhash_and_an_usable_path():
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramlines", str(WORK / "x.lines.json"))
+    assert p.returncode == 2 and "--ramlines needs --ramhash" in p.stderr
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / "pg-l.json"), "--ramlines", "/tmp/x.lines.json")
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash/--ramlines: ") and "not under" in p.stderr, p.stderr
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(WORK / "pg-l.json"), "--ramlines", str(WORK / "pg-l.json"))
+    assert p.returncode == 2 and "is the page-hash file" in p.stderr, p.stderr
+
+
+@needs_game
+@pytest.mark.parametrize("pairing", ["page-then-lines-tmp", "page-tmp-then-lines", "dotted"])
+def test_a_result_that_is_the_other_writers_temporary_file_is_refused_and_survives(pairing):
+    """--ramhash X.tmp --ramlines X and --ramhash X --ramlines X.tmp: one writer's result would be the other's temporary file, truncated
+    and renamed at every checkpoint. Refused before any file is touched (exit 2); the result that exists survives byte for byte, and
+    nothing is created next to it."""
+    x, xtmp = WORK / "pg-col.json", WORK / "pg-col.json.tmp"
+    page, lines, survivor = {
+        "page-then-lines-tmp": (x, xtmp, xtmp),
+        "page-tmp-then-lines": (xtmp, x, xtmp),
+        "dotted": (x, f"{WORK}/./pg-col.json.tmp", xtmp),
+    }[pairing]
+    for f in (x, xtmp, WORK / "pg-col.json.tmp.tmp"):
+        f.unlink(missing_ok=True)
+    try:
+        survivor.write_text("an earlier result\n")
+        p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", str(page), "--ramlines", str(lines))
+        assert p.returncode == 2 and "setup error: --ramhash/--ramlines: " in p.stderr and "collide" in p.stderr, (p.returncode, p.stderr)
+        assert survivor.read_text() == "an earlier result\n"
+        assert sorted(f.name for f in WORK.glob("pg-col.json*")) == [survivor.name]
+    finally:
+        for f in (x, xtmp, WORK / "pg-col.json.tmp.tmp"):
+            f.unlink(missing_ok=True)
 
 
 @needs_game

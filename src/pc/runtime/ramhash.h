@@ -13,6 +13,9 @@
 
 #define PC_RAMHASH_PAGE_SIZE 4096u
 #define PC_RAMHASH_PAGES 512u
+/* the finer unit of the line mode: 64 bytes (16 words), 64 lines per page */
+#define PC_RAMHASH_LINE_SIZE 64u
+#define PC_RAMHASH_LINES (PC_RAMHASH_PAGE_SIZE / PC_RAMHASH_LINE_SIZE)
 /* the window word the stop rule watches: the stage overlay window's first word is the loaded chunk's id; 0x14 is the title's */
 #define PC_RAMHASH_TITLE_WORD 0x14u
 /* a run that never reaches its stop rule is cut here, loudly */
@@ -27,6 +30,9 @@ typedef enum {
 u32 pc_ramhash_page(const u8 *page);
 /* all PC_RAMHASH_PAGES hashes of ps1ram */
 void pc_ramhash_ram(u32 out[PC_RAMHASH_PAGES]);
+/* the same hash over one 64-byte line, and over every line of ps1ram (page p, line l at out[p * PC_RAMHASH_LINES + l]) */
+u32 pc_ramhash_line(const u8 *line);
+void pc_ramhash_ram_lines(u32 out[PC_RAMHASH_PAGES * PC_RAMHASH_LINES]);
 
 typedef struct PcRamhash PcRamhash;
 
@@ -36,9 +42,12 @@ typedef struct PcRamhash PcRamhash;
  * temporary file is created and removed again, so that an output that cannot be written is this call's failure (a setup error for the
  * caller), not checkpoint 0's. No checkpoint is written yet. `max_checkpoints` N > 0 stops after
  * checkpoint N (0..N); 0 stops `margin` checkpoints after the first Cd_request_finish whose window word is the title's (the Redux side's
- * rule). `exe_sha1` is recorded (the EXE the image came from). NULL with a message in err on failure. */
-PcRamhash *pc_ramhash_open(const char *root, const char *file, int max_checkpoints, int margin, const char *exe_sha1, char *err,
-                           size_t err_size);
+ * rule). `lines_file` (NULL: none) is a second result, the 64-byte-line hashes of every page at every checkpoint (same confinement and
+ * checks as the result file; rewritten whole at each checkpoint like it: schema-1 JSON of kind "lines"). The two writers must not share a name: all four
+ * (the two results, the two temporary files; as written and behind the directory's real path) are compared before any file is created,
+ * truncated or removed, and a collision is this call's failure with every existing file left as it was. `exe_sha1` is recorded (the EXE the image came from). NULL with a message in err on failure. */
+PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines_file, int max_checkpoints, int margin,
+                           const char *exe_sha1, char *err, size_t err_size);
 
 /* Takes checkpoint number n (0 for the first call, then 1, 2, ...) of the ps1ram as it is now with the given virtual-clock frame,
  * window word and Game_stage, and rewrites the whole file: a temporary file next to it, flushed, then renamed over it, so the file on
@@ -53,5 +62,7 @@ void pc_ramhash_close(PcRamhash *r);
 
 /* The text of the hash definition, the one line both sides carry (tools/pc/redux_ramhash.py's HASH_DEFINITION) */
 extern const char pc_ramhash_definition[];
+/* and the lines file's (the same hash over 64-byte lines) */
+extern const char pc_ramhash_lines_definition[];
 
 #endif /* PC_RAMHASH_H */

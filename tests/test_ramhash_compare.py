@@ -295,3 +295,253 @@ def test_the_real_redux_file_schema_is_what_the_comparer_reads(tmp_path):
     a = rc.load_hashes(p)
     assert a["side"] == "redux" and sorted(a["checkpoints"]) == list(range(6))
     assert all(r[2] for r in rc.compare(a, rc.load_hashes(p), rc.load_excluded(rc.EXCLUDED_FILE)))
+
+
+# --- the line mode ------------------------------------------------------------------------------------------------------------
+
+def line_doc(side, changes=(), cps=3):
+    """A lines file for `cps` checkpoints; `changes` = [(n, global line number)] whose hash is replaced by another value."""
+    pages = [[f"{((p * 64 + l) * 2246822519 + n * 40503) & 0xFFFFFFFF:08x}" for l in range(64)] for n in range(cps) for p in range(512)]
+    cp = []
+    for n in range(cps):
+        groups = pages[n * 512:(n + 1) * 512]
+        for cn, g in changes:
+            if cn == n:
+                groups[g // 64][g % 64] = "deadbeef"
+        cp.append({"n": n, "pages": ["".join(x) for x in groups]})
+    return {"schema": 1, "kind": "lines", "side": side,
+            "hash": {"algorithm": "fnv1a32-words", "line_size": 64, "lines_per_page": 64, "pages": 512,
+                     "ram_base": "0x80000000", "definition": rr.LINES_DEFINITION},
+            "checkpoints": cp}
+
+
+def g(addr):
+    """The global line number of an address."""
+    return (addr - rr.RAM_BASE) // 64
+
+
+def test_differing_lines_and_ranges():
+    a, b = line_doc("redux")["checkpoints"][1]["pages"][0], line_doc("pc", [(1, 3), (1, 4), (1, 9)])["checkpoints"][1]["pages"][0]
+    assert rc.differing_lines(a, b) == [3, 4, 9]
+    assert rc.differing_lines(a, a) == []
+    assert rc.line_ranges([g(0x80098000), g(0x80098000) + 1, g(0x800F0000)]) == [
+        (0x80098000, 0x8009807F, 2), (0x800F0000, 0x800F003F, 1)]
+    assert rc.line_ranges([63, 64]) == [(0x80000FC0, 0x8000103F, 2)]            # adjacent lines join across a page boundary
+
+
+def test_load_lines_validates(tmp_path):
+    good = line_doc("redux")
+    assert sorted(rc.load_lines(write(tmp_path, "l.json", good))) == [0, 1, 2]
+    for mutate, what in [
+        (lambda d: d.update(kind="pages"), "not a ramhash lines file"),
+        (lambda d: d["hash"].update(line_size=32), "hash definition"),
+        (lambda d: d["checkpoints"][0]["pages"].pop(), "512 strings"),
+        (lambda d: d["checkpoints"][0]["pages"].__setitem__(0, "ab"), "512 strings"),
+        (lambda d: d["checkpoints"][0]["pages"].__setitem__(0, "G" * 512), "512 strings"),
+        (lambda d: d["checkpoints"][1].update(n=0), "new integer"),
+        (lambda d: d["checkpoints"][1].update(n=5), "without a gap"),
+        (lambda d: d.update(checkpoints=[]), "no checkpoints"),
+    ]:
+        d = json.loads(json.dumps(good))
+        mutate(d)
+        with pytest.raises(rc.SetupError, match=what):
+            rc.load_lines(write(tmp_path, "l.json", d))
+
+
+def fake_symbols(monkeypatch, tmp_path, main, ovl=None):
+    import smoke
+    elf = tmp_path / "main.elf"
+    elf.write_bytes(b"x")
+    ovl_dir = tmp_path / "ovl"
+    ovl_dir.mkdir(exist_ok=True)
+    tables = {str(elf): main}
+    for name, syms in (ovl or {}).items():
+        (ovl_dir / f"{name}.elf").write_bytes(b"x")
+        tables[str(ovl_dir / f"{name}.elf")] = syms
+    monkeypatch.setattr(smoke, "elf_symbols", lambda path: tables[str(path)])
+    return rc.Symbols(elf, ovl_dir)
+
+
+def test_symbols_name_what_a_range_overlaps(tmp_path, monkeypatch):
+    sy = fake_symbols(monkeypatch, tmp_path,
+                      [("D_80098828", 0x80098828, 4, "obj"), ("D_80098830", 0x80098830, 0x20, "obj"), ("Huge", 0x80098000, 0x1000, "obj"),
+                       ("Twin.NON_MATCHING", 0x80098828, 4, "obj"), ("Unsized", 0x80098900, 0, "obj"), ("Outside", 0x80070000, 4, "obj")],
+                      {"st01": [("S_8014B000", 0x8014B000, 0x40, "obj")], "st00": [("S_other", 0x8014B000, 0x40, "obj")]})
+    assert sy.names(0x80098800, 0x8009883F, 0) == ["Huge+0x800", "D_80098828", "D_80098830"]      # starts-inside = bare name, else +OFF
+    assert sy.names(0x80098840, 0x8009887F, 0) == ["Huge+0x840", "D_80098830+0x10"] or sy.names(0x80098840, 0x8009887F, 0)[0] == "Huge+0x840"
+    assert sy.names(0x80098900, 0x8009893F, 0) == ["Huge+0x900"]                                     # unsized and NON_MATCHING twins are no names
+    assert sy.names(0x8014B000, 0x8014B03F, 0x14) == ["S_8014B000"]                                   # the window's table by its word
+    assert sy.names(0x8014B000, 0x8014B03F, 0x13) == ["S_other"]
+    assert sy.names(0x8014B000, 0x8014B03F, 0) == []                                                  # no window loaded: no overlay names
+
+
+def cli(tmp_path, capsys, redux_changes, pc_changes, *extra, cps=3):
+    a, b = doc("redux"), doc("pc")
+    # make the page hashes follow the line changes: a changed line changes its page hash
+    for d, ch in ((a, redux_changes), (b, pc_changes)):
+        for n, gl in ch:
+            d["checkpoints"][n]["pages"][gl // 64] = f"{gl:08x}"
+    paths = [write(tmp_path, "a.json", a), write(tmp_path, "b.json", b),
+             write(tmp_path, "la.json", line_doc("redux", redux_changes)), write(tmp_path, "lb.json", line_doc("pc", pc_changes))]
+    rcode = rc.main([str(paths[0]), str(paths[1]), "--lines-redux", str(paths[2]), "--lines-pc", str(paths[3]), "--elf",
+                     str(tmp_path / "none.elf"), *extra])
+    cap = capsys.readouterr()
+    return rcode, cap.out, cap.err
+
+
+def test_cli_narrows_a_differing_page_to_its_lines(tmp_path, capsys):
+    l1, l2 = g(0x80098740), g(0x80098740) + 1
+    rcode, out, err = cli(tmp_path, capsys, [], [(2, l1), (2, l2), (2, g(0x8009A000))])
+    assert rcode == 1
+    assert "3 differing lines in 2 ranges of 2 differing pages" in out
+    assert "0x80098740-0x800987BF (2 lines)" in out and "0x8009A000-0x8009A03F (1 line)" in out
+    assert "no symbol names" in err                                                              # the ELF is missing: names only are lost
+    assert out.strip().splitlines()[-1] == "ramhash-compare: 3 checkpoints, 2 match, 1 differ"
+
+
+def test_a_page_difference_with_no_line_difference_is_inconsistent(tmp_path, capsys):
+    a, b = doc("redux"), doc("pc")
+    b["checkpoints"][1]["pages"][page(0x80098000)] = "0badf00d"
+    paths = [write(tmp_path, n, d) for n, d in (("a.json", a), ("b.json", b))] + [
+        write(tmp_path, "la.json", line_doc("redux")), write(tmp_path, "lb.json", line_doc("pc"))]
+    assert rc.main([str(paths[0]), str(paths[1]), "--lines-redux", str(paths[2]), "--lines-pc", str(paths[3])]) == 1
+    out = capsys.readouterr().out
+    assert "INCONSISTENT: the page hashes of 0x80098000-0x80098FFF differ but every line hash matches" in out
+
+
+def test_ranges_are_capped_and_the_report_has_all_of_them(tmp_path, capsys, monkeypatch):
+    import redux_otmap
+    build = tmp_path / "build"
+    build.mkdir()
+    monkeypatch.setattr(redux_otmap, "BUILD", build)
+    changes = [(2, g(0x80098000) + 2 * i) for i in range(10)]                                   # ten separate one-line ranges
+    report = build / "pc" / "ramhash" / "lines.txt"
+    rcode, out, err = cli(tmp_path, capsys, [], changes, "--max-ranges", "3", "--report", str(report))
+    assert rcode == 1 and "10 differing lines in 10 ranges of 1 differing page" in out
+    assert out.count("(1 line)") == 3 and "... 7 more ranges (--report FILE has all of them)" in out
+    text = report.read_text()
+    assert text.count("(1 line)") == 10 and text.startswith("checkpoint 2\n")
+
+
+def test_report_must_stay_under_build_and_the_line_files_go_together(tmp_path, capsys, monkeypatch):
+    import redux_otmap
+    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")
+    (tmp_path / "build").mkdir()
+    rcode, out, err = cli(tmp_path, capsys, [], [(2, 5)], "--report", str(tmp_path / "outside.txt"))
+    assert rcode == 2 and err.startswith("ramhash-compare: setup error: ") and not (tmp_path / "outside.txt").exists()
+    a, b = write(tmp_path, "a.json", doc()), write(tmp_path, "b.json", doc("pc"))
+    assert rc.main([str(a), str(b), "--lines-redux", str(tmp_path / "x.json")]) == 2
+    assert "go together" in capsys.readouterr().err
+    assert rc.main([str(a), str(b), "--report", str(tmp_path / "build" / "r.txt")]) == 2
+    assert "needs the line files" in capsys.readouterr().err
+
+
+def test_the_real_redux_lines_file_is_what_the_comparer_reads(tmp_path):
+    from test_redux_ramhash import synth_lines
+    lines = rr.parse_lines_log(synth_lines())
+    p = write(tmp_path, "r.lines.json", rr.build_lines_json(lines, "abc1234", "0" * 40))
+    loaded = rc.load_lines(p)
+    assert sorted(loaded) == list(range(6)) and loaded[3] == lines["checkpoints"][3]["pages"]
+
+
+# --- review r1: output safety, coverage of the line files, every name in the report -------------------------------------------
+
+def line_args(tmp_path, redux_cps=3, pc_cps=3, pc_changes=(), page_changes=()):
+    """Paths of a three-checkpoint page pair and line files of `redux_cps` / `pc_cps` checkpoints; `page_changes` [(n, page)] make
+    the PC's page hash differ (a DIFF checkpoint)."""
+    a, b = doc("redux"), doc("pc")
+    for n, p in page_changes:
+        b["checkpoints"][n]["pages"][p] = "0badf00d"
+    return [str(write(tmp_path, "a.json", a)), str(write(tmp_path, "b.json", b)),
+            "--lines-redux", str(write(tmp_path, "la.json", line_doc("redux", cps=redux_cps))),
+            "--lines-pc", str(write(tmp_path, "lb.json", line_doc("pc", pc_changes, cps=pc_cps))), "--elf", str(tmp_path / "none.elf")]
+
+
+@pytest.mark.parametrize("redux_cps, pc_cps, who, what", [
+    (2, 3, "a.json", "no line hashes for checkpoint(s) [2]"),            # a MATCH checkpoint (2) nobody would have looked at
+    (3, 1, "b.json", "no line hashes for checkpoint(s) [1, 2]"),
+    (4, 3, "a.json", "line hashes for checkpoint(s) [3] the page file does not have"),
+])
+def test_a_line_file_must_cover_exactly_its_page_files_checkpoints(tmp_path, capsys, redux_cps, pc_cps, who, what):
+    rcode = rc.main(line_args(tmp_path, redux_cps, pc_cps))
+    cap = capsys.readouterr()
+    assert rcode == 2 and cap.out == ""
+    assert "ramhash-compare: setup error: " in cap.err and who in cap.err and what in cap.err
+    assert "not from the same run" in cap.err
+
+
+def test_missing_line_coverage_of_a_diff_checkpoint_is_a_setup_error_not_a_bare_diff(tmp_path, capsys):
+    # checkpoint 2's pages differ and the PC's line file stops at checkpoint 1: exit 2, not "no line hashes ... exit 1"
+    rcode = rc.main(line_args(tmp_path, 3, 2, page_changes=[(2, page(0x8009A000))]))
+    cap = capsys.readouterr()
+    assert rcode == 2 and "no line hashes for checkpoint(s) [2]" in cap.err and cap.out == ""
+
+
+def test_the_coverage_is_checked_before_common_cuts_the_files(tmp_path, capsys):
+    # --common would cut both files to the shorter one's last checkpoint; the pairing is still checked on the whole files
+    rcode = rc.main([*line_args(tmp_path, 2, 3), "--common"])
+    assert rcode == 2 and "no line hashes for checkpoint(s) [2]" in capsys.readouterr().err
+
+
+def build_dir(tmp_path, monkeypatch):
+    import redux_otmap
+    build = tmp_path / "build"
+    (build / "pc" / "ramhash").mkdir(parents=True)
+    monkeypatch.setattr(redux_otmap, "BUILD", build)
+    monkeypatch.setattr(rr, "BUILD", build)
+    return build
+
+
+def test_a_hard_linked_report_is_refused_and_the_other_name_is_untouched(tmp_path, capsys, monkeypatch):
+    build = build_dir(tmp_path, monkeypatch)
+    other = tmp_path / "precious.txt"
+    other.write_text("keep me\n")
+    report = build / "pc" / "ramhash" / "lines.txt"
+    os_link = __import__("os").link
+    os_link(other, report)
+    rcode = rc.main([*line_args(tmp_path, pc_changes=[(2, g(0x80098000))]), "--report", str(report)])
+    cap = capsys.readouterr()
+    assert rcode == 2 and "2 hard links" in cap.err and cap.out == ""            # before any comparison output
+    assert other.read_text() == "keep me\n" and report.read_text() == "keep me\n"
+
+
+def test_a_failed_report_write_leaves_the_old_report_and_no_partial_file(tmp_path, capsys, monkeypatch):
+    import os
+    build = build_dir(tmp_path, monkeypatch)
+    report = build / "pc" / "ramhash" / "lines.txt"
+    report.write_text("old report\n")
+
+    def full_disk(fd, data):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "write", full_disk)
+    rcode = rc.main([*line_args(tmp_path, pc_changes=[(2, g(0x80098000))]), "--report", str(report)])
+    monkeypatch.undo()
+    assert rcode == 2 and "No space left on device" in capsys.readouterr().err
+    assert report.read_text() == "old report\n"
+    assert sorted(p.name for p in report.parent.iterdir()) == ["lines.txt"]       # the temporary file is gone
+    # and with no earlier report: nothing is published at all
+    report.unlink()
+    monkeypatch.setattr(os, "write", full_disk)
+    assert rc.main([*line_args(tmp_path, pc_changes=[(2, g(0x80098000))]), "--report", str(report)]) == 2
+    monkeypatch.undo()
+    assert list(report.parent.iterdir()) == []
+
+
+def test_the_report_keeps_every_symbol_a_range_overlaps(tmp_path, capsys, monkeypatch):
+    import smoke
+    build = build_dir(tmp_path, monkeypatch)
+    elf = tmp_path / "main.elf"
+    elf.write_bytes(b"x")
+    syms = [(f"D_{0x80098000 + 8 * i:08X}", 0x80098000 + 8 * i, 8, "obj") for i in range(6)]
+    monkeypatch.setattr(smoke, "elf_symbols", lambda path: syms)
+    report = build / "pc" / "ramhash" / "lines.txt"
+    args = line_args(tmp_path, pc_changes=[(2, g(0x80098000))], page_changes=[(2, page(0x80098000))])
+    args[args.index("--elf") + 1] = str(elf)
+    rcode = rc.main([*args, "--ovl-dir", str(tmp_path / "no-ovl"), "--report", str(report)])
+    out = capsys.readouterr().out
+    assert rcode == 1
+    names = [s[0] for s in syms]
+    assert ", ".join(names[:3]) + ", ... (6 symbols)" in out and names[3] not in out        # the terminal row is abbreviated
+    text = report.read_text()
+    assert ", ".join(names) + " (6 symbols)" in text and "..." not in text                  # the report has all six

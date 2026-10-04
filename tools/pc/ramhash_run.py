@@ -12,6 +12,12 @@ checkpoint, only the numbers both sides reached. The PC run ends at a closure st
 all the checkpoints Redux has) or, if it hangs, at the timeout; each of the first two is a normal end. A stale pc.json is removed
 before the run.
 
+Line mode: when `<out>/redux.lines.json` exists (`redux_ramhash.py` writes it unless `--no-lines`), `pc_game` also gets `--ramlines
+<out>/pc.lines.json` and the comparer `--lines-redux/--lines-pc` (and `--report <out>/lines.txt`): each differing page is narrowed to its
+differing 64-byte lines with the symbols they overlap. Without that file the run is the page comparison alone (a note says so); once
+the file exists, line mode is required: the PC's line file missing after a run that wrote pc.json, or a line file whose checkpoints are not
+exactly its page file's, is a setup error (exit 2).
+
 Output: the comparer's lines, then `pc-ramhash: PC reached K of N checkpoints (<how the run ended>)`, and a last line
 `pc-ramhash: PASS (...)` or `pc-ramhash: FAIL (...)`.
 Exit status:
@@ -64,13 +70,14 @@ def main(argv=None):
         print(f"pc-ramhash: error: {a.program} not found: run `make pc-ramhash` (or `make pc`)", file=sys.stderr)
         return 2
     try:
-        for name in ("redux.json", "pc.json", "pc_game.log"):      # under build/ after resolving, no symbolic link, not a directory
-            redux_otmap.checked_destination(out / name, name)
+        for name in ("redux.json", "pc.json", "pc_game.log", "redux.lines.json", "pc.lines.json", "lines.txt"):      # under build/ after resolving, no symbolic link, not a directory
+            ramhash_compare.rr.checked_destination(out / name, name)      # also: an existing file is plain with one hard link
     except redux_otmap.SetupError as e:
         print(f"pc-ramhash: error: {e}", file=sys.stderr)
         return 2
     out = out.resolve()
     redux_json, pc_json, log = out / "redux.json", out / "pc.json", out / "pc_game.log"
+    redux_lines, pc_lines, report = out / "redux.lines.json", out / "pc.lines.json", out / "lines.txt"
     if not redux_json.is_file():
         print(f"pc-ramhash: error: {redux_json.relative_to(ROOT)} not found: run `.venv/bin/python tools/pc/redux_ramhash.py` first "
               f"(needs `make`, `make disc`, `make redux`)", file=sys.stderr)
@@ -83,8 +90,15 @@ def main(argv=None):
     except game_run.SetupError as e:
         print(f"pc-ramhash: {e}", file=sys.stderr)
         return 2
-    pc_json.unlink(missing_ok=True)
-    pc_json.with_name(pc_json.name + ".tmp").unlink(missing_ok=True)
+    use_lines = redux_lines.is_file()
+    if use_lines:
+        extra += ["--ramlines", str(pc_lines.relative_to(ROOT))]
+    else:
+        print(f"pc-ramhash: note: no {redux_lines.relative_to(ROOT)} (redux_ramhash.py without --no-lines writes it): pages only, no line narrowing")
+    for f in (pc_json, pc_lines):
+        f.unlink(missing_ok=True)
+        f.with_name(f.name + ".tmp").unlink(missing_ok=True)
+    report.unlink(missing_ok=True)
     try:
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except smoke.Terminated as e:
@@ -100,9 +114,18 @@ def main(argv=None):
     if got is None:
         print(f"pc-ramhash: FAIL (the PC run wrote no result file: it ended before checkpoint 0: {ended}; see {log.relative_to(ROOT)})")
         return 1
+    if use_lines and not pc_lines.is_file():
+        # line mode was selected (redux.lines.json exists and --ramlines was passed): a PC run that wrote pc.json but no line file
+        # must not quietly fall back to pages only
+        print(f"pc-ramhash: error: line mode is on ({redux_lines.relative_to(ROOT)} exists) but the PC run wrote no "
+              f"{pc_lines.relative_to(ROOT)}; see {log.relative_to(ROOT)}", file=sys.stderr)
+        return 2
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        code = ramhash_compare.main([str(redux_json), str(pc_json), "--excluded", a.excluded, "--common"])
+        cargs = [str(redux_json), str(pc_json), "--excluded", a.excluded, "--common"]
+        if use_lines:
+            cargs += ["--lines-redux", str(redux_lines), "--lines-pc", str(pc_lines), "--report", str(report)]
+        code = ramhash_compare.main(cargs)
     print(buf.getvalue(), end="")
     if code == 2:
         return 2

@@ -4,6 +4,7 @@ classification, the result file's schema, the rule that outputs stay under build
 static checks of the probe. Synthetic data only: no game bytes."""
 import ctypes.util
 import json
+import os
 import random
 import re
 import subprocess
@@ -44,6 +45,18 @@ def synth(seed=1, errors=0, end=True, extra=""):
     out += extra
     if end:
         out += f"end errors={errors} checkpoints=6\n"
+    return out
+
+
+def synth_lines(seed=1, end=True, cps=6, extra=""):
+    """The line mode's log for the same six checkpoints: 512 groups of 512 hex digits (64 line hashes of 8) per checkpoint."""
+    out = "lines 1\nhash fnv1a32-words line=64 lines=64 pages=512\n"
+    for n in range(cps):
+        groups = [f"{(((p * 64 + l) * 2246822519 + (seed + n) * 40503) & 0xFFFFFFFF):08x}" for p in range(rr.PAGES) for l in range(64)]
+        out += f"cl n={n} pages={','.join(''.join(groups[p * 64:(p + 1) * 64]) for p in range(rr.PAGES))}\n"
+    out += extra
+    if end:
+        out += f"end checkpoints={cps}\n"
     return out
 
 
@@ -101,7 +114,9 @@ local pg = {}
 for p = 0, n / 1024 - 1 do pg[#pg + 1] = string.format("%%08x", FNV.hash_words(buf, p * 1024, 1024)) end
 local all = {}
 for _, h in ipairs(FNV.page_hashes(buf, 0, n / 1024)) do all[#all + 1] = string.format("%%08x", h) end
-io.write(table.concat(pg, ","), "\n", table.concat(all, ","), "\n")
+local ln = {}
+for _, h in ipairs(FNV.line_hashes(buf, 0, n / 1024)) do ln[#ln + 1] = string.format("%%08x", h) end
+io.write(table.concat(pg, ","), "\n", table.concat(all, ","), "\n", table.concat(ln, ","), "\n")
 """
 
 
@@ -134,6 +149,8 @@ def test_the_lua_hash_equals_the_python_hash(tmp_path):
     lines = r.stdout.strip().splitlines()
     want = [f"{fnv_ref(words[i:i + 1024]):08x}" for i in range(0, len(words), 1024)]
     assert lines[0].split(",") == want and lines[1].split(",") == want
+    # the line mode: 64 hashes per page, the same hash over each 16 words
+    assert lines[2].split(",") == [f"{fnv_ref(words[i:i + 16]):08x}" for i in range(0, len(words), 16)]
 
 
 # --- the log ----------------------------------------------------------------------------------------------------------------
@@ -281,8 +298,9 @@ def test_the_outputs_stay_under_build(tmp_path, monkeypatch):
 class Fake:
     """smoke.run_group replaced: writes the probe's log (one text per call, the last repeated) and the smoke's result file."""
 
-    def __init__(self, logs=None, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None):
+    def __init__(self, logs=None, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None, lines=None):
         self.logs = list(logs) if logs is not None else [synth()]
+        self.lines = list(lines) if lines is not None else [synth_lines()]
         self.result, self.returncode, self.timed_out, self.exception = result, returncode, timed_out, exception
         self.calls = []
 
@@ -291,6 +309,10 @@ class Fake:
         text = self.logs[min(len(self.calls), len(self.logs)) - 1]
         if text is not None:
             Path(env["MML_RAMHASH_LOG"]).write_text(text)
+        if "MML_RAMHASH_LINES" in env:
+            ltext = self.lines[min(len(self.calls), len(self.lines)) - 1]
+            if ltext is not None:
+                Path(env["MML_RAMHASH_LINES"]).write_text(ltext)
         if self.result is not None:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
@@ -517,3 +539,194 @@ def test_the_fnv_module_avoids_the_double_precision_product():
 def test_the_boot_script_still_loads_the_probe_only_when_asked():
     boot = lua_code((ROOT / "redux" / "boot_smoke.lua").read_text())
     assert re.search(r"if PROBE then dofile\(PROBE\) end", boot) and boot.count("MML_SMOKE_PROBE") == 1
+
+
+# --- the line mode (64-byte lines; the narrowing of ramhash_compare.py) -------------------------------------------------------
+
+def test_the_lines_log_parses_and_validates_against_the_page_log():
+    lines = rr.parse_lines_log(synth_lines())
+    assert lines["version"] == 1 and lines["hash"] == ("fnv1a32-words", 64, 64, 512) and lines["end"] == 6 and not lines["after_end"]
+    assert [c["n"] for c in lines["checkpoints"]] == list(range(6))
+    assert all(len(c["pages"]) == 512 and len(c["pages"][0]) == 512 for c in lines["checkpoints"])
+    assert rr.validate_lines_log(lines, rr.parse_log(synth())) == []
+
+
+@pytest.mark.parametrize("text, what", [
+    ("", "no `lines 1` header"),
+    ("lines 2\n", "no `lines 1` header"),
+    (synth_lines().replace("cl n=3", "cl n=9"), "checkpoint numbers"),
+    (synth_lines(end=False), "no `end` line"),
+    (synth_lines() + "cl n=6 pages=" + ",".join(["0" * 512] * 512) + "\n", "lines after the `end` line"),
+    (synth_lines().replace("line=64", "line=32"), "hash line"),
+    (synth_lines().replace("end checkpoints=6", "end checkpoints=5"), "the `end` line counts 5"),
+])
+def test_a_wrong_lines_log_is_named(text, what):
+    try:
+        lines = rr.parse_lines_log(text)
+    except ValueError as e:
+        assert what in str(e) or "not a lines-log line" in str(e) or "header" in what
+        return
+    # `after_end` lines parse; the problems come from the validation
+    problems = rr.validate_lines_log(lines, rr.parse_log(synth()))
+    assert any(what in p for p in problems), problems
+
+
+def test_a_short_checkpoint_in_the_lines_log_is_a_problem():
+    text = synth_lines().replace("cl n=2 pages=" + ",".join(rr.parse_lines_log(synth_lines())["checkpoints"][2]["pages"]),
+                                 "cl n=2 pages=" + ",".join(["0" * 512] * 511))
+    problems = rr.validate_lines_log(rr.parse_lines_log(text), rr.parse_log(synth()))
+    assert any("checkpoint 2: not 512 pages of 64 line hashes" in p for p in problems)
+
+
+def test_a_clean_run_also_writes_the_lines_json(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0 and err == ""
+    path = world["build"] / "pc" / "ramhash" / "redux.lines.json"
+    assert f"wrote {path}" in out
+    doc = json.loads(path.read_text())
+    assert doc["schema"] == 1 and doc["kind"] == "lines" and doc["side"] == "redux" and doc["redux"]["commit"] == "abc1234"
+    assert doc["hash"]["line_size"] == 64 and doc["hash"]["lines_per_page"] == 64 and doc["hash"]["ram_base"] == "0x80000000"
+    assert len(doc["checkpoints"]) == 6 and doc["checkpoints"][2]["pages"] == rr.parse_lines_log(synth_lines())["checkpoints"][2]["pages"]
+    for k in (1, 2):
+        assert (world["build"] / "pc" / "ramhash" / f"run{k}.lines.log").read_text() == synth_lines()
+
+
+def test_the_probe_is_given_the_lines_path_only_in_line_mode(world, capsys):
+    fake = Fake()
+    run_main(world, capsys, fake)
+    assert all("MML_RAMHASH_LINES" in env for _, env, _ in fake.calls)
+    assert (world["build"] / "pc" / "ramhash" / "redux.lines.json").exists()
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--no-lines")
+    assert rc == 0 and all("MML_RAMHASH_LINES" not in env for _, env, _ in fake.calls)
+    assert not (world["build"] / "pc" / "ramhash" / "redux.lines.json").exists()      # the earlier run's file is removed, not kept
+
+
+def seed_old_results(world):
+    out = world["build"] / "pc" / "ramhash"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "redux.json").write_text("old pages result\n")
+    (out / "redux.lines.json").write_text("old lines result\n")
+    return out
+
+
+@pytest.mark.parametrize("fake_args, what", [
+    (dict(lines=[None]), "malformed lines log"),                                            # the lines log is missing
+    (dict(lines=[synth_lines(end=False)]), "no `end` line"),
+    (dict(result="FAIL LIVE frame=9 pc=0x80011cec ra=0x80011eb8 reason=x", returncode=1), "FAIL"),   # the smoke fails
+    (dict(logs=[synth(), synth().replace("frame=1869 state=MENU", "frame=1870 state=MENU")]), "differ"),   # the runs differ
+])
+def test_a_failing_rerun_leaves_neither_old_result_behind(world, capsys, fake_args, what):
+    out = seed_old_results(world)
+    rc, text, err = run_main(world, capsys, Fake(**fake_args))
+    assert rc == 1 and "ramhash: FAIL" in text.strip().splitlines()[-1]
+    assert not (out / "redux.json").exists() and not (out / "redux.lines.json").exists()
+
+
+def test_a_setup_error_of_a_rerun_also_removes_the_old_results(world, capsys):
+    out = seed_old_results(world)
+    (world["build"] / "us" / "main.elf").unlink()                                           # run_once: no ELF -> setup error
+    rc, text, err = run_main(world, capsys, Fake())
+    assert rc == 2 and "setup error" in err
+    assert not (out / "redux.json").exists() and not (out / "redux.lines.json").exists()
+
+
+def test_a_failed_publication_never_leaves_a_mixed_pair(world, capsys, monkeypatch):
+    out = seed_old_results(world)
+    real = rr.publish
+
+    def failing(path, text, what):
+        if Path(path).name == "redux.json":                                                 # the second publication
+            raise rr.SetupError(f"{what} {path}: No space left on device")
+        real(path, text, what)
+
+    monkeypatch.setattr(rr, "publish", failing)
+    rc, text, err = run_main(world, capsys, Fake())
+    assert rc == 2 and "No space left on device" in err
+    assert not (out / "redux.json").exists() and not (out / "redux.lines.json").exists()    # not the new lines, not the old pages
+
+
+def test_a_failed_lines_publication_leaves_no_page_result(world, capsys, monkeypatch):
+    out = seed_old_results(world)
+    real = rr.publish
+
+    def failing(path, text, what):
+        if Path(path).name == "redux.lines.json":
+            raise rr.SetupError(f"{what} {path}: No space left on device")
+        real(path, text, what)
+
+    monkeypatch.setattr(rr, "publish", failing)
+    rc, text, err = run_main(world, capsys, Fake())
+    assert rc == 2 and not (out / "redux.json").exists() and not (out / "redux.lines.json").exists()
+
+
+def test_no_lines_removes_the_old_pair_too(world, capsys):
+    out = seed_old_results(world)
+    rc, text, err = run_main(world, capsys, Fake(), "--no-lines")
+    assert rc == 0 and json.loads((out / "redux.json").read_text())["schema"] == 1 and not (out / "redux.lines.json").exists()
+
+
+@pytest.mark.parametrize("name", ["redux.json", "redux.lines.json", "run1.log", "run1.lines.log", "run2.lines.log"])
+def test_a_hard_linked_output_is_refused_before_redux_starts(world, capsys, name):
+    out = world["build"] / "pc" / "ramhash"
+    out.mkdir(parents=True)
+    other = world["build"].parent / "precious.txt"
+    other.write_text("keep me\n")
+    os.link(other, out / name)
+    fake = Fake()
+    rc, text, err = run_main(world, capsys, fake)
+    assert rc == 2 and "2 hard links" in err and fake.calls == []                              # no Redux process was started
+    assert other.read_text() == "keep me\n"
+
+
+def test_a_hard_linked_log_is_refused_by_the_run_too(world, capsys):
+    other = world["build"].parent / "precious.txt"
+    other.write_text("keep me\n")
+    log = world["build"] / "pc" / "redux-stdout.txt"
+    log.parent.mkdir(parents=True)
+    os.link(other, log)
+    fake = Fake()
+    rc, text, err = run_main(world, capsys, fake, "--log", str(log))
+    assert rc == 2 and "hard links" in err and fake.calls == [] and other.read_text() == "keep me\n"
+
+
+def test_publish_is_all_or_nothing(world, monkeypatch):
+    path = world["build"] / "pub" / "out.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rr.publish(path, "first\n", "x")
+    assert path.read_text() == "first\n" and (path.stat().st_mode & 0o777) == 0o644
+    for failing in ("write", "fsync", "replace"):
+        def boom(*a, **k):
+            raise OSError(28, "No space left on device")
+        monkeypatch.setattr(os, failing, boom)
+        with pytest.raises(rr.SetupError, match="No space left"):
+            rr.publish(path, "second\n", "x")
+        monkeypatch.undo()
+        assert path.read_text() == "first\n"                                              # the old result survives untouched
+        assert [p.name for p in path.parent.iterdir()] == ["out.json"]                     # and no temporary file stays behind
+    # a second name of the old file keeps its content when the new one is published (the rename does not write through it)
+    path.unlink()
+    path.write_text("shared\n")
+    other = path.parent.parent / "other.txt"
+    os.link(path, other)
+    with pytest.raises(rr.SetupError, match="2 hard links"):
+        rr.publish(path, "new\n", "x")
+    assert other.read_text() == "shared\n"
+
+
+def test_a_missing_or_unfinished_lines_log_fails_the_run(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(lines=[synth_lines(end=False)]))
+    assert rc == 1 and "no `end` line" in err and "ramhash: FAIL (run 1: lines log: no `end` line" in out
+
+
+def test_runs_whose_line_hashes_differ_fail_and_name_the_pages(world, capsys):
+    base = synth_lines()
+    cp3 = rr.parse_lines_log(base)["checkpoints"][3]["pages"]
+    other = list(cp3)
+    other[0x99] = "f" * 512
+    text = base.replace(",".join(cp3), ",".join(other))
+    assert text != base
+    rc, out, err = run_main(world, capsys, Fake(lines=[base, text]))
+    assert rc == 1
+    assert "run 1 vs run 2: checkpoint 3: line hashes differ in 1 of 512 pages: 0x80099000-0x80099FFF" in out
+    assert "ramhash: FAIL (run 1 and run 2 differ in the line hashes" in out.strip().splitlines()[-1]

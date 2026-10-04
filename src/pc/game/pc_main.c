@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]
+ *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -19,7 +19,8 @@
  * --ramhash FILE writes the PC side of the boot-rung RAM comparison (src/pc/runtime/ramhash.c): checkpoint 0 just before `main`, one per
  * entry of Cd_request_finish (PC_HOOK(checkpoint)), the file rewritten at each so an aborting run leaves the checkpoints it reached;
  * the program exits 0 when the stop rule is met (`--checkpoints N` takes 0..N, else the first title-loaded one plus `--margin`, default 1).
- * FILE lies under <repository root>/build (a relative one is relative to the root).
+ * FILE lies under <repository root>/build (a relative one is relative to the root). --ramlines FILE (with --ramhash) also writes the hashes of
+ * every 64-byte line of the RAM at every checkpoint, in a second file of the same rules (the narrowing of ramhash_compare.py).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -63,7 +64,7 @@ static u32 frame_limit;                  /* --frames, 0 = none */
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--checkpoints N] [--margin N]]\n");
+    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]\n");
     return 2;
 }
 
@@ -117,7 +118,7 @@ static void on_cd_finish(void) {
 }
 
 int main(int argc, char **argv) {
-    const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL;
+    const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[PC_CD_ERR_SIZE];
     PcExeLoad exe;
@@ -136,6 +137,8 @@ int main(int argc, char **argv) {
             }
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
             ramhash_file = argv[++i];
+        } else if (strcmp(argv[i], "--ramlines") == 0 && i + 1 < argc) {
+            ramlines_file = argv[++i];
         } else if (strcmp(argv[i], "--checkpoints") == 0 && i + 1 < argc) {
             if (parse_count(argv[++i], &checkpoints) != 0) {
                 return usage("--checkpoints is not a count");
@@ -151,6 +154,9 @@ int main(int argc, char **argv) {
     if (ramhash_file == NULL && (checkpoints != 0 || margin != 1)) {
         return usage("--checkpoints and --margin need --ramhash");
     }
+    if (ramlines_file != NULL && ramhash_file == NULL) {
+        return usage("--ramlines needs --ramhash");
+    }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
         return setup_error("the disc image", err);
     }
@@ -159,9 +165,9 @@ int main(int argc, char **argv) {
         return setup_error(EXE_NAME, err);
     }
     if (ramhash_file != NULL) {
-        ramhash = pc_ramhash_open(PC_REPO_ROOT, ramhash_file, checkpoints, margin, exe.sha1, err, sizeof(err));
+        ramhash = pc_ramhash_open(PC_REPO_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
         if (ramhash == NULL) {
-            return setup_error("--ramhash", err);
+            return setup_error("--ramhash/--ramlines", err);
         }
         pc_hooks_set_checkpoint(on_cd_finish);
     }

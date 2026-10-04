@@ -334,6 +334,37 @@ def write_output_file(path, text, what="the log"):
         os.close(fd)
 
 
+def publish_output_file(path, text, what="the result"):
+    """Publishes `text` as `path` all or nothing: `path` is checked first (a plain file with one hard link, or missing; no link
+    followed), the text goes to a fresh temporary file in the same directory (created exclusively, never a name that exists),
+    is flushed and fsync'd, and only then renamed over `path`. A failure at any step removes the temporary file and leaves what
+    `path` held before untouched (never a partial file); a hard-linked `path` is refused before anything is written. The rename
+    replaces the directory entry, so a second name of the old file keeps its contents."""
+    check_output_file(path, what)
+    path = Path(path)
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+        try:
+            os.fchmod(fd, 0o644)
+            data = text.encode()
+            while data:
+                data = data[os.write(fd, data):]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, path)
+        tmp = None
+    except OSError as e:
+        raise SetupError(f"{what} {path}: {e.strerror or e}") from e
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
 def cue_bin(cue):
     """The BIN file a one-file cue names."""
     m = re.search(r'^\s*FILE\s+"([^"]+)"', Path(cue).read_text(), re.M)
