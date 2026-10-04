@@ -2292,7 +2292,7 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         s32 g, i;
 
         for (g = 0; g < 2; g++) {
-            u32 b = D_80098838[g * 4]; /* PS1-layout: the bit words are 16 bytes apart */
+            u32 b = D_80098838[g]; /* one occupancy word per bank of 32 records */
 
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] >= 0x80) {
@@ -2310,7 +2310,7 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         s32 g, i;
 
         for (g = 0; g < 2; g++) {
-            u32 b = D_80098838[g * 4]; /* PS1-layout */
+            u32 b = D_80098838[g];
 
             for (i = 0; i < 0x20; i++, rec += 0x48) {
                 if (((s32)(b << i) < 0) && rec[2] < 0x80) {
