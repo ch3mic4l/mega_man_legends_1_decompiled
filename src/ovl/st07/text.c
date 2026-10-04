@@ -134,11 +134,10 @@ void func_80017C30(s32);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 
-/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0, while D_80098A72 is 0, plays
- * sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; each pass of 0 then runs func_8001EC0C
- * once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7 of D_800C1B92,
- * zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of the last call
- * names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
+/* A title controller handler (entry 0 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 sets the scripts and the eight
+ * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
+ * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
+ * D_800C0C2A turning on bit 0 of +0xA. */
 void func_8010036C(TitleCtl *c) {
     s32 i;
     s32 j;
@@ -243,10 +242,11 @@ void func_8003697C(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80039820(void);
 
-/* The title's second controller step (entry 2 of D_80105B80), on the sub-state at +5: 0 waits for D_80098A72 to be 0, then plays sound
- * 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs func_8001EC0C once
- * bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7 of D_800C1B92, zeroes
- * +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). */
+/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
+ * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
+ * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
+ * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of
+ * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
 void func_801006D8(TitleCtl *c) {
     switch (c->sub) {
     case 0:
