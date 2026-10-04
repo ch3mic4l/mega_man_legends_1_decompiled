@@ -1276,7 +1276,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
 
-/* A MojiCmdFn: clears flag bits 0xF7FFFFFF and steps the parse position by 1. */
+/* A MojiCmdFn: clears flag bit 0x08000000 and steps the parse position by 1. */
 s32 func_8005531C(MojiSlot *arg0) {
     arg0->flags &= 0xF7FFFFFF;
     arg0->w6C++;
@@ -1302,7 +1302,7 @@ s32 func_8005563C(MojiSlot *arg0) {
     return 1;
 }
 
-/* A MojiCmdFn: clears flag bits 0xDFFFFFFF and steps the parse position by 1. */
+/* A MojiCmdFn: clears flag bit 0x20000000 and steps the parse position by 1. */
 s32 func_80055660(MojiSlot *arg0) {
     arg0->flags &= 0xDFFFFFFF;
     arg0->w6C++;
