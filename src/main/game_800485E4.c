@@ -198,9 +198,107 @@ int func_8004E488(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* The same box clip as func_8004E304 for a slanted wall, the left-leaning kind (arg1 == 0x25 flips the sign of the offsets): moves the box
+ * box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128), trims its right edge to the line through the point (halfwords
+ * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
+ * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
+s32 func_8004E490(u16 *box, s32 arg1) {
+    s16 x0, x1, y0, y1, px, py, qx, qy, xr, yt;
+    s32 dx, dy;
 
+    if (arg1 != 0x25) {
+        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    } else {
+        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    }
+    box[3] = y1;
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    dx = x1 - x0;
+    dy = y1 - y0;
+    xr = x0 + ((py - y0) * dx) / dy + 4;
+    if (x1 < xr) {
+        xr = x1;
+    }
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    yt = (y0 + ((px - x0) * dy) / dx) - 4;
+    if (yt < y0) {
+        yt = y0;
+    }
+    if (x0 < px && px < xr && yt < py && py < y1) {
+        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+        if (qx < x0 + ((qy - y0) * dx) / dy || y0 + ((qx - x0) * dy) / dx < qy) {
+            return 1;
+        }
+        return 2;
+    }
+    return 0;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* The mirror image of func_8004E490 (the right-leaning wall; arg1 == 0x35 flips the sign of the offsets): the left and top edges are trimmed
+ * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
+s32 func_8004E750(u16 *box, s32 arg1) {
+    s16 x0, x1, y0, y1, px, py, qx, qy, xl, yt;
+    s32 dx, dy;
+
+    if (arg1 != 0x35) {
+        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    } else {
+        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    }
+    box[3] = y1;
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    dx = x1 - x0;
+    dy = y1 - y0;
+    xl = (x1 - ((py - y0) * dx) / dy) - 4;
+    if (xl < x0) {
+        xl = x0;
+    }
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    yt = (y1 - ((px - x0) * dy) / dx) - 4;
+    if (yt < y0) {
+        yt = y0;
+    }
+    if (xl < px && px < x1 && yt < py && py < y1) {
+        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+        if (x1 - ((qy - y0) * dx) / dy < qx || y1 - ((qx - x0) * dy) / dx < qy) {
+            return 1;
+        }
+        return 2;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E750);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
 
