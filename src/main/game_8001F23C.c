@@ -1847,7 +1847,237 @@ void func_80024E94(u8 *data, s32 depth) {
     } while (i < m);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define SW(o) (*(u32 *)SPAD(o))
+#define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
+#define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
+
+/* The sibling of func_80025900 for one pair of words of a model block (a colour list word and a face list word, laid out as there): the same faces, the same
+ * transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only when bit 30 is set, and a different tail. Bit 29 sends
+ * a face to the drawing step when it is nearer than 0x181 or has bit 24; the tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split
+ * func_8002466C) are as in func_80025900. The drawing step builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9);
+ * a chained face (bit 28) is linked right after the previous head primitive with length 9, and a face with bit 24 only makes its slot the head and draws
+ * nothing. Reached by func_80024E94 once per pair. */
+void func_80024F30(u32 *pair) {
+    u32 w0 = pair[0];
+    u32 w1 = pair[1];
+    u32 n = w1 >> 24;
+    u8 *rec = PS1_P(u8, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE); /* PS1-layout: 0x10-byte face records */
+    u8 *col = PS1_P(u8, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE); /* PS1-layout: 8-byte uv records */
+    u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
+    s32 scale = *(u8 *)SPAD(0x74);
+    s32 sh = (w0 >> 28) + scale;
+    s32 fogsh = 9 + scale;
+    s32 x = *(s16 *)SPAD(0x140) << scale;
+    s32 y = *(s16 *)SPAD(0x142) << scale;
+    s32 z = *(s16 *)SPAD(0x144) << scale;
+    u32 head = 1;
+    SVECTOR *V = SPAD(0x198);
+    s16 *sc = SPAD(0x160);
+
+    SW(0x1FC) = n;
+    SW(0x158) = clutw & 0xFFFF0000;
+    SW(0x15C) = clutw << 16;
+    while (n != 0) {
+        u32 fl = *(u32 *)rec;
+        u32 A = *(u32 *)(rec + 4);
+        u32 B = *(u32 *)(rec + 8);
+        u32 C = *(u32 *)(rec + 12);
+        u32 u0, u1;
+        u32 *p;
+        s32 mac, zs[4], depth, near, far, minx, maxx, miny, maxy;
+
+        n--;
+        if ((fl & 0x10000000) && head < 2) { /* 0: the previous face was dropped; 1: nothing drawn yet (the original would write through address 1) */
+            goto next;
+        }
+        V[0].vx = (SB(A, 0) << sh) + x;
+        V[0].vy = y - (UB(A, 1) << sh);
+        V[0].vz = (SB(A, 2) << sh) + z;
+        V[1].vx = (SB(A, 3) << sh) + x;
+        V[1].vz = (SB(B, 1) << sh) + z;
+        V[2].vx = (SB(B, 2) << sh) + x;
+        V[1].vy = y - (UB(B, 0) << sh);
+        V[2].vy = y - (UB(B, 3) << sh);
+        V[2].vz = (SB(C, 0) << sh) + z;
+        gte_lwc2(0, V, 0);
+        gte_lwc2(1, V, 4);
+        gte_lwc2(2, V, 8);
+        gte_lwc2(3, V, 12);
+        gte_lwc2(4, V, 16);
+        gte_lwc2(5, V, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        V[3].vx = (SB(C, 1) << sh) + x;
+        V[3].vy = y - (UB(C, 2) << sh);
+        V[3].vz = (SB(C, 3) << sh) + z;
+        gte_ld_wait();
+        gte_nclip();
+        SW(0x14C) = fl;
+        mac = gte_mfc2(24);
+        if (mac <= 0) {
+            if (!(fl & 0x40000000)) {
+                goto cull;
+            }
+            mac = -mac;
+        }
+        p = PS1_P(u32, SW(0x70));
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x10);
+        gte_swc2(14, p, 0x18);
+        gte_swc2(12, SPAD(0x160), 0);
+        gte_swc2(13, SPAD(0x164), 0);
+        gte_swc2(14, SPAD(0x168), 0);
+        gte_lwc2(0, V, 24);
+        gte_lwc2(1, V, 28);
+        gte_ld_wait();
+        gte_rtps();
+        SW(0x154) = (fl & 0x2FFFFFF) | 0x2C000000;
+        gte_swc2(14, p, 0x20);
+        gte_swc2(14, SPAD(0x16C), 0);
+        zs[0] = gte_mfc2(16);
+        zs[1] = gte_mfc2(17);
+        zs[2] = gte_mfc2(18);
+        zs[3] = gte_mfc2(19);
+        near = zs[0] < zs[1] ? zs[0] : zs[1];
+        far = zs[0] < zs[1] ? zs[1] : zs[0];
+        {
+            s32 n2 = zs[2] < zs[3] ? zs[2] : zs[3];
+            s32 f2 = zs[2] < zs[3] ? zs[3] : zs[2];
+
+            if (n2 < near) {
+                near = n2;
+            }
+            if (far < f2) {
+                far = f2;
+            }
+        }
+        depth = zs[0];
+        if ((s32)fl < 0) {
+            if (!(fl & 0x08000000)) {
+                depth = far;
+            }
+        } else {
+            if (far < 0xC1) {
+                goto cull;
+            }
+            if (fl & 0x08000000) {
+                depth = far - 0x10;
+            } else {
+                depth = (far + ((zs[0] + zs[1] + zs[2] + zs[3]) >> 2)) >> 1;
+            }
+        }
+        if (!(fl & 0x10000000)) {
+            gte_mtc2(6, SW(0x154));
+            gte_ld_wait();
+            gte_dpcs();
+            SW(0x148) = (u32) * ((u8 *)SPAD(0x100) + ((depth >> fogsh) & 0x1F)) << 16;
+            SW(0x154) = gte_mfc2(22);
+        }
+        if ((s32)fl < 0 && (fl & 0x08000000)) {
+            depth = 0x3E80;
+        }
+        u0 = *(u32 *)col;
+        u1 = *(u32 *)(col + 4);
+        if ((fl & 0x20000000) && (near >= 0x181 || (fl & 0x01000000))) {
+            goto draw;
+        }
+        if ((s32)fl > 0 && far < (s32)SW(0x1C0)) {
+            minx = sc[0] < sc[2] ? sc[0] : sc[2];
+            maxx = sc[0] < sc[2] ? sc[2] : sc[0];
+            near = sc[4] < sc[6] ? sc[4] : sc[6];
+            far = sc[4] < sc[6] ? sc[6] : sc[4];
+            if (near < minx) {
+                minx = near;
+            }
+            if (maxx < far) {
+                maxx = far;
+            }
+            if (maxx >= 0x97 && minx < 0xAA) {
+                miny = sc[1] < sc[3] ? sc[1] : sc[3];
+                maxy = sc[1] < sc[3] ? sc[3] : sc[1];
+                near = sc[5] < sc[7] ? sc[5] : sc[7];
+                far = sc[5] < sc[7] ? sc[7] : sc[5];
+                if (near < miny) {
+                    miny = near;
+                }
+                if (maxy < far) {
+                    maxy = far;
+                }
+                if (maxy >= 0x79 && miny < 0xA0) {
+                    SW(0x154) |= SW(0x7C);
+                }
+            }
+        }
+        if (mac < 0x201) {
+            goto draw;
+        }
+        if (mac < 0x801 && (u32)(((sc[0] + sc[6] - sc[2] - sc[4]) >> 1) + 3) < 7 && (u32)(((sc[1] + sc[7] - sc[3] - sc[5]) >> 1) + 3) < 7) {
+            goto draw;
+        }
+        /* the 3 x 3 split, linked into the OT slot of the depth or after the head primitive */
+        if (fl & 0x10000000) {
+            SW(0x13C) = head;
+        } else {
+            SW(0x13C) = SW(0x3C) + ((depth >> 3) << 2);
+        }
+        SW(0x188) = u0;
+        SW(0x18C) = u1;
+        {
+            u32 last = func_8002466C();
+
+            if (!(fl & 0x10000000)) {
+                head = last;
+            }
+        }
+        goto next;
+    draw:
+        p[5] = (u0 >> 16) | SW(0x15C);
+        p[7] = u1 & 0xFFFF;
+        p[9] = u1 >> 16;
+        if (fl & 0x10000000) {
+            u32 *hp = PS1_P(u32, head);
+
+            setaddr(p, getaddr(hp));
+            setlen(p, 9);
+            catPrim(hp, p);
+        } else {
+            u32 *slot = PS1_P(u32, SW(0x3C)) + (depth >> 3);
+
+            setaddr(p, getaddr(slot));
+            setlen(p, getlen(slot) | 9);
+            if (fl & 0x01000000) { /* no primitive: the slot becomes the head */
+                head = PS1_A(slot);
+                goto next;
+            }
+            catPrim(slot, p);
+            setlen(slot, 0);
+        }
+        p[3] = (u0 & 0xFFFF) | SW(0x158) | SW(0x148);
+        if (!(fl & 0x10000000)) {
+            head = PS1_A(p);
+        }
+        p[1] = SW(0x154);
+        SW(0x70) += 0x28;
+        goto next;
+    cull:
+        if (!(fl & 0x10000000)) {
+            head = 0;
+        }
+    next:
+        rec += 0x10;
+        col += 8;
+    }
+}
+#undef UB
+#undef SB
+#undef SW
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024F30);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025748);
 
