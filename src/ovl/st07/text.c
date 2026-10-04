@@ -293,11 +293,13 @@ void func_8010086C(TitleCtl *c) {
     }
 }
 
+/* PS1-layout: three 0x14-byte entries, walked by byte stride in func_80100944. */
 extern u8 D_80105BA0[];
 void func_80100CD4(s32);
 
-/* A title controller handler: while the word at +0x10 is 0 call func_80031824 on the sprite object (+0x24), clear title record 1's first
- * byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 and then func_80100CD4(1). */
+/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
+ * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
+ * func_80100CD4(1). */
 void func_80100944(TitleCtl *c) {
     s32 i;
     u8 *p;
