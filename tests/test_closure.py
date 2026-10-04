@@ -101,6 +101,47 @@ def run_analyse(built, **over):
                            kw.pop("data_names"), **kw)
 
 
+# The overlays as ovl_link.py leaves them: one object each, every symbol the overlay defines prefixed `<id>__`. st01 and st02 share the window
+# 0x80100000 (and the name func_80100010: two different bodies), shl_02 is a window of its own. st01's C functions call its still-asm
+# function by the prefixed name, a main function, a main data symbol and an overlay data symbol.
+ST01 = """
+extern void st01__func_80100020(void);
+extern int c_one(void);
+extern int D_80001000, D_80100800;
+int st01__func_80100010(void) { st01__func_80100020(); return c_one() + D_80001000 + D_80100800; }
+void st01__func_80100030(void) { st01__func_80100010(); }
+"""
+ST02 = "void st02__func_80100010(void) {}\nvoid st02__func_80100040(void);\n"
+SHL02 = "int shl_02__unused;\n"
+OVL_FUNCS = {
+    "st01": closure.OvlIn(0x80100000, 0x14, {"func_80100010": (0x80100010, 16), "func_80100020": (0x80100020, 8), "func_80100030": (0x80100030, 12)},
+                          {"func_80100010": "matching", "func_80100020": "asm", "func_80100030": "functional"}),
+    "st02": closure.OvlIn(0x80100000, 0x15, {"func_80100010": (0x80100010, 4), "func_80100040": (0x80100040, 60)},
+                          {"func_80100010": "matching", "func_80100040": "asm"}),
+    "shl_02": closure.OvlIn(0x800D8800, 0x100, {"func_800D8800": (0x800D8800, 36)}, {"func_800D8800": "asm"}),
+}
+
+
+@pytest.fixture(scope="module")
+def ovl_built(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("closure_ovl")
+    a, b = compile_obj(tmp, "main_a", MAIN_A), compile_obj(tmp, "main_b", MAIN_B)
+    objs = {oid: compile_obj(tmp, oid, src) for oid, src in (("st01", ST01), ("st02", ST02), ("shl_02", SHL02))}
+    return tmp, make_archive(tmp, [a, b, *objs.values()]), objs
+
+
+def run_ovl(ovl_built, overlays=None, **over):
+    """analyse() with main_a/main_b as `main` and the three overlay objects as their own segments."""
+    _tmp, arch, _objs = ovl_built
+    raw = closure.read_archive(arch.read_bytes())
+    segs = ["main", "main", "st01", "st02", "shl_02"]
+    members = [(n, s, closure.parse_object(n, d)) for (n, d), s in zip(raw, segs)]
+    kw = inputs(**over)
+    ov = dict(OVL_FUNCS) if overlays is None else overlays
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), overlays=ov, ovl_data_names={"D_80100800"}, **kw)
+
+
 # --- the archive ----------------------------------------------------------------------------------------------------------------
 
 def test_archive_keeps_members_with_the_same_name_and_resolves_long_names(built, tmp_path):
@@ -289,6 +330,138 @@ def test_an_empty_stub_list_still_compiles(tmp_path):
         assert r.returncode == 0, r.stderr
 
 
+# --- the overlays ----------------------------------------------------------------------------------------------------------------
+
+def test_every_overlay_function_is_in_its_own_table_c_or_stub_under_the_prefixed_name(ovl_built):
+    c = run_ovl(ovl_built)
+    assert c.errors == []
+    st01, st02, shl = c.ovl["st01"], c.ovl["st02"], c.ovl["shl_02"]
+    assert st01.r4 == [(0x80100010, "st01__func_80100010"), (0x80100020, "st01__func_80100020"), (0x80100030, "st01__func_80100030")]
+    assert st01.kind == {"func_80100010": "c", "func_80100020": "stub", "func_80100030": "c"}
+    # the same name and address in st02 is another function: no clash, its own table
+    assert st02.r4 == [(0x80100010, "st02__func_80100010"), (0x80100040, "st02__func_80100040")] and st02.kind["func_80100040"] == "stub"
+    assert shl.r4 == [(0x800D8800, "shl_02__func_800D8800")] and shl.kind == {"func_800D8800": "stub"}
+    assert [(o, g.name, g.addr, g.size) for o, g in c.stubs_ovl] == [
+        ("shl_02", "func_800D8800", 0x800D8800, 36), ("st01", "func_80100020", 0x80100020, 8), ("st02", "func_80100040", 0x80100040, 60)]
+    assert st01.referenced == {"st01__func_80100020"}        # the asm function a C one of the overlay calls
+    # main's side is unchanged by the overlays
+    assert [n for _a, n in c.r4 if n in ("c_one", "asm_five")] == ["c_one", "asm_five"] and len(c.game) == 5
+
+
+def test_the_overlay_walk_adds_its_c_functions_as_roots_and_what_they_reach(ovl_built):
+    c = run_ovl(ovl_built)
+    assert c.walk["overlays"] == 3 and c.walk["overlay_roots"] == 3          # st01's two C functions and st02's one
+    assert "lib_x" in c.externals["lib-nohle"] and c.externals["data"] == ["D_80001000", "D_80100800"]     # main's data and the overlay's
+
+
+def test_an_overlay_data_symbol_is_not_main_s_data_for_main_code(ovl_built, tmp_path):
+    ref = compile_obj(tmp_path, "m", "extern int D_80100800; int ref(void) { return D_80100800; }")
+    tmp, _arch, objs = ovl_built
+    arch = make_archive(tmp_path, [ref, objs["st01"]], "d.a")
+    members = [(n, s, closure.parse_object(n, d)) for (n, d), s in zip(closure.read_archive(arch.read_bytes()), ["main", "st01"])]
+    kw = inputs(tiers={}, funcs={})
+    c = closure.analyse(members, kw["rt_defs"], {}, {"entry_marker": 0}, {}, set(), set(), set(), extra_roots=["ref"], entry="entry_marker",
+                        overlays={"st01": OVL_FUNCS["st01"]}, ovl_data_names={"D_80100800"})
+    assert any(e.startswith("D_80100800: referenced by m") and "overlay window" in e for e in c.errors)
+
+
+def test_a_direct_reference_from_main_or_another_overlay_to_an_overlay_function_is_an_error(ovl_built, tmp_path):
+    tmp, _arch, objs = ovl_built
+    for who, src, seg in (("main", "extern void st01__func_80100020(void); void ref(void) { st01__func_80100020(); }", "main"),
+                          ("st02", "extern void st01__func_80100020(void); void st02__func_80100010(void) { st01__func_80100020(); }\n"
+                                   "void st02__func_80100040(void);", "st02")):
+        ref = compile_obj(tmp_path, f"ref_{who}", src)
+        parts = [(ref, seg), (objs["st01"], "st01")]
+        if seg == "main":
+            parts.append((compile_obj(tmp_path, "st02x", ST02), "st02"))
+        arch = make_archive(tmp_path, [p for p, _ in parts], f"{who}.a")
+        members = [(n, s, closure.parse_object(n, d)) for (n, d), s in zip(closure.read_archive(arch.read_bytes()), [s for _, s in parts])]
+        kw = inputs(tiers={}, funcs={})
+        c = closure.analyse(members, kw["rt_defs"], {}, {"entry_marker": 0}, {}, set(), set(), {"D_80001000"}, extra_roots=["ref"] if who == "main" else [],
+                            entry="entry_marker", overlays={k: v for k, v in OVL_FUNCS.items() if k in ("st01", "st02")}, ovl_data_names={"D_80100800"})
+        assert any("st01__func_80100020" in e and "only the overlay itself reaches its functions by name" in e for e in c.errors), (who, c.errors)
+
+
+def test_overlay_inconsistencies_are_errors_naming_the_overlay(ovl_built):
+    f = dict(OVL_FUNCS["st01"].funcs)
+    tiers = dict(OVL_FUNCS["st01"].tiers)
+    # a C function the object does not define, an asm one it does, a function no C unit knows, the tag clash and a zero tag
+    bad = closure.OvlIn(0x80100000, 0x14, f, {**tiers, "func_80100020": "matching", "func_80100010": "asm"})
+    text = "\n".join(run_ovl(ovl_built, overlays={"st01": bad}).errors)
+    assert "st01:func_80100020: C (matching) in the source but the overlay object does not define it" in text
+    assert "st01:func_80100010: INCLUDE_ASM in the source but the overlay object defines it" in text
+    unknown = closure.OvlIn(0x80100000, 0x14, {**f, "func_80100099": (0x80100099, 4)}, tiers)
+    assert "st01:func_80100099: a function of the overlay's ELF that no C unit of st01" in "\n".join(run_ovl(ovl_built, overlays={"st01": unknown}).errors)
+    clash = {**OVL_FUNCS, "st02": closure.OvlIn(0x80100000, 0x14, OVL_FUNCS["st02"].funcs, OVL_FUNCS["st02"].tiers)}
+    assert "overlays st01 and st02 are both linked at 0x80100000 with the id 0x00000014" in "\n".join(run_ovl(ovl_built, overlays=clash).errors)
+    zero = {**OVL_FUNCS, "shl_02": closure.OvlIn(0x800D8800, 0, OVL_FUNCS["shl_02"].funcs, OVL_FUNCS["shl_02"].tiers)}
+    assert "overlay shl_02: its id (the first word of its chunk) is 0" in "\n".join(run_ovl(ovl_built, overlays=zero).errors)
+    twice = closure.OvlIn(0x80100000, 0x14, {**f, "func_80100024": (0x80100020, 4)}, {**tiers, "func_80100024": "asm"})
+    assert "are both game functions at 0x80100020" in "\n".join(run_ovl(ovl_built, overlays={"st01": twice}).errors)
+    # an overlay with no object in the input
+    assert "overlay st09: 0 objects in the input, one expected" in "\n".join(
+        run_ovl(ovl_built, overlays={**OVL_FUNCS, "st09": OVL_FUNCS["st02"]}).errors)
+
+
+def test_an_overlay_object_defining_an_unprefixed_name_is_an_error(built):
+    # the legacy archive's st01 object defines func_80100010 without the prefix
+    tmp, arch = built
+    members = members_from(arch, ["main", "main", "st01", "st02"])
+    kw = inputs()
+    ov = {"st01": closure.OvlIn(0x80100000, 0x14, {"func_80100010": (0x80100010, 4)}, {"func_80100010": "asm"}),
+          "st02": closure.OvlIn(0x80100000, 0x15, {}, {})}
+    c = closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                        kw.pop("data_names"), overlays=ov, **kw)
+    assert any("overlay st01: the object defines func_80100010, which does not carry the prefix st01__" in e for e in c.errors)
+
+
+def test_overlay_stubs_and_tables_are_rendered_with_the_prefixed_symbols(ovl_built):
+    c = run_ovl(ovl_built)
+    stubs = closure.render_stubs(c)
+    assert '{"asm_two", 0x80010100u, 40u}' in stubs and '{"st01:func_80100020", 0x80100020u, 8u}' in stubs
+    assert '{"st02:func_80100040", 0x80100040u, 60u}' in stubs and '{"shl_02:func_800D8800", 0x800D8800u, 36u}' in stubs
+    assert "unsigned long st01__func_80100020(void) { return pc_missing_func(2); }" in stubs.replace("PC_MISSING_SECTION ", "") or \
+        "st01__func_80100020(void)" in stubs
+    # main's stubs first, in the stubs' index order, then the overlays' by id
+    names = [ln.split('"')[1] for ln in stubs.splitlines() if ln.startswith("    {\"") and "u}," in ln][:5]
+    assert names == ["asm_two", "asm_five", "shl_02:func_800D8800", "st01:func_80100020", "st02:func_80100040"]
+    r4 = closure.render_r4_ovl(c)
+    assert "{0x80100010u, st01__func_80100010}" in r4 and "{0x80100010u, st02__func_80100010}" in r4 and '"st01:func_80100020"' in r4
+    assert "static const Ps1OvlTable window_80100000[2]" in r4 and '{"st01", 0x00000014u, &st01_table}' in r4 and '{"st02", 0x00000015u, &st02_table}' in r4
+    assert "0x800D8800u, 0x80100000u, window_800D8800, 1u}" in r4 and "0x80100000u, 0x80200000u, window_80100000, 2u}" in r4
+    assert "const Ps1OvlSet pc_r4_ovl = {windows, 2u};" in r4
+    empty = closure.render_r4_ovl(run_analyse(("x", None)) if False else closure.Closure())
+    assert "const Ps1OvlSet pc_r4_ovl = {windows, 0u};" in empty
+
+
+def test_the_json_has_the_overlay_tables_and_stays_deterministic(ovl_built):
+    c = run_ovl(ovl_built)
+    text = closure.render_json(c, {})
+    assert text == closure.render_json(run_ovl(ovl_built), {})
+    doc = json.loads(text)
+    assert doc["r4"]["overlay_entries"] == 6
+    st01 = doc["overlays"]["st01"]
+    assert (st01["window"], st01["tag"], st01["functions"], st01["asm"], st01["functional"], st01["matching"], st01["c"], st01["stubs"]) == (
+        0x80100000, 0x14, 3, 1, 1, 1, 2, 1)
+    assert st01["fns"]["func_80100020"] == [0x80100020, 8, "asm", "stub"] and st01["fns"]["func_80100010"][3] == "c"
+    assert doc["overlays"]["st02"]["fns"]["func_80100010"][0] == 0x80100010
+
+
+def test_the_report_counts_overlay_functions_per_rung_as_c_and_stubs(ovl_built):
+    c = run_ovl(ovl_built)
+    doc = json.loads(closure.render_json(c, {}))
+    fncov = {"rungs": [{"name": "title", "what": "the title", "asm_names": ["asm_two", "func_80100020"],
+                        "c_names": ["c_one", "func_80100010", "func_80100030"], "library": [],
+                        "by_seg": {"st01": {"asm": 1, "c": 2}}}]}
+    row = closure.rung_rows(doc, fncov)[0]
+    assert row["entered"] == 2 and row["overlay"] == 3 and set(row["overlays"]) == {"st01"}
+    o = row["overlays"]["st01"]
+    assert o["entered"] == 3 and o["c"] == 2 and o["stubs"] == ["func_80100020"] and o["stub_bytes"] == 8
+    text = closure.format_report(doc, fncov)
+    assert "6 game functions of 3 overlays: 3 C (1 functional), 3 stubs" in text and "overlay st01: 3 entered: C 2, stub 1 (8 bytes asm)" in text
+    assert closure.stop_line("pc_missing_func: st01:func_80100020 (0x80100020, 8 bytes asm)\n", doc, fncov).endswith("first entered in the title rung")
+
+
 # --- the C side: r4.c, missing.c and the generated files, in one program ----------------------------------------------------
 
 DRIVER = r"""
@@ -302,6 +475,10 @@ DRIVER = r"""
 #include <string.h>
 
 extern const Ps1FnTable pc_r4_main;
+extern const Ps1OvlSet pc_r4_ovl;
+void st01__func_80100010(void) {}
+void st01__func_80100030(void) {}
+void st02__func_80100010(void) {}
 int c_one(void) { return 1; }
 int c_three(void) { return 3; }
 int c_four(void) { return 4; }
@@ -337,6 +514,14 @@ int main(int argc, char **argv) {
         printf("returned %lu\n", lib_x());
         return 0;
     }
+    if (argc > 3 && !strcmp(argv[1], "ovlstub")) {   /* enter an overlay's stub: ovlstub ADDR ID */
+        pc_r4_install(&pc_r4_main);
+        pc_r4_install_overlays(&pc_r4_ovl);
+        *PS1_P(u32, 0x80100000u) = (u32)strtoul(argv[3], 0, 16);
+        stub = (unsigned long (*)(void))pc_ps1_fn((u32)strtoul(argv[2], 0, 16));
+        printf("returned %lu\n", stub());
+        return 0;
+    }
     if (argc > 1 && !strcmp(argv[1], "stub")) {      /* enter a stub: the mode comes from the environment */
         pc_r4_install(&pc_r4_main);
         stub = (unsigned long (*)(void))pc_ps1_fn(argc > 2 ? (u32)strtoul(argv[2], 0, 16) : 0);
@@ -358,8 +543,46 @@ int main(int argc, char **argv) {
     CHECK(fatal_of_fn(0x80010004u) && strstr(msg, "not a function entry") && strstr(msg, "c_one below") && strstr(msg, "asm_two above"));
     CHECK(fatal_of_fn(0x80000010u) && strstr(msg, "nearest: - below, c_one above"));
     CHECK(fatal_of_fn(0x80068300u) && strstr(msg, "memcpy") && strstr(msg, "no HLE"));         /* a library function without an HLE */
-    CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "overlay window") && strstr(msg, "do not exist yet"));
+    CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "overlay window") && strstr(msg, "no overlay tables are installed"));
     CHECK(fatal_of_fn(0x801D8000u) && strstr(msg, "overlay window"));
+    CHECK(pc_r4_name(0x80100010u) == NULL);
+    pc_r4_install_overlays(&pc_r4_ovl);
+    {
+        u32 *w1 = PS1_P(u32, 0x80100000u), *w2 = PS1_P(u32, 0x800D8800u);
+        *w1 = 0;
+        CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "window 0x80100000") && strstr(msg, "nothing loaded"));
+        *w1 = 0x99;                                                              /* an id no overlay has */
+        CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "holds the id 0x00000099") && strstr(msg, "no overlay table has that id") &&
+              strstr(msg, "2 overlay(s)"));
+        *w1 = 0x14;                                                              /* st01 */
+        CHECK(pc_ps1_fn(0x80100010u) == (void (*)(void))st01__func_80100010);
+        CHECK(pc_ps1_fn(0x80100030u) == (void (*)(void))st01__func_80100030);
+        CHECK(pc_ps1_fn(0x80100020u) != NULL && pc_ps1_fn(0x80100020u) != pc_ps1_fn(0x80100010u));     /* the stub of the asm one */
+        CHECK(fatal_of_fn(0x80100040u) && strstr(msg, "not a function entry of overlay st01") && strstr(msg, "id 0x00000014") &&
+              strstr(msg, "st01:func_80100030 below, - above"));
+        CHECK(fatal_of_fn(0x80100014u) && strstr(msg, "st01:func_80100010 below, st01:func_80100020 above"));
+        CHECK(strcmp(pc_r4_name(0x80100020u), "st01:func_80100020") == 0 && pc_r4_name(0x80100040u) == NULL);
+        *w1 = 0x15;                                                              /* st02: the same address, another body */
+        CHECK(pc_ps1_fn(0x80100010u) == (void (*)(void))st02__func_80100010 && pc_ps1_fn(0x80100010u) != (void (*)(void))st01__func_80100010);
+        CHECK(pc_ps1_fn(0x80100040u) != NULL && fatal_of_fn(0x80100030u) && strstr(msg, "overlay st02"));
+        CHECK(strcmp(pc_r4_name(0x80100040u), "st02:func_80100040") == 0);
+        CHECK(fatal_of_fn(0x800D8800u) && strstr(msg, "window 0x800D8800") && strstr(msg, "nothing loaded"));   /* SHL: its own window */
+        *w2 = 0x100;
+        CHECK(pc_ps1_fn(0x800D8800u) != NULL && pc_ps1_fn_addr(pc_ps1_fn(0x800D8800u)) == 0x800D8800u);
+        CHECK(fatal_of_fn(0x801D8000u) && strstr(msg, "overlay st02") && strstr(msg, "window 0x80100000"));   /* a window runs to the next base */
+        *w2 = 0;
+        *w1 = 0;
+        /* the way back needs no loaded id: a function pointer names its overlay */
+        CHECK(pc_ps1_fn_addr((void (*)(void))st01__func_80100010) == 0x80100010u && pc_ps1_fn_addr((void (*)(void))st02__func_80100010) == 0x80100010u);
+        CHECK(pc_ps1_fn_addr((void (*)(void))st01__func_80100030) == 0x80100030u && pc_ps1_fn_addr((void (*)(void))c_one) == 0x80010000u);
+        {
+            u32 off = 0;
+            const char *n = pc_r4_host_name((const char *)st01__func_80100030 + 3, &off);
+            CHECK(n != NULL && off < 0x4000);
+        }
+    }
+    pc_r4_install_overlays(NULL);
+    CHECK(fatal_of_fn(0x80100010u) && strstr(msg, "no overlay tables are installed"));
     CHECK(strcmp(pc_r4_name(0x80010400u), "asm_five") == 0 && strcmp(pc_r4_name(0x80068400u), "lib_z") == 0 && pc_r4_name(0x80010001u) == NULL);
     {
         u32 off = 0;
@@ -376,18 +599,19 @@ int main(int argc, char **argv) {
 
 
 @pytest.fixture(scope="module")
-def cprog(built, tmp_path_factory):
-    """The driver, r4.c, missing.c, ps1ram.c and the generated stubs.c / r4_main.c linked into one program."""
+def cprog(built, ovl_built, tmp_path_factory):
+    """The driver, r4.c, missing.c, ps1ram.c and the generated stubs.c / r4_main.c / r4_ovl.c linked into one program."""
     tmp = tmp_path_factory.mktemp("cprog")
-    c = run_analyse(built)
+    c = run_ovl(ovl_built)
     (tmp / "stubs.c").write_text(closure.render_stubs(c))
     (tmp / "r4_main.c").write_text(closure.render_r4(c))
+    (tmp / "r4_ovl.c").write_text(closure.render_r4_ovl(c))
     (tmp / "driver.c").write_text(DRIVER)
     rt = ROOT / "src" / "pc" / "runtime"
     exe = tmp / "prog"
     cmd = ["gcc", "-m64", "-O2", "-g", "-no-pie", "-fcommon", "-DVERSION_PC", "-Wall", "-Wextra", "-Werror", "-fno-builtin", "-foptimize-sibling-calls",
            "-I" + str(ROOT / "include"), "-I" + str(rt), "-o", str(exe), str(tmp / "driver.c"), str(tmp / "stubs.c"), str(tmp / "r4_main.c"),
-           str(rt / "r4.c"), str(rt / "missing.c"), str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
+           str(tmp / "r4_ovl.c"), str(rt / "r4.c"), str(rt / "missing.c"), str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
     # the generated r4_main.c declares c_one etc. as void(void); the driver defines them with other types: a separate translation unit
     r = subprocess.run(cmd, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -415,6 +639,16 @@ def test_a_game_stub_aborts_with_the_stop_line(cprog):
     assert "  thread: 0xFF000000 (the scheduler/main thread)" in r.stderr and "  from:" in r.stderr
 
 
+def test_an_overlay_stub_aborts_with_the_overlay_named_in_the_stop_line(cprog):
+    r = run_prog(cprog, "ovlstub", "80100020", "14")
+    assert r.returncode == -signal.SIGABRT
+    assert r.stderr.splitlines()[0] == "pc_missing_func: st01:func_80100020 (0x80100020, 8 bytes asm)"
+    r = run_prog(cprog, "ovlstub", "80100040", "15")           # st02's own stub at its own address
+    assert r.stderr.splitlines()[0] == "pc_missing_func: st02:func_80100040 (0x80100040, 60 bytes asm)"
+    r = run_prog(cprog, "ovlstub", "80100020", "15")           # st02 is loaded: st01's function is not there
+    assert r.returncode == -signal.SIGABRT and "not a function entry of overlay st02" in r.stderr
+
+
 def test_the_survey_mode_returns_zero_once_per_function(cprog):
     r = run_prog(cprog, "stub", "80010100", env={"MML_PC_MISSING": "log"})
     assert r.returncode == 0 and r.stdout == "returned 0\n"
@@ -437,65 +671,84 @@ def test_a_bad_survey_value_is_loud(cprog):
 
 # --- the closure end to end on a scratch tree ---------------------------------------------------------------------------------
 
-def tiny_elf(tmp):
-    """A 64-bit ELF with the function symbols and one data symbol of GAME/LIBRARY at their addresses (the closure reads names, addresses
-    and sizes only)."""
+def tiny_elf(tmp, funcs=None, name="main.elf"):
+    """A 64-bit ELF with the function symbols and one data symbol of GAME/LIBRARY (or `funcs`) at their addresses (the closure reads names,
+    addresses and sizes only)."""
     asm = [".text"]
-    for name, (addr, size) in {**GAME, **LIBRARY}.items():
-        asm += [f".globl {name}", f".type {name},@function", f".size {name},{size}", f"{name} = {addr}"]
-    asm += [".globl entry_marker", f"entry_marker = {GAME['c_one'][0]}", ".globl D_80001000", ".type D_80001000,@object", ".size D_80001000,4",
-            "D_80001000 = 0x80001000"]
-    s = tmp / "elf.s"
+    for fname, (addr, size) in (funcs or {**GAME, **LIBRARY}).items():
+        asm += [f".globl {fname}", f".type {fname},@function", f".size {fname},{size}", f"{fname} = {addr}"]
+    if funcs is None:
+        asm += [".globl entry_marker", f"entry_marker = {GAME['c_one'][0]}", ".globl D_80001000", ".type D_80001000,@object", ".size D_80001000,4",
+                "D_80001000 = 0x80001000"]
+    else:
+        asm += [".globl D_80100800", ".type D_80100800,@object", ".size D_80100800,4", "D_80100800 = 0x80100800"]
+    s = tmp / (name + ".s")
     s.write_text("\n".join(asm) + "\n")
-    elf = tmp / "main.elf"
+    elf = tmp / name
     subprocess.run(["gcc", "-m64", "-nostdlib", "-static", "-Wl,--no-warn-rwx-segments", "-Wl,-e,0", "-o", str(elf), str(s)], check=True,
                    capture_output=True)
     return elf
 
 
-def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(built, tmp_path, monkeypatch, capsys):
-    tmp, arch = built
-    for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/text.c", "src/ovl/st02/text.c"):
+def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built, tmp_path, monkeypatch, capsys):
+    for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/text.c", "src/ovl/st02/text.c", "src/ovl/shl_02/text.c"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("int x;\n")
-    # the archive members are named main_a, main_b, text.o, text.o: the real names are `<stem>.o`
+    # libgame.a holds main's objects, named `<stem>.o`; each overlay is its own prefixed object under build/pc/ovl/
     objs = []
     for name, src in (("main_a", MAIN_A), ("main_b", MAIN_B)):
         p = tmp_path / "stage" / f"{name}.o"
         p.parent.mkdir(exist_ok=True)
         subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(p)], input=src, text=True, check=True)
         objs.append(p)
-    ovl = []
-    for d, src in (("st01", OVL), ("st02", "int other;\n")):
-        p = tmp_path / "stage" / d / "text.o"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(p)], input=src, text=True, check=True)
-        ovl.append(p)
-    (tmp_path / "build/pc").mkdir(parents=True)
-    (tmp_path / "build/us").mkdir(parents=True)
-    make_archive(tmp_path / "build/pc", objs + ovl)
+    (tmp_path / "build/pc/ovl").mkdir(parents=True)
+    (tmp_path / "build/us/ovl").mkdir(parents=True)
+    make_archive(tmp_path / "build/pc", objs)
     make_archive(tmp_path / "build/pc", [compile_obj(tmp_path / "stage", "rt", "void hle_call(void) {}")], "libpcrt.a")
+    for oid, src in (("st01", ST01), ("st02", ST02), ("shl_02", SHL02)):
+        o = OVL_FUNCS[oid]
+        subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(tmp_path / f"build/pc/ovl/{oid}.o")], input=src, text=True, check=True)
+        shutil.copy(tiny_elf(tmp_path, o.funcs, f"{oid}.elf"), tmp_path / f"build/us/ovl/{oid}.elf")
+        (tmp_path / f"build/us/ovl/{oid}.bin").write_bytes(o.tag.to_bytes(4, "little") + b"\0" * 12)
     shutil.copy(tiny_elf(tmp_path), tmp_path / "build/us/main.elf")
     (tmp_path / "objdiff.json").write_text("{}")
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/overlays.us.yaml").write_text("units:\n" + "".join(
+        f"  - id: {oid}\n    vram: '0x{o.window:08x}'\n" for oid, o in OVL_FUNCS.items()))
     monkeypatch.setattr(closure, "ROOT", tmp_path)
-    monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: dict(TIERS))
+    monkeypatch.setattr(closure.redux_fncov.configure, "ROOT", tmp_path)
+    tiers = {"main": dict(TIERS), **{oid: dict(o.tiers) for oid, o in OVL_FUNCS.items()}}
+    monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: dict(tiers[unit]))
     monkeypatch.setattr(closure.redux_fncov, "hle_names", lambda *a: {"hle_call"})
     monkeypatch.setattr(closure, "host_libc_names", lambda: {"memcpy"})
     assert closure.main(["--entry", "entry_marker"]) == 0
     out = capsys.readouterr().out
-    assert "5 game functions (3 C, 2 stubs), 2 library stubs, R4 table 6 entries" in out and "3 of 3 files rewritten" in out
-    files = {f: (tmp_path / "build/pc/closure" / f).stat().st_mtime_ns for f in ("stubs.c", "r4_main.c", "closure.json")}
+    assert "5 game functions (3 C, 2 stubs), 2 library stubs, R4 table 6 entries" in out and "4 of 4 files rewritten" in out
+    assert "3 overlays: 6 functions (3 C, 3 stubs)" in out
+    names = ("stubs.c", "r4_main.c", "r4_ovl.c", "closure.json")
+    files = {f: (tmp_path / "build/pc/closure" / f).stat().st_mtime_ns for f in names}
     assert closure.main(["--entry", "entry_marker"]) == 0
-    assert "0 of 3 files rewritten" in capsys.readouterr().out
+    assert "0 of 4 files rewritten" in capsys.readouterr().out
     assert {f: (tmp_path / "build/pc/closure" / f).stat().st_mtime_ns for f in files} == files        # restat: nothing touched
-    # an error: nothing is written, exit 1, the list on stderr
-    monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: {**TIERS, "c_four": "asm"})
+    doc = json.loads((tmp_path / "build/pc/closure/closure.json").read_text())
+    assert doc["overlays"]["st01"]["tag"] == 0x14 and doc["overlays"]["shl_02"]["window"] == 0x800D8800      # tag from the payload, window from the config
+    # an error in an overlay: nothing is written, exit 1, the list on stderr
+    tiers["st01"] = {**tiers["st01"], "func_80100020": "matching"}
     stubs = (tmp_path / "build/pc/closure/stubs.c").read_text()
+    assert closure.main(["--entry", "entry_marker"]) == 1
+    assert "st01:func_80100020: C (matching) in the source but the overlay object does not define it" in capsys.readouterr().err
+    assert (tmp_path / "build/pc/closure/stubs.c").read_text() == stubs
+    tiers["st01"] = dict(OVL_FUNCS["st01"].tiers)
+    # an error: nothing is written, exit 1, the list on stderr
+    tiers["main"] = {**TIERS, "c_four": "asm"}
     assert closure.main(["--entry", "entry_marker"]) == 1
     err = capsys.readouterr().err
     assert "closure: 1 error(s):" in err and "c_four: INCLUDE_ASM in the source but libgame.a defines it" in err
     assert (tmp_path / "build/pc/closure/stubs.c").read_text() == stubs
-    # a stale archive is a setup error
+    tiers["main"] = dict(TIERS)
+    # a payload that is missing, and a stale archive, are setup errors
+    (tmp_path / "build/us/ovl/st02.bin").unlink()
+    assert closure.main(["--entry", "entry_marker"]) == 2 and "st02.bin not found" in capsys.readouterr().err
     (tmp_path / "src/main/main_c.c").write_text("int y;\n")
     assert closure.main(["--entry", "entry_marker"]) == 2 and "stale archive" in capsys.readouterr().err
 

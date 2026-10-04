@@ -168,6 +168,19 @@ def pc_sources(root):
             padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest)
 
 
+def split_overlays(game):
+    """(main sources, {overlay id: sources}) of the game sources `pc_sources` returns: `src/ovl/<id>/...` is overlay `<id>`'s (the 44 units of
+    config/overlays.us.yaml), everything else main's. The main ones go into `libgame.a`; each overlay is linked apart (tools/pc/ovl_link.py)."""
+    main, overlays = [], {}
+    for rel in game:
+        parts = rel.split("/")
+        if len(parts) > 3 and parts[1] == "ovl":
+            overlays.setdefault(parts[2], []).append(rel)
+        else:
+            main.append(rel)
+    return main, overlays
+
+
 def unique(flags):
     """`flags` without repeats, order kept."""
     seen, out = set(), []
@@ -189,6 +202,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
     ELF (repo-relative). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
+    ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize else f"{b}/sdl3"
     pc_flags = PC_FLAGS + SAN_FLAGS if sanitize else PC_FLAGS
     link_flags = LINK_FLAGS + SAN_LINK_FLAGS if sanitize else LINK_FLAGS
@@ -207,7 +221,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("cc", command="gcc $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
-    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $in",
+    # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
+    n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
+    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $ovl_elfs $in",
            description="GEN $out")
     n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j {JOBS}",
            description="SDL3 (static, nice 19, at most 3 jobs)", pool="console")
@@ -232,7 +248,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                                  f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
-    n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --out {b}/closure",
+    n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
            description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
     n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} $$({sdl_pc}) -lm",
@@ -258,7 +274,17 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                              order_only=order_only))
         return objs
 
-    game_objs = objects(game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+    main_game, overlay_game = split_overlays(game)
+    game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+    # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
+    # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
+    ovl_objs, ovl_elfs = [], []
+    for oid in sorted(overlay_game):
+        src_objs = objects(overlay_game[oid], lambda rel: pc_flags + GAME_WARN + flags_of(rel))
+        ovl_elf = f"{ovl_dir}/{oid}.elf"
+        ovl_elfs.append(ovl_elf)
+        ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
+                             variables={"id": oid, "elf": ovl_elf}))
     rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
@@ -288,23 +314,26 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.newline()
 
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
+    libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs) if ovl_objs else None
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
     libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdlin_objs) if sdl_src else None
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
-    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py"])
+    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", *ovl_elfs],
+                variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms])
     # the closure: three generated files, the stubs and the table compiled into libpcstubs.a (a sibling call keeps the stub out of the
     # abort's backtrace; -fno-builtin: a stub may carry a library function's name)
     closure_dir = f"{b}/closure"
-    closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/closure.json"]
-    n.build(closure_out, "closure", libgame,
-            implicit=[libpcrt, elf, "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/pc/redux_fncov.py",
+    closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/r4_ovl.c", f"{closure_dir}/closure.json"]
+    n.build(closure_out, "closure", [libgame, *ovl_objs],
+            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/pc/redux_fncov.py",
                       "tools/progress.py"])
     outputs.extend(closure_out)
     stub_flags = unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])
     stub_objs = [edge(f"{closure_dir}/stubs.o", "cc", closure_out[0], variables={"cflags": " ".join(stub_flags)}),
-                 edge(f"{closure_dir}/r4_main.o", "cc", closure_out[1], variables={"cflags": " ".join(stub_flags)})]
+                 edge(f"{closure_dir}/r4_main.o", "cc", closure_out[1], variables={"cflags": " ".join(stub_flags)}),
+                 edge(f"{closure_dir}/r4_ovl.o", "cc", closure_out[2], variables={"cflags": " ".join(stub_flags)})]
     libpcstubs = edge(f"{b}/libpcstubs.a", "ar", stub_objs)
     progs = []
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
@@ -352,8 +381,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
     if pcgame:
-        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[libpcrt, libgame, libpcstubs, syms, ARENA_LD],
-                          variables={"objs": " ".join(pcg_objs), "libs": f"{libpcrt} {libgame} {libpcstubs}", "syms": syms}))
+        game_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
+        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD],
+                          variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
         extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))

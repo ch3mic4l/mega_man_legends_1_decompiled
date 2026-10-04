@@ -2,8 +2,8 @@
 """The closure of the PC game binary: which symbols `build/pc/libgame.a` needs that no C object defines, a stub for each, and
 the R4 table (docs/pc-port.md, "Closure" and "R4 table"; M7 study task 8, `.team/m7-design-r1-report.md` D.4, E, G.1).
 
-    .venv/bin/python tools/pc/closure.py [--build-dir build/pc] [--elf build/us/main.elf] [--out build/pc/closure]
-                                         [--entry main_TEXT_START] [--root NAME ...]
+    .venv/bin/python tools/pc/closure.py [--build-dir build/pc] [--elf build/us/main.elf] [--ovl-elf-dir build/us/ovl]
+                                         [--out build/pc/closure] [--entry main_TEXT_START] [--root NAME ...]
     .venv/bin/python tools/pc/closure.py --report [--closure FILE] [--fncov build/pc/fncov/default.json] [--log FILE] [--names]
 
 Most of main is still asm (`INCLUDE_ASM` is empty under VERSION_PC), so `libgame.a` has hundreds of undefined symbols. The tool reads
@@ -29,14 +29,21 @@ is classified:
              name the host libm exports with another signature (`ccos`) is called by a native name (`psyq_ccos`, NATIVE_ALIASES): the
              stub carries that name and the function's address; a reference to the original name is an error.
 Anything else is an error, listed, exit 1 and nothing written: a data symbol that is not main's, an overlay symbol (an address in an
-overlay window, or a name only an overlay member of `libgame.a` defines: the overlays must not enter the main link, their name
-clashes are task 14's), an unknown name, a symbol both libgame and libpcrt define, a function whose source tier says C and which
-`libgame.a` does not define (or the reverse).
+overlay window, or a prefixed name `<id>__NAME` that an overlay defines: main reaches the overlays through addresses and the tables only),
+an unknown name, a symbol both libgame and libpcrt define, a function whose source tier says C and which `libgame.a` does not
+define (or the reverse).
+
+The overlays (docs/pc-port.md, "Overlays"): `libgame.a` holds main only. Each overlay is its own object `<build>/ovl/<id>.o`
+(tools/pc/ovl_link.py: `ld -r` of its sources, every symbol it defines and every reference to a function of its own ELF prefixed `<id>__`).
+The walk covers them like main: the C functions of an overlay (tiers from the overlay's C units, `redux_fncov.source_tiers(<id>)`) are roots,
+a function of the overlay's ELF that is still asm gets a stub named by its prefixed symbol, and every function of every overlay is in the
+overlay's R4 table at its window address. A reference from an overlay to main is classified as main's own; one to another overlay's
+function is an error.
 
 Outputs under `--out` (default `build/pc/closure/`), each rewritten only when its content changes (ninja `restat`): `stubs.c`,
-`r4_main.c` and `closure.json` (counts, every game function with its tier and kind, the stubs, the library classification;
-no timestamps). `libgame.a` members are matched to source files by the archive order (`configure_pc.pc_sources`) to tell main from
-overlay members.
+`r4_main.c`, `r4_ovl.c` (the overlays' tables, windows and ids) and `closure.json` (counts, every game function with its tier and
+kind, the stubs, the library classification; no timestamps). `libgame.a` members are matched to source files by the archive order
+(`configure_pc.pc_sources`).
 
 `--report` prints, per rung of the function-coverage JSON (`tools/pc/redux_fncov.py --json`; its tier fields are old, its names are
 not): the main game functions entered, how many are C now (any tier) and how many are stubs, the stubs by size (the decomp lane's
@@ -206,7 +213,12 @@ def host_libc_names():
 
 # --- the analysis -----------------------------------------------------------------------------------------------------------
 
-Game = collections.namedtuple("Game", "name addr size tier")     # a game function of main: tier asm | functional | matching
+Game = collections.namedtuple("Game", "name addr size tier")     # a game function of main or of an overlay: tier asm | functional | matching
+# An overlay's inputs: `window` its load address, `tag` the word at that address while its chunk is loaded (its id), `funcs`
+# {function name: (addr, size)} of its ELF, `tiers` {function name: tier} of its C units.
+OvlIn = collections.namedtuple("OvlIn", "window tag funcs tiers")
+OVL_SEP = "__"
+OVL_NAME = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__(.+)$")
 
 
 def main_symbols(elf_path):
@@ -220,8 +232,22 @@ def main_symbols(elf_path):
     return funcs, addrs
 
 
+class OvlOut:
+    """What `analyse` found for one overlay: its game functions, which are C and which stubs, its window, tag and R4 entries."""
+
+    def __init__(self, oid, window, tag):
+        self.id, self.window, self.tag = oid, window, tag
+        self.game = {}              # function name -> Game
+        self.kind = {}              # function name -> "c" | "stub"
+        self.referenced = set()     # prefixed stub symbols an undefined reference of a reached section names
+        self.r4 = []                # (addr, prefixed symbol) of every game function, sorted by address
+
+    def sym(self, name):
+        return f"{self.id}{OVL_SEP}{name}"
+
+
 class Closure:
-    """The result of `analyse`: everything the three outputs are rendered from. Plain data; no timestamps."""
+    """The result of `analyse`: everything the outputs are rendered from. Plain data; no timestamps."""
 
     def __init__(self):
         self.errors = []
@@ -232,20 +258,27 @@ class Closure:
         self.externals = collections.defaultdict(list)           # class -> sorted names (the classes of the module docstring)
         self.referenced = set()     # stub names an undefined reference of a reached section names
         self.stubs_asm = []         # Game (sorted by address); the index is the position
+        self.ovl = {}               # overlay id -> OvlOut, in id order
+        self.stubs_ovl = []         # (overlay id, Game) sorted by (id, address): the stubs after main's in the pc_missing_funcs array
         self.stubs_lib = []         # (name, addr, size) sorted by name
         self.r4 = []                # (addr, name) game functions and HLE'd library functions, sorted by address
         self.r4_lib = []            # (addr, name) library functions without an HLE, sorted
         self.walk = {}
 
 
-def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry="main_TEXT_START", aliases=NATIVE_ALIASES):
-    """The closure. `members`: [(name, segment, Obj)] of libgame.a in archive order (`segment` "main" or an overlay id; the objects of
-    other segments need `defs` only). `rt_defs`: names libpcrt.a defines. `funcs`: {main's function symbol: (addr, size)}; `addrs`:
-    {every symbol: address}; `tiers`: {game function name: tier} (redux_fncov.source_tiers); `hle`: the HLE rule's names; `libc`: host
-    names; `data_names`: gen_syms's data symbols; `aliases`: {native name: the library function it stands for} (NATIVE_ALIASES). Returns a Closure; its `errors` list is empty on success."""
+def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_roots=(), entry="main_TEXT_START", aliases=NATIVE_ALIASES,
+            overlays=None, ovl_data_names=frozenset()):
+    """The closure. `members`: [(name, segment, Obj)]: the members of libgame.a in archive order (segment "main") and, after them, one object
+    per overlay (segment = its id; ovl_link.py's prefixed object; an overlay member without an entry in `overlays` is only refused
+    by name). `rt_defs`: names libpcrt.a defines. `funcs`: {main's function symbol: (addr, size)}; `addrs`: {every symbol: address};
+    `tiers`: {game function name: tier} (redux_fncov.source_tiers); `hle`: the HLE rule's names; `libc`: host names; `data_names`: gen_syms's
+    data symbols of main; `aliases`: {native name: the library function it stands for} (NATIVE_ALIASES); `overlays`: {id: OvlIn};
+    `ovl_data_names`: the overlays' data symbols (gen_syms --overlay-elf), which only overlay code may reference. Returns a Closure; its
+    `errors` list is empty on success."""
     c = Closure()
     err = c.errors.append
     main_members = [(i, m) for i, m in enumerate(members) if m[1] == "main"]
+    overlays = overlays or {}
 
     # the game functions of main and the library
     for name, (addr, size) in funcs.items():
@@ -303,6 +336,53 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
         else:
             c.entry = {"symbol": entry, "function": g.name, "addr": g.addr, "kind": c.kind[g.name], "tier": g.tier}
 
+    # the overlays: every function of the overlay's ELF is a game function, C when the prefixed object defines it, else a stub; all are in the
+    # overlay's R4 table at their window addresses
+    ovl_member = {}
+    for oid in sorted(overlays):
+        o = overlays[oid]
+        idx = [i for i, m in enumerate(members) if m[1] == oid]
+        if len(idx) != 1:
+            err(f"overlay {oid}: {len(idx)} objects in the input, one expected")
+            continue
+        i = ovl_member[oid] = idx[0]
+        out = c.ovl[oid] = OvlOut(oid, o.window, o.tag)
+        defs = members[i][2].defs
+        seen_addr = {}
+        for name, (addr, size) in sorted(o.funcs.items(), key=lambda kv: (kv[1][0], kv[0])):
+            if name not in o.tiers:
+                err(f"{oid}:{name}: a function of the overlay's ELF that no C unit of {oid} (objdiff.json) defines")
+                continue
+            g = out.game[name] = Game(name, addr, size, o.tiers[name])
+            if addr in seen_addr:
+                err(f"{oid}:{name} and {oid}:{seen_addr[addr]} are both game functions at 0x{addr:08X}")
+            seen_addr[addr] = name
+            defined = out.sym(name) in defs
+            if g.tier == "asm" and defined:
+                err(f"{oid}:{name}: INCLUDE_ASM in the source but the overlay object defines it")
+            elif g.tier != "asm" and not defined:
+                err(f"{oid}:{name}: C ({g.tier}) in the source but the overlay object does not define it (an #ifdef, or a static)")
+            out.kind[name] = "c" if defined else "stub"
+        out.r4 = sorted((g.addr, out.sym(g.name)) for g in out.game.values())
+        for sym in defs:
+            if not sym.startswith(oid + OVL_SEP):
+                err(f"overlay {oid}: the object defines {sym}, which does not carry the prefix {oid}{OVL_SEP} (tools/pc/ovl_link.py)")
+    for oid, o in sorted(overlays.items()):
+        if o.tag == 0:
+            err(f"overlay {oid}: its id (the first word of its chunk) is 0, which means nothing loaded")
+    windows = collections.defaultdict(list)
+    for oid, o in sorted(overlays.items()):
+        windows[o.window].append(oid)
+    for base, ids in sorted(windows.items()):
+        by_tag = collections.defaultdict(list)
+        for oid in ids:
+            by_tag[overlays[oid].tag].append(oid)
+        for tag, same in sorted(by_tag.items()):
+            if len(same) > 1:
+                err(f"overlays {' and '.join(same)} are both linked at 0x{base:08X} with the id 0x{tag:08X}: the loaded one could not be told")
+    c.stubs_ovl = sorted(((oid, g) for oid, out in c.ovl.items() for n, g in out.game.items() if out.kind[n] == "stub"),
+                         key=lambda t: (t[0], t[1].addr, t[1].name))
+
     # the walk
     roots = [n for n in c.game if c.kind[n] == "c"] + [r for r in extra_roots]
     if c.entry:
@@ -318,10 +398,19 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
         if shndx is not None and (i, shndx) not in seen:
             seen.add((i, shndx))
             stack.append((i, shndx))
+    ovl_roots = 0
+    for oid, i in sorted(ovl_member.items()):
+        for name, g in c.ovl[oid].game.items():
+            shndx = members[i][2].defs.get(c.ovl[oid].sym(name)) if c.ovl[oid].kind[name] == "c" else None
+            if shndx is not None and (i, shndx) not in seen:
+                seen.add((i, shndx))
+                stack.append((i, shndx))
+                ovl_roots += 1
     external = collections.defaultdict(set)         # undefined name -> {(member name, section name)}
+    referencers = collections.defaultdict(set)      # undefined name -> {segment of the member}
     while stack:
         i, shndx = stack.pop()
-        mname, _seg, obj = members[i]
+        mname, seg, obj = members[i]
         for target, sym in obj.relocs.get(shndx, ()):
             if sym is None:
                 nxt = (i, target)
@@ -331,23 +420,38 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
                     continue                       # a common symbol: defined, no section to keep
                 nxt = (j, t)
             else:
-                external[sym].add((mname, obj.sections.get(shndx, "?")))
+                external[sym].add((mname if seg == "main" else f"overlay {seg}", obj.sections.get(shndx, "?")))
+                referencers[sym].add(seg)
                 continue
             if nxt not in seen:
                 seen.add(nxt)
                 stack.append(nxt)
-    c.walk = {"roots": len(set(roots)), "sections": len(seen), "members": len({i for i, _ in seen}),
+    main_walked = {t for t in seen if members[t[0]][1] == "main"}
+    c.walk = {"roots": len(set(roots)), "sections": len(main_walked), "members": len({i for i, _ in main_walked}),
               "main_members": len(main_members)}
+    if overlays:
+        c.walk.update({"overlays": len(c.ovl), "overlay_roots": ovl_roots, "overlay_sections": len(seen) - len(main_walked)})
 
     # classify
     classes = collections.defaultdict(set)
     for name in sorted(external):
         where = sorted(external[name])[0]
+        ov = OVL_NAME.match(name)
         if name in rt_defs:
             classes["runtime"].add(name)
         elif name in overlay_defs:
             err(f"{name}: referenced by {where[0]} ({where[1]}) and defined only by overlay {overlay_defs[name]}")
-        elif name in data_names:
+        elif ov and ov.group(1) in c.ovl and ov.group(2) in c.ovl[ov.group(1)].game:
+            # a function of an overlay that is still asm, named by the overlay's own code: its stub
+            oid, base = ov.groups()
+            if referencers[name] != {oid}:
+                err(f"{name}: referenced by {where[0]} ({where[1]}): a function of overlay {oid}; only the overlay itself reaches its "
+                    f"functions by name (main and the other overlays go through the R4 tables)")
+            elif c.ovl[oid].kind[base] == "c":
+                err(f"{name}: a C overlay function the walk did not find")
+            else:
+                c.ovl[oid].referenced.add(name)
+        elif name in data_names or ("main" not in referencers[name] and name in ovl_data_names):
             classes["data"].add(name)
         elif name in c.game:
             if c.kind[name] == "c":
@@ -409,16 +513,25 @@ def c_string(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def stub_rows(c):
+    """[(C symbol, name shown in the stop line, addr, size)] of the asm game functions' stubs: main's by address, then each overlay's
+    (symbol `<id>__NAME`, shown `<id>:NAME`) by id and address. The position is the stub's index."""
+    rows = [(g.name, g.name, g.addr, g.size) for g in c.stubs_asm]
+    rows += [(f"{oid}{OVL_SEP}{g.name}", f"{oid}:{g.name}", g.addr, g.size) for oid, g in c.stubs_ovl]
+    return rows
+
+
 def render_stubs(c):
     out = [BANNER, '#include "missing.h"\n\n']
-    for var, count, rows in (("pc_missing_funcs", "pc_missing_func_count", [(g.name, g.addr, g.size) for g in c.stubs_asm]),
+    funcs = stub_rows(c)
+    for var, count, rows in (("pc_missing_funcs", "pc_missing_func_count", [(shown, a, s) for _sym, shown, a, s in funcs]),
                              ("pc_missing_libs", "pc_missing_lib_count", c.stubs_lib)):
         out.append(f"const PcMissing {var}[{max(len(rows), 1)}] = {{\n")
         out += [f"    {{{c_string(n)}, 0x{a:08X}u, {s}u}},\n" for n, a, s in rows] or ["    {0, 0, 0},\n"]
         out.append(f"}};\nconst u32 {count} = {len(rows)};\n\n")
     out.append("/* the stubs are in the section pc_missing, with the runtime that aborts: the backtrace skips that section's frames */\n")
-    for i, g in enumerate(c.stubs_asm):
-        out.append(f"PC_MISSING_SECTION unsigned long {g.name}(void) {{ return pc_missing_func({i}); }}\n")
+    for i, (sym, _shown, _a, _s) in enumerate(funcs):
+        out.append(f"PC_MISSING_SECTION unsigned long {sym}(void) {{ return pc_missing_func({i}); }}\n")
     for i, (n, _a, _s) in enumerate(c.stubs_lib):
         out.append(f"PC_MISSING_SECTION unsigned long {n}(void) {{ return pc_missing_lib({i}); }}\n")
     return "".join(out)
@@ -437,6 +550,38 @@ def render_r4(c):
     return "".join(out)
 
 
+def ovl_windows(c):
+    """[(base, end, [OvlOut sorted by id])] sorted by base: a window runs to the next window's base (the last to the end of RAM)."""
+    bases = sorted({o.window for o in c.ovl.values()})
+    return [(b, bases[k + 1] if k + 1 < len(bases) else RAM_END, sorted((o for o in c.ovl.values() if o.window == b), key=lambda o: o.id))
+            for k, b in enumerate(bases)]
+
+
+def render_r4_ovl(c):
+    """r4_ovl.c: per overlay a table of its game functions at their window addresses (the C definition or the stub, both under the
+    prefixed symbol), and `pc_r4_ovl`, the windows with the overlays' ids. With no overlay the set is empty."""
+    out = [BANNER, '#include "r4.h"\n\n']
+    for o in c.ovl.values():
+        out += [f"void {sym}(void);\n" for _a, sym in o.r4]
+    out.append("\n")
+    for o in c.ovl.values():
+        n = max(len(o.r4), 1)
+        out.append(f"static const Ps1FnEntry {o.id}_entries[{n}] = {{\n")
+        out += [f"    {{0x{a:08X}u, {sym}}},\n" for a, sym in o.r4] or ["    {0, 0},\n"]
+        out.append(f"}};\n\nstatic const char *const {o.id}_names[{n}] = {{\n")
+        out += [f"    {c_string(o.id + ':' + sym[len(o.id) + len(OVL_SEP):])},\n" for _a, sym in o.r4] or ['    "",\n']
+        out.append(f"}};\n\nstatic const Ps1FnTable {o.id}_table = {{{o.id}_entries, {o.id}_names, {len(o.r4)}u, 0, 0u}};\n\n")
+    wins = ovl_windows(c)
+    for b, _e, group in wins:
+        out.append(f"static const Ps1OvlTable window_{b:08X}[{len(group)}] = {{\n")
+        out += [f"    {{{c_string(o.id)}, 0x{o.tag:08X}u, &{o.id}_table}},\n" for o in group]
+        out.append("};\n\n")
+    out.append(f"static const Ps1OvlWindow windows[{max(len(wins), 1)}] = {{\n")
+    out += [f"    {{0x{b:08X}u, 0x{e:08X}u, window_{b:08X}, {len(g)}u}},\n" for b, e, g in wins] or ["    {0, 0, 0, 0u},\n"]
+    out.append(f"}};\n\nconst Ps1OvlSet pc_r4_ovl = {{windows, {len(wins)}u}};\n")
+    return "".join(out)
+
+
 def render_json(c, inputs):
     tiers = collections.Counter(g.tier for g in c.game.values())
     stub_info = lambda i, g: {"index": i, "name": g.name, "addr": g.addr, "size": g.size, "referenced_by_c": g.name in c.referenced}
@@ -448,14 +593,30 @@ def render_json(c, inputs):
                  "c": tiers["functional"] + tiers["matching"], "stubs": len(c.stubs_asm), "stubs_referenced_by_c": len(c.referenced)},
         "walk": c.walk,
         "r4": {"entries": len(c.r4), "c": sum(1 for _a, n in c.r4 if c.kind.get(n) == "c"), "stubs": len(c.stubs_asm),
-               "hle": len(c.r4) - len(c.game), "library_names": len(c.r4_lib)},
+               "hle": len(c.r4) - len(c.game), "library_names": len(c.r4_lib), "overlay_entries": sum(len(o.r4) for o in c.ovl.values())},
         "stubs_asm": [stub_info(i, g) for i, g in enumerate(c.stubs_asm)],
         "stubs_lib": [{"index": i, "name": n, "addr": a, "size": s} for i, (n, a, s) in enumerate(c.stubs_lib)],
         "externals": {k: c.externals[k] for k in sorted(c.externals)},
         "library": c.library,
         "functions": {g.name: [g.addr, g.size, g.tier, c.kind[g.name]] for g in sorted(c.game.values(), key=lambda g: g.addr)},
+        "overlays": {},
     }
-    return json.dumps(doc, indent=1, sort_keys=False) + "\n"
+    # the overlays: one line per function (17,000 of them) so that the file stays readable; the tag is the id the runtime looks for
+    fns_text = {}
+    for oid, o in c.ovl.items():
+        t = collections.Counter(g.tier for g in o.game.values())
+        marker = f"@@fns:{oid}@@"
+        fns_text[marker] = "{\n" + ",\n".join(
+            f"   {json.dumps(g.name)}: {json.dumps([g.addr, g.size, g.tier, o.kind[g.name]])}"
+            for g in sorted(o.game.values(), key=lambda g: (g.addr, g.name))) + "\n  }"
+        doc["overlays"][oid] = {"window": o.window, "tag": o.tag, "functions": len(o.game), "asm": t["asm"], "functional": t["functional"],
+                                "matching": t["matching"], "c": t["functional"] + t["matching"],
+                                "stubs": sum(1 for k in o.kind.values() if k == "stub"), "stubs_referenced_by_c": len(o.referenced),
+                                "fns": marker}
+    text = json.dumps(doc, indent=1, sort_keys=False) + "\n"
+    for marker, body in fns_text.items():
+        text = text.replace(json.dumps(marker), body)
+    return text
 
 
 def write_if_changed(path, text):
@@ -472,8 +633,11 @@ def write_if_changed(path, text):
 
 def rung_rows(closure, fncov):
     """One dict per rung of the function-coverage JSON (cumulative, as the JSON): the main game functions entered split C / stub, the
-    stubs by size, the overlay names (not in the closure) and the library functions entered by class."""
+    stubs by size, the overlay functions entered per overlay (`overlays`: C / stubs) and the library functions entered by class. The
+    JSON lists names without their overlay; a name is credited to every overlay of the rung (`by_seg` says which ones have entered
+    functions) that has a function of that name: the windows overlap, so the same name can be two overlays' (`shared`)."""
     funcs = closure["functions"]
+    ovls = closure.get("overlays", {})
     lib = {k: set(v) for k, v in closure["library"].items()}
     rows = []
     for rung in fncov["rungs"]:
@@ -482,10 +646,21 @@ def rung_rows(closure, fncov):
         c_names = [n for n in main if funcs[n][3] == "c"]
         stubs = sorted((n for n in main if funcs[n][3] == "stub"), key=lambda n: (-funcs[n][1], n))
         entered = list(rung["library"])
+        other = [n for n in names if n not in funcs]
+        by_seg = rung.get("by_seg", {})
+        per = {}
+        for oid, o in sorted(ovls.items()):
+            if by_seg and sum(by_seg.get(oid, {}).get(k, 0) for k in ("asm", "c")) == 0:
+                continue
+            got = sorted(n for n in other if n in o["fns"])
+            if got:
+                ostubs = sorted((n for n in got if o["fns"][n][3] == "stub"), key=lambda n: (-o["fns"][n][1], n))
+                per[oid] = {"entered": len(got), "c": len(got) - len(ostubs), "stubs": ostubs, "stub_bytes": sum(o["fns"][n][1] for n in ostubs),
+                            "expected": sum(by_seg.get(oid, {}).get(k, 0) for k in ("asm", "c")) if by_seg else None}
         rows.append({
             "name": rung["name"], "what": rung.get("what", ""), "entered": len(main), "overlay": len(names) - len(main),
             "c": len(c_names), "functional": sum(1 for n in c_names if funcs[n][2] == "functional"), "stubs": stubs,
-            "stub_bytes": sum(funcs[n][1] for n in stubs),
+            "stub_bytes": sum(funcs[n][1] for n in stubs), "overlays": per,
             "hle": sorted(n for n in entered if n in lib["hle"]), "libc": sorted(n for n in entered if n in lib["libc"]),
             "nohle": sorted(n for n in entered if n in lib["nohle"]), "unknown_lib": sorted(n for n in entered if not any(n in v for v in lib.values())),
         })
@@ -501,7 +676,7 @@ def stop_line(log_text, closure, fncov):
     m = re.match(r"pc_missing_(?:func|lib): (\S+)", line)
     note = ""
     if m:
-        name = m.group(1)
+        name = m.group(1).split(":")[-1]          # an overlay function is shown as `<id>:NAME`; the coverage JSON has the bare name
         for rung in fncov["rungs"]:
             if name in rung["asm_names"] or name in rung["c_names"] or name in rung["library"]:
                 note = f"; {name} is first entered in the {rung['name']} rung"
@@ -516,11 +691,21 @@ def format_report(closure, fncov, log_text=None, names=False, limit=20):
     g = closure["game"]
     out.append(f"closure: {g['functions']} game functions of main: {g['c']} C ({g['functional']} functional), {g['stubs']} stubs "
                f"({g['stubs_referenced_by_c']} referenced by C code); {len(closure['stubs_lib'])} library stubs (no HLE)")
+    if closure.get("overlays"):
+        ov = closure["overlays"].values()
+        out.append(f"closure: {sum(o['functions'] for o in ov)} game functions of {len(closure['overlays'])} overlays: {sum(o['c'] for o in ov)} C "
+                   f"({sum(o['functional'] for o in ov)} functional), {sum(o['stubs'] for o in ov)} stubs "
+                   f"({sum(o['stubs_referenced_by_c'] for o in ov)} referenced by C code)")
     for row in rung_rows(closure, fncov):
         out.append("")
         out.append(f"rung {row['name']}: {row['what']}" if row["what"] else f"rung {row['name']}")
         out.append(f"  main game functions entered {row['entered']}: C {row['c']} ({row['functional']} functional), stub {len(row['stubs'])} "
-                   f"({row['stub_bytes']} bytes asm); overlay functions {row['overlay']} (not in the closure)")
+                   f"({row['stub_bytes']} bytes asm); overlay functions {row['overlay']}")
+        for oid, o in row["overlays"].items():
+            extra = ""
+            if o["expected"] is not None and o["expected"] != o["entered"]:
+                extra = f" (the coverage run has {o['expected']}: a name shared with another overlay)"
+            out.append(f"  overlay {oid}: {o['entered']} entered: C {o['c']}, stub {len(o['stubs'])} ({o['stub_bytes']} bytes asm){extra}")
         shown = row["stubs"] if names else row["stubs"][:limit]
         if shown:
             funcs = closure["functions"]
@@ -548,18 +733,45 @@ def format_report(closure, fncov, log_text=None, names=False, limit=20):
 # --- command line -------------------------------------------------------------------------------------------------------------
 
 def member_segments(root, member_names):
-    """The segment of each libgame member, from the archive order = `configure_pc.pc_sources(root)`'s game list."""
-    game = configure_pc.pc_sources(root)[0]
-    if len(game) != len(member_names):
-        raise SetupError(f"libgame.a has {len(member_names)} members, the source tree {len(game)} game sources: stale archive "
+    """The segments of libgame's members and the overlays: the archive holds main's game sources in `configure_pc.pc_sources(root)`'s
+    order (the overlays' are linked apart, `configure_pc.split_overlays`). Returns (["main"] * members, [overlay id, ...])."""
+    main, overlays = configure_pc.split_overlays(configure_pc.pc_sources(root)[0])
+    if len(main) != len(member_names):
+        raise SetupError(f"libgame.a has {len(member_names)} members, the source tree {len(main)} main sources: stale archive "
                          f"(run `make pc`)")
-    segs = []
-    for rel, name in zip(game, member_names):
+    for rel, name in zip(main, member_names):
         if Path(rel).stem + ".o" != name:
             raise SetupError(f"libgame.a member {name} is not the object of {rel}: stale archive (run `make pc`)")
-        parts = rel.split("/")
-        segs.append("main" if parts[1] == "main" else parts[2] if parts[1] == "ovl" and len(parts) > 3 else parts[1])
-    return segs
+    return ["main"] * len(main), sorted(overlays)
+
+
+def overlay_inputs(root, ids, ovl_dir):
+    """{id: OvlIn} for the overlays with sources: the window from config/overlays.us.yaml, the tag (the first word of the payload: the id
+    of the chunk, what the runtime reads at the window), the functions of the overlay's ELF and the tiers of its C units. `ovl_dir`
+    (repo-relative): the matching build's `ovl/` with `<id>.elf` and `<id>.bin`."""
+    try:
+        cfg = redux_fncov.configure.load_yaml("config/overlays.us.yaml")
+        vram = {u["id"]: int(u["vram"], 0) for u in cfg["units"]}
+    except (OSError, KeyError, ValueError, TypeError) as e:
+        raise SetupError(f"config/overlays.us.yaml: {e}") from None
+    out = {}
+    for oid in ids:
+        elf, binary = root / ovl_dir / f"{oid}.elf", root / ovl_dir / f"{oid}.bin"
+        if oid not in vram:
+            raise SetupError(f"config/overlays.us.yaml has no unit {oid}")
+        for p in (elf, binary):
+            if not p.is_file():
+                raise SetupError(f"{p.relative_to(root)} not found: run `make` first")
+        head = binary.read_bytes()[:4]
+        if len(head) < 4:
+            raise SetupError(f"{binary.relative_to(root)}: shorter than 4 bytes")
+        try:
+            tiers = redux_fncov.source_tiers(oid, root)
+            funcs = {n: (a, sz) for n, a, sz in redux_fncov.elf_functions(elf)}
+        except redux_fncov.SetupError as e:
+            raise SetupError(str(e)) from None
+        out[oid] = OvlIn(vram[oid], int.from_bytes(head, "little"), funcs, tiers)
+    return out
 
 
 def load(path, what):
@@ -578,10 +790,14 @@ def generate(args):
         if not p.is_file():
             raise SetupError(f"{what} not found at {p.relative_to(root)}: run `make` and `make pc` first")
     raw = read_archive(load(libgame, "libgame.a"))
-    segs = member_segments(root, [n for n, _ in raw])
+    segs, ovl_ids = member_segments(root, [n for n, _ in raw])
     members = []
     for (name, data), seg in zip(raw, segs):
-        members.append((name, seg, parse_object(f"{name} ({seg})", data, with_relocs=(seg == "main"))))
+        members.append((name, seg, parse_object(f"{name} ({seg})", data)))
+    overlays = overlay_inputs(root, ovl_ids, args.ovl_elf_dir)
+    for oid in ovl_ids:
+        path = root / args.build_dir / "ovl" / f"{oid}.o"
+        members.append((f"{oid}.o", oid, parse_object(f"{oid}.o", load(path, f"overlay object {oid}"))))
     rt_defs = set()
     for name, data in read_archive(load(libpcrt, "libpcrt.a")):
         rt_defs |= object_defs(data)
@@ -590,23 +806,33 @@ def generate(args):
     except redux_fncov.SetupError as e:
         raise SetupError(str(e)) from None
     funcs, addrs = main_symbols(elf)
-    data_names = set(gen_syms.data_symbols(str(elf))[0])
+    main_data = gen_syms.data_symbols(str(elf))[0]
+    data_names = set(main_data)
+    try:
+        all_data = dict(main_data)
+        gen_syms.add_overlay_symbols(all_data, [str(root / args.ovl_elf_dir / f"{oid}.elf") for oid in ovl_ids])
+    except gen_syms.GenError as e:
+        raise SetupError(str(e)) from None
     c = analyse(members, rt_defs, funcs, addrs, tiers, redux_fncov.hle_names(), host_libc_names(), data_names,
-                extra_roots=args.root, entry=args.entry)
+                extra_roots=args.root, entry=args.entry, overlays=overlays, ovl_data_names=set(all_data) - data_names)
     if c.errors:
         print(f"closure: {len(c.errors)} error(s):", file=sys.stderr)
         for e in c.errors:
             print(f"  {e}", file=sys.stderr)
         return 1
-    inputs = {"libgame_members": len(members), "main_members": sum(1 for m in members if m[1] == "main"),
+    inputs = {"libgame_members": sum(1 for m in members if m[1] == "main"), "main_members": sum(1 for m in members if m[1] == "main"),
               "overlay_members": sum(1 for m in members if m[1] != "main"), "libpcrt_names": len(rt_defs)}
     out = root / args.out
     changed = [write_if_changed(out / "stubs.c", render_stubs(c)), write_if_changed(out / "r4_main.c", render_r4(c)),
-               write_if_changed(out / "closure.json", render_json(c, inputs))]
+               write_if_changed(out / "r4_ovl.c", render_r4_ovl(c)), write_if_changed(out / "closure.json", render_json(c, inputs))]
     ext = {k: len(v) for k, v in sorted(c.externals.items())}
+    ov = ""
+    if c.ovl:
+        ov = (f"; {len(c.ovl)} overlays: {sum(len(o.game) for o in c.ovl.values())} functions "
+              f"({sum(1 for o in c.ovl.values() for k in o.kind.values() if k == 'c')} C, {len(c.stubs_ovl)} stubs)")
     print(f"closure: {len(c.game)} game functions ({sum(1 for k in c.kind.values() if k == 'c')} C, {len(c.stubs_asm)} stubs), "
-          f"{len(c.stubs_lib)} library stubs, R4 table {len(c.r4)} entries (+{len(c.r4_lib)} library names); externals {ext}; "
-          f"{sum(changed)} of 3 files rewritten")
+          f"{len(c.stubs_lib)} library stubs, R4 table {len(c.r4)} entries (+{len(c.r4_lib)} library names){ov}; externals {ext}; "
+          f"{sum(changed)} of {len(changed)} files rewritten")
     return 0
 
 
@@ -631,7 +857,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="The closure of the PC game binary: stubs, the R4 table, the progress report.")
     ap.add_argument("--build-dir", default="build/pc", help="the PC build tree (libgame.a, libpcrt.a)")
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF")
-    ap.add_argument("--out", default="build/pc/closure", help="where stubs.c, r4_main.c and closure.json go")
+    ap.add_argument("--ovl-elf-dir", default=None, help="the matching build's overlay directory with <id>.elf and <id>.bin (default: ovl/ next to --elf)")
+    ap.add_argument("--out", default="build/pc/closure", help="where stubs.c, r4_main.c, r4_ovl.c and closure.json go")
     ap.add_argument("--entry", default="main_TEXT_START", help="the entry symbol (a marker aliasing the game function main)")
     ap.add_argument("--root", action="append", default=[], help="an extra root function (repeatable)")
     ap.add_argument("--report", action="store_true", help="print the per-rung progress report instead of generating")
@@ -641,6 +868,8 @@ def main(argv=None):
     ap.add_argument("--names", action="store_true", help="report: list every stub of a rung, not the largest --limit")
     ap.add_argument("--limit", type=int, default=20, help="report: stubs listed per rung (default 20)")
     args = ap.parse_args(argv)
+    if args.ovl_elf_dir is None:
+        args.ovl_elf_dir = (Path(args.elf).parent / "ovl").as_posix()
     try:
         return report(args) if args.report else generate(args)
     except SetupError as e:

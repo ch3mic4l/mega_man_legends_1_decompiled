@@ -2384,15 +2384,15 @@ of the relocation graph reachable from the roots, not every undefined symbol of 
 | toolchain | `__asan_*`, `__ubsan_*`, `__stack_chk_*`... | nothing |
 | asm | a game function of main whose tier is asm | a stub in `stubs.c`: `pc_missing_func(i)` |
 | lib-nohle | a Psy-Q library function of main with no HLE | a stub in `stubs.c`: `pc_missing_lib(i)` |
-| anything else | a function of an overlay, an unknown name, an address in an overlay window | **error**: the list on stderr, exit 1, nothing written |
+| anything else | a function of an overlay named from main (or from another overlay), an unknown name, an address in an overlay window | **error**: the list on stderr, exit 1, nothing written |
 
 The other errors (all exit 1 with every finding listed, nothing written): a function the source says is C but `libgame.a` does not define, one the
 source says is `INCLUDE_ASM` that `libgame.a` does define, a name defined by both libgame and libpcrt, a game function that is still asm and whose name `libpcrt.a` defines (its stub would sit next to
 the runtime's definition and the archive group would pick one by extraction order; the runtime does not override game functions anywhere, so
 there is no "runtime wins" rule), two game functions of main at one PS1 address (the R4 table is keyed by address; no alias policy; `main.elf` has none today),
 an HLE name that `libpcrt.a` does not define, an entry that is not a game function. An archive that does not match the sources (a member without a source file) is a setup error, exit 2: run `make pc`
-first. Also an error is a reference from main to an overlay symbol: the 44 overlay objects sit in `libgame.a` and share names, and a main function that
-pulled one in would link an arbitrary one of them. Overlays are task 14; until then the walk fails loudly, so it cannot happen silently.
+first. Also an error is a reference from main to an overlay symbol (a name `<id>__NAME`): main reaches the overlays through addresses and the R4
+tables only. The overlays themselves are in "Overlays" below.
 
 **Library calls without an HLE: this replaces the study's error rule.** The study (E.2) made a `lib-nohle` symbol a generation-time error. That cannot
 stand once every main game function is in the R4 table: every library call the *whole* game makes, not only the ones a rung enters, would need an HLE
@@ -2429,22 +2429,17 @@ an error (the abort names the accepted values). `make pc-game` forces `MML_PC_MI
   second stop line (a stub that returned), is a FAIL. A timeout, or SIGINT/SIGTERM/SIGHUP to the runner, stops the program's whole process group
   (SIGTERM, SIGKILL 2 s later, also when the leader already exited) and the runner exits 128+n.
 
-[M] Today (`make pc-game`): `pc-game: stopped at pc_missing_lib: __main (0x80067FF8, a Psy-Q library function with no HLE)`. The boot rung is all C,
-so the first stop is not a game function: the C `func_80011C90` calls `__main` first (the library's constructor call; the HLE is a no-op, [A] "libgte set-up and libsys"). The study expected `pc_missing_func: func_80011C90`; that was written before decomp7.
+[M] Today (`make pc-game`): `pc-game: FAIL (killed by SIGABRT; last message: ps1: CloseTh: thread 0xFF000002 is running and cannot close itself)`: no `pc_missing_*` stop is left on the way. The boot rung and the title's 14 st01 functions run as C (the overlay lookup of "Overlays" serves them). The stop is the kernel HLE's rule against closing the running thread ("Kernel and events"): `func_80012ECC`, a task ending itself, called from the fade task `func_80017ED0`, closes its own thread before switching to the main one.
 
 **`closure.py --report [--log FILE]`.** [S] Per rung of the function-coverage JSON (default `build/pc/fncov/default.json`, from
 `tools/pc/redux_fncov.py --json`): the main game functions the rung enters, how many are C (any tier; how many FUNCTIONAL), how many are stubs
-and their bytes, the stubs by size (the largest `--limit`, all with `--names`), the overlay functions entered (not in the closure until task 14), the
+and their bytes, the stubs by size (the largest `--limit`, all with `--names`), the overlay functions entered per overlay (C / stubs; see "Overlays"), the
 library functions entered split with HLE / host libc / without HLE, and the names without. With `--log` (a `pc_game` log) the last line says where the
 last run stopped and in which rung that function was first entered. The tiers come from the closure (current sources), the names from the JSON; it is a
 pure function of the build tree and the JSON. `tools/next.py --rung NAME` ranks only the still-asm functions of a rung (`--fncov FILE` for another
 JSON), which is how the decomp lane works the ladder.
 
-[M] Today's totals (`closure.json`): 1,147 game functions, 245 C (32 FUNCTIONAL, 213 MATCHING) and 902 stubs, of which 18 stubs are referenced
-by C code; 32 library stubs; the R4 table has 1,198 entries (245 C, 902 stubs, 51 HLE'd library functions) and 487 library names; the walk takes
-256 sections of the 14 main members from 245 roots; the externals are 333 data symbols, 43 runtime, 2 libc and the 32 `lib-nohle`. The boot rung
-enters 85 game functions (all C), 36 library functions with HLE and 27 without; the title rung 235 (110 C, 125 stubs, 54,768 bytes of asm) and 47
-library functions without HLE.
+[M] Today's totals (`closure.json`; the overlays' are in "Overlays"): 1,147 game functions of main, 402 C (156 FUNCTIONAL, 246 MATCHING) and 745 stubs, of which 64 are referenced by C code; 7 library stubs; the R4 table has 1,251 entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names; the walk takes 429 sections of the 14 main members from 402 roots; the externals are 751 data, 7 lib-nohle, 3 libc, 106 runtime. The boot rung enters 85 game functions (all C), 63 library functions with HLE and none without; the title rung 235 (234 C, 1 stub of 688 bytes of asm) and 87 library functions with HLE, none without.
 
 ### R4 table
 
@@ -2455,7 +2450,7 @@ code, `include/ps1ptr.h` the interface:
 
 - `pc_ps1_fn(addr)` (what `PS1_FN` calls): a binary search; a hit returns the function. A miss aborts with the address and the nearest names below and
   above, "Psy-Q library function X, which has no HLE" for a library entry, or, for an address from `0x800D8800` (`PS1_OVL_WINDOW_FIRST`, the first
-  overlay window) up, "overlay tables are task 14".
+  overlay window) up, the overlay lookup of "Overlays" below.
 - `pc_ps1_fn_addr(fn)` (`PS1_FN_ADDR(f)`: the reverse, for a native function pointer that C code must store as a PS1 address, e.g. a callback for
   `OpenEvent`): a linear scan by pointer; a miss aborts ("not in the table"). The scan is for rare calls; a call per frame would deserve a hash.
 - `pc_r4_install(&pc_r4_main)` registers the table; `pc_game`'s `main` does it first.
@@ -2466,8 +2461,57 @@ rest) keep the old behaviour exactly: with no table, `pc_ps1_fn` aborts with `R4
 address, the message the selftest and the sanitizer controls check, and `pc_ps1_fn_addr` aborts with "no function table installed". Those checks still
 mean what they did: no table is registered, so every address must fail.
 
-**Not here yet.** Overlay tables (`ovl_<id>_fns`, task 14); callers of `PS1_FN` that read the table before `pc_game` installs it (there are none: `main`
+**Not here yet.** Callers of `PS1_FN` that read the table before `pc_game` installs it (there are none: `main`
 installs it before `pc_kernel_init`). The table is a plain array in `.rodata`: no relocations beyond the function pointers, nothing the loader writes.
+
+### Overlays
+
+[S] All 44 overlays are linked into `pc_game` (M7 task 14, D-M7 item 2); no code is loaded into a window. What exists:
+
+- **Build** (`tools/pc/configure_pc.py`, `tools/pc/ovl_link.py`). `split_overlays` separates `src/ovl/<id>/...` from main's sources: main's go into
+  `libgame.a`, each overlay is one object `build/pc/ovl/<id>.o`, in `libpcovl.a`. `ovl_link.py` runs `ld -r` over the overlay's objects, then
+  `objcopy --redefine-syms` prefixes every global the objects define and every undefined reference to a function of the overlay's own ELF
+  (`build/us/ovl/<id>.elf`: the function is still asm, and the closure's stub carries the prefixed name) as `<id>__NAME`. Every other undefined symbol
+  (main's functions, the runtime, libc) and every overlay *data* symbol stays as it is. No source change, no `-D` renaming. A name that already
+  carries the prefix, or an id that is not `stNN`/`shl_NN`/`support`, is exit 1.
+- **Data** is in `ps1ram`, not in a native copy: `gen_syms.py --overlay-elf` (repeatable; the 44 overlay ELFs) adds the data symbols the main ELF does not have
+  (`D_80100C88`, ...) to `syms.ld` by the same four rules, unprefixed. The 2,947 names defined by more than one overlay are all at one address each;
+  a name at two addresses is an error. An overlay's data symbol is therefore the same name, at the same `ps1ram` offset, whichever overlay is loaded,
+  as on the PS1.
+- **The closure** (`closure.py`, `--ovl-elf-dir`, default `ovl/` next to `--elf`). Per overlay: every function of its ELF is a game function; one that the
+  prefixed object defines is C and a root of the walk (with what it reaches), one it does not is a stub named by the prefixed symbol, whose message names the
+  overlay (`pc_missing_func: st01:func_80100030 (0x80100030, N bytes asm)`). The stubs follow main's in `pc_missing_funcs`. A function whose source tier
+  disagrees with the object (C in the source and not defined, or the reverse) is an error, as in main. A reference from main, or from another overlay,
+  to `<id>__NAME` is an error; an overlay's reference to a function of main is main's own. Two overlays at one window with one id, or an id of 0, are errors.
+  `r4_ovl.c` holds, per overlay, a `Ps1FnTable` of its functions at their window addresses (names `st01:func_80100030`) and `pc_r4_ovl`, the
+  windows (`[base, next base)`, the last to the end of RAM) with their overlays and ids; `closure.json` has an `overlays` object (window, id, counts, one
+  line per function). `--report` prints, per rung, the overlay functions entered per overlay as C / stubs (the coverage JSON holds bare names, and the
+  windows overlap, so a name shared with another overlay is credited to every overlay of the rung that has it; a note says when the counts differ from the
+  coverage run's).
+- **Which overlay is loaded** is read at the call: the u32 at the window's first address in `ps1ram`. A stage or SHL chunk's payload starts with its id (a data
+  word: 0x14 for st01, 0x13 for st00, 0x05.. for the SHL overlays; `include/memmap.h`, `PS1_STAGE_WINDOW`), SUPPORT's first word is an address inside its own
+  window (it has no other occupant). `closure.py` takes each id from the first word of `build/us/ovl/<id>.bin` and checks that the ids of one window are
+  distinct. Why this and not a loader-recorded id: the chunk loader copies the chunk verbatim, and the word is what the game itself and the Redux probes
+  (`redux_ramhash`, `redux_fncov`) already read as "the window"; it identifies which chunk's bytes are resident, needs no second state to keep in step with the
+  bytes. **What it does not do**: the first word is the only thing read, so it neither proves that a load has completed nor detects stale contents. A window
+  still holding the previous chunk's id after an unload is indistinguishable from a loaded overlay, and a chunk whose first word has arrived but whose
+  remaining bytes have not selects its native code at once. Window 0 (nothing ever loaded) and a word that is no overlay's id are the only states that abort.
+  [A] The dispatch assumes the game calls into a window only after the load of the chunk there has completed, which is the game's own invariant on the PS1
+  (the code it calls is those bytes); it is not checked here, and nothing in the tree supports a stronger statement. Stale or partial-load rejection would
+  need the loader to register and invalidate windows (a lifecycle record kept in step with the loads); that is not implemented.
+- **`pc_ps1_fn(addr)`** for an address from `PS1_OVL_WINDOW_FIRST` up, after the main table misses: no overlay tables installed (`pc_r4_install_overlays`
+  not called), an address in none of the windows, a window whose first word is 0 ("nothing loaded"), a word that is no overlay's id (the message names the id), or an
+  address that is not a function entry of the loaded overlay (names the overlay, the id, the nearest names) are aborts. `pc_ps1_fn_addr(fn)` also searches the
+  overlays' tables: a prefixed definition is its overlay's own, so the pointer says which overlay it is, loaded or not. `pc_r4_name` and `pc_r4_host_name` know
+  the overlay tables too. `pc_game` installs them after the main table; the programs that do not keep the old behaviour.
+- **Tests**: `tests/test_ovl_link.py`, `tests/test_closure.py` (prefixing, tables, stubs, errors, report; the stub's stop line), `tests/test_configure_pc.py`,
+  `tests/test_gen_syms.py`; the lookup itself in `pc_selftest` (`test_overlays`: a synthetic main table and two windows, two overlays sharing an address, no table / nothing
+  loaded / unknown id / hit / not an entry / reverse / SUPPORT's address-valued id).
+
+[M] Today (`closure.json`): 1,147 game functions of main, 402 C (156 FUNCTIONAL) and 745 stubs, 64 of them referenced by C code; 7 library stubs; the R4 table has 1,251
+entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names. The 44 overlays have 8,832 game functions: 1,061 C (5 FUNCTIONAL) and 7,771 stubs, 143 of them
+referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title rung enters are all C). The title rung enters 14 st01 functions, all C; the stage rung 45 of st00
+(1 C, 44 stubs) and the same 14 of st01.
 
 ## pc_game start-up
 
