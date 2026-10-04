@@ -3071,6 +3071,13 @@ void func_8001F070(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F158);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F1DC);
+/* Clears the scene record's counters and the two bytes at +0x08/+0x09 (D_800C4C50/D_800C4C51). */
+void func_8001F1DC(void) {
+    D_800C4C58 = 0;
+    D_800C4C60 = 0;
+    D_800C4C64 = 0;
+    D_800C4C50 = 0;
+    D_800C4C51 = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F20C);
