@@ -27,6 +27,7 @@
 struct PcCoro {
     PcCoro *prev, *next;       /* every live coroutine but the main one, for the atexit walk */
     int is_main;
+    int doomed;                /* destroyed while running: its stack is freed after the switch away from it (reap) */
     void (*entry)(void);
     u8 *map;                   /* the mapping: the guard page, then the stack */
     size_t map_size;
@@ -42,6 +43,7 @@ static PcCoro main_coro = {.is_main = 1};
 static PcCoro *current = &main_coro;
 static PcCoro *live;            /* the list head */
 static PcCoro *switching_from;  /* set around a swap: the coroutine that called pc_coro_switch */
+static PcCoro *reap_pending;    /* a doomed coroutine that has just been left for good: freed by whoever runs next */
 static int atexit_registered;
 
 /* ---- sanitizer annotations: no-ops without ASan ---- */
@@ -55,8 +57,14 @@ static void san_clean(const void *p, size_t n) {
     __asan_unpoison_memory_region(p, n);
 }
 
+/* A doomed `from` leaves definitely: NULL tells ASan to destroy its fake stack (nothing is saved, it is never resumed). */
 static void san_start(PcCoro *from, const PcCoro *to) {
-    __sanitizer_start_switch_fiber(&from->fake, to->bottom, to->size);
+    if (from->doomed) {
+        from->fake = NULL;
+        __sanitizer_start_switch_fiber(NULL, to->bottom, to->size);
+    } else {
+        __sanitizer_start_switch_fiber(&from->fake, to->bottom, to->size);
+    }
 }
 
 /* Retires the fake stack (detect_stack_use_after_return) of a suspended coroutine that will never run again. ASan allocates one per
@@ -113,12 +121,29 @@ static void san_finish(void *fake) {
 }
 #endif
 
+static void free_stack(PcCoro *c);
+static void unlink_coro(PcCoro *c);
+
+/* Frees the doomed coroutine the last switch left, if any. Runs on the stack of whoever was switched to (never on the doomed one):
+ * after the swap in pc_coro_switch, and at the start of a coroutine's first run. */
+static void reap(void) {
+    PcCoro *c = reap_pending;
+
+    if (c != NULL) {
+        reap_pending = NULL;
+        unlink_coro(c);
+        free_stack(c);
+        free(c);
+    }
+}
+
 /* ---- ucontext backend ---- */
 
 static void pc_be_trampoline(void) {
     PcCoro *self = current;
 
     san_finish(NULL);
+    reap();
     self->entry();
     ps1_fatal("coroutine: the entry function returned (a kernel thread never returns)");
 }
@@ -233,12 +258,19 @@ void pc_coro_switch(PcCoro *from, PcCoro *to) {
     if (to == from) {
         return;
     }
+    if (to->doomed) {
+        ps1_fatal("pc_coro_switch: the coroutine to run has been destroyed");
+    }
     current = to;
     switching_from = from;
     san_start(from, to);
+    if (from->doomed) {
+        reap_pending = from;    /* never resumed: the next coroutine to run frees it */
+    }
     pc_be_swap(from, to);
     san_finish(from->fake);     /* resumed: `current` is `from` again (whoever switched back set it) */
     switching_from = NULL;
+    reap();
 }
 
 void pc_coro_destroy(PcCoro *c) {
@@ -246,7 +278,16 @@ void pc_coro_destroy(PcCoro *c) {
         ps1_fatal("pc_coro_destroy: the main coroutine cannot be destroyed");
     }
     if (c == current) {
-        ps1_fatal("pc_coro_destroy: the running coroutine cannot be destroyed");
+        /* The running coroutine cannot free the stack it stands on: it is marked, keeps running until its next switch, and the
+         * coroutine switched to frees it (reap). It stays on the live list meanwhile, so the atexit walk still sees it. */
+        if (c->doomed) {
+            ps1_fatal("pc_coro_destroy: the running coroutine is already destroyed");
+        }
+        c->doomed = 1;
+        return;
+    }
+    if (c->doomed) {
+        ps1_fatal("pc_coro_destroy: the coroutine is already destroyed");
     }
     unlink_coro(c);
     free_stack(c);

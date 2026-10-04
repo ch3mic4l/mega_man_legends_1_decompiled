@@ -1,6 +1,6 @@
 /* Test of the coroutines, the kernel thread/event/critical-section HLE and its block in ps1ram (`make pc-test`, `make pc-san-test`;
  * docs/pc-port.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
- * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once in PCSX-Redux): the handle values 0xFF000000/1/2, ChangeTh
+ * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on PCSX-Redux's OpenBIOS): the handle values 0xFF000000/1/2, ChangeTh
  * returning 1 on both sides, the TCB status word 0x40000404 the game's slot set-up writes at TCB+0x94 through the table at KUSEG 0x110,
  * the scheduler / task / helper interleaving, the restart pattern (CloseTh + OpenTh on the same slot), the memory card's 8 events;
  * no Redux log is read (`redux_kernel.py` is a later task). One game function runs here, the FUNCTIONAL `func_80012BC4` (the slot
@@ -385,27 +385,162 @@ static void test_three_contexts(void) {
     CHECK(tcb_word(1, 0x94) == TCB_SR);
 }
 
-/* a thread that closes itself: loud (the scheduler does the closing) */
-static u32 self_close_fatal;
+static size_t mapped_bytes(void);
+
+/* ---- 3b. a thread that closes itself (the game's func_80012ECC: CloseTh on its own handle in a critical section, then
+ * ChangeTh to the main thread). Measured in PCSX-Redux on that call: CloseTh returns 1, the TCB is free (0x1000) at once, the PCB's
+ * current pointer stays on the closed TCB until the ChangeTh. ---- */
+
+static s32 sc_ret;
+static u32 sc_status_in, sc_pcb_in, sc_cur_in, sc_depth_in, sc_after, sc_runs, sc_bad;
+static int sc_via_game;
+
+/* the game's own function; the slot it reads is the one THREAD_CURRENT names */
+extern void func_80012ECC(void);
+#define SLOT_HANDLE 0x08u
 
 static void self_closer(void) {
+    for (;;) {
+        sc_runs++;
+        if (sc_via_game) {
+            func_80012ECC();
+        } else {
+            EnterCriticalSection();
+            sc_ret = CloseTh(pc_kernel_current_thread());
+            sc_status_in = tcb_word(1, 0);                    /* seen from inside, before the switch */
+            sc_pcb_in = current_tcb_via_pcb();
+            sc_cur_in = pc_kernel_current_thread();
+            sc_depth_in = (u32)pc_kernel_critical_depth();
+            ExitCriticalSection();                            /* still works on the closed thread */
+            ChangeTh(H_MAIN);
+        }
+        sc_after++;                                           /* never reached: nothing resumes a closed thread */
+    }
+}
+
+static void test_self_close(void) {
+    u32 h, i;
+    size_t s0, s1;
+
+    pc_kernel_init();
+    sc_runs = sc_after = 0;
+    h = OpenTh(self_closer, SP_ARG, GP_ARG);
+    CHECK(h == H_1);
+    ChangeTh(h);
+    CHECK(sc_runs == 1 && sc_after == 0);
+    /* [M] = measured on OpenBIOS (PCSX-Redux's BIOS, not Sony's), the game's own self-close; the return 1 is also [psx-spx] */
+    CHECK(sc_ret == 1);                                       /* [M] [psx-spx] */
+    CHECK(sc_status_in == 0x1000);                            /* [M] free at once, while still running */
+    CHECK(sc_cur_in == H_1 && sc_pcb_in == pc_kernel_tcb_addr(1));   /* [M] the PCB still names the closed thread until the switch */
+    CHECK(sc_depth_in == 1 && pc_kernel_critical_depth() == 0);
+    CHECK(pc_kernel_current_thread() == H_MAIN && current_tcb_via_pcb() == pc_kernel_tcb_addr(0));
+    CHECK(tcb_word(1, 0) == 0x1000);
+    EXPECT_FATAL(ChangeTh(h), "not an open thread");          /* the handle is closed */
+    EXPECT_FATAL(CloseTh(h), "not an open thread");
+    EXPECT_FATAL(CloseTh(H_MAIN), "main thread");
+
+    /* the slot is free again: the same handle, a fresh run from the top */
+    CHECK(OpenTh(self_closer, SP_ARG, GP_ARG) == h);
+    ChangeTh(h);
+    CHECK(sc_runs == 2 && sc_after == 0 && tcb_word(1, 0) == 0x1000);
+
+    CHECK(OpenTh(self_closer, SP_ARG, GP_ARG) == h);
+    CHECK(CloseTh(h) == 1);                                   /* closed from outside, not running: ordinary (and still works) */
+
+    /* the game's own function, on the game's slot: state 0, handle in the slot, the current-slot word */
+    memset(ps1_to_host(THREAD_SLOTS), 0, SLOT_BYTES);
+    *(u32 *)ps1_to_host(THREAD_SLOTS) = 0xFFFFu;
+    *(u32 *)ps1_to_host(THREAD_SLOTS + SLOT_HANDLE) = H_1;
+    *(u32 *)ps1_to_host(THREAD_CURRENT) = THREAD_SLOTS;
+    sc_via_game = 1;
+    CHECK(OpenTh(self_closer, SP_ARG, GP_ARG) == H_1);
+    ChangeTh(H_1);
+    CHECK(sc_after == 0 && tcb_word(1, 0) == 0x1000 && pc_kernel_current_thread() == H_MAIN);
+    CHECK(*(u16 *)ps1_to_host(THREAD_SLOTS) == 0);            /* the slot's state was cleared */
+    CHECK(pc_kernel_critical_depth() == 0);
+
+    /* many cycles: the stacks are given back (mapped address space does not grow) */
+    for (i = 0; i < 20; i++) {
+        CHECK(OpenTh(self_closer, SP_ARG, GP_ARG) == H_1);
+        ChangeTh(H_1);
+    }
+    s0 = mapped_bytes();
+    for (i = 0; i < 300; i++) {
+        CHECK(OpenTh(self_closer, SP_ARG, GP_ARG) == H_1);
+        ChangeTh(H_1);
+        if (tcb_word(1, 0) != 0x1000 || pc_kernel_current_thread() != H_MAIN) {
+            sc_bad++;
+        }
+    }
+    s1 = mapped_bytes();
+    CHECK(sc_bad == 0 && sc_after == 0);
+    CHECK(s0 != 0 && s1 < s0 + (4u << 20));
+    sc_via_game = 0;
+    memset(ps1_to_host(THREAD_SLOTS), 0, SLOT_BYTES);
+    *(u32 *)ps1_to_host(THREAD_CURRENT) = 0;
+    pc_kernel_init();
+}
+
+/* a closed running thread whose next call is OpenTh, not ChangeTh: [A] loud */
+static u32 reopen_fatal;
+
+static void reopener(void) {
+    CloseTh(pc_kernel_current_thread());
     expecting = 1;
     if (setjmp(fatal_jmp) == 0) {      /* the longjmp stays on this coroutine's stack */
-        CloseTh(H_1);
+        OpenTh(reopener, SP_ARG, GP_ARG);
     } else {
-        self_close_fatal = strstr(last_message, "cannot close itself") != NULL;
+        reopen_fatal = strstr(last_message, "would be reopened") != NULL;
     }
     expecting = 0;
     ChangeTh(H_MAIN);
 }
 
-static void test_self_close(void) {
-    u32 h = OpenTh(self_closer, SP_ARG, GP_ARG);
+/* the closing thread switches straight to a thread that has not started: that one's first entry frees the closed stack */
+static u32 hop_ran;
 
-    CHECK(h == H_1);
-    ChangeTh(h);
-    CHECK(self_close_fatal == 1);
-    CloseTh(h);
+static void hop_target(void) {
+    hop_ran++;
+    ChangeTh(H_MAIN);
+    for (;;) {
+        ChangeTh(H_MAIN);
+    }
+}
+
+static void hop_closer(void) {
+    CloseTh(pc_kernel_current_thread());
+    ChangeTh(H_2);
+    hop_ran += 100;                    /* never reached */
+}
+
+static void test_self_close_edges(void) {
+    size_t s0, s1;
+    u32 i;
+
+    pc_kernel_init();
+    CHECK(OpenTh(reopener, SP_ARG, GP_ARG) == H_1);
+    ChangeTh(H_1);
+    CHECK(reopen_fatal == 1 && pc_kernel_current_thread() == H_MAIN && tcb_word(1, 0) == 0x1000);
+    pc_kernel_init();
+
+    hop_ran = 0;
+    for (i = 0; i < 20; i++) {
+        CHECK(OpenTh(hop_closer, SP_ARG, GP_ARG) == H_1 && OpenTh(hop_target, SP_ARG, GP_ARG) == H_2);
+        ChangeTh(H_1);                 /* closes itself, switches to H_2, which starts and yields to main */
+        CHECK(pc_kernel_current_thread() == H_MAIN && tcb_word(1, 0) == 0x1000 && tcb_word(2, 0) == 0x4000);
+        CHECK(CloseTh(H_2) == 1);
+    }
+    s0 = mapped_bytes();
+    for (i = 0; i < 300; i++) {
+        OpenTh(hop_closer, SP_ARG, GP_ARG);
+        OpenTh(hop_target, SP_ARG, GP_ARG);
+        ChangeTh(H_1);
+        CloseTh(H_2);
+    }
+    s1 = mapped_bytes();
+    CHECK(hop_ran == 320);
+    CHECK(s0 != 0 && s1 < s0 + (4u << 20));
+    pc_kernel_init();
 }
 
 /* ---- 4. events ---- */
@@ -819,6 +954,7 @@ int main(void) {
     test_game_slot_setup();
     test_three_contexts();
     test_self_close();
+    test_self_close_edges();
     test_events();
     test_critical_sections();
     test_coro_api();
@@ -833,7 +969,7 @@ int main(void) {
         printf("pc-threadtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
     }
-    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, resources across 300 more, 3 contexts, events, critical sections, guard page, the game's slot set-up)\n",
+    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, 640 self-closing threads, resources across 300 more, 3 contexts, events, critical sections, guard page, the game's slot set-up)\n",
            n_checks);
     return 0;
 }

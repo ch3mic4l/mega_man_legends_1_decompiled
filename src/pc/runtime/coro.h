@@ -33,8 +33,11 @@ PcCoro *pc_coro_new(void (*entry)(void), size_t stack);
  * the current coroutine is a no-op. */
 void pc_coro_switch(PcCoro *from, PcCoro *to);
 
-/* Frees the stack and the record. Neither the current coroutine nor the main one may be destroyed (loud failure). Under ASan the
- * coroutine's fake stack is retired too (coro.c, san_retire), without running a single abandoned frame. */
+/* Frees the stack and the record; the main coroutine cannot be destroyed (loud failure). Under ASan the coroutine's fake stack is
+ * retired too (coro.c, san_retire), without running a single abandoned frame. Destroying the running coroutine is allowed: it is
+ * marked and keeps running (its own stack cannot be freed under it) until its next pc_coro_switch, which never returns to it; the
+ * coroutine switched to frees it, at once after that switch or at its first entry. A doomed coroutine cannot be switched to or
+ * destroyed again (loud failures). */
 void pc_coro_destroy(PcCoro *c);
 
 /* Destroys every coroutine except the running one: what the atexit hook does with threads the game never closed; public so a test

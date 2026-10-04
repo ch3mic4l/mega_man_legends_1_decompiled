@@ -7,7 +7,7 @@
  * Threads: the game runs one scheduler (the program's main thread, handle 0xFF000000) and at most two more contexts; a task runs
  * until it calls ChangeTh back to the scheduler, the scheduler closes it (CloseTh) when the slot asks for a restart and opens the
  * new entry (OpenTh). The PS1 stack and gp arguments of OpenTh are recorded in the TCB and never used: the native stack is the
- * coroutine's. ChangeTh returns 1 on resume, on both sides (measured). The kernel block in ps1ram (kernel.h) is what the two game
+ * coroutine's. ChangeTh returns 1 on resume, on both sides (measured on OpenBIOS, PCSX-Redux's BIOS). The kernel block in ps1ram (kernel.h) is what the two game
  * functions that read the kernel area see: [0x108] the PCB, whose word 0 is the running thread's TCB, [0x110] the TCB table.
  *
  * Events: a table with no timing, each entry in one of the three EvCB states of psx-spx ("BIOS Event Functions", "Control Blocks"):
@@ -126,6 +126,11 @@ u32 OpenTh(void (*entry)(void), u32 sp, u32 gp) {
     if (i == PC_KERNEL_THREADS) {
         ps1_fatal("OpenTh: no free thread control block (the game's table holds %d threads)", PC_KERNEL_THREADS);
     }
+    if (i == current) {
+        /* [A] the running thread closed itself and has not yet switched away: its TCB is free and the next ChangeTh saves the
+         * context into it, over the thread this call would open there; undefined on the real kernel, so loud here */
+        ps1_fatal("OpenTh: the TCB of the running thread (closed, not yet switched away) would be reopened");
+    }
     threads[i].coro = pc_coro_new(entry, 0);
     threads[i].used = 1;
     t = pc_kernel_tcb(i);
@@ -139,27 +144,31 @@ u32 OpenTh(void (*entry)(void), u32 sp, u32 gp) {
  * function from the top. */
 s32 ChangeTh(u32 handle) {
     u32 to = thread_index(handle, "ChangeTh");
-    u32 from = current;
+    PcCoro *from = pc_coro_current();
 
-    if (to != from) {
+    if (threads[to].coro != from) {
         current = to;
         pcb()->current_tcb = pc_kernel_tcb_addr(to);
-        pc_coro_switch(threads[from].coro, threads[to].coro);
+        pc_coro_switch(from, threads[to].coro);
     }
     return 1;
 }
 
-/* Frees a thread that is not running; its frames never unwind (the restart pattern abandons a thread suspended mid-function). Only
- * the status changes (psx-spx: the TCB is marked free); the other words, SR included, stay. The main thread and the running one
- * cannot be closed. */
+/* Frees a thread; its frames never unwind (the restart pattern abandons a thread suspended mid-function). Only the status changes
+ * (psx-spx: the TCB is marked free); the other words, SR included, stay. Returns 1 [psx-spx: also for a handle already closed; the
+ * self-close case below is also [M] on OpenBIOS]. The main thread cannot be closed. A CloseTh on a handle that is not open (already
+ * closed, never opened) is an explicit HLE restriction: psx-spx has the real call return 1 there, the HLE stops loudly.
+ *
+ * The running thread can close itself (the game's func_80012ECC does: CloseTh on its own handle, ExitCriticalSection, ChangeTh to the
+ * main thread). Measured on OpenBIOS (PCSX-Redux's BIOS, not Sony's) on that call: it returns 1, the TCB's status is free (0x1000) at once, and the PCB's current
+ * pointer stays on the closed TCB until the ChangeTh. Here the slot is free at once the same way, while the coroutine runs on (its
+ * stack cannot be freed under it): pc_coro_destroy marks it and the coroutine switched to by the next ChangeTh frees it. `current`
+ * keeps the closed thread's index until then. */
 s32 CloseTh(u32 handle) {
     u32 i = thread_index(handle, "CloseTh");
 
     if (i == 0) {
         ps1_fatal("CloseTh: the main thread (0x%08X) cannot be closed", handle);
-    }
-    if (i == current) {
-        ps1_fatal("CloseTh: thread 0x%08X is running and cannot close itself", handle);
     }
     pc_coro_destroy(threads[i].coro);
     memset(&threads[i], 0, sizeof(threads[i]));
