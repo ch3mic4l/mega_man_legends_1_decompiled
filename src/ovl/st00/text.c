@@ -88,6 +88,21 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
+/* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
+extern s8 D_800C1B61[], D_800C356D[];
+extern u8 D_800B51B0[];
+extern u32 D_8009888C;
+extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
+/* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
+ * word; the original addresses each field as a symbol of its own. */
+extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
+extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
+void func_8001DA8C(s32);
+void func_80022FD4(void *);
+void func_8002EA50(void *, s32);
+void func_800371A0(void *, void *);
+void func_8005DC10(s32);
+
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
@@ -97,7 +112,64 @@ void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011A6CC);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* Set up the draw parameters for the entry D_800C1B61 selects (the same as the title overlay's func_80100098: a rectangle in
+ * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C, the table word at 0x50), then draw, and set the player
+ * record's mode bits and its 0x44E byte by the entry (0, 4: stop with sound 0x604 / 0x605, 1: bits 0..1 set, 2, 3: only the
+ * flag byte); the follow-up draw calls end it. */
+void func_8010038C(void) {
+    s32 i;
+    s32 o;
+    s32 x, y, w, h;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    func_80022FD4(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
+    i = D_800C1B61[0];
+    o = i * 8;
+    w = D_80164006[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = D_80164007[o];
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = D_80164004[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = D_80164005[o];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
+    switch (i) {
+    case 0:
+        D_8009888C = 1u << 31; /* bit 31 (not an address) */
+        *(u32 *)(pl + 8) = 0;
+        pl[0] &= 0xFC;
+        func_8001DA8C(0x604);
+        break;
+    case 1:
+        pl[0x44E] = 1;
+        pl[0] |= 3;
+        break;
+    case 2:
+    case 3:
+        pl[0x44E] = 1;
+        break;
+    case 4:
+        *(u32 *)(pl + 8) = 0;
+        pl[0] &= 0xFC;
+        func_8001DA8C(0x605);
+        break;
+    default:
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_8011AB3C[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    func_800371A0(&D_8011AD1C[D_8011ADE4[i] * 2], &D_8011AC54[i * 10]);
+    func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
+#endif
 
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;
