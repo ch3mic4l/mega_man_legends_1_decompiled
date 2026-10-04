@@ -134,9 +134,10 @@ void func_80017C30(s32);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 
-/* The title's second controller step, on the sub-state at +5: 0 sets the scripts and the eleven title records up and asks for the CD
- * (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it for 30 frames (sound 2 at frame 10),
- * then installs the next scripts and goes to state 1. Every frame ends with the START bit of D_800C0C2A turning on bit 0 of +0xA. */
+/* A title controller handler (entry 0 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 sets the scripts and the eight
+ * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
+ * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
+ * D_800C0C2A turning on bit 0 of +0xA. */
 void func_8010036C(TitleCtl *c) {
     s32 i;
     s32 j;
@@ -233,7 +234,43 @@ void func_80100598(TitleCtl *c) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801006D8);
+extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
+void func_80013420(void);
+void func_80012F78(void (*)(void));
+void func_8002EE90(s32, s32);
+void func_8003697C(void);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80039820(void);
+
+/* A title controller handler (entry 2 of D_80105B80, called by func_80100330), on the sub-state at +5: 0 waits for D_80098A72 to be 0,
+ * then plays sound 0x56 (0x80), runs func_8003697C, queues Cd_enqueue_2(0, 1, 0) and goes to sub-state 1; every pass of 0 then runs
+ * func_8001EC0C once bit 0 and not bit 7 of +0xA is set. 1 hands over to the game: sets D_800A395C, runs func_80039820, clears bit 7
+ * of D_800C1B92, zeroes +0 and D_80098AA9, counts D_80098AA8 and starts the thread on func_80013420 (func_80012F78). The relocation of
+ * the last call names D_80013420 in the original; the function's name is used so the PC build passes a native function. */
+void func_801006D8(TitleCtl *c) {
+    switch (c->sub) {
+    case 0:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x56, 0x80);
+            func_8003697C();
+            Cd_enqueue_2(0, 1, 0);
+            c->sub++;
+        }
+        if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+            func_8001EC0C();
+        }
+        break;
+    case 1:
+        D_800A395C = 1;
+        func_80039820();
+        ((u8 *)D_800C1B92)[0] &= 0x7F;
+        c->f00 = 0;
+        D_80098AA9 = 0;
+        D_80098AA8[0]++;
+        func_80012F78(func_80013420);
+        break;
+    }
+}
 
 /* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
 extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
@@ -446,7 +483,9 @@ void func_80100C4C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100CCC);
+/* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after func_80100C4C's): does nothing. */
+void func_80100CCC(TitleCtl *c) {
+}
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356E, D_800C356F;
@@ -700,7 +739,18 @@ void func_80102590(StgRec *a) {
     func_8002C8CC(a, 0x28, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102678);
+/* A handler of D_8010663C (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
+ * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with func_8002C8CC and 0x28. */
+void func_80102678(StgRec *a) {
+    func_8002FEA4((u8 *)a, 0x40, 0, 0);
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801026F8);
 
@@ -821,9 +871,67 @@ void func_80102D28(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D48);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D84);
+/* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
+ * row D_80105394): on the first call (byte +8 == 0) the set-up of func_8010384C (flag bit 1, animation 0, size words 0x200, colour
+ * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
+ * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
+void func_80102D84(ObjHdr *h) {
+    StgRec *a;
+    s32 hgt;
+    s32 y;
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
+    a = (StgRec *)h;
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0x13, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x30, 0x200, 0);
+}
+
+/* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
+ * in place of 0x13 for the first call's func_800322A8. */
+void func_80102EA8(ObjHdr *h) {
+    StgRec *a;
+    s32 hgt;
+    s32 y;
+
+    a = (StgRec *)h;
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102FCC);
 
