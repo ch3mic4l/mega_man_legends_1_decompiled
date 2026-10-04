@@ -836,11 +836,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
  * low 26 bits its colour) and then eight signed bytes that give the four corners' x / z (shifted by the entry's shift plus the scale byte at scratchpad 0x74;
  * flags bit 0 turns them a quarter turn, bit 1 mirrors them about pos). The corners are at scratchpad 0x1A0 with y = pos y; RTPT (RTPS for the fourth) and
  * NCLIP: a face turned away is dropped unless it is two-sided (and a dropped head zeroes the chain head). A kept one is a POLY_FT3 / POLY_FT4 of 0x28 bytes from
- * the write pointer at scratchpad 0x70, coloured by DPCS; its uv words come from the record's uv list (flags bit 7: as they are and kept in 0x150 / 0x154;
- * bit 15: moved by the page bits of s4 or of the byte at 0x187 minus the faces left; else the fixed 0x1F window) with the clut word of 0x13C and the fog word of
- * 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
- * The original keeps the head's address in a callee-saved register that the caller left as it was and, as scratchpad 0x178, the OT slot; neither is kept here
- * (a host pointer cannot go into a 4-byte slot), and a chained face with no head is dropped. */
+ * the write pointer at scratchpad 0x70, coloured by DPCS; its uv words come from the record's uv list (flags bit 7: as they are and kept in 0x180 / 0x184;
+ * bit 15: moved by the page bits of s4 or of the byte at 0x187 minus the faces left; else the fixed 0x1F window) with the clut word of 0x13C (split into the clut
+ * half at 0x1C0 and the page half, shifted up, at 0x1C4) and the fog word of 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
+ * The original keeps the head's address in a callee-saved register that the caller left as it was; here the head is a PS1 address in a local, a chained face
+ * with no head is dropped (a host pointer cannot go into a 4-byte slot), and scratchpad 0x178 gets the OT slot's / head's PS1 address as in the original. The
+ * scratchpad layout from its base 0x130: clut / page words at 0x1C0 / 0x1C4, the subdivision's uv words at 0x180 / 0x184, the screen positions at 0x150..0x15C. */
 u32 func_80022A94(void);
 
 static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
@@ -865,8 +866,8 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
         SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
         SW(0x180) = D_800BADB0[k + 1];
     }
-    SW(0x190) = SW(0x13C) & 0xFFFF0000;
-    SW(0x194) = SW(0x13C) << 16;
+    SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
+    SW(0x1C4) = SW(0x13C) << 16;
     x = pos->vx << *(u8 *)SPAD(0x74);
     y = pos->vy << *(u8 *)SPAD(0x74);
     z = pos->vz << *(u8 *)SPAD(0x74);
@@ -983,8 +984,8 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
             if (flags & 0x80) {
                 ta = *(u32 *)col;
                 tb = *(u32 *)(col + 4);
-                SW(0x150) = ta;
-                SW(0x154) = tb;
+                SW(0x180) = ta;
+                SW(0x184) = tb;
                 if (sub) {
                     /* the subdividing draw takes the face from scratchpad, links it and moves the write pointer itself */
                     u32 *last = PS1_P(u32, func_80022A94());
@@ -1014,8 +1015,8 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
                 ta += off;
                 tb += off;
             }
-            p[3] = (ta & 0xFFFF) | SW(0x190) | SW(0x138);
-            p[5] = (ta >> 16) | SW(0x194);
+            p[3] = (ta & 0xFFFF) | SW(0x1C0) | SW(0x138);
+            p[5] = (ta >> 16) | SW(0x1C4);
             p[7] = tb & 0xFFFF;
             if (len == 9) {
                 p[9] = tb >> 16;
@@ -1109,7 +1110,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800221E0);
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 
 /* The same tile draw as func_80021B14 for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
- * with flags bit 7 is not drawn here but by func_80022A94 (from the scratchpad: the corners, the colour of 0x144 and the two words at 0x150 / 0x154), which links
+ * with flags bit 7 is not drawn here but by func_80022A94 (from the scratchpad: the corners, the colour of 0x144 and the two uv words at 0x180 / 0x184), which links
  * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from func_800221E0 with the tile word as flags.) */
 void func_8002235C(u8 *arg0, SVECTOR *pos, u32 flags) {
     Tile_faces(arg0, pos, flags, 1);
