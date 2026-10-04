@@ -1026,7 +1026,8 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
                 p[9] = tb >> 16;
             }
             if (t2 & 0x10000000) {
-                *(u32 *)p = *head | (len << 24);
+                setaddr(p, getaddr(head));
+                setlen(p, getlen(head) | len);
                 catPrim(head, p);
                 setlen(head, len);
             } else {
@@ -1907,7 +1908,8 @@ void func_80025900(u8 *arg0) {
         if (fl & 0x10000000) {
             u32 *hp = PS1_P(u32, head);
 
-            *(u32 *)p = *hp | 0x09000000;
+            setaddr(p, getaddr(hp));
+            setlen(p, getlen(hp) | 9);
             catPrim(hp, p);
             setlen(hp, 9);
         } else {
