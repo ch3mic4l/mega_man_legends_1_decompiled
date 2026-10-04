@@ -1190,27 +1190,27 @@ void func_8005439C(u8 *arg0) {
     *(s32 *)(arg0 + 0x14) += 11;
 }
 
-/* PS1-layout: s32 counter at +0x6C of an unidentified record */
-s32 func_800543B0(u8 *arg0) {
-    *(s32 *)(arg0 + 0x6C) += 1;
+/* A MojiCmdFn: steps the parse position by 1. */
+s32 func_800543B0(MojiSlot *arg0) {
+    arg0->w6C += 1;
     return 1;
 }
 
-/* PS1-layout: s32 counter at +0x6C of an unidentified record */
-s32 func_800543C8(u8 *arg0) {
-    *(s32 *)(arg0 + 0x6C) += 2;
+/* A MojiCmdFn: steps the parse position by 2. */
+s32 func_800543C8(MojiSlot *arg0) {
+    arg0->w6C += 2;
     return 1;
 }
 
-/* PS1-layout: s32 counter at +0x6C of an unidentified record */
-s32 func_800543E0(u8 *arg0) {
-    *(s32 *)(arg0 + 0x6C) += 3;
+/* A MojiCmdFn: steps the parse position by 3. */
+s32 func_800543E0(MojiSlot *arg0) {
+    arg0->w6C += 3;
     return 1;
 }
 
-/* PS1-layout: s32 counter at +0x6C of an unidentified record */
-s32 func_800543F8(u8 *arg0) {
-    *(s32 *)(arg0 + 0x6C) += 5;
+/* A MojiCmdFn: steps the parse position by 5. */
+s32 func_800543F8(MojiSlot *arg0) {
+    arg0->w6C += 5;
     return 1;
 }
 
@@ -1256,14 +1256,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054ADC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054B4C);
 
-/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
-s32 func_80054B88(u32 *arg0) {
-    arg0[0] |= 0x08000000;
-    arg0[0x6C / 4]++;
+/* A MojiCmdFn: sets flag bits 0x08000000 and steps the parse position by 1. */
+s32 func_80054B88(MojiSlot *arg0) {
+    arg0->flags |= 0x08000000;
+    arg0->w6C++;
     return 1;
 }
 
-int func_80054BAC(void) {
+/* A MojiCmdFn that does nothing. */
+int func_80054BAC(MojiSlot *arg0) {
     return 0;
 }
 
@@ -1275,10 +1276,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
 
-/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
-s32 func_8005531C(u32 *arg0) {
-    arg0[0] &= 0xF7FFFFFF;
-    arg0[0x6C / 4]++;
+/* A MojiCmdFn: clears flag bits 0xF7FFFFFF and steps the parse position by 1. */
+s32 func_8005531C(MojiSlot *arg0) {
+    arg0->flags &= 0xF7FFFFFF;
+    arg0->w6C++;
     return 1;
 }
 
@@ -1294,17 +1295,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800555F4);
 
-/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
-s32 func_8005563C(u32 *arg0) {
-    arg0[0] |= 0x20000000;
-    arg0[0x6C / 4]++;
+/* A MojiCmdFn: sets flag bits 0x20000000 and steps the parse position by 1. */
+s32 func_8005563C(MojiSlot *arg0) {
+    arg0->flags |= 0x20000000;
+    arg0->w6C++;
     return 1;
 }
 
-/* PS1-layout: u32 flags at +0, s32 counter at +0x6C of an unidentified record */
-s32 func_80055660(u32 *arg0) {
-    arg0[0] &= 0xDFFFFFFF;
-    arg0[0x6C / 4]++;
+/* A MojiCmdFn: clears flag bits 0xDFFFFFFF and steps the parse position by 1. */
+s32 func_80055660(MojiSlot *arg0) {
+    arg0->flags &= 0xDFFFFFFF;
+    arg0->w6C++;
     return 1;
 }
 
