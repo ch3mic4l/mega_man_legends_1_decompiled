@@ -363,9 +363,10 @@ def test_the_probe_symbols_and_the_pass_files_handed_to_lua(world, capsys):
 
 def test_menu_dwell_is_passed_on_and_an_ambient_value_is_not(world, capsys, monkeypatch):
     monkeypatch.setenv("MML_SMOKE_MENU_DWELL", "77")
+    monkeypatch.setenv("MML_SMOKE_NO_INPUT", "1")
     fake = Fake(log=lived_hits)
     rc, out, err = run_main(world, capsys, fake)
-    assert rc == 0 and all("MML_SMOKE_MENU_DWELL" not in c[1] for c in fake.calls)
+    assert rc == 0 and all("MML_SMOKE_MENU_DWELL" not in c[1] and "MML_SMOKE_NO_INPUT" not in c[1] for c in fake.calls)
     fake = Fake(log=lived_hits)
     rc, out, err = run_main(world, capsys, fake, "--menu-dwell", "300")
     assert rc == 0 and all(c[1]["MML_SMOKE_MENU_DWELL"] == "300" for c in fake.calls) and "menu dwell: 300 vsyncs" in out
@@ -569,3 +570,10 @@ def test_the_dwell_is_off_by_default_in_the_boot_script():
 def test_the_plain_runners_drop_an_ambient_dwell():
     for path in ("tools/smoke.py", "tools/pc/redux_otmap.py"):
         assert 'env.pop("MML_SMOKE_MENU_DWELL", None)' in (ROOT / path).read_text(), path
+
+
+def test_every_boot_smoke_runner_but_the_frame_one_drops_an_ambient_no_input_switch():
+    for path in ("tools/smoke.py", "tools/pc/redux_otmap.py", "tools/pc/redux_libsnd.py", "tools/pc/redux_ramhash.py",
+                 "tools/pc/redux_fncov.py"):
+        assert 'env.pop("MML_SMOKE_NO_INPUT", None)' in (ROOT / path).read_text(), path
+    assert 'MML_SMOKE_NO_INPUT="1"' in (ROOT / "tools/pc/redux_frame.py").read_text()

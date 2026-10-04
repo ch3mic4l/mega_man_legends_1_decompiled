@@ -23,6 +23,9 @@
 -- Environment: MML_SMOKE_RESULT (required, the result file), MML_SMOKE_SYMS (required, smoke_syms.lua),
 -- MML_SMOKE_LIVE_FRAMES (default 450), MML_SMOKE_SHOTS (optional directory: raw PPM screenshots of the frames the
 -- script looks at; they are game frames, keep them under build/), MML_SMOKE_VERBOSE=1 (a status line every 60 frames),
+-- MML_SMOKE_NO_INPUT=1 (optional, default off: the pad taps are never made, so the game gets no input at all; tools/pc/redux_frame.py
+-- compares frames of the attract sequence and a tap would change it; no state has a deadline then, the probe ends the run itself through
+-- MML_SMOKE.finish and the runner's wall-clock timeout is the only other end),
 -- MML_SMOKE_MENU_DWELL (optional, vsyncs, default 0 = off: when the New Game menu is up, hold it that long with no input in an
 -- extra state DWELL before STAGE; tools/pc/redux_fncov.py --menu-dwell uses it to tell the menu's own work from the stage load).
 --
@@ -45,11 +48,13 @@ local LIVE_FRAMES = tonumber(os.getenv("MML_SMOKE_LIVE_FRAMES") or "450")
 local SHOTS_DIR = os.getenv("MML_SMOKE_SHOTS")
 local VERBOSE = os.getenv("MML_SMOKE_VERBOSE") == "1"
 local MENU_DWELL = tonumber(os.getenv("MML_SMOKE_MENU_DWELL") or "0") or 0
+local NO_INPUT = os.getenv("MML_SMOKE_NO_INPUT") == "1"
 
 -- Frame deadlines, in vsyncs spent in the state (not since boot). Measured on the original disc (interpreter, no input
 -- until the menu): the title overlay and Game_stage 1 at ~1,800 vsyncs from boot, the menu ~500 later (START taps
 -- are ignored until the prompt is up), the stage ~50 after CROSS; each limit is at least twice that.
 local DEADLINE = { LOGO = 4000, TITLE = 2000, MENU = 1500, STAGE = 1500 }
+if NO_INPUT then DEADLINE = {} end      -- no input: the game waits for a tap in MENU, so the state's deadline would only cut the probe off
 local TAP_EVERY = 120        -- frames between taps while waiting for a predicate
 local TAP_HOLD = 6           -- frames a button stays down (>= 4)
 local WINDOW_ADDR = 0x80100000
@@ -141,6 +146,8 @@ local function finish(ok, text)
     PCSX.quit(ok and 0 or 1)
 end
 
+S.finish = finish        -- for a probe that ends the run itself (MML_SMOKE_PROBE): finish(ok, result text)
+
 local function fail(reason)
     finish(false, string.format("FAIL %s frame=%d %s reason=%s", S.state, S.frame, regs_text(), reason))
 end
@@ -203,7 +210,7 @@ local held = nil             -- button being held, and the frame it is released 
 local release_at = 0
 
 local function tap(button)
-    if held then return end
+    if held or NO_INPUT then return end
     pad.setOverride(button)
     held = button
     release_at = S.frame + TAP_HOLD

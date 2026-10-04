@@ -533,6 +533,7 @@ def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=Non
                    MML_FNCOV_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
+        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
         if dwell > 0:
             env["MML_SMOKE_MENU_DWELL"] = str(dwell)
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))

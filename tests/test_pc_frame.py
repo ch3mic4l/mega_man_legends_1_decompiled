@@ -1,0 +1,1057 @@
+"""tools/pc/redux_frame.py, tools/pc/frame_run.py and redux/frame_probe.lua without Redux and without game data: the moment list and its
+grammar, the picture conversions (1555 to RGB, our PNG writer and reader), the probe's log and its validation, the result file, the
+runner with Redux mocked (smoke.run_group), the comparison (pixels, state words, the acknowledged list, PENDING), the CLI with pc_game
+mocked, and static checks of the probe. Synthetic data only."""
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+sys.path.insert(0, str(ROOT / "tools"))
+import frame_run as fr  # noqa: E402
+import game_run  # noqa: E402
+import psxexe  # noqa: E402
+import redux_frame as rf  # noqa: E402
+import redux_otmap  # noqa: E402
+import smoke  # noqa: E402
+
+W, H = 8, 4
+
+
+def moments_yaml(tmp_path, entries, name="moments.yaml"):
+    p = tmp_path / name
+    p.write_text("moments:\n" + "".join(f"  - {{name: {n}, spec: \"{s}\", what: {w}}}\n" for n, s, w in entries))
+    return p
+
+
+# --- the moment list ------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("spec", ["pass:1", "pass:2147483647", "cd:1+1", "cd:7+300", "cd:12+2147483647"])
+def test_valid_specs(spec):
+    assert rf.valid_spec(spec)
+
+
+@pytest.mark.parametrize("spec", ["pass:0", "pass:-1", "pass:2147483648", "pass:01", "pass:", "cd:0+5", "cd:5+0", "cd:5", "cd:+5", "cd:1+2+3",
+                                  "vblank:5", "pass:5 ", " pass:5", "pass:1e3", "cd:1+5\n", "PASS:5", ""])
+def test_invalid_specs(spec):
+    assert not rf.valid_spec(spec)
+
+
+def test_load_moments_reads_name_spec_what(tmp_path):
+    p = moments_yaml(tmp_path, [("a", "pass:5", "first"), ("b-2", "cd:7+30", "second")])
+    assert rf.load_moments(p) == [{"name": "a", "spec": "pass:5", "what": "first"}, {"name": "b-2", "spec": "cd:7+30", "what": "second"}]
+
+
+@pytest.mark.parametrize("text, why", [
+    ("moments: []\n", "no `moments:` list"),
+    ("nothing: 1\n", "no `moments:` list"),
+    ("moments:\n  - {name: A, spec: 'pass:5', what: x}\n", "not lower-case"),
+    ("moments:\n  - {name: ../x, spec: 'pass:5', what: x}\n", "not lower-case"),
+    ("moments:\n  - {name: a, spec: 'pass:0', what: x}\n", "not pass:P or cd:N+K"),
+    ("moments:\n  - {name: a, spec: 5, what: x}\n", "not pass:P or cd:N+K"),
+    ("moments:\n  - {name: a, spec: 'pass:5'}\n", "exactly name, spec and what"),
+    ("moments:\n  - {name: a, spec: 'pass:5', what: x, extra: 1}\n", "exactly name, spec and what"),
+    ("moments:\n  - {name: a, spec: 'pass:5', what: ' '}\n", "no description"),
+    ("moments:\n  - {name: a, spec: 'pass:5', what: x}\n  - {name: a, spec: 'pass:6', what: y}\n", "listed twice"),
+    ("moments:\n  - {name: a, spec: 'pass:5', what: x}\n  - {name: b, spec: 'pass:5', what: y}\n", "listed twice"),
+    ("moments: [", ""),
+])
+def test_a_malformed_list_is_a_setup_error(tmp_path, text, why):
+    p = tmp_path / "m.yaml"
+    p.write_text(text)
+    with pytest.raises(rf.SetupError) as e:
+        rf.load_moments(p)
+    assert why in str(e.value)
+
+
+def test_the_shipped_list_is_valid():
+    ms = rf.load_moments()
+    assert ms and all(rf.valid_spec(m["spec"]) for m in ms)
+
+
+def test_select_moments(tmp_path):
+    ms = [{"name": n, "spec": f"pass:{i}", "what": "x"} for i, n in enumerate("abc", 1)]
+    assert rf.select_moments(ms, []) == ms
+    assert [m["name"] for m in rf.select_moments(ms, ["c", "a"])] == ["a", "c"]               # list order
+    with pytest.raises(rf.SetupError, match="no such moment: z"):
+        rf.select_moments(ms, ["a", "z"])
+
+
+# --- the picture ----------------------------------------------------------------------------------------------------------
+
+def test_expand_1555_is_the_displays_conversion():
+    data = bytes([0x00, 0x00, 0x1F, 0x00, 0xE0, 0x03, 0x00, 0x7C, 0xFF, 0xFF, 0x21, 0x04])
+    rgb = rf.expand_1555(data, 6, 1)
+    assert rgb[0:3] == b"\0\0\0"
+    assert rgb[3:6] == bytes([255, 0, 0])                    # red = bits 0-4
+    assert rgb[6:9] == bytes([0, 255, 0])                    # green = bits 5-9
+    assert rgb[9:12] == bytes([0, 0, 255])                   # blue = bits 10-14
+    assert rgb[12:15] == bytes([255, 255, 255])              # the mask bit is ignored
+    assert rgb[15:18] == bytes([(1 << 3) | 0, (1 << 3) | 0, (1 << 3) | 0])
+    assert [rf.expand_1555(bytes([c, 0]), 1, 1)[0] for c in (0, 1, 15, 16, 30, 31)] == [0, 8, 123, 132, 247, 255]
+
+
+def test_expand_refuses_a_wrong_size():
+    with pytest.raises(ValueError):
+        rf.expand_1555(b"\0" * 5, 1, 2)
+
+
+def test_to_rgb_depths_and_a_blanked_display():
+    raw16 = bytes([0x1F, 0x00] * (W * H))
+    assert rf.to_rgb(raw16, W, H, 16) == bytes([255, 0, 0]) * (W * H)
+    assert rf.to_rgb(bytes(range(W * H * 3 % 256)) + bytes(W * H * 3 - W * H * 3 % 256), W, H, 24)[:3] == bytes([0, 1, 2])
+    assert rf.to_rgb(raw16, W, H, 16, off=1) == bytes(W * H * 3)          # off: black, whatever VRAM holds
+    with pytest.raises(ValueError, match="unknown depth"):
+        rf.to_rgb(raw16, W, H, 8)
+    with pytest.raises(ValueError):
+        rf.to_rgb(raw16[:-2], W, H, 16)
+    with pytest.raises(ValueError):
+        rf.to_rgb(b"\0" * 5, W, H, 24)
+
+
+def picture(seed=0):
+    return bytes((i * 7 + seed) & 255 for i in range(W * H * 3))
+
+
+def test_png_round_trip():
+    rgb = picture()
+    data = rf.png_bytes(W, H, rgb)
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and rf.read_png(data) == (W, H, rgb)
+    with pytest.raises(ValueError):
+        rf.png_bytes(W, H, rgb[:-1])
+
+
+@pytest.mark.parametrize("mutate, why", [
+    (lambda d: b"GIF" + d[3:], "not a PNG"),
+    (lambda d: d[:-4], "no IHDR or no IEND|runs past"),
+    (lambda d: d[:20] + bytes([d[20] ^ 1]) + d[21:], "bad CRC"),
+    (lambda d: d[:8], "no IHDR or no IEND"),
+])
+def test_read_png_refuses(mutate, why):
+    with pytest.raises(ValueError, match=why):
+        rf.read_png(mutate(rf.png_bytes(W, H, picture())))
+
+
+def test_read_png_refuses_a_filtered_row_and_other_formats():
+    import struct
+    import zlib
+
+    def png(ctype, raw, depth=8):
+        def chunk(kind, body):
+            return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, depth, ctype, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    with pytest.raises(ValueError, match="filter other than 0"):
+        rf.read_png(png(2, b"\x01" + bytes(6)))
+    with pytest.raises(ValueError, match="not an 8-bit RGB"):
+        rf.read_png(png(6, b"\0" + bytes(8)))
+    with pytest.raises(ValueError, match="does not match the size"):
+        rf.read_png(png(2, b"\0" + bytes(5)))
+
+
+# --- the probe's log ------------------------------------------------------------------------------------------------------
+
+def mline(k, spec, p=100, cd=2, since=10, frame=1700, stage=0, window=0x80010160, buf=1, counter=None, db=0x800C0CD8, off=0, sx=0, sy=0,
+          mode=1, w=320, h=240, bpp=16, nbytes=None):
+    counter = p - 1 if counter is None else counter
+    nbytes = w * h * (2 if bpp == 16 else 3) if nbytes is None else nbytes
+    return (f"moment {k} {spec} pass={p} cd={cd} since={since} frame={frame} stage={stage} window=0x{window:08x} buf={buf} counter={counter} "
+            f"db=0x{db:08x} off={off} sx={sx} sy={sy} mode={mode} w={w} h={h} bpp={bpp} bytes={nbytes}\n")
+
+
+MOMS = [{"name": "a", "spec": "pass:100", "what": "x"}, {"name": "b", "spec": "cd:7+5", "what": "y"}]
+
+
+def synth_log(errors=0, end=True, extra=""):
+    out = "frame 1\n" + mline(1, "pass:100") + mline(2, "cd:7+5", p=207, cd=7, since=5, stage=1, window=0x14, sx=0, sy=256)
+    out += extra
+    if end:
+        out += f"end errors={errors} moments=2\n"
+    return out
+
+
+def test_parse_log_reads_the_moments_and_the_end():
+    log = rf.parse_log(synth_log())
+    assert log["version"] == 1 and log["errors"] == [] and log["end"] == {"errors": 0, "moments": 2} and not log["after_end"]
+    a, b = log["moments"]
+    assert (a["k"], a["spec"], a["pass"], a["window"], a["db"], a["w"], a["bytes"]) == (1, "pass:100", 100, 0x80010160, 0x800C0CD8, 320, 153600)
+    assert (b["cd"], b["since"], b["sy"], b["window"]) == (7, 5, 256, 0x14)
+
+
+@pytest.mark.parametrize("text", ["", "nonsense\n", "frame 2\n", "frame 1\nmoment 1 pass:1 pass=1\n", "frame 1\nmoment 1 pass:1 pass=1 cd=0 since=0 frame=1 "
+                                  "stage=0 window=0x0 buf=0 counter=0 db=0x0 w=1 h=1 bpp=16 bytes=2\n"])
+def test_parse_log_refuses_what_it_does_not_know(text):
+    with pytest.raises(ValueError):
+        rf.parse_log(text)
+
+
+def test_a_clean_log_validates():
+    assert rf.validate_log(rf.parse_log(synth_log()), MOMS) == []
+
+
+@pytest.mark.parametrize("text, what", [
+    (synth_log(end=False), "no `end` line"),
+    (synth_log(extra="error 1 boom\n", errors=1), "recorded 1 error"),
+    (synth_log().replace("end errors=0 moments=2", "end errors=0 moments=3"), "counts 3 moment"),
+    (synth_log() + "frame 1\n", "lines after the `end` line"),
+    ("frame 1\n" + mline(1, "pass:100") + "end errors=0 moments=1\n", "was never reached"),
+    ("frame 1\n" + mline(1, "pass:100") + mline(2, "pass:300") + "end errors=0 moments=2\n", "moment 2 is pass:300, expected cd:7+5"),
+    ("frame 1\n" + mline(1, "pass:100") + mline(2, "cd:7+5") + mline(3, "pass:9") + "end errors=0 moments=3\n", "not in the list"),
+    ("frame 1\n" + mline(1, "pass:100") + mline(1, "pass:100") + "end errors=0 moments=2\n", "listed twice"),
+    ("frame 1\n" + mline(1, "pass:100", nbytes=5) + mline(2, "cd:7+5") + "end errors=0 moments=2\n", "is not a picture"),
+    ("frame 1\n" + mline(1, "pass:100", bpp=8) + mline(2, "cd:7+5") + "end errors=0 moments=2\n", "is not a picture"),
+])
+def test_validate_log_names_every_reason(text, what):
+    problems = rf.validate_log(rf.parse_log(text), MOMS)
+    assert any(what in pr for pr in problems), problems
+
+
+def test_the_result_file_schema():
+    log = rf.parse_log(synth_log())
+    rgbs = [bytes(320 * 240 * 3), bytes([1]) * (320 * 240 * 3)]
+    doc = rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2)
+    assert doc["schema"] == 1 and doc["side"] == "redux" and doc["redux"] == {"commit": "abc1234", "mode": "-interpreter -softgpu", "runs": 2,
+                                                                            "run_to_run_identical": True}
+    m = doc["moments"][1]
+    assert (m["name"], m["spec"], m["pass"], m["cd"], m["since"], m["window"], m["db"], m["sy"], m["png"]) == (
+        "b", "cd:7+5", 207, 7, 5, "0x00000014", "0x800c0cd8", 256, "redux/b.png")
+    assert len(m["rgb_sha1"]) == 40 and doc["moments"][0]["rgb_sha1"] != m["rgb_sha1"]
+    assert json.loads(json.dumps(doc)) == doc
+
+
+# --- probe_syms -----------------------------------------------------------------------------------------------------------
+
+BASE = 0x80010000
+
+
+def exe_with_loop_top(path, top, lbu=rf.LBU_V1_0_S2, addiu=rf.ADDIU_S1_S1 | 0x10):
+    payload = bytearray(0x400)
+    payload[top - BASE:top - BASE + 4] = lbu.to_bytes(4, "little")
+    payload[top - 4 - BASE:top - BASE] = addiu.to_bytes(4, "little")
+    path.write_bytes(psxexe.pack(bytes(payload), load_addr=BASE, entry=BASE))
+    return path
+
+
+def elf_syms(entry=BASE + 0x100):
+    names = {"Game_stage": BASE + 0x300, "func_80011C90": entry, "Cd_request_finish": BASE + 0x200, "D_80098934": BASE + 0x310, "_gp": BASE + 0x320}
+    return [(n, a, 4, "func") for n, a in names.items()]
+
+
+def test_probe_syms_places_the_loop_top_and_checks_the_instruction(tmp_path):
+    exe = exe_with_loop_top(tmp_path / "X.EXE", BASE + 0x100 + rf.LOOP_TOP_OFFSET)
+    out = rf.probe_syms(elf_syms(), exe)
+    assert out["Main_entry"] == BASE + 0x100 and out["Loop_top"] == BASE + 0x100 + rf.LOOP_TOP_OFFSET and out["Main_gp"] == BASE + 0x320
+    assert out["Frame_buf"] == BASE + 0x310 and out["Game_stage"] == BASE + 0x300 and out["Cd_request_finish"] == BASE + 0x200
+
+
+@pytest.mark.parametrize("kw, why", [(dict(lbu=0), "not the frame loop's first instruction"), (dict(addiu=0), "not the frame loop's first instruction")])
+def test_probe_syms_refuses_a_loop_top_that_is_not_there(tmp_path, kw, why):
+    exe = exe_with_loop_top(tmp_path / "X.EXE", BASE + 0x100 + rf.LOOP_TOP_OFFSET, **kw)
+    with pytest.raises(rf.SetupError, match=why):
+        rf.probe_syms(elf_syms(), exe)
+
+
+def test_probe_syms_refuses_a_missing_symbol_and_an_outside_address(tmp_path):
+    exe = exe_with_loop_top(tmp_path / "X.EXE", BASE + 0x100 + rf.LOOP_TOP_OFFSET)
+    with pytest.raises(rf.SetupError, match="symbol\\(s\\) not in the ELF: Cd_request_finish"):
+        rf.probe_syms([s for s in elf_syms() if s[0] != "Cd_request_finish"], exe)
+    with pytest.raises(rf.SetupError, match="outside the text segment"):
+        rf.probe_syms(elf_syms(entry=BASE + 0x2000), exe)
+    with pytest.raises(rf.SetupError):
+        rf.probe_syms(elf_syms(), tmp_path / "missing.EXE")
+
+
+# --- the runner with Redux mocked -----------------------------------------------------------------------------------------
+
+def raw_for(k, w=320, h=240, bpp=16, val=0):
+    return bytes([val & 255, (val >> 8) & 255] * (w * h)) if bpp == 16 else bytes([val & 255]) * (w * h * 3)
+
+
+class Fake:
+    """smoke.run_group replaced: writes the probe's log and raw pictures (one entry per call, the last repeated) and the smoke's result."""
+
+    def __init__(self, logs=None, vals=(0x1F, 0x3E0), result="PASS frame-probe moments=2", returncode=0, timed_out=False, exception=None):
+        self.logs = list(logs) if logs is not None else [synth_log()]
+        self.vals = list(vals)
+        self.result, self.returncode, self.timed_out, self.exception = result, returncode, timed_out, exception
+        self.calls = []
+
+    def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+        self.calls.append((cmd, env, timeout))
+        text = self.logs[min(len(self.calls), len(self.logs)) - 1]
+        if text is not None:
+            Path(env["MML_FRAME_LOG"]).write_text(text)
+            for k, v in enumerate(self.vals, 1):
+                (Path(env["MML_FRAME_OUT"]) / f"{k}.raw").write_bytes(raw_for(k, val=v))
+        if self.result is not None:
+            Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
+        run = smoke.Run()
+        run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        return run
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "us").mkdir(parents=True)
+    for name in ("MML.cue", "main.elf"):
+        (build / "us" / name).write_bytes(b"x")
+    top = BASE + 0x100 + rf.LOOP_TOP_OFFSET
+    exe_with_loop_top(build / "us" / "ROCK_NEO.EXE", top)
+    monkeypatch.setattr(redux_otmap, "BUILD", build)
+    monkeypatch.setattr(rf, "BUILD", build)
+    monkeypatch.setattr(rf, "DEFAULT_OUT", build / "pc" / "frame")
+    monkeypatch.setattr(rf, "SCRATCH_PARENT", build / "pc" / "frame-work")
+    syms = elf_syms()
+    extra = set(smoke.SMOKE_SYMBOLS) | set(smoke.SMOKE_RANGES.values())
+    syms += [(n, 0x80070000 + 0x40 * i, 0x20, "func") for i, n in enumerate(sorted(extra - {s[0] for s in syms}))]
+    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: syms)
+    monkeypatch.setattr(rf.redux_vram, "redux_version", lambda redux: "abc1234")
+    redux = tmp_path / "redux"
+    redux.write_text("")
+    mfile = moments_yaml(tmp_path, [(m["name"], m["spec"], m["what"]) for m in MOMS])
+    return dict(build=build, redux=redux, args=["--moments", str(mfile), "--redux", str(redux), "--cue", str(build / "us" / "MML.cue"),
+                                                "--elf", str(build / "us" / "main.elf"), "--exe", str(build / "us" / "ROCK_NEO.EXE")])
+
+
+def run_main(world, capsys, fake, *extra):
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(smoke, "run_group", fake)
+        rc = rf.main([*world["args"], *extra])
+    finally:
+        mp.undo()
+    cap = capsys.readouterr()
+    return rc, cap.out, cap.err
+
+
+def test_a_clean_run_writes_the_json_the_pictures_and_passes(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and err == ""
+    assert out.strip().splitlines()[-1] == "redux-frame: PASS (moments 2, 2 runs, run-to-run identical)"
+    assert len(fake.calls) == 2
+    d = world["build"] / "pc" / "frame"
+    doc = json.loads((d / "redux.json").read_text())
+    assert [m["name"] for m in doc["moments"]] == ["a", "b"] and doc["redux"]["runs"] == 2
+    w, h, rgb = rf.read_png((d / "redux" / "a.png").read_bytes())
+    assert (w, h) == (320, 240) and rgb[:3] == bytes([255, 0, 0])            # 0x1F = full red
+    w, h, rgb = rf.read_png((d / "redux" / "b.png").read_bytes())
+    assert rgb[:3] == bytes([0, 255, 0])
+    assert (d / "run1.log").read_text() == synth_log()
+    assert list((world["build"] / "pc" / "frame-work").glob("mml-frame-*")) == []             # scratch removed
+    assert "moment b (cd:7+5): pass 207 cd 7+5 stage 1 window 0x00000014" in out
+
+
+def test_the_environment_and_command_handed_to_redux(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--timeout", "77")
+    assert rc == 0 and len(fake.calls) == 2
+    cmd, env, timeout = fake.calls[0]
+    assert timeout == 77.0 and env["MML_SMOKE_NO_INPUT"] == "1" and env["MML_SMOKE_PROBE"] == str(rf.PROBE)
+    assert env["MML_FRAME_MOMENTS"] == "pass:100,cd:7+5"
+    assert "-softgpu" in cmd and cmd.index("-softgpu") == cmd.index("-interpreter") + 1 and "-no-ui" in cmd and "nice" in cmd
+    assert "MML_SMOKE_SHOTS" not in env and "MML_SMOKE_MENU_DWELL" not in env
+
+
+def test_ambient_smoke_options_are_dropped(world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_MENU_DWELL", "99")
+    monkeypatch.setenv("MML_SMOKE_SHOTS", "/x")
+    fake = Fake()
+    assert run_main(world, capsys, fake)[0] == 0
+    assert "MML_SMOKE_MENU_DWELL" not in fake.calls[0][1] and "MML_SMOKE_SHOTS" not in fake.calls[0][1]
+
+
+def test_the_symbols_handed_to_lua(world, capsys):
+    seen = {}
+
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        seen["probe"] = Path(env["MML_FRAME_SYMS"]).read_text()
+        return Fake()(cmd, cwd, env, timeout, log=log)
+
+    assert run_main(world, capsys, fake)[0] == 0
+    for name in (*rf.PROBE_SYMBOLS, "Main_gp", "Loop_top"):
+        assert re.search(rf"^\s*{name} = 0x[0-9A-F]{{8}},$", seen["probe"], re.M), name
+
+
+def test_runs_that_differ_fail_and_name_the_moment(world, capsys):
+    class Two(Fake):
+        def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+            self.vals = [0x1F, 0x3E0 if len(self.calls) == 0 else 0x3E1]
+            return super().__call__(cmd, cwd, env, timeout, log=log)
+    rc, out, err = run_main(world, capsys, Two())
+    assert rc == 1 and "the pictures differ" in out and "run 1 and run 2 differ at moment b" in out
+    assert not (world["build"] / "pc" / "frame" / "redux.json").exists()
+
+
+def test_runs_that_differ_in_a_state_word_fail_too(world, capsys):
+    other = synth_log().replace("buf=1 counter=99", "buf=0 counter=99", 1)
+    rc, out, err = run_main(world, capsys, Fake(logs=[synth_log(), other]))
+    assert rc == 1 and "moment a: buf 1 vs 0" in out
+
+
+@pytest.mark.parametrize("fake_args, what", [
+    (dict(returncode=1), "the run did not end by the probe"),
+    (dict(result="FAIL MENU frame=3306 reason=deadline"), "the run did not end by the probe"),
+    (dict(result=None), "the run did not end by the probe: no result"),
+    (dict(timed_out=True), "wall-clock timeout of"),
+    (dict(exception="Exception 4\n"), "Redux reported a CPU exception"),
+    (dict(logs=[synth_log(end=False)]), "no `end` line"),
+    (dict(logs=[synth_log(errors=1, extra="error 1 boom\n")]), "the probe recorded 1 error"),
+    (dict(logs=["garbage\n"]), "malformed probe log"),
+])
+def test_a_failed_run_is_exit_1_with_a_fail_line_and_the_log_kept(world, capsys, fake_args, what):
+    rc, out, err = run_main(world, capsys, Fake(**fake_args))
+    assert rc == 1 and out.strip().splitlines()[-1].startswith("redux-frame: FAIL (") and what in out + err
+    assert not (world["build"] / "pc" / "frame" / "redux.json").exists()
+    if fake_args.get("logs") != ["garbage\n"] and fake_args.get("result", 1) is not None and "logs" in fake_args:
+        assert (world["build"] / "pc" / "frame" / "run1.log").is_file()
+
+
+def test_a_short_raw_picture_fails(world, capsys):
+    class Short(Fake):
+        def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+            run = super().__call__(cmd, cwd, env, timeout, log=log)
+            (Path(env["MML_FRAME_OUT"]) / "2.raw").write_bytes(b"\0" * 10)
+            return run
+    rc, out, err = run_main(world, capsys, Short())
+    assert rc == 1 and "the raw picture is missing or not 153600 bytes" in out
+
+
+def test_a_blanked_display_is_black_whatever_vram_held(world, capsys):
+    off = synth_log().replace("off=0", "off=1", 1)
+    rc, out, err = run_main(world, capsys, Fake(logs=[off]))
+    assert rc == 0
+    _, _, rgb = rf.read_png((world["build"] / "pc" / "frame" / "redux" / "a.png").read_bytes())
+    assert rgb == bytes(320 * 240 * 3)
+
+
+def test_an_old_result_is_removed_before_redux_starts(world, capsys):
+    d = world["build"] / "pc" / "frame"
+    d.mkdir(parents=True)
+    (d / "redux.json").write_text("{}")
+    seen = {}
+
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        seen["exists"] = (d / "redux.json").exists()
+        return Fake(returncode=1)(cmd, cwd, env, timeout, log=log)
+
+    assert run_main(world, capsys, fake)[0] == 1
+    assert seen["exists"] is False and not (d / "redux.json").exists()
+
+
+def test_an_out_outside_build_is_a_setup_error(world, capsys, tmp_path):
+    rc, out, err = run_main(world, capsys, Fake(), "--out", str(tmp_path / "elsewhere"))
+    assert rc == 2 and "setup error" in err
+
+
+def test_a_symlinked_output_is_refused_before_redux_starts(world, capsys, tmp_path):
+    d = world["build"] / "pc" / "frame"
+    d.mkdir(parents=True)
+    target = tmp_path / "victim"
+    target.write_text("keep")
+    (d / "redux.json").symlink_to(target)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "setup error" in err and fake.calls == [] and target.read_text() == "keep"
+
+
+def test_a_hard_linked_picture_is_refused(world, capsys, tmp_path):
+    d = world["build"] / "pc" / "frame" / "redux"
+    d.mkdir(parents=True)
+    (tmp_path / "other").write_text("keep")
+    (d / "a.png").hardlink_to(tmp_path / "other")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and fake.calls == [] and (tmp_path / "other").read_text() == "keep"
+
+
+@pytest.mark.parametrize("missing", ["redux", "cue", "elf", "exe"])
+def test_a_missing_input_is_a_setup_error(world, capsys, missing):
+    args = world["args"]
+    path = {"redux": world["redux"], "cue": Path(args[args.index("--cue") + 1]), "elf": Path(args[args.index("--elf") + 1]),
+            "exe": Path(args[args.index("--exe") + 1])}[missing]
+    path.unlink()
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 2 and "no " in err or "setup error" in err
+
+
+def test_an_unknown_moment_or_zero_runs_is_a_setup_error(world, capsys):
+    assert run_main(world, capsys, Fake(), "--only", "zzz")[0] == 2
+    assert run_main(world, capsys, Fake(), "--runs", "0")[0] == 2
+
+
+def test_a_terminating_signal_is_128_plus_n(world, capsys):
+    def fake(cmd, cwd, env, timeout, log=None, **kw):
+        raise smoke.Terminated(15)
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 128 + 15 and "scratch directory removed" in err
+    assert list((world["build"] / "pc" / "frame-work").glob("mml-frame-*")) == []
+
+
+def test_the_pictures_use_the_same_rgb_conversion_as_the_pc_display():
+    src = (ROOT / "src" / "pc" / "gpu" / "display.c").read_text()
+    assert "(u8)((c << 3) | (c >> 2))" in src                       # the formula expand_1555 reproduces
+
+
+# --- the PC side: parsing, comparing, the list ----------------------------------------------------------------------------
+
+def pc_line(spec, p=209, cd=7, since=5, vblank=415, stage=1, window=0x14, buf=0, counter=None, db=0x800C0C48, off=0, sx=0, sy=0, mode=1,
+            w=320, h=240, path="/x/a.png", depth=""):
+    counter = p - 1 if counter is None else counter
+    return (f"pc_game: dumped moment {spec} ({w}x{h}{depth}) to {path}: pass={p} cd={cd} since={since} vblank={vblank} stage={stage} "
+            f"window=0x{window:08x} buf={buf} counter={counter} db=0x{db:08x} off={off} sx={sx} sy={sy} mode={mode}\n")
+
+
+def test_parse_pc_log():
+    got = fr.parse_pc_log("junk\n" + pc_line("cd:7+5") + pc_line("pass:300", p=300, w=256, h=240, depth=", 24-bit", sy=256, off=1) + "pc_game: dumps done\n")
+    assert set(got) == {"cd:7+5", "pass:300"}
+    a, b = got["cd:7+5"], got["pass:300"]
+    assert (a["pass"], a["cd"], a["since"], a["vblank"], a["stage"], a["window"], a["buf"], a["counter"], a["db"], a["w"], a["h"], a["depth24"]) == (
+        209, 7, 5, 415, 1, 0x14, 0, 208, 0x800C0C48, 320, 240, False)
+    assert (b["depth24"], b["sy"], b["off"], b["w"]) == (True, 256, 1, 256)
+
+
+def test_compare_pixels():
+    a = bytearray(picture())
+    assert fr.compare_pixels(bytes(a), bytes(a), W, H) == (None, [])
+    b = bytearray(a)
+    b[3 * (W + 2) + 1] ^= 0x40                                # pixel (2, 1), the G channel
+    b[3 * (2 * W + 5)] ^= 0x03                                # pixel (5, 2), the R channel
+    d, idx = fr.compare_pixels(bytes(a), bytes(b), W, H)
+    assert d.count == 2 and d.bbox == (2, 1, 5, 2) and d.maxdiff == 0x40 and idx == [W + 2, 2 * W + 5]
+
+
+def test_diff_picture_dims_the_reference_and_marks_the_pixels_red():
+    ref = bytes([200, 100, 50] * (W * H))
+    out = fr.diff_picture(ref, [3], W, H)
+    assert out[:3] == bytes([50, 25, 12]) and out[9:12] == b"\xff\x00\x00" and len(out) == W * H * 3
+
+
+def side(**kw):
+    d = dict(stage=1, window=0x14, buf=0, db=0x800C0C48, off=0, sx=0, sy=0, mode=1, **{"pass": 209}, counter=208)
+    d.update(kw)
+    return d
+
+
+def test_state_problems_name_what_differs():
+    assert fr.state_problems(side(), side(**{"pass": 207, "counter": 206})) == []          # a constant pass offset is the known timing difference
+    assert fr.state_problems(side(), side(stage=0)) == ["stage PC 1 Redux 0"]
+    assert fr.state_problems(side(), side(buf=1, db=0x800C0CD8)) == ["buf PC 0 Redux 1", "db PC 0x800c0c48 Redux 0x800c0cd8"]
+    assert fr.state_problems(side(), side(sy=256, mode=0)) == ["sy PC 0 Redux 256", "mode PC 1 Redux 0"]
+    assert fr.state_problems(side(), side(counter=209)) == ["pass counter minus pass number: PC -1 Redux 0"]
+    assert fr.state_problems(side(), side(off=1)) == ["off PC 0 Redux 1"]
+
+
+def test_the_window_word_is_compared_once_a_chunk_is_loaded():
+    leftover = 0x80010160
+    assert fr.state_problems(side(window=0), side(window=leftover)) == []                       # neither is a chunk id: what memory held
+    assert fr.state_problems(side(window=0x14), side(window=leftover)) == ["window PC 0x00000014 Redux 0x80010160"]
+    assert fr.state_problems(side(window=0x14), side(window=0x15)) == ["window PC 0x00000014 Redux 0x00000015"]
+    assert fr.chunk_loaded(0x14) and not fr.chunk_loaded(0) and not fr.chunk_loaded(leftover)
+
+
+def ack_file(tmp_path, body):
+    p = tmp_path / "ack.yaml"
+    p.write_text(body)
+    return p
+
+
+KNOWN = {"a", "b", "c"}
+
+
+def test_load_acknowledged_reads_classes(tmp_path):
+    p = ack_file(tmp_path, "moments:\n  a: {class: gpu, items: [R9], note: one texel, px: 2}\n  b: {class: timing, note: a fade, px: 900}\n")
+    acks = fr.load_acknowledged(p, KNOWN)
+    assert acks["a"].cls == "gpu" and acks["a"].items == ["R9"] and acks["a"].px == 2 and acks["b"].items == []
+    assert acks["a"].label() == "gpu/R9: one texel" and acks["b"].label() == "timing: a fade"
+    assert fr.load_acknowledged(ack_file(tmp_path, "moments: {}\n"), KNOWN) == {}
+
+
+@pytest.mark.parametrize("body, why", [
+    ("moments: {z: {class: timing, note: x, px: 1}}\n", "no such moment"),
+    ("moments: {a: {class: other, note: x, px: 1}}\n", "`class` must be one of"),
+    ("moments: {a: {class: gpu, note: x, px: 1}}\n", "needs `items`"),
+    ("moments: {a: {class: gpu, items: [x], note: x, px: 1}}\n", "needs `items`"),
+    ("moments: {a: {class: gpu, items: [R9, R9], note: x, px: 1}}\n", "needs `items`"),
+    ("moments: {a: {class: timing, items: [R9], note: x, px: 1}}\n", "`items` belongs to class gpu only"),
+    ("moments: {a: {class: timing, note: '', px: 1}}\n", "one-line, non-empty"),
+    ('moments: {a: {class: timing, note: "x\\ny", px: 1}}\n', "one-line, non-empty"),
+    ("moments: {a: {class: timing, note: x, px: -1}}\n", "non-negative integer"),
+    ("moments: {a: {class: timing, note: x, px: true}}\n", "non-negative integer"),
+    ("moments: {a: {class: timing, note: x}}\n", "expected a mapping with `class`"),
+    ("moments: {a: {class: timing, note: x, px: 1, more: 1}}\n", "expected a mapping with `class`"),
+    ("scenes: {}\n", "single key `moments`"),
+    ("moments: [a]\n", "single key `moments`"),
+    ("moments: {a: {class: timing, note: x, px: 1}, a: {class: timing, note: y, px: 2}}\n", "found duplicate key|duplicate"),
+])
+def test_a_malformed_acknowledged_list_is_a_setup_error(tmp_path, body, why):
+    with pytest.raises(fr.SetupError, match=why):
+        fr.load_acknowledged(ack_file(tmp_path, body), KNOWN)
+
+
+def test_a_missing_acknowledged_file_is_a_setup_error(tmp_path):
+    with pytest.raises(fr.SetupError):
+        fr.load_acknowledged(tmp_path / "nope.yaml", KNOWN)
+
+
+def test_the_shipped_acknowledged_list_loads():
+    fr.load_acknowledged(fr.ACK_FILE, {m["name"] for m in rf.load_moments()})
+
+
+def test_judge_match_ack_diff_and_the_notes():
+    d = fr.Diff(7, (1, 2, 30, 40), 99)
+    ack = fr.Ack("gpu", ["R9"], "one texel", 7)
+    assert fr.judge("a", "pass:5", None, [], {}) == ("match", ["MATCH   a (pass:5)"])
+    st, lines = fr.judge("a", "pass:5", None, [], {"a": ack})
+    assert st == "match" and lines[1].startswith("note:   a is in the acknowledged list (gpu/R9: one texel) but now matches")
+    assert fr.judge("a", "pass:5", d, [], {}) == ("unexpected", ["DIFF    a (pass:5): 7 px differ, bbox 1,2-30,40, max channel difference 99"])
+    assert fr.judge("a", "pass:5", d, [], {"a": ack}) == ("ack", ["ACK     a (pass:5): 7 px differ, bbox 1,2-30,40, max channel difference 99 [gpu/R9: one texel]"])
+    st, lines = fr.judge("a", "pass:5", d, [], {"a": fr.Ack("timing", [], "fade", 9)})
+    assert st == "unexpected" and "the count changed: listed 9 px, now 7" in lines[0]
+    # a state difference is never acknowledged away, and is printed first
+    st, lines = fr.judge("a", "pass:5", d, ["stage PC 1 Redux 0"], {"a": ack})
+    assert st == "unexpected" and lines[0].endswith("not the same moment: stage PC 1 Redux 0") and lines[1].startswith("DIFF    a (pass:5): 7 px")
+    st, lines = fr.judge("a", "pass:5", None, ["stage PC 1 Redux 0"], {})
+    assert st == "unexpected" and len(lines) == 1
+    assert fr.judge("a", "pass:5", None, [], {}, off=True)[1] == ["MATCH   a (pass:5): display off on both sides"]
+
+
+# --- frame_run.main with pc_game and Redux's result mocked ------------------------------------------------------------------
+
+class PcWorld:
+    def __init__(self, tmp_path, monkeypatch, names=("a", "b"), rgb_pc=None, rgb_redux=None):
+        self.build = tmp_path / "build"
+        (self.build / "pc").mkdir(parents=True)
+        self.out = self.build / "pc" / "frame"
+        monkeypatch.setattr(redux_otmap, "BUILD", self.build)
+        monkeypatch.setattr(rf, "BUILD", self.build)
+        monkeypatch.setattr(fr, "ROOT", tmp_path)
+        (tmp_path / "build" / "pc" / "pc_game").write_text("")
+        self.moments = [{"name": n, "spec": f"cd:7+{3 * i}", "what": "x"} for i, n in enumerate(names, 1)]
+        self.mfile = moments_yaml(tmp_path, [(m["name"], m["spec"], m["what"]) for m in self.moments])
+        self.tmp = tmp_path
+        self.rgb_redux = rgb_redux or {m["name"]: picture(1) for m in self.moments}
+        (self.out / "redux").mkdir(parents=True)
+        recs = []
+        for m in self.moments:
+            png = self.out / "redux" / f"{m['name']}.png"
+            png.write_bytes(rf.png_bytes(W, H, self.rgb_redux[m["name"]]))
+            import hashlib
+            recs.append({"name": m["name"], "spec": m["spec"], "what": "x", "pass": 207, "cd": 7, "since": 3, "frame": 1, "stage": 1, "window": "0x00000014",
+                         "buf": 0, "counter": 206, "db": "0x800c0c48", "off": 0, "sx": 0, "sy": 0, "mode": 1, "w": W, "h": H, "bpp": 16,
+                         "rgb_sha1": hashlib.sha1(self.rgb_redux[m["name"]]).hexdigest(), "png": f"redux/{m['name']}.png"})
+        (self.out / "redux.json").write_text(json.dumps({"schema": 1, "side": "redux", "redux": {"commit": "abc1234", "runs": 2, "run_to_run_identical": True},
+                                                  "moments": recs}))
+        self.rgb_pc = rgb_pc or {m["name"]: picture(1) for m in self.moments}
+        self.reached = {m["name"] for m in self.moments}
+        self.ended = (True, "pc-game: exited with status 0 (pc_game: dumps done)")
+        self.calls = []
+        monkeypatch.setattr(game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+
+        def fake_run(program, timeout, log, extra):
+            self.calls.append((program, timeout, list(extra)))
+            text = ""
+            for m in self.moments:
+                if m["name"] in self.reached:
+                    dest = Path(extra[extra.index(m["spec"]) + 1])
+                    dest.write_bytes(rf.png_bytes(W, H, self.rgb_pc[m["name"]]))
+                    text += pc_line(m["spec"], p=209, since=3, w=W, h=H, path=str(dest))
+            Path(log).write_text(text)
+            return self.ended
+
+        monkeypatch.setattr(game_run, "run", fake_run)
+
+    def main(self, capsys, *extra):
+        rc = fr.main(["--moments", str(self.mfile), "--acknowledged", str(self.tmp / "ack.yaml"), *extra])
+        cap = capsys.readouterr()
+        return rc, cap.out, cap.err
+
+
+@pytest.fixture
+def pcw(tmp_path, monkeypatch):
+    ack_file(tmp_path, "moments: {}\n")
+    return PcWorld(tmp_path, monkeypatch)
+
+
+def test_equal_pictures_match_and_the_run_is_green(pcw, capsys):
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0 and err == ""
+    assert out.splitlines()[:2] == ["MATCH   a (cd:7+3)", "MATCH   b (cd:7+6)"]
+    assert out.strip().splitlines()[-1] == "pc-frame: 2 moments, 2 match, 0 acknowledged, 0 unexpected, 0 pending (Redux abc1234 -interpreter -softgpu)"
+    program, timeout, extra = pcw.calls[0]
+    assert extra[:6] == ["--dump-at", "cd:7+3", str(pcw.out / "pc" / "a.png"), "--dump-at", "cd:7+6", str(pcw.out / "pc" / "b.png")]
+    assert extra[6] == "--exit-after-dumps" and timeout == 180.0
+
+
+def test_a_different_pixel_is_a_diff_with_a_picture_and_exit_1(pcw, capsys):
+    bad = bytearray(picture(1))
+    bad[3 * (W + 2)] ^= 0x10
+    pcw.rgb_pc["b"] = bytes(bad)
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1
+    assert "DIFF    b (cd:7+6): 1 px differ, bbox 2,1-2,1, max channel difference 16" in out
+    assert out.strip().splitlines()[-1].startswith("pc-frame: FAIL 2 moments, 1 match, 0 acknowledged, 1 unexpected, 0 pending")
+    w, h, rgb = rf.read_png((pcw.out / "diff" / "b.png").read_bytes())
+    assert (w, h) == (W, H) and rgb[3 * (W + 2):3 * (W + 2) + 3] == b"\xff\x00\x00"
+    assert not (pcw.out / "diff" / "a.png").exists()
+
+
+def test_an_acknowledged_difference_is_green_and_a_changed_count_is_not(pcw, capsys, tmp_path):
+    bad = bytearray(picture(1))
+    bad[0] ^= 0x10
+    pcw.rgb_pc["a"] = bytes(bad)
+    ack_file(tmp_path, "moments:\n  a: {class: gpu, items: [R9], note: one texel at a tie, px: 1}\n")
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0 and "ACK     a (cd:7+3): 1 px differ, bbox 0,0-0,0, max channel difference 16 [gpu/R9: one texel at a tie]" in out
+    assert "1 acknowledged, 0 unexpected" in out
+    ack_file(tmp_path, "moments:\n  a: {class: gpu, items: [R9], note: one texel at a tie, px: 2}\n")
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1 and "the count changed: listed 2 px, now 1" in out
+
+
+def test_a_state_difference_is_not_the_same_moment_and_never_acknowledged(pcw, capsys, tmp_path):
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["moments"][0]["stage"] = 0
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    ack_file(tmp_path, "moments:\n  a: {class: timing, note: x, px: 0}\n")
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1 and "a (cd:7+3): the game states differ, not the same moment: stage PC 1 Redux 0" in out
+
+
+def test_a_moment_the_pc_did_not_reach_is_pending_and_green_unless_required(pcw, capsys):
+    pcw.reached = {"a"}
+    pcw.ended = (True, "pc-game: stopped at pc_missing_func: func_80014394 (0x80014394, 120 bytes asm)")
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0
+    assert "PENDING b (cd:7+6): the PC run did not reach it (stopped at pc_missing_func: func_80014394" in out
+    assert out.strip().splitlines()[-1].startswith("pc-frame: 2 moments, 1 match, 0 acknowledged, 0 unexpected, 1 pending")
+    rc, out, err = pcw.main(capsys, "--require-all")
+    assert rc == 1 and out.strip().splitlines()[-1].startswith("pc-frame: FAIL 2 moments")
+
+
+def test_the_program_ending_after_its_dumps_with_a_picture_missing_is_a_failure(pcw, capsys):
+    pcw.reached = {"a"}
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1 and "ended after its dumps with 1 of 2 pictures" in out
+
+
+@pytest.mark.parametrize("ended", [(False, "pc-game: FAIL (killed by signal 11)"), (False, "pc-game: FAIL (exited with status 134)"),
+                                   (False, "pc-game: FAIL (timeout after 180 s)")])
+def test_a_failed_pc_run_is_exit_1(pcw, capsys, ended):
+    pcw.ended = ended
+    pcw.reached = set()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 1 and out.strip().splitlines()[-1].startswith("pc-frame: FAIL (")
+
+
+def test_a_moment_the_run_ran_past_is_pending(pcw, capsys):
+    pcw.reached = {"a"}
+    pcw.ended = (False, "pc-game: FAIL (--dump-at cd:7+6: the run ended at pass 500)")
+    (pcw.out / "pc_game.log").write_text("")
+    rc, out, err = pcw.main(capsys)
+    # the missed-moment line comes from the program's own log; without it in the log this is an ordinary failure
+    assert rc == 1
+
+
+def test_a_pc_setup_error_is_exit_2(pcw, capsys):
+    pcw.ended = (False, "pc-game: setup error: no disc image")
+    pcw.reached = set()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "pc-frame: setup error: no disc image" in err
+
+
+def test_a_missing_redux_result_or_picture_is_exit_2(pcw, capsys):
+    (pcw.out / "redux" / "a.png").write_bytes(rf.png_bytes(W, H, picture(9)))                  # not the picture redux.json describes
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "is not the picture redux.json describes" in err
+    (pcw.out / "redux.json").unlink()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "run `.venv/bin/python tools/pc/redux_frame.py` first" in err
+
+
+def test_a_redux_result_for_another_list_is_exit_2(pcw, capsys, tmp_path):
+    p = moments_yaml(tmp_path, [("a", "cd:7+3", "x"), ("b", "cd:7+7", "x")], name="other.yaml")
+    pcw.mfile = p
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "has no moment b at cd:7+7: rerun tools/pc/redux_frame.py" in err
+
+
+def test_a_stale_pc_picture_is_never_compared(pcw, capsys):
+    (pcw.out / "pc").mkdir(parents=True, exist_ok=True)
+    (pcw.out / "pc" / "a.png").write_bytes(rf.png_bytes(W, H, picture(1)))
+    pcw.reached = set()
+    pcw.ended = (True, "pc-game: stopped at pc_missing_func: func_80014394 (0x80014394, 120 bytes asm)")
+    rc, out, err = pcw.main(capsys)
+    assert "PENDING a" in out and not (pcw.out / "pc" / "a.png").exists()
+
+
+def test_both_displays_off_match_whatever_the_size(pcw, capsys):
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["moments"][0]["off"] = 1
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    orig = fr.parse_pc_log
+
+    def off_log(text):
+        got = orig(text)
+        got["cd:7+3"]["off"] = 1
+        return got
+    import pytest as _p
+    mp = _p.MonkeyPatch()
+    mp.setattr(fr, "parse_pc_log", off_log)
+    try:
+        rc, out, err = pcw.main(capsys)
+    finally:
+        mp.undo()
+    assert rc == 0 and "MATCH   a (cd:7+3): display off on both sides" in out
+
+
+# --- pc_game's own arguments ------------------------------------------------------------------------------------------------
+
+def test_game_run_knows_the_new_end_lines():
+    ok, msg = game_run.classify(0, "pc_game: dumped moment cd:7+3 (320x240) to a.png: pass=1\npc_game: dumps done\n")
+    assert ok and msg == "pc-game: exited with status 0 (pc_game: dumps done)"
+    ok, msg = game_run.classify(1, "pc_game: --dump-at cd:7+3: the run ended at pass 12\n")
+    assert not ok and msg == "pc-game: FAIL (--dump-at cd:7+3: the run ended at pass 12)"
+
+
+# --- the probe, statically --------------------------------------------------------------------------------------------------
+
+PROBE = (ROOT / "redux" / "frame_probe.lua").read_text()
+
+
+def test_the_probe_is_passive():
+    assert not re.search(r"\b(setMem|memset|ffi\.copy|ffi\.fill)\b", PROBE)
+    assert not re.search(r"(mem|scratch|ram)\[[^\]]*\]\s*=[^=]", PROBE)
+
+
+def test_the_probe_takes_every_address_from_the_generated_symbols():
+    for name in ("Game_stage", "Main_entry", "Loop_top", "Cd_request_finish", "Frame_buf", "Main_gp"):
+        assert name in PROBE, name
+    assert not re.search(r"0x8[0-9a-fA-F]{7}", PROBE.replace("0x80100000", ""))                     # no literal game address but the window
+
+
+def test_the_probe_ends_with_a_marker_and_records_failures():
+    assert "end errors=%d moments=%d" in PROBE and "pcall" in PROBE and "finish" in PROBE
+
+
+def test_the_probe_reads_the_display_through_the_screenshot_call():
+    assert "takeScreenShot" in PROBE and "off=%d sx=%d sy=%d mode=%d" in PROBE
+
+
+def test_the_boot_script_has_no_input_and_no_deadlines_only_when_asked():
+    boot = (ROOT / "redux" / "boot_smoke.lua").read_text()
+    assert "MML_SMOKE_NO_INPUT" in boot and "S.finish = finish" in boot
+
+
+# --- the real pc_game's --dump-at arguments (skipped when the program is not built; every case ends before the disc image is opened) ---------
+
+PROGRAM = ROOT / "build" / "pc" / "pc_game"
+needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_game is not built (make pc-game)")
+
+
+def run_game(*args):
+    import resource
+    import subprocess
+
+    def limits():
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
+
+
+@needs_game
+@pytest.mark.parametrize("args, why", [
+    (["--dump-at", "pass:0", "build/pc/x.png"], "--dump-at: the moment is not pass:P or cd:N+K with counts of at least 1: pass:0"),
+    (["--dump-at", "cd:1+0", "build/pc/x.png"], "--dump-at: the moment is not pass:P or cd:N+K"),
+    (["--dump-at", "300", "build/pc/x.png"], "--dump-at: the moment is not pass:P or cd:N+K"),
+    (["--dump-at", "pass:5"], "unknown or incomplete argument"),
+    (["--dump-at", "pass:5", ""], "--dump-at: no file name"),
+    (["--exit-after-dumps"], "--exit-after-dumps needs --dump-frame or --dump-at"),
+    (["--dump-at", "pass:5", "build/pc/x.png", "--window", "--exit-after-dumps"], "--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash"),
+    (["--dump-at", "pass:5", "build/pc/x.png", "--ramhash", "build/pc/r.json", "--exit-after-dumps"], "and neither --window nor --ramhash"),
+    (["--dump-at", "pass:5", "build/pc/x.png", "--dump-frame", "5", "build/pc/x.png"], "--dump-frame 5: the destination is the one of dump 1 as well"),
+    (["--dump-at", "pass:5", "build/pc/x.png", "--dump-at", "cd:1+1", "build/pc/x.png"], "--dump-at cd:1+1: the destination is the one of dump 1 as well"),
+    (["--dump-at", "pass:5", "/tmp/x.png"], "not under the repository's build/ directory"),
+    (["--dump-at", "pass:5", "build/pc/x.png", "--ramhash", "build/pc/x.png"], "the destination is one of the files the RAM hash output writes"),
+])
+def test_pc_game_refuses_bad_dump_at_arguments(args, why):
+    p = run_game(*args)
+    assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: ") and why in p.stderr, (p.returncode, p.stderr)
+    assert not (ROOT / "build" / "pc" / "x.png").exists() and not (ROOT / "build" / "pc" / "r.json").exists()
+
+
+# --- a reference nobody cross-checked is never written or consumed (review m7-frame r1, P2 2) -------------------------------
+
+def test_one_run_is_refused_before_redux_starts_and_leaves_no_result(world, capsys):
+    d = world["build"] / "pc" / "frame"
+    d.mkdir(parents=True)
+    (d / "redux.json").write_text("{}")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--runs", "1")
+    assert rc == 2 and "--runs must be >= 2" in err and fake.calls == []
+    assert (d / "redux.json").read_text() == "{}"                      # nothing was touched: the refusal comes first
+
+
+def test_build_json_refuses_fewer_than_two_runs():
+    log = rf.parse_log(synth_log())
+    rgbs = [picture(1)] * len(MOMS)
+    with pytest.raises(ValueError, match="needs 2 that agree"):
+        rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 1)
+
+
+@pytest.mark.parametrize("ref", [
+    {"commit": "abc1234", "runs": 1, "run_to_run_identical": True},
+    {"commit": "abc1234", "runs": 2, "run_to_run_identical": False},
+    {"commit": "abc1234", "runs": 2},
+    {"commit": "abc1234", "run_to_run_identical": True},
+    {"commit": "abc1234", "runs": True, "run_to_run_identical": True},
+    {"commit": "abc1234", "runs": "2", "run_to_run_identical": True},
+    "abc1234",
+    None,
+])
+def test_frame_run_refuses_an_unverified_reference(pcw, capsys, ref):
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["redux"] = ref
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "not a verified reference" in err and "redux_frame.py" in err and pcw.calls == []
+
+
+def test_the_cached_reference_of_a_single_run_is_refused_not_reused(pcw, capsys):
+    """What an earlier `--runs 1` wrote (runs 1, identical claimed): `make pc-frame` would reuse it as fresh."""
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["redux"].update(runs=1, run_to_run_identical=True)
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "has runs 1" in err and "REDUX=1" in err and "MATCH" not in out and pcw.calls == []
+
+
+# --- symbolic links in the path components (review m7-frame r1, P2 3) ---------------------------------------------------------
+
+def test_under_build_judges_the_spelling_not_the_resolved_path(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "pc" / "real").mkdir(parents=True)
+    (build / "pc" / "alias").symlink_to(build / "pc" / "real")             # a link to another place inside build/
+    (tmp_path / "elsewhere").mkdir()
+    (build / "pc" / "out").symlink_to(tmp_path / "elsewhere")
+    monkeypatch.setattr(redux_otmap, "BUILD", build)
+    assert rf.under_build(build / "pc" / "real" / "x.png", "a file") == build / "pc" / "real" / "x.png"
+    assert rf.under_build(build / "pc" / "not-yet" / "x.png", "a file") == build / "pc" / "not-yet" / "x.png"       # missing is fine
+    for bad in (build / "pc" / "alias", build / "pc" / "alias" / "x.png", build / "pc" / "out" / "x.png", build / "pc" / "out"):
+        with pytest.raises(rf.SetupError, match="symbolic link"):
+            rf.under_build(bad, "--out")
+    with pytest.raises(rf.SetupError, match="not under"):
+        rf.under_build(build / "pc" / "real" / ".." / "x", "--out")      # a `..` is never followed or collapsed
+    with pytest.raises(rf.SetupError, match="not under"):
+        rf.under_build(tmp_path / "elsewhere" / "x", "--out")
+
+
+def test_a_linked_build_root_is_refused(tmp_path, monkeypatch):
+    (tmp_path / "real" / "pc").mkdir(parents=True)
+    (tmp_path / "build").symlink_to(tmp_path / "real")
+    monkeypatch.setattr(redux_otmap, "BUILD", tmp_path / "build")
+    with pytest.raises(rf.SetupError, match="symbolic link"):
+        rf.under_build(tmp_path / "build" / "pc" / "frame", "--out")
+    with pytest.raises(rf.SetupError, match="symbolic link"):
+        rf.checked_destination(tmp_path / "build" / "pc" / "frame" / "redux.json", "the result file")
+
+
+def test_publish_bytes_refuses_a_directory_link_in_its_path(tmp_path, monkeypatch):
+    build = tmp_path / "build"
+    (build / "real").mkdir(parents=True)
+    (build / "alias").symlink_to(build / "real")
+    monkeypatch.setattr(redux_otmap, "BUILD", build)
+    with pytest.raises(rf.SetupError, match="symbolic link"):
+        rf.publish_bytes(build / "alias" / "x.png", b"data", "a picture")
+    assert list((build / "real").iterdir()) == []
+    rf.publish_bytes(build / "real" / "x.png", b"data", "a picture")
+    assert (build / "real" / "x.png").read_bytes() == b"data"
+
+
+def link_to_inside(world, name, parent=None):
+    """build/pc/<name> -> another real directory inside build/."""
+    parent = parent or world["build"] / "pc"
+    parent.mkdir(parents=True, exist_ok=True)
+    target = world["build"] / "pc" / "kept"
+    target.mkdir(parents=True, exist_ok=True)
+    (parent / name).symlink_to(target)
+    return target
+
+
+@pytest.mark.parametrize("where", ["out", "redux", "scratch"])
+@pytest.mark.parametrize("target", ["inside", "outside"])
+def test_redux_frame_refuses_a_linked_directory(world, capsys, tmp_path, where, target):
+    dest = world["build"] / "pc" / "kept" if target == "inside" else tmp_path / "outside"
+    dest.mkdir(parents=True, exist_ok=True)
+    if where == "out":
+        (world["build"] / "pc").mkdir(parents=True, exist_ok=True)
+        (world["build"] / "pc" / "frame").symlink_to(dest)
+    elif where == "redux":
+        (world["build"] / "pc" / "frame").mkdir(parents=True)
+        (world["build"] / "pc" / "frame" / "redux").symlink_to(dest)
+    else:
+        (world["build"] / "pc").mkdir(parents=True, exist_ok=True)
+        (world["build"] / "pc" / "frame-work").symlink_to(dest)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "symbolic link" in err and fake.calls == []
+    assert list(dest.iterdir()) == []                                  # nothing was written through the link
+
+
+def test_redux_frame_refuses_a_linked_build_root(world, capsys, tmp_path, monkeypatch):
+    link = tmp_path / "build-link"
+    link.symlink_to(world["build"])
+    monkeypatch.setattr(redux_otmap, "BUILD", link)
+    monkeypatch.setattr(rf, "BUILD", link)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--out", str(link / "pc" / "frame"))
+    assert rc == 2 and "symbolic link" in err and fake.calls == []
+    assert not (world["build"] / "pc" / "frame").exists()
+
+
+def test_redux_frame_refuses_a_log_through_a_linked_directory(world, capsys):
+    target = link_to_inside(world, "logs")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--log", str(world["build"] / "pc" / "logs" / "redux.log"))
+    assert rc == 2 and "symbolic link" in err and fake.calls == [] and list(target.iterdir()) == []
+
+
+@pytest.mark.parametrize("where", ["pc", "diff", "redux", "out"])
+@pytest.mark.parametrize("target", ["inside", "outside"])
+def test_frame_run_refuses_a_linked_directory(pcw, capsys, tmp_path, where, target):
+    import shutil
+    dest = pcw.build / "pc" / "kept" if target == "inside" else tmp_path / "outside"
+    if where == "out":
+        shutil.move(pcw.out, dest)
+        pcw.out.symlink_to(dest)
+    elif where == "redux":
+        shutil.move(pcw.out / "redux", dest)
+        (pcw.out / "redux").symlink_to(dest)
+    else:
+        dest.mkdir(parents=True, exist_ok=True)
+        (pcw.out / where).symlink_to(dest)
+    before = sorted(p.name for p in dest.iterdir())
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "symbolic link" in err and pcw.calls == []
+    assert sorted(p.name for p in dest.iterdir()) == before             # the program wrote nothing through the link
+
+
+def test_frame_run_refuses_a_linked_build_root(pcw, capsys, tmp_path, monkeypatch):
+    link = tmp_path / "build-link"
+    link.symlink_to(pcw.build)
+    monkeypatch.setattr(redux_otmap, "BUILD", link)
+    monkeypatch.setattr(rf, "BUILD", link)
+    rc, out, err = pcw.main(capsys, "--out", str(link / "pc" / "frame"))
+    assert rc == 2 and "symbolic link" in err and pcw.calls == []
+
+
+def test_frame_run_refuses_a_picture_name_that_leaves_the_directory(pcw, capsys):
+    doc = json.loads((pcw.out / "redux.json").read_text())
+    doc["moments"][0]["png"] = "../frame/redux/a.png"
+    (pcw.out / "redux.json").write_text(json.dumps(doc))
+    rc, out, err = pcw.main(capsys)
+    assert rc == 2 and "not under" in err and pcw.calls == []

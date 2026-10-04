@@ -450,3 +450,39 @@ def test_the_probe_is_passive_it_writes_no_memory_and_no_registers():
     code = lua_code(LUA)
     assert not re.search(r"\b(setMemory|writeMemory|PCSX\.pauseEmulator|\.pc\s*=|\.GPR\.[an]\.\w+\s*=)", code)
     assert 'io.open(' in code and 'MML_OTMAP_LOG' in code
+
+
+def test_an_ambient_no_input_switch_is_not_passed_on(world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_NO_INPUT", "1")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and all("MML_SMOKE_NO_INPUT" not in c[1] for c in fake.calls)
+
+
+def test_a_link_in_any_component_of_an_output_path_is_refused(tmp_path, monkeypatch):
+    """redux_otmap.under_build is shared by redux_otmap, redux_ramhash and redux_frame: the lexical path is checked with lstat."""
+    build = tmp_path / "build"
+    (build / "pc" / "real").mkdir(parents=True)
+    (build / "pc" / "alias").symlink_to(build / "pc" / "real")             # inside build/
+    (tmp_path / "elsewhere").mkdir()
+    (build / "pc" / "out").symlink_to(tmp_path / "elsewhere")              # outside
+    monkeypatch.setattr(ro, "BUILD", build)
+    for bad in (build / "pc" / "alias", build / "pc" / "alias" / "x.log", build / "pc" / "out" / "x.log"):
+        with pytest.raises(ro.SetupError, match="symbolic link"):
+            ro.under_build(bad, "--out")
+        with pytest.raises(ro.SetupError, match="symbolic link"):
+            ro.checked_destination(bad, "--log")
+    (tmp_path / "real-build").mkdir()
+    (tmp_path / "build-link").symlink_to(tmp_path / "real-build")
+    monkeypatch.setattr(ro, "BUILD", tmp_path / "build-link")
+    with pytest.raises(ro.SetupError, match="symbolic link"):
+        ro.under_build(tmp_path / "build-link" / "pc" / "otmap", "--out")
+
+
+def test_the_otmap_runner_refuses_an_out_reached_through_a_linked_directory(world, capsys):
+    (world["build"] / "pc").mkdir(parents=True)
+    (world["build"] / "pc" / "real").mkdir()
+    (world["build"] / "pc" / "alias").symlink_to(world["build"] / "pc" / "real")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--out", str(world["build"] / "pc" / "alias" / "otmap"))
+    assert rc == 2 and "symbolic link" in err and fake.calls == [] and list((world["build"] / "pc" / "real").iterdir()) == []

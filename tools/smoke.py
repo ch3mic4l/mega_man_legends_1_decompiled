@@ -445,6 +445,7 @@ def smoke(cue, elf, timeout, frames=450, screenshots=None, log=None, redux=REDUX
                        MML_SMOKE_LIVE_FRAMES=str(frames))
             env.pop("MML_SMOKE_SHOTS", None)          # only ever the validated --screenshots directory
             env.pop("MML_SMOKE_MENU_DWELL", None)     # the plain smoke has no dwell (only redux_fncov.py --menu-dwell)
+            env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
             if shots:
                 env["MML_SMOKE_SHOTS"] = str(shots)
             cmd = redux_command(redux, cue, Path(script).resolve(), (work / "mc1.mcd", work / "mc2.mcd"))

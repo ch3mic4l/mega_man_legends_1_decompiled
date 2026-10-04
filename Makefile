@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -66,6 +66,7 @@ help:
 	@echo "               DUMP=\"300 600\" also writes the display area at those vblanks as build/pc/frames/vblank<N>.png (PNG, game output: stays under build/);"
 	@echo "               pc_game --window (by hand, never automated) opens the SDL3 window: docs/pc-port.md, \"Video\""
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
+	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
@@ -254,6 +255,15 @@ pc-ramhash:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
 	$(PYTHON) tools/pc/ramhash_run.py
+
+# the same-moment frame comparison (docs/pc-port.md, "Same-moment frames"): tools/pc/redux_frame.py (Redux, no input; needs make redux and make disc)
+# writes build/pc/frame/redux.json when absent or older than config/pc_frame_moments.yaml (REDUX=1 forces it), then pc_game --dump-at is run
+# and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING
+pc-frame:
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
+	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ]; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
+	$(PYTHON) tools/pc/frame_run.py
 
 pc-test: pc
 	build/pc/pc_selftest

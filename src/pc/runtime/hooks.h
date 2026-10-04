@@ -3,6 +3,8 @@
 
 #include "common.h"
 
+#include <stddef.h>
+
 /* The handlers of the game code's PC_HOOK sites (include/pc_hooks.h; docs/pc-port.md, "pc_game start-up"). */
 
 typedef void (*PcHookFn)(void);
@@ -23,5 +25,31 @@ void pc_hooks_set_frame_limit(u32 limit, PcHookFn on_limit);
 int pc_hooks_parse_frames(const char *text, u32 *out);
 /* The passes of the frame loop completed since pc_hooks_set_frame_limit (or since start-up): calls of PC_HOOK(frame) minus one, 0 before any. */
 u32 pc_hooks_frames_completed(void);
+
+/* The game's own moments (docs/pc-port.md, "Same-moment frames"): a moment is named by game events both the PS1 and the PC see, never by a
+ * vblank number. The events are the two hooks: the top of a pass of the frame loop (PC_HOOK(frame)) and an entry of Cd_request_finish
+ * (PC_HOOK(checkpoint)). A pass count is 1-based: top 1 is the first arrival at the loop top, before any wait of that pass. */
+typedef struct {
+    u32 pass;        /* the top just reached, counted from 1 since pc_hooks_set_frame_limit / start-up */
+    u32 cd;          /* the entries of Cd_request_finish so far */
+    u32 since;       /* the tops reached since the latest of them (0 before the first; this one included, so 1 is the first top after it) */
+} PcPassEvent;
+
+typedef void (*PcPassObserver)(const PcPassEvent *ev);
+
+/* Installs the observer called at every top of the frame loop, after the counters are updated and before the frame bound; NULL removes it. */
+void pc_hooks_set_pass_observer(PcPassObserver fn);
+
+/* A moment: "pass:P" is the P-th top (P >= 1); "cd:N+K" is the K-th top after the N-th Cd_request_finish entry (N >= 1, K >= 1). */
+typedef struct {
+    int after_cd;    /* 0 = "pass:P", 1 = "cd:N+K" */
+    u32 pass;        /* P */
+    u32 cd, since;   /* N, K */
+} PcMoment;
+
+/* Parses `text` (digits only, each number 1..2147483647, no blank or sign); 0 and *out, or -1 and a message in err. */
+int pc_moment_parse(const char *text, PcMoment *out, char *err, size_t err_size);
+/* 1 when the event is the moment (a "cd:N+K" moment is met at the one top with cd == N and since == K) */
+int pc_moment_met(const PcMoment *m, const PcPassEvent *ev);
 
 #endif /* PC_RUNTIME_HOOKS_H */

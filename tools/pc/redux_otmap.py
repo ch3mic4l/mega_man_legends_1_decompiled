@@ -30,6 +30,7 @@ import argparse
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -215,10 +216,31 @@ def describe(log, symbols=()):
 # --- running ------------------------------------------------------------------------------------------------------------
 
 def under_build(path, what):
-    p = Path(path).resolve()
-    build = BUILD.resolve()
+    """The absolute path of an output, which must lie under build/ **by its own spelling**: no `..` component, and no existing
+    component from build/ itself down (build/, every directory below it, the final name) a symbolic link, checked with lstat
+    before anything is resolved (resolving first would forget which link led where: a directory link to another place inside
+    build/ would pass as that place, a linked build/ would become the root). Missing components are fine (they are created as
+    plain directories later). Returns the lexical path, which then equals its resolved form."""
+    raw = Path(path)
+    if ".." in raw.parts:
+        raise SetupError(f"{what} {raw} is not under {BUILD}: a `..` component (every output of this tool stays under build/)")
+    p = Path(os.path.abspath(raw))
+    build = Path(os.path.abspath(BUILD))
     if p == build or not p.is_relative_to(build):
         raise SetupError(f"{what} {p} is not under {build}: every output of this tool stays under build/")
+    here = build
+    for part in (None, *p.relative_to(build).parts):
+        if part is not None:
+            here = here / part
+        try:
+            st = os.lstat(here)
+        except FileNotFoundError:
+            break
+        except OSError as e:
+            raise SetupError(f"{what} {p}: {here}: {e.strerror or e}") from e
+        if stat.S_ISLNK(st.st_mode):
+            raise SetupError(f"{what} {p}: {here} is a symbolic link, so the output is not under build/ "
+                             f"by its own spelling: every output of this tool is a plain file in a real directory tree under build/")
     return p
 
 
@@ -277,6 +299,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
                    MML_SMOKE_PROBE=str(PROBE), MML_OTMAP_LOG=str(probe_log), MML_OTMAP_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
+        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
         text = result.read_text() if result.is_file() else ""

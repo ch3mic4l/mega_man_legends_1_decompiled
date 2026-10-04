@@ -1079,6 +1079,17 @@ static void on_alarm(int sig) {
     _exit(1);
 }
 
+static PcPassEvent *pass_events;
+static unsigned *pass_event_count;
+static unsigned pass_at_limit;
+
+static void record_pass_event(const PcPassEvent *ev) {
+    if (*pass_event_count < 16) {
+        pass_events[*pass_event_count] = *ev;
+    }
+    (*pass_event_count)++;
+}
+
 /* PC_HOOK(idle) and PC_HOOK(frame) (src/pc/runtime/hooks.c; M7 task 12). They live in this program because the clock is what the idle hook
  * spends and what this program already measures span by span; the callbacks the hook must deliver are counted with vblank_fn. */
 static int limit_calls;
@@ -1087,6 +1098,11 @@ static u32 limit_seen_completed;
 static void on_limit(void) {
     limit_calls++;
     limit_seen_completed = pc_hooks_frames_completed();
+}
+
+static void on_limit_sees_events(void) {
+    limit_calls++;
+    pass_at_limit = *pass_event_count;
 }
 
 /* the game's wait (src/main/game.c): a counter only the vblank callback raises, spun on until it reaches `lim` */
@@ -1231,6 +1247,96 @@ static void test_idle_and_frame_hooks(void) {
             }
         }
         CHECK(pc_hooks_parse_frames(NULL, &out) == -1);
+    }
+
+    /* the moments (docs/pc-port.md, "Same-moment frames"): the grammar, and what the two hooks count */
+    {
+        static const struct { const char *text; int ok; int after_cd; u32 pass, cd, since; } cases[] = {
+            {"pass:1", 1, 0, 1, 0, 0}, {"pass:300", 1, 0, 300, 0, 0}, {"pass:2147483647", 1, 0, 2147483647u, 0, 0},
+            {"cd:1+1", 1, 1, 0, 1, 1}, {"cd:7+300", 1, 1, 0, 7, 300}, {"cd:12+2147483647", 1, 1, 0, 12, 2147483647u},
+            {"pass:0", 0, 0, 0, 0, 0}, {"pass:", 0, 0, 0, 0, 0}, {"pass:-1", 0, 0, 0, 0, 0}, {"pass:+1", 0, 0, 0, 0, 0}, {"pass:5 ", 0, 0, 0, 0, 0},
+            {" pass:5", 0, 0, 0, 0, 0}, {"pass:5x", 0, 0, 0, 0, 0}, {"pass:2147483648", 0, 0, 0, 0, 0}, {"PASS:5", 0, 0, 0, 0, 0},
+            {"cd:0+5", 0, 0, 0, 0, 0}, {"cd:5+0", 0, 0, 0, 0, 0}, {"cd:5", 0, 0, 0, 0, 0}, {"cd:5+", 0, 0, 0, 0, 0}, {"cd:+5", 0, 0, 0, 0, 0},
+            {"cd:1+2+3", 0, 0, 0, 0, 0}, {"cd:1+2 ", 0, 0, 0, 0, 0}, {"cd:99999999999+1", 0, 0, 0, 0, 0}, {"vblank:5", 0, 0, 0, 0, 0}, {"", 0, 0, 0, 0, 0},
+        };
+        PcMoment m;
+        PcPassEvent ev;
+        char err[160];
+
+        for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            memset(&m, 0xAB, sizeof(m));
+            err[0] = 0;
+            if (cases[i].ok) {
+                CHECK(pc_moment_parse(cases[i].text, &m, err, sizeof(err)) == 0);
+                CHECK(m.after_cd == cases[i].after_cd && m.pass == cases[i].pass && m.cd == cases[i].cd && m.since == cases[i].since);
+            } else {
+                CHECK(pc_moment_parse(cases[i].text, &m, err, sizeof(err)) == -1);
+                CHECK(strstr(err, "not pass:P or cd:N+K") != NULL && strstr(err, cases[i].text) != NULL);
+            }
+        }
+        CHECK(pc_moment_parse("pass:0", &m, NULL, 0) == -1);
+
+        /* a moment is met at one event only */
+        pc_moment_parse("pass:3", &m, err, sizeof(err));
+        ev.pass = 3; ev.cd = 9; ev.since = 4;
+        CHECK(pc_moment_met(&m, &ev) == 1);
+        ev.pass = 4;
+        CHECK(pc_moment_met(&m, &ev) == 0);
+        pc_moment_parse("cd:2+3", &m, err, sizeof(err));
+        ev.pass = 1; ev.cd = 2; ev.since = 3;
+        CHECK(pc_moment_met(&m, &ev) == 1);
+        ev.since = 4;
+        CHECK(pc_moment_met(&m, &ev) == 0);
+        ev.cd = 3; ev.since = 3;
+        CHECK(pc_moment_met(&m, &ev) == 0);
+    }
+    {
+        /* the observer sees the counters as the hooks leave them: top 1 is the first arrival, `since` counts the tops after the latest
+         * Cd_request_finish (0 before any), the observer is called before the frame bound, NULL removes it */
+        static PcPassEvent seen[16];
+        static unsigned nseen;
+        u32 expect_pass[] = {1, 2, 3, 4, 5, 6, 7};
+        u32 expect_cd[] = {0, 0, 1, 1, 1, 2, 2};
+        u32 expect_since[] = {0, 0, 1, 2, 3, 1, 2};
+
+        nseen = 0;
+        pc_hooks_set_frame_limit(0, NULL);                  /* restarts the counters, the checkpoint count too */
+        pc_hooks_set_pass_observer(record_pass_event);
+        pass_events = seen;
+        pass_event_count = &nseen;
+        pc_hook_frame();                                    /* pass 1 */
+        pc_hook_frame();                                    /* pass 2 */
+        pc_hook_checkpoint();                               /* CD request 1 completes */
+        pc_hook_frame();                                    /* pass 3 = cd:1+1 */
+        pc_hook_frame();
+        pc_hook_frame();
+        pc_hook_checkpoint();                               /* CD request 2 */
+        pc_hook_frame();
+        pc_hook_frame();
+        CHECK(nseen == 7);
+        for (i = 0; i < nseen && i < 7; i++) {
+            CHECK(seen[i].pass == expect_pass[i] && seen[i].cd == expect_cd[i] && seen[i].since == expect_since[i]);
+        }
+        pc_hook_checkpoint();                               /* two checkpoints in a row: the second starts the count over */
+        pc_hook_checkpoint();
+        pc_hook_frame();
+        CHECK(nseen == 8 && seen[7].pass == 8 && seen[7].cd == 4 && seen[7].since == 1);
+        pc_hooks_set_pass_observer(NULL);
+        pc_hook_frame();
+        CHECK(nseen == 8);
+        pc_hooks_set_frame_limit(0, NULL);                  /* restarts: pass 1, no CD request yet */
+        pc_hooks_set_pass_observer(record_pass_event);
+        pc_hook_frame();
+        CHECK(nseen == 9 && seen[8].pass == 1 && seen[8].cd == 0 && seen[8].since == 0);
+        /* the observer comes before the frame bound's callback */
+        limit_calls = 0;
+        pass_at_limit = 0;
+        pc_hooks_set_frame_limit(1, on_limit_sees_events);
+        pc_hook_frame();
+        pc_hook_frame();                                    /* the limit's call: the observer already ran for this top */
+        CHECK(limit_calls == 1 && pass_at_limit == nseen);
+        pc_hooks_set_pass_observer(NULL);
+        pc_hooks_set_frame_limit(0, NULL);
     }
 }
 

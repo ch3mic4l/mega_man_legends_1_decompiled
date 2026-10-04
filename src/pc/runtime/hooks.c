@@ -3,11 +3,16 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "clock.h"
 #include "pc_hooks.h"
 
 static PcHookFn checkpoint_fn;
+static PcPassObserver pass_observer;
+static u32 cd_finishes;                 /* entries of Cd_request_finish */
+static u32 tops_since_finish;           /* loop tops reached since the latest one */
 
 PcHookFn pc_hooks_set_checkpoint(PcHookFn fn) {
     PcHookFn old = checkpoint_fn;
@@ -17,6 +22,8 @@ PcHookFn pc_hooks_set_checkpoint(PcHookFn fn) {
 }
 
 void pc_hook_checkpoint(void) {
+    cd_finishes++;
+    tops_since_finish = 0;
     if (checkpoint_fn != NULL) {
         checkpoint_fn();
     }
@@ -39,6 +46,55 @@ void pc_hooks_set_frame_limit(u32 limit, PcHookFn on_limit) {
     frame_limit = limit;
     frame_limit_fn = on_limit;
     frame_calls = 0;
+    cd_finishes = 0;
+    tops_since_finish = 0;
+}
+
+void pc_hooks_set_pass_observer(PcPassObserver fn) {
+    pass_observer = fn;
+}
+
+/* digits only, 1 .. 2^31 - 1; *end is left after the number */
+static int parse_number(const char *s, const char **end, u32 *out) {
+    uint64_t v = 0;
+    const char *p = s;
+
+    for (; *p >= '0' && *p <= '9'; p++) {
+        v = v * 10 + (uint64_t)(*p - '0');
+        if (v > 0x7FFFFFFFu) {
+            return -1;
+        }
+    }
+    if (p == s || v < 1) {
+        return -1;
+    }
+    *end = p;
+    *out = (u32)v;
+    return 0;
+}
+
+int pc_moment_parse(const char *text, PcMoment *out, char *err, size_t err_size) {
+    const char *p = text, *end;
+    PcMoment m = {0, 0, 0, 0};
+
+    if (strncmp(p, "pass:", 5) == 0 && parse_number(p + 5, &end, &m.pass) == 0 && *end == 0) {
+        *out = m;
+        return 0;
+    }
+    if (strncmp(p, "cd:", 3) == 0 && parse_number(p + 3, &end, &m.cd) == 0 && *end == '+' && parse_number(end + 1, &end, &m.since) == 0 &&
+        *end == 0) {
+        m.after_cd = 1;
+        *out = m;
+        return 0;
+    }
+    if (err != NULL && err_size != 0) {
+        snprintf(err, err_size, "the moment is not pass:P or cd:N+K with counts of at least 1: %s", text);
+    }
+    return -1;
+}
+
+int pc_moment_met(const PcMoment *m, const PcPassEvent *ev) {
+    return m->after_cd ? (ev->cd == m->cd && ev->since == m->since) : ev->pass == m->pass;
 }
 
 int pc_hooks_parse_frames(const char *text, u32 *out) {
@@ -69,6 +125,15 @@ u32 pc_hooks_frames_completed(void) {
 
 void pc_hook_frame(void) {
     frame_calls++;
+    tops_since_finish++;
+    if (pass_observer != NULL) {
+        PcPassEvent ev;
+
+        ev.pass = frame_calls;
+        ev.cd = cd_finishes;
+        ev.since = cd_finishes == 0 ? 0 : tops_since_finish;
+        pass_observer(&ev);
+    }
     if (frame_limit != 0 && frame_calls - 1 == frame_limit && frame_limit_fn != NULL) {
         frame_limit_fn();
     }

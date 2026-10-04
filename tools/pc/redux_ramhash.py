@@ -451,6 +451,7 @@ def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, red
             env.pop("MML_RAMHASH_LINES", None)
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
+        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
         text = result.read_text() if result.is_file() else ""

@@ -1,6 +1,7 @@
 #ifndef PC_GAME_FRONTEND_H
 #define PC_GAME_FRONTEND_H
 
+#include "hooks.h"
 #include "outpath.h"
 
 #include <stddef.h>
@@ -14,7 +15,14 @@
  *     --dump-frame N FILE             (repeatable, up to PC_FRONTEND_MAX_DUMPS) the display area as it is at vblank N of the virtual
  *                                     clock (seen when the counter reaches N, before that vblank's VSyncCallback function) as an 8-bit RGB PNG at FILE, under
  *                                     the repository's build/ (src/pc/runtime/outpath.h). Headless or windowed.
- * Either option installs the software GPU as the DrawOTag sink (src/pc/gpu/gpu_soft.c), which a plain run leaves alone. */
+ *     --dump-at MOMENT FILE           (repeatable, shares the 64 dumps with --dump-frame) the same picture at a game moment instead of a vblank:
+ *                                     MOMENT is `pass:P` (the P-th arrival at the top of the game's frame loop) or `cd:N+K` (the K-th top
+ *                                     after the N-th entry of Cd_request_finish); the picture is the display area as it is at that top,
+ *                                     before the pass's own wait (docs/pc-port.md, "Same-moment frames"). The dump line carries the
+ *                                     game's state words at the moment, for the comparison with Redux.
+ *     --exit-after-dumps              ends the run, exit 0 and `pc_game: dumps done` on stdout, as soon as every --dump-frame and --dump-at
+ *                                     picture has been written (needs at least one of them; not with --window)
+ * Any of the options installs the software GPU as the DrawOTag sink (src/pc/gpu/gpu_soft.c), which a plain run leaves alone. */
 
 #define PC_FRONTEND_MAX_DUMPS 64
 
@@ -23,15 +31,21 @@ typedef struct PcFrontend PcFrontend;
 /* The options as parsed; fill with pc_frontend_options_init, pc_frontend_add_dump, and the two fields. */
 typedef struct {
     int window;
+    int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
     int ndumps;
-    unsigned dump_vblank[PC_FRONTEND_MAX_DUMPS];
+    unsigned dump_vblank[PC_FRONTEND_MAX_DUMPS];        /* --dump-frame; unused for a moment */
+    unsigned char dump_is_moment[PC_FRONTEND_MAX_DUMPS];
+    PcMoment dump_moment[PC_FRONTEND_MAX_DUMPS];
+    const char *dump_moment_text[PC_FRONTEND_MAX_DUMPS];
     const char *dump_file[PC_FRONTEND_MAX_DUMPS];
 } PcFrontendOptions;
 
 void pc_frontend_options_init(PcFrontendOptions *o);
 /* "--dump-frame N FILE": N a decimal count of at least 1, FILE not empty; 0, or -1 with a message (also at the 65th dump) */
 int pc_frontend_add_dump(PcFrontendOptions *o, const char *n, const char *file, char *err, size_t err_size);
+/* "--dump-at MOMENT FILE": 0, or -1 with a message (a malformed moment, no file name, the 65th dump) */
+int pc_frontend_add_moment(PcFrontendOptions *o, const char *moment, const char *file, char *err, size_t err_size);
 /* "--scale N", 1..8 */
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* 1 when an option that needs the frontend was given */
@@ -49,8 +63,8 @@ int pc_frontend_check(const PcFrontendOptions *o, const char *root, const PcOutN
  * A problem here is a setup error before the game starts. NULL with a message in err. */
 PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
 
-/* The dumps asked for and not taken: the run ended before their vblank. Prints one line each (`pc_game: --dump-frame N: the run ended at
- * vblank M`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */
+/* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run
+ * ended at vblank M`, `pc_game: --dump-at MOMENT: the run ended at pass P`) and returns their number; the caller's exit status 1 says the run did not do what was asked. */
 int pc_frontend_missed_dumps(const PcFrontend *f);
 
 #endif /* PC_GAME_FRONTEND_H */

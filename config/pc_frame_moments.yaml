@@ -1,0 +1,13 @@
+# The game moments `make pc-frame` compares (tools/pc/redux_frame.py reads this list, tools/pc/frame_run.py too; docs/pc-port.md, "Same-moment frames").
+# A moment is named by what the game does, never by a vblank number: `pass:P` the P-th arrival at the top of the game's frame loop (1-based,
+# counted from the entry of `main`), `cd:N+K` the K-th loop-top arrival after the N-th entry of Cd_request_finish (the N-th CD request that
+# completes). The CD anchor is the one used here: the two sides' pass numbers at one CD event differ by a constant (the PC's CD callbacks
+# arrive two passes later, 'Frame timing' in the doc), and the intro's animation follows the event, not the pass count.
+# name: lower-case letters, digits and '-' (file names under build/pc/frame/); what: one line.
+# Only moments whose frames are known to match, or whose difference is acknowledged with a reason (config/pc_frame_acknowledged.yaml), are
+# listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
+moments:
+  - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
+  - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
+  - {name: intro-story-late,  spec: "cd:7+900", what: "a later story paragraph, the airship over the water"}
+  - {name: title-logo,        spec: "cd:9+300", what: "the title logo with PRESS START BUTTON (the PC reaches it since the decomp merge)"}

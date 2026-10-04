@@ -730,3 +730,18 @@ def test_runs_whose_line_hashes_differ_fail_and_name_the_pages(world, capsys):
     assert rc == 1
     assert "run 1 vs run 2: checkpoint 3: line hashes differ in 1 of 512 pages: 0x80099000-0x80099FFF" in out
     assert "ramhash: FAIL (run 1 and run 2 differ in the line hashes" in out.strip().splitlines()[-1]
+
+
+def test_an_ambient_no_input_switch_is_not_passed_on(world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_NO_INPUT", "1")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--runs", "1")
+    assert rc == 0 and fake.calls and all("MML_SMOKE_NO_INPUT" not in c[1] for c in fake.calls)
+
+
+def test_an_out_reached_through_a_linked_directory_is_refused(world, capsys):
+    (world["build"] / "pc" / "real").mkdir(parents=True)
+    (world["build"] / "pc" / "alias").symlink_to(world["build"] / "pc" / "real")
+    fake = Fake()
+    rc, o, err = run_main(world, capsys, fake, "--out", str(world["build"] / "pc" / "alias" / "ramhash"))
+    assert rc == 2 and "symbolic link" in err and fake.calls == [] and list((world["build"] / "pc" / "real").iterdir()) == []

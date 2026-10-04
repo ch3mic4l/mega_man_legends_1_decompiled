@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""The PC side of the same-moment frame comparison, run and compared (`make pc-frame`; docs/pc-port.md, "Same-moment frames"; M7 task 17).
+
+    .venv/bin/python tools/pc/frame_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 180] [--out build/pc/frame]
+                                           [--moments config/pc_frame_moments.yaml] [--only NAME ...]
+                                           [--acknowledged config/pc_frame_acknowledged.yaml] [--require-all]
+
+Runs `pc_game --dump-at SPEC <out>/pc/<name>.png ... --exit-after-dumps` (`tools/pc/game_run.py`'s way: its own process group, no core dump,
+a wall-clock timeout, the disc image and the EXE's SHA-1 from config/disc.us.yaml; output in <out>/pc_game.log) for the moments of
+`config/pc_frame_moments.yaml`, then compares each picture with `<out>/redux/<name>.png` (what `tools/pc/redux_frame.py` wrote into
+`<out>/redux.json`; needs `make redux`). A moment is named by game events both sides see (`pass:P`, `cd:N+K`), never by a vblank number.
+
+For each moment, in this order of checks:
+  * the game's state words at the moment must agree: `Game_stage`, the word at 0x80100000 (the overlay window; compared once either side holds
+    a chunk id, not while both hold what the memory held before), the display buffer index
+    (scratchpad byte 0) and the display buffer address (`D_80098934`); the pass counter (scratchpad u16 at 2) must be the same function of
+    the pass number on both sides. A difference means the two sides are not at the same game moment: `DIFF <name>: state: ...`.
+  * the display area: size, then every pixel as 8-bit RGB (both sides software GPUs): `MATCH`, or `DIFF <name>: N px differ, bbox X0,Y0-X1,Y1,
+    max channel difference D` with `<out>/diff/<name>.png` (the Redux picture dimmed, differing pixels red), or `ACK <name>: ...` when the
+    list (`config/pc_frame_acknowledged.yaml`: per moment a class (`gpu` with the R items of `make pc-vram`, `timing`, `functional`), a
+    one-line reason, and the pixel count) says so; a listed moment whose count changed is a DIFF, one that now matches a `note:`.
+A moment the PC run did not reach (it stopped at a `pc_missing_*` stub first) is `PENDING <name>` (an error with `--require-all`).
+
+Last line `pc-frame: N moments, M match, K acknowledged, U unexpected, P pending (Redux <commit> -interpreter -softgpu)`.
+Exit status: 0 every moment reached matches or is acknowledged, 1 an unexpected difference, a PC run that failed (another abort, a signal,
+a hang) or, with `--require-all`, a pending moment; 2 setup error (no program, disc image, redux.json or Redux picture, a malformed list,
+an output outside build/). Everything written stays under build/; the pictures are game output and are never committed.
+"""
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import game_run  # noqa: E402
+import redux_frame as rf  # noqa: E402
+import smoke  # noqa: E402
+import yaml  # noqa: E402
+
+SetupError = rf.SetupError
+DEFAULT_OUT = "build/pc/frame"
+ACK_FILE = ROOT / "config" / "pc_frame_acknowledged.yaml"
+CLASSES = ("gpu", "timing", "functional")
+
+DUMPED_RE = re.compile(
+    r"^pc_game: dumped moment (?P<spec>\S+) \((?P<w>\d+)x(?P<h>\d+)(?P<depth>, 24-bit)?\) to (?P<path>.+): pass=(?P<pass>\d+) cd=(?P<cd>\d+) "
+    r"since=(?P<since>\d+) vblank=(?P<vblank>\d+) stage=(?P<stage>-?\d+) window=(?P<window>0x[0-9a-f]{8}) buf=(?P<buf>\d+) "
+    r"counter=(?P<counter>\d+) db=(?P<db>0x[0-9a-f]{8}) off=(?P<off>[01]) sx=(?P<sx>\d+) sy=(?P<sy>\d+) mode=(?P<mode>\d+)$", re.M)
+
+
+def parse_pc_log(text):
+    """{spec: {pass, cd, since, vblank, stage, window, buf, counter, db, off, sx, sy, mode, w, h, depth24}} from the program's `dumped moment` lines."""
+    out = {}
+    for m in DUMPED_RE.finditer(text):
+        d = m.groupdict()
+        out[d["spec"]] = {"pass": int(d["pass"]), "cd": int(d["cd"]), "since": int(d["since"]), "vblank": int(d["vblank"]),
+                          "stage": int(d["stage"]), "window": int(d["window"], 16), "buf": int(d["buf"]), "counter": int(d["counter"]),
+                          "db": int(d["db"], 16), "off": int(d["off"]), "sx": int(d["sx"]), "sy": int(d["sy"]),
+                          "mode": int(d["mode"]), "w": int(d["w"]), "h": int(d["h"]), "depth24": bool(d["depth"])}
+    return out
+
+
+# --- the comparison -----------------------------------------------------------------------------------------------------
+
+class Diff:
+    """The differing pixels of two equal-size RGB pictures: count, bounding box (x0, y0, x1, y1 inclusive) and the largest per-channel
+    difference."""
+
+    def __init__(self, count, bbox, maxdiff):
+        self.count, self.bbox, self.maxdiff = count, bbox, maxdiff
+
+
+def compare_pixels(a, b, w, h):
+    """None when the RGB byte strings are equal, else a Diff and the list of differing pixel indexes (y * w + x)."""
+    if a == b:
+        return None, []
+    idx, maxdiff = [], 0
+    x0 = y0 = 1 << 30
+    x1 = y1 = -1
+    for i in range(w * h):
+        o = 3 * i
+        if a[o:o + 3] != b[o:o + 3]:
+            idx.append(i)
+            x, y = i % w, i // w
+            x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+            maxdiff = max(maxdiff, abs(a[o] - b[o]), abs(a[o + 1] - b[o + 1]), abs(a[o + 2] - b[o + 2]))
+    return Diff(len(idx), (x0, y0, x1, y1), maxdiff), idx
+
+
+def diff_picture(redux_rgb, idx, w, h):
+    """The Redux picture dimmed to a quarter, the differing pixels (indexes `idx`) pure red."""
+    out = bytearray(bytes(c >> 2 for c in redux_rgb))
+    for i in idx:
+        out[3 * i:3 * i + 3] = b"\xff\x00\x00"
+    return bytes(out)
+
+
+STATE_KEYS = ("stage", "buf", "db", "off", "sx", "sy", "mode")
+
+
+def chunk_loaded(window):
+    """The overlay window's first word is a loaded chunk's id (a small nonzero number) or not: an address there is what the memory held before
+    (LOGO.EXE's leftover in Redux, zero or the same leftover on the PC), the rule of ramhash_compare.py."""
+    return 0 < window < 0x80000000
+
+
+def state_problems(pc, redux):
+    """[text, ...] where the two sides' state at the moment differ: the game's words (stage, window, buf, db, the pass counter) and the display
+    state the game commanded through the GP1 port (off, sx, sy, mode). `pc`/`redux` carry them as ints."""
+    out = []
+    if (chunk_loaded(pc["window"]) or chunk_loaded(redux["window"])) and pc["window"] != redux["window"]:
+        out.append(f"window PC 0x{pc['window']:08x} Redux 0x{redux['window']:08x}")
+    for k in STATE_KEYS:
+        if pc[k] != redux[k]:
+            fmt = (lambda v: f"0x{v:08x}") if k == "db" else str
+            out.append(f"{k} PC {fmt(pc[k])} Redux {fmt(redux[k])}")
+    if pc["counter"] - pc["pass"] != redux["counter"] - redux["pass"]:
+        out.append(f"pass counter minus pass number: PC {pc['counter'] - pc['pass']} Redux {redux['counter'] - redux['pass']}")
+    return out
+
+
+def describe_diff(name, d, spec):
+    x0, y0, x1, y1 = d.bbox
+    return f"{name} ({spec}): {d.count} px differ, bbox {x0},{y0}-{x1},{y1}, max channel difference {d.maxdiff}"
+
+
+# --- the acknowledged list ----------------------------------------------------------------------------------------------
+
+class Ack:
+    def __init__(self, cls, items, note, px):
+        self.cls, self.items, self.note, self.px = cls, items, note, px
+
+    def label(self):
+        return f"{self.cls}{'/' + '+'.join(self.items) if self.items else ''}: {self.note}"
+
+
+def load_acknowledged(path, known):
+    """{moment name: Ack} from the YAML list at `path` (`moments:` name -> {class: gpu|timing|functional, items: [R..] (gpu only,
+    required there), note: one line, px: N}); a missing or malformed file, an unknown moment, a repeated key (yaml here is read by the
+    same strict loader as pc_vram_acknowledged.yaml) is a SetupError."""
+    import redux_vram
+    path = Path(path)
+    try:
+        doc = yaml.load(path.read_text(), Loader=redux_vram._UniqueKeyLoader)  # noqa: S506 (a SafeLoader subclass)
+    except (OSError, yaml.YAMLError) as e:
+        raise SetupError(f"acknowledged list {path}: {e}") from e
+    if not isinstance(doc, dict) or set(doc) != {"moments"} or not isinstance(doc["moments"], dict):
+        raise SetupError(f"acknowledged list {path}: expected a mapping with the single key `moments`")
+    acks = {}
+    for name, e in doc["moments"].items():
+        where = f"acknowledged list {path}: moment {name!r}"
+        if not isinstance(name, str) or name not in known:
+            raise SetupError(f"{where}: no such moment")
+        if not isinstance(e, dict) or not set(e) <= {"class", "items", "note", "px"} or not {"class", "note", "px"} <= set(e):
+            raise SetupError(f"{where}: expected a mapping with `class`, `note`, `px` and, for a gpu difference, `items`")
+        if e["class"] not in CLASSES:
+            raise SetupError(f"{where}: `class` must be one of {', '.join(CLASSES)}")
+        items = e.get("items", [])
+        if e["class"] == "gpu":
+            if (not isinstance(items, list) or not items or not all(isinstance(i, str) and re.fullmatch(r"R[0-9]+", i) for i in items)
+                    or len(set(items)) != len(items)):
+                raise SetupError(f"{where}: a gpu difference needs `items`, a list of distinct R item names such as R1")
+        elif "items" in e:
+            raise SetupError(f"{where}: `items` belongs to class gpu only")
+        if not isinstance(e["note"], str) or not e["note"].strip() or "\n" in e["note"].strip():
+            raise SetupError(f"{where}: `note` must be a one-line, non-empty string")
+        if not isinstance(e["px"], int) or isinstance(e["px"], bool) or e["px"] < 0:
+            raise SetupError(f"{where}: `px` must be a non-negative integer")
+        acks[name] = Ack(e["class"], list(items), e["note"].strip(), e["px"])
+    return acks
+
+
+def judge(name, spec, d, state, acks, off=False):
+    """(status, [line, ...]): `match`, `ack`, `unexpected`. `d` is a Diff or None; `state` the list of state problems."""
+    ack = acks.get(name)
+    if d is None and not state:
+        lines = [f"MATCH   {name} ({spec})" + (": display off on both sides" if off else "")]
+        if ack is not None:
+            lines.append(f"note:   {name} is in the acknowledged list ({ack.label()}) but now matches: remove the entry")
+        return "match", lines
+    head = []
+    if state:
+        head.append(f"DIFF    {name} ({spec}): the game states differ, not the same moment: " + "; ".join(state))
+    if d is not None:
+        line = describe_diff(name, d, spec)
+        if ack is None:
+            head.append("DIFF    " + line)
+        elif d.count != ack.px:
+            head.append(f"DIFF    {line} [acknowledged ({ack.label()}), but the count changed: listed {ack.px} px, now {d.count}]")
+        elif not state:
+            return "ack", [f"ACK     {line} [{ack.label()}]"]
+        else:
+            head.append(f"DIFF    {line}")
+    return "unexpected", head
+
+
+# --- running ------------------------------------------------------------------------------------------------------------
+
+def load_redux(path, moments):
+    """{name: record} from redux.json; a missing or malformed file, or one that does not hold exactly the wanted moments with the wanted
+    specs, is a SetupError saying to run redux_frame.py."""
+    try:
+        doc = json.loads(Path(path).read_text())
+    except OSError:
+        raise SetupError(f"no {path}: run `.venv/bin/python tools/pc/redux_frame.py` first (needs `make redux`)") from None
+    except ValueError as e:
+        raise SetupError(f"{path}: {e}") from e
+    if not isinstance(doc, dict) or doc.get("schema") != rf.SCHEMA or doc.get("side") != "redux" or not isinstance(doc.get("moments"), list):
+        raise SetupError(f"{path}: not a redux_frame.py result (schema {rf.SCHEMA})")
+    ref = doc.get("redux")
+    runs = ref.get("runs") if isinstance(ref, dict) else None
+    if (not isinstance(runs, int) or isinstance(runs, bool) or runs < rf.MIN_RUNS
+            or not isinstance(ref, dict) or ref.get("run_to_run_identical") is not True):
+        raise SetupError(f"{path} is not a verified reference (needs `runs` >= {rf.MIN_RUNS} and `run_to_run_identical`, has runs "
+                         f"{runs!r}): rerun `.venv/bin/python tools/pc/redux_frame.py` (two boots that agree; `make pc-frame REDUX=1`)")
+    by = {m.get("name"): m for m in doc["moments"] if isinstance(m, dict)}
+    for m in moments:
+        rec = by.get(m["name"])
+        if rec is None or rec.get("spec") != m["spec"]:
+            raise SetupError(f"{path} has no moment {m['name']} at {m['spec']}: rerun tools/pc/redux_frame.py (the list changed)")
+        for key in ("pass", "counter", "stage", "buf", "off", "sx", "sy", "mode", "w", "h", "bpp"):
+            if not isinstance(rec.get(key), int):
+                raise SetupError(f"{path}: moment {m['name']}: bad field {key}")
+        for key in ("window", "db"):
+            try:
+                rec[key] = int(rec[key], 16)
+            except (TypeError, ValueError):
+                raise SetupError(f"{path}: moment {m['name']}: bad field {key}") from None
+    return doc, by
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Run pc_game --dump-at and compare the pictures with the Redux ones.")
+    ap.add_argument("--program", default="build/pc/pc_game")
+    ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
+    ap.add_argument("--timeout", type=float, default=180.0, help="wall-clock seconds for the PC run (default 180)")
+    ap.add_argument("--out", default=DEFAULT_OUT, help="the directory of redux.json, pc/, diff/ and pc_game.log (under build/)")
+    ap.add_argument("--moments", default=str(rf.MOMENTS_FILE))
+    ap.add_argument("--only", action="append", default=[], metavar="NAME")
+    ap.add_argument("--acknowledged", default=str(ACK_FILE), metavar="FILE")
+    ap.add_argument("--require-all", action="store_true", help="a moment the PC run did not reach is a failure, not PENDING")
+    a = ap.parse_args(argv)
+    program = ROOT / a.program
+    if not program.is_file():
+        print(f"pc-frame: error: {a.program} not found: run `make pc-frame` (or `make pc-game`)", file=sys.stderr)
+        return 2
+    try:
+        moments = rf.select_moments(rf.load_moments(a.moments), a.only)
+        acks = load_acknowledged(a.acknowledged, {m["name"] for m in rf.load_moments(a.moments)})
+        out = rf.under_build(ROOT / a.out, "--out")
+        log = rf.checked_destination(out / "pc_game.log", "the program log")
+        pc_png = {m["name"]: rf.checked_destination(out / "pc" / f"{m['name']}.png", "a PC picture") for m in moments}
+        diff_png = {m["name"]: rf.checked_destination(out / "diff" / f"{m['name']}.png", "a diff picture") for m in moments}
+        doc, redux = load_redux(out / "redux.json", moments)
+        redux_rgb = {}
+        for m in moments:
+            p = rf.checked_destination(out / redux[m["name"]]["png"], "a Redux picture")
+            try:
+                w, h, rgb = rf.read_png(p.read_bytes())
+            except (OSError, ValueError) as e:
+                raise SetupError(f"{p}: {e}") from e
+            rec = redux[m["name"]]
+            if (w, h) != (rec["w"], rec["h"]) or hashlib.sha1(rgb).hexdigest() != rec["rgb_sha1"]:
+                raise SetupError(f"{p} is not the picture redux.json describes: rerun tools/pc/redux_frame.py")
+            redux_rgb[m["name"]] = rgb
+        for d in (out / "pc", out / "diff"):
+            d.mkdir(parents=True, exist_ok=True)
+        for p in (*pc_png.values(), *diff_png.values()):               # a stale picture of an earlier run is never compared
+            p.unlink(missing_ok=True)
+        extra = []
+        for m in moments:
+            extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
+        extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, [])]
+        ok, msg = game_run.run(program, a.timeout, log, extra)
+    except SetupError as e:
+        print(f"pc-frame: error: {e}", file=sys.stderr)
+        return 2
+    except game_run.SetupError as e:
+        print(f"pc-frame: {e}" if str(e).startswith("skipped") else f"pc-frame: error: {e}", file=sys.stderr)
+        return 2
+    except smoke.Terminated as e:
+        print(f"pc-frame: interrupted by signal {e.signum}: the program's process group was stopped", file=sys.stderr)
+        return 128 + e.signum
+    text = log.read_text(errors="replace")
+    if msg.startswith("pc-game: setup error:"):
+        print(msg.replace("pc-game:", "pc-frame:", 1), file=sys.stderr)
+        return 2
+    got = parse_pc_log(text)
+    if text.count("pc_game: dumped moment ") != len(got):
+        print(f"pc-frame: FAIL (a `dumped moment` line of the program does not parse: log {log})")
+        return 1
+    if "dumps done" in msg and len(got) != len(moments):
+        print(f"pc-frame: FAIL (the program ended after its dumps with {len(got)} of {len(moments)} pictures: log {log})")
+        return 1
+    # how the run ended: a stop at a stub or the end after the last dump are normal; the rest is a failure of the run itself
+    normal = ok and (msg.startswith("pc-game: stopped at ") or "dumps done" in msg)
+    missed = game_run.MISSED_MOMENT_RE.findall(text)
+    if not normal and not (not ok and missed and msg.startswith("pc-game: FAIL (--dump-at")):
+        print(f"pc-frame: FAIL ({msg.removeprefix('pc-game: ')}; log {log})")
+        return 1
+    ended = msg.removeprefix("pc-game: ")
+    n_match = n_ack = n_bad = n_pending = 0
+    for m in moments:
+        name, spec = m["name"], m["spec"]
+        pc = got.get(spec)
+        if pc is None:
+            n_pending += 1
+            print(f"PENDING {name} ({spec}): the PC run did not reach it ({ended})")
+            continue
+        try:
+            w, h, pc_rgb = rf.read_png(pc_png[name].read_bytes())
+        except (OSError, ValueError) as e:
+            print(f"pc-frame: error: {pc_png[name]}: {e}", file=sys.stderr)
+            return 2
+        rec = redux[name]
+        state = state_problems(pc, rec)
+        if (w, h) != (rec["w"], rec["h"]) and not (pc["off"] and rec["off"]):      # a blanked display is black whatever its size
+            n_bad += 1
+            print(f"DIFF    {name} ({spec}): the display area is {w}x{h} on the PC and {rec['w']}x{rec['h']} in Redux"
+                  + ("; state: " + "; ".join(state) if state else ""))
+            continue
+        if (w, h) != (rec["w"], rec["h"]):
+            d, idx = None, []                                   # both displays are off: black on both sides
+        else:
+            d, idx = compare_pixels(pc_rgb, redux_rgb[name], w, h)
+        if d is not None:
+            try:
+                rf.publish_bytes(diff_png[name], rf.png_bytes(w, h, diff_picture(redux_rgb[name], idx, w, h)), "a diff picture")
+            except SetupError as e:
+                print(f"pc-frame: error: {e}", file=sys.stderr)
+                return 2
+        status, lines = judge(name, spec, d, state, acks, bool(pc["off"] and rec["off"]))
+        print("\n".join(lines))
+        if status == "match":
+            n_match += 1
+        elif status == "ack":
+            n_ack += 1
+        else:
+            n_bad += 1
+    commit = doc.get("redux", {}).get("commit", "?")
+    tail = f"(Redux {commit} -interpreter -softgpu)"
+    summary = f"{len(moments)} moments, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected, {n_pending} pending {tail}"
+    if n_bad or (a.require_all and n_pending):
+        print(f"pc-frame: FAIL {summary}")
+        return 1
+    print(f"pc-frame: {summary}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -473,6 +473,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
                    MML_SMOKE_PROBE=str(PROBE), MML_LIBSND_LOG=str(probe_log), MML_LIBSND_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
+        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (smoke.run_group opens
         # its log with a plain open("wb"), which follows links); --log is published by publish() through write_output().

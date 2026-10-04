@@ -593,3 +593,10 @@ def test_a_log_in_a_missing_directory_is_exit_2_before_redux_starts(world, capsy
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, "--log", str(world["build"] / "pc" / "nowhere" / "redux.txt"))
     assert rc == 2 and "does not exist" in err and fake.calls == []
+
+
+def test_an_ambient_no_input_switch_is_not_passed_on(world, capsys, monkeypatch):
+    monkeypatch.setenv("MML_SMOKE_NO_INPUT", "1")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and all("MML_SMOKE_NO_INPUT" not in c[1] for c in fake.calls)

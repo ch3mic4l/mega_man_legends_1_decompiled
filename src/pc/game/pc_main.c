@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]
- *             [--window [--scale N]] [--dump-frame N FILE]...
+ *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]... [--exit-after-dumps]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -24,8 +24,9 @@
  * every 64-byte line of the RAM at every checkpoint, in a second file of the same rules (the narrowing of ramhash_compare.py).
  *
  * --window and --dump-frame show the picture (src/pc/game/frontend.h; docs/pc-port.md, "Video"): an SDL3 window with the display area of the
- * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks. Without
- * them SDL's video is never started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
+ * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks
+ * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, "Same-moment frames"); --exit-after-dumps ends the run (exit 0, `pc_game:
+ * dumps done`) once every one of them is written. Without them SDL's video is never started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -72,7 +73,7 @@ static u32 frame_limit;                  /* --frames, 0 = none */
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N]] [--dump-frame N FILE]...\n");
+                    "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]... [--exit-after-dumps]\n");
     return 2;
 }
 
@@ -171,6 +172,13 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 2;
+        } else if (strcmp(argv[i], "--exit-after-dumps") == 0) {
+            fe_opts.exit_after_dumps = 1;
+        } else if (strcmp(argv[i], "--dump-at") == 0 && i + 2 < argc) {
+            if (pc_frontend_add_moment(&fe_opts, argv[i + 1], argv[i + 2], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            i += 2;
         } else {
             return usage("unknown or incomplete argument");
         }
@@ -183,6 +191,9 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
+    }
+    if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
+        return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
         return setup_error("the disc image", err);

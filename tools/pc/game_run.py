@@ -54,10 +54,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 import smoke  # noqa: E402  (its group cleanup and signal guard)
 import yaml  # noqa: E402
 
+DUMPS_DONE_RE = re.compile(r"^pc_game: dumps done$", re.M)
 STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
 FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
 MISSED_DUMP_RE = re.compile(r"^pc_game: --dump-frame (\d+): the run ended at vblank (\d+)$", re.M)
+MISSED_MOMENT_RE = re.compile(r"^pc_game: --dump-at (\S+): the run ended at pass (\d+)$", re.M)
 DUMPED_RE = re.compile(r"^pc_game: dumped vblank (\d+) ", re.M)
 DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
@@ -118,10 +120,14 @@ def classify(returncode, output):
         return True, f"pc-game: stopped at {lines[stops[0]]}"
     if returncode == 0:
         frames = FRAMES_RE.findall(output)
-        return True, "pc-game: exited with status 0" + (f" ({frames[-1]})" if frames else "")
+        done = DUMPS_DONE_RE.findall(output)
+        return True, "pc-game: exited with status 0" + (f" ({frames[-1]})" if frames else f" ({done[-1]})" if done else "")
     missed = MISSED_DUMP_RE.findall(output)
     if returncode == 1 and missed:
         return False, f"pc-game: FAIL (--dump-frame {missed[0][0]}: the run ended at vblank {missed[0][1]})"
+    missed_at = MISSED_MOMENT_RE.findall(output)
+    if returncode == 1 and missed_at:
+        return False, f"pc-game: FAIL (--dump-at {missed_at[0][0]}: the run ended at pass {missed_at[0][1]})"
     if returncode == 2 and SETUP_RE.search(output):
         return False, "pc-game: setup error: " + SETUP_RE.findall(output)[-1][len("pc_game: setup error: "):]
     if returncode < 0:

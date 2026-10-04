@@ -521,6 +521,19 @@ def test_a_refused_screenshot_dir_runs_nothing_and_creates_nothing(tmp_path, fak
     assert not marker.exists() and not (smoke.ROOT / "docs" / "smoke-shots-test").exists()
 
 
+def test_an_inherited_no_input_switch_is_not_passed_on(tmp_path, fake_env, monkeypatch):
+    cue, elfp = fake_env
+    monkeypatch.setenv("MML_SMOKE_NO_INPUT", "1")
+    seen = tmp_path / "seen"
+    redux = fake_redux(tmp_path, f"""
+        import os
+        open({str(seen)!r}, "w").write(repr(os.environ.get("MML_SMOKE_NO_INPUT")))
+        open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
+    """)
+    status, _ = smoke.smoke(cue, elfp, 30, redux=redux, grace=0.5)
+    assert status == 0 and seen.read_text() == "None"
+
+
 def test_an_inherited_screenshot_variable_is_not_passed_on(tmp_path, fake_env, monkeypatch):
     cue, elfp = fake_env
     monkeypatch.setenv("MML_SMOKE_SHOTS", str(smoke.ROOT / "docs"))
