@@ -874,7 +874,11 @@ void func_8010CFF8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D038);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D09C);
+void func_8010D09C(StgRec *arg0) {
+    arg0->fAC = 0x30;
+    func_800322A8(arg0, 0x30, 0);
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D0E4);
 
