@@ -832,7 +832,37 @@ void func_80102D28(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D48);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D84);
+/* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
+ * row D_80105394): on the first call (byte +8 == 0) the set-up of func_8010384C (flag bit 1, animation 0, size words 0x200, colour
+ * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
+ * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
+void func_80102D84(ObjHdr *h) {
+    StgRec *a;
+    s32 hgt;
+    s32 y;
+
+    a = (StgRec *)h;
+    if (a->f08 == 0) {
+        a->f00 |= 2;
+        func_8002F9C4(a, 0);
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        a->f15E = 0x4210;
+        a->f78 = 0;
+        hgt = func_80048E6C((u8 *)a);
+        y = (u16)((StgMove *)a)->pos.y + hgt;
+        ((StgMove *)a)->pos.y = y;
+        ((StgMove *)a)->fix.y = y << 16;
+        func_800322A8(a, 0x13, 0);
+        a->f08 = a->f08 + 1;
+    } else {
+        ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
+        ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
+        ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102EA8);
 
