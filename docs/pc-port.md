@@ -2951,6 +2951,13 @@ no cause below is proven for a moment that differs:
    lists scene by scene (`gouraud-quad`, `tex-quad-*`), so it is acknowledged here as class `gpu`, R9, 322 px (not a replay of these two primitives through `make pc-vram`'s player:
    the arithmetic above is the demonstration, and a count that moves is a DIFF).
 
+5. **The New Game menu, `cd:9+405`, `+450`, `+700`** (reached by pressing START at `cd:9+400` on both sides, "Scripted input"; own moments file, `Game_stage` 0, window `0x14`, buffer, display start and mode
+   agree; Redux pass = PC pass - 2 at the CD event, as before): 320 px each, one row, `0,201-319,201`, max channel difference 9, the same row as item 4(a). At `cd:9+450` the GPU input of the
+   frame was captured (`pc_game --press cd:9+400 START --dump-gpu-at`, then `redux_gpucap.py --reuse`): gpu_soft's replay reproduces the PC picture, Redux's GPU on the same 15,594 words
+   reproduces Redux's own in-game picture, and the two renderers differ by those 320 px, so the game and its words are identical and the difference is the GPU. The differing row lies on the
+   frame's full-width Gouraud background quad (174 px), a semi-transparent quad (134 px) and 6 textured quads (12 px) drawn over it: the same exact interpolation tie as item 4(a), one step of
+   5 bits (attribution by geometry: width 320, height 78, row 201 = the middle of y 162-240; not replayed through `make pc-vram`'s player). Not in the shipped list or the acknowledged file (the menu moments are in no shipped list); the count is 320 at all three moments.
+
 Result (`make pc-frame`): `pc-frame: 4 moments, 3 match, 1 acknowledged, 0 unexpected, 0 pending (Redux 6a5223a1 -interpreter -softgpu)`, ~6 min with the Redux run (two runs of the 3,717-pass
 title moment), ~15 s with `redux.json` kept; the pictures are game output under `build/` and are not committed.
 
