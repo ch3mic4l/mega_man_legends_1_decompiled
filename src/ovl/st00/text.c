@@ -110,6 +110,7 @@ typedef struct {
     u32 ot;
 } StgDB;
 PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
 
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
@@ -190,7 +191,31 @@ void func_80100598(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100614);
+/* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
+ * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
+void func_80100614(u8 r, u8 g, u8 b, u16 t) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile = PS1_P(TILE, *prim_ptr);
+    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *ot;
+    setlen(tile, 3);
+    setcode(tile, 0x60);
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->w = 0x140;
+    tile->h = 0xF0;
+    tile->r0 = r;
+    tile->g0 = g;
+    tile->b0 = b;
+    setcode(tile, getcode(tile) | 2);
+    dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+    *prim_ptr = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, (t << 5) | 0xF, NULL);
+    *prim_ptr += 0x28;
+    ot = &PS1_P(StgDB, D_80098934[0])->ot;
+    addPrim(ot, tile);
+    addPrim(ot, dm);
+}
 
 void func_80100738(TitleCtl *c) {
     if (c->f10 == 0) {
