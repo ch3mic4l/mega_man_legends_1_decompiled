@@ -30,7 +30,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048DAC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not a match candidate: the stored address at +0x78 needs its null test and PS1_P. */
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
+
+/* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
+ * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
+s32 func_80048E6C(u8 *arg0) {
+    u32 vec = *(u32 *)(arg0 + 0x78); /* PS1-layout */
+
+    return func_80048EA4(arg0 + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(arg0 + 0x16) - *(s16 *)(arg0 + 0x2E), arg0[1]);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
 
