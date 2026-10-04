@@ -246,7 +246,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F9AC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FA94);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. The match attempt (and 5 min of the permuter)
+ * stopped at 6 differing lines: the value is kept in a0 where the original uses v0. */
+extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
+/* Sets the four halfwords to 0x67 while the Game_work byte at +0x52 is 6, else to 0x66. */
+void func_8001FB24(void) {
+    u16 v = D_800C1B62[0] == 6 ? 0x67 : 0x66;
+
+    D_8009820E = v;
+    D_8009820C = v;
+    D_8009820A = v;
+    D_80098208 = v;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB24);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB54);
 
