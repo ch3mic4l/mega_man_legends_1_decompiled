@@ -397,7 +397,23 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101DE0);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101E20);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010205C);
+typedef void StgFn(StgRec *);
+extern u32 D_8010663C[];
+void func_8010212C(StgRec *);
+
+/* An actor slot's handler (D_801052DC entry 4, reached from main's first object loop through ObjCall): on the first call (byte +8 == 0)
+ * runs func_8010212C and counts it, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), then runs the handler the signed
+ * byte at +0xC selects from D_8010663C (StgFn). */
+void func_8010205C(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        func_8010212C((StgRec *)h);
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+    }
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010663C[((StgRec *)h)->f0C])((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
 
@@ -480,7 +496,6 @@ void func_80102A90(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
 
-typedef void StgFn(StgRec *);
 extern u32 D_801066D0[];
 
 /* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
