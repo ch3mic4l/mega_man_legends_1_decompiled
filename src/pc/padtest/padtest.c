@@ -1342,8 +1342,8 @@ static void test_idle_and_frame_hooks(void) {
 }
 
 
-/* scripted pad input (src/pc/runtime/pad_script.c, `pc_game --press`; docs/pc-port.md, "Scripted input"): the grammar, the press and release
- * tops by hand-counted events, the overlap rule, and the mask through the hooks and the pad core into port 1's buffer */
+/* scripted pad input (src/pc/runtime/pad_script.c, `pc_game --press`; docs/pc-port.md, "Scripted input"): the grammar, the press and
+ * release tops by hand-counted events, the overlap rule, and the mask through the hooks and the pad core into port 1's buffer */
 static unsigned input_order[4], input_n;
 
 static void input_obs(const PcPassEvent *ev) {
@@ -1377,6 +1377,8 @@ static void test_pad_script(void) {
         {"pass:5", "START,0", 0}, {"pass:5", "START,-1", 0}, {"pass:5", "START,1000001", 0}, {"pass:5", "START,6x", 0}, {"pass:5", "START+", 0},
         {"pass:5", "+START", 0}, {"pass:5", "START++CROSS", 0}, {"pass:5", "START CROSS", 0}, {"pass:5", "L3", 0}, {"pass:5", "STARTS", 0},
         {"pass:5", "START,6,7", 0}, {"pass:5", "START,99999999999999999999", 0},
+        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1", 0},      /* a list that does not fit the text kept for the lines */
+        {"pass:5", "L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1+L1,3", 1},         /* 47 characters fit */
     };
     size_t i;
     int j;
@@ -1414,6 +1416,28 @@ static void test_pad_script(void) {
     CHECK(pc_pad_script_fired() == 1 && pc_pad_script_released() == 1);
     TOP(110, 2, 3, 0, 0);                               /* the moment again (a restarted count): a press fires once */
     CHECK(pc_pad_script_fired() == 1);
+
+    /* the events of a step: the press that fires and the press that is released, in press order, with the text they were given */
+    {
+        PcPadScriptEvent e[4];
+
+        pc_pad_script_reset();
+        CHECK(pc_pad_script_add("cd:2+3", "START+CROSS,2", err, sizeof(err)) == 0);
+        CHECK(pc_pad_script_add("pass:104", "UP", err, sizeof(err)) == 0);
+        TOP(101, 2, 2, 0, 0);
+        CHECK(pc_pad_script_events(e, 4) == 0);
+        TOP(102, 2, 3, PC_PAD_START | PC_PAD_CROSS, 1);
+        CHECK(pc_pad_script_events(e, 4) == 1 && e[0].index == 1 && e[0].released == 0 && strcmp(e[0].moment, "cd:2+3") == 0 &&
+              strcmp(e[0].buttons, "START+CROSS") == 0 && e[0].hold == 2);
+        TOP(103, 2, 4, PC_PAD_START | PC_PAD_CROSS, 0);
+        CHECK(pc_pad_script_events(e, 4) == 0);                 /* nothing happened at this top: the list is the last step's only */
+        TOP(104, 2, 5, PC_PAD_UP, 1);                           /* press 1 comes up (102 + 2) and press 2 goes down, one top */
+        CHECK(pc_pad_script_events(e, 4) == 2 && e[0].index == 1 && e[0].released == 1 && e[1].index == 2 && e[1].released == 0 &&
+              strcmp(e[1].moment, "pass:104") == 0 && strcmp(e[1].buttons, "UP") == 0 && e[1].hold == PC_PAD_SCRIPT_HOLD);
+        CHECK(pc_pad_script_events(e, 1) == 1 && e[0].index == 1);          /* a short buffer truncates */
+        TOP(110, 2, 11, 0, 1);
+        CHECK(pc_pad_script_events(e, 4) == 1 && e[0].index == 2 && e[0].released == 1);
+    }
 
     /* a hold of 1, a pass: moment; two presses overlapping (masks ORed, each released at its own top); a moment passed over never fires */
     pc_pad_script_reset();

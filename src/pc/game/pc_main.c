@@ -34,8 +34,10 @@
  *
  * --press MOMENT BUTTON[,HOLD] (repeatable, up to 32; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses a pad button
  * at a game moment (pass:P or cd:N+K, as --dump-at) for HOLD passes of the frame loop (default 6): the mask goes to port 1 through the pad core
- * (pc_pad_set_mask) and the game reads it at the next vblank, the way it reads the SDL keyboard. Each press and release prints a
- * `pc_game: pad ...` line with the game's state words. Not with --window (the SDL input owns the mask there). --trace-state prints a
+ * (pc_pad_set_mask) and the game reads it at the next vblank, the way it reads the SDL keyboard. Each press going down and coming up
+ * prints a `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=..` line (the observations the Redux comparison checks), and a
+ * change of the pad mask a `pc_game: pad mask ...` line, both with the game's state words. Not with --window (the SDL input owns the mask
+ * there). --trace-state prints a
  * `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run to a menu).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
@@ -157,7 +159,16 @@ static void on_input_pass(const PcPassEvent *ev) {
 
     if (pc_pad_script_count() != 0) {
         u16 mask = pc_pad_script_step(ev, &changed);
+        PcPadScriptEvent events[2 * PC_PAD_SCRIPT_MAX];
+        int n = pc_pad_script_events(events, 2 * PC_PAD_SCRIPT_MAX), j;
 
+        for (j = 0; j < n; j++) {
+            char what[120];
+
+            snprintf(what, sizeof(what), "press %d %s %s %s", events[j].index, events[j].moment, events[j].buttons,
+                     events[j].released ? "up" : "down");
+            print_state(what, ev);
+        }
         if (changed) {
             char what[40];
 

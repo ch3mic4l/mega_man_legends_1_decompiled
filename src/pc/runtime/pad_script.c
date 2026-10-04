@@ -6,6 +6,8 @@
 
 typedef struct {
     PcMoment moment;
+    char moment_text[48];
+    char buttons_text[48];
     u16 mask;
     u32 hold;
     int fired;
@@ -18,6 +20,8 @@ static struct {
     int n;
     int nfired, nreleased;
     u16 last_mask;
+    PcPadScriptEvent last[2 * PC_PAD_SCRIPT_MAX];
+    int nlast;
 } s;
 
 static const struct {
@@ -65,6 +69,12 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
     }
     comma = strchr(what, ',');
     end = comma != NULL ? (size_t)(comma - what) : strlen(what);
+    if (strlen(moment) >= sizeof(p->moment_text) || end >= sizeof(p->buttons_text)) {
+        set_err(err, err_size, "--press: the moment or the button list is too long: %s", what);
+        return -1;
+    }
+    memcpy(p->moment_text, moment, strlen(moment));
+    memcpy(p->buttons_text, what, end);
     p->hold = PC_PAD_SCRIPT_HOLD;
     while (q < what + end) {
         const char *plus = memchr(q, '+', (size_t)(what + end - q));
@@ -114,10 +124,21 @@ int pc_pad_script_count(void) {
     return s.n;
 }
 
+static void note_event(int i, int released) {
+    PcPadScriptEvent *e = &s.last[s.nlast++];
+
+    e->index = i + 1;
+    e->released = released;
+    e->moment = s.press[i].moment_text;
+    e->buttons = s.press[i].buttons_text;
+    e->hold = s.press[i].hold;
+}
+
 u16 pc_pad_script_step(const PcPassEvent *ev, int *changed) {
     u16 mask = 0;
     int i;
 
+    s.nlast = 0;
     for (i = 0; i < s.n; i++) {
         Press *p = &s.press[i];
 
@@ -125,10 +146,12 @@ u16 pc_pad_script_step(const PcPassEvent *ev, int *changed) {
             p->fired = 1;
             p->release_pass = ev->pass + p->hold;
             s.nfired++;
+            note_event(i, 0);
         }
         if (p->fired && !p->released && ev->pass >= p->release_pass) {
             p->released = 1;
             s.nreleased++;
+            note_event(i, 1);
         }
         if (p->fired && !p->released) {
             mask |= p->mask;
@@ -137,6 +160,15 @@ u16 pc_pad_script_step(const PcPassEvent *ev, int *changed) {
     *changed = mask != s.last_mask;
     s.last_mask = mask;
     return mask;
+}
+
+int pc_pad_script_events(PcPadScriptEvent *out, int cap) {
+    int n = s.nlast < cap ? s.nlast : cap;
+
+    if (n > 0) {
+        memcpy(out, s.last, (size_t)n * sizeof(out[0]));
+    }
+    return n;
 }
 
 int pc_pad_script_fired(void) {

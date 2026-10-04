@@ -79,6 +79,8 @@ ADDIU_S1_S1 = 0x26310000          # addiu $s1, $s1, imm: the instruction before 
 
 BUTTONS = ("SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE")
 DEFAULT_HOLD = 6                  # passes, pc_game --press's default (src/pc/runtime/pad_script.h)
+MIN_REDUX_HOLD = 4                # passes; the Redux comparison's shortest hold (redux/frame_probe.lua MIN_HOLD): a pass takes at least one
+                                  # vsync and the smoke's pad use is never shorter than four frames. pc_game --press alone accepts 1.
 MAX_PRESSES = 32
 MAX_HOLD = 1000000
 
@@ -126,7 +128,8 @@ def load_moments(path=MOMENTS_FILE):
 def load_presses(path=MOMENTS_FILE):
     """[{spec, button, hold}] from the optional `press:` list of the moments file (scripted pad input at game events: both sides press the same
     button at the same moment and release it `hold` loop tops later; docs/pc-port.md, "Scripted input"). `button` is one name or names joined
-    by '+', `hold` a count of passes (default DEFAULT_HOLD). No list: no input at all. A malformed list is a SetupError."""
+    by '+', `hold` a count of passes (default DEFAULT_HOLD, at least MIN_REDUX_HOLD: the pad is never shown a tap shorter than four frames; a
+    shorter hold is for `pc_game --press` by hand only). No list: no input at all. A malformed list is a SetupError."""
     try:
         doc = yaml.safe_load(Path(path).read_text())
     except (OSError, yaml.YAMLError) as e:
@@ -145,8 +148,9 @@ def load_presses(path=MOMENTS_FILE):
             raise SetupError(f"{path}: press {i}: the spec {spec!r} is not pass:P or cd:N+K with counts of at least 1")
         if not isinstance(button, str) or not button.split("+") or not all(b in BUTTONS for b in button.split("+")):
             raise SetupError(f"{path}: press {i}: {button!r} is not button names ({' '.join(BUTTONS)}) joined by '+'")
-        if not isinstance(hold, int) or isinstance(hold, bool) or not 1 <= hold <= MAX_HOLD:
-            raise SetupError(f"{path}: press {i}: the hold must be a count of passes in 1..{MAX_HOLD}")
+        if not isinstance(hold, int) or isinstance(hold, bool) or not MIN_REDUX_HOLD <= hold <= MAX_HOLD:
+            raise SetupError(f"{path}: press {i}: the hold must be a count of passes in {MIN_REDUX_HOLD}..{MAX_HOLD} "
+                             f"(the Redux pad needs at least four frames; shorter holds are for pc_game --press by hand)")
         out.append({"spec": spec, "button": button, "hold": hold})
     return out
 
@@ -329,6 +333,50 @@ def parse_log(text):
     return out
 
 
+def press_timing_problems(events, presses, reached):
+    """[problem, ...] for the observed press events (the parsed `press` lines: k, what, pass, cd, since) against the asked `presses`
+    ([{spec, button, hold}]): a down record's own counters must satisfy its spec (`pass:P` at pass P, `cd:N+K` at cd N since K), the release
+    must be at the down pass + hold, once, and a press whose release was due at or before `reached` (the last pass the run is known to
+    have reached) must have been released. Records of a press that is not in the list, a second down and a release without a down are
+    reported by validate_log."""
+    out, downs, ups = [], {}, {}
+    for r in events:
+        k = r["k"]
+        if not 1 <= k <= len(presses):
+            continue
+        if r["what"] == "down":
+            if k in downs:
+                continue
+            downs[k] = r
+            want = presses[k - 1]["spec"]
+            m = PASS_RE.fullmatch(want)
+            if m:
+                ok = r["pass"] == int(m.group(1))
+            else:
+                n, kk = map(int, CD_RE.fullmatch(want).groups())
+                ok = r["cd"] == n and r["since"] == kk
+            if not ok:
+                out.append(f"press {k} went down at pass {r['pass']} (cd {r['cd']}+{r['since']}), not at its moment {want}")
+        elif k in ups:
+            out.append(f"press {k} came up twice")
+        else:
+            ups[k] = r
+    for k, u in ups.items():
+        d = downs.get(k)
+        if d is not None and u["pass"] != d["pass"] + presses[k - 1]["hold"]:
+            out.append(f"press {k} went down at pass {d['pass']} and came up at pass {u['pass']}, not hold {presses[k - 1]['hold']} passes later")
+    for k, d in downs.items():
+        due = d["pass"] + presses[k - 1]["hold"]
+        if k not in ups and due <= reached:
+            out.append(f"press {k} was not released at pass {due} although the run reached pass {reached}")
+    return out
+
+
+def reached_pass(log):
+    """The last pass a parsed log shows the run reached: the largest `pass` of its moment and press lines (0 for none)."""
+    return max([r["pass"] for r in log["moments"]] + [r["pass"] for r in log["presses"]], default=0)
+
+
 def validate_log(log, moments, presses=()):
     """[problem, ...]: why a parsed log cannot be a finished, clean measurement of `moments` with the scripted `presses` (empty = fine): every
     press must have gone down (once) at its own spec with its own buttons, no press that was not asked for, and a release only after its press."""
@@ -351,6 +399,7 @@ def validate_log(log, moments, presses=()):
     for k, want in enumerate(presses, 1):
         if k not in downs:
             out.append(f"press {k} ({want['spec']} {want['button']}) never went down: its moment was not reached")
+    out += press_timing_problems(log["presses"], presses, reached_pass(log))
     end = log["end"]
     if end is None:
         out.append("no `end` line: the probe's final dump was never written (cut-off run, or the log could not be written)")
@@ -382,7 +431,7 @@ def validate_log(log, moments, presses=()):
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=()):
+def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=()):
     """The dict written as redux.json; `runs` is the number of boots that agreed, at least MIN_RUNS (a reference nobody cross-checked
     is not written). Schema (SCHEMA = 1):
         schema: 1, side: "redux"
@@ -390,6 +439,8 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=())
         elf_sha1: SHA-1 of build/us/main.elf (the symbols the probe was placed with)
         presses: [{spec, button, hold}] the scripted pad input of the run (the moments file's `press:` list; [] = no input); frame_run.py
                  refuses a reference whose presses are not the ones the PC is given
+        press_events: [{k, what: "down"|"up", pass, cd, since}] what the probe observed: the loop top (Redux's own pass number, the CD
+                 request count and the tops since it) at which press k went down and came up; frame_run.py compares the PC's events with them
         moments: [{name, spec, what, pass, cd, since, frame, stage, window: "0x..", buf, counter, db: "0x..", off, sx, sy, mode, w, h, bpp,
                    rgb_sha1, png}]
     `off`, `sx`, `sy`, `mode` are what the game commanded through the GP1 port (display off, start, mode bits 0-6); the picture is black
@@ -406,7 +457,7 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=())
                     "rgb_sha1": hashlib.sha1(rgb).hexdigest(), "png": f"redux/{m['name']}.png"})
     return {"schema": SCHEMA, "side": "redux",
             "redux": {"commit": redux_commit, "mode": "-interpreter -softgpu", "runs": runs, "run_to_run_identical": True},
-            "elf_sha1": elf_sha1, "presses": [dict(p) for p in presses], "moments": out}
+            "elf_sha1": elf_sha1, "presses": [dict(p) for p in presses], "press_events": [dict(e) for e in press_events], "moments": out}
 
 
 # --- running ------------------------------------------------------------------------------------------------------------
@@ -604,7 +655,8 @@ def main(argv=None):
                 print(f"moment {m['name']} ({m['spec']}): pass {rec['pass']} cd {rec['cd']}+{rec['since']} stage {rec['stage']} "
                       f"window 0x{rec['window']:08x} buf {rec['buf']} counter {rec['counter']} db 0x{rec['db']:08x}; display "
                       f"{'off' if rec['off'] else 'on'} start {rec['sx']},{rec['sy']} mode {rec['mode']}; {rec['w']}x{rec['h']} {rec['bpp']} bpp")
-            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses)
+            events = [{key: r[key] for key in ("k", "what", "pass", "cd", "since")} for r in runs[0][2]]
+            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, events)
             publish_bytes(json_path, (json.dumps(doc, indent=1) + "\n").encode(), "the result file")
             print(f"wrote {json_path}")
             print(f"redux-frame: PASS (moments {len(moments)}, {args.runs} runs, run-to-run identical)")
