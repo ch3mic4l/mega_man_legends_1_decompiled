@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""One overlay's PC objects as a single relocatable object with every symbol of the overlay prefixed (docs/pc-port.md, "Overlays"; D-M7 item
+2, docs/PLAN.md section 2.7 item 6).
+
+    .venv/bin/python tools/pc/ovl_link.py --id st01 --elf build/us/ovl/st01.elf --out build/pc/ovl/st01.o OBJECT.o [OBJECT.o ...]
+
+All 44 overlays are linked into the one PC program, and 2,947 names are defined in more than one of them (the windows overlap: the 31 stage
+overlays share 0x80100000, the 12 SHL overlays 0x800D8800), so a name stands for a different function body per overlay. The tool
+
+  1. runs `ld -r` over the overlay's objects (one object, `text.o`, today): the overlay's own references are resolved among them;
+  2. renames, with `objcopy --redefine-syms`, every symbol that belongs to the overlay `NAME` -> `<id>__NAME`: each global the objects define
+     (a C function, a common symbol) and each undefined reference to a function of the overlay's ELF (a function that is still asm: the
+     closure's stub carries the prefixed name). Every other undefined symbol is main's, the runtime's or the host's and stays as it is, and so
+     does a reference to an overlay data symbol: data lives in ps1ram at the same address whichever overlay it names (tools/pc/gen_syms.py
+     provides it, unprefixed, `--overlay-elf`).
+
+No source change, no `-D` renaming. The output is deterministic (the map is sorted). Exit 0; 1 an input problem (a name that already carries the
+prefix, a failed tool); 2 a missing file or tool, or an output path that is not allowed: `--out` must lie under the repository's `build/` (`--root`,
+default the repository) with no symbolic link among its components, and an existing destination must be a plain file with one hard link
+(`cd_check.under_build`'s rules); checked before any directory is created or any tool runs, so a rejected path creates nothing and leaves
+the destination as it was.
+"""
+import argparse
+import io
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from elftools.common.exceptions import ELFError
+from elftools.elf.elffile import ELFFile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+sys.path.insert(0, str(ROOT))
+
+import cd_check  # noqa: E402
+
+ID_RE = re.compile(r"^(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)$")
+SEP = "__"
+
+
+class LinkError(Exception):
+    """An input problem (exit status 1)."""
+
+
+class SetupError(Exception):
+    """A missing file or tool (exit status 2)."""
+
+
+def prefixed(oid, name):
+    return f"{oid}{SEP}{name}"
+
+
+def object_symbols(data, label="<object>"):
+    """(defined, undefined) global names of an ELF relocatable object: a common symbol is defined, a section or file symbol is not a name."""
+    try:
+        elf = ELFFile(io.BytesIO(data))
+    except ELFError as e:
+        raise LinkError(f"{label}: not an ELF object: {e}") from None
+    tab = elf.get_section_by_name(".symtab")
+    if tab is None:
+        raise LinkError(f"{label}: no symbol table")
+    defs, undefs = set(), set()
+    for s in tab.iter_symbols():
+        if not s.name or s["st_info"]["type"] in ("STT_SECTION", "STT_FILE"):
+            continue
+        if s["st_info"]["bind"] not in ("STB_GLOBAL", "STB_WEAK"):
+            continue
+        shndx = s["st_shndx"]
+        if shndx == "SHN_UNDEF":
+            undefs.add(s.name)
+        elif shndx != "SHN_ABS":
+            defs.add(s.name)
+    return defs, undefs - defs
+
+
+def prefix_map(oid, defs, undefs, own_functions):
+    """{old name: new name} for overlay `oid`: every defined global, and every undefined reference to a function of the overlay's own ELF
+    (`own_functions`, names). A name that already carries the prefix is an error (the result would not say which it was)."""
+    if not ID_RE.match(oid):
+        raise LinkError(f"{oid}: not an overlay id")
+    out = {}
+    for name in sorted(set(defs) | (set(undefs) & set(own_functions))):
+        if name.startswith(oid + SEP):
+            raise LinkError(f"{name}: already carries the prefix {oid}{SEP}")
+        out[name] = prefixed(oid, name)
+    return out
+
+
+def render_map(m):
+    return "".join(f"{old} {new}\n" for old, new in sorted(m.items()))
+
+
+def own_functions(elf_path):
+    """Names of the function symbols of an overlay ELF (redux_fncov's rule: a `.NON_MATCHING` twin or a local label is not one)."""
+    import redux_fncov
+    try:
+        return {n for n, _a, _s in redux_fncov.elf_functions(elf_path)}
+    except (OSError, ELFError) as e:
+        raise SetupError(f"{elf_path}: {e}") from None
+
+
+def run(cmd, what):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise SetupError(f"{cmd[0]} not found ({what})") from None
+    if r.returncode:
+        raise LinkError(f"{' '.join(cmd[:2])}: {r.stderr.strip()[:300]}")
+
+
+def checked_output(out, root=None):
+    """`out` as a path that may be written: under root/build with no symbolic link among its components (cd_check.under_build), and, if
+    it exists, a plain file with one hard link (a directory, a link or a second name would let the replacement reach something else).
+    Nothing is created or touched."""
+    try:
+        p = cd_check.under_build(out, root)
+    except cd_check.SetupError as e:
+        raise SetupError(f"--out {e}") from None
+    try:
+        st = os.lstat(p)
+    except FileNotFoundError:
+        return p
+    except OSError as e:
+        raise SetupError(f"--out {out}: {e.strerror or e}") from e
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        raise SetupError(f"--out {out}: exists and is not a plain file with a single hard link; not replacing it")
+    return p
+
+
+def link(oid, elf, out, objects, root=None):
+    """Writes `out`. Returns (defined, renamed undefined) counts."""
+    out = checked_output(out, root)
+    for p in [elf, *objects]:
+        if not Path(p).is_file():
+            raise SetupError(f"{p}: not found")
+    if not objects:
+        raise LinkError(f"{oid}: no objects")
+    own = own_functions(elf)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=f".{oid}.") as td:
+        merged = Path(td) / "merged.o"
+        run(["ld", "-r", "-o", str(merged), *map(str, objects)], "binutils")
+        defs, undefs = object_symbols(merged.read_bytes(), str(merged))
+        m = prefix_map(oid, defs, undefs, own)
+        mapfile = Path(td) / "syms.map"
+        mapfile.write_text(render_map(m))
+        tmp_out = Path(td) / "out.o"
+        run(["objcopy", f"--redefine-syms={mapfile}", str(merged), str(tmp_out)], "binutils")
+        tmp_out.replace(out)
+    return len(defs), len(m) - len(defs)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="ld -r an overlay's PC objects and prefix its symbols with the overlay id.")
+    ap.add_argument("--id", required=True, help="the overlay id (st01, shl_02, support)")
+    ap.add_argument("--elf", required=True, help="the matching build's overlay ELF (build/us/ovl/<id>.elf): its function names")
+    ap.add_argument("--out", required=True, help="the object to write (build/pc/ovl/<id>.o)")
+    ap.add_argument("--root", default=None, help="the repository root whose build/ the output must lie under (default: this repository)")
+    ap.add_argument("objects", nargs="+", help="the overlay's PC objects")
+    args = ap.parse_args(argv)
+    try:
+        d, u = link(args.id, args.elf, args.out, args.objects, Path(args.root).resolve() if args.root else None)
+    except LinkError as e:
+        print(f"ovl_link: {args.id}: {e}", file=sys.stderr)
+        return 1
+    except SetupError as e:
+        print(f"ovl_link: {args.id}: {e}", file=sys.stderr)
+        return 2
+    print(f"ovl_link: {args.id}: {d} definitions and {u} references to the overlay's own functions prefixed", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

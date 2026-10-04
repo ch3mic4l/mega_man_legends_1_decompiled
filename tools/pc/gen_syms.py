@@ -2,7 +2,7 @@
 """Data symbols of the PC build: `build/pc/syms.ld`, the linker input that gives every main-EXE data symbol that is not
 yet C its place in the PS1 RAM image (docs/PLAN.md section 2.7, item 2; docs/pc-port.md, "Data symbols").
 
-    .venv/bin/python tools/pc/gen_syms.py --elf build/us/main.elf --out build/pc/syms.ld [OBJECT.o ...]
+    .venv/bin/python tools/pc/gen_syms.py --elf build/us/main.elf --out build/pc/syms.ld [--overlay-elf build/us/ovl/st01.elf ...] [OBJECT.o ...]
 
 Input: the symbol table of the matching build's main ELF (names and addresses only; no section contents are read) and
 the PC objects (`OBJECT.o`, host ELF). Output: one linker-script line per symbol
@@ -23,8 +23,12 @@ Which symbols (all four must hold):
   * not a `jtbl_` jump table (a `switch` compiled by the host compiler has its own table);
   * its address is main RAM (KSEG0 0x80000000-0x801FFFFF) or the scratchpad window (0x1F800000, PS1_SCRATCH_SIZE
     bytes). That includes addresses in the overlay windows (0x80100000, 0x800D8800) that main's symbol lists name:
-    chunk data lands at the same `ps1ram` offsets (docs/PLAN.md section 2.7). Symbols of the overlay payloads' own
-    objects are not generated yet (main only).
+    chunk data lands at the same `ps1ram` offsets (docs/PLAN.md section 2.7).
+The overlays' data (`--overlay-elf FILE`, repeatable: the 44 `build/us/ovl/<id>.elf`) is added by the same rules, for the names main's ELF
+does not have: an overlay's own data symbols (`D_80100C88`) and the main addresses only overlay code names. Data lives in `ps1ram` at the
+same address whichever overlay is loaded, and a data name is the same name at the same address in every overlay that has it (2,947 names are
+defined by more than one overlay, all at one address), so the names stay unprefixed (only functions are prefixed, tools/pc/ovl_link.py). A
+name at two addresses, in two ELFs or against main's, is an error.
 A symbol that a PC object defines (a global, a weak or a common symbol) is dropped: its definition in C replaces the
 RAM-image slot (stage 2 of docs/PLAN.md section 2.7's data model).
 
@@ -113,7 +117,7 @@ def classify(name, value, bind, typ, shndx):
 
 
 def data_symbols(elf_path):
-    """({name: (address, expr)} of the data symbols of the main ELF, Counter of the skip reasons)."""
+    """({name: (address, expr)} of the data symbols of an ELF (main's, or an overlay's), Counter of the skip reasons)."""
     out, skipped = {}, Counter()
     for name, value, bind, typ, shndx in symbols(open_elf(elf_path)):
         if not name:
@@ -126,6 +130,23 @@ def data_symbols(elf_path):
             raise GenError(f"{elf_path}: {name} is defined at 0x{out[name][0]:08X} and at 0x{value:08X}")
         out[name] = (value, what)
     return out, skipped
+
+
+def add_overlay_symbols(syms, overlay_elfs):
+    """Adds to `syms` ({name: (address, expr)}) the data symbols of the overlay ELFs that it does not have; returns how many. A name at two
+    addresses (in `syms` or between two overlay ELFs) is a GenError."""
+    added = {}
+    for path in overlay_elfs:
+        data, _skipped = data_symbols(path)
+        for name, (addr, expr) in data.items():
+            known = syms.get(name) or added.get(name)
+            if known is not None:
+                if known[0] != addr:
+                    raise GenError(f"{path}: {name} is at 0x{addr:08X}, elsewhere at 0x{known[0]:08X}")
+                continue
+            added[name] = (addr, expr)
+    syms.update(added)
+    return len(added)
 
 
 # The range crt0 clears (asm/us/main/psyq_crt0.s: the first instructions load these two addresses as the bounds of a word-store loop of
@@ -181,10 +202,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Generate the linker input that places main's data symbols in ps1ram.")
     ap.add_argument("--elf", required=True, help="the matching build's main ELF (build/us/main.elf)")
     ap.add_argument("--out", required=True, help="the linker input file to write (build/pc/syms.ld)")
+    ap.add_argument("--overlay-elf", action="append", default=[], help="an overlay's ELF (build/us/ovl/<id>.elf), repeatable: its data symbols")
     ap.add_argument("objects", nargs="*", help="the PC objects: a symbol one of them defines is not emitted")
     args = ap.parse_args(argv)
     try:
         syms, skipped = data_symbols(args.elf)
+        from_overlays = add_overlay_symbols(syms, args.overlay_elf)
         c_defined = defined_by(args.objects)
         dropped = sorted(n for n in syms if n in c_defined)
         for n in dropped:
@@ -198,8 +221,8 @@ def main(argv=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     why = ", ".join(f"{n} {r}" for r, n in sorted(skipped.items()))
-    print(f"gen_syms: {len(syms)} data symbols written to {args.out}, {len(dropped)} defined in C, "
-          f"{sum(skipped.values())} skipped ({why})", file=sys.stderr)
+    print(f"gen_syms: {len(syms)} data symbols written to {args.out} ({from_overlays} from {len(args.overlay_elf)} overlay ELFs), "
+          f"{len(dropped)} defined in C, {sum(skipped.values())} skipped ({why})", file=sys.stderr)
     return 0
 
 

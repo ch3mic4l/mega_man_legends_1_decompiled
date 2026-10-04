@@ -1,6 +1,7 @@
 /* Self-test of the PC build skeleton (`make pc-test`): the address translation, the arena, the generated data
  * symbols and SDL3. No game function runs. Prints one summary line; exit 0 if every check passed, 1 otherwise. */
 #include "ps1ptr.h"
+#include "r4.h"
 #include "runtime.h"
 
 #include <SDL3/SDL.h>
@@ -38,7 +39,7 @@ static void check(int ok, const char *what, int line) {
 
 /* a call of f(arg) that must hit ps1_fatal: the hook longjmps back, the message is left in `last_message` */
 static jmp_buf fatal_jmp;
-static char last_message[160];
+static char last_message[320];
 
 static void on_fatal(const char *message) {
     snprintf(last_message, sizeof(last_message), "%s", message);
@@ -280,12 +281,94 @@ static void test_sdl(void) {
     SDL_Quit();
 }
 
+/* The overlay tables (docs/pc-port.md, "Overlays"): a synthetic main table and two windows. The stage window holds two overlays whose
+ * functions share an address, as the real ones do; which one answers is the id word in ps1ram at the window's first address. */
+static void main_fn(void) {}
+static void stage_a_fn0(void) {}
+static void stage_a_fn1(void) {}
+static void stage_b_fn0(void) {}
+static void support_fn0(void) {}
+
+#define OVL_STAGE PS1_STAGE_WINDOW
+#define OVL_SUPPORT (PS1_KSEG0_BASE + 0x1D8000u)
+#define OVL_RAM_END (PS1_KSEG0_BASE + PS1_RAM_SIZE)
+#define MAIN_FN_ADDR (PS1_KSEG0_BASE + 0x17618u)
+#define TAG_A 0x14u
+#define TAG_B 0x15u
+
+static void test_overlays(void) {
+    static const Ps1FnEntry main_e[] = {{MAIN_FN_ADDR, main_fn}};
+    static const char *const main_n[] = {"main_fn"};
+    static const Ps1FnTable main_t = {main_e, main_n, 1, NULL, 0};
+    static const Ps1FnEntry a_e[] = {{OVL_STAGE, stage_a_fn0}, {OVL_STAGE + 0x100, stage_a_fn1}};
+    static const char *const a_n[] = {"st01:func_80100000", "st01:func_80100100"};
+    static const Ps1FnTable a_t = {a_e, a_n, 2, NULL, 0};
+    static const Ps1FnEntry b_e[] = {{OVL_STAGE, stage_b_fn0}};
+    static const char *const b_n[] = {"st02:func_80100000"};
+    static const Ps1FnTable b_t = {b_e, b_n, 1, NULL, 0};
+    static const Ps1FnEntry s_e[] = {{OVL_SUPPORT + 0x58, support_fn0}};
+    static const char *const s_n[] = {"support:func_801D8058"};
+    static const Ps1FnTable s_t = {s_e, s_n, 1, NULL, 0};
+    static const Ps1OvlTable stage_o[] = {{"st01", TAG_A, &a_t}, {"st02", TAG_B, &b_t}};
+    static const Ps1OvlTable support_o[] = {{"support", OVL_SUPPORT + 0x58, &s_t}};
+    static const Ps1OvlWindow wins[] = {{OVL_STAGE, OVL_SUPPORT, stage_o, 2}, {OVL_SUPPORT, OVL_RAM_END, support_o, 1}};
+    static const Ps1OvlSet set = {wins, 2};
+    u32 *stage_word = PS1_P(u32, OVL_STAGE), *support_word = PS1_P(u32, OVL_SUPPORT);
+    u32 saved_stage = *stage_word, saved_support = *support_word;
+
+    pc_r4_install(&main_t);
+    /* a main table without overlay tables: an address in a window says so */
+    CHECK(fn_is_fatal(OVL_STAGE) && strstr(last_message, "no overlay tables are installed") != NULL);
+    pc_r4_install_overlays(&set);
+
+    /* the main table still answers, and an address in no table is a miss that names the address */
+    CHECK(!fn_is_fatal(MAIN_FN_ADDR) && PS1_FN(SelfFn, MAIN_FN_ADDR) == main_fn);
+    CHECK(fn_is_fatal(MAIN_FN_ADDR + 1) && strstr(last_message, "0x80017619") != NULL);
+
+    /* nothing loaded: the window's first word is 0 */
+    *stage_word = 0;
+    CHECK(fn_is_fatal(OVL_STAGE) && strstr(last_message, "nothing loaded") != NULL && strstr(last_message, "0x80100000") != NULL);
+    CHECK(pc_r4_name(OVL_STAGE) == NULL);
+    /* an id no overlay has */
+    *stage_word = 0x99;
+    CHECK(fn_is_fatal(OVL_STAGE) && strstr(last_message, "0x00000099") != NULL && strstr(last_message, "no overlay table has that id") != NULL);
+    /* the same address, the loaded one answers */
+    *stage_word = TAG_A;
+    CHECK(PS1_FN(SelfFn, OVL_STAGE) == stage_a_fn0 && PS1_FN(SelfFn, OVL_STAGE + 0x100) == stage_a_fn1);
+    CHECK(strcmp(pc_r4_name(OVL_STAGE), "st01:func_80100000") == 0);
+    *stage_word = TAG_B;
+    CHECK(PS1_FN(SelfFn, OVL_STAGE) == stage_b_fn0);
+    CHECK(strcmp(pc_r4_name(OVL_STAGE), "st02:func_80100000") == 0);
+    /* an address the loaded overlay has no function at: names the overlay and the id; st01's second function is not st02's */
+    CHECK(fn_is_fatal(OVL_STAGE + 0x100) && strstr(last_message, "overlay st02") != NULL && strstr(last_message, "0x00000015") != NULL &&
+          strstr(last_message, "st02:func_80100000 below") != NULL);
+    *stage_word = TAG_A;
+    CHECK(fn_is_fatal(OVL_STAGE + 4) && strstr(last_message, "st01:func_80100000 below") != NULL &&
+          strstr(last_message, "st01:func_80100100 above") != NULL);
+    /* the reverse lookup does not need the window loaded: the prefixed definition is the overlay's own */
+    *stage_word = 0;
+    CHECK(pc_ps1_fn_addr(stage_a_fn1) == OVL_STAGE + 0x100 && pc_ps1_fn_addr(stage_b_fn0) == OVL_STAGE);
+    CHECK(pc_ps1_fn_addr(main_fn) == MAIN_FN_ADDR);
+    /* SUPPORT: its id is an address inside its own window */
+    *support_word = OVL_SUPPORT + 0x58;
+    CHECK(PS1_FN(SelfFn, OVL_SUPPORT + 0x58) == support_fn0 && pc_ps1_fn_addr(support_fn0) == OVL_SUPPORT + 0x58);
+    /* an address from the first window up that lies in none of the installed ones */
+    CHECK(fn_is_fatal(PS1_OVL_WINDOW_FIRST) && strstr(last_message, "in none of the 2 windows") != NULL);
+
+    *stage_word = saved_stage;
+    *support_word = saved_support;
+    pc_r4_install_overlays(NULL);
+    pc_r4_install(NULL);
+    CHECK(fn_is_fatal(OVL_STAGE) && strstr(last_message, "no native function registered") != NULL);
+}
+
 int main(void) {
     test_translation();
     test_errors();
     test_abort();
     test_symbols();
     test_arena();
+    test_overlays();
     test_sdl();
     if (n_failed != 0) {
         printf("pc-selftest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

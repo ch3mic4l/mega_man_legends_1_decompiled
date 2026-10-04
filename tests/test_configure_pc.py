@@ -119,8 +119,13 @@ def test_runtime_is_built_with_its_own_warnings_as_errors(tmp_path):
 def test_archives_hold_the_right_objects(tmp_path):
     e = edges(generate(tmp_path)[0])
     game = e["build/pc/libgame.a"][1].split(" |")[0].split()
-    assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/game_80014AC0.o",
-                    "build/pc/obj/src/ovl/st05/text.o"]
+    assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/game_80014AC0.o"]       # main only: the overlays are linked apart
+    ovl = e["build/pc/libpcovl.a"]
+    assert ovl[0] == "ar" and ovl[1].split() == ["build/pc/ovl/st05.o"]
+    ol = e["build/pc/ovl/st05.o"]
+    assert ol[0] == "ovlink" and ol[1].split(" |")[0] == "build/pc/obj/src/ovl/st05/text.o"
+    assert ol[2] == {"id": "st05", "elf": "build/us/ovl/st05.elf"}
+    assert "build/us/ovl/st05.elf" in ol[1] and "tools/pc/ovl_link.py" in ol[1]
     assert e["build/pc/libpcrt.a"][1].split() == [
         "build/pc/obj/src/pc/cd/cd_drive.o",
         "build/pc/obj/src/pc/cd/cd_image.o",
@@ -154,7 +159,9 @@ def test_syms_come_from_the_matching_elf_and_the_objects_without_sdl(tmp_path):
     assert "build/us/main.elf" in syms and "tools/pc/gen_syms.py" in syms
     assert "obj/src/main/game.o" in syms and "obj/src/pc/runtime/ps1ram.o" in syms
     assert "selftest" not in syms and "gputest" not in syms     # `libs` must not need the SDL3 headers
-    assert "--elf build/us/main.elf --out $out $in" in text
+    assert "--elf build/us/main.elf --out $out $ovl_elfs $in" in text
+    assert edges(text)["build/pc/syms.ld"][2]["ovl_elfs"] == "--overlay-elf build/us/ovl/st05.elf" and "build/us/ovl/st05.elf" in syms
+    assert "obj/src/ovl/st05/text.o" not in syms                 # the overlays' C definitions are prefixed: main's objects only
 
 
 def test_libs_target_is_free_of_sdl3_and_selftest_depends_on_it(tmp_path):
@@ -326,22 +333,24 @@ def test_closure_rule_stub_archive_and_the_game_program(tmp_path):
     e = edges(text)
     flat = text.replace("$\n    ", "")
     cl = e["build/pc/closure/stubs.c"]
-    assert cl[0] == "closure" and cl[1].split(" |")[0] == "build/pc/libgame.a"
+    assert cl[0] == "closure" and cl[1].split(" |")[0].split() == ["build/pc/libgame.a", "build/pc/ovl/st05.o"]
     implicit = cl[1].split("| ")[1].split()
-    for dep in ("build/pc/libpcrt.a", "build/us/main.elf", "objdiff.json", "tools/pc/closure.py", "tools/progress.py", "tools/pc/redux_fncov.py"):
+    for dep in ("build/pc/libpcrt.a", "build/us/main.elf", "build/us/ovl/st05.elf", "build/us/ovl/st05.bin", "objdiff.json", "tools/pc/closure.py", "tools/progress.py", "tools/pc/redux_fncov.py"):
         assert dep in implicit
     assert "restat = 1" in flat.split("rule closure")[1].split("\n\n")[0].replace("\n  ", "\n")
-    assert "build/pc/closure/r4_main.c" in [ln for ln in flat.splitlines() if ln.startswith("build build/pc/closure/stubs.c")][0].split(":")[0]
+    outs = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/closure/stubs.c")][0].split(":")[0]
+    assert "build/pc/closure/r4_main.c" in outs and "build/pc/closure/r4_ovl.c" in outs
+    assert "--ovl-elf-dir build/us/ovl" in " ".join(flat.split("rule closure")[1].split("\n")[1].split())
     assert e["build/pc/libpcstubs.a"][0] == "ar" and e["build/pc/libpcstubs.a"][1].split() == [
-        "build/pc/closure/stubs.o", "build/pc/closure/r4_main.o"]
-    for obj in ("stubs", "r4_main"):
+        "build/pc/closure/stubs.o", "build/pc/closure/r4_main.o", "build/pc/closure/r4_ovl.o"]
+    for obj in ("stubs", "r4_main", "r4_ovl"):
         fl = e[f"build/pc/closure/{obj}.o"][2]["cflags"].split()
         assert "-fno-builtin" in fl and "-foptimize-sibling-calls" in fl and "-Isrc/pc/runtime" in fl and "-Werror" in fl
     g = e["build/pc/pc_game"]
     assert g[0] == "linkpcgame" and g[2]["objs"] == "build/pc/obj/src/pc/game/pc_main.o"
     # libpcstubs.a last: the table and the stubs resolve what the game objects leave undefined; the group lets libgame.a and libpcrt.a
     # refer back and forth (libgame needs the HLE, the HLE needs the game's data)
-    assert g[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
+    assert g[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a" and g[2]["syms"] == "build/pc/syms.ld"
     rule = flat.split("rule linkpcgame")[1].split("\nrule ")[0]
     cmd = " ".join([ln for ln in rule.splitlines() if "command" in ln][0].split())
     assert "-Wl,--gc-sections" in cmd and "-Wl,--start-group $libs -Wl,--end-group" in cmd and "-T src/pc/runtime/arena.ld" in cmd
@@ -554,7 +563,10 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us" / "main.elf").write_text("")
     (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
     (tmp_path / "tools" / "pc").mkdir(parents=True)
-    for f in ("gen_syms.py", "build_sdl3.py", "closure.py", "redux_fncov.py"):
+    (tmp_path / "build" / "us" / "ovl").mkdir()
+    for f in ("st05.elf", "st05.bin"):
+        (tmp_path / "build" / "us" / "ovl" / f).write_text("")
+    for f in ("gen_syms.py", "build_sdl3.py", "closure.py", "redux_fncov.py", "ovl_link.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
     (tmp_path / "tools" / "progress.py").write_text("")
     (tmp_path / "objdiff.json").write_text("{}")
@@ -563,7 +575,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 44 and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 45 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
