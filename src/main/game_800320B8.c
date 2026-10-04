@@ -275,7 +275,7 @@ extern s32 D_80097D08;
 extern u8 D_800A2F4E[], D_80097D00[], D_800B51B0[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
 void func_80034EB8(void);
-s32 func_800358F0(u8 *arg0);
+u32 func_800358F0(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void func_800346AC(u32 *pi, u32 *pj);
 
 /* Runs func_80034EB8 and func_800358F0 (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
@@ -507,9 +507,9 @@ void func_800358E8(void) {
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern s32 D_800988E0[], D_80098564, D_80098568;
 extern u8 D_80097D00[], D_8009A300[];
-void func_80036D40(u8 *blk);
+s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
-s32 func_80036294(void);
+u8 *func_80036294(u8 id); /* the object of a near-object id (host pointer on the PC), 0 for none */
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
@@ -517,8 +517,8 @@ s32 func_80036294(void);
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
  * in squared distance count; one whose object word has none of the bits of (pl[1] + 1) set goes to func_80036C50 at once, the others compete
  * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
- * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns func_80036294's result, else 0. */
-s32 func_800358F0(u8 *pl) {
+ * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0. */
+u32 func_800358F0(u8 *pl) {
     u32 i, n;
     s32 best;
     u32 bestd;
@@ -595,7 +595,8 @@ s32 func_800358F0(u8 *pl) {
     } else if (id != D_80098564) {
         return 0;
     }
-    return func_80036294();
+    p = func_80036294(id);
+    return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800358F0);
