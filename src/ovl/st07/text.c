@@ -711,7 +711,16 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104520);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010453C);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801046A0);
+extern u32 D_80106C14[], D_80106C1C[];
+
+/* Run the handler the record's byte at +3 selects from D_80106C14 (byte +0xD is 0) or from D_80106C1C. */
+void func_801046A0(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        PS1_FN(StgFn, D_80106C14[arg0->f03])(arg0);
+    } else {
+        PS1_FN(StgFn, D_80106C1C[arg0->f03])(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010470C);
 
