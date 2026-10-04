@@ -46,6 +46,7 @@ extern u16 D_800C4C50;
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, u16);
 void func_8010C6B8(StgRec *);
+extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -1276,7 +1277,37 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117094);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171C4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+ * 41 differing lines (the original keeps the record pointer in a2 and loads f28 twice; permuter best 735). */
+/* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
+ * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. */
+void func_801171CC(StgFx *a) {
+    switch (a->f3) {
+    case 0:
+        if (a->f0B >= 9) {
+            a->f18 += D_8011CD74[a->f0E] * 8;
+        } else {
+            a->f18 -= D_8011CD74[a->f0E] * 0x10;
+        }
+        break;
+    case 1: {
+        s32 t = a->f28;
+        a->f28 -= 8;
+        a->f2C += t;
+        a->f18 -= D_8011CD74[a->f0E] * 4;
+        a->f24 = a->f2C >> 8;
+        break;
+    }
+    }
+    a->f0B--;
+    if (a->f0B == 0) {
+        a->f08++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171CC);
+#endif
 
 void func_801172DC(u8 *arg0) {
     func_80031988(arg0);
