@@ -102,7 +102,7 @@ typedef struct {
     u8 f0B;        /* 0x0B */
     u8 f0C;        /* 0x0C */
     u8 f0D;        /* 0x0D */
-    s8 f0E;        /* 0x0E */
+    u8 f0E;        /* 0x0E */
     u8 pad0F[0x5];
     u32 f14;       /* 0x14 */
     s32 f18;       /* 0x18 */
