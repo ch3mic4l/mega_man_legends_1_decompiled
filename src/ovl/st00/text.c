@@ -772,9 +772,16 @@ void func_80112B9C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112BDC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112C70);
+void func_80112C70(StgRec *arg0) {
+    /* PS1-layout: f44/f46 cleared as one word */
+    *(s32 *)&arg0->f44 = 0;
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112C84);
+void func_80112C84(StgRec *arg0) {
+    /* PS1-layout: f44/f46 as one word */
+    *(s32 *)&arg0->f44 += 0x91A2B;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112C9C);
 
@@ -803,7 +810,18 @@ void func_80113130(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA28[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011316C);
+void func_8011316C(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record */
+    s32 *w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113194);
 
