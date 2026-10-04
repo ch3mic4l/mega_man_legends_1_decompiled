@@ -387,6 +387,46 @@ resolves outside, is a symlink or, when it exists, is not a plain file with exac
 the writes go through `redux_libcd.write_output_file`, which opens without following a link and checks the open descriptor before the
 truncation; Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (`smoke.run_group` opens its log with a plain `open("wb")`, which follows links), and `--log` is published from it through the same call after the run, failed and interrupted (SIGINT/SIGTERM) runs included (the probe log `libsnd.log` too), so a link put there during the run is refused and its target stays unchanged; `--out` is created before anything inside it is opened); exit 0 / 1 / 2 / 128+n as the other probes. `tests/test_redux_libsnd.py`: Redux mocked.
 
+## Kernel-call probe (`tools/pc/redux_kernel.py`)
+
+`tools/pc/redux_kernel.py` measures the BIOS kernel calls the game makes and three facts the HLE of `docs/pc-port.md`, "Kernel and events" and
+"libgte set-up and libsys" assumed (M7 task 3, study `.team/m7-design-r1-report.md` A.1, C.3, C.5 item 2). Like the libsnd probe it runs
+`redux/boot_smoke.lua` (title, New Game menu, first stage, `--frames` live frames, default 450, ~60 s) with `MML_SMOKE_PROBE` set to
+`redux/kernel_probe.lua`; the probe is passive (Exec and Write breakpoints, register reads; one opt-in register write, below)
+and gets its addresses from a generated Lua chunk (`MML_KERNEL_SYMS`), the log path from `MML_KERNEL_LOG` and the page-hash code from
+`MML_KERNEL_FNV` (`redux/ramhash_fnv.lua`).
+
+**What is watched.** The list is built from `build/us/main.elf` and `objdump -d`, never typed: every function whose body is the BIOS call
+shape (`li t2,0xA0|0xB0|0xC0; jr t2; li t1,N`, or `li a0,N; syscall`) and that main calls with a `jal` (47), plus the library functions the
+probe names (`InitGeom`, `__main`, the card, pad and root-counter calls), 56 in all, with the return site `jal + 8` of each of 247 call
+sites. A call is logged at the entry (`a0..a3`, `ra`, `from=game|lib|ovl` by the caller's address, `th=` the running thread, read from
+the kernel words at 0x108/0x110) and its `v0` at the return site, matched by `ra` per thread. Three kinds of call have no return line by
+design and are counted in the `end` line: calls from overlays (no return site is watched there), `ReturnFromException` (never returns),
+and a `ChangeTh` whose thread was abandoned (restart pattern: the slot's `OpenTh` return clears the thread's pending stack and logs a
+`clear` line). A run counts only if the smoke passes, the `end` line is there with `errors=0`, `calls == rets + unwatched + cleared +
+pending`, nothing but `ChangeTh`/`CloseTh` is left pending (at most 4, the contexts suspended at the end), a LIVE frame exists, and the two
+measurements below have their evidence.
+
+**InitGeom.** The 32 GTE control registers are read at the entry of `InitGeom`, before the call and after it (`cp2c` lines), and compared
+with the seven writes `src/pc/psyq/libgte.c` makes (parsed from that file, so a change of the HLE is judged at once); verdict `MATCH` or the
+list of differing registers. The state the call finds is whatever LOGO left, so a register the library may not write cannot be told from one
+it writes with the same value. `--poison-geom` (`MML_KERNEL_POISON=1`) is the one active step: at the entry of `InitGeom` the probe writes
+`0x5A5A0000 + i` into control registers 24..30, so every register the library really writes shows. It is opt-in, written to
+`build/pc/kernel-poison/`, and the smoke still has to pass.
+
+**`__main`.** From its entry to its return the probe counts the instructions executed (an Exec range breakpoint over main's text), the
+distinct pcs, the stores to RAM (a Write breakpoint over the 2 MiB) and, as a second witness, how many of the 512 4 KiB pages hash
+differently. A control window (from the return to the next kernel call) shows the store breakpoint and the hashes can see a change.
+`.ctors` evidence is static: ELF sections, symbols matching ctor/dtor/init_array, the mentions in `main.map` and `main.ld`.
+
+Outputs `build/pc/kernel/kernel.log` (the raw log, kept for a failed run too) and `kernel.json` (schema 1: the call sequence, per-state
+counts against A.1, the InitGeom table, `__main`, the `.ctors` evidence); everything stays under `build/` (`--out`/`--log` outside, a
+symlink, or an existing output that is not a plain single-link file is exit 2, checked before Redux starts; writes through
+`redux_libcd.write_output_file`; Redux's stdout goes to the private scratch directory and `--log` is published from it afterwards, also for
+failed and interrupted runs). Exit 0 / 1 (smoke failed, timeout, CPU exception, malformed or incomplete log) / 2 setup error / 128+n a
+terminating signal. Facts only (names, addresses, values, counts). Not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`; no
+`make` target. Tests with Redux mocked: `tests/test_redux_kernel.py`.
+
 ## libgte matrix probe (`tools/pc/redux_gtemat.py`, `make pc-gtemat`)
 
 `tools/pc/redux_gtemat.py` measures the libgte matrix and light calls (`docs/pc-port.md`, "libgte set-up and libsys"). It is an **active**
