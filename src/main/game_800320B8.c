@@ -684,16 +684,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003697C);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Same shape as func_8003697C (unsized extern for a scalar: not a MATCHING form). */
 /* The second fog set-up (like func_8003697C, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
- * the distance itself when doubling it (as a halfword) reaches 0x3333. */
+ * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
 void func_800369C0(void) {
-    u16 start;
+    u32 dist = D_800BC81C[0];
+    u32 start;
 
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 1;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0x680;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0x680;
-    start = D_800BC81C[0] * 2;
+    start = dist * 2;
     if (start >= 0x3333) {
-        start = D_800BC81C[0];
+        start = dist;
     }
     SetFogNear(start, 0x180);
 }
