@@ -12,7 +12,7 @@ void pc_display_area(PcDisplayArea *out) {
     out->x = d.start_x;
     out->y = d.start_y;
     out->w = (d.mode & 0x40u) != 0 ? 368 : widths[d.mode & 3u];
-    out->h = (d.mode & 0x04u) != 0 ? 480 : 240;
+    out->h = (d.mode & 0x24u) == 0x24u ? 480 : 240;     /* 480 lines needs the vertical resolution bit (2) and the interlace bit (5) */
     out->depth24 = (d.mode >> 4) & 1u;
     out->blank = d.display_off;
 }

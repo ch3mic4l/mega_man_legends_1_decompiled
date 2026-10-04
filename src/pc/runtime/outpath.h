@@ -21,4 +21,31 @@ int pc_out_join(char *dst, size_t size, const char *dir, const char *name);
  * truncated after those checks. NULL with a message in err. */
 FILE *pc_out_open(const char *path, char *err, size_t err_size);
 
+/* ---- publishing a file through a unique temporary (used by the PNG frame dumps; ramhash.c could take the same calls) ---- */
+
+/* Temporary files are named PC_OUT_TMP_PREFIX + 6 random characters and made with O_EXCL, so one can never be an existing file, a
+ * symbolic link or a requested destination; a destination whose name starts with the prefix is therefore refused up front
+ * (pc_out_name_reserved), which keeps the two name spaces apart whatever order the files are written in. */
+#define PC_OUT_TMP_PREFIX ".pcout-"
+
+/* 1 if the file name `base` starts with PC_OUT_TMP_PREFIX */
+int pc_out_name_reserved(const char *base);
+
+/* Creates a new, uniquely named, exclusively created file (mode 0644) in the already confined directory `dir`; `tmp` receives its path.
+ * The file is the caller's to unlink. Returns the descriptor, or -1 with a message in err. */
+int pc_out_tmp_create(const char *dir, char *tmp, size_t tmp_size, char *err, size_t err_size);
+
+/* What an existing destination was when it was first looked at: it must be absent or a regular file with a single hard link
+ * (anything else, a symbolic link included, is refused), and it must still be that very file before it is replaced. */
+typedef struct {
+    int exists;
+    unsigned long long dev, ino;
+} PcOutState;
+
+/* Looks at `path` with lstat and records it in `s`. 0, or -1 with a message. */
+int pc_out_final_state(const char *path, PcOutState *s, char *err, size_t err_size);
+
+/* Looks again: the same rules, and the same device and inode as recorded (absent stays absent). 0, or -1 with a message. */
+int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, size_t err_size);
+
 #endif /* PC_OUTPATH_H */

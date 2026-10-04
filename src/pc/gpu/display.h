@@ -14,7 +14,7 @@
 
 typedef struct {
     u16 x, y;           /* top-left of the area in VRAM (GP1(05h)) */
-    u16 w, h;           /* pixels: 256/320/368/512/640 by GP1(08h) bits 0-1 and 6, 240 or 480 by bit 2 */
+    u16 w, h;           /* pixels: 256/320/368/512/640 by GP1(08h) bits 0-1 and 6, 240, or 480 when bit 2 (480 lines) and bit 5 (interlace) are both set */
     u8 depth24;         /* GP1(08h) bit 4: the area holds packed 24-bit pixels (w * 3 / 2 halfwords per row) */
     u8 blank;           /* GP1(03h): the display is off, the picture is black */
 } PcDisplayArea;

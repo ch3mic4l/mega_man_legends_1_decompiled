@@ -169,3 +169,66 @@ FILE *pc_out_open(const char *path, char *err, size_t err_size) {
     }
     return f;
 }
+
+int pc_out_name_reserved(const char *base) {
+    return strncmp(base, PC_OUT_TMP_PREFIX, strlen(PC_OUT_TMP_PREFIX)) == 0;
+}
+
+int pc_out_tmp_create(const char *dir, char *tmp, size_t tmp_size, char *err, size_t err_size) {
+    int fd;
+
+    if (join3(tmp, tmp_size, dir, "/", PC_OUT_TMP_PREFIX "XXXXXX") != 0) {
+        set_err(err, err_size, "%s: path too long", dir);
+        return -1;
+    }
+    fd = mkstemp(tmp);     /* O_RDWR | O_CREAT | O_EXCL, mode 0600 */
+    if (fd < 0) {
+        set_err(err, err_size, "cannot create a temporary file in %s (%s)", dir, strerror(errno));
+        return -1;
+    }
+    if (fchmod(fd, 0644) != 0) {
+        set_err(err, err_size, "cannot set the mode of %s (%s)", tmp, strerror(errno));
+        close(fd);
+        unlink(tmp);     /* ours: made by mkstemp just now */
+        return -1;
+    }
+    return fd;
+}
+
+int pc_out_final_state(const char *path, PcOutState *s, char *err, size_t err_size) {
+    struct stat st;
+
+    memset(s, 0, sizeof(*s));
+    if (lstat(path, &st) != 0) {
+        if (errno == ENOENT) {
+            return 0;
+        }
+        set_err(err, err_size, "cannot examine %s (%s)", path, strerror(errno));
+        return -1;
+    }
+    if (!S_ISREG(st.st_mode)) {
+        set_err(err, err_size, "%s exists and is not a plain file", path);
+        return -1;
+    }
+    if (st.st_nlink != 1) {
+        set_err(err, err_size, "%s is not a plain file with a single link", path);
+        return -1;
+    }
+    s->exists = 1;
+    s->dev = (unsigned long long)st.st_dev;
+    s->ino = (unsigned long long)st.st_ino;
+    return 0;
+}
+
+int pc_out_final_unchanged(const char *path, const PcOutState *s, char *err, size_t err_size) {
+    PcOutState now;
+
+    if (pc_out_final_state(path, &now, err, err_size) != 0) {
+        return -1;
+    }
+    if (now.exists != s->exists || now.dev != s->dev || now.ino != s->ino) {
+        set_err(err, err_size, "%s changed since the start of the run", path);
+        return -1;
+    }
+    return 0;
+}

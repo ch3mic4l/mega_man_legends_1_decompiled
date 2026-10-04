@@ -113,7 +113,29 @@ def test_frame_from_vram_wraps_and_expands(files):
             assert rows[j][i * 3:i * 3 + 3] == want, (i, j)
 
 
+def test_destinations_named_like_temporaries_are_independent_files(files):
+    # c0.png.tmp (5x4) was written first and c0.png (7x3) second; c1 the other way round: each is its own picture, in both orders
+    assert decode_png((files / "c0.png.tmp").read_bytes())[:2] == (5, 4)
+    assert decode_png((files / "c0.png").read_bytes())[:2] == (7, 3)
+    assert decode_png((files / "c1.png").read_bytes())[:2] == (5, 4)
+    assert decode_png((files / "c1.png.tmp").read_bytes())[:2] == (7, 3)
+    assert (files / "pres.png.tmp").read_bytes() == b"KEEP"
+
+
 def test_no_temporary_or_stray_files_remain(files):
     names = sorted(p.name for p in files.iterdir())
-    assert "frame.png.tmp" not in names and not any(n.endswith(".tmp") for n in names), names
-    assert not any(n in names for n in ("linkdir", "linkfile.png", "hard2.png", "adir.png"))
+    assert not any(n.startswith(".pcout-") for n in names), names            # the temporaries of the output rules
+    assert sorted(n for n in names if n.endswith(".tmp")) == ["c0.png.tmp", "c1.png.tmp", "pres.png.tmp"], names   # destinations the test chose
+    assert not any(n in names for n in ("linkdir", "linkfile.png", "hard2.png", "hard4.png", "chg2.png", "adir.png", "dup.png", "vict.txt"))
+
+
+def test_inherited_conflicting_driver_choice_cannot_open_a_real_window(tmp_path):
+    """The program itself poisons its environment for the window cases; this one starts it with a conflicting SDL_VIDEO_DRIVER /
+    SDL_VIDEODRIVER already inherited, and with no display at all, so a regression is a failed open here and never a window."""
+    env = {k: v for k, v in __import__("os").environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    env.update(SDL_VIDEO_DRIVER="x11", SDL_VIDEODRIVER="wayland", SDL_RENDER_DRIVER="opengl")
+    work = ROOT / "build/pc/videotest-work-pytest-env"
+    work.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([str(PROGRAM), str(work.relative_to(ROOT))], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "pc-videotest: PASS" in r.stdout

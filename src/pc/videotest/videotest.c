@@ -21,6 +21,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <dirent.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -198,6 +199,19 @@ static void test_area(void) {
     gpu_soft_gp1(0x08000024u);                          /* interlaced 480 lines, 256 wide */
     pc_display_area(&a);
     CHECK(a.w == 256 && a.h == 480);
+    /* the four combinations of bit 2 (480 lines) and bit 5 (interlace): only both give 480 */
+    gpu_soft_gp1(0x08000000u);
+    pc_display_area(&a);
+    CHECK(a.h == 240);
+    gpu_soft_gp1(0x08000004u);                          /* 480 lines asked, interlace off: 240 */
+    pc_display_area(&a);
+    CHECK(a.w == 256 && a.h == 240);
+    gpu_soft_gp1(0x08000020u);                          /* interlace on, 240 lines: 240 */
+    pc_display_area(&a);
+    CHECK(a.w == 256 && a.h == 240);
+    gpu_soft_gp1(0x08000025u);                          /* both, 320 wide */
+    pc_display_area(&a);
+    CHECK(a.w == 320 && a.h == 480);
     gpu_soft_gp1(0x08000013u);                          /* 24-bit, 640 wide */
     pc_display_area(&a);
     CHECK(a.w == 640 && a.h == 240 && a.depth24 == 1);
@@ -255,6 +269,169 @@ static void refused(const char *file, const char *needle, int line) {
 
 #define REFUSED(file, needle) refused((file), (needle), __LINE__)
 
+/* ---- 3b. destinations and temporaries ---------------------------------------------------------------------------------------------------- */
+
+static void put_file(const char *name, const char *text) {
+    FILE *f = fopen(path_of(name), "wb");
+
+    CHECK(f != NULL);
+    if (f != NULL) {
+        fputs(text, f);
+        fclose(f);
+    }
+}
+
+/* the file's bytes into buf (NUL-terminated); its length, or -1 when it cannot be read */
+static long slurp(const char *name, char *buf, size_t cap) {
+    FILE *f = fopen(path_of(name), "rb");
+    size_t n;
+
+    if (f == NULL) {
+        return -1;
+    }
+    n = fread(buf, 1, cap - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    return (long)n;
+}
+
+static int file_equals(const char *name, const char *text) {
+    char buf[64];
+
+    return slurp(name, buf, sizeof(buf)) == (long)strlen(text) && strcmp(buf, text) == 0;
+}
+
+static int exists(const char *name) {
+    struct stat st;
+
+    return lstat(path_of(name), &st) == 0;
+}
+
+/* the temporary files of the output rules (names with PC_OUT_TMP_PREFIX) in the work directory */
+static int count_temporaries(void) {
+    DIR *d = opendir(workdir);
+    struct dirent *e;
+    int n = 0;
+
+    if (d == NULL) {
+        return -1;
+    }
+    while ((e = readdir(d)) != NULL) {
+        n += pc_out_name_reserved(e->d_name);
+    }
+    closedir(d);
+    return n;
+}
+
+static void test_destinations(const u16 *vram) {
+    PcFrameTarget t[3];
+    PcDisplayArea a, b;
+    char err[256] = "", big[4096], other[4096], p0[PATH_MAX], p1[PATH_MAX];
+    const char *files[3];
+    int which = -1, temps = count_temporaries(), order;
+    long la, lb;
+
+    memset(&a, 0, sizeof(a));
+    a.w = 5;
+    a.h = 4;
+    b = a;
+    b.x = 100;
+    b.w = 7;
+    b.h = 3;
+
+    /* a destination named like the old fixed temporary, in both option orders: each picture lands in its own file, and neither is
+     * truncated, renamed away or replaced by the other's temporary */
+    for (order = 0; order < 2; order++) {
+        char first[32], second[32];
+
+        snprintf(first, sizeof(first), order ? "c%d.png" : "c%d.png.tmp", order);
+        snprintf(second, sizeof(second), order ? "c%d.png.tmp" : "c%d.png", order);
+        (void)unlink(path_of(first));
+        (void)unlink(path_of(second));
+        snprintf(p0, sizeof(p0), "%s", path_of(first));
+        snprintf(p1, sizeof(p1), "%s", path_of(second));
+        files[0] = p0;
+        files[1] = p1;
+        CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+        CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
+        CHECK(pc_frametarget_write(&t[1], vram, &b, err, sizeof(err)) == 0);
+        CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
+        CHECK(exists(first) && exists(second));
+        la = slurp(first, big, sizeof(big));
+        lb = slurp(second, other, sizeof(other));
+        CHECK(la > 0 && lb > 0);
+        CHECK(la != lb || memcmp(big, other, (size_t)la) != 0);   /* two different pictures (5x4 and 7x3) */
+        CHECK(count_temporaries() == temps);                       /* no temporary is left behind */
+    }
+
+    /* the same destination twice, as the same string and as two spellings of one path: refused before anything is created */
+    (void)unlink(path_of("dup.png"));
+    snprintf(p0, sizeof(p0), "%s", path_of("dup.png"));
+    snprintf(p1, sizeof(p1), "%s/../%s/./dup.png", workdir, strrchr(workdir, '/') != NULL ? strrchr(workdir, '/') + 1 : workdir);
+    files[0] = p0;
+    files[1] = p0;
+    which = -1;
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
+    files[1] = p1;
+    which = -1;
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1 && strstr(err, "as well") != NULL);
+    CHECK(!exists("dup.png") && count_temporaries() == temps);
+
+    /* a destination in the temporaries' name space is refused, so a destination can never be a temporary */
+    snprintf(p0, sizeof(p0), "%s", path_of(PC_OUT_TMP_PREFIX "AbCdEf"));
+    files[0] = p0;
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && strstr(err, "temporary") != NULL);
+    CHECK(!exists(PC_OUT_TMP_PREFIX "AbCdEf"));
+
+    /* a setup failure after a good first destination leaves an existing FILE.tmp as it was (nothing is created, truncated or unlinked
+     * for a destination that did not pass), and so does a good run */
+    put_file("pres.png.tmp", "KEEP");
+    (void)unlink(path_of("pres.png"));
+    snprintf(p0, sizeof(p0), "%s", path_of("pres.png"));
+    files[0] = p0;
+    files[1] = "/tmp/videotest-outside.png";
+    which = -1;
+    CHECK(pc_frametargets_open(t, 2, PC_REPO_ROOT, files, &which, err, sizeof(err)) != 0 && which == 1);
+    CHECK(file_equals("pres.png.tmp", "KEEP") && !exists("pres.png") && count_temporaries() == temps);
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);
+    CHECK(file_equals("pres.png.tmp", "KEEP") && exists("pres.png") && count_temporaries() == temps);
+
+    /* a destination that becomes a second name of another file after start-up is not replaced, and the failed write leaves no temporary:
+     * a hard link, a symbolic link, a new file where there was none */
+    put_file("chg.png", "OLD");
+    snprintf(p0, sizeof(p0), "%s", path_of("chg.png"));
+    files[0] = p0;
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    (void)unlink(path_of("chg2.png"));
+    CHECK(link(path_of("chg.png"), path_of("chg2.png")) == 0);
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0 && strstr(err, "single link") != NULL);
+    CHECK(file_equals("chg.png", "OLD") && file_equals("chg2.png", "OLD") && count_temporaries() == temps);
+    (void)unlink(path_of("chg2.png"));
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) == 0);     /* the link gone, it is the same file again */
+    CHECK(slurp("chg.png", big, sizeof(big)) > 8);
+
+    put_file("vict.txt", "VICTIM");
+    put_file("chg3.png", "OLD");
+    snprintf(p0, sizeof(p0), "%s", path_of("chg3.png"));
+    files[0] = p0;
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    CHECK(unlink(path_of("chg3.png")) == 0 && symlink("vict.txt", path_of("chg3.png")) == 0);
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0);
+    CHECK(file_equals("vict.txt", "VICTIM") && count_temporaries() == temps);
+    (void)unlink(path_of("chg3.png"));
+
+    (void)unlink(path_of("chg4.png"));
+    snprintf(p0, sizeof(p0), "%s", path_of("chg4.png"));
+    files[0] = p0;
+    CHECK(pc_frametargets_open(t, 1, PC_REPO_ROOT, files, &which, err, sizeof(err)) == 0);
+    put_file("chg4.png", "NEW");                                         /* appeared after the start: not ours to replace */
+    CHECK(pc_frametarget_write(&t[0], vram, &a, err, sizeof(err)) != 0 && strstr(err, "changed") != NULL);
+    CHECK(file_equals("chg4.png", "NEW") && count_temporaries() == temps);
+    (void)unlink(path_of("chg4.png"));
+    (void)unlink(path_of("vict.txt"));
+}
+
 static void test_files(void) {
     static u8 big[400 * 200 * 3], one[3] = {1, 2, 3};
     static const u8 tiny[18] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 10, 20, 30};
@@ -304,6 +481,8 @@ static void test_files(void) {
         CHECK(strncmp(t.path, PC_REPO_ROOT "/build/", strlen(PC_REPO_ROOT "/build/")) == 0);
     }
 
+    test_destinations(vram);
+
     /* the refusals */
     REFUSED("/tmp/videotest-outside.png", "build");
     REFUSED("videotest-in-root.png", "build");
@@ -325,13 +504,24 @@ static void test_files(void) {
         {
             char name[PATH_MAX];
 
-            /* the temporary file of the target is another name of an existing file: refused, and never truncated */
+            /* a hard-linked file named like the old temporary: it is not touched by a dump of hard3.png (no fixed temporary name is used) */
             snprintf(name, sizeof(name), "%s/hard3.png.tmp", workdir);
             (void)unlink(name);
             CHECK(link(path_of("frame.png"), name) == 0);
             snprintf(p, sizeof(p), "%s/hard3.png", workdir);
-            REFUSED(p, "single link");
-            CHECK(stat(path_of("frame.png"), &st) == 0 && st.st_size > 60);
+            CHECK(pc_frametarget_open(&t, PC_REPO_ROOT, p, err, sizeof(err)) == 0);
+            CHECK(stat(path_of("frame.png"), &st) == 0 && st.st_size > 60 && st.st_nlink == 2);
+            (void)unlink(name);
+        }
+        {
+            char name[PATH_MAX];
+
+            /* the final target is another name of an existing file: refused at start-up, both names and their bytes unchanged */
+            snprintf(name, sizeof(name), "%s/hard4.png", workdir);
+            (void)unlink(name);
+            CHECK(link(path_of("frame.png"), name) == 0);
+            REFUSED(name, "single link");
+            CHECK(stat(path_of("frame.png"), &st) == 0 && st.st_size > 60 && st.st_nlink == 2);
             (void)unlink(name);
         }
         (void)unlink(path_of("linkfile.png"));
@@ -362,16 +552,80 @@ static void push_key(SDL_Scancode sc, SDL_Keycode key, int down) {
     CHECK(SDL_PushEvent(&e));
 }
 
-/* SDL_Quit (every pc_video_close) resets all hints, so the dummy driver is asked for again before every open: a window of the machine's own
- * display must never open in a test. The software renderer is the same texture path without the GPU driver stack. */
+/* SDL_Quit (every pc_video_close) resets all hints, so the dummy driver is asked for again before every open, and with SDL_HINT_OVERRIDE: a
+ * normal-priority hint loses to an inherited SDL_VIDEO_DRIVER / SDL_VIDEODRIVER / SDL_RENDER_DRIVER, and then a window of the machine's own
+ * display would open in a test. Nothing is created unless every hint was accepted and reads back as asked; the driver SDL then reports is
+ * checked too. The software renderer is the same texture path without the GPU driver stack. */
 static PcVideo *open_dummy(int scale, int pace, char *err, size_t n) {
-    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
-    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    return pc_video_open(scale, pace, err, n);
+    static const struct {
+        const char *name, *value;
+    } hints[] = {{SDL_HINT_VIDEO_DRIVER, "dummy"}, {SDL_HINT_RENDER_DRIVER, "software"}, {SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"}};
+    size_t i;
+    PcVideo *v;
+    const char *driver;
+
+    for (i = 0; i < sizeof(hints) / sizeof(hints[0]); i++) {
+        const char *now;
+
+        if (!SDL_SetHintWithPriority(hints[i].name, hints[i].value, SDL_HINT_OVERRIDE)) {
+            snprintf(err, n, "cannot set the hint %s: %s", hints[i].name, SDL_GetError());
+            return NULL;
+        }
+        now = SDL_GetHint(hints[i].name);
+        if (now == NULL || strcmp(now, hints[i].value) != 0) {
+            snprintf(err, n, "the hint %s reads back as \"%s\", not \"%s\"", hints[i].name, now != NULL ? now : "(none)", hints[i].value);
+            return NULL;
+        }
+    }
+    v = pc_video_open(scale, pace, err, n);
+    if (v == NULL) {
+        return NULL;
+    }
+    driver = SDL_GetCurrentVideoDriver();
+    if (driver == NULL || strcmp(driver, "dummy") != 0) {
+        snprintf(err, n, "the video driver is \"%s\", not the dummy one", driver != NULL ? driver : "(none)");
+        pc_video_close(v);
+        return NULL;
+    }
+    return v;
 }
 
-static void test_window(void) {
+/* what the test environment would otherwise pass on: a window system and a driver choice that is not the dummy one */
+static const char *const env_names[] = {"SDL_VIDEO_DRIVER", "SDL_VIDEODRIVER", "SDL_RENDER_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"};
+static char *saved_env[5];
+
+static void poison_environment(void) {
+    size_t i;
+
+    for (i = 0; i < 5; i++) {
+        const char *v = getenv(env_names[i]);
+
+        saved_env[i] = v != NULL ? strdup(v) : NULL;
+    }
+    /* a conflicting inherited driver choice; and no display to open a real window on, so a failure of the override is a failed open here
+     * and never a window on the machine's screen */
+    setenv("SDL_VIDEO_DRIVER", "x11", 1);
+    setenv("SDL_VIDEODRIVER", "wayland", 1);
+    setenv("SDL_RENDER_DRIVER", "opengl", 1);
+    unsetenv("DISPLAY");
+    unsetenv("WAYLAND_DISPLAY");
+}
+
+static void restore_environment(void) {
+    size_t i;
+
+    for (i = 0; i < 5; i++) {
+        if (saved_env[i] != NULL) {
+            setenv(env_names[i], saved_env[i], 1);
+            free(saved_env[i]);
+            saved_env[i] = NULL;
+        } else {
+            unsetenv(env_names[i]);
+        }
+    }
+}
+
+static void window_cases(void) {
     static u8 pic[PC_DISPLAY_RGB_MAX];
     char err[256] = "";
     PcVideo *v;
@@ -470,6 +724,13 @@ static void test_window(void) {
     t1 = SDL_GetTicksNS();
     CHECK(t1 - t0 >= 5ull * 16000000ull);                  /* 5 waits of 16.67 ms, less a rounding margin */
     pc_video_close(v);
+}
+
+/* the window cases under a conflicting inherited driver choice (poison_environment): every open must still get the dummy driver */
+static void test_window(void) {
+    poison_environment();
+    window_cases();
+    restore_environment();
 }
 
 int main(int argc, char **argv) {

@@ -133,18 +133,18 @@ static void on_vblank(u32 vblank) {
 
 PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, char *err, size_t err_size) {
     PcFrontend *f = calloc(1, sizeof(*f));
-    int i;
 
     if (f == NULL) {
         set_err(err, err_size, "out of memory");
         return NULL;
     }
     f->o = *o;
-    for (i = 0; i < o->ndumps; i++) {
+    if (o->ndumps > 0) {
         char why[256];
+        int which = 0;
 
-        if (pc_frametarget_open(&f->target[i], root, o->dump_file[i], why, sizeof(why)) != 0) {
-            snprintf(err, err_size, "--dump-frame %u: %s", o->dump_vblank[i], why);
+        if (pc_frametargets_open(f->target, o->ndumps, root, o->dump_file, &which, why, sizeof(why)) != 0) {
+            snprintf(err, err_size, "--dump-frame %u: %s", o->dump_vblank[which], why);
             free(f);
             return NULL;
         }
