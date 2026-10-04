@@ -146,11 +146,14 @@ def test_play_scenes_refuses_the_old_format_by_name_and_skips_metadata(play_exe,
 
 
 def test_play_scenes_refuses_a_directory_outside_build(play_exe, play_dir, tmp_path):
-    out = tmp_path / "elsewhere"
-    out.mkdir()
-    r = play(play_exe, scenes_file(tmp_path / "a.scn"), out)
-    assert r.returncode == 2 and "not under the repository's build/" in r.stderr, r.stderr
-    assert list(out.iterdir()) == []
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="gpusoft-outside-") as d:       # not tmp_path: pytest --basetemp may put that under build/
+        out = Path(d) / "elsewhere"
+        out.mkdir()
+        assert not out.resolve().is_relative_to((ROOT / "build").resolve()), out
+        r = play(play_exe, scenes_file(Path(d) / "a.scn"), out)
+        assert r.returncode == 2 and "not under the repository's build/" in r.stderr, r.stderr
+        assert list(out.iterdir()) == []
     r = play(play_exe, scenes_file(tmp_path / "a.scn"), play_dir / ".." / ".." / "..")        # a `..` that leaves build/
     assert r.returncode == 2 and not list(play_dir.iterdir())
 
