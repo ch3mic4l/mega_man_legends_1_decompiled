@@ -695,7 +695,126 @@ void func_80022FD4(u32 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022FD4);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
+extern s32 D_80098824;
+s32 SquareRoot0(s32 x);
+s32 ratan2(s32 y, s32 x);
+void func_8002366C(u8 *arg0);
+
+/* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
+ * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
+ * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
+ * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
+ * with func_8002366C; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
+ * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
+ * the display buffer's ordering-table slot given by the byte at +0x2F. */
+void func_80023144(void) {
+    TitleRec *rec = (TitleRec *)D_800BBA90;
+    u32 *prim_ptr = MEMMAP_PTR(SCRATCHPAD(0x70));
+    u8 *pp = PS1_P(u8, *prim_ptr);
+    u32 *ot;
+    s32 dx, dz, sq, dist, i;
+
+    if (D_80098824 != 0) {
+        return;
+    }
+    D_800D9BD8[0] = VSync(1);
+    dx = D_800A39F0[0] - D_800A3A00[0];
+    dz = D_800A39F0[2] - D_800A3A00[2];
+    sq = dx * dx + dz * dz;
+    dist = SquareRoot0(sq);
+    if (dist != 0) {
+        dist = (sq / dist + dist) >> 1;
+    }
+    D_80098970[0]++;
+    D_80098A78[0] -= (dist * rsin(D_800A3A12[0] - ratan2(dx, dz))) / 24;
+    for (i = 0; i < 11; i++, rec++) {
+        s16 *hv = (s16 *)rec; /* PS1-layout: hv[6], hv[7] are the halves of the word at +0xC */
+
+        if (((u8 *)rec)[0] & 1) {
+            s32 w;
+
+            *(u32 *)&rec->h18 = rec->wC;
+            rec->w10 = rec->w4;
+            rec->w14 = rec->w8;
+            if ((rec->h0 >> 8) == 0) {
+                s32 t = (s16)rec->h24;
+                s32 a1 = *(s16 *)((u8 *)D_800A39F0 + 0x20); /* PS1-layout: the halfword before D_800A3A12 */
+                s32 v;
+
+                rec->w4 = ((((((s16)D_800A3A12[0] + (s16)rec->h1C + D_80098A78[0] / (t * t)) * 8 +
+                              ((u32)((s16)rec->h20 * D_80098970[0]) >> 8)) &
+                             0x7FFF)
+                            << 5) *
+                           t * 2);
+                v = (a1 < 0x800 ? a1 : a1 - 0x1000) * 0xF0;
+                w = v / 13 - *(s32 *)((u8 *)D_800A39F0 - 0x4C); /* PS1-layout: the word 0x800A39A4 */
+                rec->w8 = ((s16)rec->h1E << 16) - (w << 11);
+            } else {
+                rec->w4 += (s16)rec->h20 << 8;
+                rec->w8 += (s16)rec->h22 << 8;
+            }
+            func_8002366C((u8 *)rec);
+        }
+        if (((u8 *)rec)[0] & 2) {
+            DR_MODE *mode = (DR_MODE *)pp;
+            SPRT *spr;
+            u32 *tbl;
+            s32 cols = (s16)rec->h24, rows = (s16)rec->h26;
+            s32 row, col0, col, x, y, x0;
+            u32 clut = (u32)rec->h28 << 14;
+            u32 code = (((u32)rec->h30 & 0xFF) << 25) | 0x64000000;
+            u32 rgb = (u32)(rec->h2C | (rec->h2E << 16)) & PSX_TAG_ADDR_MASK;
+            void *last;
+
+            setlen(mode, 2);
+            mode->code[0] = rec->h2A | ((rec->h30 >> 8) << 5) | 0xE1000000;
+            mode->code[1] = 0;
+            catPrim(mode, pp + sizeof(SPRT));
+            pp += sizeof(SPRT);
+            last = mode;
+            row = (hv[7] < 0 ? hv[7] + 0x1F : hv[7]) >> 5;
+            col0 = (hv[6] < 0 ? hv[6] + 0x1F : hv[6]) >> 5;
+            y = -(s16)(hv[7] - (row << 5));
+            while (y < 0xF0) {
+                x0 = -(s16)(hv[6] - (((hv[6] < 0 ? hv[6] + 0x1F : hv[6]) >> 5) << 5));
+                col = col0;
+                x = x0;
+                while (x < 0x140) {
+                    spr = (SPRT *)pp;
+                    tbl = PS1_P(u32, rec->p34);
+                    spr->x0 = x;
+                    spr->y0 = y;
+                    *(u32 *)&spr->u0 = tbl[row * cols + col] + clut; /* PS1-layout: u0, v0 and clut as one word */
+                    col++;
+                    if (col >= cols) {
+                        col = 0;
+                    }
+                    setlen(spr, 4);
+                    catPrim(spr, pp + sizeof(SPRT));
+                    x += 0x20;
+                    setWH(spr, 0x20, 0x20);
+                    *(u32 *)&spr->r0 = rgb | code; /* PS1-layout: r0, g0, b0 and code as one word */
+                    last = spr;
+                    pp += sizeof(SPRT);
+                }
+                row++;
+                if (row >= rows) {
+                    row = 0;
+                }
+                y += 0x20;
+            }
+            ot = &PS1_P(TextDB, D_80098934[0])->ot0;
+            addPrims(&ot[(rec->h2E >> 8) & 0xFF], mode, last);
+        }
+    }
+    *prim_ptr = PS1_A(pp);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023144);
+#endif
 
 /* Wraps a scrolling background's two 32-bit coordinates (at +4 and +8) into [0, size << 21), the sizes being the halfwords at +0x24 and
  * +0x26 (the first is only wrapped while the byte at +1 is set), then copies the halfwords at +6 and +0xA to +0xC and +0xE. */
