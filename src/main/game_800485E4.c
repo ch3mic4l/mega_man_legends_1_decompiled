@@ -1739,10 +1739,10 @@ void func_8005C75C(u8 *arg0) {
     }
 }
 
-void func_8005C858(void) {
+void func_8005C858(u8 *arg0) {
 }
 
-void func_8005C860(void) {
+void func_8005C860(u8 *arg0) {
 }
 
 extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
