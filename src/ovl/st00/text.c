@@ -118,6 +118,22 @@ extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
 void func_8001E6C0(s32, s32, s32);
 
+extern s16 D_80098A72;
+extern s8 D_800C356F[], D_800C356C[], D_800C356E[], D_800C3570[];
+extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
+extern u8 D_800C3571[];
+s32 func_80042238(void *);
+void func_80042314(void *);
+void func_8001B33C(void);
+void Cd_enqueue_4_id(u32);
+void Cd_enqueue_2(s32, s32, s32);
+s32 func_8001D878(void);
+void func_80017C30(s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_8001DE84(void);
+void func_8001DCD0(s32);
+
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
@@ -324,7 +340,89 @@ void func_8010102C(TitleCtl *c) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. */
+/* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
+ * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
+ * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
+void func_801010C4(TitleCtl *c) {
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    switch (c->state) {
+    case 0:
+        if (D_80098A72 == 0) {
+            c->state++;
+        }
+        return;
+    case 1:
+        if (func_80042238(pl) != 0) {
+            pl[0] &= 0xFC;
+            c->state++;
+        }
+        return;
+    case 2:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000003);
+        c->state++;
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            c->f0C = 0x37;
+            c->state++;
+        }
+        return;
+    case 4:
+        if (--c->f0C == 0) {
+            c->state++;
+            func_80017C30(2);
+        }
+        return;
+    case 5:
+        func_80100EFC(c);
+        c->state++;
+        return;
+    case 6:
+        func_8010102C(c);
+        func_8001EC0C();
+        func_8001F070();
+        if (D_80098A72 == 0) {
+            if ((c->f09 == 0x13 && c->f10 == 0x2C) || func_8001DE84() != 0) {
+                func_80017C30(10);
+                c->state++;
+            }
+        }
+        break;
+    case 7:
+        func_8010102C(c);
+        func_8001EC0C();
+        func_8001F070();
+        if (D_80098A72 == 0) {
+            D_800C356F[0] = 1;
+            D_800C3560[0] = 0xB06;
+            D_800C3562[0] = -1;
+            D_800C3564[0] = -0x12E1;
+            D_800C356C[0] = 2;
+            D_800C356E[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            D_800C3570[0] = 2;
+            func_8001DCD0(0x604);
+            pl[0] |= 1;
+            func_80042314(pl);
+            c->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+        }
+        break;
+    default:
+        return;
+    }
+    if (D_80122428 != 0) {
+        func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801010C4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80101364);
 
