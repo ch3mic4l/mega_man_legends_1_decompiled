@@ -712,9 +712,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800369C0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
  * shape as func_800369C0 (unsized extern for a scalar: not a MATCHING form). */
-/* The third fog set-up (like func_800369C0, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times the stored
- * distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches
- * 0x3333. */
+/* The third fog set-up (like func_800369C0, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times
+ * the stored distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped)
+ * reaches 0x3333. */
 void func_80036A1C(void) {
     u32 dist = D_800BC81C[0];
     u32 start;
