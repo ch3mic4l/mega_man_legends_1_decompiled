@@ -451,7 +451,26 @@ void func_8010212C(StgRec *a) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801021DC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102238);
+void func_80032488(StgRec *);
+void func_8002C8CC(StgRec *, s32, s32, s32);
+
+/* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
+ * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
+void func_80102238(StgRec *a) {
+    s32 n;
+
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    n = 0x28;
+    if ((s16)a->f158 == 0x400) {
+        n = 0x50;
+    }
+    func_8002C8CC(a, n, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801022B8);
 
