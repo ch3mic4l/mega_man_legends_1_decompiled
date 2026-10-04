@@ -1045,7 +1045,162 @@ void func_8005C258(void) {
     D_8009801C = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Has a jump table (the switch on D_8009800C). */
+extern s32 D_80098010, D_80098014, D_80098018;
+extern u32 D_80098B18;
+extern s8 D_800B5321[];
+void func_8005C720(u8 *arg0);
+void func_8005C868(u8 *arg0);
+void func_8005C978(u8 *arg0);
+void func_8005C9BC(u8 *arg0);
+void func_8005CCF4(u8 *arg0);
+void func_8005CEFC(u8 *arg0);
+void func_8005D0FC(u8 *arg0);
+
+/* The six 0x24-byte records of the HUD block D_800BBD78 (PS1-layout): byte +0 flags (bit 0 = update, bit 1 = draw), +0xE a visible byte, the
+ * halfwords +0x14 / +0x16 the screen position, +0x1C / +0x1E countdowns of the first record. */
+#define HREC(i) (D_800BBD78 + (i) * 0x24)
+#define H_VIS(i) (*(s8 *)(HREC(i) + 0xE))
+#define H_X(i) (*(s16 *)(HREC(i) + 0x14))
+#define H_Y(i) (*(s16 *)(HREC(i) + 0x16))
+
+/* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
+ * step), D_80098014 follows record 0. */
+#define HUD_SLIDE(a)              \
+    H_X(1) = (a) + 0x118;         \
+    H_X(2) = (a) + 0x120;         \
+    H_X(3) = (a) + 0x120;         \
+    H_X(4) = (a) + 0x120;         \
+    H_X(0) = 8 - (a);             \
+    H_X(5) = -(a);                \
+    D_80098014 = 8 - (a)
+
+/* The HUD slide-in / slide-out state machine (D_8009800C: 0 or beyond 5 start the slide-in, 1 slides in for 10 steps of 8 pixels, 2 holds,
+ * 3 starts the slide-out, 4 slides out, 5 hides everything). The state restarts at 3 when the scene byte D_800C4C48 changes to nonzero and
+ * at 0 when it changes to zero. Counts the two first-record countdowns down, clears D_80098B18, then (not in the hold state) runs the
+ * update / draw routines of the records that ask for them (record 1's draw only while D_800B5321 is nonzero). */
+void func_8005C2B8(void) {
+    s32 i, c, a;
+
+    func_8005C868(D_800BBD9C);
+    if (*(s16 *)(D_800BBD78 + 0x1C) > 0) {
+        *(s16 *)(D_800BBD78 + 0x1C) -= 1;
+    }
+    if (*(s16 *)(D_800BBD78 + 0x1E) > 0) {
+        *(s16 *)(D_800BBD78 + 0x1E) -= 1;
+    }
+    D_80098B18 = 0;
+    if (D_80098008 != D_800C4C48[0]) {
+        if (D_80098008 != 0) {
+            D_8009800C = 3;
+        } else {
+            D_8009800C = 0;
+        }
+    }
+    D_80098008 = D_800C4C48[0];
+    switch (D_8009800C) {
+    default:
+        D_80098010 = 10;
+        for (i = 0; i < 6; i++) {
+            H_VIS(i) = 1;
+        }
+        H_X(0) = 8;
+        H_Y(0) = 0x88;
+        H_X(1) = 0x118;
+        H_Y(1) = 0xBE;
+        H_Y(2) = 0x10;
+        H_Y(3) = 0x10;
+        H_Y(4) = 0x10;
+        H_Y(5) = 0x18;
+        D_80098014 = 8;
+        D_8009800C = 1;
+        H_X(2) = 0x120;
+        H_X(3) = 0x120;
+        H_X(4) = 0x120;
+        H_X(5) = 0;
+        D_80098018 = 0x60;
+        D_8009801C = 1;
+        break;
+    case 1:
+        c = D_80098010;
+        D_80098010 = c - 1;
+        if (c != 0) {
+            a = (10 - (c - 1)) * 8;
+            HUD_SLIDE(a);
+        } else {
+            D_8009800C = 2;
+        }
+        break;
+    case 2:
+        return;
+    case 3:
+        D_80098010 = 10;
+        D_8009800C = 4;
+        for (i = 0; i < 6; i++) {
+            H_VIS(i) = 1;
+        }
+        H_Y(0) = 0x88;
+        H_X(1) = 0x168;
+        H_Y(1) = 0xBE;
+        H_Y(2) = 0x10;
+        H_Y(3) = 0x10;
+        H_Y(4) = 0x10;
+        H_X(5) = -0x50;
+        H_X(0) = -0x48;
+        H_X(2) = 0x170;
+        H_X(3) = 0x170;
+        H_X(4) = 0x170;
+        H_Y(5) = 0x18;
+        D_80098014 = -0x48;
+        break;
+    case 4:
+        c = D_80098010;
+        D_80098010 = c - 1;
+        a = (c - 1) * 8;
+        if (c != 0) {
+            HUD_SLIDE(a);
+        } else {
+            D_8009800C = 5;
+        }
+        break;
+    case 5:
+        for (i = 0; i < 6; i++) {
+            H_VIS(i) = 0;
+        }
+        D_8009801C = 0;
+        break;
+    }
+    if (HREC(0)[0] & 1) {
+        func_8005C720(HREC(0));
+    }
+    if (HREC(0)[0] & 2) {
+        func_8005C9BC(HREC(0));
+    }
+    if (D_800B5321[0] != 0 && (HREC(1)[0] & 2)) {
+        func_8005CCF4(HREC(1));
+    }
+    for (i = 0; i < 3; i++) {
+        if (HREC(2 + i)[0] & 1) {
+            func_8005C978(HREC(2 + i));
+        }
+        if (HREC(2 + i)[0] & 2) {
+            func_8005CEFC(HREC(2 + i));
+        }
+    }
+    if (HREC(5)[0] & 2) {
+        func_8005D0FC(HREC(5));
+    }
+}
+
+#undef HREC
+#undef H_VIS
+#undef H_X
+#undef H_Y
+#undef HUD_SLIDE
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C2B8);
+#endif
 
 extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
