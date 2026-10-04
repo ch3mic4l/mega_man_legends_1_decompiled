@@ -87,7 +87,7 @@ units:
     src/ovl/st06/text.c.o: {abs-sym.bss: 210}
   st07:
     asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
-    src/ovl/st07/text.c.o: {abs-sym.bss: 114, abs-sym.text: 2}
+    src/ovl/st07/text.c.o: {abs-sym.bss: 114}
   st08:
     asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 16}
     src/ovl/st08/text.c.o: {abs-sym.bss: 70, abs-sym.data: 16}
