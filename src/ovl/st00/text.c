@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "ovl/stganim.h"
 #include "ovl/titlectl.h"
 
 typedef void StgFn(StgRec *);
@@ -32,6 +33,7 @@ void func_80030150(void *, void *);
 void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
 
+extern u8 D_800AD168[]; /* main's image-word table */
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern u32 D_8011C338[], D_8011C3A4[];
@@ -1377,7 +1379,27 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119518);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119580);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011974C);
+s32 func_8011974C(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119800);
 
