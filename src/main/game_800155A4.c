@@ -7,7 +7,6 @@
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
 typedef s32 ObjCallR(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
-typedef void StateCall(s8 *);
 
 /* Partial overlays of the actor record (PS1-layout: offsets in the comments, total size unknown) and of the spawn
  * record it is initialised from. */
@@ -74,6 +73,7 @@ typedef struct {
     u8 pad1B4[0x210 - 0x1B4];
 } GameRec;
 PS1_LAYOUT(GameRec, 0x210);
+typedef void StateCall(GameRec *);
 
 extern ActorRec D_800B51B0;
 extern SpawnRec D_800C3558;
@@ -119,7 +119,7 @@ void func_800155A4(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     *(s32 *)state = 0; /* the state byte is the low byte of a word */
     while (1) {
-        PS1_FN(StateCall, D_80082114[*state])(state);
+        PS1_FN(StateCall, D_80082114[*state])((GameRec *)state);
         func_80031AA4();
         func_80016BC0();
         func_80016BF4();
@@ -207,14 +207,14 @@ void func_80015734(GameRec *rec) {
     rec->b82 &= 0xFE;
 }
 
-void func_80015840(u8 *arg0) {
+void func_80015840(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
-    switch ((s8)arg0[1]) {
+    switch (rec->sub) {
     case 0:
         if (D_800C356D == 0) {
-            arg0[0x51] = D_800C356F;
-            arg0[0x52] = arg0[0x53];
+            rec->b51 = D_800C356F;
+            rec->b52 = rec->b53;
             func_80015EE8(&D_800B51B0, spawn, 1);
         }
         func_80016D64();
@@ -223,8 +223,8 @@ void func_80015840(u8 *arg0) {
         func_80038648();
         func_8001F3C8();
         spawn->clear14 = 0;
-        arg0[0] = 3;
-        arg0[1] = 0;
+        rec->state = 3;
+        rec->sub = 0;
         break;
     }
 }
@@ -504,14 +504,14 @@ void func_80016434(s32 arg0) {
     }
 }
 
-void func_800164B4(u8 *arg0) {
-    switch ((s8)arg0[1]) {
+void func_800164B4(GameRec *rec) {
+    switch (rec->sub) {
     case 0:
-        arg0[1] += func_800665FC(1);
+        rec->sub += func_800665FC(1);
         break;
     case 1:
-        arg0[0] = 3;
-        arg0[1] = 2;
+        rec->state = 3;
+        rec->sub = 2;
         break;
     }
     func_80015DB4();
