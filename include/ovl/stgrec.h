@@ -86,6 +86,20 @@ typedef struct {
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
 
+/* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
+ * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
+typedef struct {
+    u8 pad0[0x14];
+    StgPos pos;     /* 0x14 */
+    StgPos32 fix;   /* 0x1C */
+    StgPos pos2;    /* 0x2C */
+    StgPos32 fix2;  /* 0x34 */
+    u8 pad44[0x10];
+    StgPos rot;     /* 0x54 */
+    StgPos rot2;    /* 0x5C */
+} StgMove;
+STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
+
 /* Partial overlay of the short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the
  * comments, total size unknown). */
 typedef struct {
