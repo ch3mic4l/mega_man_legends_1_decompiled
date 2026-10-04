@@ -357,7 +357,37 @@ void func_80102AEC(StgRec *arg0) {
     PS1_FN(StgFn, D_801066D0[arg0->f03])(arg0);
 }
 
+void func_8002F9C4(StgRec *, s32);
+void func_80032488(StgRec *);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
+ * title-rung RAM compare (M7) is pending. The match attempt stopped at 15 differing lines (cc1 copies arg0 into a0 early and then uses
+ * a0 as the base of the later stores; 4 bytes larger). */
+/* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
+ * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the words 0x1C, 0x20, 0x24, 0x28 -> 0x34, 0x38, 0x3C, 0x40) and calls func_80032488. */
+void func_80102B28(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 2;
+        func_8002F9C4(arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        arg0->f15E = 0x4210;
+        func_800322A8(arg0, 0, 0);
+        arg0->f08++;
+        return;
+    }
+    *(StgPos *)((u8 *)arg0 + 0x2C) = *(StgPos *)((u8 *)arg0 + 0x14);
+    *(u32 *)((u8 *)arg0 + 0x34) = *(u32 *)((u8 *)arg0 + 0x1C);
+    *(u32 *)((u8 *)arg0 + 0x38) = *(u32 *)((u8 *)arg0 + 0x20);
+    *(u32 *)((u8 *)arg0 + 0x3C) = *(u32 *)((u8 *)arg0 + 0x24);
+    *(u32 *)((u8 *)arg0 + 0x40) = *(u32 *)((u8 *)arg0 + 0x28);
+    *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54);
+    func_80032488(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102C18);
 
