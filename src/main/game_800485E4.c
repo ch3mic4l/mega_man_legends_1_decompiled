@@ -497,8 +497,8 @@ int func_8004E488(void) {
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
 s32 func_8004E490(u16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py, qx, qy, xr, yt;
-    s32 dx, dy;
+    s16 x0, x1, y0, y1, px, py, qx, qy;
+    s32 dx, dy, xr, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (arg1 != 0x25) {
         box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
@@ -547,8 +547,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
 /* The mirror image of func_8004E490 (the right-leaning wall; arg1 == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
 s32 func_8004E750(u16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py, qx, qy, xl, yt;
-    s32 dx, dy;
+    s16 x0, x1, y0, y1, px, py, qx, qy;
+    s32 dx, dy, xl, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (arg1 != 0x35) {
         box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
