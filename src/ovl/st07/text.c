@@ -196,7 +196,18 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100598);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801006D8);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801007E0);
+extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[]; /* byte 0 of title records 2, 4, 5 and 6 (0x38-byte stride from D_800BBA90) */
+
+/* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title records. */
+void func_801007E0(void) {
+    if (D_80108C0C == 0xDE) {
+        D_800BBB00[0] = 0;
+        D_800BBB70[0] = 0;
+        D_800BBBA8[0] = 0;
+        D_800BBBE0[0] = 0;
+    }
+    D_80108C0C += 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100834);
 
