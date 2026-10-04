@@ -4,6 +4,7 @@
 #include "ovl/titlectl.h"
 
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -722,7 +723,33 @@ void func_801046A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010470C);
+/* Every eighth call (the counter at +9) spawns a kind-3 effect at the object's position (f1C/f1E/f20), f0E 0x14, f24 0x10..0x17. */
+void func_8010470C(StgFx *a) {
+    StgFx *e;
+    u16 y;
+
+    if ((a->f09 & 7) == 0) {
+        e = func_80031618();
+        if (e != NULL) {
+            e->kind = 3;
+            e->f2 = 8;
+            e->f0D = 1;
+            e->f3 = 0;
+            e->f0C = 0;
+            e->f0E = 0x14;
+            e->f20 = a->f20;
+            e->f1C = a->f1C;
+            y = a->f1E;
+            e->f14 = 0x3D48000E;
+            e->f18 = 0x2E808080;
+            e->f22 = 0x20;
+            e->f23 = 0;
+            e->f1E = y;
+            e->f24 = (rand() & 7) + 0x10;
+        }
+    }
+    a->f09++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801047E0);
 
