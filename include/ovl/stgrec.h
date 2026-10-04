@@ -56,7 +56,9 @@ typedef struct {
     s32 f78;        /* 0x78 */
     u8 pad7C[0xC];
     s32 f88;        /* 0x88 */
-    u8 pad8C[0x1A];
+    u8 pad8C[0xC];
+    u32 f98;        /* 0x98, address of another object record (PS1_P) */
+    u8 pad9C[0xA];
     s8 fA6;         /* 0xA6 */
     s8 fA7;         /* 0xA7 */
     u8 padA8[0x4];
