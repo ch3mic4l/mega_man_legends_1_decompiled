@@ -15,6 +15,7 @@ extern u32 D_80108C10;
 extern s16 D_80108C14;
 
 void func_800322A8(StgRec *, s32, s32);
+void func_80032488(StgRec *);
 
 void func_80031988(u8 *arg0);
 
@@ -335,7 +336,7 @@ void func_801009B8(TitleCtl *c) {
             func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         for (i = 0; i < 0x40; i++) {
-            func_80031988(&D_800A3B40[i * 0x48]);
+            func_80031988(&D_800A3B40[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
         }
         i = 4;
         p = D_80105BDC;
@@ -533,7 +534,6 @@ void func_801021DC(StgRec *a) {
     }
 }
 
-void func_80032488(StgRec *);
 void func_8002C8CC(StgRec *, s32, s32, s32);
 
 /* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
@@ -705,7 +705,6 @@ void func_80102AEC(ObjHdr *h) {
 }
 
 void func_8002F9C4(StgRec *, s32);
-void func_80032488(StgRec *);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
