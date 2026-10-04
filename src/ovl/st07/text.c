@@ -93,7 +93,16 @@ void func_8010021C(void) {
     PS1_FN(TitleFn, PS1_P(u32, D_80105B40[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100270);
+extern s8 D_800C1B92[];
+void func_8001DDE4(s32);
+
+/* A title controller handler: when bit 7 of D_800C1B92 is set and the state is 0, play sound 0xA and move to state 1. */
+void func_80100270(TitleCtl *c) {
+    if ((D_800C1B92[0] & 0x80) && c->state == 0) {
+        func_8001DDE4(0xA);
+        c->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801002CC);
 
