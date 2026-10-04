@@ -44,7 +44,7 @@ typedef struct {
     int cmd_phase;                 /* 1: the first response is next, 2: the second */
     uint64_t cmd_due;
     u8 cmd_param[3];
-    int cmd_has_pos;               /* SeekP was given a position (the game passes one: the Setloc is implied) */
+    int cmd_has_pos;               /* SeekP, ReadN or ReadS was given a position (the game passes one: the Setloc is implied; Q14) */
     u8 *cmd_result;                /* where the first response of the command in flight goes (the caller's `result`; cleared once written) */
     int cmd_acked;                 /* the first response has been delivered */
 
@@ -293,6 +293,22 @@ static void deliver_command(void) {
                                          (u8)pc_cd_from_bcd(g.cmd_param[2]));
             g.loc_pending = 1;
         } else if (cmd == PC_CD_CMD_READN || cmd == PC_CD_CMD_READS) {
+            /* A position given to ReadN/ReadS stands for a Setloc first, as SeekP's does. [R] measured in Redux (`redux_libcd.py` case
+             * `readpos`, `docs/pc-port.md` Q14): CdControl(ReadN|ReadS, pos) and CdControlB write Setloc (the three bytes) then the
+             * read command, give two first responses (INT3 stat 02, 1.4 ticks later INT3 stat 22: the same pair as SeekP's, which the model rounds to 2 ticks) and the first
+             * sector delivered is the one asked for, at every position tried, with a read already running too; the ring loader's
+             * ReadN (func_8001CF98) relies on it. Redux accepts an invalid position (Q7: plain INT3, the read goes on from where it
+             * was); the model keeps psx-spx's INT5 for it, as for Setloc [P] (Q7), and no read starts. Play and SeekL are not
+             * supported (`param_count()` rejects them). */
+            if (g.cmd_has_pos) {
+                if (!setloc_valid(g.cmd_param)) {
+                    respond_error(PC_CD_ERR_INVALID_ARG);
+                    return;
+                }
+                g.loc_lba = pc_cd_msf_to_lba((u8)pc_cd_from_bcd(g.cmd_param[0]), (u8)pc_cd_from_bcd(g.cmd_param[1]),
+                                             (u8)pc_cd_from_bcd(g.cmd_param[2]));
+                g.loc_pending = 1;
+            }
             /* psx-spx, "Setloc, Read, Pause": with an unprocessed Setloc the drive seeks there first (and the Setloc is
              * processed), and the status shows Seek, not Read, until the seek is over; without one, a read in progress just
              * continues (its deadline stays), and a paused one resumes at the most recently received sector, which is
@@ -665,7 +681,7 @@ static u32 param_count(u8 cmd) {
 int pc_cd_drive_command(u8 cmd, const u8 *param, u8 *result, int blocking) {
     const char *what = blocking ? "CdControlB" : "CdControl";
     u32 n = param_count(cmd);
-    int has_pos = cmd == PC_CD_CMD_SEEKP && param != NULL;
+    int has_pos = (cmd == PC_CD_CMD_SEEKP || cmd == PC_CD_CMD_READN || cmd == PC_CD_CMD_READS) && param != NULL;
 
     require_inited(what);
     if (n != 0 && param == NULL) {

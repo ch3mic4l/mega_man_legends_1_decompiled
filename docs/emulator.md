@@ -327,7 +327,7 @@ they came from (offsets and counts only; the destination is pre-filled with 0xA5
 gives, so a long read cannot run over it). **Callbacks that call the library** (`cbctl` steps): the stub's callbacks have stack frames and, when a step's `cbctl` asks, make a library call
 themselves through `cc_run` (`CdControl`/`CdControlB`, a command, optionally after `CdSync(1)` and after a number of earlier callbacks); Lua logs `ccsync`, `ccall`, `cret` and `cbend`
 lines (call and return times and values, where the callback ends), so the order of the nested interrupts and callbacks is visible (`docs/pc-port.md`, "Measured record", Q12).
-The plan (768 steps, 17 cases and the always-run `ctrl` controls after the init steps) and the symbol addresses reach it through `MML_LIBCD_PLAN`, the verdict through `MML_LIBCD_RESULT`; the raw log goes to `build/pc/libcd/<exe>.log` (kept for a failed run too).
+The plan (818 steps, 18 cases and the always-run `ctrl` controls after the init steps) and the symbol addresses reach it through `MML_LIBCD_PLAN`, the verdict through `MML_LIBCD_RESULT`; the raw log goes to `build/pc/libcd/<exe>.log` (kept for a failed run too).
 
 The tool parses the log (`parse_log`, tested without Redux in `tests/test_redux_libcd.py`) and prints **one line per step**: the command bytes the library wrote, each interrupt
 as `INT<n>@<ticks>(<response bytes>)` from the command's write (a run of INT1 as its first two and the gaps between them), the callbacks with the interrupt number and result
@@ -338,7 +338,7 @@ arguments, every call returned, every step finished (`idle`, status-port count),
 **`ctrl` controls**, which run with every `--only` and install the callbacks they need themselves (the instrumentation seeing 4 index stores, 5 status reads, 3 loads of the response FIFO and 4 loads of port 3 from a stub routine that makes exactly those, a SeekP with its INT2, response bytes and sync callback, a read with INT1,
 ready callback and take, a Pause with its INT2); a selection that needs a callback no earlier step installed is refused before Redux starts (exit 2); anything missing is a FAIL (exit 1) and the raw log is kept. Every output file is checked before Redux starts and written without following a symbolic link; a file with more than one hard link is refused (exit 2).
 Exit 0 the run completed, 1 it failed (CPU exception, timeout, Lua error, a plan the probe did not finish, missing evidence), 2 setup error (no Redux, no built EXE or image, an unknown `--only` case,
-an `--out` outside `build/` or not usable, a symlinked or hard-linked output, an unusable scratch directory; one line on stderr, no traceback), 128+n a terminating signal. About 55 s for the whole plan; needs `make`
+an `--out` outside `build/` or not usable, a symlinked or hard-linked output, an unusable scratch directory; one line on stderr, no traceback), 128+n a terminating signal. About 60 s for the whole plan (the `readpos` case, 50 steps, alone about 3 s: ReadN/ReadS with a position and no Setloc of ours, `docs/pc-port.md` Q14); needs `make`
 (the EXE and the image: `make disc` for the default one) and `make redux`; not part of `make`, `make check` or `tools/ci_local.sh`. Limits are in `docs/pc-port.md`.
 
 ## OT map probe (`tools/pc/redux_otmap.py`)

@@ -504,7 +504,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
   array; the table bases are real data objects. Four destination address words stay gp-relative in the same function.
 - `func_8001A110`, `func_8001AE6C` (keep): both are in the approved `-G0` file `game_80017618.c`; strided sequence fields, command records and a
   code-address table in the first, a plain `u8 D_80098840` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
-  not an unsized-extern case at all. The native-pointer external `D_80098938` of `func_8001A110` is an acknowledged PC issue, not a new lint site.
+  not an unsized-extern case at all. `D_80098938` (the sound queue's write end) was once an `extern u8 *` (8 host bytes over a 4-byte PS1 slot, which corrupted the queue on the PC: m7-a110); it is now a `u32` PS1 address read with `PS1_P` and written with `PS1_A`, and no longer a lint site.
 - `func_80011F04` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
   The function mixes gp-relative `D_80098A8C` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
   explain it. The models of `D_800D9B00`, `D_80098824`, `D_80098864` and `D_80098934` (sizes, extents) are **provisional**, not established.
@@ -513,7 +513,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
 - `func_800120A8`, `func_8001215C` (keep): two real display-buffer records; the interior `.draw` alias and the backward offset are PS1 layout.
 - `func_800121AC`, `func_80012298`, `func_800122D0`, `func_80012350` (keep): typed pad records, accessed through record pointers; no
   scalar-extern flag dodge.
-- `func_80012938`, `func_80012F78` (keep): scalar stores are gp-relative. `func_80012F78` has a PC blocker (entry below).
+- `func_80012938`, `func_80012F78` (keep): scalar stores are gp-relative. `func_80012F78`'s PC blocker is resolved (entry below).
 - `func_8001F740` (keep, note): `Game_stage` is a member of the known `Game_work`; the dispatch table is genuinely indexed. The absolute
   access of an aggregate member alone does not locate a new file boundary.
 - `func_800133D8`, `func_80013420`, `func_80013578`, `func_8002037C`, `func_80067E18`: back to `INCLUDE_ASM` in the matching build, FUNCTIONAL
@@ -535,14 +535,13 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
 - Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
   boot-rung RAM compare (M7).
 
-### func_80012F78 (`src/main/game.c`): PC blocker, not a matching problem
-MATCHING on the PS1 (byte-identical). The store of the thread routine `D_80098158 = PS1_A(fn)` is a **code address**, and on the PC build
-`ps1_from_host` accepts only RAM/scratchpad data pointers (or null): the native functions its callers pass (`func_80013420`, `func_800155A4`, and
-the stage code) lie outside those ranges, so it aborts before the thread switch. Registering the functions in `pc_ps1_fn` does not help: that is
-the forward map (PS1 address to native function), this is the inverse. Required: a native-function-to-PS1-address operation (`pc_ps1_fn_addr`,
-M7 study G.1, risk R4) routed through at this store, tested with the forward and inverse mapping. `ps1_from_host` must not be made to accept host
-code pointers or truncate them. The source carries a `TODO(R4, M7 study G.1)` comment at the store. The tier stays MATCHING (it describes the
-PS1 code); it is not FUNCTIONAL (that would need an equivalence test and would not remove this defect). Not runnable boot code until the store is routed.
+### func_80012F78 (`src/main/game.c`): PC blocker, resolved
+MATCHING on the PS1 (byte-identical). The store of the thread routine into `D_80098158` is a **code address**. *Historical:* it was `PS1_A(fn)`, and
+on the PC build `ps1_from_host` accepts only RAM/scratchpad data pointers (or null), so the native functions its callers pass (`func_80013420`,
+`func_800155A4`, the stage code) made it abort before the thread switch (`ps1_from_host: host pointer ... is not inside ps1ram`); the `TODO(R4, M7
+study G.1)` at the store asked for a native-function-to-PS1-address operation. *Resolved (m7-a110):* the store is `PS1_FN_ADDR(fn)`, which on the PC
+is `pc_ps1_fn_addr` (the inverse of the R4 table's forward map) and on the PS1 is `(u32)(fn)`; `ps1_from_host` was not taught code pointers. The TODO
+is gone from the source. The tier stays MATCHING (it describes the PS1 code; `make check` is the proof).
 
 ### Boot-rung FUNCTIONAL functions: the roots and the thread set (`src/main/game.c`)
 FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Matching state of each:
