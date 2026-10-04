@@ -296,7 +296,7 @@ void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
 s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2);
-s32 func_8003A218(s32 arg0, s32 arg1);
+s32 func_8003A218(s32 arg0); /* reads the camera block's word D_800A3968 itself */
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
@@ -409,7 +409,7 @@ void func_80038894(void) {
                             D_80097D28 = d * 7 / 8;
                         }
                     } else {
-                        t = func_8003A218(D_800B5206[0] + 0x800, CAMW(0x10));
+                        t = func_8003A218(D_800B5206[0] + 0x800);
                         if (t >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
