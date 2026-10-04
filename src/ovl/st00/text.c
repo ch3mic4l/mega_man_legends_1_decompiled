@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
 #include "ovl/stganim.h"
@@ -51,6 +52,7 @@ extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, u16);
 void func_8010C6B8(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
+StgFx *func_80031618(void);
 extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -1314,7 +1316,43 @@ void func_80116E68(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the stage-rung RAM compare (M7); the overlay is not in make nonmatching-check, so make pc-check. Matching stopped at
+ * 34 differing lines (444 vs 448 bytes: the original adds the position before the remainder is formed; not run through the permuter). */
+/* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
+ * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. */
+void func_80116ED4(StgFx *a) {
+    StgFx *e;
+    if ((a->f0B & 3) == 0) {
+        e = func_80031618();
+        e->kind = 3;
+        e->f2 = 2;
+        e->f0C = 2;
+        e->f3 = 0;
+        e->f0D = 1;
+        e->f0E = a->f0E;
+        e->f1C = a->f1C;
+        e->f1E = a->f1E;
+        e->f20 = a->f20;
+        e->f1C = e->f1C - 10 + rand() % 20;
+        e->f1E = e->f1E - 0x13 + (rand() >> 8) % 38;
+        e->f20 = e->f20 - 10 + (rand() >> 4) % 20;
+        if (e->f0E == 7) {
+            e->f14 = 0x3D48000E;
+        } else {
+            e->f14 = 0x3D48002E;
+        }
+        e->f18 = 0x2E000000;
+        e->f22 = 0xA0;
+        e->f23 = 0x60;
+        e->f24 = 3;
+        e->f0B = 0x18;
+    }
+    a->f0B++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116ED4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117094);
 
