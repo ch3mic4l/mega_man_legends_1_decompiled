@@ -1719,7 +1719,176 @@ void func_80029B94(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B94);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
+extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define LOAD_CTRL8(m) \
+    gte_ctc2(0, (m)[0]); \
+    gte_ctc2(1, (m)[1]); \
+    gte_ctc2(2, (m)[2]); \
+    gte_ctc2(3, (m)[3]); \
+    gte_ctc2(4, (m)[4]); \
+    gte_ctc2(5, (m)[5]); \
+    gte_ctc2(6, (m)[6]); \
+    gte_ctc2(7, (m)[7])
+
+/* Draws a camera-facing billboard (a POLY_FT4 of 0x28 bytes taken from the scratchpad primitive pointer at 0x70) for the record rec: the vector
+ * at +8 is rotated and translated with the camera matrix (scratchpad 0x08..0x1C) and translation (0x30), dropped when its depth is beyond the limit
+ * (halfword at scratchpad 6, times 4) or under 0xC0. When the scale byte at scratchpad 0x74 is not 0 the vector is taken in units of 1 << that
+ * scale (the translation then comes from 0x1C), the depth limit becomes 0xC0 >> scale and a negative scaled depth drops it too; the size at +0x10
+ * is scaled likewise. The corners are the rotated point -+ the size (the second and third rotated by the angle index at +0x12 & 0x3F when flags
+ * has bit 5), projected with an identity matrix. flags bit 3 links the primitive with the colour word at +4, else the colour is depth-cued through
+ * DPCS and the byte table D_800C0DC0 gives the fog word at scratchpad 0xE0 (stored, not put in the primitive). Linked at depth / 8; the fourth
+ * and third corners come from the first three by 2C - B and 2C - A. */
+void func_80029C18(u8 *rec, s32 flags) {
+    u32 id[8];
+    s32 mac[3];
+    u32 vw[6]; /* the three vertices as halfword triples, 8 bytes each */
+    s16 *vh = (s16 *)vw;
+    u32 sxy[3];
+    u32 *p;
+    u32 *slot;
+    s32 size, shift, depth;
+    u32 clut, w0;
+
+    shift = *(u8 *)SPAD(0x74);
+    vw[0] = vw[1] = vw[2] = vw[3] = vw[4] = vw[5] = 0; /* the original leaves the unused halves as they were on the stack */
+    if (shift == 0) {
+        gte_ctc2(0, ((u32 *)SPAD(8))[0]);
+        gte_ctc2(1, ((u32 *)SPAD(8))[1]);
+        gte_ctc2(2, ((u32 *)SPAD(8))[2]);
+        gte_ctc2(3, ((u32 *)SPAD(8))[3]);
+        gte_ctc2(4, ((u32 *)SPAD(8))[4]);
+        gte_ctc2(5, ((u32 *)SPAD(0x30))[0]);
+        gte_ctc2(6, ((u32 *)SPAD(0x30))[1]);
+        gte_ctc2(7, ((u32 *)SPAD(0x30))[2]);
+        gte_lwc2(0, rec, 8);
+        gte_lwc2(1, rec, 12);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, mac, 0);
+        gte_swc2(26, mac, 4);
+        gte_swc2(27, mac, 8);
+        if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+            return;
+        }
+        size = *(u16 *)(rec + 0x10);
+    } else {
+        gte_ctc2(0, ((u32 *)SPAD(8))[0]);
+        gte_ctc2(1, ((u32 *)SPAD(8))[1]);
+        gte_ctc2(2, ((u32 *)SPAD(8))[2]);
+        gte_ctc2(3, ((u32 *)SPAD(8))[3]);
+        gte_ctc2(4, ((u32 *)SPAD(8))[4]);
+        gte_ctc2(5, ((u32 *)SPAD(0x30))[0]);
+        gte_ctc2(6, ((u32 *)SPAD(0x30))[1]);
+        gte_ctc2(7, ((u32 *)SPAD(0x30))[2]);
+        gte_lwc2(0, rec, 8);
+        gte_lwc2(1, rec, 12);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, mac, 0);
+        gte_swc2(26, mac, 4);
+        gte_swc2(27, mac, 8);
+        if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < (0xC0 >> shift)) {
+            return;
+        }
+        gte_ctc2(5, ((u32 *)SPAD(8))[5]);
+        gte_ctc2(6, ((u32 *)SPAD(8))[6]);
+        gte_ctc2(7, ((u32 *)SPAD(8))[7]);
+        vh[0] = *(s16 *)(rec + 8) << shift;
+        vh[1] = *(s16 *)(rec + 0xA) << shift;
+        vh[2] = *(s16 *)(rec + 0xC) << shift;
+        gte_lwc2(0, vw, 0);
+        gte_lwc2(1, vw, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, mac, 0);
+        gte_swc2(26, mac, 4);
+        gte_swc2(27, mac, 8);
+        if (mac[2] < 0) {
+            return;
+        }
+        size = *(u16 *)(rec + 0x10) << *(u8 *)SPAD(0x74);
+    }
+    id[0] = 0x1000;
+    id[1] = 0;
+    id[2] = 0x1000;
+    id[3] = 0;
+    id[4] = 0x1000;
+    id[5] = 0;
+    id[6] = 0;
+    id[7] = 0;
+    LOAD_CTRL8(id);
+    p = PS1_P(u32, *(u32 *)SPAD(0x70));
+    *(u32 *)SPAD(0x70) += 0x28;
+    depth = mac[2];
+    if (flags & 0x20) {
+        s32 i = *(u16 *)(rec + 0x12) & 0x3F;
+        u32 sn = (u32)(D_800BBCF8[i] * size) >> 12;
+        u32 cs = (u32)(D_800BAEB0[i] * size) >> 12;
+
+        vh[0] = mac[0] - cs + sn;
+        vh[1] = mac[1] - cs - sn;
+        vh[4] = mac[0] + cs + sn;
+        vh[5] = mac[1] - cs + sn;
+    } else {
+        vh[0] = mac[0] - size;
+        vh[1] = mac[1] - size;
+        vh[4] = mac[0] + size;
+        vh[5] = mac[1] - size;
+    }
+    vh[8] = mac[0];
+    vh[2] = depth;
+    vh[6] = depth;
+    vh[10] = depth;
+    vh[9] = mac[1];
+    gte_lwc2(0, vw, 0);
+    gte_lwc2(1, vw, 4);
+    gte_lwc2(2, vw, 8);
+    gte_lwc2(3, vw, 12);
+    gte_lwc2(4, vw, 16);
+    gte_lwc2(5, vw, 20);
+    gte_ld_wait();
+    gte_rtpt();
+    slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 3);
+    clut = *(u16 *)(rec + 0xE);
+    w0 = *(u32 *)rec;
+    if (flags & 8) {
+        p[0] = *slot | 0x09000000;
+        *slot = PS1_A(p) & PSX_TAG_ADDR_MASK;
+        p[1] = *(u32 *)(rec + 4) | 0x2C000000;
+    } else {
+        u32 rgb;
+
+        *(u32 *)SPAD(0xE0) = (u32)D_800C0DC0[(depth / 0x200) & 0x1F] << 16;
+        gte_lwc2(6, rec, 4);
+        gte_ld_wait();
+        gte_dpcs();
+        p[0] = *slot | 0x09000000;
+        *slot = PS1_A(p) & PSX_TAG_ADDR_MASK;
+        gte_swc2(22, &rgb, 0);
+        p[1] = rgb;
+    }
+    p[3] = (w0 & 0xFFFF0000) | clut;
+    p[7] = clut + 0x1F00;
+    p[9] = clut + 0x1F1F;
+    p[5] = (w0 << 16) | (clut + 0x1F);
+    gte_swc2(12, &sxy[0], 0);
+    gte_swc2(13, &sxy[1], 0);
+    gte_swc2(14, &sxy[2], 0);
+    gte_swc2(12, p, 8);
+    gte_swc2(13, p, 0x10);
+    p[6] = ((u32)(((s16)(sxy[2] >> 16) << 1) - (s16)(sxy[1] >> 16)) << 16) | (u16)(((s16)sxy[2] << 1) - (u16)sxy[1]);
+    p[8] = ((u32)(((s16)(sxy[2] >> 16) << 1) - (s16)(sxy[0] >> 16)) << 16) | (u16)(((s16)sxy[2] << 1) - (u16)sxy[0]);
+}
+#undef SPAD
+#undef LOAD_CTRL8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029C18);
+#endif
 
 void func_8002A158(void) {
 }
