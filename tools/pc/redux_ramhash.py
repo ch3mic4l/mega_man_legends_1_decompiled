@@ -4,7 +4,7 @@ docs/PLAN.md).
 
     .venv/bin/python tools/pc/redux_ramhash.py [--runs 2] [--checkpoints N] [--margin 1] [--cue build/us/MML.cue]
                                                [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE] [--frames 450]
-                                               [--timeout 300] [--out build/pc/ramhash] [--redux PATH] [--log FILE]
+                                               [--timeout 300] [--out build/pc/ramhash] [--redux PATH] [--log FILE] [--no-lines]
 
 Runs the boot smoke (redux/boot_smoke.lua; headless, interpreter) with redux/ramhash_probe.lua loaded through MML_SMOKE_PROBE, `--runs`
 times (default 2). The probe hashes the 2 MiB of RAM at checkpoint 0 (the first entry of `main`, func_80011C90, with ROCK_NEO's gp)
@@ -19,6 +19,14 @@ for page (and in frame, state, window and stage): Redux with OpenBIOS is determi
 is a failure of the comparison's premise, named by checkpoint and pages. One line per checkpoint (frame, state, window word, pages equal
 to the EXE image / zero / other) and a last line `ramhash: PASS (checkpoints N, pages 512, run-to-run identical)` or
 `ramhash: FAIL (...)`. Only addresses, counts and hashes are printed or stored; the RAM never leaves Redux.
+
+Line mode (default; `--no-lines` skips it): the same run also hashes every 64-byte line of the 2 MiB (the same FNV-1a, 16 words; 64
+per page, 32768 per checkpoint: `fnv1a_words` over a line) and writes them as `build/pc/ramhash/redux.lines.json` (schema `SCHEMA`,
+kind "lines": per checkpoint 512 strings, one per page, of 64 x 8 hex digits) with the raw `run<k>.lines.log` beside it. Both runs' line
+logs must agree too. `tools/pc/ramhash_compare.py --lines-redux FILE --lines-pc FILE` narrows a differing page with it to its differing
+lines; the PC writes its own with `pc_game --ramlines`. It was chosen over a second Redux run for the pages that differ (the design in
+the old TODO) because the hashing is a few percent of the run, it needs no second boot, and the line files do not depend on what the
+page comparison finds (the PC can be fixed and rerun without Redux).
 
 Everything the tool writes stays under build/ (an outside or symlinked --out/--log is a setup error, checked before Redux starts);
 Redux runs under `nice -n 10` in a process group of its own with a wall-clock timeout per run.
@@ -41,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import psxexe  # noqa: E402
+import redux_libcd  # noqa: E402
 import redux_otmap  # noqa: E402
 import redux_vram  # noqa: E402
 import smoke  # noqa: E402
@@ -62,6 +71,11 @@ FNV_OFFSET, FNV_PRIME = 0x811C9DC5, 0x01000193
 HASH_DEFINITION = (f"fnv1a32-words: h = 0x{FNV_OFFSET:08X}; per 32-bit little-endian word w of the page: h = ((h ^ w) * 0x{FNV_PRIME:08X}) "
                    f"mod 2^32; {PAGES} pages of {PAGE_SIZE} bytes from 0x{RAM_BASE:08X}")
 SCHEMA = 1
+LINE_SIZE = 64
+LINES_PER_PAGE = PAGE_SIZE // LINE_SIZE
+LINES_DEFINITION = (f"fnv1a32-words: h = 0x{FNV_OFFSET:08X}; per 32-bit little-endian word w of the line: h = ((h ^ w) * 0x{FNV_PRIME:08X}) "
+                    f"mod 2^32; {PAGES} pages of {PAGE_SIZE} bytes from 0x{RAM_BASE:08X}, {LINES_PER_PAGE} lines of {LINE_SIZE} bytes per page, "
+                    f"{LINE_SIZE // 4} words per line")
 
 # The probe's names -> ELF symbols (default splat names). func_80011C90 is `main`: the first game function, the one that runs the
 # main loop (smoke.SMOKE_RANGES calls it Main_loop); the ELF has no symbol named main.
@@ -131,6 +145,88 @@ def parse_log(text):
     if out["version"] != 1:
         raise ValueError("no `ramhash 1` header line (an empty or foreign log)")
     return out
+
+
+LINES_LINE_RES = {
+    "lines": re.compile(r"lines (?P<version>\d+)$"),
+    "hash": re.compile(rf"hash (?P<algo>\S+) line=(?P<line>\d+) lines=(?P<lines>\d+) pages=(?P<pages>\d+)$"),
+    "cl": re.compile(rf"cl n=(?P<n>\d+) pages=(?P<pages>[0-9a-f]+(?:,[0-9a-f]+)*)$"),
+    "end": re.compile(r"end checkpoints=(?P<checkpoints>\d+)$"),
+}
+
+
+def parse_lines_log(text):
+    """The probe's lines log -> {'version', 'hash': (algo, line, lines, pages), 'checkpoints': [{n, pages: [512 strings of 512 hex
+    digits]}], 'end': checkpoints|None, 'after_end': bool}. A line that is not in the format is a ValueError naming it."""
+    out = {"version": None, "hash": None, "checkpoints": [], "end": None, "after_end": False}
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        word = line.split(None, 1)[0]
+        rx = LINES_LINE_RES.get(word)
+        m = rx.match(line) if rx else None
+        if not m:
+            raise ValueError(f"line {n}: not a lines-log line: {line[:120]!r}")
+        d = m.groupdict()
+        if out["end"] is not None:
+            out["after_end"] = True
+        if word == "lines":
+            out["version"] = int(d["version"])
+        elif word == "hash":
+            out["hash"] = (d["algo"], int(d["line"]), int(d["lines"]), int(d["pages"]))
+        elif word == "cl":
+            out["checkpoints"].append({"n": int(d["n"]), "pages": d["pages"].split(",")})
+        else:
+            out["end"] = int(d["checkpoints"])
+    if out["version"] != 1:
+        raise ValueError("no `lines 1` header line (an empty or foreign log)")
+    return out
+
+
+def validate_lines_log(lines, log):
+    """[problem, ...]: why a parsed lines log does not belong to the (valid) page log `log` (empty = fine)."""
+    out = []
+    if lines["end"] is None:
+        out.append("no `end` line: the lines log was never finished")
+    elif lines["after_end"]:
+        out.append("lines after the `end` line")
+    if lines["hash"] != ("fnv1a32-words", LINE_SIZE, LINES_PER_PAGE, PAGES):
+        out.append(f"the lines log's hash line is {lines['hash']}")
+    cps = lines["checkpoints"]
+    if [c["n"] for c in cps] != [c["n"] for c in log["checkpoints"]]:
+        out.append(f"checkpoint numbers {[c['n'] for c in cps]} differ from the page log's {[c['n'] for c in log['checkpoints']]}")
+    if lines["end"] is not None and lines["end"] != len(cps):
+        out.append(f"the `end` line counts {lines['end']} checkpoint(s), the log holds {len(cps)}")
+    for c in cps:
+        if len(c["pages"]) != PAGES or any(len(g) != 8 * LINES_PER_PAGE for g in c["pages"]):
+            out.append(f"checkpoint {c['n']}: not {PAGES} pages of {LINES_PER_PAGE} line hashes")
+    return out
+
+
+def compare_lines_logs(a, b):
+    """[problem, ...] between two parsed lines logs of the same configuration (empty = identical)."""
+    out = []
+    if len(a["checkpoints"]) != len(b["checkpoints"]):
+        out.append(f"{len(a['checkpoints'])} checkpoints vs {len(b['checkpoints'])}")
+    for x, y in zip(a["checkpoints"], b["checkpoints"]):
+        pages = [i for i in range(min(len(x["pages"]), len(y["pages"]))) if x["pages"][i] != y["pages"][i]]
+        if pages:
+            out.append(f"checkpoint {x['n']}: line hashes differ in {len(pages)} of {PAGES} pages: " + page_ranges(pages))
+    return out
+
+
+def build_lines_json(lines, redux_commit, elf_sha1):
+    """The dict written as redux.lines.json: schema 1, kind "lines", side "redux", hash {algorithm, line_size, lines_per_page, pages,
+    ram_base, definition}, redux {commit}, elf_sha1, checkpoints [{n, pages: [512 strings of 64 x 8 hex digits]}]."""
+    return {
+        "schema": SCHEMA, "kind": "lines", "side": "redux",
+        "hash": {"algorithm": "fnv1a32-words", "line_size": LINE_SIZE, "lines_per_page": LINES_PER_PAGE, "pages": PAGES,
+                 "ram_base": f"0x{RAM_BASE:08x}", "definition": LINES_DEFINITION},
+        "redux": {"commit": redux_commit, "mode": "-interpreter"},
+        "elf_sha1": elf_sha1,
+        "checkpoints": [{"n": c["n"], "pages": list(c["pages"])} for c in lines["checkpoints"]],
+    }
 
 
 def expected_count(cps, max_checkpoints, margin):
@@ -285,7 +381,26 @@ def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints):
 # --- running ------------------------------------------------------------------------------------------------------------
 
 under_build = redux_otmap.under_build
-checked_destination = redux_otmap.checked_destination
+
+
+def checked_destination(path, what):
+    """redux_otmap's check (under build/, not a symlink, not a directory) plus: an existing file is a plain file with exactly one
+    hard link (a second name would let a write reach a file outside build/). Every output of this tool, and ramhash_compare's
+    --report, is published through `publish` (redux_libcd.publish_output_file: temporary file, fsync, rename)."""
+    p = redux_otmap.checked_destination(path, what)
+    try:
+        redux_libcd.check_output_file(p, what)
+    except redux_libcd.SetupError as e:
+        raise SetupError(str(e)) from e
+    return p
+
+
+def publish(path, text, what):
+    """Atomic publication of `text` as `path` (all or nothing; a hard-linked or non-plain target is refused first)."""
+    try:
+        redux_libcd.publish_output_file(path, text, what)
+    except redux_libcd.SetupError as e:
+        raise SetupError(str(e)) from e
 
 
 def probe_syms(symbols):
@@ -299,9 +414,9 @@ def probe_syms(symbols):
     return out
 
 
-def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, redux, log=None, grace=5.0):
-    """One boot with the probe. Returns (ok, message, log text); the probe's raw log is kept as <out>/run<index>.log whatever
-    happens (hashes only)."""
+def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, redux, log=None, grace=5.0, lines=False):
+    """One boot with the probe. Returns (ok, message, log text, lines log text); the probe's raw log is kept as <out>/run<index>.log
+    (and with `lines` the line mode's as run<index>.lines.log) whatever happens (hashes only)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), ("hash module", FNV_LUA)):
@@ -309,6 +424,7 @@ def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, red
             raise SetupError(f"no {what}: {p}")
     out = under_build(out, "--out")
     final_log = checked_destination(out / f"run{index}.log", "the run log")
+    final_lines = checked_destination(out / f"run{index}.lines.log", "the lines run log") if lines else None
     if log:
         log = checked_destination(log, "--log")
     try:
@@ -328,26 +444,32 @@ def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, red
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_RAMHASH_LOG=str(probe_log), MML_RAMHASH_SYMS=str(probe_syms_path),
                    MML_RAMHASH_FNV=str(FNV_LUA), MML_RAMHASH_MAX=str(max_checkpoints), MML_RAMHASH_MARGIN=str(margin))
+        lines_log = work / "ramhash.lines.log"
+        if lines:
+            env["MML_RAMHASH_LINES"] = str(lines_log)
+        else:
+            env.pop("MML_RAMHASH_LINES", None)
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
         cmd = smoke.redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
         r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
         text = result.read_text() if result.is_file() else ""
         log_text = probe_log.read_text() if probe_log.is_file() else ""
-        try:    # kept for a failed run too: it is the diagnostic
-            final_log.write_text(log_text)
-        except OSError as e:
-            raise SetupError(f"{final_log}: {e.strerror or e}") from e
+        lines_text = lines_log.read_text() if lines and lines_log.is_file() else ""
+        # kept for a failed run too: it is the diagnostic
+        publish(final_log, log_text, "the run log")
+        if lines:
+            publish(final_lines, lines_text, "the lines run log")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, lines_text
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, lines_text
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, lines_text
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text, lines_text
 
 
 def sha1_of(path):
@@ -374,6 +496,7 @@ def main(argv=None):
     ap.add_argument("--redux", default=str(REDUX))
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
     ap.add_argument("--grace", type=float, default=5.0)
+    ap.add_argument("--no-lines", action="store_true", help="skip the line mode (redux.lines.json)")
     args = ap.parse_args(argv)
     if args.runs < 1 or args.margin < 0 or args.checkpoints < 0:
         print("redux_ramhash: --runs must be >= 1, --margin and --checkpoints >= 0", file=sys.stderr)
@@ -382,10 +505,27 @@ def main(argv=None):
         with smoke.terminate_guard() as guard:
             out = under_build(args.out, "--out")
             json_path = checked_destination(out / "redux.json", "the result file")
-            logs = []
+            lines_path = checked_destination(out / "redux.lines.json", "the lines result file")
+            for k in range(1, args.runs + 1):            # every destination is checked before the first Redux process starts
+                checked_destination(out / f"run{k}.log", "the run log")
+                if not args.no_lines:
+                    checked_destination(out / f"run{k}.lines.log", "the lines run log")
+            if args.log:
+                checked_destination(args.log, "--log")
+            # An earlier run's results are stale from here on: if this run fails anywhere (the smoke, a log check, a run-to-run
+            # difference, a failed publication) no old redux.json / redux.lines.json may be left for `make pc-ramhash` to pick up,
+            # alone or paired with the new other half.
+            for stale in (json_path, lines_path):
+                try:
+                    stale.unlink(missing_ok=True)
+                except OSError as e:
+                    raise SetupError(f"{stale}: {e.strerror or e}") from e
+            if args.no_lines:
+                lines_path = None
+            logs, line_logs = [], []
             for k in range(1, args.runs + 1):
-                ok, msg, text = run_once(k, args.cue, args.elf, args.frames, args.checkpoints, args.margin, args.timeout, out,
-                                         args.redux, args.log, args.grace)
+                ok, msg, text, lines_text = run_once(k, args.cue, args.elf, args.frames, args.checkpoints, args.margin, args.timeout,
+                                                     out, args.redux, args.log, args.grace, lines=not args.no_lines)
                 guard.check()
                 print(f"== run {k}: {msg}")
                 try:
@@ -401,6 +541,18 @@ def main(argv=None):
                         print(f"redux_ramhash: run {k}: probe log: {pr} (raw log: {out / f'run{k}.log'})", file=sys.stderr)
                     return fail(f"run {k}: probe log: {problems[0]}")
                 logs.append(log)
+                if not args.no_lines:
+                    try:
+                        lines = parse_lines_log(lines_text)
+                    except ValueError as e:
+                        print(f"redux_ramhash: malformed lines log: {e} (raw log: {out / f'run{k}.lines.log'})", file=sys.stderr)
+                        return fail(f"run {k}: malformed lines log")
+                    problems = validate_lines_log(lines, log)
+                    if problems:
+                        for pr in problems:
+                            print(f"redux_ramhash: run {k}: lines log: {pr} (raw log: {out / f'run{k}.lines.log'})", file=sys.stderr)
+                        return fail(f"run {k}: lines log: {problems[0]}")
+                    line_logs.append(lines)
             image = exe_image_hashes(args.exe)
             if image is None:
                 print(f"note: no usable EXE image at {args.exe}: the 'equal to the EXE image' column is skipped")
@@ -411,11 +563,29 @@ def main(argv=None):
                     for d in diffs:
                         print(f"run 1 vs run {k}: {d}")
                     return fail(f"run 1 and run {k} differ at {diffs[0]}")
+            for k, other in enumerate(line_logs[1:], 2):
+                diffs = compare_lines_logs(line_logs[0], other)
+                if diffs:
+                    for d in diffs:
+                        print(f"run 1 vs run {k}: {d}")
+                    return fail(f"run 1 and run {k} differ in the line hashes: {diffs[0]}")
             doc = build_json(logs[0], redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, args.margin, args.checkpoints)
+            # The lines file first, the page file last: redux.json is what `make pc-ramhash` requires, so a failure between the two
+            # leaves a lines file alone (a setup error there), never a page file without its lines; a failure of the second
+            # publication removes the first.
             try:
-                json_path.write_text(json.dumps(doc, indent=1) + "\n")
-            except OSError as e:
-                raise SetupError(f"{json_path}: {e.strerror or e}") from e
+                if lines_path is not None:
+                    commit = doc["redux"]["commit"]
+                    publish(lines_path, json.dumps(build_lines_json(line_logs[0], commit, doc["elf_sha1"]), indent=None,
+                                                   separators=(",", ":")) + "\n", "the lines result file")
+                publish(json_path, json.dumps(doc, indent=1) + "\n", "the result file")
+            except SetupError:
+                for partial in (json_path, lines_path):
+                    if partial is not None:
+                        partial.unlink(missing_ok=True)
+                raise
+            if lines_path is not None:
+                print(f"wrote {lines_path}")
             n = len(logs[0]["checkpoints"])
             print(f"wrote {json_path}")
             print(f"ramhash: PASS (checkpoints {n}, pages {PAGES}, run-to-run identical"

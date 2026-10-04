@@ -15,7 +15,15 @@
 -- window word is 0x14 ("title loaded"), plus MML_RAMHASH_MARGIN (default 1) further cd_finish checkpoints. The smoke carries on to
 -- its end (the breakpoints stay set, cheap: they only count).
 --
--- Environment: MML_RAMHASH_LOG (the log), MML_RAMHASH_SYMS (a Lua chunk returning { Game_stage, Main_gp, Main_entry,
+-- Line mode: when MML_RAMHASH_LINES names a file, the probe also hashes every 64-byte line of the 2 MiB at each checkpoint (the same hash
+-- over 16 words; 32768 per checkpoint) and writes them there, in the final dump only:
+--   lines 1
+--   hash fnv1a32-words line=64 lines=64 pages=512
+--   cl n=<k> pages=<512 groups of 64 hashes, 8 hex digits each, the groups comma separated>
+--   end checkpoints=<n>
+-- (the page log is unchanged; the narrowing is tools/pc/ramhash_compare.py's).
+--
+-- Environment: MML_RAMHASH_LOG (the log), MML_RAMHASH_LINES (optional), MML_RAMHASH_SYMS (a Lua chunk returning { Game_stage, Main_gp, Main_entry,
 -- Cd_request_finish }, written by the runner from the ELF), MML_RAMHASH_FNV (redux/ramhash_fnv.lua), MML_RAMHASH_MAX,
 -- MML_RAMHASH_MARGIN.
 --
@@ -36,6 +44,8 @@ local LOG_PATH = assert(os.getenv("MML_RAMHASH_LOG"), "MML_RAMHASH_LOG not set")
 local SYMS = assert(dofile(assert(os.getenv("MML_RAMHASH_SYMS"), "MML_RAMHASH_SYMS not set")), "MML_RAMHASH_SYMS returned nothing")
 local FNV = assert(dofile(assert(os.getenv("MML_RAMHASH_FNV"), "MML_RAMHASH_FNV not set")), "MML_RAMHASH_FNV returned nothing")
 local SMOKE = assert(MML_SMOKE, "ramhash_probe.lua is loaded by boot_smoke.lua (MML_SMOKE_PROBE)")
+local LINES_PATH = os.getenv("MML_RAMHASH_LINES")
+if LINES_PATH == "" then LINES_PATH = nil end
 local MAX = tonumber(os.getenv("MML_RAMHASH_MAX") or "0") or 0
 local MARGIN = tonumber(os.getenv("MML_RAMHASH_MARGIN") or "1") or 1
 local GAME_STAGE = assert(SYMS.Game_stage, "MML_RAMHASH_SYMS has no Game_stage")
@@ -69,7 +79,7 @@ local function snapshot(kind)
     local gs = mem[bit.band(GAME_STAGE, 0x1FFFFF)]
     if gs >= 128 then gs = gs - 256 end
     local cp = { n = #P.cps, kind = kind, frame = SMOKE.frame, state = SMOKE.state, window = win, stage = gs,
-                 pages = FNV.page_hashes(mem32, 0, PAGES) }
+                 pages = FNV.page_hashes(mem32, 0, PAGES), lines = LINES_PATH and FNV.line_hashes(mem32, 0, PAGES) or nil }
     P.cps[#P.cps + 1] = cp
     return cp
 end
@@ -130,6 +140,34 @@ local function dump(final)
     return closed and true or false
 end
 
+-- The line hashes (final dump only): returns true when the file was written and closed.
+local function dump_lines()
+    local f, why = io.open(LINES_PATH, "w")
+    if not f then
+        note_error("cannot open the lines log: " .. tostring(why))
+        return false
+    end
+    local ok, err = pcall(function()
+        f:write("lines 1\n", string.format("hash fnv1a32-words line=64 lines=64 pages=%d\n", PAGES))
+        for _, cp in ipairs(P.cps) do
+            local groups = {}
+            for pg = 0, PAGES - 1 do
+                local hs = {}
+                for l = 1, 64 do hs[l] = string.format("%08x", cp.lines[pg * 64 + l]) end
+                groups[pg + 1] = table.concat(hs)
+            end
+            f:write(string.format("cl n=%d pages=%s\n", cp.n, table.concat(groups, ",")))
+        end
+        f:write(string.format("end checkpoints=%d\n", #P.cps))
+    end)
+    local closed = f:close()
+    if not ok then
+        note_error("lines log write failed: " .. tostring(err))
+        return false
+    end
+    return closed and true or false
+end
+
 P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
     if P.final then return end
     pcall(function() if SMOKE.frame % DUMP_EVERY == 0 then dump(false) end end)
@@ -138,7 +176,9 @@ end)
 -- boot_smoke.lua's finish() calls this just before PCSX.quit: the one place the final, marked dump is written.
 SMOKE.on_finish = function()
     P.final = true
-    local ok, err = pcall(dump, true)
+    local ok, err = pcall(function() if LINES_PATH then dump_lines() end end)
+    if not ok then print("ramhash_probe: lines dump failed: " .. tostring(err)) end
+    ok, err = pcall(dump, true)
     if not ok then print("ramhash_probe: final dump failed: " .. tostring(err)) end
 end
 

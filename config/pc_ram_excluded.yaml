@@ -16,7 +16,7 @@
 #             sound-staging   SPU/VAB staging pages the PC's sound stubs do not fill (no entry today; needs the writer identified)
 #             host-value      a page where the game stores a host-specific value
 #   reason  one line: what the range is and the evidence for excluding it
-# Ranges may not overlap. Ranges are page-granular for now; word or 64-byte exclusions arrive with the line-narrowing step.
+# Ranges may not overlap. Ranges are page-granular for now; the line mode (`make pc-ramhash`, docs/pc-port.md "Line narrowing") names the differing 64-byte lines, but a word or line exclusion is not implemented in the comparer yet.
 #
 # Not in this file, because it is a rule in code (`ramhash_compare.py`, `window_pages`): H.2 item 4, the window leftovers. The stage
 # overlay window (0x80100000-0x801B7FFF) is not compared at a checkpoint where neither side's word at 0x80100000 is a loaded chunk's id
@@ -27,8 +27,8 @@
 #
 # Evidence for the ranges below: the Redux page hashes of `redux_ramhash.py` (run twice, identical page for page) and the study's H.1.
 # The pointer-extern class has no entry yet: the seven externs (study F) and the TCB records are single words inside pages the game
-# also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word once the line-narrowing
-# step exists. The sound-staging class has no entry either: the two pages that change at the first CD request (0x801B8000, 0x801D8000)
+# also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word once word-granular
+# exclusions exist (the line mode now names their lines). The sound-staging class has no entry either: the two pages that change at the first CD request (0x801B8000, 0x801D8000)
 # are the mode-0 primitive-buffer bases (docs/pc-port.md, "Game ordering tables and primitive buffers"), so a missing write there is a
 # graphics bug, not a stub. Add an entry only with the evidence (the writer, the span, what the PC holds there and why).
 

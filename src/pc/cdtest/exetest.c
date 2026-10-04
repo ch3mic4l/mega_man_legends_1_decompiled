@@ -266,6 +266,7 @@ static int image_is(u32 bss_a, u32 bss_n) {
 }
 
 static int write_copy(const char *from, const char *to);
+static int write_text(const char *to, const char *text);
 
 static void test_loader(void) {
     char err[PC_CD_ERR_SIZE], sha[41], bad[41];
@@ -508,6 +509,17 @@ static int write_copy(const char *from, const char *to) {
     return (fclose(f) == 0 && ok) ? 0 : -1;
 }
 
+static int write_text(const char *to, const char *text) {
+    FILE *f = fopen(to, "wb");
+    int ok;
+
+    if (f == NULL) {
+        return -1;
+    }
+    ok = fputs(text, f) >= 0;
+    return (fclose(f) == 0 && ok) ? 0 : -1;
+}
+
 static void test_ramhash(void) {
     char err[PC_CD_ERR_SIZE], rel[300], tmp[320];
     u8 zero[PC_RAMHASH_PAGE_SIZE];
@@ -529,29 +541,99 @@ static void test_ramhash(void) {
     }
     CHECK(strstr(pc_ramhash_definition, "fnv1a32-words: h = 0x811C9DC5;") == pc_ramhash_definition);
 
+    /* the line mode: 64-byte lines against the Python reference's values (tests/test_pc_ramhash.py recomputes them) */
+    CHECK(pc_ramhash_line(zero) == 0x69691905u);
+    CHECK(pc_ramhash_line(ps1ram) == 0x7B30B2B5u && pc_ramhash_line(ps1ram + 63 * PC_RAMHASH_LINE_SIZE) == 0x798911D5u);
+    CHECK(pc_ramhash_line(ps1ram + 5 * PC_RAMHASH_PAGE_SIZE + 3 * PC_RAMHASH_LINE_SIZE) == 0x9A3AF555u);
+    {
+        u32 *lines = malloc((size_t)PC_RAMHASH_PAGES * PC_RAMHASH_LINES * sizeof(u32));
+
+        CHECK(lines != NULL && PC_RAMHASH_LINES == 64u);
+        if (lines != NULL) {
+            pc_ramhash_ram_lines(lines);
+            CHECK(lines[0] == 0x7B30B2B5u && lines[63] == 0x798911D5u && lines[5 * 64 + 3] == 0x9A3AF555u);
+            for (g = 0; g < PC_RAMHASH_PAGES * PC_RAMHASH_LINES; g++) {
+                CHECK(lines[g] == pc_ramhash_line(ps1ram + (size_t)g * PC_RAMHASH_LINE_SIZE));
+            }
+            free(lines);
+        }
+    }
+    CHECK(strstr(pc_ramhash_lines_definition, "fnv1a32-words") != NULL);
+
+    /* the lines file: the same confinement as the page file, never the page file itself, nor either one's temporary file */
+    snprintf(rel, sizeof(rel), "%s/rh-lines-a.json", work);
+    snprintf(tmp, sizeof(tmp), "%s/rh-lines-a.lines.json", work);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, "/tmp/x.lines.json", 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "is the page-hash file") != NULL);
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, tmp, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL);
+    if (r != NULL) {
+        CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+        text = slurp(tmp, NULL);
+        CHECK(text != NULL && strstr(text, "\"kind\": \"lines\"") != NULL && strstr(text, "\"side\": \"pc\"") != NULL &&
+              strstr(text, "\"line_size\": 64, \"lines_per_page\": 64") != NULL && count_of(text, "\"n\": ") == 1 &&
+              strstr(text, "7b30b2b5") != NULL);
+        free(text);
+        pc_ramhash_close(r);
+    }
+    /* a result that is the other writer's temporary file (both pairings, and through a spelling of the directory with a "." in it): the
+     * open is refused before any file is created, truncated or removed, so a result that exists already survives byte for byte */
+    {
+        char x[320], xtmp[330], xtmptmp[340], dotted[340];
+        const char *keep = "an earlier result\n";
+        const char *page[4], *lines[4], *survivor[4];
+        int c;
+
+        snprintf(x, sizeof(x), "%s/rh-col.json", work);
+        snprintf(xtmp, sizeof(xtmp), "%s.tmp", x);
+        snprintf(xtmptmp, sizeof(xtmptmp), "%s.tmp", xtmp);
+        snprintf(dotted, sizeof(dotted), "%s/./rh-col.json.tmp", work);
+        page[0] = x;      lines[0] = xtmp;   survivor[0] = xtmp;      /* --ramhash X --ramlines X.tmp */
+        page[1] = xtmp;   lines[1] = x;      survivor[1] = xtmp;      /* --ramhash X.tmp --ramlines X */
+        page[2] = x;      lines[2] = dotted; survivor[2] = xtmp;      /* the first again, the directory spelled with a "." */
+        page[3] = xtmptmp; lines[3] = xtmp;  survivor[3] = xtmptmp;   /* the lines file's temporary file is the page file */
+        for (c = 0; c < 4; c++) {
+            unlink(x);
+            unlink(xtmp);
+            unlink(xtmptmp);
+            CHECK(write_text(survivor[c], keep) == 0);
+            r = pc_ramhash_open(PC_REPO_ROOT, page[c], lines[c], 0, 1, "", err, sizeof(err));
+            CHECK(r == NULL && strstr(err, "collide") != NULL);
+            if (r != NULL) {
+                pc_ramhash_close(r);
+            }
+            text = slurp(survivor[c], NULL);
+            CHECK(text != NULL && strcmp(text, keep) == 0);
+            free(text);
+        }
+        unlink(x);
+        unlink(xtmp);
+        unlink(xtmptmp);
+    }
+
     /* the confinement: not under build/, a directory, an unusable name */
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, "/tmp/x.json", 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, "x.json", 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, "build/../x.json", 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, "build/pc/no-such-directory/x.json", 0, 1, "", err, sizeof(err)) == NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, "/tmp/x.json", NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, "x.json", NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, "build/../x.json", NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not under") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, "build/pc/no-such-directory/x.json", NULL, 0, 1, "", err, sizeof(err)) == NULL);
     snprintf(rel, sizeof(rel), "%s/", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not a file name") != NULL);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, work, 0, 1, "", err, sizeof(err)) == NULL);                 /* the directory itself as the file */
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not a file name") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, work, NULL, 0, 1, "", err, sizeof(err)) == NULL);                 /* the directory itself as the file */
     snprintf(rel, sizeof(rel), "%s/rh.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, -1, 1, "", err, sizeof(err)) == NULL);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, PC_RAMHASH_MAX_CHECKPOINTS, "", err, sizeof(err)) == NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, -1, 1, "", err, sizeof(err)) == NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, PC_RAMHASH_MAX_CHECKPOINTS, "", err, sizeof(err)) == NULL);
     /* a link as the result file, and as the temporary file */
     snprintf(tmp, sizeof(tmp), "%s/rh-link.json", work);
     unlink(tmp);
     CHECK(symlink("rh-target", tmp) == 0);
     snprintf(rel, sizeof(rel), "%s/rh-link.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not a plain file") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "not a plain file") != NULL);
     unlink(tmp);
     snprintf(tmp, sizeof(tmp), "%s/rh-tl.json.tmp", work);
     unlink(tmp);
     CHECK(symlink("rh-target", tmp) == 0);
     snprintf(rel, sizeof(rel), "%s/rh-tl.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);   /* O_NOFOLLOW on the temporary file */
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);   /* O_NOFOLLOW on the temporary file */
     unlink(tmp);
     snprintf(tmp, sizeof(tmp), "%s/rh-tl.json", work);
     CHECK(stat(tmp, &st) != 0);                                                             /* nothing was written */
@@ -564,7 +646,7 @@ static void test_ramhash(void) {
     unlink(rel);
     CHECK(write_copy(path_of("exe.cue"), rel) == 0 && link(rel, tmp) == 0);
     snprintf(rel, sizeof(rel), "%s/rh-hl.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "single link") != NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "single link") != NULL);
     unlink(tmp);
     snprintf(tmp, sizeof(tmp), "%s/rh-hl.other", work);
     unlink(tmp);
@@ -576,11 +658,11 @@ static void test_ramhash(void) {
         snprintf(longname, sizeof(longname), "%s/", work);
         memset(longname + n, 'a', 256);
         strcpy(longname + n + 256, ".json");
-        CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
         longname[n + 252] = 0;                    /* 252 characters: the name fits, ".tmp" does not */
-        CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "too long") != NULL);
         longname[n + 251] = 0;                    /* 251 + ".tmp" is 255: fits */
-        r = pc_ramhash_open(PC_REPO_ROOT, longname, 0, 1, "", err, sizeof(err));
+        r = pc_ramhash_open(PC_REPO_ROOT, longname, NULL, 0, 1, "", err, sizeof(err));
         CHECK(r != NULL);
         pc_ramhash_close(r);
         CHECK(stat(longname, &st) != 0);
@@ -589,7 +671,7 @@ static void test_ramhash(void) {
     snprintf(tmp, sizeof(tmp), "%s/rh-notdir", work);
     CHECK(write_copy(path_of("exe.cue"), tmp) == 0);
     snprintf(rel, sizeof(rel), "%s/rh-notdir/x.json", work);
-    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL);
+    CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL);
     unlink(tmp);
     /* a directory nobody can write to (not testable as root: root writes anywhere) */
     if (geteuid() != 0) {
@@ -599,10 +681,10 @@ static void test_ramhash(void) {
         rmdir(dirp);
         CHECK(mkdir(dirp, 0755) == 0 && chmod(dirp, 0555) == 0);
         snprintf(rel, sizeof(rel), "%s/rh-ro/x.json", work);
-        CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);
+        CHECK(pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err)) == NULL && strstr(err, "cannot write") != NULL);
         /* a directory that turns unwritable after the open: checkpoint 0's write fails (and says so), nothing is left behind */
         chmod(dirp, 0755);
-        r = pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err));
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
         CHECK(r != NULL);
         CHECK(chmod(dirp, 0555) == 0);
         CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == -1 && strstr(err, "cannot write") != NULL);
@@ -616,7 +698,7 @@ static void test_ramhash(void) {
     snprintf(rel, sizeof(rel), "%s/rh-late.json", work);
     snprintf(tmp, sizeof(tmp), "%s/rh-late.json.tmp", work);
     unlink(tmp);
-    r = pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "", err, sizeof(err));
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
     CHECK(r != NULL);
     CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
     CHECK(symlink("rh-target", tmp) == 0);
@@ -626,7 +708,8 @@ static void test_ramhash(void) {
 
     /* the default stop rule: the title window word plus a margin of 1; the file is complete JSON after every checkpoint */
     snprintf(rel, sizeof(rel), "%s/ramhash-sample.json", work);
-    r = pc_ramhash_open(PC_REPO_ROOT, rel, 0, 1, "0123456789abcdef0123456789abcdef01234567", err, sizeof(err));
+    snprintf(tmp, sizeof(tmp), "%s/ramhash-sample.lines.json", work);          /* tests/test_pc_ramhash.py reads the lines file */
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, tmp, 0, 1, "0123456789abcdef0123456789abcdef01234567", err, sizeof(err));
     CHECK(r != NULL);
     if (r == NULL) {
         return;
@@ -661,14 +744,14 @@ static void test_ramhash(void) {
 
     /* the other rules: a margin of 0 stops at the title checkpoint, a cap N stops after checkpoint N */
     snprintf(rel, sizeof(rel), "%s/rh-m0.json", work);
-    r = pc_ramhash_open(PC_REPO_ROOT, rel, 0, 0, NULL, err, sizeof(err));
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 0, NULL, err, sizeof(err));
     CHECK(r != NULL);
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0 && !pc_ramhash_done(r));
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0, 0, err, sizeof(err)) == 0 && !pc_ramhash_done(r));
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 2, 0x14, 0, err, sizeof(err)) == 0 && pc_ramhash_done(r));
     pc_ramhash_close(r);
     snprintf(rel, sizeof(rel), "%s/rh-cap.json", work);
-    r = pc_ramhash_open(PC_REPO_ROOT, rel, 2, 1, NULL, err, sizeof(err));
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 2, 1, NULL, err, sizeof(err));
     CHECK(r != NULL);
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == 0 && !pc_ramhash_done(r));
     CHECK(pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0x14, 0, err, sizeof(err)) == 0 && !pc_ramhash_done(r));
