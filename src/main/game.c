@@ -1076,4 +1076,96 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (a long run of primitive field stores). Has a jump table (the switch on D_800C1B6B). */
+extern s16 D_800C1B28[];
+extern u8 D_800C1B6B[];
+
+/* One textured quad of the menu's tab strip from the primitive buffer: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle
+ * (ul, vt)-(ur, vb) of the page (0, 0, 0x140, 0x100) with the clut at (clutx, 0x1F1), flat grey, linked into layer 2 of the display buffer. */
+static void menu_tab_quad(POLY_FT4 *p, s32 clutx, s32 xl, s32 yt, s32 xr, s32 yb, s32 ul, s32 vt, s32 ur, s32 vb) {
+    GameDB *db;
+
+    setlen(p, 9);
+    setcode(p, 0x2C);
+    p->tpage = GetTPage(0, 0, 0x140, 0x100);
+    p->clut = GetClut(clutx, 0x1F1);
+    p->x0 = xl;
+    p->y0 = yt;
+    p->x1 = xr;
+    p->y1 = yt;
+    p->x2 = xl;
+    p->y2 = yb;
+    p->x3 = xr;
+    p->y3 = yb;
+    setUV4(p, ul, vt, ur, vt, ul, vb, ur, vb);
+    setRGB0(p, 0x80, 0x80, 0x80);
+    setSemiTrans(p, 0);
+    db = PS1_P(GameDB, D_80098934[0]);
+    AddPrim(&db->ot[2], p);
+}
+
+/* Draws the title menu's tab strip (arg0 = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
+ * highlighted one and 0x10 for the others), a fourth tab only while D_800C1B28 is set (its picture and clut follow the signed byte
+ * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. */
+void func_8001456C(s8 arg0) {
+    POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    POLY_F4 *f;
+    GameDB *db;
+    s32 y;
+
+    menu_tab_quad(p, arg0 == 0 ? 0x20 : 0x10, 0x68, 0x94, 0xD8, 0xA4, 0, 0xC8, 0x70, 0xD8);
+    p++;
+    menu_tab_quad(p, arg0 == 1 ? 0x20 : 0x10, 0x68, 0xA4, 0xD8, 0xB4, 0x70, 0xC8, 0xE0, 0xD8);
+    p++;
+    menu_tab_quad(p, arg0 == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
+    p++;
+    if (D_800C1B28[0] != 0) {
+        s32 t = ((s8)D_800C1B6B[0] + 1) * 2;
+        s32 clutx = (arg0 != 3 ? t + 2 : t + 1) * 0x10;
+
+        switch ((s8)D_800C1B6B[0]) {
+        case 0:
+            menu_tab_quad(p, clutx, 0x84, 0xC4, 0xBC, 0xD4, 0x50, 0xD8, 0x88, 0xE8);
+            break;
+        case 1:
+            menu_tab_quad(p, clutx, 0x78, 0xC4, 0xC8, 0xD4, 0x88, 0xD8, 0xD8, 0xE8);
+            break;
+        case 2:
+            menu_tab_quad(p, clutx, 0x84, 0xC4, 0xBC, 0xD4, 0, 0xE8, 0x38, 0xF8);
+            break;
+        default:
+            /* the original has set the header, code, tpage, clut and grey of the packet by now and links it unfilled */
+            setlen(p, 9);
+            setcode(p, 0x2C);
+            p->tpage = GetTPage(0, 0, 0x140, 0x100);
+            p->clut = GetClut(clutx, 0x1F1);
+            setRGB0(p, 0x80, 0x80, 0x80);
+            setSemiTrans(p, 0);
+            db = PS1_P(GameDB, D_80098934[0]);
+            AddPrim(&db->ot[2], p);
+            break;
+        }
+        p++;
+    }
+    f = (POLY_F4 *)p;
+    setlen(f, 5);
+    setcode(f, 0x28);
+    setRGB0(f, 0, 0, 0);
+    setSemiTrans(f, 1);
+    y = D_800C1B28[0] != 0 ? 0xD8 : 0xC8;
+    f->x0 = 0x60;
+    f->y0 = 0x90;
+    f->x1 = 0xE0;
+    f->y1 = 0x90;
+    f->x2 = 0x60;
+    f->y2 = y;
+    f->x3 = 0xE0;
+    f->y3 = y;
+    db = PS1_P(GameDB, D_80098934[0]);
+    AddPrim(&db->ot[2], f);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A((u8 *)f + 0x28);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001456C);
+#endif
