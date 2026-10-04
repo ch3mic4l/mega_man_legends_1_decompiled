@@ -563,7 +563,26 @@ void func_8010239C(StgRec *a) {
     func_8002C8CC(a, 0x28, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010241C);
+/* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
+ * -0x19581 in z only; then the tail of func_801022B8 (first call / step, func_8002C8CC with 0x50 as the radius). */
+void func_8010241C(StgRec *a) {
+    if (D_800C4C58 < 0x14) {
+        ((StgMove *)a)->pos.z -= 3;
+        ((StgMove *)a)->fix.z -= 0x39581;
+        ((StgMove *)a)->pos.x -= 3;
+        ((StgMove *)a)->fix.x -= 0x39581;
+    } else if (D_800C4C58 < 0x28) {
+        ((StgMove *)a)->pos.z -= 1;
+        ((StgMove *)a)->fix.z -= 0x19581;
+    }
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x50, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102500);
 
