@@ -341,3 +341,62 @@ def test_diff_verdict_names_the_g():
     assert diff.verdict("f", unit, 0, 0) == (diff.MATCH, "diff: f (main/game): MATCH")
     status, line = diff.verdict("f", unit, 120, 3, None, 0)
     assert status == diff.DIFFERENT and line == "diff: f (main/game) at -G0: 3 differing lines (score 120)"
+
+
+def test_diff_verdict_names_the_nonmatching_mode():
+    unit = {"name": "main/game"}
+    assert diff.verdict("f", unit, 0, 0, None, None, True) == (diff.MATCH, "diff: f (main/game) (nonmatching): MATCH")
+    status, line = diff.verdict("f", unit, 120, 3, None, 64, True)
+    assert status == diff.DIFFERENT
+    assert line == "diff: f (main/game) at -G64 (nonmatching): 3 differing lines (score 120)"
+
+
+NONMATCHING_SRC = """
+int get(int i) {
+#ifdef NON_MATCHING
+    return i + 7;
+#else
+    return i + 3;
+#endif
+}
+"""
+
+
+@needs_pipeline
+def test_diff_compile_at_g_nonmatching_defines_non_matching(tmp_path):
+    """`diff.py --nonmatching`: the scratch compile has -DNON_MATCHING (and, without -G, the file's own -G)."""
+    src = tmp_path / "t.c"
+    src.write_text(NONMATCHING_SRC)
+    unit = {"name": "main/t", "source": str(src)}
+    plain, nm, nm64 = tmp_path / "plain.o", tmp_path / "nm.o", tmp_path / "nm64.o"
+    diff.compile_at_g(ROOT, unit, None, plain)
+    diff.compile_at_g(ROOT, unit, None, nm, nonmatching=True)
+    diff.compile_at_g(ROOT, unit, 64, nm64, nonmatching=True)
+    code = lambda p: gprobe.read_object(p, ["get"])[0]["get"]  # noqa: E731
+    assert code(plain) != code(nm)
+    assert code(nm64) == code(nm)  # nothing here is -G dependent
+
+
+def test_diff_cli_nonmatching_compiles_a_scratch_object(tmp_path, monkeypatch, capsys):
+    """The CLI passes the flag (and -G) through, never touches the build, and refuses -m / --watch with it."""
+    unit = {"name": "main/t", "base": "build/t.o", "target": "expected/t.o", "source": "src/t.c"}
+    calls = []
+
+    def fake_compile(root, u, g, out, nonmatching=False):
+        calls.append((g, nonmatching))
+        out.write_bytes(b"")
+
+    monkeypatch.setattr(diff, "resolve", lambda root, func, name=None: unit)
+    monkeypatch.setattr(diff, "compile_at_g", fake_compile)
+    monkeypatch.setattr(diff, "check_objects", lambda root, u, make, built=True: (None, tmp_path / "expected.o"))
+    monkeypatch.setattr(diff, "function_symbols", lambda p: {"f"})
+    monkeypatch.setattr(diff, "diff_function", lambda *a: (0, 0, "", None))
+    assert diff.main(["f", "--nonmatching"], root=tmp_path) == diff.MATCH
+    assert diff.main(["f", "--nonmatching", "-G", "64"], root=tmp_path) == diff.MATCH
+    assert calls == [(None, True), (64, True)]
+    assert capsys.readouterr().out.splitlines() == ["diff: f (main/t) (nonmatching): MATCH",
+                                                    "diff: f (main/t) at -G64 (nonmatching): MATCH"]
+    for flag in ("-m", "--watch"):
+        assert diff.main(["f", "--nonmatching", flag], root=tmp_path) == diff.ERROR
+    assert "not with --watch or -m" in capsys.readouterr().err
+    assert len(calls) == 2

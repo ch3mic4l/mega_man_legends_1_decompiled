@@ -215,10 +215,11 @@ def split_findings(findings, acked):
 
 # --- compiling ---------------------------------------------------------------------------------
 
-def compile_c(root, source, comp, g, out):
+def compile_c(root, source, comp, g, out, extra=()):
     """`source` (relative to `root`, or absolute) through the unit's pipeline at -G`g`, object at `out`: the same
-    stages as the build (`configure.cc_stages`; what ninja runs adds only depfiles)."""
-    cpp, cc1, maspsx, assembler = configure.cc_stages(comp, g)
+    stages as the build (`configure.cc_stages`; what ninja runs adds only depfiles). `extra`: more preprocessor
+    flags (`configure.cpp_flags`), e.g. `-DNON_MATCHING`."""
+    cpp, cc1, maspsx, assembler = configure.cc_stages(comp, g, extra)
     stages = [[*cpp, str(source)], cc1, maspsx, [*assembler, "-o", str(out)]]
     pipeline = " | ".join(shlex.join(s) for s in stages)
     r = subprocess.run(["bash", "-o", "pipefail", "-c", pipeline], cwd=root, capture_output=True, text=True)

@@ -33,9 +33,14 @@ for a main function that will not match at the provisional -G32: `diff.py func_X
 main EXE"). The verdict names it: `diff: func_X (main/game) at -G64: MATCH`. The whole file is compiled, so the file
 must build; not with --watch or -m.
 
-Usage: diff.py FUNC [--unit NAME] [-G N] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
+`--nonmatching` does the same with `-DNON_MATCHING` defined (the non-matching tree's compile of the file, so a
+FUNCTIONAL function is its C, not its `INCLUDE_ASM`): how far a FUNCTIONAL function is from matching. Combinable
+with -G N. The verdict names it: `diff: func_X (main/game) (nonmatching): MATCH`.
+
+Usage: diff.py FUNC [--unit NAME] [-G N] [--nonmatching] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
   --unit NAME   choose the unit when several have FUNC (NAME as in objdiff.json, e.g. main/game)
   -G N, --g N   compile at -G N instead of the unit's own (one command, no build)
+  --nonmatching compile with -DNON_MATCHING instead of the build's object (one command, no build)
   -m            run `ninja <built object>` first
   -v            also print the listing when the function matches (implies --full)
   --full        print every line of the function, not just the differences
@@ -265,8 +270,8 @@ def diff_function(root, func, base, target, context=3, width=None, color=False):
     return diff.score, n, listing, size
 
 
-def verdict(func, unit, score, n, size=None, g=None):
-    at = f" at -G{g}" if g is not None else ""
+def verdict(func, unit, score, n, size=None, g=None, nonmatching=False):
+    at = (f" at -G{g}" if g is not None else "") + (" (nonmatching)" if nonmatching else "")
     if not score and not n and not size:
         return MATCH, f"diff: {func} ({unit['name']}){at}: MATCH"
     lines = f"{n} differing line{'s' if n != 1 else ''}" if n else "no differing line"
@@ -275,15 +280,18 @@ def verdict(func, unit, score, n, size=None, g=None):
     return DIFFERENT, f"diff: {func} ({unit['name']}){at}: {lines} (score {score})"
 
 
-def compile_at_g(root, unit, g, out):
-    """The unit's C file compiled at -G`g` into `out`, through the unit's own pipeline (tools/gprobe.py's compile_c)."""
-    import gprobe
+def compile_at_g(root, unit, g, out, nonmatching=False):
+    """The unit's C file compiled at -G`g` (None: the file's own) into `out`, through the unit's own pipeline
+    (tools/gprobe.py's compile_c); `nonmatching` adds `-DNON_MATCHING` like the non-matching tree's compile."""
+    import gprobe  # puts the repository root on the path
+    import configure
     import m2ctx
     if not unit["source"]:
         raise DiffError(f"{unit['name']} has no source path in objdiff.json")
     try:
         comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
-        gprobe.compile_c(root, unit["source"], comp, g, out)
+        gprobe.compile_c(root, unit["source"], comp, comp["g"] if g is None else g, out,
+                         (configure.NON_MATCHING_DEFINE,) if nonmatching else ())
     except (gprobe.ProbeError, m2ctx.CtxError) as e:
         raise DiffError(str(e)) from e
 
@@ -300,6 +308,8 @@ def main(argv=None, root=ROOT):
     ap.add_argument("func")
     ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
     ap.add_argument("-G", "--g", type=int, metavar="N", help="compile the file at -G N (scratch object, no build) and diff that")
+    ap.add_argument("--nonmatching", action="store_true",
+                    help="compile the file with -DNON_MATCHING (scratch object, no build) and diff that; with -G N too")
     ap.add_argument("-m", "--make", action="store_true", help="run ninja on the built object first")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the listing on a match too")
     ap.add_argument("--full", action="store_true", help="list every line, not just the differences")
@@ -310,16 +320,17 @@ def main(argv=None, root=ROOT):
     args = ap.parse_args(argv)
     try:
         unit = resolve(root, args.func, args.unit)
-        if args.g is not None and (args.watch or args.make):
-            raise DiffError("-G compiles a scratch object itself: not with --watch or -m")
+        scratch_compile = args.g is not None or args.nonmatching
+        if scratch_compile and (args.watch or args.make):
+            raise DiffError("-G and --nonmatching compile a scratch object themselves: not with --watch or -m")
         if args.watch:
             return watch(root, args.func, unit)
         with tempfile.TemporaryDirectory(prefix="diff-g-") as scratch:
-            if args.g is None:
+            if not scratch_compile:
                 base, target = check_objects(root, unit, args.make)
             else:
                 base, target = Path(scratch) / "g.o", check_objects(root, unit, False, built=False)[1]
-                compile_at_g(root, unit, args.g, base)
+                compile_at_g(root, unit, args.g, base, args.nonmatching)
             if args.func not in function_symbols(base):
                 raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
                                 f"{unit['source']}?")
@@ -328,7 +339,7 @@ def main(argv=None, root=ROOT):
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR
-    status, line = verdict(args.func, unit, score, n, size, args.g)
+    status, line = verdict(args.func, unit, score, n, size, args.g, args.nonmatching)
     if status == DIFFERENT or args.verbose:
         print(listing)
     print(line)
