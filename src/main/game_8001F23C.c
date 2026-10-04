@@ -496,7 +496,58 @@ void func_80020A40(void) {
     D_80097C3C = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s and keeps the loop bounds in saved
+ * registers in an order cc1 does not choose; the C builds to 364 bytes against 360 (24 differing lines). */
+extern u32 D_8009886C;
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void func_8001782C(s32 *src, s32 *dst);
+void func_800221E0(void);
+
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
+ * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
+ * extent bytes 0x42, 0x43) to func_80021834 with its position; the tile is the halfword at row * width (0x44) + column in the map at the
+ * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
+void func_80020A4C(void) {
+    s32 x, y, x0, x1, y0, y1;
+    SVECTOR pos;
+
+    D_8009886C = 0;
+    gte_ctc2(5, SP_U32(0x30));
+    gte_ctc2(6, SP_U32(0x34));
+    gte_ctc2(7, SP_U32(0x38));
+    pos.pad = 0x320;
+    y0 = SP_U8(0x41);
+    y1 = SP_U8(0x43);
+    x0 = SP_U8(0x40);
+    x1 = SP_U8(0x42);
+    for (y = y0; y < y1; y++) {
+        pos.vz = (y << 9) - 0x7F00;
+        for (x = x0; x < x1; x++) {
+            s32 tile;
+
+            pos.vx = (x << 9) - 0x7F00;
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            if (tile != 0) {
+                func_80021834(x, y, tile, &pos);
+            }
+        }
+    }
+    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    func_800221E0();
+}
+
+#undef SP_U16
+#undef SP_U8
+#undef SP_U32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A4C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
