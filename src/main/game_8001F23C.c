@@ -2258,7 +2258,125 @@ void func_8002CB18(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CB18);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+
+/* Draws one queued record as a semi-transparent textured quad (POLY_FT4, code 0x2E, 0x28 bytes from the write pointer at scratchpad 0x70): the point
+ * rec->f0/f2/f4 (shifted up by the scale byte at scratchpad 0x74) is projected with the camera matrix (0x08..0x10, translation 0x30) and dropped when
+ * its depth / 4 is over the limit (the halfword at 6) or under 0x30; the pointer moves on in any case, and the record is not drawn at all when d is
+ * 0x241 or more. d < 0x40 gives the full colour 0x808080, above it a fade (0x240 - d) / 4 in each channel. Three corners are the point offset by
+ * radius a at the angles c - b and c + b (a quarter-circle fan: sine / cosine of the angle times a, shifted back by the scale) and the mirror image
+ * of them through the point, the fourth the mirror of the first; they go through RTPT / RTPS with the translation of scratchpad 0x1C. The texture
+ * is a fixed 0x3EF4 clut and 0x45 tpage with a window of 32 x 32 pixels whose position depends on whether f6 is set. Linked at the average depth / 2
+ * (AVSZ4). */
+void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
+    s16 vh[16];
+    s32 depth, shift, sa, sb, x, y, z;
+    u32 *p;
+    u32 *tr = SPAD(0x1C);
+    u32 *slot;
+    u8 *pb;
+
+    vh[3] = vh[7] = vh[11] = vh[15] = 0; /* the original leaves the pad halves as they were on the stack */
+    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
+    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
+    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
+    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
+    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
+    gte_ctc2(5, ((u32 *)SPAD(0x30))[0]);
+    gte_ctc2(6, ((u32 *)SPAD(0x30))[1]);
+    gte_ctc2(7, ((u32 *)SPAD(0x30))[2]);
+    gte_lwc2(0, rec, 0);
+    gte_lwc2(1, rec, 4);
+    gte_ld_wait();
+    gte_rtps();
+    depth = (s32)gte_mfc2(19) >> 2;
+    if ((s32) * (u16 *)SPAD(6) < depth || depth < 0x30) {
+        return;
+    }
+    p = PS1_P(u32, *(u32 *)SPAD(0x70));
+    *(u32 *)SPAD(0x70) += 0x28;
+    if (d >= 0x241) {
+        return;
+    }
+    if (d < 0x40) {
+        p[1] = 0x2E808080;
+    } else {
+        s32 f = (0x240 - d) >> 2;
+
+        p[1] = 0x2E000000 | (f << 16) | (f << 8) | f;
+    }
+    shift = *(u8 *)SPAD(0x74);
+    sa = c - b;
+    sb = c + b;
+    x = (s16)rec->f0 << shift;
+    y = (s16)rec->f2 << shift;
+    z = (s16)rec->f4 << shift;
+    vh[0] = ((rsin(sa) * a) >> (12 - shift)) + x;
+    vh[1] = y;
+    vh[2] = ((rcos(sa) * a) >> (12 - shift)) + z;
+    vh[4] = ((rsin(sb) * a) >> (12 - shift)) + x;
+    vh[5] = y;
+    vh[6] = ((rcos(sb) * a) >> (12 - shift)) + z;
+    vh[8] = x * 2 - vh[4];
+    vh[9] = y * 2 - vh[5];
+    vh[12] = x * 2 - vh[0];
+    vh[13] = y * 2 - vh[1];
+    vh[14] = z * 2 - vh[2];
+    vh[10] = z * 2 - vh[6];
+    gte_ctc2(5, tr[0]);
+    gte_ctc2(6, tr[1]);
+    gte_ctc2(7, tr[2]);
+    gte_lwc2(0, vh, 0);
+    gte_lwc2(1, vh, 4);
+    gte_lwc2(2, vh, 8);
+    gte_lwc2(3, vh, 12);
+    gte_lwc2(4, vh, 16);
+    gte_lwc2(5, vh, 20);
+    gte_ld_wait();
+    gte_rtpt();
+    pb = (u8 *)p;
+    *(u16 *)(pb + 0xE) = 0x3EF4;
+    *(u16 *)(pb + 0x16) = 0x45;
+    if (rec->f6 != 0) {
+        pb[0xD] = 0xE0;
+        pb[0x15] = 0xE0;
+        pb[0xC] = 0xC0;
+        pb[0x14] = 0xDF;
+        pb[0x1C] = 0xC0;
+        pb[0x1D] = 0xFF;
+        pb[0x24] = 0xDF;
+        pb[0x25] = 0xFF;
+    } else {
+        pb[0xC] = 0xE0;
+        pb[0xD] = 0xE0;
+        pb[0x14] = 0xFF;
+        pb[0x15] = 0xE0;
+        pb[0x1C] = 0xE0;
+        pb[0x1D] = 0xFF;
+        pb[0x24] = 0xFF;
+        pb[0x25] = 0xFF;
+    }
+    gte_swc2(12, p, 8);
+    gte_swc2(13, p, 0x10);
+    gte_swc2(14, p, 0x18);
+    gte_lwc2(0, vh, 24);
+    gte_lwc2(1, vh, 28);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, p, 0x20);
+    gte_ld_wait();
+    gte_avsz4();
+    depth = gte_mfc2(7);
+    slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 1);
+    setlen(p, 9);
+    addPrim(slot, p);
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CBDC);
+#endif
 
 extern s32 D_800987D8[], D_800988FC[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
