@@ -1857,8 +1857,8 @@ void func_80029C18(u8 *rec, s32 flags) {
     clut = *(u16 *)(rec + 0xE);
     w0 = *(u32 *)rec;
     if (flags & 8) {
-        p[0] = *slot | 0x09000000;
-        *slot = PS1_A(p) & PSX_TAG_ADDR_MASK;
+        setlen(p, 9);
+        addPrim(slot, p);
         p[1] = *(u32 *)(rec + 4) | 0x2C000000;
     } else {
         u32 rgb;
@@ -1867,8 +1867,8 @@ void func_80029C18(u8 *rec, s32 flags) {
         gte_lwc2(6, rec, 4);
         gte_ld_wait();
         gte_dpcs();
-        p[0] = *slot | 0x09000000;
-        *slot = PS1_A(p) & PSX_TAG_ADDR_MASK;
+        setlen(p, 9);
+        addPrim(slot, p);
         gte_swc2(22, &rgb, 0);
         p[1] = rgb;
     }
