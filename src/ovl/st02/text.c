@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
@@ -395,16 +396,17 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104264);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801042A0);
 
-void func_801043E8(StgRec *arg0) {
-    if (arg0->f03 == 1) {
-        func_80104264(arg0);
+/* An object-loop handler (D_80106868[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801043E8(ObjHdr *h) {
+    if (((StgRec *)h)->f03 == 1) {
+        func_80104264((StgRec *)h);
         return;
     }
-    if (arg0->f08 != 2) {
-        func_801042A0(arg0);
+    if (((StgRec *)h)->f08 != 2) {
+        func_801042A0((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104448);
