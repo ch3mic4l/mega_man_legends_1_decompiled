@@ -33,4 +33,7 @@ typedef struct {
 } StgAnim;
 PS1_LAYOUT(StgAnim, 0x24);
 
+/* An animation handler: the per-state tables the animation pool's dispatcher selects from call it on the slot. */
+typedef void StgAnimFn(StgAnim *);
+
 #endif /* OVL_STGANIM_H */
