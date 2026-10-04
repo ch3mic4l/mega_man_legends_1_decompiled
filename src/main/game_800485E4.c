@@ -165,7 +165,201 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C24);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
 
+#ifdef NON_MATCHING
+#define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
+ * (scratchpad 0xC0 x, 0xC4 z) and the cell's extent (scratchpad 0x124..0x12A): the type byte arg1 picks the shape: 8..0xB / 0x10..0x13 the four
+ * ramps (the height at the probe along one axis, never below the start height; the marker byte 1..4 says which, 0 when the far end is not reached), 0xC / 0xD
+ * the two-sided ones (marker 2 or 1 / 3 or 4 by which half the probe lies in), 0xE the four-quadrant one (marker 1..4), 0x18..0x55 the diagonals
+ * (marker 5..8, the height at the probe's distance along both axes from one corner, from the start or mirrored from the end). Types 8..0xB leave the
+ * result in box[4], 0x10..0x13 in box[5], the diagonals and 0xC..0xE in box[4]; both heights then lose the cell's offsets (scratchpad 0x12E, 0x12C) and the marker goes to
+ * scratchpad 0xFE. Any other type only subtracts the offsets and zeroes the marker. */
+void func_8004A060(s16 *box, u16 arg1) {
+    s32 type = arg1 & 0xFF;
+    s32 t0 = box[0];
+    s32 t3 = box[1];
+    s32 t4 = box[2];
+    s32 t5 = box[3];
+    s32 a2 = box[4];
+    s32 a3 = box[5];
+    s32 t2 = 0;
+    s32 t7 = 0;
+    s32 lo, hi, d, x, den, h, q;
+
+    switch (type) {
+    case 0x8:
+    case 0x10:
+    case 0x9:
+    case 0x11:
+    case 0xA:
+    case 0x12:
+    case 0xB:
+    case 0x13:
+        switch (type & 3) {
+        case 0:
+            lo = t4;
+            hi = t5;
+            d = SPH(0x12A) - SPH(0x128);
+            x = t5 - SPH(0xC4);
+            break;
+        case 1:
+            lo = t4;
+            hi = t5;
+            d = SPH(0x12A) - SPH(0x128);
+            x = SPH(0xC4) - t4;
+            break;
+        case 2:
+            lo = t0;
+            hi = t3;
+            d = SPH(0x126) - SPH(0x124);
+            x = SPH(0xC0) - t0;
+            break;
+        default:
+            lo = t0;
+            hi = t3;
+            d = SPH(0x126) - SPH(0x124);
+            x = t3 - SPH(0xC0);
+            break;
+        }
+        den = hi - lo;
+        h = a2 - ((a3 - a2) * d) / den;
+        q = a3 - h;
+        t2 = h + (q * x) / den;
+        if (t2 < a2) {
+            t2 = a2;
+        }
+        if (den < q) {
+            t7 = (type & 3) + 1;
+        }
+        break;
+    case 0xC:
+        den = t5 - t4;
+        x = SPH(0xC4);
+        t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x12A) - SPH(0x128))) / den;
+        h = a3 - t2;
+        if (t4 + den / 2 < x) {
+            box[4] = t2 + (h * (x - t4)) / den;
+            t7 = 2;
+        } else {
+            box[4] = t2 + (h * (t5 - x)) / den;
+            t7 = 1;
+        }
+        if (box[4] < a2) {
+            box[4] = a2;
+        }
+        break;
+    case 0xD:
+        den = t3 - t0;
+        x = SPH(0xC0);
+        t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x126) - SPH(0x124))) / den;
+        h = a3 - t2;
+        if (t0 + den / 2 < x) {
+            box[4] = t2 + (h * (x - t0)) / den;
+            t7 = 3;
+        } else {
+            box[4] = t2 + (h * (t3 - x)) / den;
+            t7 = 4;
+        }
+        if (box[4] < a2) {
+            box[4] = a2;
+        }
+        break;
+    case 0xE: {
+        s32 xm = SPH(0xC0);
+        s32 zm = SPH(0xC4);
+        s32 w = t3 - t0;
+        s32 zd = t5 - t4;
+        s32 zl = zm - t4;
+        s32 zh = t5 - zm;
+        s32 k;
+
+        t2 = a2 + (a2 - a3);
+        k = (xm < t0 + (zl * w) / zd) * 2;
+        if (xm < t0 + (zh * w) / zd) {
+            k |= 1;
+        }
+        switch (k) {
+        case 1:
+            box[4] = t2 + ((a3 - t2) * zh) / zd;
+            if (zd < a3 - a2) {
+                t7 = 1;
+            }
+            break;
+        case 0:
+            box[4] = t2 + ((a3 - t2) * (xm - t0)) / w;
+            if (w < a3 - a2) {
+                t7 = 3;
+            }
+            break;
+        case 2:
+            box[4] = t2 + ((a3 - t2) * zl) / zd;
+            if (zd < a3 - a2) {
+                t7 = 2;
+            }
+            break;
+        case 3:
+            box[4] = t2 + ((a3 - t2) * (t3 - xm)) / w;
+            if (w < a3 - a2) {
+                t7 = 4;
+            }
+            break;
+        }
+        break;
+    }
+    case 0x18:
+    case 0x24:
+        t7 = 5;
+        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - t0) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        break;
+    case 0x25:
+        t7 = 6;
+        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - t0) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        break;
+    case 0x19:
+    case 0x34:
+        t7 = 7;
+        box[4] = a2 + ((a3 - a2) * ((t3 - SPH(0xC0)) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        break;
+    case 0x35:
+        t7 = 8;
+        box[4] = a3 - ((a3 - a2) * ((t3 - SPH(0xC0)) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        break;
+    case 0x1A:
+    case 0x44:
+        t7 = 8;
+        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - t0) + (SPH(0xC4) - t4))) / (t3 - t0);
+        break;
+    case 0x45:
+        t7 = 7;
+        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - t0) + (SPH(0xC4) - t4))) / (t3 - t0);
+        break;
+    case 0x1B:
+    case 0x54:
+        t7 = 6;
+        box[4] = a2 + ((a3 - a2) * ((t3 - SPH(0xC0)) + (SPH(0xC4) - t4))) / (t3 - t0);
+        break;
+    case 0x55:
+        t7 = 5;
+        box[4] = a3 - ((a3 - a2) * ((t3 - SPH(0xC0)) + (SPH(0xC4) - t4))) / (t3 - t0);
+        break;
+    default:
+        break;
+    }
+    if ((u32)(type - 8) < 4) {
+        box[4] = t2;
+    }
+    if ((u32)(type - 0x10) < 4) {
+        box[5] = t2;
+    }
+    box[4] = (u16)box[4] - (u16)SPH(0x12E);
+    *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = t7;
+    box[5] = (u16)box[5] - (u16)SPH(0x12C);
+}
+#undef SPH
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004A060);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 
