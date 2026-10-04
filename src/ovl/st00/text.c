@@ -819,7 +819,28 @@ void func_80112B9C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112BDC);
+void func_80112BDC(StgRec *arg0) {
+    u32 f = arg0->f00;
+    u32 t = arg0->f03;
+    s32 *w;
+    arg0->f00 = f | 6;
+    if (t == 0 || t == 0xA) {
+        arg0->f00 = f | 0xE;
+    }
+    if (arg0->f03 == 8) {
+        func_8002F9C4(arg0, 0);
+    }
+    w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+    arg0->f08++;
+}
 
 void func_80112C70(StgRec *arg0) {
     /* PS1-layout: f44/f46 cleared as one word */
@@ -832,7 +853,21 @@ void func_80112C84(StgRec *arg0) {
     *(s32 *)&arg0->f44 += 0x91A2B;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112C9C);
+void func_80112C9C(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record */
+    s32 *w;
+    PS1_FN(StgFn, D_8011CA08[arg0->state])(arg0);
+    w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+    RotMatrixY(arg0->f46, (MATRIX *)&w[6]);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112D14);
 
