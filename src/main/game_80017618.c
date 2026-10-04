@@ -432,13 +432,109 @@ void func_80017ED0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Never returns (a task entry). */
+extern u32 D_800821BC[]; /* code addresses of the stage-load steps */
+extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
 
+/* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame. */
+void func_80018050(void) {
+    for (;;) {
+        PS1_FN(ModeFn, D_800821BC[D_800821E0[(s8)D_80098A69 * 4 + D_80098A6A]])();
+        func_80012E98(1);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+extern s32 D_80098810, D_80098824, D_80098864;
+extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
+extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
+void func_80053A30();
+void func_800196A0(void);
+
+/* Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
+ * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * func_800196A0 and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
+void func_800180D4(void) {
+    switch (D_80098A6B) {
+    case 0:
+        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
+            D_800C0C66 = 0;
+            D_800C0C5E = 0;
+            D_800C0C4A = 0;
+            D_800C0C74 = 0;
+            D_800C0C73 = 0;
+            D_800C0CF6 = 0;
+            D_800C0CEE = 0;
+            D_800C0CDA = 0;
+            D_800C0D04 = 0;
+            D_800C0D03 = 0;
+            func_80053A30();
+            D_80098810 = 1;
+            D_80098824 = 1;
+            D_80098864 = 1;
+            D_80098A6B = (u8)D_80098A6B + 1;
+            func_800196A0();
+        }
+        break;
+    case 1:
+        D_80098A6B = 0;
+        D_80098A6A += 1;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800180D4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800181D4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
+ * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
+ * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task). */
+void func_800182D4(void) {
+    switch (D_80098A6B) {
+    case 0:
+        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
+            if (D_80098824 != 0) {
+                D_80098824 = 0;
+                D_80098864 = 0;
+            }
+        } else if (D_80098824 == 0) {
+            D_800C0C66 = 0;
+            D_800C0C5E = 0;
+            D_800C0C4A = 0x100;
+            D_800C0C74 = 1;
+            D_800C0C72 = 0;
+            D_800C0C73 = 1;
+            D_800C0CF6 = 0x100;
+            D_800C0CEE = 0x100;
+            D_800C0CDA = 0;
+            D_800C0D04 = 1;
+            D_800C0D02 = 0;
+            D_800C0D03 = 1;
+            D_80098810 = 0;
+            D_80098824 = 0;
+            D_80098864 = 0;
+            D_80098A6B += 1;
+        }
+        break;
+    case 1:
+        D_80098810 = 0;
+        D_80098A72 = 0;
+        func_80012ECC();
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800182D4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001840C);
 
@@ -450,9 +546,127 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. A jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+extern DR_MODE D_80098160[]; /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
+extern TILE D_80098178[];
 
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot2; /* 0x78: the third ordering-table entry of the buffer's eight-entry table */
+} ShadeDB;
+PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
+
+/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
+ * D_80098A6C) to 0x3F; sub-step 1 links the current buffer's pair into the table (layer 2), clears D_80098810 and counts the frames down,
+ * and at 0 shows the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and sub-step and advances the step. */
+void func_800194C4(void) {
+    s32 i;
+
+    switch (D_80098A6B) {
+    case 0:
+        for (i = 0; i < 2; i++) {
+            D_80098178[i].tag.addr = 0;
+            D_80098178[i].tag.len = 3;
+            D_80098178[i].r0 = 8;
+            D_80098178[i].g0 = 8;
+            D_80098178[i].b0 = 8;
+            D_80098178[i].code = 0x62;
+            D_80098178[i].x0 = 0;
+            D_80098178[i].y0 = 0;
+            D_80098178[i].w = 0x140;
+            D_80098178[i].h = 0xF0;
+            SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
+        }
+        *(u8 *)&D_80098A6C = 0x3F; /* the counter is one byte of the word the other routines clear */
+        D_80098A6B = (u8)D_80098A6B + 1;
+        break;
+    case 1: {
+        u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
+        u8 left;
+
+        addPrim(&db->ot2, &D_80098178[buf]);
+        addPrim(&db->ot2, &D_80098160[buf]);
+        D_80098810 = 0;
+        left = *(u8 *)&D_80098A6C - 1;
+        *(u8 *)&D_80098A6C = left;
+        if (left == 0) {
+            D_80098A70 = 1;
+            D_80098A68 = 0;
+            D_80098A6B = 0;
+            D_80098A76 = 0xFF;
+            D_80098A6A += 1;
+        }
+        break;
+    }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Same code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
+extern POLY_FT4 D_80098E70[]; /* two sets of ten textured quads, their texture pages 0..4 twice */
+
+/* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
+ * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. */
+void func_800196A0(void) {
+    s32 strip;
+    s32 a2;
+    s32 a3;
+    s32 t0;
+    s32 t1;
+    s8 v;
+    s8 w;
+    POLY_FT4 *p;
+
+    t1 = 0;
+    t0 = 0;
+    do {
+        a2 = 0;
+        a3 = 0;
+        do {
+            p = (POLY_FT4 *)((u8 *)D_80098E70 + (t0 + a3)); /* PS1-layout: ten 0x28-byte packets per set */
+            v = 0;
+            if (a2 < 5) {
+                strip = a2;
+            } else {
+                v = 0x77;
+                strip = a2 - 5;
+            }
+            p->tpage = strip;
+            if (strip == 4) {
+                w = v + 0x78;
+                p->u0 = 0;
+                p->v0 = v;
+                p->u1 = 0x3F;
+                p->v1 = v;
+                p->u2 = 0;
+                p->v2 = w;
+                p->u3 = 0x3F;
+            } else {
+                w = v + 0x78;
+                p->u0 = 0;
+                p->v0 = v;
+                p->u1 = 0x40;
+                p->v1 = v;
+                p->u2 = 0;
+                p->v2 = w;
+                p->u3 = 0x40;
+            }
+            p->v3 = w;
+            a2 += 1;
+            a3 += 0x28;
+        } while (a2 < 10);
+        t1 += 1;
+        t0 += 0x190;
+    } while (t1 < 2);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 
