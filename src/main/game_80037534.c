@@ -324,7 +324,7 @@ s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void func_80038894(void) {
     s32 v, t, a0, a1, a2, a3, t1, t2, t3, d;
-    s32 vec[3];
+    s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
     u8 *tgt;
 
     func_80039A60();
@@ -520,6 +520,7 @@ void func_80038894(void) {
         vec[0] = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
         vec[1] = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
         vec[2] = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
         a1 = (CAMW(0x30) * t3 + CAMW(0xC) * t2) / t1;
         a2 = (CAMW(0x34) * t3 + a2 * t2) / t1;
         a3 = (CAMW(0x38) * t3 + CAMW(0x14) * t2) / t1;
