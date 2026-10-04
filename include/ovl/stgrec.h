@@ -114,12 +114,12 @@ typedef struct {
     u8 pad7;
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
-    u8 pad0A;
+    u8 f0A;        /* 0x0A */
     u8 f0B;        /* 0x0B */
     u8 f0C;        /* 0x0C */
     u8 f0D;        /* 0x0D */
     u8 f0E;        /* 0x0E */
-    u8 f0F;        /* 0x0F */
+    s8 f0F;        /* 0x0F */
     u8 pad10[0x4];
     u32 f14;       /* 0x14 */
     s32 f18;       /* 0x18 */

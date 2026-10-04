@@ -19,6 +19,7 @@ void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
+extern u16 D_8011CDA8;
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
@@ -1800,7 +1801,51 @@ void func_801172FC(StgFx *a) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand (every store, load width and branch; the NULL result of func_80031618 skips the
+ * ageing, as in the asm); compiled by make pc-check; the stage-rung RAM compare (M7) is pending. Matching stopped at 18 differing lines
+ * (the scheduling of the f14/f18/f23 stores around the second rand(); the permuter's best score was 340 of 690 in 10 minutes). */
+/* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
+ * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up. */
+void func_80117368(StgFx *a) {
+    StgFx *e;
+    s32 r;
+    if ((a->f09 & 3) == 0) {
+        e = (StgFx *)func_80031618();
+        if (e == NULL) {
+            return;
+        }
+        e->kind = 3;
+        e->f2 = 3;
+        e->f0C = 3;
+        e->f3 = 0;
+        e->f0D = 1;
+        e->f0E = 0;
+        e->f1C = a->f1C + (rand() & 7) - 3;
+        if (a->f0F == 0) {
+            e->f1E = a->f1E + 0x30;
+        } else {
+            e->f1E = a->f1E + 0x18;
+        }
+        r = rand() & 7;
+        e->f14 = 0x3D080026;
+        e->f18 = 0x2C804040;
+        e->f20 = a->f20 + r - 3;
+        e->f23 = 0;
+        e->f22 = D_8011CDA8;
+        e->f24 = a->f0F == 0 ? 0x30 : 0x18;
+        e->f08 = 0;
+        e->f0A = 1;
+    }
+    if (a->f09 >= 4) {
+        a->f08++;
+        a->f0D++;
+    }
+    a->f09++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117368);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174BC);
 
