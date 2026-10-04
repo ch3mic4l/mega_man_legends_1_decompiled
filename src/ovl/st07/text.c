@@ -522,7 +522,16 @@ void func_8010212C(StgRec *a) {
     ((StgMove *)a)->fix.y = y << 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801021DC);
+/* A handler of D_8010663C (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
+ * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
+void func_801021DC(StgRec *a) {
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+}
 
 void func_80032488(StgRec *);
 void func_8002C8CC(StgRec *, s32, s32, s32);
