@@ -16,6 +16,7 @@ extern u32 D_8011CA10[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[],
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
+void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
@@ -1374,7 +1375,21 @@ void func_80113194(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801131D8);
+extern u32 D_8011C9FC[]; /* by the actor's signed byte at 0xE: the address of a byte table indexed by the first byte of the linked object */
+
+void func_801131D8(StgRec *arg0) {
+    StgRec *a = PS1_P(StgRec, D_800C4C6C[0]);
+    s8 k = a->f0E;
+    u32 l = a->f98;
+    s16 h = *(s16 *)((u8 *)a + 0x1BA); /* PS1-layout: a halfword of the actor */
+    u8 d = *PS1_P(u8, D_8011C9FC[k] + *PS1_P(u8, l));
+    if (!(arg0->f38.y < h - d)) {
+        arg0->f38.y = h - d;
+        if (rand() % 6 == 0) {
+            func_80113E10(arg0);
+        }
+    }
+}
 
 extern u32 D_8011CA34[];
 
