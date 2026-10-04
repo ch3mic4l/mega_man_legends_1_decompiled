@@ -2621,8 +2621,8 @@ void func_80036A1C(void);
     OW(c) = sc[3]
 
 /* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
- * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 and the unlisted ones
- * wait until the scene record's frame word (+0x14) reaches the low 24 bits; 1 and 2 wait for the scene's bytes +8 / +9 (operand byte) and
+ * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 waits until the scene
+ * record's frame word (+0x14) reaches the low 24 bits (an unlisted opcode does nothing and is read again, as in the original); 1 and 2 wait for the scene's bytes +8 / +9 (operand byte) and
  * words +0x18 / +0x1C (operand halfword); 3 and 4 set the object byte +8, 5 and 6 its byte +3; 0x10..0x16 load a 16-byte vector command into
  * the object's position, rate or camera words (0x10 and 0x14 also set byte +3, 0x14 its byte +9); 0x20..0x22 call the fog set-ups; 0xFF stops. Then
  * the three position vectors (+0x10, +0x40, +0x70) are advanced by their rates (+0x20, +0x50, +0x80). */
@@ -2706,13 +2706,15 @@ void func_8001EC0C(void) {
             case 0xFF:
                 done = 1;
                 break;
-            default:
+            case 0:
                 if (SCENE_W(0x14) >= (w & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
                     done = 1;
                 }
                 break;
+            default:
+                break; /* an unlisted opcode neither advances nor stops: the original spins on it */
             }
         } while (done == 0);
     }
