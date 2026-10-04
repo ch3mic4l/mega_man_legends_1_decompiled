@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "playerpos.h"
 
 typedef struct {
     s32 x;
@@ -2076,7 +2077,6 @@ void func_8005DCB4(void) {
 }
 
 extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
-extern s16 D_800B51C4[], D_800B51C8[]; /* Player_work: the position halfwords (outside the gp window: [] keeps lui addressing) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
 #ifdef NON_MATCHING

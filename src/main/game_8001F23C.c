@@ -5,6 +5,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
 #include "gte.h"
+#include "playerpos.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -1342,7 +1343,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern s32 D_80098A08, D_800989AC;
-extern u16 D_800C0DE6[], D_800B51C4[], D_800B51C6[], D_800B51C8[]; /* halfwords outside the gp window ([] keeps lui addressing) */
+extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
 extern u8 D_800C4C48[];
@@ -1413,9 +1414,9 @@ void func_800238B4(void) {
             }
         }
     }
-    v.vx = D_800B51C4[0];
-    v.vy = D_800B51C6[0];
-    v.vz = D_800B51C8[0];
+    v.vx = *(u16 *)D_800B51C4;
+    v.vy = *(u16 *)D_800B51C6;
+    v.vz = *(u16 *)D_800B51C8;
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
     gte_ld_wait();

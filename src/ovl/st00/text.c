@@ -6,6 +6,8 @@
 #include "ovl/stgrec.h"
 #include "ovl/stganim.h"
 #include "ovl/titlectl.h"
+#include "playerpos.h"
+#include "stgscroll.h"
 
 typedef void StgFn(StgRec *);
 
@@ -53,12 +55,10 @@ void func_8010C5D0(StgRec *, u16);
 void func_8010C6B8(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 StgFx *func_80031618(void);
-extern s32 D_800BC744[]; /* main's scroll word: [] keeps lui addressing (the [] ruling) */
 extern u8 D_80122424;
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
-extern u16 D_800B51C4[], D_800B51C6[], D_800B51C8[], D_800B51DC[], D_800B51DE[], D_800B51E0[]; /* the player record's position copies */
 void func_8010C820(StgRec *);
 
 void func_80118960(StgRec *);

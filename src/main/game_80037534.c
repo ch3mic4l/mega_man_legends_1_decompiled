@@ -4,6 +4,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
+#include "playerpos.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -184,7 +185,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
-extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];
 extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
     D_80098698;
 extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D48, D_80097D4C, D_80097D50,
@@ -285,8 +285,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Has a jump table (the switch on the camera's state byte). */
-extern s32 D_800B51DC[];
-extern s16 D_800B51E0[], D_800B5264[], D_800B5206[];
+extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
 extern s8 D_800B55FD[];
@@ -343,7 +342,7 @@ void func_80038894(void) {
     case 0:
         if (CAMS8(0xA) >= 0) {
             if (D_800C4C48[0] == 0) {
-                if (*(s32 *)D_800B51C4 != D_800B51DC[0] || D_800B51C8[0] != D_800B51E0[0]) {
+                if (*(s32 *)D_800B51C4 != *(s32 *)D_800B51DC || D_800B51C8[0] != D_800B51E0[0]) {
                     CAMW(0x88) = D_800B51C4[0];
                     CAMW(0x8C) = D_800B51C6[0] - CAMW(0x5C);
                     CAMW(0x90) = D_800B51C8[0];
@@ -580,7 +579,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800397E8);
 
 extern s8 D_800A3959[];
 extern s32 D_800A39A0[], D_800A39A4[], D_800A39A8[], D_800A39B4[], D_800A39C0[], D_800A39C4[], D_800A39C8[], D_800A39E0[], D_800A39E4[], D_800A39E8[];
-extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[], D_800B5206[];
+extern s16 D_800B5206[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */

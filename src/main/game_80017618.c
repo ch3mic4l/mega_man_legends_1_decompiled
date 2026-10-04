@@ -6,6 +6,7 @@
 #include "psyq/libsnd.h"
 #include "psyq/libgte.h"
 #include "stgqueue.h"
+#include "stgscroll.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -2620,7 +2621,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E4C4);
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
 extern u32 D_800C4C6C[];
-extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
+extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
 void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
@@ -2639,7 +2640,7 @@ void func_8001E550(void) {
 
     if (D_800BC733 == 0) {
         s32 x = D_800BC740 + D_800BC7D0;
-        s32 y = D_800BC744 + D_800BC7D4;
+        s32 y = D_800BC744[0] + D_800BC7D4;
 
         a[0] = x >> 16;
         a[1] = y >> 16;
@@ -2648,9 +2649,9 @@ void func_8001E550(void) {
         u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
 
         D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
-        D_800BC744 = *(s32 *)(t + 0x20) + D_800BC7E4;
+        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
         a[0] = D_800BC740 >> 16;
-        a[1] = D_800BC744 >> 16;
+        a[1] = D_800BC744[0] >> 16;
         z = *(s32 *)(t + 0x24) + D_800BC7E8;
         D_800BC748 = z;
     }
@@ -2671,7 +2672,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E550);
 
 extern u8 D_800A395C, D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
-extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC744, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
+extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
@@ -2702,7 +2703,7 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC738 = 0;
     D_800BC740 = x << 16;
     D_800BC774 = (a & 0xFFF) << 16;
-    D_800BC744 = y << 16;
+    D_800BC744[0] = y << 16;
     D_800BC748 = D_800A39A8 << 16;
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
     D_800BC778 = (D_800A3964 & 0xFFF) << 16;
@@ -2713,12 +2714,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E6C0);
 #endif
 
 extern s32 D_800BC740;
-extern s32 D_800BC744;
 extern s32 D_800BC748;
 
 void func_8001E7E4(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC740 = arg0 << 16;
-    D_800BC744 = arg1 << 16;
+    D_800BC744[0] = arg1 << 16;
     D_800BC748 = arg2 << 16;
 }
 
