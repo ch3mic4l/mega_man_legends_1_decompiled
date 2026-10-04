@@ -636,7 +636,90 @@ void func_80020BB4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020BB4);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+
+#define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* The map's draw loop for the yaw quadrant func_80020BB4 selects with D_800A3A12 (the other quadrant is func_80021548): for each column x
+ * of x0..x1 the visible rows y0..y1 are narrowed by the two row steps in scratchpad 0x108/0x10A (taken in the order the yaw's bit 11 picks)
+ * and every nonzero tile outside the skip window 0x100..0x106 goes to func_80021834 with its screen position. */
+void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
+    s32 d3, d4, a, cy, x, y, p5, p6, lo, hi, inwin, ci, ro;
+    SVECTOR pos;
+
+    if ((D_800A3A12[0] - 0x200) & 0x800) {
+        d4 = SP_S16(0x108);
+        d3 = SP_S16(0x10A);
+        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
+    } else {
+        d4 = SP_S16(0x10A);
+        d3 = SP_S16(0x108);
+        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x3E;
+    }
+    cy = (SP_S16(0x2C) + 0x100) / 512;
+    pos.pad = 0x190;
+    pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
+    x = x0;
+    if (x < x1) {
+        p6 = a * d3;
+        p5 = a * d4;
+        do {
+            lo = cy + p5 / 4096 + 0x3D;
+            hi = cy + p6 / 4096 + 0x42;
+            if (lo < y0) {
+                lo = y0;
+            } else if (y1 < lo) {
+                lo = y1;
+            }
+            if (hi < y0) {
+                hi = y0;
+            } else if (y1 < hi) {
+                hi = y1;
+            }
+            inwin = 0;
+            if (!(x < SP_S16(0x100))) {
+                inwin = x < SP_S16(0x104);
+            }
+            y = lo;
+            pos.vx = (x << 9) - 0x7F00;
+            ci = x - SP_U8(0x40);
+            ro = (y - SP_U8(0x41)) * SP_U16(0x44);
+            if (y < hi) {
+                do {
+                    if (inwin == 0 || y < SP_S16(0x102) || !(y < SP_S16(0x106))) {
+                        s32 tile;
+
+                        pos.vz = (y << 9) - 0x7F00;
+                        tile = *(PS1_P(s16, SP_U32(0x48)) + ro + ci);
+                        if (tile != 0) {
+                            func_80021834(x, y, tile, &pos);
+                        }
+                    }
+                    y++;
+                    ci += SP_U16(0x44);
+                } while (y < hi);
+            }
+            x++;
+            p6 -= d3;
+            p5 -= d4;
+        } while (x < x1);
+    }
+}
+
+#undef SP_S16
+#undef SP_U16
+#undef SP_U8
+#undef SP_U32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021258);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
