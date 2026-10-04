@@ -1856,12 +1856,12 @@ void func_80024E94(u8 *data, s32 depth) {
 
 /* The sibling of func_80025900 for one pair of words of a model block (a colour list word and a face list word, laid out as there):
  * the same faces, the same transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only
- * when bit 30 is set, and a different tail. A face with bit 29 goes straight to the drawing step when its nearest depth is at least
- * 0x181; so does any face with bit 24. Every other face goes through the tint test and the size test (one POLY_FT4 of 0x28 bytes, or
- * the 3 x 3 split func_8002466C), as in func_80025900. The drawing step builds the primitive's tag from the slot it goes into (the
- * slot's length byte or'ed with 9); a chained face (bit 28) is linked right after the previous head primitive with length 9. In the
- * non-chained direct-draw step only, a face with bit 24 draws no primitive: it leaves the slot link and the primitive pointer alone
- * and makes the slot the head. Reached by func_80024E94 once per pair. */
+ * when bit 30 is set, and a different tail. A face goes straight to the drawing step only if it has bit 29 and either its nearest
+ * depth is at least 0x181 or it also has bit 24 (bit 24 without bit 29 does not take the shortcut). Every other face goes through the
+ * tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split func_8002466C), as in func_80025900. The drawing step
+ * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
+ * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
+ * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair. */
 void func_80024F30(u32 *pair) {
     u32 w0 = pair[0];
     u32 w1 = pair[1];
