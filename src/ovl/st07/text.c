@@ -245,7 +245,17 @@ void func_801007E0(void) {
     D_80108C0C += 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100834);
+extern s8 D_800BBAC8[], D_800BBB38[], D_800BBC18[]; /* byte 0 of title records 1, 3 and 7 */
+
+/* A title controller handler: while the word at +0x10 is 0, put title record 0's byte at 0 and records 1, 3 and 7's at 3. */
+void func_80100834(TitleCtl *c) {
+    if (c->f10 == 0) {
+        D_800BBA90 = 0;
+        D_800BBAC8[0] = 3;
+        D_800BBB38[0] = 3;
+        D_800BBC18[0] = 3;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010086C);
 
