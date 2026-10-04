@@ -1145,7 +1145,28 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024F30);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025748);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+void func_80025900(u8 *arg0);
+
+/* Draws a model block: the head word gives the number of entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head
+ * and the three words that follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each
+ * 8-byte entry. */
+void func_80025874(u8 *arg0) {
+    u32 head = *(u32 *)arg0; /* PS1-layout */
+    u32 i;
+    u8 *entry = arg0 + ((head & 0xFF) * 4 + 4);
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC);
+    for (i = 0; i < ((head & 0x3F00) >> 7); i += 2, entry += 8) {
+        func_80025900(entry);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025874);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025900);
 
@@ -1842,7 +1863,50 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D2DC);
 void func_8002D318(void) {
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not attempted for a match (stored addresses, translated at use). */
+/* Blends two keyframes of a model's vertex animation: the table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names
+ * two of them (low half: the target, high half: the source). The target's count word (+0x14: byte 0 and byte 1 are the numbers of 12-byte
+ * entries of its two vertex lists, whose addresses are at +0x18 and +0x1C) tells how many entries to rewrite: the first two words of each
+ * entry become the source's plus arg2. */
+void func_8002D320(u8 *arg0, u32 arg1, s32 arg2) {
+    u8 *tab = PS1_P(u8, *(u32 *)(arg0 + 0x70)); /* PS1-layout */
+    u8 *dst = tab + (arg1 & 0xFFFF) * 0x14;
+    u8 *src = tab + (arg1 >> 16) * 0x14;
+    u32 counts = *(u32 *)(dst + 0x14);
+    u32 na = (counts & 0xFF) * 3;
+    u32 nb = ((counts >> 8) & 0xFF) * 3;
+    u32 i;
+    s32 *out, *in;
+
+    if (na != 0) {
+        out = PS1_P(s32, *(u32 *)(dst + 0x18));
+        in = PS1_P(s32, *(u32 *)(src + 0x18));
+        i = 0;
+        do {
+            i += 3;
+            out[0] = in[0] + arg2;
+            out[1] = in[1] + arg2;
+            in += 3;
+            out += 3;
+        } while (i < na);
+    }
+    if (nb != 0) {
+        out = PS1_P(s32, *(u32 *)(dst + 0x1C));
+        in = PS1_P(s32, *(u32 *)(src + 0x1C));
+        i = 0;
+        do {
+            i += 3;
+            out[0] = in[0] + arg2;
+            out[1] = in[1] + arg2;
+            in += 3;
+            out += 3;
+        } while (i < nb);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D320);
+#endif
 
 /* Packs a mixed-radix split of arg0 by arg3 into a colour-like word: q = arg0 / arg3 scaled by arg2 goes to bytes 3 and 1, r = arg0 % arg3
  * scaled by arg1 to bytes 2 and 0. */
