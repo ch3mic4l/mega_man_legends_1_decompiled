@@ -703,9 +703,122 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021548);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021834);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+extern u32 D_8009886C, D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
+extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
+extern u8 D_800C0DC0[];
+void func_8002196C(s32 x, s32 y, s32 tile);
+void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
 
+/* Marks or draws the grid cell (x, y) of tile `tile` at the world point pos, which has its height written first (a positive tile: the halfword
+ * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
+ * its depth over 4 (clamped at 0), times 106 / 64, plus the halfword pad of pos is the reach: a point whose rotated x is outside +-reach is dropped, as is one
+ * deeper than the halfword at scratchpad 0x76. A negative tile goes to func_8002196C; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
+ * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4. */
+void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
+    s32 mac[3];
+    s32 t, v, reach;
+
+    if (tile > 0) {
+        pos->vy = *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 2);
+    } else {
+        pos->vy = -((u32)(tile & 0x1F00) >> 1);
+    }
+    gte_lwc2(0, pos, 0);
+    gte_lwc2(1, pos, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, mac, 0);
+    gte_swc2(26, mac, 4);
+    gte_swc2(27, mac, 8);
+    t = mac[2] >> 2;
+    if (t < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
+        v = t * 8;
+        if (t < 0) {
+            t = 0;
+            v = 0;
+        }
+        reach = (((v - t) * 15 + t) >> 6) + pos->pad;
+        if (mac[0] >= -reach && reach >= mac[0]) {
+            if (tile < 0) {
+                func_8002196C(x, y, tile & 0xFFFF);
+                return;
+            }
+            {
+                u32 *bits = MEMMAP_PTR(mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4)) ? STAGE_CLEAR_LOW_FIRST : STAGE_CLEAR_LOW_FIRST + 0x100);
+
+                bits[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
+            }
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021834);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+/* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
+ * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
+ * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
+ * selects D_80139F04's entry by (tile << 1) & 0xF8, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
+ * and the translation of scratchpad 0x1C set (0x30 put back after). */
+void func_8002196C(s32 x, s32 y, s32 tile) {
+    SVECTOR v;
+    s32 mac[3];
+    u8 *tab;
+    u32 p;
+    s32 depth;
+    u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
+    u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
+
+    v.vx = (x << 9) - 0x7F00;
+    v.vy = -((u32)(tile & 0x1F00) >> 1);
+    v.vz = (y << 9) - 0x7F00;
+    v.pad = 0;
+    gte_lwc2(0, &v, 0);
+    gte_lwc2(1, &v, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    if (tile & 0x80) {
+        tab = PS1_P(u8, D_80139F04[((tile << 1) & 0xF8) >> 2]);
+    } else {
+        tab = MEMMAP_PTR(STAGE_STG);
+    }
+    gte_swc2(25, mac, 0);
+    gte_swc2(26, mac, 4);
+    gte_swc2(27, mac, 8);
+    depth = mac[2];
+    if (depth >= 0x1C21) {
+        p = *(u32 *)(tab + 0x20);
+        tile &= 0x7FFF;
+    } else if (depth >= 0xAF1) {
+        p = *(u32 *)(tab + 0x1C);
+        tile &= 0x7FFF;
+    } else if (depth < 0x401) {
+        u32 n = D_8009886C;
+
+        if (n < 0x80) {
+            D_800BBE50[n] = (x << 24) | (y << 16) | (tile & 0xFFFF);
+            D_8009886C = n + 1;
+        }
+        return;
+    } else {
+        p = *(u32 *)(tab + 0x18);
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = (u32)D_800C0DC0[((depth < 0 ? depth + 0x1FF : depth) >> 9) & 0x1F] << 16;
+    gte_ctc2(5, tr1[0]);
+    gte_ctc2(6, tr1[1]);
+    gte_ctc2(7, tr1[2]);
+    func_80021B14(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
+    gte_ctc2(5, tr2[0]);
+    gte_ctc2(6, tr2[1]);
+    gte_ctc2(7, tr2[2]);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
 
@@ -2069,13 +2182,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C0C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C794);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CA10);
-
-/* A 12-byte queue record at D_800ACE00 (PS1-layout; only the words used here). */
+/* A 12-byte queue record at D_800ACE00 (PS1-layout). */
 typedef struct {
-    u8 pad0[6];
+    u16 f0;   /* 0x00 */
+    s16 f2;   /* 0x02 */
+    u16 f4;   /* 0x04 */
     s16 f6;   /* 0x06: bits 0-11 and 12-15 hold two packed values */
     u16 f8;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
     s16 fA;   /* 0x0A */
@@ -2083,6 +2194,45 @@ typedef struct {
 extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
 extern s32 D_800987D8[];      /* the queue's length; outside the gp window: [] */
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. */
+s32 func_80048E6C(u8 *arg0);
+
+/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw: from the actor arg0 its halfword +0x14, its height
+ * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
+ * arg2 / 64 above them, arg1 with arg3 in bits 14.., and the height's difference from +0x16. */
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    u32 n = D_800987D8[0];
+
+    if (n < 0x40) {
+        QueueRec *q = &D_800ACE00[n];
+        s32 h;
+
+        q->f0 = *(u16 *)(arg0 + 0x14);
+        if (*(s8 *)(arg0 + 0x76) != 0) {
+            h = *(s16 *)(arg0 + 0x16);
+        } else {
+            s32 floor = *(s16 *)(arg0 + 0x16);
+
+            h = func_80048E6C(arg0);
+            if (h < floor) {
+                h = floor;
+            }
+        }
+        q->f2 = h;
+        q->f4 = *(u16 *)(arg0 + 0x18);
+        q->f8 = arg1 | (arg3 << 14);
+        q->f6 = (*(u16 *)(arg0 + 0x56) & 0xFFF) | ((arg2 >> 6) << 12);
+        D_800987D8[0] = n + 1;
+        q->fA = h - *(u16 *)(arg0 + 0x16);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
+#endif
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CA10);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Not matched (the original walks the records by three separate pointers; one attempt, 38 differing lines); the [] scalar would keep it FUNCTIONAL anyway. */
