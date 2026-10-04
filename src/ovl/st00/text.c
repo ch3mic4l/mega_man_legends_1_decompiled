@@ -19,7 +19,8 @@ void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
+extern u16 D_8011CDA8[];
+extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -857,13 +858,31 @@ void func_8010CA64(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CACC);
+void func_8010CACC(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x3D) {
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CAFC);
+void func_8010CAFC(StgRec *arg0) {
+    arg0->fAC = 0x11;
+    arg0->f0E = 1;
+    func_800322A8(arg0, (u8)arg0->fAC, 0);
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CB4C);
+void func_8010CB4C(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x17) {
+        arg0->f0C = 0x1E;
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CB7C);
+void func_8010CB7C(StgRec *arg0) {
+    if (--arg0->f0C == 0) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CBB0);
 
@@ -1522,7 +1541,24 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113D64);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113E10);
+/* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
+void func_80113E10(StgRec *arg0) {
+    StgFx *e;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 1;
+        e->f1C = arg0->f38.x + (rand() & 0xFF) - 0x7F;
+        e->f1E = arg0->f38.y;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 void func_80113E9C(StgRec *arg0) {
 }
@@ -1774,15 +1810,81 @@ void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801172FC);
+/* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
+void func_801172FC(StgFx *a) {
+    if ((s8)a->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CD9C[a->f3])(a);
+    } else {
+        PS1_FN(StgFxFn, D_8011CD94[a->f08])(a);
+    }
+}
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand (every store, load width and branch; the NULL result of func_80031618 skips the
+ * ageing, as in the asm); compiled by make pc-check; the stage-rung RAM compare (M7) is pending. Matching stopped at 18 differing lines
+ * (the scheduling of the f14/f18/f23 stores around the second rand(); the permuter's best score was 340 of 690 in 10 minutes). */
+/* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
+ * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up. */
+void func_80117368(StgFx *a) {
+    StgFx *e;
+    s32 r;
+    if ((a->f09 & 3) == 0) {
+        e = (StgFx *)func_80031618();
+        if (e == NULL) {
+            return;
+        }
+        e->kind = 3;
+        e->f2 = 3;
+        e->f0C = 3;
+        e->f3 = 0;
+        e->f0D = 1;
+        e->f0E = 0;
+        e->f1C = a->f1C + (rand() & 7) - 3;
+        if (a->f0F == 0) {
+            e->f1E = a->f1E + 0x30;
+        } else {
+            e->f1E = a->f1E + 0x18;
+        }
+        r = rand() & 7;
+        e->f14 = 0x3D080026;
+        e->f18 = 0x2C804040;
+        e->f20 = a->f20 + r - 3;
+        e->f23 = 0;
+        e->f22 = D_8011CDA8[0];
+        e->f24 = a->f0F == 0 ? 0x30 : 0x18;
+        e->f08 = 0;
+        e->f0A = 1;
+    }
+    if (a->f09 >= 4) {
+        a->f08++;
+        a->f0D++;
+    }
+    a->f09++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117368);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174BC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174C4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801174CC);
+/* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
+ * next entry is -1, advances f08. */
+void func_801174CC(StgFx *a) {
+    u16 *p;
+    u16 v;
+    u8 n;
+    p = &D_8011CDA8[a->f0A];
+    a->f1E += 6;
+    v = *p;
+    n = a->f0A + 1;
+    a->f0A = n;
+    a->f22 = v;
+    if ((s16)D_8011CDA8[n] == -1) {
+        a->f08++;
+    }
+}
 
 void func_80117538(u8 *arg0) {
     func_80031988(arg0);
