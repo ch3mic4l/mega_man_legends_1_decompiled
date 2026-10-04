@@ -3,31 +3,11 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence by the title-rung
  * RAM compare (M7); the overlay is not part of `make nonmatching-check` (main only), so its check is `make pc-check`. */
 
-/* The title controller record at D_800989F8 (PS1-layout, partial): the state byte, the counters, a pointer to the sprite
- * object (a StgRec) and the pointer to the two-entry callback record. */
-typedef struct {
-    u8 f00;          /* 0x00 */
-    u8 pad1[3];
-    u8 state;        /* 0x04 */
-    u8 pad5;
-    u8 f06;          /* 0x06 */
-    u8 pad7;
-    u8 f08;          /* 0x08, 0xFF = no callback */
-    u8 pad9[3];
-    s32 f0C;         /* 0x0C */
-    s32 f10;         /* 0x10 */
-    u8 pad14[0x10];
-    u32 obj;         /* 0x24, address of the sprite object (StgRec) */
-    u8 pad28[0x7C];
-    u32 cb;          /* 0xA4, address of D_80100F7C: {u8 first; pad; u32 per-frame code; ...} */
-} TitleCtl;
-PS1_LAYOUT(TitleCtl, 0xA8);
-
-typedef void TitleFn(TitleCtl *);
 typedef void TitleObjFn(StgRec *);
 
 /* The display buffer's ordering-table entry the title's strips are linked into (0x78 of the buffer D_80098934 points at). */
