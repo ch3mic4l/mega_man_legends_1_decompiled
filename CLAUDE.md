@@ -176,7 +176,7 @@ Inside Herdr, four roles share this repo: **mml-orchestrator** (you, talking to 
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out)
-and **mml-reviewer** (Codex `gpt-6-astra`, high effort — reviews for both coders, never edits or commits).
+and **mml-reviewer** (Codex `gpt-6.1-sol`, high effort — reviews for both coders, never edits or commits).
 A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/reviewer panes
 automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It

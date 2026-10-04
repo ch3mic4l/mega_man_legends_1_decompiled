@@ -8,7 +8,7 @@ Four Herdr panes (plus an optional fifth, below) share this repo and this CLAUDE
   this checkout.
 - **mml-coder2** — the same model and flags, working in a separate git worktree (`~/MML1-decomp`, branch
   `decomp`) on batched decompilation, managed by the orchestrator. Its plan: `.team/decomp-lane-plan.md`.
-- **mml-reviewer** — Codex (`gpt-6-astra`, high effort). Reviews diffs for both coders; never edits or
+- **mml-reviewer** — Codex (`gpt-6.1-sol`, high effort). Reviews diffs for both coders; never edits or
   commits.
 
 - **mml-automater** (optional) — a Claude session the user launches by hand (`MML_ROLE=automater
