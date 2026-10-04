@@ -397,17 +397,119 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101DE0);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101E20);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010205C);
+typedef void StgFn(StgRec *);
+extern u32 D_8010663C[];
+void func_8010212C(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010212C);
+/* An actor slot's handler (D_801052DC entry 4, reached from main's first object loop through ObjCall): on the first call (byte +8 == 0)
+ * runs func_8010212C and counts it, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), then runs the handler the signed
+ * byte at +0xC selects from D_8010663C (StgFn). */
+void func_8010205C(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        func_8010212C((StgRec *)h);
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+    }
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010663C[((StgRec *)h)->f0C])((StgRec *)h);
+}
+
+void func_8002F9C4(StgRec *, s32);
+s32 func_80048E6C(u8 *);
+
+/* First-call set-up of the actor handled by func_8010205C: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
+ * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
+ * and keeps it as a 16.16 value at +0x20. */
+void func_8010212C(StgRec *a) {
+    s32 h;
+    s32 y;
+
+    ((StgMove *)a)->rot.x = 0;
+    ((StgMove *)a)->rot.z = 0;
+    a->f00 |= 2;
+    func_8002F9C4(a, 0);
+    if ((s8)a->f0E == 1) {
+        a->f158 = 0x04000400;
+        *(u32 *)&a->f15C = 0x400; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    } else {
+        a->f158 = 0x02000200;
+        *(u32 *)&a->f15C = 0x200; /* PS1-layout: as above */
+    }
+    if ((s8)a->f0F == 1) {
+        a->f15E = 0x318C;
+    } else {
+        a->f15E = 0x4210;
+    }
+    a->f78 = 0;
+    h = func_80048E6C((u8 *)a);
+    a->f09 = 0;
+    y = (u16)((StgMove *)a)->pos.y + h;
+    ((StgMove *)a)->pos.y = y;
+    ((StgMove *)a)->fix.y = y << 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801021DC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102238);
+void func_80032488(StgRec *);
+void func_8002C8CC(StgRec *, s32, s32, s32);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801022B8);
+/* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
+ * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
+void func_80102238(StgRec *a) {
+    s32 n;
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010239C);
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    n = 0x28;
+    if ((s16)a->f158 == 0x400) {
+        n = 0x50;
+    }
+    func_8002C8CC(a, n, 0x200, 0);
+}
+
+extern s32 D_800C4C58;
+
+/* A handler of D_8010663C (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
+ * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/func_8002C8CC tail as func_80102238
+ * (always 0x28). */
+void func_801022B8(StgRec *a) {
+    if (D_800C4C58 < 0x14) {
+        ((StgMove *)a)->pos.z -= 3;
+        ((StgMove *)a)->fix.z -= 0x39581;
+    } else if (D_800C4C58 < 0x28) {
+        ((StgMove *)a)->pos.x += 1;
+        ((StgMove *)a)->pos.z -= 1;
+        ((StgMove *)a)->fix.x += 0x19581;
+        ((StgMove *)a)->fix.z -= 0x19581;
+    }
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
+
+void func_8002FEA4(u8 *, s16, s16, s16);
+
+/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of func_801022B8 (first call / step,
+ * func_8002C8CC with 0x28). */
+void func_8010239C(StgRec *a) {
+    func_8002FEA4((u8 *)a, 0x80, 0, 0);
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010241C);
 
@@ -480,7 +582,6 @@ void func_80102A90(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
 
-typedef void StgFn(StgRec *);
 extern u32 D_801066D0[];
 
 /* An actor slot's handler (D_80105338 entry 10, reached from main's first object loop through ObjCall): run the handler the
