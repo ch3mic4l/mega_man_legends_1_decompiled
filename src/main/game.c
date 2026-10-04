@@ -628,7 +628,7 @@ void Cd_enqueue_6(s32 arg0);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
 
-typedef void TaskFn(TaskRec *r);
+typedef void TaskFn(u8 *r);
 
 void func_80013420(void) {
     TaskRec *r = &D_80098AA8;
@@ -656,7 +656,7 @@ void func_80013420(void) {
             }
             r->state = 4;
         }
-        PS1_FN(TaskFn, D_80080950[r->state])(r);
+        PS1_FN(TaskFn, D_80080950[r->state])((u8 *)r);
         func_80031AA4();
         func_80012E98(1);
     }
