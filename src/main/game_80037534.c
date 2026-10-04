@@ -720,7 +720,95 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence by the title-rung RAM compare (M7); until then make nonmatching-check. Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling. */
+extern s8 Game_stage[], D_80089F04[];
+extern u16 D_800C1B74[];
+extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
+extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
+s32 func_8003AC24(s32 arg0);
+s32 func_8003B2D4(s32 arg0, s32 arg1);
+void func_8003B5B4(void);
+
+/* Picks, for each of the 0x800 records of D_8015C008 (see func_8003A3B4; it stops at the first record whose address word is 0), one of four
+ * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
+ * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
+ * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
+ * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
+ * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
+void func_8003AD14(void) {
+    s32 tbl[16];
+    s32 stage, grp, i, g, s4, n, o, k, sel;
+    u32 bits, obj;
+    s32 tagged;
+    u32 *p;
+
+    if (D_800C1B74[0] != 0) {
+        func_8003B5B4();
+    }
+    stage = Game_stage[0];
+    grp = D_80089F04[stage];
+    if (grp < 0) {
+        return;
+    }
+    *(u32 *)D_8015C008 = 1;
+    for (i = 0; i < 16; i++) {
+        tbl[i] = func_8003AC24(D_80089F24[i]);
+    }
+    if (Game_stage[0] == 6) {
+        if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
+            D_8015D554[0] = -0x1200;
+            D_8015D554[1] = -0x300;
+            D_8015D554[2] = 0xA00;
+        } else {
+            D_8015D554[0] = -0x11F0;
+            D_8015D554[1] = -0x300;
+            D_8015D554[2] = 0xA10;
+        }
+        if ((u32)(func_8003B2D4(6, 0x1F8) - 1) < 2) {
+            D_8015D7A0[0] = 0x2000;
+            D_8015D7A0[1] = -0x300;
+            D_8015D7A0[2] = 0xE00;
+        } else {
+            D_8015D7A0[0] = 0x2010;
+            D_8015D7A0[1] = -0x300;
+            D_8015D7A0[2] = 0xE10;
+        }
+    }
+    for (g = 0; g < 0x800; g += 16) {
+        bits = D_800BD3B8[grp * 0x80 + (g >> 4)];
+        for (s4 = 0; s4 < 16; s4++) {
+            n = g + s4;
+            o = n * 12; /* PS1-layout */
+            obj = *(u32 *)(D_8015C008 + o);
+            if (obj == 0) {
+                return;
+            }
+            if (n == 0) {
+                continue;
+            }
+            sel = (bits >> (s4 * 2)) & 3;
+            if (sel == 0) {
+                *(u16 *)(D_8015C006 + o) = 0;
+            } else if (sel == 1 || sel == 2) {
+                *(u16 *)(D_8015C006 + o) = sel == 1 ? 0x64 : 0xC8;
+                tagged = (u32)(stage - 5) < 2 && (*PS1_P(u32, obj) >> 16) == 0x8100; /* the object's tag halfword */
+                p = PS1_P(u32, (*(u32 *)(PS1_P(u8, obj) + 0x18) & 0x7FFFFF) | PS1_KSEG0_BASE); /* a stored address, low 23 bits */
+                k = (p[0] >> 14) & 3;
+                if (sel == 1) {
+                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k] : tbl[k + 8];
+                } else {
+                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k + 4] : tbl[k + 12];
+                }
+            }
+        }
+    }
+    *(u32 *)D_8015C008 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
 
