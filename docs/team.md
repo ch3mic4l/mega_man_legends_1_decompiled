@@ -11,6 +11,10 @@ Four Herdr panes (plus an optional fifth, below) share this repo and this CLAUDE
 - **mml-reviewer** — Codex (`gpt-6.1-sol`, high effort). Reviews diffs for both coders; never edits or
   commits.
 
+Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.claude/settings.json` for the
+Claude sessions (orchestrator, coders, automater), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
+for the reviewer.
+
 - **mml-automater** (optional) — a Claude session the user launches by hand (`MML_ROLE=automater
   MML_TEAM=0`). `tools/team.sh` never creates, briefs or closes it.
 

@@ -670,7 +670,8 @@ fi
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
   herdr agent start "$REVIEWER_NAME" --kind codex --pane "$reviewer_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
-    -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=default --disable fast_mode
+    -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=default -c model_auto_compact_token_limit=300000 \
+    --disable fast_mode
 }
 
 # Narrow retries: only for two specific, well-understood failures, never for arbitrary errors, which
