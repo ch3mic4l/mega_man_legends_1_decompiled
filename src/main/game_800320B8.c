@@ -709,7 +709,28 @@ void func_800369C0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800369C0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+ * shape as func_800369C0 (unsized extern for a scalar: not a MATCHING form). */
+/* The third fog set-up (like func_800369C0, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times the stored
+ * distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches
+ * 0x3333. */
+void func_80036A1C(void) {
+    u32 dist = D_800BC81C[0];
+    u32 start;
+
+    *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 2;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0x300;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0x300;
+    start = dist * 4;
+    if (start >= 0x3333) {
+        start = dist;
+    }
+    SetFogNear(start, 0x180);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036A1C);
+#endif
 
 void func_80036A78(s16 arg0) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = arg0;
