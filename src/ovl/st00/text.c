@@ -19,7 +19,7 @@ void func_80113EA4(StgRec *);
 void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
-extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
+extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
@@ -1791,7 +1791,14 @@ void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801172FC);
+/* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
+void func_801172FC(StgFx *a) {
+    if ((s8)a->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CD9C[a->f3])(a);
+    } else {
+        PS1_FN(StgFxFn, D_8011CD94[a->f08])(a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117368);
 
