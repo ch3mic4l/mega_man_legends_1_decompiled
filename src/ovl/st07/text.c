@@ -318,7 +318,59 @@ void func_80100944(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801009B8);
+extern u8 D_800A3B40[];
+extern u8 D_80105BDC[];
+
+/* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
+ * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
+ * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
+ * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
+void func_801009B8(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+    StgFx *fx;
+
+    if (c->f10 == 0) {
+        for (i = 0; i < 3; i++) {
+            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+        }
+        for (i = 0; i < 0x40; i++) {
+            func_80031988(&D_800A3B40[i * 0x48]);
+        }
+        i = 4;
+        p = D_80105BDC;
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14; /* PS1-layout stride */
+        } while (i < 7);
+        func_80100CD4(2);
+    }
+    if (c->f10 == 0x82) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 1;
+        fx->f2 = 8;
+        fx->f3 = 1;
+        fx->f1C = -0x12;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f1E = -0x4F;
+        fx->f20 = 0xC8;
+        fx->f09 = 8;
+        fx->f06 |= 0x20;
+        fx = (StgFx *)func_80031618();
+        fx->kind = 1;
+        fx->f2 = 8;
+        fx->f3 = 1;
+        fx->f1C = 0x1C;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f1E = -0x4F;
+        fx->f20 = 0xC8;
+        fx->f09 = 4;
+        fx->f06 |= 0x20;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100B14);
 
