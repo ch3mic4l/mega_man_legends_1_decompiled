@@ -1522,7 +1522,24 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113D64);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113E10);
+/* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
+void func_80113E10(StgRec *arg0) {
+    StgFx *e;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 1;
+        e->f1C = arg0->f38.x + (rand() & 0xFF) - 0x7F;
+        e->f1E = arg0->f38.y;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 void func_80113E9C(StgRec *arg0) {
 }
