@@ -192,7 +192,43 @@ void func_8010036C(TitleCtl *c) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100598);
+extern s16 D_80098A72;
+
+/* The title's third controller step, on the sub-state at +5: 0 runs the callback record's per-frame code until D_80098A72 is 0, then
+ * clears bit 7 of +0xA and goes to sub-state 1; 1 with no callback (+8 is 0xFF) plays sound 0x14, goes to state 2 and sets bit 7, else
+ * runs the per-frame code and, once bit 0 (and not bit 7) of +0xA is set, plays sound 0xA and goes to state 2. Every frame ends as
+ * func_8010036C's does. */
+void func_80100598(TitleCtl *c) {
+    switch (c->sub) {
+    case 0:
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        if (D_80098A72 == 0) {
+            c->f0A &= 0x7F;
+            c->sub++;
+        }
+        break;
+    case 1:
+        if (c->f08 == 0xFF) {
+            func_80017C30(0x14);
+            c->state = 2;
+            c->sub = 0;
+            c->f0A |= 0x80;
+        } else {
+            PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+            if ((c->f0A & 1) && !(c->f0A & 0x80)) {
+                func_80017C30(0xA);
+                c->state = 2;
+                c->sub = 0;
+            }
+        }
+        break;
+    }
+    if (D_800C0C2A & 8) {
+        c->f0A |= 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801006D8);
 
