@@ -844,7 +844,17 @@ void func_8010CA18(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CA64);
+extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
+
+void func_8010CA64(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x32) {
+        PS1_P(StgRec, D_800C4C78)->f09 = 1;
+        PS1_P(StgRec, D_800C4C78)->state = 0;
+    }
+    if (*PS1_P(u8, arg0->f98) == 0x3D) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CACC);
 
