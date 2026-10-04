@@ -2,6 +2,7 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
+#include "psyq/libgte.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800485E4);
 
