@@ -1336,7 +1336,17 @@ void func_801132BC(StgRec *arg0) {
     PS1_P(StgRec, D_800C4C94)->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801132EC);
+void func_801132EC(StgRec *arg0) {
+    s32 v = *(s32 *)&arg0->f0C; /* PS1-layout: f0C..f0F as one 16.16 word */
+    v += -0x14000;
+    if (v <= -0x320000) {
+        arg0->state++;
+        PS1_P(StgRec, D_800C4C94)->f09 = 0;
+        PS1_P(StgRec, D_800C4C94)->state = 0;
+    }
+    *(s32 *)&arg0->f0C = v;
+    arg0->f38.y = v >> 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011334C);
 
