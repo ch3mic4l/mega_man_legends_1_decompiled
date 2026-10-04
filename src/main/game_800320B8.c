@@ -79,10 +79,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800331A0);
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u8 *D_80098A80;
+extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
 
 void func_800333A0(void) {
-    D_80098A80 = D_800BC728;
+    D_80098A80 = PS1_A(D_800BC728);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800333B4);
