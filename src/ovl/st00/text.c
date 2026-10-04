@@ -889,7 +889,12 @@ void func_8010D0E4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D144);
+void func_8010D144(StgRec *arg0) {
+    if (--arg0->f0D == 0) {
+        arg0->state++;
+    }
+    ((StgMove *)arg0)->fix.x += -0x1B3BE; /* 0xFFFE4C42 */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D184);
 
