@@ -1348,7 +1348,8 @@ void func_801132EC(StgRec *arg0) {
     arg0->f38.y = v >> 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011334C);
+void func_8011334C(StgRec *arg0) {
+}
 
 extern u32 D_8011CA3C[];
 
