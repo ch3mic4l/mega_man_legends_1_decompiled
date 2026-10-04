@@ -496,7 +496,20 @@ void func_801022B8(StgRec *a) {
     func_8002C8CC(a, 0x28, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010239C);
+void func_8002FEA4(u8 *, s16, s16, s16);
+
+/* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of func_801022B8 (first call / step,
+ * func_8002C8CC with 0x28). */
+void func_8010239C(StgRec *a) {
+    func_8002FEA4((u8 *)a, 0x80, 0, 0);
+    if (a->f09 == 0) {
+        func_800322A8(a, a->f0D, 0);
+        a->f09 = a->f09 + 1;
+    } else {
+        func_80032488(a);
+    }
+    func_8002C8CC(a, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010241C);
 
