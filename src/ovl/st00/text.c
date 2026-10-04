@@ -907,7 +907,15 @@ void func_8010CC58(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CC88);
+void func_8010CC88(StgRec *arg0) {
+    if (--arg0->f0D == 0) {
+        PS1_P(StgRec, D_800C4C78)->f09 = 0;
+        PS1_P(StgRec, D_800C4C78)->state = 0;
+        arg0->fAC = 0x13;
+        func_800322A8(arg0, (u8)arg0->fAC, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CD04);
 
