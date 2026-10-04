@@ -97,14 +97,17 @@ typedef struct {
     u8 f08;        /* 0x08 */
     u8 pad9[0x2];
     u8 f0B;        /* 0x0B */
-    u8 pad0C[0x2];
+    u8 f0C;        /* 0x0C */
+    u8 f0D;        /* 0x0D */
     s8 f0E;        /* 0x0E */
-    u8 pad0F[0x9];
+    u8 pad0F[0x5];
+    u32 f14;       /* 0x14 */
     s32 f18;       /* 0x18 */
     s16 f1C;       /* 0x1C */
     s16 f1E;       /* 0x1E */
     s16 f20;       /* 0x20 */
-    u8 pad22[2];
+    u8 f22;        /* 0x22 */
+    u8 f23;        /* 0x23 */
     s16 f24;       /* 0x24 */
     u16 f26;       /* 0x26 */
     s32 f28;       /* 0x28 */
