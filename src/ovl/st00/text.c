@@ -474,7 +474,35 @@ void func_80100D34(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D6C);
+/* Title controller: at its counter 6 D_80122424 is cleared; below 0x1F it spawns two kind-1 effects (sub-kind 0x83) scattered around the sprite object's position. */
+void func_80100D6C(TitleCtl *c) {
+    StgRec *o;
+    StgFx *e;
+    if (c->f10 == 6) {
+        D_80122424 = 0;
+    }
+    if (c->f10 < 0x1F) {
+        o = PS1_P(StgRec, c->obj);
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 1;
+            e->f2 = 0x83;
+            e->f3 = 0;
+            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 1;
+            e->f2 = 0x83;
+            e->f3 = 0;
+            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100E9C);
 
