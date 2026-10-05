@@ -24,7 +24,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A9C);
 void func_80048BE4(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048BEC);
+/* The cell index of the point (halfwords x at 0 and z at 4, in 512-unit cells after an offset of 0x8000): relative to the map's origin
+ * cell (bytes 0x40 and 0x41 of the scratchpad) and inside its size (halfwords 0x44 and 0x46), the cell number x + z * width; else 0. */
+s32 func_80048BEC(s16 *arg0) {
+    u32 x = ((arg0[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    u32 z;
+
+    if (x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+        z = ((arg0[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+            goto inside;
+        }
+    }
+    return 0;
+inside:
+    return x + z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048C60);
 
@@ -56,7 +71,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-s32 func_80048BEC(void *arg0);
 s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1);

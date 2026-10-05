@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 
-extern u32 D_8011D21C[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
@@ -21,6 +21,7 @@ void func_80112BDC(StgRec *);
 
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
+extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
@@ -462,13 +463,60 @@ void func_80100C30(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D04);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D34);
+/* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
+void func_80100D34(TitleCtl *c) {
+    StgRec *o;
+    if (c->f10 == 0) {
+        o = PS1_P(StgRec, c->obj);
+        o->f09 = 0xC;
+        o->state = 0;
+        ((StgMove *)o)->fix.z += 0xC80000;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D6C);
+/* Title controller: at its counter 6 D_80122424 is cleared; below 0x1F it spawns two kind-1 effects (sub-kind 0x83) scattered around the sprite object's position. */
+void func_80100D6C(TitleCtl *c) {
+    StgRec *o;
+    StgFx *e;
+    if (c->f10 == 6) {
+        D_80122424 = 0;
+    }
+    if (c->f10 < 0x1F) {
+        o = PS1_P(StgRec, c->obj);
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 1;
+            e->f2 = 0x83;
+            e->f3 = 0;
+            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 1;
+            e->f2 = 0x83;
+            e->f3 = 0;
+            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100E9C);
+void func_80100E9C(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 0;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100ECC);
+void func_80100ECC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 0xB;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 /* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
@@ -1906,7 +1954,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011344C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801134A0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801134A8);
+void func_801134A8(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CA48[arg0->state])(arg0);
+}
 
 void func_801134E4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA58[arg0->f09])(arg0);
@@ -1967,7 +2017,10 @@ void func_80113600(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136A4);
+void func_801136A4(StgRec *arg0) {
+    D_800BC744[0] += 0xFFF00000;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136D0);
 
@@ -2558,13 +2611,83 @@ void func_801175C4(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117640);
+/* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
+ * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
+void func_80117640(StgFx *a) {
+    u8 step;
+    u8 left;
+    s8 step24;
+    step = D_8011CDCD[a->f0A * 4];
+    a->f20 += (s8)a->f0E;
+    a->f1E += (s8)step;
+    a->f22 = D_8011CDCC[a->f0A * 4];
+    step24 = (s8)D_8011CDCF[a->f0A * 4];
+    a->f09--;
+    left = a->f09;
+    a->f24 += step24;
+    if (left == 0) {
+        a->f0A++;
+        a->f09 = D_8011CDCE[a->f0A * 4];
+        if (a->f09 == 0) {
+            a->f08++;
+        }
+    }
+}
 
 void func_80117720(u8 *arg0) {
     func_80031988(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st00_func_80117740.c); compiled by make pc-check. Matching
+ * stopped at 2 differing lines (the sign shift of i / 12 is scheduled after the andi of the third rand() result; 15 min of the permuter, best
+ * score 60 of 3500, or 15 with a register difference). */
+/* Spawns up to 0x18 kind-3 effects (sub-kind 4) around the effect a: f20 is a's about 0x40 lower for the first 12 and about 0x40 higher for the
+ * rest, f1C is a's moved by the slot ((i % 12) * 0x40) and a random 0x3F, f1E is a's; f22 and f09 start from the byte table D_8011CDCC. A
+ * missing record (the pool is full) skips its slot without drawing any random number. */
+void func_80117740(StgFx *a) {
+    s16 i;
+    StgFx *e;
+    s32 r;
+    for (i = 0; i < 0x18; i++) {
+        e = (StgFx *)func_80031618();
+        if (e == NULL) {
+            continue;
+        }
+        e->kind = 3;
+        e->f2 = 4;
+        e->f0C = 4;
+        e->f0D = 1;
+        e->f3 = 0;
+        if (i < 0xC) {
+            s32 t1 = (rand() & 0xF) - 0x40;
+            e->f20 = (u16)a->f20 + t1 - 7;
+            r = -(rand() & 0xF) + 7;
+        } else {
+            s32 t2 = (rand() & 0xF) + 0x40;
+            e->f20 = (u16)a->f20 + t2 - 7;
+            r = (rand() & 7) + 8;
+        }
+        e->f0E = r;
+        {
+            s32 t3 = (rand() & 0x3F) - 0x180;
+            s32 t4 = (s16)(i % 12) * 64 + 0x40;
+            e->f1C = (u16)a->f1C + t4 + t3 - 0x1F;
+        }
+        e->f1E = a->f1E;
+        e->f14 = 0x3D48002E;
+        e->f18 = 0x2E403028;
+        e->f22 = D_8011CDCC[0];
+        e->f23 = 0;
+        e->f24 = (rand() & 7) + 0x1D;
+        e->f08 = 0;
+        e->f09 = D_8011CDCC[2] + (rand() & 3);
+        e->f0A = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117740);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117904);
 
