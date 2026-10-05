@@ -17,7 +17,7 @@ the set-up): the address of the instruction `PC_HOOK(frame)` marks in the C.
 Result: `build/pc/frame/redux.json` (schema `SCHEMA` below: the Redux commit, the ELF's SHA-1, per moment the game's state words at the
 moment, the display area's size and depth, the SHA-1 of its RGB bytes) and `build/pc/frame/redux/<name>.png` (the picture as 8-bit RGB,
 each 5-bit channel c expanded to (c << 3) | (c >> 2), the mask bit ignored: the conversion `src/pc/gpu/display.c` makes, so the two sides
-compare in RGB). The runs (default 2, never fewer: `--runs 1` is a setup error) must agree byte for byte: Redux with OpenBIOS is
+compare in RGB). The runs (default 2, never fewer: `--runs 1` is a setup error) must agree byte for byte: Redux (BIOS not recorded, probably SCPH-7001) is
 deterministic at these moments, so a difference is a failure of the comparison's premise, and a reference no two boots agreed on is never
 written. `frame_run.py` refuses a redux.json that does not say `runs` >= 2 and `run_to_run_identical`. `tools/pc/frame_run.py` (`make pc-frame`) runs the PC side and compares. The pictures are game
 output: they stay under build/ and are never committed.

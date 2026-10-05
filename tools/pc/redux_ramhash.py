@@ -15,7 +15,7 @@ shows the PC does not diverge right after the overlay lands. `--checkpoints N` t
 
 Result: `build/pc/ramhash/redux.json` (schema `SCHEMA` below: the Redux commit, the ELF's SHA-1, the hash definition, per checkpoint
 n / kind / frame / state / window / stage / 512 page hashes) and the raw probe logs `run<k>.log` beside it. The runs must agree page
-for page (and in frame, state, window and stage): Redux with OpenBIOS is deterministic at these moments (M7 study H.1), so a difference
+for page (and in frame, state, window and stage): Redux (BIOS not recorded, probably SCPH-7001) is deterministic at these moments (M7 study H.1), so a difference
 is a failure of the comparison's premise, named by checkpoint and pages. One line per checkpoint (frame, state, window word, pages equal
 to the EXE image / zero / other) and a last line `ramhash: PASS (checkpoints N, pages 512, run-to-run identical)` or
 `ramhash: FAIL (...)`. Only addresses, counts and hashes are printed or stored; the RAM never leaves Redux.
