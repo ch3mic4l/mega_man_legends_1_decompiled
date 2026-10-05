@@ -260,21 +260,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
 
+/* The pose code (func_800325D4 and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
+ * at 0x120 and 0x1A0, the shift byte at 0x74. */
+#define POSE_MAT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)))
+#define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
+
+void func_800333A0(void);
+void func_800333B4(MATRIX *m);
+void func_8003340C(MATRIX *m);
+void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: no match found (best: 9 differing lines, two of them the symbol-versus-number form of the bone-table pointer, the rest the order of
  * the scratchpad address loads against the first call's argument setup); equivalence checked against the asm by hand, by make nonmatching-check and
  * by the native test src/pc/functest/func_800325D4.c. */
-void func_800333A0(void);
-void func_800333B4(MATRIX *m);
-void func_8003340C(MATRIX *m);
-void func_800331A0(void *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
 /* Poses an actor record: the bones' rotations (the two frames func_800329D4 unpacked at scratchpad 0x120 and 0x1A0, picked by the mode at +0x106)
  * and the table of bone vectors go through func_800331A0, bone by bone, with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0,
  * func_8003340C pops it); the record keeps the root matrix (+0x1A8) and the rotated point (-0x96 up) plus the root position (+0x420). */
-#define POSE_MAT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)))
-#define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
-#define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
+
 #define POSE_BONE(off) PS1_P(SVECTOR, bones + (off))
 
 void func_800325D4(void *rec) {
@@ -461,7 +466,43 @@ void func_800329D4(void *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800331A0);
+extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
+
+/* One bone of the pose: its position (arg3, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
+ * added to its translation, the matrix is turned by the rotation arg2 (the two matrices multiplied), and the record gets the bone's matrix
+ * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. */
+void func_800331A0(u8 *arg0, s32 arg1, SVECTOR *arg2, SVECTOR *arg3) {
+    VECTOR t;
+    VECTOR scale;
+    SVECTOR q; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
+    SVECTOR p;
+    MATRIX m;
+    u8 *o;
+    s32 b;
+
+    p.vx = arg3->vx << POSE_SHIFT;
+    p.vy = arg3->vy << POSE_SHIFT;
+    p.vz = arg3->vz << POSE_SHIFT;
+    ApplyMatrix(POSE_MAT, &p, &t);
+    RotMatrix(arg2, &m);
+    MulMatrix(POSE_MAT, &m);
+    o = arg0 + arg1 * 8;
+    POSE_MAT->t[0] += t.vx;
+    POSE_MAT->t[1] += t.vy;
+    POSE_MAT->t[2] += t.vz;
+    b = arg1 << 5;
+    p.vx = *(s16 *)(arg0 + 0x14) << POSE_SHIFT;
+    p.vy = *(s16 *)(arg0 + 0x16) << POSE_SHIFT;
+    p.vz = *(s16 *)(arg0 + 0x18) << POSE_SHIFT;
+    *(s16 *)(o + 0x3A8) = (POSE_MAT->t[0] + p.vx * 7 + 4) >> 3;
+    *(s16 *)(o + 0x3AA) = (POSE_MAT->t[1] + p.vy * 7 + 4) >> 3;
+    *(s16 *)(o + 0x3AC) = (POSE_MAT->t[2] + p.vz * 7 + 4) >> 3;
+    *(MATRIX *)(arg0 + (b + 0x1C8)) = *POSE_MAT;
+    scale.vx = D_80097CFC << POSE_SHIFT;
+    scale.vy = scale.vx;
+    scale.vz = scale.vx;
+    ScaleMatrix((MATRIX *)(arg0 + (b + 0x1C8)), &scale);
+}
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
