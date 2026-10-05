@@ -179,7 +179,12 @@ void func_80044F44(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045038);
+void func_80045038(StgFx *arg0) {
+    if (--arg0->f0B == 0) {
+        arg0->kind = 0;
+        func_80031988((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045074);
 
