@@ -9,6 +9,7 @@
 #include "psyq/libapi.h"
 #include "psyq/libcd.h"
 #include "psyq/libetc.h"
+#include "psyq/libgte.h"
 #include "pc_hooks.h"
 
 #include "cd_drive.h"
@@ -23,6 +24,7 @@
 #include <errno.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1368,6 +1370,31 @@ static void top(u32 pass, u32 cd, u32 since, u16 want, int want_changed, int lin
 
 #define TOP(pass, cd, since, want, changed) top(pass, cd, since, want, changed, __LINE__)
 
+/* PC_HOOK(matrix_trans_zero) (src/pc/runtime/hooks.c; M7 stage 6): the three translation words of a MATRIX (offset 0x14, 12 bytes) are
+ * set to 0 and nothing else changes: a 32-byte block of a non-zero pattern, with a guard on both sides, before and after. */
+static void test_matrix_trans_zero(void) {
+    union {
+        u8 b[48];
+        MATRIX m;
+    } blk;
+    u8 want[48];
+    int i;
+
+    for (i = 0; i < 48; i++) {
+        blk.b[i] = (u8)(0xA5 ^ i);
+        want[i] = blk.b[i];
+    }
+    for (i = 0x14; i < 0x20; i++) {
+        want[i] = 0;
+    }
+    pc_hook_matrix_trans_zero(&blk.m);
+    CHECK(memcmp(blk.b, want, 48) == 0);
+    CHECK(blk.m.t[0] == 0 && blk.m.t[1] == 0 && blk.m.t[2] == 0);
+    CHECK(offsetof(MATRIX, t) == 0x14 && sizeof(MATRIX) == 0x20);
+    pc_hook_matrix_trans_zero(&blk.m); /* idempotent */
+    CHECK(memcmp(blk.b, want, 48) == 0);
+}
+
 static void test_pad_script(void) {
     char err[200];
     static const struct { const char *moment, *what; int ok; } adds[] = {
@@ -1556,6 +1583,7 @@ int main(int argc, char **argv) {
     test_zero_tick_cd();
     test_reentrancy();
     test_idle_and_frame_hooks();
+    test_matrix_trans_zero();
     test_pad_script();
 
     if (n_failed != 0) {

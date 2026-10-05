@@ -21,7 +21,7 @@ typedef struct {
     u8 pad14[0x10];
     u32 obj;         /* 0x24, address of the sprite object (StgRec) */
     u32 f28;         /* 0x28, address of a third object (a StgRec) */
-    u8 pad2C[0x4];
+    u32 f2C;         /* 0x2C, address of a fifth object (a StgRec) */
     u32 obj2;        /* 0x30, address of a second object (a StgRec) */
     u8 pad34[0x2C];
     u32 f60;         /* 0x60, address of a fourth object (a StgRec) */

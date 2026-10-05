@@ -8,6 +8,7 @@
 
 #include "clock.h"
 #include "pc_hooks.h"
+#include "psyq/libgte.h"
 
 static PcHookFn checkpoint_fn;
 static PcPassObserver pass_observer;
@@ -37,6 +38,14 @@ void pc_hook_idle(int waiting) {
     if (waiting) {
         pc_clock_advance(pc_clock_ticks_to_vblank());
     }
+}
+
+void pc_hook_matrix_trans_zero(void *m) {
+    MATRIX *mat = (MATRIX *)m;
+
+    mat->t[0] = 0;
+    mat->t[1] = 0;
+    mat->t[2] = 0;
 }
 
 static u32 frame_limit;

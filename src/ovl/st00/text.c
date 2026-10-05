@@ -328,7 +328,30 @@ void func_80100920(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801009B0);
+extern s8 D_800A2D0B;
+
+void func_801009B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->obj);
+
+    if (c->f10 == 0) {
+        o->f09 = 4;
+        o->state = 0;
+    }
+    if (c->f10 == 0x78) {
+        D_800A2D0B = 1;
+    }
+    if (c->f10 == 0xD2) {
+        o->f09 = 5;
+        o->state = 0;
+    }
+    if (c->f10 == 0x136) {
+        o->f09 = 7;
+        o->state = 0;
+    }
+    if (c->f10 == 0x172) {
+        PS1_P(StgRec, c->f2C)->f09 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100A3C);
 
@@ -1016,9 +1039,29 @@ void func_8010CEB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CF0C);
+void func_8010CF0C(StgRec *arg0) {
+    arg0->fAC = 0x17;
+    func_800322A8(arg0, 0x17, 0);
+    arg0->f108 = 0x14;
+    arg0->f114 = 0x15;
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CF60);
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
+extern u32 D_800C4CA8;
+extern u32 D_800C4CAC;
+
+void func_8010CF60(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x78) {
+        PS1_P(StgRec, D_800C4C70)->f09 = 1;
+        PS1_P(StgRec, D_800C4CA8)->f09 = 1;
+        func_80031988(PS1_P(u8, D_800C4CAC));
+    }
+    if (*PS1_P(u8, arg0->f98) == 0x7F) {
+        arg0->fAC = 0x18;
+        func_800322A8(arg0, 0x18, 0);
+    }
+}
 
 void func_8010CF0C(StgRec *);
 void func_8010CF60(StgRec *);
@@ -1443,7 +1486,55 @@ void func_80112C9C(StgRec *arg0) {
     RotMatrixY(arg0->f46, (MATRIX *)&w[6]);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112D14);
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
+
+void func_80112D14(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX, the halfwords at 0x38..0x3C a position */
+    s32 *w = (s32 *)arg0;
+    u8 *act;
+    VECTOR sc;
+    SVECTOR ang;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
+
+    if (arg0->f0C != 0) {
+        func_80031988((u8 *)arg0);
+    }
+    act = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, &rot);
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
+    /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing reads
+     * them: the model draw functions (D_800898D0: func_8002A160 and the three behind func_8002AB70/B2C8/BD48) take the block at +0x14 and read
+     * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (0x18..0x23 of the block are not read), the
+     * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
+     * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
+    PC_HOOK(matrix_trans_zero, &mul);
+    w[6] = ((s32 *)&mul)[0];
+    w[7] = ((s32 *)&mul)[1];
+    w[8] = ((s32 *)&mul)[2];
+    w[9] = ((s32 *)&mul)[3];
+    w[10] = ((s32 *)&mul)[4];
+    w[11] = ((s32 *)&mul)[5];
+    w[12] = ((s32 *)&mul)[6];
+    w[13] = ((s32 *)&mul)[7];
+    sc.vz = 0x8000;
+    sc.vy = 0x8000;
+    sc.vx = 0x8000;
+    ScaleMatrix((MATRIX *)&w[6], &sc);
+    ang.vx = 0x50;
+    ang.vy = 0;
+    ang.vz = -0x140;
+    ApplyMatrixSV(&mul, &ang, &res);
+    arg0->f38.x = res.vx + *(u16 *)(act + 0x198);
+    arg0->f38.y = res.vy + *(u16 *)(act + 0x19A);
+    arg0->f38.z = res.vz + *(u16 *)(act + 0x19C);
+    arg0->f40 = 0x02808080;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112E80);
 
@@ -1480,8 +1571,6 @@ void func_8011316C(StgRec *arg0) {
     w[12] = 0;
     w[13] = 0;
 }
-
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
 void func_80113194(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
@@ -1872,7 +1961,41 @@ void func_80116ED4(StgFx *a) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80116ED4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117094);
+/* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
+ * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
+void func_80117094(StgFx *a) {
+    StgFx *e;
+    s32 t;
+    if ((a->f0B & 7) == 0) {
+        e = (StgFx *)func_80031618();
+        e->kind = 3;
+        e->f2 = 2;
+        e->f3 = 1;
+        e->f0C = 2;
+        e->f0D = 1;
+        e->f0E = a->f0E;
+        e->f1C = a->f1C;
+        e->f20 = a->f20;
+        e->f1E = a->f1E;
+        if ((s8)e->f0E == 7) {
+            e->f14 = 0x3C880006;
+        } else {
+            e->f14 = 0x3C880026;
+        }
+        t = D_8011CD74[(s8)e->f0E];
+        e->f22 = 0x80;
+        e->f24 = 1;
+        e->f0B = 0x20;
+        e->f28 = 0x100;
+        e->f23 = 0;
+        e->f18 = (t << 7) | 0x2E000000;
+        e->f2C = (u16)e->f24 << 8;
+    }
+    a->f0B++;
+    if (a->f0B > 0x10) {
+        func_80031988((u8 *)a);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801171C4);
 
