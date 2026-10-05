@@ -1591,7 +1591,13 @@ void func_80113010(StgRec *arg0) {
 void func_8011304C(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113054);
+void func_80113054(StgRec *arg0) {
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
+        arg0->f38.y += 2;
+    } else {
+        arg0->f38.y -= 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011308C);
 
