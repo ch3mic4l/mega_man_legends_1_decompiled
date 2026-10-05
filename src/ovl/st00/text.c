@@ -58,6 +58,8 @@ void func_8010C5D0(StgRec *, s32);
 void func_8010C6B8(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
+u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
@@ -372,7 +374,47 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100A94);
+void func_80100A94(TitleCtl *c) {
+    StgPoolSlot *p;
+
+    if (c->f10 == 0) {
+        p = (StgPoolSlot *)func_800316BC();
+        p->kind = 1;
+        p->f2 = 3;
+        p->f4 = 0;
+        p->f3 = 2;
+        p->f5 = 0;
+        p = (StgPoolSlot *)func_800316BC();
+        p->kind = 1;
+        p->f2 = 3;
+        p->f4 = 0;
+        p->f3 = 3;
+        p->f5 = 0;
+        p = (StgPoolSlot *)func_800316BC();
+        p->kind = 1;
+        p->f2 = 4;
+        p->f4 = 0;
+        p->f3 = 0;
+        p->f5 = 0;
+    }
+    if (c->f10 == 0x1A) {
+        PS1_P(StgRec, c->f44)->f09 = 1;
+        PS1_P(StgRec, c->f44)->state = 0;
+    }
+    if (c->f10 == 0x21) {
+        PS1_P(StgRec, c->f48)->f09 = 1;
+        PS1_P(StgRec, c->f48)->state = 0;
+    }
+    if (c->f10 == 0x28) {
+        PS1_P(StgRec, c->f40)->f09 = 1;
+        PS1_P(StgRec, c->f40)->state = 0;
+    }
+    if (c->f10 == 0x31) {
+        PS1_P(StgRec, c->obj)->f09 = 9;
+        PS1_P(StgRec, c->obj)->state = 0;
+        D_80122424 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100BE8);
 
