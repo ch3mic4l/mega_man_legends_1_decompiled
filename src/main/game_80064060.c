@@ -239,7 +239,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006779C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067884);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800679B8.c (pc_functest: the digits and glyphs for edge, boundary, every-second and random counters up to 0xFFFFFFFF). */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_8008D028[];  /* glyph per digit */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */

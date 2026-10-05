@@ -465,7 +465,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8004E304.c (pc_functest: the strict edge tests, the wrapped 16-bit subtractions, both edge positions, the scratchpad outputs). */
 /* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
  * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
  * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
@@ -2055,7 +2055,7 @@ extern s8 Game_stage[];  /* the stage number and its sub-number, two bytes */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005DC10.c (pc_functest: every row, decoys, the 0xFF terminator, signed stage bytes, a zero argument).
  * Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {

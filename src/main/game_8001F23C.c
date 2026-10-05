@@ -4840,7 +4840,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800319F4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031A4C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
 /* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
 /* D_800988C8 and D_80098838 are the first words of two bit-set arrays (declared above). */
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C; /* pending bits */

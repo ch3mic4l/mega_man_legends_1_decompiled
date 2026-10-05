@@ -3244,7 +3244,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (nineteen functions, 359,950 checks in all, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (twenty-five functions, 757,245 checks in all, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -3271,10 +3271,19 @@ four input halfwords plus random ones, the full images of four areas compared; 1
 The stage rung added the first overlay test, `st00_func_80117740` (calls the overlay's own `st00__func_80117740`: a burst of up to 24 effects from
 `func_80031618`'s pool, no `rand()` drawn for a pass whose allocation fails; the pool, the in-use words, the effect record and the generator's next 8 draws
 against an asm model, every free count 0..64, scattered and edge patterns; 1,211 checks; m7-stage14).
+Round 4 (functest4) added six more leaf functions of the boot, title, stage-load and stage rungs, each with two independent expectations (by construction and an
+instruction-by-instruction asm model in the test) and 2-7 hand mutations that fail the test (in the task's report): `func_80031AA4` (the pool release: eight pending
+words cleared into their in-use words, pair by pair, every other byte kept; 2,424 checks), `func_800196A0` (the two sets of ten POLY_FT4 texture fills: strips, the
+narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `func_8005DC10` (the stage-table lookup: the byte
+loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
+clip: strict edge tests with the 16-bit wrapped subtractions, both edge positions, the scratchpad offsets and outputs; a case whose 32-bit product wraps is judged
+by the asm model alone, the PC build being `-fwrapv`; 237,019), `func_8003A154` (the yaw limiter: every branch, the wrap ties, negative steps, arguments of 2^30
+and more judged by the asm model; 77,804) and `func_800679B8` (the frame counter as hh:mm:ss digits and glyph bytes: multiply-high divisions against 64-bit
+formatting, every second of two hours, every hour boundary to 140 h, random 32-bit counters; 48,336).
 
-**Not yet tested** (every FUNCTIONAL function but those nineteen, 172 definitions of the 181 `#ifdef NON_MATCHING` blocks of `src/main` and `src/ovl`,
-helpers included; main: `game.c` 18, `game_80014AC0.c` 2, `game_800155A4.c` 4, `game_80017618.c` 25, `game_8001F23C.c` 55, `game_800320B8.c` 15,
-`game_80037534.c` 11, `game_8003BE40.c` 5, `game_800485E4.c` 19, `game_80064060.c` 4; overlays: `st00` 7, `st01` 5, `st07` 2). Several have other evidence
+**Not yet tested** (every FUNCTIONAL function but those twenty-five, 166 definitions of the 181 `#ifdef NON_MATCHING` blocks of `src/main` and `src/ovl`,
+helpers included; main: `game.c` 18, `game_80014AC0.c` 2, `game_800155A4.c` 4, `game_80017618.c` 24, `game_8001F23C.c` 54, `game_800320B8.c` 15,
+`game_80037534.c` 10, `game_8003BE40.c` 5, `game_800485E4.c` 17, `game_80064060.c` 3; overlays: `st00` 7, `st01` 5, `st07` 2). Several have other evidence
 (the boot rungs' RAM comparison, `make nonmatching-check`'s smoke, `pc_threadtest` runs `func_80012BC4`), none a per-function equivalence test. List them with
 `grep -rn -A3 "^#ifdef NON_MATCHING" src/main src/ovl`. `make pc-san-test` runs `pc_functest` with the other programs (`tools/pc/san_test.py`: exit 0, its own
 PASS line, no sanitizer report); a call that leaves `ps1ram` aborts under the sanitizers as it does in the normal build.

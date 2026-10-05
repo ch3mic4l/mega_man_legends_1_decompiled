@@ -748,7 +748,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800196A0.c (pc_functest: all 20 packets, the strips, the narrow last strip, the second row, the untouched bytes). Same
  * code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
 extern POLY_FT4 D_80098E70[]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 

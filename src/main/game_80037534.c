@@ -770,7 +770,7 @@ u32 func_8003A13C(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8003A154.c (pc_functest: every branch of the limiter, ties, the wrap cases, a negative step, unnormalised results). Reads
  * the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
 /* Limits the yaw arg0 (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
  * arg2 is the largest step allowed from the current yaw, arg1 the margin kept beyond it when the target is on the far side. Returns the angle to
