@@ -1,3 +1,5 @@
+/* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
+ * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `func_80050C2C` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
  * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, func_80051A78, func_80063BC8, func_8001DA58/DA8C (the scene flags),
  * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
@@ -41,7 +43,8 @@
  *     equals id the id becomes entry [byte D_800C356F + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
  *     request queue gets a kind 7 request with the file's LBA at +8 (the queue is empty: the tail advances one 16-byte record).
  *
- * One expectation per case, from this description (`model()`), not the C. The scene (`trigscene.h`) is one record with one box and one part: the hit's type
+ * Two expectations: `model()`, one per random case, from this description (not the C); and the truth table `fixtures` below (131 predetermined rows with
+ * literal request fields, queue words, flag bits, record bytes and pool records, run first by `run_fixtures`), which does not use `model()`. The scene (`trigscene.h`) is one record with one box and one part: the hit's type
  * is the part's high byte, its parameter the part's last halfword, its position the box's and part's centre; all 256 cells carry tile 1. Varied per case:
  * the record's gate fields, the type (every value 1..0xFF, the jump-table ones more often), the parameter (bit 15 clear: a set bit makes the probe the
  * moved point, which func_800514FC.c covers), the entry list (0..4 entries, matching in all or all but one coordinate, any angle difference including
@@ -59,7 +62,8 @@
  * `+= 0x8000`; the call group's `par & 0xF` as `& 0x7`, a1 0x10 as 0x11, the 0x2C table index, 0x60's table value + 1; 0x50's `par & 0xFF` as `par & 0xF`,
  * Game_stage 0xE as 0xF, flags 0x1E/0x27 neighbours and the flag it sets (0x608/0x605); 0x52's flags 0x44/0x49; 0x53's flag 0x56 and the |= 0x40; 0x54's `& 0x1F` as
  * `& 0xF`; 0x56's a3; `||` as `&&` between func_800519E4 and func_80051A78; the entry's flags bit 15 as bit 14; type 1's gate test removed; case 8's z compare
- * turned into `!=`; the +0xBD test as `> 0`; the high-nibble test as `& 0xE0`. The pool call's mask as 0x57, 0x5E, 0x16, 0x46, 0x36, 0x52, 0x100 and its flags as 4, 1, 7, 0xD, 0x85, and the call removed: all fail (the former survivor 0x57 included). */
+ * turned into `!=`; the +0xBD test as `> 0`; the high-nibble test as `& 0xE0`. 47 further mutations (the angle window, each `q` skip, request bytes, flag numbers, table masks and values, the gate tests, ...) were run against the final test: all fail, 45 of them
+ * also a fixture row each (the other two by the random cases only before their rows were moved to a distinguishing nibble). The pool call's mask as 0x57, 0x5E, 0x16, 0x46, 0x36, 0x52, 0x100 and its flags as 4, 1, 7, 0xD, 0x85, and the call removed: all fail (the former survivor 0x57 included). */
 #include "functest.h"
 #include "trigscene.h"
 
@@ -960,6 +964,400 @@ static void run_case(void) {
     }
 }
 
+/* The truth table: predetermined fixtures, a second expectation written from the asm's description above and independent of `model()`: each row builds a
+ * fixed state (below) and lists the request fields, queue words, flag bits and record bytes the call must change as literals, and everything else must stay as
+ * the baseline left it.
+ *
+ * Baseline of every row: the record R is zero except the gate fields (halfwords +0x11E and +0x136 = 4), the position (+0x14, +0x16, +0x18 = the hit's position
+ * 0x800, 0x10, 0x900 plus the row's `rd`), the word +0x1C = 0x00100000 and the angle +0x56 (default 0x400); the hit is the scene's (type, param) at that position;
+ * the request record D_800C3558 is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
+ * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
+ * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every D_800893BC slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
+ * bank D_800C1B78 = 9 and D_800C1B7A = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
+ * below. A `scene` row starts that scene (func_8001DDE4): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
+ * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is func_8002EE90(0x56, 5) on the pools: the live records of
+ * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, D_800C3580 record 1, D_8009CF88 records 5 (byte 0 bit 0) and 6 (the word), the
+ * D_800A3B40 records 0 and 32 (byte +2 = 0x10, live); the live records of the unselected pools (the players', D_800BFB20, D_800A3B40 records 31 and 63 with byte +2
+ * = 0x90, D_800A2D08, D_800BF118, the title record) and the dead ones stay at 5. */
+enum { FR_NONE, FR_REQ, FR_Q7, FR_FL, FR_C84, FR_C8A, FR_REC, FR_CDQ };
+typedef struct {
+    u8 region;
+    u16 off;
+    u8 size;
+    u32 val; /* FR_FL: the bits OR-ed in (a flag set); the others: the value stored, little-endian, `size` bytes */
+} FxEff;
+typedef struct {
+    u16 fl;
+    s16 kind, h4;
+    u8 b6, b7;
+    s16 pos[4], dst[4];
+} FxEnt;
+typedef struct {
+    const char *name;
+    u16 type, par;
+    int nent;
+    FxEnt ent[3];
+    s16 rd[3];
+    s16 ang;
+    u8 rec1, rec9, recbd, rec74, b1e0, stage;
+    s16 b1b78, b1b7a;
+    int nflags;
+    u16 flags[4];
+    u16 ret;
+    u8 scene;
+    int qadv, pool, notfound;
+    FxEff eff[28];
+} Fx;
+
+static const Fx fixtures[] = {
+    {.name = "514FC finds nothing", .type = 0x1, .ret = 0x0, .notfound = 1},
+    {.name = "gate: +0xBD nonzero", .type = 0x2, .nent = 1, .ent = {{0x8005, 0, 0, 0x61, 0x72, {2048, 16, 2304, 1024}, {4660, 32, 9029, 768}}}, .recbd = 0x1, .ret = 0x0},
+    {.name = "gate: +0xBD = 0x80 (signed byte)", .type = 0x2, .nent = 1, .ent = {{0x8005, 0, 0, 0x61, 0x72, {2048, 16, 2304, 1024}, {4660, 32, 9029, 768}}}, .recbd = 0x80, .ret = 0x0},
+    {.name = "type 1: matching entry", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0x61, 0x72, {2048, 16, 2304, 0}, {4660, 32, 9029, 768}}}, .rd = {16, 4, 16}, .ret = 0x1, .eff = {{FR_REQ, 0x14, 1, 0xFF}, {FR_REQ, 0x8, 2, 0x1244}, {FR_REQ, 0xA, 2, 0x14}, {FR_REQ, 0xC, 2, 0x2355}, {FR_REQ, 0x12, 2, 0x400}, {FR_REQ, 0x16, 1, 0x61}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x17, 1, 0x72}}},
+    {.name = "type 1: gate skipped (+1 high nibble): no request", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0x61, 0x72, {2048, 16, 2304, 0}, {4660, 32, 9029, 768}}}, .rec1 = 0x10, .ret = 0x1},
+    {.name = "type 1: entry differs in z", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0x61, 0x72, {2048, 16, 2305, 0}, {4660, 32, 9029, 768}}}, .ret = 0x1},
+    {.name = "type 1: entry differs in y", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0x61, 0x72, {2048, 17, 2304, 0}, {4660, 32, 9029, 768}}}, .ret = 0x1},
+    {.name = "type 1: entry differs in x", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0x61, 0x72, {2049, 16, 2304, 0}, {4660, 32, 9029, 768}}}, .ret = 0x1},
+    {.name = "type 1: 16-bit wrap of dst x and z", .type = 0x1, .nent = 1, .ent = {{0x0, 0, 0, 0xFE, 0x1, {2048, 16, 2304, 0}, {-16, 32, -8, 768}}}, .rd = {32, 0, 48}, .ret = 0x1, .eff = {{FR_REQ, 0x14, 1, 0xFF}, {FR_REQ, 0x8, 2, 0x10}, {FR_REQ, 0xA, 2, 0x10}, {FR_REQ, 0xC, 2, 0x28}, {FR_REQ, 0x12, 2, 0x400}, {FR_REQ, 0x16, 1, 0xFE}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x17, 1, 0x1}}},
+    {.name = "type 2: request (angle equal), sound bank not loaded", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 4: request (angle equal), sound bank not loaded", .type = 0x4, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x4, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 5: request (angle equal), sound bank not loaded", .type = 0x5, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x5, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 6: request (angle equal), sound bank not loaded", .type = 0x6, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x6, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: angle window edge 0x200 accepts (sum 0x400)", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 512}, {2560, 48, 2816, 512}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: angle 0x1FF rejects (sum 0x401)", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 511}, {2560, 48, 2816, 512}}}, .ret = 0x2},
+    {.name = "type 2: angle 0x600 accepts (sum 0x000)", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1536}, {2560, 48, 2816, 512}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: entry angle -0x9FF (sum 0xFFF) rejects", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, -2559}, {2560, 48, 2816, 512}}}, .ret = 0x2},
+    {.name = "type 2: entry angle -0x200 (sum 0x800) rejects", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, -512}, {2560, 48, 2816, 512}}}, .ret = 0x2},
+    {.name = "type 2: entry angle 0x1200 (sum -0xC00, 0x400 mod 0x1000) accepts", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 4608}, {2560, 48, 2816, 512}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: first entry differs in z, second matches", .type = 0x2, .nent = 2, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2305, 1024}, {2560, 48, 2816, 512}}, {0x5, 0, 4660, 0x55, 0x66, {2048, 16, 2304, 1024}, {4369, 34, 13107, 1092}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0x1111}, {FR_REQ, 0xA, 2, 0x22}, {FR_REQ, 0xC, 2, 0x3333}, {FR_REQ, 0xE, 2, 0x444}, {FR_REQ, 0x12, 2, 0x444}, {FR_REQ, 0x16, 1, 0x55}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x66}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: both entries match: the first wins", .type = 0x2, .nent = 2, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}, {0x5, 0, 4660, 0x55, 0x66, {2048, 16, 2304, 1024}, {4369, 34, 13107, 1092}}}, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: no entry matches", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2305, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x2},
+    {.name = "type 2: gate fails (state 5)", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .rec9 = 0x5, .ret = 0x2},
+    {.name = "type 2: gate state 4 passes", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .rec9 = 0x4, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 2: gate state 2 fails", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .rec9 = 0x2, .ret = 0x2},
+    {.name = "type 2: gate skipped (+1 high nibble): not a gate pass", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .rec1 = 0x80, .ret = 0x2},
+    {.name = "type 5: 800519E4 ends (flags 0x7E0 and 0x7C0)", .type = 0x5, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 2, .flags = {0x7E0, 0x7C0}, .ret = 0x5, .eff = {{FR_FL, 0xFC, 1, 0x80}, {FR_FL, 0xF8, 1, 0x80}}},
+    {.name = "type 5: 800519E4 ends (flag 0x7E0|5 and 0x7C0|5)", .type = 0x5, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 2, .flags = {0x7E5, 0x7C5}, .ret = 0x5, .eff = {{FR_FL, 0xFC, 1, 0x4}, {FR_FL, 0xF8, 1, 0x4}}},
+    {.name = "type 5: 9E4 posts (0x7E0 set, 0x7C0 clear), state 3", .type = 0x5, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .b1e0 = 0x3, .nflags = 1, .flags = {0x7E0}, .ret = 0x5, .eff = {{FR_FL, 0xFC, 1, 0x80}, {FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x34}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 6: 9E4 posts (0x7E5 set), game state 0: 63BC8 silent, the call ends", .type = 0x6, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 1, .flags = {0x7E5}, .ret = 0x6, .eff = {{FR_FL, 0xFC, 1, 0x4}}},
+    {.name = "type 4: A78 kind 2 (flag 0x28 clear) starts scene 0x18, no request", .type = 0x4, .nent = 1, .ent = {{0x5, 2, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x4, .scene = 0x18, .eff = {{FR_FL, 0x5, 1, 0x80}}},
+    {.name = "type 4: A78 kind 3 starts scene 0x27", .type = 0x4, .nent = 1, .ent = {{0x5, 3, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x4, .scene = 0x27, .eff = {{FR_FL, 0x5, 1, 0x40}}},
+    {.name = "type 4: A78 kind 1 (flag 0x2C set, b62 0) starts scene 0x1B", .type = 0x4, .nent = 1, .ent = {{0x5, 1, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 1, .flags = {0x2C}, .ret = 0x4, .scene = 0x1B, .eff = {{FR_FL, 0x5, 1, 0x8}}},
+    {.name = "type 4: A78 kind 2 but flag 0x28 set: the request", .type = 0x4, .nent = 1, .ent = {{0x5, 2, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 1, .flags = {0x28}, .ret = 0x4, .qadv = 1, .eff = {{FR_FL, 0x5, 1, 0x80}, {FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 8: kind 2 ignored (no A78): the request", .type = 0x8, .nent = 1, .ent = {{0x5, 2, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .ret = 0x8, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 8: angle ignored", .type = 0x8, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 30583}, {2560, 48, 2816, 512}}}, .ret = 0x8, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 8: 9E4 ends", .type = 0x8, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x3, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .nflags = 2, .flags = {0x7E0, 0x7C0}, .ret = 0x8, .eff = {{FR_FL, 0xFC, 1, 0x80}, {FR_FL, 0xF8, 1, 0x80}}},
+    {.name = "type 2: bank already loaded, entry id negative: no queue", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x0, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .b1b78 = 5, .ret = 0x2, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x0}}},
+    {.name = "type 2: bank loaded, entry id equals the second id: no queue", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x1, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .b1b78 = 5, .b1b7a = 7, .ret = 0x2, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x1}}},
+    {.name = "type 2: bank loaded, entry id 7: queue file 7", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x1, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .b1b78 = 5, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x1}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x2015}}},
+    {.name = "type 2: bank loaded, entry id 8: queue file 8", .type = 0x2, .nent = 1, .ent = {{0x5, 0, 4660, 0x41, 0x2, {2048, 16, 2304, 1024}, {2560, 48, 2816, 512}}}, .b1b78 = 5, .b1b7a = 7, .ret = 0x2, .qadv = 1, .eff = {{FR_REQ, 0x14, 1, 0x2}, {FR_REQ, 0x8, 2, 0xA00}, {FR_REQ, 0xA, 2, 0x30}, {FR_REQ, 0xC, 2, 0xB00}, {FR_REQ, 0xE, 2, 0x200}, {FR_REQ, 0x12, 2, 0x200}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x19, 1, 0x15}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x2}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x2018}}},
+    {.name = "type 3: request with the pool call and flag 0x7B0 (q1, record x above the hit's)", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x400}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x400}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3: record x equal to the hit's (q1 does not skip)", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x400}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x400}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3: q1 skips (record x below the hit's)", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {-1, 0, 0}, .ret = 0x3},
+    {.name = "type 3: entry flags bit 15 clear: flag 0x7B1, no request", .type = 0x3, .nent = 1, .ent = {{0x5, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .ret = 0x3, .eff = {{FR_FL, 0xF6, 1, 0x40}}},
+    {.name = "type 3: 9E4 ends", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .nflags = 2, .flags = {0x7E0, 0x7C0}, .ret = 0x3, .eff = {{FR_FL, 0xFC, 1, 0x80}, {FR_FL, 0xF8, 1, 0x80}}},
+    {.name = "type 3: 9E4 posts (63BC8 with h4) and ends", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .b1e0 = 0x3, .nflags = 1, .flags = {0x7E0}, .ret = 0x3, .eff = {{FR_FL, 0xFC, 1, 0x80}, {FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x77}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 3 q0 (angle 0x1000): record z below the hit's skips", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 4096}, {3072, 64, 3328, 768}}}, .rd = {0, 0, -1}, .ang = 4096, .ret = 0x3},
+    {.name = "type 3 q0: record z equal proceeds", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 4096}, {3072, 64, 3328, 768}}}, .ang = 4096, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x1000}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x1000}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3 q0: record z above proceeds", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 4096}, {3072, 64, 3328, 768}}}, .rd = {0, 0, 5}, .ang = 4096, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x1000}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x1000}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3 q1 (angle 0x400): record x below skips", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rd = {-1, 0, 0}, .ret = 0x3},
+    {.name = "type 3 q2 (angle 0x800): record z above the hit's skips", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 2048}, {3072, 64, 3328, 768}}}, .rd = {0, 0, 1}, .ang = 2048, .ret = 0x3},
+    {.name = "type 3 q2: record z equal proceeds", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 2048}, {3072, 64, 3328, 768}}}, .ang = 2048, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x800}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x800}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3 q3 (angle 0xC00): record x above the hit's skips", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 3072}, {3072, 64, 3328, 768}}}, .rd = {1, 0, 0}, .ang = 3072, .ret = 0x3},
+    {.name = "type 3 q3: record x equal proceeds", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 3072}, {3072, 64, 3328, 768}}}, .ang = 3072, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0xC00}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0xC00}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3 q0 for the negative angle -0x300 (division toward zero): record z below skips", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, -768}, {3072, 64, 3328, 768}}}, .rd = {0, 0, -1}, .ang = -768, .ret = 0x3},
+    {.name = "type 3 q0 for -0x300: record x above does not skip (q3 would)", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, -768}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .ang = -768, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0xFFFFFD00}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0xFFFFFD00}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3: angle sum has bit 0x400 (entry angle -0x200 off): skipped", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 512}, {3072, 64, 3328, 768}}}, .ret = 0x3},
+    {.name = "type 3: entry angle +0x200 off: sum 0 accepted", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1536}, {3072, 64, 3328, 768}}}, .rd = {16, 0, 0}, .ret = 0x3, .qadv = 1, .pool = 1, .eff = {{FR_REQ, 0x0, 2, 0x800}, {FR_REQ, 0x2, 2, 0x10}, {FR_REQ, 0x4, 2, 0x900}, {FR_REQ, 0x6, 2, 0x400}, {FR_REQ, 0x8, 2, 0xC00}, {FR_REQ, 0xA, 2, 0x40}, {FR_REQ, 0xC, 2, 0xD00}, {FR_REQ, 0xE, 2, 0x300}, {FR_REQ, 0x10, 2, 0x600}, {FR_REQ, 0x12, 2, 0x300}, {FR_REQ, 0x16, 1, 0x41}, {FR_REQ, 0x19, 1, 0xA}, {FR_REQ, 0x15, 1, 0x0}, {FR_REQ, 0x18, 1, 0x2}, {FR_REQ, 0x17, 1, 0x3}, {FR_FL, 0xF6, 1, 0x80}, {FR_CDQ, 0x0, 4, 0x7}, {FR_CDQ, 0x8, 4, 0x200F}}},
+    {.name = "type 3: no matching entry", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2306, 1024}, {3072, 64, 3328, 768}}}, .ret = 0x3},
+    {.name = "type 3: gate fails", .type = 0x3, .nent = 1, .ent = {{0x8005, 0, 1911, 0x41, 0x3, {2048, 16, 2304, 1024}, {3072, 64, 3328, 768}}}, .rec9 = 0x5, .ret = 0x3},
+    {.name = "type 0x10: nudge (flag 0x60F set, +0x74 zero)", .type = 0x10, .nflags = 1, .flags = {0x60F}, .ret = 0x10, .eff = {{FR_FL, 0xC1, 1, 0x1}, {FR_REC, 0x14, 2, 0x808}, {FR_REC, 0x1C, 4, 0x180000}}},
+    {.name = "type 0x10: +0x74 nonzero: nothing", .type = 0x10, .rec74 = 0x1, .nflags = 1, .flags = {0x60F}, .ret = 0x10, .eff = {{FR_FL, 0xC1, 1, 0x1}}},
+    {.name = "type 0x10: flag 0x60F clear: nothing", .type = 0x10, .ret = 0x10},
+    {.name = "type 0x10: +0x74 = 0x80 (signed nonzero): nothing", .type = 0x10, .rec74 = 0x80, .nflags = 1, .flags = {0x60F}, .ret = 0x10, .eff = {{FR_FL, 0xC1, 1, 0x1}}},
+    {.name = "type 0x20: call with table[0x20] + param low nibble", .type = 0x20, .par = 0x5, .b1e0 = 0x3, .ret = 0x20, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x74}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x27: call with table[0x27] + param low nibble", .type = 0x27, .par = 0x1F, .b1e0 = 0x3, .ret = 0x27, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xAF}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x2A: call with table[0x2A] + param low nibble", .type = 0x2A, .b1e0 = 0x3, .ret = 0x2A, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xB5}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x2B: call with table[0x2B] + param low nibble", .type = 0x2B, .par = 0x9, .b1e0 = 0x3, .ret = 0x2B, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xC5}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x30: call with table[0x30] + param low nibble", .type = 0x30, .par = 0x3, .b1e0 = 0x3, .ret = 0x30, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xE2}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x37: call with table[0x37] + param low nibble", .type = 0x37, .par = 0x2, .b1e0 = 0x3, .ret = 0x37, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x12}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x39: call with table[0x39] + param low nibble", .type = 0x39, .par = 0xE, .b1e0 = 0x3, .ret = 0x39, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x2C}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x3C: call with table[0x3C] + param low nibble", .type = 0x3C, .par = 0x4, .b1e0 = 0x3, .ret = 0x3C, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x37}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x3F: call with table[0x3F] + param low nibble", .type = 0x3F, .par = 0xF, .b1e0 = 0x3, .ret = 0x3F, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x57}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x40: call with table[0x40] + param low nibble", .type = 0x40, .b1e0 = 0x3, .ret = 0x40, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x4F}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x43: call with table[0x43] + param low nibble", .type = 0x43, .par = 0x7, .b1e0 = 0x3, .ret = 0x43, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x6B}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x45: call with table[0x45] + param low nibble", .type = 0x45, .par = 0x10, .b1e0 = 0x3, .ret = 0x45, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x72}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x49: call with table[0x49] + param low nibble", .type = 0x49, .par = 0xB, .b1e0 = 0x3, .ret = 0x49, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x99}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x55: call with table[0x55] + param low nibble", .type = 0x55, .par = 0x6, .b1e0 = 0x3, .ret = 0x55, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xE8}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x20 with game state 4: 63BC8 silent", .type = 0x20, .par = 0x1, .b1e0 = 0x4, .ret = 0x20},
+    {.name = "type 0x20: gate fails: nothing", .type = 0x20, .par = 0x1, .rec9 = 0x5, .b1e0 = 0x3, .ret = 0x20},
+    {.name = "type 0x20: gate skipped: nothing", .type = 0x20, .par = 0x1, .rec1 = 0x20, .b1e0 = 0x3, .ret = 0x20},
+    {.name = "type 0x61: a1 0x10, table[0x14+type] + nibble", .type = 0x61, .par = 0x3, .b1e0 = 0x3, .ret = 0x61, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x10}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x39}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x62: a1 0x10, table[0x14+type] + nibble", .type = 0x62, .par = 0xF, .b1e0 = 0x3, .ret = 0x62, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x10}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x4C}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x63: a1 0x10, table[0x14+type] + nibble", .type = 0x63, .b1e0 = 0x3, .ret = 0x63, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x10}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x44}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x64: a1 0x10, table[0x14+type] + nibble", .type = 0x64, .par = 0x5, .b1e0 = 0x3, .ret = 0x64, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x10}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x50}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x2C: table at +0x28 by the low nibble", .type = 0x2C, .par = 0x13, .b1e0 = 0x3, .ret = 0x2C, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x30}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x2D: table at +0x28 by the low nibble", .type = 0x2D, .par = 0x1A, .b1e0 = 0x3, .ret = 0x2D, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x61}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x2F: table at +0x0 by the low nibble", .type = 0x2F, .par = 0x1D, .b1e0 = 0x3, .ret = 0x2F, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x5E}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x38: table at +0x1C by the low nibble", .type = 0x38, .par = 0x1B, .b1e0 = 0x3, .ret = 0x38, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x14}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x3B: table at +0x24 by the low nibble", .type = 0x3B, .par = 0x1C, .b1e0 = 0x3, .ret = 0x3B, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x53}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x44: table at +0xC by the low nibble", .type = 0x44, .par = 0x1F, .b1e0 = 0x3, .ret = 0x44, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xC0}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x60: a1 0x10, table at +0x2C by the low nibble", .type = 0x60, .par = 0x1B, .b1e0 = 0x3, .ret = 0x60, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x10}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x84}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x50: low byte 0: call with 6", .type = 0x50, .par = 0x4100, .b1e0 = 0x3, .ret = 0x50, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x6}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x50: low byte nonzero, stage 0xE, flag 0x1E clear: flag 0x608", .type = 0x50, .par = 0x1, .stage = 0xE, .ret = 0x50, .eff = {{FR_FL, 0xC1, 1, 0x80}}},
+    {.name = "type 0x50: stage 0xE, flag 0x1E set: nothing", .type = 0x50, .par = 0x1, .stage = 0xE, .nflags = 1, .flags = {0x1E}, .ret = 0x50, .eff = {{FR_FL, 0x3, 1, 0x2}}},
+    {.name = "type 0x50: other stage, flag 0x27 clear: flag 0x605", .type = 0x50, .par = 0x80, .stage = 0x3, .ret = 0x50, .eff = {{FR_FL, 0xC0, 1, 0x4}}},
+    {.name = "type 0x50: other stage, flag 0x27 set: nothing", .type = 0x50, .par = 0x80, .stage = 0x3, .nflags = 1, .flags = {0x27}, .ret = 0x50, .eff = {{FR_FL, 0x4, 1, 0x1}}},
+    {.name = "type 0x50: stage 0xF counts as other", .type = 0x50, .par = 0x80, .stage = 0xF, .ret = 0x50, .eff = {{FR_FL, 0xC0, 1, 0x4}}},
+    {.name = "type 0x52: low byte 0, flag 0x44 clear: call 0xC", .type = 0x52, .par = 0x300, .b1e0 = 0x3, .ret = 0x52, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0xC}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x52: low byte 0, flag 0x44 set: nothing", .type = 0x52, .par = 0x300, .b1e0 = 0x3, .nflags = 1, .flags = {0x44}, .ret = 0x52, .eff = {{FR_FL, 0x8, 1, 0x8}}},
+    {.name = "type 0x52: low byte nonzero, flag 0x49 clear: call 0x11", .type = 0x52, .par = 0x1, .b1e0 = 0x3, .ret = 0x52, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x11}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x52: low byte nonzero, flag 0x49 set: nothing", .type = 0x52, .par = 0x1, .b1e0 = 0x3, .nflags = 1, .flags = {0x49}, .ret = 0x52, .eff = {{FR_FL, 0x9, 1, 0x40}}},
+    {.name = "type 0x52: low byte nonzero, flag 0x44 set only: call 0x11", .type = 0x52, .par = 0x1, .b1e0 = 0x3, .nflags = 1, .flags = {0x44}, .ret = 0x52, .eff = {{FR_FL, 0x8, 1, 0x8}, {FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x11}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x53: low byte nonzero: nothing", .type = 0x53, .par = 0x1, .b1e0 = 0x3, .ret = 0x53},
+    {.name = "type 0x53: low byte 0, flag 0x56 clear: D_800C1C8A |= 0x40", .type = 0x53, .par = 0x100, .b1e0 = 0x3, .ret = 0x53, .eff = {{FR_C8A, 0x0, 2, 0xB4A}}},
+    {.name = "type 0x53: low byte 0, flag 0x56 set: call 1", .type = 0x53, .par = 0x100, .b1e0 = 0x3, .nflags = 1, .flags = {0x56}, .ret = 0x53, .eff = {{FR_FL, 0xA, 1, 0x2}, {FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x1}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x54: bit 5", .type = 0x54, .par = 0x25, .ret = 0x54, .eff = {{FR_C84, 0x0, 4, 0x4030221}}},
+    {.name = "type 0x54: bit 31 (param 0x1F)", .type = 0x54, .par = 0x1F, .ret = 0x54, .eff = {{FR_C84, 0x0, 4, 0x84030201}}},
+    {.name = "type 0x54: bit 0 (param 0x20: & 0x1F)", .type = 0x54, .par = 0x20, .ret = 0x54, .eff = {{FR_C84, 0x0, 4, 0x4030201}}},
+    {.name = "type 0x54: gate fails: nothing", .type = 0x54, .par = 0x5, .rec9 = 0x5, .ret = 0x54},
+    {.name = "type 0x56: low byte 0: call 0x1C", .type = 0x56, .par = 0x200, .b1e0 = 0x3, .ret = 0x56, .eff = {{FR_Q7, 0x0, 1, 0x1}, {FR_Q7, 0x1, 1, 0x0}, {FR_Q7, 0x2, 2, 0x0}, {FR_Q7, 0x4, 1, 0x0}, {FR_Q7, 0x5, 1, 0x1C}, {FR_Q7, 0x6, 2, 0x0}, {FR_Q7, 0x8, 4, 0x0}}},
+    {.name = "type 0x56: low byte nonzero: nothing", .type = 0x56, .par = 0x201, .b1e0 = 0x3, .ret = 0x56},
+    {.name = "type 0x7: nothing (returns the type)", .type = 0x7, .par = 0x3, .b1e0 = 0x3, .ret = 0x7},
+    {.name = "type 0x9: nothing (returns the type)", .type = 0x9, .par = 0x3, .b1e0 = 0x3, .ret = 0x9},
+    {.name = "type 0xA: nothing (returns the type)", .type = 0xA, .par = 0x3, .b1e0 = 0x3, .ret = 0xA},
+    {.name = "type 0xF: nothing (returns the type)", .type = 0xF, .par = 0x3, .b1e0 = 0x3, .ret = 0xF},
+    {.name = "type 0x11: nothing (returns the type)", .type = 0x11, .par = 0x3, .b1e0 = 0x3, .ret = 0x11},
+    {.name = "type 0x1F: nothing (returns the type)", .type = 0x1F, .par = 0x3, .b1e0 = 0x3, .ret = 0x1F},
+    {.name = "type 0x28: nothing (returns the type)", .type = 0x28, .par = 0x3, .b1e0 = 0x3, .ret = 0x28},
+    {.name = "type 0x29: nothing (returns the type)", .type = 0x29, .par = 0x3, .b1e0 = 0x3, .ret = 0x29},
+    {.name = "type 0x2E: nothing (returns the type)", .type = 0x2E, .par = 0x3, .b1e0 = 0x3, .ret = 0x2E},
+    {.name = "type 0x4A: nothing (returns the type)", .type = 0x4A, .par = 0x3, .b1e0 = 0x3, .ret = 0x4A},
+    {.name = "type 0x4F: nothing (returns the type)", .type = 0x4F, .par = 0x3, .b1e0 = 0x3, .ret = 0x4F},
+    {.name = "type 0x51: nothing (returns the type)", .type = 0x51, .par = 0x3, .b1e0 = 0x3, .ret = 0x51},
+    {.name = "type 0x57: nothing (returns the type)", .type = 0x57, .par = 0x3, .b1e0 = 0x3, .ret = 0x57},
+    {.name = "type 0x5F: nothing (returns the type)", .type = 0x5F, .par = 0x3, .b1e0 = 0x3, .ret = 0x5F},
+    {.name = "type 0x65: nothing (returns the type)", .type = 0x65, .par = 0x3, .b1e0 = 0x3, .ret = 0x65},
+    {.name = "type 0x66: outside the jump table", .type = 0x66, .par = 0x3, .b1e0 = 0x3, .ret = 0x66},
+    {.name = "type 0x80: outside the jump table", .type = 0x80, .par = 0x3, .b1e0 = 0x3, .ret = 0x80},
+    {.name = "type 0xFF: outside the jump table", .type = 0xFF, .par = 0x3, .b1e0 = 0x3, .ret = 0xFF},
+};
+
+static void fx_put(u8 *p, u8 size, u32 v) {
+    u8 k;
+
+    for (k = 0; k < size; k++)
+        p[k] = (u8)(v >> (8 * k));
+}
+
+/* the baseline pools: records zero, byte +6 = 5 on the named ones, the occupancy words */
+static void fx_pools(void) {
+    static const struct {
+        int region;
+        u32 stride, idx;
+    } b6[] = {{PR_PLAYERS, 0x5F4, 0}, {PR_PLAYERS, 0x5F4, 1}, {PR_9F108, 0x3C0, 0}, {PR_9F108, 0x3C0, 1}, {PR_9F108, 0x3C0, 2}, {PR_C3580, 0x5A4, 0}, {PR_C3580, 0x5A4, 1},
+              {PR_BFB20, 0x10C, 0}, {PR_BFB20, 0x10C, 1}, {PR_9CF88, 0x10C, 4}, {PR_9CF88, 0x10C, 5}, {PR_9CF88, 0x10C, 6}, {PR_A3B40, 0x48, 0}, {PR_A3B40, 0x48, 1},
+              {PR_A3B40, 0x48, 31}, {PR_A3B40, 0x48, 32}, {PR_A3B40, 0x48, 63}, {PR_A2D08, 0x24, 0}, {PR_BF118, 0x50, 0}, {PR_BBA90, 0x38, 0}};
+    unsigned k;
+    int r;
+
+    for (r = 0; r < PR_N; r++)
+        memset(pool_reg[r].base, 0, pool_reg[r].len);
+    for (k = 0; k < sizeof(b6) / sizeof(b6[0]); k++)
+        pool_reg[b6[k].region].base[b6[k].stride * b6[k].idx + 6] = 5;
+    p32(D_8009888C, 0, (1u << 31));
+    p32(D_800987E8, 0, 0xA0000000u);
+    p32(D_80098B20, 0, 0x40000000u);
+    p32(D_800989F0, 0, (1u << 31));
+    p32(D_800987CC, 0, 0x02000000u);
+    D_8009CF88[5 * 0x10C] = 1;
+    p32(D_80098838, 0, (1u << 31 | 1u));
+    p32(D_80098838, 4, (1u << 31 | 1u));
+    D_800A3B40[0 * 0x48 + 2] = 0x10;
+    D_800A3B40[1 * 0x48 + 2] = 0x10;
+    D_800A3B40[31 * 0x48 + 2] = 0x90;
+    D_800A3B40[32 * 0x48 + 2] = 0x10;
+    D_800A3B40[63 * 0x48 + 2] = 0x90;
+    p32(D_800987EC, 0, (1u << 31));
+    p32(D_800989CC, 0, (1u << 31));
+    D_800BBA90[0] = 1;
+}
+
+/* the records func_8002EE90(0x56, 5) changes (5 -> 6) */
+static void fx_pool_effect(Img *w) {
+    static const struct {
+        int region;
+        u32 stride, idx;
+    } t[] = {{PR_9F108, 0x3C0, 0}, {PR_9F108, 0x3C0, 2}, {PR_C3580, 0x5A4, 1}, {PR_9CF88, 0x10C, 5}, {PR_9CF88, 0x10C, 6}, {PR_A3B40, 0x48, 0}, {PR_A3B40, 0x48, 32}};
+    unsigned k;
+
+    for (k = 0; k < sizeof(t) / sizeof(t[0]); k++)
+        w->pool[pool_off(t[k].region) + t[k].stride * t[k].idx + 6] = 6;
+}
+
+static unsigned fx_fail;
+
+static void fx_run(const Fx *x) {
+    static TsScene s;
+    static Img want, got;
+    static u8 area_before[TS_AREA_LEN];
+    u8 *rec = ps1ram + REC;
+    u8 *ent = ps1ram + ENT;
+    u8 *id = ps1ram + IDTAB;
+    s16 hx = 0x800, hy = 0x10, hz = 0x900, ox = 10, oy = -5, oz = 20;
+    u16 ret;
+    const char *d;
+    int i, k;
+    unsigned e;
+
+    /* pools first: D_800B521E lies in the players' pool */
+    fx_pools();
+    memset(rec, 0, REC_LEN);
+    p16(rec, 0x11E, 4);
+    p16(rec, 0x136, 4);
+    p16(rec, 0x14, (u16)(hx + x->rd[0]));
+    p16(rec, 0x16, (u16)(hy + x->rd[1]));
+    p16(rec, 0x18, (u16)(hz + x->rd[2]));
+    p32(rec, 0x1C, 0x00100000u);
+    p16(rec, 0x56, (u16)(x->ang ? x->ang : 0x400));
+    rec[1] = x->rec1;
+    rec[9] = x->rec9;
+    rec[0xBD] = x->recbd;
+    rec[0x74] = x->rec74;
+    /* the scene: the box and part centred on the hit */
+    memset(&s, 0, sizeof(s));
+    s.orgx = 62;
+    s.orgz = 62;
+    for (i = 0; i < TS_W * TS_H; i++)
+        s.tile[i] = 1;
+    {
+        TsRec *q = &s.rec[1];
+        TsBox *b;
+        s16 shift = x->notfound ? 400 : 0;
+
+        q->org[0] = (u16)ox;
+        q->org[1] = (u16)oy;
+        q->org[2] = (u16)oz;
+        q->hi = 0x80;
+        q->l8.nbox = 1;
+        b = &q->l8.box[0];
+        b->x0 = (u16)(hx - ox - 64 + shift);
+        b->x1 = (u16)(hx - ox + 64 + shift);
+        b->z0 = (u16)(hz - oz - 64);
+        b->z1 = (u16)(hz - oz + 64);
+        b->cnt = 1;
+        b->part[0].y0 = (u16)(hy - oy - 32);
+        b->part[0].y1 = (u16)(hy - oy + 32);
+        b->part[0].type = (u16)((x->type << 8) | 3);
+        b->part[0].param = x->par;
+        s.table[0] = PS1_FN_ADDR(func_8004E304);
+    }
+    ts_write(&s);
+    memset(ent, 0, 0x200);
+    for (e = 0; e < (unsigned)x->nent; e++) {
+        u8 *p = ent + 0x18 * e;
+
+        p16(p, 0, x->ent[e].fl);
+        p16(p, 2, (u16)x->ent[e].kind);
+        p16(p, 4, (u16)x->ent[e].h4);
+        p[6] = x->ent[e].b6;
+        p[7] = x->ent[e].b7;
+        for (k = 0; k < 4; k++) {
+            p16(p, 8 + 2u * (u32)k, (u16)x->ent[e].pos[k]);
+            p16(p, 0x10 + 2u * (u32)k, (u16)x->ent[e].dst[k]);
+        }
+    }
+    p16(ent, 0x18u * (u32)x->nent, 0xFFFF);
+    p32(g_scratch, 0x50, PS1_KSEG0_BASE + ENT);
+    /* the sound tables */
+    memset(id, 0, 0x240);
+    p16(id, 0, 5);
+    p16(id, 2, 0xFFFF);
+    p16(id, 4, 7);
+    p16(id, 6, 8);
+    for (k = 0; k < 256; k++)
+        p32((u8 *)D_800893BC, 4u * (u32)k, PS1_KSEG0_BASE + IDTAB);
+    memset(Cd_file_table, 0, 12 * 248);
+    for (k = 0; k < 248; k++)
+        p32(Cd_file_table, 12u * (u32)k, 0x2000u + 3u * (u32)k);
+    p16(D_800C1B78, 0, (u16)x->b1b78);
+    p16(D_800C1B7A, 0, (u16)x->b1b7a);
+    /* the globals */
+    memset(D_800BE378, 0, 0x100);
+    for (k = 0; k < x->nflags; k++)
+        D_800BE378[x->flags[k] >> 3] |= (u8)(0x80u >> (x->flags[k] & 7));
+    for (k = 0; k < 0x80; k++)
+        D_8008AA44[k] = (u8)(7 * k + 3);
+    D_800C1B10[0] = x->b1e0;
+    D_800C1B62[0] = 0;
+    p16(D_800B521E, 0, 5);
+    Game_stage[0] = (s8)x->stage;
+    memset(D_800C4C48, 0xA5, 0x100);
+    memset(D_800C3558, 0xC3, 0x20);
+    memset(D_800987B0, 0xB7, 0x10);
+    p32(D_800C1C84, 0, 0x04030201u);
+    p16(D_800C1C8A, 0, 0x0B0A);
+    memset(Cd_request_queue, 0, 0x20);
+    Cd_request_tail = PS1_A(Cd_request_queue);
+    memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
+    load_img(&want);
+    for (k = 0; k < 28 && x->eff[k].region != FR_NONE; k++) {
+        const FxEff *f = &x->eff[k];
+        u8 *dst = NULL;
+
+        switch (f->region) {
+        case FR_REQ: dst = want.req; break;
+        case FR_Q7: dst = want.q7b0; break;
+        case FR_FL: dst = want.fl; break;
+        case FR_C84: dst = want.c84; break;
+        case FR_C8A: dst = want.c8a; break;
+        case FR_REC: dst = want.rec; break;
+        case FR_CDQ: dst = want.cdq; break;
+        }
+        if (f->region == FR_FL)
+            dst[f->off] |= (u8)f->val;
+        else
+            fx_put(dst + f->off, f->size, f->val);
+    }
+    if (x->scene) {
+        static const struct {
+            u32 from, to;
+        } cleared[] = {{4, 0x20}, {0x24, 0x64}, {0xA4, 0xA8}};
+        unsigned c;
+        u32 j;
+
+        want.scn[0] = 1;
+        want.scn[1] = x->scene;
+        for (c = 0; c < sizeof(cleared) / sizeof(cleared[0]); c++)
+            for (j = cleared[c].from; j < cleared[c].to; j++)
+                want.scn[j] = 0;
+    }
+    if (x->qadv) {
+        u32 t = PS1_A(Cd_request_queue) + 16;
+
+        memcpy(want.cdtail, &t, 4);
+    }
+    if (x->pool)
+        fx_pool_effect(&want);
+    ret = func_80050C2C(rec);
+    load_img(&got);
+    d = diff_img(&got, &want);
+    if (ret != x->ret || d != NULL) {
+        fprintf(stderr, "func_80050C2C fixture \"%s\": result 0x%X want 0x%X; %s differs\n", x->name, ret, x->ret, d != NULL ? d : "nothing");
+        fx_fail++;
+    }
+    FT_CHECK(ret == x->ret);
+    FT_CHECK(d == NULL);
+    FT_CHECK(memcmp(area_before, ps1ram + TS_AREA, TS_AREA_LEN) == 0);
+}
+
+static void run_fixtures(void) {
+    unsigned f;
+
+    for (f = 0; f < sizeof(fixtures) / sizeof(fixtures[0]); f++)
+        fx_run(&fixtures[f]);
+}
+
 void functest_func_80050C2C(void) {
     int i;
     unsigned miss = 0;
@@ -992,6 +1390,7 @@ void functest_func_80050C2C(void) {
         keep(pool_reg[i].base, pool_reg[i].len);
     for (i = 0; i <= 1024; i++)
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+    run_fixtures();
     for (i = 0; i < 20000; i++)
         run_case();
     for (i = 0; i < NPATH; i++)
