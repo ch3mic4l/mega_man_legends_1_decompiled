@@ -1047,7 +1047,21 @@ void func_8010CF0C(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CF60);
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
+extern u32 D_800C4CA8;
+extern u32 D_800C4CAC;
+
+void func_8010CF60(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x78) {
+        PS1_P(StgRec, D_800C4C70)->f09 = 1;
+        PS1_P(StgRec, D_800C4CA8)->f09 = 1;
+        func_80031988(PS1_P(u8, D_800C4CAC));
+    }
+    if (*PS1_P(u8, arg0->f98) == 0x7F) {
+        arg0->fAC = 0x18;
+        func_800322A8(arg0, 0x18, 0);
+    }
+}
 
 void func_8010CF0C(StgRec *);
 void func_8010CF60(StgRec *);
