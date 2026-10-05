@@ -1620,7 +1620,10 @@ void func_80113054(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011308C);
+void func_8011308C(StgRec *arg0) {
+    *(s32 *)&arg0->f44 = arg0->f38.y << 16; /* PS1-layout: f44 = 0 and f46 = y as one word */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801130A8);
 
