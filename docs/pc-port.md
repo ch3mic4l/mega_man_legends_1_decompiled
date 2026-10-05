@@ -3244,7 +3244,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (thirty-one functions, 784,171 checks in all, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (thirty-two functions, 792,363 checks in all, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -3289,12 +3289,14 @@ mode packet: the enable halfword, the colour bytes, the buffer index 0..255, the
 the running-slot word, KSEG0 and KSEG1 table words; 804) and `func_8005D298` (title rung; the sprite quad: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link, two calls in a row,
 the advanced primitive pointer, a KSEG1 pointer coming back as KSEG0; 4,885). Findings: (1) `func_8002D0D0` reads the block's pointer B once, the asm re-reads it after the first loop; the two differ only when the
 block lies inside array A (the asm stores through the new word); that probe is in the test, off by default (`PC_FUNCTEST_PROBE_ALIAS=1` shows it); the only caller, `func_8002D004`, passes the two fixed blocks, and
-whether array A can ever contain one is not audited, so nothing was changed. (2) `func_80022FD4` and `func_8005D298` keep a KSEG1 pointer as it is in the asm; the PC build's `PS1_A` answers KSEG0, which the tests expect.
+whether array A can ever contain one is not settled: the shipped HEAD00/HEAD01 chunks that hold them load with their arrays clear of both blocks (functest5 review), but a write through a pointer elsewhere is not excluded, so nothing was changed. (2) `func_80022FD4` and `func_8005D298` keep a KSEG1 pointer as it is in the asm; the PC build's `PS1_A` answers KSEG0, which the tests expect.
 (3) Two mutations of the C are equivalent mutants (no input shows them): the sign extension of the halfword fields of `func_8005D298` (only the low 16 bits are stored) and of `func_80022FD4`'s `h1C << 16`.
 Callers by a script over `asm/us/**` (`jal` and data words naming the function): `func_80012BC4` 1 (`func_80011F04`), `func_8005D298` 21 `jal`, `func_80022FD4` 25 (all in overlays), `func_8002D004` 2, `func_8002D0D0`
 2 (both in `func_8002D004`), `func_80017B24` 1 (`func_80011C90`); the arguments they pass were not audited, so no input bound is claimed.
+The stage rung's second test, `func_80044C94` (m7-stage15; the effect record's set-up by its kind byte: every value 0..255 of the byte, the three source bytes at
+their symbols' offsets, guard bytes around the record, an asm model in the asm's branch order and a table by construction; 8,192 checks).
 
-**Not yet tested** (every FUNCTIONAL function but those thirty-one, 160 definitions of the 181 `#ifdef NON_MATCHING` blocks of `src/main` and `src/ovl`,
+**Not yet tested** (every FUNCTIONAL function but those thirty-two, 160 definitions of the 182 `#ifdef NON_MATCHING` blocks of `src/main` and `src/ovl`,
 helpers included; main: `game.c` 17, `game_80014AC0.c` 2, `game_800155A4.c` 4, `game_80017618.c` 23, `game_8001F23C.c` 51, `game_800320B8.c` 15,
 `game_80037534.c` 10, `game_8003BE40.c` 5, `game_800485E4.c` 16, `game_80064060.c` 3; overlays: `st00` 7, `st01` 5, `st07` 2). Several have other evidence
 (the boot rungs' RAM comparison, `make nonmatching-check`'s smoke), none a per-function equivalence test. List them with
