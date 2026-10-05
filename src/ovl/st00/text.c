@@ -1919,7 +1919,32 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C30);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113D64);
+/* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
+ * The first rand() result is not used. */
+void func_80113D64(StgRec *arg0) {
+    StgFx *e;
+    s32 x;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        rand();
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 0;
+        x = arg0->f38.x;
+        if (rand() & 1) {
+            e->f1C = x - 0x80;
+        } else {
+            e->f1C = x + 0x80;
+        }
+        e->f1E = arg0->f38.y - 0x20;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 /* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
 void func_80113E10(StgRec *arg0) {
