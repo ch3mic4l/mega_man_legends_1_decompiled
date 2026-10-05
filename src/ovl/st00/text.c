@@ -2478,6 +2478,29 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801198D8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119940);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119B34);
+/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at fC == fD, else back to f1C + 4 * (ctl & 0x7F)). */
+s32 func_80119B34(StgAnim *a) {
+    StgAnimCmd *c;
+    s32 pad; /* an unused local: the original frame is 8 bytes */
+    u32 prev = a->f18;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = prev;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119BE8);
