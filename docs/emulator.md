@@ -1,7 +1,8 @@
-# Emulator (PCSX-Redux + OpenBIOS)
+# Emulator (PCSX-Redux; OpenBIOS, or the user's Scph7001.bin when it is there)
 
-`make redux` builds an emulator from source so tests don't need a Sony BIOS. Everything lands under
-the gitignored `bin/`; nothing is installed system-wide and the build never runs `sudo`.
+`make redux` builds an emulator from source that runs without a Sony BIOS (it builds OpenBIOS). On a machine that has a
+`Scph7001.bin` next to the binary Redux uses that instead ("Which BIOS Redux runs", below), and the measurements here
+probably were made on it (only some retained logs name the BIOS). Everything lands under the gitignored `bin/`; nothing is installed system-wide and the build never runs `sudo`.
 
 ## What it builds, and where
 
@@ -14,8 +15,8 @@ Driven by `tools/build_redux.sh`, pins in `tools/redux.lock`:
 - **mipsel-none-elf toolchain** (binutils + GCC): built into `bin/mipsel-none-elf/`, used only to
   build OpenBIOS. The 5 GB build tree is deleted once the toolchain is installed.
 - **OpenBIOS**: built with that toolchain inside the PCSX-Redux tree:
-  `bin/pcsx-redux/src/mips/openbios/openbios.bin`. PCSX-Redux finds it on its own — no Sony BIOS file
-  is needed.
+  `bin/pcsx-redux/src/mips/openbios/openbios.bin`. PCSX-Redux falls back to it on its own: with no Sony BIOS file a clean checkout
+  works. **A `Scph7001.bin` in `bin/pcsx-redux/` is picked up first** (never committed: `bin/` is ignored); see "Which BIOS Redux runs".
 
 A single `BUILD_ID` (sha256 of `tools/redux.lock` plus a fingerprint of the build flags baked into
 the script) identifies "what pins and flags this `bin/` was built from." Every stage except the
@@ -176,7 +177,21 @@ currently matters.
   become 0. Only the MDEC-out callback (registered with `DecDCToutCallback`, `0x800199a0`) clears it,
   after 20 `DecDCTout` slices of 1920 words, and that callback stops firing. With `-interpreter` the
   movie plays and `ROCK_NEO.EXE` is running by frame 1200 (`gp = 0x80097864`). Seen at PCSX-Redux
-  `6a5223a1` with OpenBIOS, headless. Not yet reported upstream.
+  `6a5223a1` with OpenBIOS (the retained `build/trace/stdout.log` of 2026-09-26 13:34 says so; `Scph7001.bin` is dated that evening), headless. Not yet reported upstream.
+
+## Which BIOS Redux runs
+
+Redux's own search decides, not a flag of ours: with no `-bios` argument and no BIOS in its settings it loads a `Scph7001.bin` found next to the binary, else the
+OpenBIOS fallback above. A scratch working directory without a `pcsx.json` does not change that (measured with `redux_rand.py`; `redux_libcard.py` writes a `pcsx.json` of its own with the card slots only, no BIOS key: not measured whether that changes the choice). On the user's machine the file has been in
+`bin/pcsx-redux/` since 2026-09-26 (19:41; the only retained log that shows OpenBIOS is `build/trace/stdout.log`, 13:34 that day), so **the probes made since then most likely ran on the
+retail SCPH-7001 (US, CRC `502224b6`)**; the eight retained Redux logs from 2026-10-02 to 2026-10-04 that exist say so, the others were not recorded: the lines Redux prints at start-up are `Loaded BIOS: <path>` and `Known BIOS detected: SCPH-7001 (US)
+(502224b6)` (OpenBIOS: `Loaded BIOS: .../openbios.bin`, `OpenBIOS detected (<crc>)`). A machine without the file runs OpenBIOS, and the measured BIOS-dependent numbers (kernel call
+timing, event latencies, the card calls' durations, the generator's start value) may differ there. The earlier "OpenBIOS" wording in this file and in `docs/pc-port.md` was an assumption and
+is corrected where it stood.
+
+The BIOS is part of a measurement's conditions, so a probe says which one it ran on. Today `tools/pc/redux_rand.py` does (both modes: it prints the identity, keeps it in `redux.rand` /
+the first line of `game.log`, and `--bios FILE` forces another BIOS for both); the other Redux tools record Redux's stdout only when `--log FILE` is given, and none of them writes the
+BIOS into its own retained log or JSON (survey 2026-10-04: `docs/pc-port.md`, "BIOS random generator", "BIOS of the other measured records").
 
 ## Boot smoke (`make smoke`)
 
@@ -349,7 +364,7 @@ an `--out` outside `build/` or not usable, a symlinked or hard-linked output, an
 discipline as the libcd probe (one headless process in its own process group, `nice -n 10`, a scratch directory under `build/pc/libcard-work`, timeout, `-memcard1/-memcard2` fresh files
 there; the disc is in the drive but only the EXE is used), with `redux/libcard_probe.lua` and the stub `tools/pc/redux/libcard_stub.{S,ld}` (at 0x801E0000). The run's working directory is
 its scratch directory, which holds a `pcsx.json` of its own (`Mcd1Inserted` true, `Mcd2Inserted` false for `--variant nocard`: this is how Redux expresses an empty slot; the file in
-`bin/pcsx-redux` is never touched). The card functions are **BIOS** calls (the EXE has 8-byte wrappers), so what is measured is OpenBIOS. The probe sees an event delivery by a Write
+`bin/pcsx-redux` is never touched). The card functions are **BIOS** calls (the EXE has 8-byte wrappers), so what is measured is the BIOS Redux loaded ("Which BIOS Redux runs": probably SCPH-7001; BIOS not recorded, the probe's retained log does not name it). The probe sees an event delivery by a Write
 breakpoint on the status word of each of the 8 control blocks in the kernel's event table (`0x4000` stored = delivered, `0x2000` = taken by `TestEvent` or `UnDeliverEvent`): the hardware class
 `0xF0000011` is delivered inside the kernel and never passes the B-call vector, so an Exec breakpoint on that vector would miss it, and polling alone has the poll loop's granularity; the
 stub's own `TestEvent` polls are the second observer and `validate` demands that they agree, **each hit with its own ready-to-busy transition**. Two more observers keep the first honest: the 8 status words read **straight from RAM** at the start and the end of every step (`evs`), and the probe's own counters per step of the stores it saw per event (`evn`), of the B-vector calls (`kbn`: an Exec breakpoint on `0x800000B0`, function 7 `DeliverEvent` and 0x20 `UnDeliverEvent`, live in every step) and of the vertical blanks (`vsn`); `validate` replays each step's store lines in order (ready and busy alternate, every value decoded, the end state equals the RAM read, the next step starts where this one ended) and checks the lines against the counters. `redux_libcard.py --revalidate DIR --variant V` judges a retained capture (`DIR/V.log`) against the current plan without Redux; `MML_LIBCARD_REAL_LOGS=build/pc/libcard` makes `tests/test_redux_libcard.py` run the deletion and field-blanking sweeps, kind-wide and per step, on the retained captures. A run that was stopped at the timeout is never a PASS. The breakpoint's store address is compared physically (the kernel addresses its table through
@@ -446,6 +461,18 @@ Redux's stdout goes to the private scratch directory and `--log` is published fr
 failed and interrupted runs). Exit 0 / 1 (smoke failed, timeout, CPU exception, malformed or incomplete log) / 2 setup error / 128+n a
 terminating signal. Facts only (names, addresses, values, counts). Not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`; no
 `make` target. Tests with Redux mocked: `tests/test_redux_kernel.py`.
+
+## BIOS random generator probe (`tools/pc/redux_rand.py`)
+
+`tools/pc/redux_rand.py` measures BIOS A(2Fh) `rand` and A(30h) `srand` for the PC's generator (`docs/pc-port.md`, "BIOS random generator"; task psxrand r1). Own guest `tools/pc/redux/rand_player.S`
+(wrapped as a PS-X EXE like `gpu_player.S`, loaded with `-exe`), `redux/rand_probe.lua` (writes the plan in at the guest's `sync_point`, reads one result word per step at `finished_spin`),
+headless as `redux_vram.py` (`-no-ui -interpreter -softgpu`, own process group, `nice -n 10`, a scratch directory under `build/pc/rand-work`, timeout); `--runs` runs must agree. Everything it
+writes is under `build/pc/rand/`, every file a fixed name (`redux.rand`: the plan and the results, numbers only; `redux.log`: Redux's stdout of the last run; `pc.plan`/`pc.result`: the replay's files; `game.log` and `game-redux.log` of `--game`), so no output path is user-chosen and there is no `--log`. `--out` is checked as the other tools' (under `build/`, no symlink in it or its ancestors); an input (the Redux binary, `--bios`, `--cue`, the ELFs, `--replay`) that resolves (`realpath`, plus device/inode against the entries of `--out`) into `--out` or the scratch directory is exit 2 before anything is created or started. Only the fresh `mkdtemp` child of `build/pc/rand-work` is removed. `--game` runs the boot smoke with the passive `redux/rand_game_probe.lua` (an
+Exec breakpoint on `rand` and on every `jal rand` + 8 of main, `st00`, `st01` and SUPPORT) and fits the game's own results to the sequence. **Which BIOS:** a plain scratch directory does not
+make Redux use OpenBIOS: it prints `Loaded BIOS: .../Scph7001.bin` and `Known BIOS detected: SCPH-7001 (US)` (the user's file next to the binary), and the tool records that line in `redux.rand`;
+`--bios FILE` passes `-bios` (the OpenBIOS image is `bin/pcsx-redux/src/mips/openbios/openbios.bin`, given as a path: Redux resolves a relative one from the scratch directory, where it is not
+found). `--delay N` spins N iterations before the first `rand` (the start value does not depend on it; the spin stays in the plan the PC replays). `--game` validates the probe's footer (`end calls= rets= errors=`: once, no errors, one return per call, calls numbered 1..N), fits the offset on the first 64 results and then checks every result; `--bios FILE` reaches that run too, and `game.log` starts with `bios ...` / `redux ...` lines (the BIOS decides the start value, so a game run's evidence names it). Exit 0 / 1 a difference or a failed run / 2 setup error / 128+n a signal. ~5 s (the plan),
+~50 s (`--game`); not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`; no `make` target. Tests: `tests/test_redux_rand.py`.
 
 ## libgte matrix probe (`tools/pc/redux_gtemat.py`, `make pc-gtemat`)
 
