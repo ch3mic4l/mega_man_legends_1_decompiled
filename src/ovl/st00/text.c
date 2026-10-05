@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 
-extern u32 D_8011CA10[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[];
+extern u32 D_8011CA10[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
@@ -1074,7 +1074,14 @@ void func_8010CFF8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D038);
+void func_8010D038(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->fAC = 0x19;
+        func_800322A8(arg0, 0x19, 0);
+        PS1_P(StgRec, D_800C4C70)->f09 = 2;
+        arg0->state++;
+    }
+}
 
 void func_8010D09C(StgRec *arg0) {
     arg0->fAC = 0x30;
@@ -1105,13 +1112,25 @@ void func_8010D18C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C47C[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D1C8);
+void func_8010D1C8(StgRec *arg0) {
+    arg0->fAC = 0x1A;
+    func_800322A8(arg0, 0x1A, 0);
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D210);
+void func_8010D210(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
+    if (*PS1_P(u8, arg0->f98) == 0x15) {
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D254);
+void func_8010D254(StgRec *arg0) {
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D25C);
+void func_8010D25C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C48C[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D298);
 
@@ -1536,7 +1555,32 @@ void func_80112D14(StgRec *arg0) {
     arg0->f40 = 0x02808080;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112E80);
+void func_80112E80(StgRec *arg0) {
+    /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
+    u8 *act;
+    VECTOR sc;
+    SVECTOR ang;
+    s32 z;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
+
+    act = PS1_P(u8, D_800C4C6C[0]);
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, &rot);
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)arg0 + 0x18));
+    sc.vz = 0x8000;
+    sc.vy = 0x8000;
+    sc.vx = 0x8000;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc);
+    arg0->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2;
+    arg0->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2;
+    z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2;
+    arg0->f40 = 0x02808080;
+    arg0->f38.z = z;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112F70);
 
@@ -1547,7 +1591,13 @@ void func_80113010(StgRec *arg0) {
 void func_8011304C(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113054);
+void func_80113054(StgRec *arg0) {
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
+        arg0->f38.y += 2;
+    } else {
+        arg0->f38.y -= 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011308C);
 
@@ -2268,7 +2318,13 @@ void func_80119470(StgAnim *a) {
     func_80119580(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119518);
+void func_80119518(StgAnim *a) {
+    a->fD++;
+    if (a->fC < a->fD && func_8011974C(a) != 0) {
+        func_80031988((u8 *)a);
+    }
+    func_80119580(a);
+}
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by fD of fC ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
