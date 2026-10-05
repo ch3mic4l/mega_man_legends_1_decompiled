@@ -7,7 +7,65 @@
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800321C8);
+/* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
+#define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
+
+/* The part of an actor record (PS1-layout) that func_800321C8 writes (the animation tables' addresses are u32: C1) and reads. */
+typedef struct {
+    u8 pad0[0xF8];
+    u32 anim;  /* PS1 address of the chosen animation's entry table */
+    u32 entry; /* PS1 address of the chosen entry (8 bytes each) */
+    u32 first; /* the entry's first word */
+    u8 id;     /* the animation number, as passed */
+    u8 pad105[0x170 - 0x105];
+    s8 alt0, alt1; /* select the second table of the animation ranges 4-5 and 6-7 */
+} ActAnimSel;
+PS1_LAYOUT(ActAnimSel, 0x174);
+
+/* Starts animation arg2 (entry arg3) of an actor record: the animation number's high nibble picks one of the tables (0-3, 4-5 and 6-7
+ * with a record flag choosing between two tables each, else the last), and the entry table, the entry, the number and the entry's first
+ * word are stored in the record. arg1 is not used. The tables lie outside main's image, so the original addresses them by number
+ * (ANIM_TABLE_*, include/memmap.h; gas then builds `addu at,index,at`, not `addu at,at,index`): tools/diff.py shows 13 lines for the
+ * symbols splat gave them (relocation only; the instruction words are the same), the linked bytes are identical (make check). */
+void func_800321C8(void *rec, s32 arg1, u32 arg2, s32 arg3) {
+    ActAnimSel *r = rec;
+    u32 anim;
+    u32 entry;
+
+    switch (arg2 >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        anim = ANIM_ENTRY(ANIM_TABLE_0, arg2);
+        break;
+    case 4:
+    case 5:
+        if (r->alt0 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg2);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg2);
+        }
+        break;
+    case 6:
+    case 7:
+        if (r->alt1 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg2);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg2);
+        }
+        break;
+    case 8:
+    default:
+        anim = ANIM_ENTRY(ANIM_TABLE_8, arg2);
+        break;
+    }
+    entry = anim + arg3 * 8;
+    r->anim = anim;
+    r->entry = entry;
+    r->id = arg2;
+    r->first = *PS1_P(u32, entry);
+}
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
 void func_80033A28(u8 *arg0);
