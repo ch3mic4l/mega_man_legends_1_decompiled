@@ -1294,7 +1294,8 @@ void func_8010D4A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D4F4);
+void func_8010D4F4(StgRec *arg0) {
+}
 
 extern u32 D_8011C4A8[];
 
@@ -1302,11 +1303,29 @@ void func_8010D4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4A8[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D538);
+/* The sibling of func_8010D3E8 with 0x1E: fAC = 0x1E, func_800322A8(rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
+void func_8010D538(StgRec *arg0) {
+    arg0->fAC = 0x1E;
+    func_800322A8(arg0, 0x1E, 0);
+    arg0->state++;
+    PS1_P(StgRec, D_800C4C70)->f09 = 3;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D590);
+void func_8010D590(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z -= 0x200000;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D5A4);
+extern u32 D_8011C4BC[];
+
+/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, func_8001A008(0x91, 0, 0x64). */
+void func_8010D5A4(StgRec *arg0) {
+    u8 k;
+    PS1_FN(StgFn, D_8011C4BC[arg0->state])(arg0);
+    k = PS1_P(StgRec, arg0->f98)->f00;
+    if (k == 3 || k == 0xB) {
+        func_8001A008(0x91, 0, 0x64);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D61C);
 
@@ -1729,7 +1748,32 @@ void func_80112E80(StgRec *arg0) {
     arg0->f38.z = z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112F70);
+/* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
+ * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
+void func_80112F70(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
+    s32 *w = (s32 *)arg0;
+    u8 *act = PS1_P(u8, D_800C4C6C[0]);
+    s32 pad0[4]; /* unused locals: 0x10 bytes below ang and 0x48 above it in the original frame */
+    SVECTOR ang;
+    s32 pad1[18];
+    w[6] = 0x1000;
+    w[8] = 0x1000;
+    w[10] = 0x1000;
+    w[7] = 0;
+    w[9] = 0;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, (MATRIX *)&w[6]);
+    arg0->f38.x = *(u16 *)(act + 0x180) - 0x14;
+    arg0->f38.y = *(u16 *)(act + 0x182);
+    arg0->f38.z = *(u16 *)(act + 0x184);
+    arg0->f40 = 0x02808080;
+}
 
 void func_80113010(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA10[arg0->f09])(arg0);
@@ -1895,9 +1939,32 @@ void func_801135A0(StgRec *arg0) {
 void func_801135DC(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801135E4);
+void func_801135E4(StgRec *arg0) {
+    arg0->f0C = 0x12;
+    *(s32 *)&arg0->f44 = 0; /* PS1-layout: the word at 0x44 */
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113600);
+void func_80113C30(StgRec *arg0);
+void func_80113C98(StgRec *arg0);
+
+/* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
+ * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs func_80113C98. */
+void func_80113600(StgRec *arg0) {
+    s32 v = *(s32 *)&arg0->f44; /* PS1-layout: the word at 0x44 */
+    v += 0x14E80;
+    *(s32 *)&arg0->f44 = v;
+    arg0->f38.y += v >> 16;
+    if (arg0->f38.y > 0) {
+        func_80113C30(arg0);
+        D_800BC744[0] += 0x100000;
+        arg0->state++;
+    } else {
+        if ((rand() & 3) == 0) {
+            func_80113C98(arg0);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136A4);
 
@@ -1905,7 +1972,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136D0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113724);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011372C);
+extern u32 D_8011CA78[];
+
+void func_8011372C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CA78[arg0->state])(arg0);
+}
 
 void func_80113768(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA8C[arg0->f09])(arg0);
