@@ -2071,7 +2071,25 @@ void func_80113BF0(StgRec *arg0) {
     arg0->f38.z = src->f38.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C30);
+/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+void func_80113C30(StgRec *arg0) {
+    StgFx *e;
+    u16 x;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 4;
+        e->f3 = 0;
+        e->f0C = 4;
+        e->f0D = 0;
+        x = arg0->f38.x;
+        e->f1E = 0;
+        e->f1C = x;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
  * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
