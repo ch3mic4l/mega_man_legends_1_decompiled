@@ -1543,7 +1543,32 @@ void func_80112D14(StgRec *arg0) {
     arg0->f40 = 0x02808080;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112E80);
+void func_80112E80(StgRec *arg0) {
+    /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
+    u8 *act;
+    VECTOR sc;
+    SVECTOR ang;
+    s32 z;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
+
+    act = PS1_P(u8, D_800C4C6C[0]);
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, &rot);
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)arg0 + 0x18));
+    sc.vz = 0x8000;
+    sc.vy = 0x8000;
+    sc.vx = 0x8000;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc);
+    arg0->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2;
+    arg0->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2;
+    z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2;
+    arg0->f40 = 0x02808080;
+    arg0->f38.z = z;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112F70);
 
