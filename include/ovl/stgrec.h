@@ -65,7 +65,11 @@ typedef struct {
     s8 fAC;         /* 0xAC */
     u8 padAD[0x1D];
     u8 fCA;         /* 0xCA */
-    u8 padCB[0x8D];
+    u8 padCB[0x3D];
+    u8 f108;        /* 0x108 */
+    u8 pad109[0xB];
+    u8 f114;        /* 0x114 */
+    u8 pad115[0x43];
     u32 f158;       /* 0x158 */
     u16 f15C;       /* 0x15C */
     u16 f15E;       /* 0x15E */
