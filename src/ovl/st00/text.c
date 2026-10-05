@@ -21,7 +21,7 @@ void func_80112BDC(StgRec *);
 
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
-extern u8 D_8011CDCC[];
+extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
@@ -2611,7 +2611,28 @@ void func_801175C4(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117640);
+/* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
+ * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */
+void func_80117640(StgFx *a) {
+    u8 step;
+    u8 left;
+    s8 step24;
+    step = D_8011CDCD[a->f0A * 4];
+    a->f20 += (s8)a->f0E;
+    a->f1E += (s8)step;
+    a->f22 = D_8011CDCC[a->f0A * 4];
+    step24 = (s8)D_8011CDCF[a->f0A * 4];
+    a->f09--;
+    left = a->f09;
+    a->f24 += step24;
+    if (left == 0) {
+        a->f0A++;
+        a->f09 = D_8011CDCE[a->f0A * 4];
+        if (a->f09 == 0) {
+            a->f08++;
+        }
+    }
+}
 
 void func_80117720(u8 *arg0) {
     func_80031988(arg0);
