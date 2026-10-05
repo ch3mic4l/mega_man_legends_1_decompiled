@@ -1112,7 +1112,11 @@ void func_8010D18C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C47C[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D1C8);
+void func_8010D1C8(StgRec *arg0) {
+    arg0->fAC = 0x1A;
+    func_800322A8(arg0, 0x1A, 0);
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D210);
 
