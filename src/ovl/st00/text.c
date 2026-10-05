@@ -20,6 +20,7 @@ void func_80113E10(StgRec *);
 void func_80112BDC(StgRec *);
 
 extern u16 D_8011CDA8[];
+extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u32 D_8011CA08[], D_8011CD60[], D_8011CD68[], D_8011CD94[], D_8011CD9C[], D_8011C2E0[], D_8011C2A8[], D_8011C4DC[], D_8011C47C[];
 extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
@@ -2071,9 +2072,58 @@ void func_80113BF0(StgRec *arg0) {
     arg0->f38.z = src->f38.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C30);
+/* Spawns a kind-1 effect (sub-kind 4) at the record's f38 x and z, y 0. */
+void func_80113C30(StgRec *arg0) {
+    StgFx *e;
+    u16 x;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 4;
+        e->f3 = 0;
+        e->f0C = 4;
+        e->f0D = 0;
+        x = arg0->f38.x;
+        e->f1E = 0;
+        e->f1C = x;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
+/* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
+ * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
+void func_80113C98(StgRec *arg0) {
+    StgFx *e;
+    s32 x;
+    s32 z;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        rand();
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 0;
+        x = arg0->f38.x;
+        if (rand() & 1) {
+            e->f1C = x - 0x182;
+        } else {
+            e->f1C = x + 0x182;
+        }
+        e->f1E = (u16)arg0->f38.y + (rand() & 0x1FF) - 0xCF;
+        z = arg0->f38.z;
+        if (rand() & 1) {
+            e->f20 = z - 0x40;
+        } else {
+            e->f20 = z + 0x40;
+        }
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
@@ -2485,9 +2535,28 @@ void func_80117538(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117558);
+/* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
+void func_80117558(StgFx *a) {
+    if ((s8)a->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CDC0[a->f3])(a);
+    } else {
+        PS1_FN(StgFxFn, D_8011CDC4[a->f08])(a);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801175C4);
+void func_80117740(StgFx *a);
+
+/* Every fourth call (f09 counts them) runs func_80117740 on the effect; from the fifth call on f08 and f0D are stepped too; f09 counts up. */
+void func_801175C4(StgFx *a) {
+    if ((a->f09 & 3) == 0) {
+        func_80117740(a);
+    }
+    if (a->f09 >= 4) {
+        a->f08++;
+        a->f0D++;
+    }
+    a->f09++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117640);
 
