@@ -91,7 +91,72 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003234C);
 
+/* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
+ * byte 3 the control byte: >= 0 steps to the next entry, -1 repeats the hold, other negative values jump to entry (b3 & 0x7F)). */
+typedef union {
+    u32 w;
+    struct {
+        u8 b0, b1, b2;
+        s8 b3;
+    } b;
+} AnimEntry;
+typedef struct {
+    u32 w0, w4;
+} AnimEntryPair;
+PS1_LAYOUT(AnimEntryPair, 8);
+
+/* The part of an actor record (PS1-layout) that func_800323FC reads and writes; +0x100 is a word and also the bytes (phase, hold count). */
+typedef struct {
+    u8 pad0[0xF8];
+    u32 anim;
+    u32 entry;
+    union {
+        u32 w;
+        struct {
+            u8 b0;
+        s8 hold;
+        } b;
+    } cur;
+    u8 pad104[2];
+    s16 h106;
+} ActAnimStep;
+PS1_LAYOUT(ActAnimStep, 0x108);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest (func_800323FC); the stage-rung RAM compare (M7) is pending. Not
+ * matched (best 7 differing lines, the register numbers of the entry pointer, the control byte and its copy are rotated; the permuter ran 30
+ * minutes, then 20 more from its best, and found only forms that read an uninitialised variable). The original keeps the control byte in
+ * a2 and a copy of it in a1 for the index mask.
+ * Steps the animation's hold count (cur.b.hold) down by one and, at zero, moves to the next entry (control byte >= 0), reloads the hold
+ * count (-1), or jumps to entry (control & 0x7F) of the animation (other negative values); the new entry's first word becomes the
+ * record's +0x100. arg1 is stored in +0x106. Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106). */
+void func_800323FC(void *rec, s32 arg1, s32 arg2) {
+    ActAnimStep *r = rec;
+    AnimEntry *e;
+    u8 pad[8];
+
+    e = PS1_P(AnimEntry, r->entry);
+    r->h106 = arg1;
+    r->cur.b.hold--;
+    if (r->cur.b.hold == 0) {
+        arg2 = e->b.b3;
+        arg1 = arg2;
+        if (arg2 < 0) {
+            if (arg2 == -1) {
+                r->cur.b.hold = e->b.b1;
+            } else {
+                r->entry = r->anim + (arg1 & 0x7F) * 8;
+                r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+            }
+        } else {
+            r->entry += 8;
+            r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
