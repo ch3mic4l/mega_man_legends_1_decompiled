@@ -1486,7 +1486,49 @@ void func_80112C9C(StgRec *arg0) {
     RotMatrixY(arg0->f46, (MATRIX *)&w[6]);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112D14);
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
+
+void func_80112D14(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX, the halfwords at 0x38..0x3C a position */
+    s32 *w = (s32 *)arg0;
+    u8 *act;
+    VECTOR sc;
+    SVECTOR ang;
+    SVECTOR res;
+    MATRIX rot;
+    MATRIX mul;
+
+    if (arg0->f0C != 0) {
+        func_80031988((u8 *)arg0);
+    }
+    act = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, &rot);
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
+    w[6] = ((s32 *)&mul)[0];
+    w[7] = ((s32 *)&mul)[1];
+    w[8] = ((s32 *)&mul)[2];
+    w[9] = ((s32 *)&mul)[3];
+    w[10] = ((s32 *)&mul)[4];
+    w[11] = ((s32 *)&mul)[5];
+    w[12] = ((s32 *)&mul)[6];
+    w[13] = ((s32 *)&mul)[7];
+    sc.vz = 0x8000;
+    sc.vy = 0x8000;
+    sc.vx = 0x8000;
+    ScaleMatrix((MATRIX *)&w[6], &sc);
+    ang.vx = 0x50;
+    ang.vy = 0;
+    ang.vz = -0x140;
+    ApplyMatrixSV(&mul, &ang, &res);
+    arg0->f38.x = res.vx + *(u16 *)(act + 0x198);
+    arg0->f38.y = res.vy + *(u16 *)(act + 0x19A);
+    arg0->f38.z = res.vz + *(u16 *)(act + 0x19C);
+    arg0->f40 = 0x02808080;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112E80);
 
@@ -1523,8 +1565,6 @@ void func_8011316C(StgRec *arg0) {
     w[12] = 0;
     w[13] = 0;
 }
-
-extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 
 void func_80113194(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x34 of the record */
