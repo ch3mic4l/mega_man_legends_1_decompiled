@@ -292,7 +292,85 @@ void func_8003C418(void *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C4EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C7B0);
+/* The part of an actor record (PS1-layout) that func_8003C7B0 resets. */
+typedef struct {
+    u8 pad0[6];
+    u8 flags;
+    u8 pad7;
+    s32 mode;
+    u8 pad_c[0x44 - 0xC];
+    s16 f44, f46, f48;
+    u8 pad4a[0x6C - 0x4A];
+    s16 f6C;
+    u8 pad6e[0x71 - 0x6E];
+    u8 f71;
+    u8 pad72;
+    u8 f73;
+    u8 pad74[0xAC - 0x74];
+    u8 fAC, fAD;
+    u8 padae[0x104 - 0xAE];
+    u8 f104, f105;
+    u8 pad106[2];
+    s16 f108, f10A;
+    u8 pad10c[0x110 - 0x10C];
+    u8 f110;
+    u8 pad111;
+    u8 f112, f113;
+    s16 f114, f116, f118;
+    u8 pad11a[0x168 - 0x11A];
+    u8 f168, f169;
+    u8 pad16a[0x174 - 0x16A];
+    u8 f174, f175;
+    u8 pad176;
+    u8 f177;
+    u8 pad178[0x184 - 0x178];
+    s32 f184, f188, f18C, f190, f194;
+    u8 pad198[0x44A - 0x198];
+    u8 f44A, f44B;
+} ActReset;
+PS1_LAYOUT(ActReset, 0x44C);
+void func_80041DDC(void *, u8, u8, u8);
+
+/* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
+ * animation 0 through func_80041DDC and starts animation 5 phase 0 (func_800321C8). */
+void func_8003C7B0(void *rec) {
+    ActReset *r = rec;
+
+    r->mode = 1;
+    r->f6C = 0x3C;
+    r->f44 = 0;
+    r->f46 = 0;
+    r->f48 = 0;
+    r->f114 = 0;
+    r->f116 = 0;
+    r->f118 = 0;
+    r->f112 = 0;
+    r->f113 = 0;
+    r->f110 = 0;
+    r->f71 = 0;
+    r->f73 = 0;
+    r->f188 = 0;
+    r->f18C = 0;
+    r->f190 = 0;
+    r->f194 = 0;
+    r->f168 = 0;
+    r->f169 = 0;
+    r->f104 = 0;
+    r->fAC = 0;
+    r->f105 = 0;
+    r->fAD = 0;
+    r->f174 = 0;
+    r->f177 = 0;
+    r->f175 = 7;
+    r->f108 = 0;
+    r->f10A = 0;
+    r->f44B = 0;
+    r->f44A = 0;
+    r->f184 = 0;
+    r->flags |= 3;
+    func_80041DDC(r, 0, 0, 1);
+    func_800321C8(r, 0, 5, 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
 
