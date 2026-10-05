@@ -2911,7 +2911,9 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
     u8 *p = (u8 *)D_800987B0;
 
     if (D_800C1B10[0] == 3) {
-        D_800987B1[-1] = 1; /* the byte at D_800987B0: written absolute, as the original does (through p it is a different object code) */
+        /* the byte at D_800987B0, written absolute as the original does: written as D_800987B0[0] cc1 reuses the register p holds (a different object
+         * code); the object's relocation names D_800987B1-1 for it (tools/diff.py: 2 lines, relocation names only), the linked bytes are the original's */
+        D_800987B1[-1] = 1;
         D_800987B1[0] = a1;
         if (a1 & 2) {
             D_800987B2[0] = 2;
