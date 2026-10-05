@@ -679,8 +679,6 @@ s32 func_80050BF4(s16 *arg0) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
 /* What func_800514FC finds for an actor record: the position and angle in the stage's coordinates, the entry's type and its parameter. */
 typedef struct {
     s16 pos[4]; /* 0x00: x, y, z, angle */
@@ -716,6 +714,8 @@ typedef struct {
 } Stg_req;
 PS1_LAYOUT(Stg_req, 0x1A);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
 extern Stg_req D_800C3558;
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern s8 Game_stage[];
@@ -1119,11 +1119,92 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800514FC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051970);
+s32 func_8004324C(s8 *arg0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800519E4);
+/* The gate of an actor record's trigger: 1 when the record exists, its word at +0x184 is clear, its state byte at +9 is 0, 1 or 4, its halfword at
+ * +0x11E shares a bit with the one at +0x136 and func_8004324C (the busy test) says no; else 0 (PS1-layout offsets). */
+s32 func_80051970(u8 *arg0) {
+    if (arg0 != NULL) {
+        u32 state = arg0[9];
+        u16 mask = *(u16 *)(arg0 + 0x11E);
 
+        if (*(s32 *)(arg0 + 0x184) == 0) {
+            if (state < 2 || state == 4) {
+                if ((*(u16 *)(arg0 + 0x136) & mask) != 0) {
+                    if (func_8004324C((s8 *)arg0) == 0) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
+s32 func_8001DA58(u32 arg0);
+
+/* The check of a trigger entry: 1 unless neither flag 0x7E0 nor the one 0x7E0 plus the entry's low five bits is set (then 0); with neither of
+ * 0x7C0 and 0x7C0 plus those bits set, it also posts the entry's halfword at +4 through func_80063BC8. */
+s32 func_800519E4(Stg_ent *ent) {
+    if (func_8001DA58(0x7E0) == 0) {
+        if (func_8001DA58((ent->flags & 0x1F) | 0x7E0) == 0) {
+            return 0;
+        }
+    }
+    if (func_8001DA58(0x7C0) != 0) {
+        return 1;
+    }
+    if (func_8001DA58((ent->flags & 0x1F) | 0x7C0) != 0) {
+        return 1;
+    }
+    func_80063BC8(0, 0, 0, ent->h4);
+    return 1;
+}
+
+extern s8 D_800C1B62[];
+void func_8001DDE4(s8 arg0);
+
+/* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
+ * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (the switch's block order differs from the original's; permuter 8 minutes, best score 830): the native test src/pc/functest/func_80051A78.c. */
+s32 func_80051A78(Stg_ent *ent) {
+    s32 scene;
+
+    switch (ent->kind) {
+    case 1:
+        if (D_800C1B62[0] == 0) {
+            if (func_8001DA58(0x2C) != 0) {
+                scene = 0x1B;
+                goto start;
+            }
+        }
+        return 0;
+    case 2:
+        if (func_8001DA58(0x28) == 0) {
+            func_8001DA8C(0x28);
+            scene = 0x18;
+            goto start;
+        }
+        return 0;
+    case 3:
+        if (func_8001DA58(0x29) == 0) {
+            func_8001DA8C(0x29);
+            scene = 0x27;
+            goto start;
+        }
+        return 0;
+    default:
+        return 0;
+    }
+start:
+    func_8001DDE4(scene);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
+#endif
 
 extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] for the NON_MATCHING link */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
@@ -2820,7 +2901,29 @@ void func_80063BA8(void) {
     D_800987B8[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063BC8);
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
+extern u8 D_800987B1[];
+extern s16 D_800987B2[];
+
+/* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is a1, bit 1 of it sets the
+ * halfword at +2 to 2 (else 0), a2 and a3 go to the bytes at +4 and +5, a0 to the word at +8 (PS1-layout). */
+void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
+    u8 *p = (u8 *)D_800987B0;
+
+    if (D_800C1B10[0] == 3) {
+        D_800987B1[-1] = 1; /* the byte at D_800987B0: written absolute, as the original does (through p it is a different object code) */
+        D_800987B1[0] = a1;
+        if (a1 & 2) {
+            D_800987B2[0] = 2;
+        } else {
+            D_800987B2[0] = 0;
+        }
+        p[4] = a2;
+        p[5] = a3;
+        *(s16 *)(p + 6) = 0;
+        *(s32 *)(p + 8) = a0;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
