@@ -353,7 +353,15 @@ void func_801009B0(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100A3C);
+void func_80100A3C(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->obj);
+
+    if (c->f10 == 0x32) {
+        o->f09 = 8;
+        o->state = 0;
+        ((StgMove *)o)->fix.y += 0x500000;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100A70);
 
