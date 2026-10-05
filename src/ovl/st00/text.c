@@ -1205,15 +1205,35 @@ void func_8010D298(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D2EC);
+void func_8010D2EC(StgRec *arg0) {
+    arg0->fAC = 0x1C;
+    func_800322A8(arg0, 0x1C, 0);
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D334);
+void func_8010D334(StgRec *arg0) {
+    if (PS1_P(StgRec, arg0->f98)->f00 == 9) {
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D364);
+/* fix.x goes down by 0x28000 each call; when the object at f98 has f00 == 0x20 the step is taken back and state++. */
+void func_8010D364(StgRec *arg0) {
+    s32 x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix.x = x - 0x28000;
+    if (PS1_P(StgRec, arg0->f98)->f00 == 0x20) {
+        ((StgMove *)arg0)->fix.x = x;
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D3A4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D3AC);
+extern u32 D_8011C498[];
+
+void func_8010D3AC(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C498[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D3E8);
 
@@ -1877,13 +1897,38 @@ void func_8011381C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113A6C);
+void func_80113D64(StgRec *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B00);
+/* A tick of the state family after func_8011381C: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+ * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs func_80113D64. */
+void func_80113A6C(StgRec *arg0) {
+    arg0->f0D++;
+    if (arg0->f0D == 7) {
+        arg0->f0D = 0;
+        arg0->state++;
+        D_800BC744[0] += 0x100000;
+    }
+    arg0->f38.z -= 0x49;
+    if ((rand() & 3) == 0) {
+        func_80113D64(arg0);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B2C);
+void func_80113B00(StgRec *arg0) {
+    D_800BC744[0] += 0xFFF00000;
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B70);
+void func_80113B2C(StgRec *arg0) {
+    arg0->f0D++;
+    if (arg0->f0D == 2) {
+        arg0->state++;
+    }
+    arg0->f38.z += 0x20;
+}
+
+void func_80113B70(StgRec *arg0) {
+}
 
 void func_80113B78(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CAA0[arg0->state])(arg0);
@@ -1904,7 +1949,32 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C30);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113D64);
+/* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
+ * The first rand() result is not used. */
+void func_80113D64(StgRec *arg0) {
+    StgFx *e;
+    s32 x;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        rand();
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 0;
+        x = arg0->f38.x;
+        if (rand() & 1) {
+            e->f1C = x - 0x80;
+        } else {
+            e->f1C = x + 0x80;
+        }
+        e->f1E = arg0->f38.y - 0x20;
+        e->f20 = arg0->f38.z;
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 /* Spawns a kind-1 effect (sub-kind 3) at the record's f38 position, x spread by a random byte (-0x7F..0x80). */
 void func_80113E10(StgRec *arg0) {
