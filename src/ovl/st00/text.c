@@ -1303,7 +1303,13 @@ void func_8010D4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4A8[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D538);
+/* The sibling of func_8010D3E8 with 0x1E: fAC = 0x1E, func_800322A8(rec, 0x1E, 0), state++, and the scene object at D_800C4C70 gets f09 = 3. */
+void func_8010D538(StgRec *arg0) {
+    arg0->fAC = 0x1E;
+    func_800322A8(arg0, 0x1E, 0);
+    arg0->state++;
+    PS1_P(StgRec, D_800C4C70)->f09 = 3;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D590);
 
