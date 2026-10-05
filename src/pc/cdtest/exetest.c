@@ -834,6 +834,400 @@ static void test_ramhash(void) {
     memset(ps1ram, 0, PS1_RAM_SIZE);
 }
 
+/* ---- the word masks of the RAM-hash writer ---- */
+
+/* A mask file with the given run lines (each "run ...\n"): header, the SHA-1 of the runs, counts, `end`. `nruns`/`nwords` are written as given. */
+static int write_mask(const char *to, const char *runs, unsigned nruns, unsigned nwords, const char *sha_override) {
+    char sha[41], head[160];
+    char *all;
+    int rc;
+
+    pc_sha1_hex_of(runs, strlen(runs), sha);
+    snprintf(head, sizeof(head), "rammask 1\nsha1 %s\nruns %u words %u\n", sha_override != NULL ? sha_override : sha, nruns, nwords);
+    all = malloc(strlen(head) + strlen(runs) + 8);
+    if (all == NULL) {
+        return -1;
+    }
+    sprintf(all, "%s%send\n", head, runs);
+    rc = write_text(to, all);
+    free(all);
+    return rc;
+}
+
+/* the page hash of ps1ram's page `pg` with the words (byte offset in the page, keep) applied by hand, in a copy */
+static u32 hand_masked_page(u32 pg, const u32 *offs, const u32 *keeps, int n) {
+    u8 copy[PC_RAMHASH_PAGE_SIZE];
+    int i;
+
+    memcpy(copy, ps1ram + (size_t)pg * PC_RAMHASH_PAGE_SIZE, sizeof(copy));
+    for (i = 0; i < n; i++) {
+        u32 w = (u32)copy[offs[i]] | ((u32)copy[offs[i] + 1] << 8) | ((u32)copy[offs[i] + 2] << 16) | ((u32)copy[offs[i] + 3] << 24);
+
+        w &= keeps[i];
+        copy[offs[i]] = (u8)w;
+        copy[offs[i] + 1] = (u8)(w >> 8);
+        copy[offs[i] + 2] = (u8)(w >> 16);
+        copy[offs[i] + 3] = (u8)(w >> 24);
+    }
+    return pc_ramhash_page(copy);
+}
+
+static int has_hash(const char *text, u32 h) {
+    char needle[16];
+
+    snprintf(needle, sizeof(needle), "\"%08x\"", (unsigned)h);
+    return strstr(text, needle) != NULL;
+}
+
+
+/* An ownership file for the mask file `mask_sha`: `cps` is the text of the cp lines (each ending in a newline); the SHA-1 is computed from it unless overridden. */
+static int write_owned(const char *to, const char *mask_sha, const char *cps, unsigned ncp, const char *sha_override) {
+    char sha[41], head[200];
+    char *all;
+    int rc;
+
+    pc_sha1_hex_of(cps, strlen(cps), sha);
+    snprintf(head, sizeof(head), "ramowned 1\nmask %s\nsha1 %s\ncheckpoints %u\n", mask_sha, sha_override != NULL ? sha_override : sha, ncp);
+    all = malloc(strlen(head) + strlen(cps) + 8);
+    if (all == NULL) {
+        return -1;
+    }
+    sprintf(all, "%s%send\n", head, cps);
+    rc = write_text(to, all);
+    free(all);
+    return rc;
+}
+
+/* The record of a run in which no load wrote a guarded word (two checkpoints), for the mask whose run lines are `runs`; sets it on `r`. */
+static int set_owned_none(PcRamhash *r, const char *runs) {
+    char msha[41], f[300], err[PC_CD_ERR_SIZE];
+
+    pc_sha1_hex_of(runs, strlen(runs), msha);
+    snprintf(f, sizeof(f), "%s/rh-none.owned", work);
+    return write_owned(f, msha, "cp 0 -\ncp 1 -\n", 2, NULL) == 0 ? pc_ramhash_set_owned(r, f, err, sizeof(err)) : -1;
+}
+
+static unsigned count_hash(const char *text, u32 h) {
+    char needle[16];
+
+    snprintf(needle, sizeof(needle), "\"%08x\"", (unsigned)h);
+    return (unsigned)count_of(text, needle);
+}
+
+static void test_ramhash_mask(void) {
+    char err[PC_CD_ERR_SIZE], rel[300], maskf[300], tmp[300];
+    const char *runs =
+        "run 0x80001000 2 0x00000000 * 0\n"            /* page 1: words 0 and 1 zeroed, always */
+        "run 0x80002010 1 0x0000ffff 0x14 1\n"         /* page 2: upper half of word 4, only at window word 0x14, guarded */
+        "run 0x80003ffc 1 0x00000000 * 0\n";           /* page 3: the last word of the page */
+    PcRamhash *r;
+    char *text;
+    u32 g;
+    const u32 o1[] = {0, 4}, k1[] = {0, 0}, o2[] = {0x10}, k2[] = {0x0000ffffu}, o3[] = {0xffc}, k3[] = {0};
+    u8 before[16];
+
+    fill_formula();
+    snprintf(maskf, sizeof(maskf), "%s/rh.mask", work);
+    snprintf(rel, sizeof(rel), "%s/rh-mask.json", work);
+    CHECK(write_mask(maskf, runs, 3, 4, NULL) == 0);
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_mask_sha1(r) == NULL && pc_ramhash_mask_words(r) == 0);
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && set_owned_none(r, runs) == 0);
+    CHECK(r != NULL && pc_ramhash_mask_sha1(r) != NULL && strlen(pc_ramhash_mask_sha1(r)) == 40 && pc_ramhash_mask_words(r) == 4);
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "once") != NULL);        /* a second time */
+    memcpy(before, ps1ram + 0x1000, sizeof(before));
+    /* checkpoint 0 at window word 0: the always-runs apply (3 words), the `when` run does not */
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 0) == 3 && pc_ramhash_checkpoint_violations(r, 0) == 0);
+    /* checkpoint 1 at the title window word: all 4 words, and the guarded word still holds the formula's upper half: one violation */
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0x14, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 1) == 4 && pc_ramhash_checkpoint_violations(r, 1) == 1);
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 2) == 0 && pc_ramhash_checkpoint_violations(r, -1) == 0);
+    /* ps1ram itself was not written */
+    CHECK(memcmp(before, ps1ram + 0x1000, sizeof(before)) == 0);
+    CHECK(pc_ramhash_page(ps1ram + 3 * PC_RAMHASH_PAGE_SIZE) != hand_masked_page(3, o3, k3, 1));
+    text = slurp(rel, NULL);
+    CHECK(text != NULL);
+    if (text != NULL) {
+        char want[96];
+
+        snprintf(want, sizeof(want), "\"mask\": {\"sha1\": \"%s\", \"runs\": 3, \"words\": 4}", pc_ramhash_mask_sha1(r));
+        CHECK(strstr(text, want) != NULL);
+        CHECK(strstr(text, "\"masked\": 3, \"guard_violations\": 0") != NULL && strstr(text, "\"masked\": 4, \"guard_violations\": 1") != NULL);
+        /* the hashes are those of a hand-masked copy: page 1 (both checkpoints), page 3 (both), page 2 only at checkpoint 1; page 0 untouched */
+        CHECK(has_hash(text, hand_masked_page(1, o1, k1, 2)) && has_hash(text, hand_masked_page(3, o3, k3, 1)));
+        CHECK(has_hash(text, hand_masked_page(2, o2, k2, 1)));
+        CHECK(has_hash(text, pc_ramhash_page(ps1ram)) && count_of(text, "\"pages\": [") == 2);
+        free(text);
+    }
+    pc_ramhash_close(r);
+
+    /* the sample tests/test_pc_ramhash.py checks against the Python reference: the same mask, two checkpoints (window 0 and 0x14) on the formula RAM */
+    snprintf(maskf, sizeof(maskf), "%s/ramhash-mask-sample.mask", work);
+    snprintf(rel, sizeof(rel), "%s/ramhash-mask-sample.json", work);
+    snprintf(tmp, sizeof(tmp), "%s/ramhash-mask-sample.lines.json", work);     /* the lines file carries the same counts per checkpoint */
+    CHECK(write_mask(maskf, runs, 3, 4, NULL) == 0);
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, tmp, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && set_owned_none(r, runs) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0x14, 1, err, sizeof(err)) == 0);
+    pc_ramhash_close(r);
+    text = slurp(tmp, NULL);
+    CHECK(text != NULL);
+    if (text != NULL) {
+        CHECK(strstr(text, "\"n\": 0, \"masked\": 3, \"guard_violations\": 0, \"owned_words\": 0") != NULL);
+        CHECK(strstr(text, "\"n\": 1, \"masked\": 4, \"guard_violations\": 1, \"owned_words\": 0") != NULL);
+        free(text);
+    }
+    snprintf(maskf, sizeof(maskf), "%s/rh.mask", work);
+    snprintf(rel, sizeof(rel), "%s/rh-mask.json", work);
+
+    /* a run's masked page at checkpoint 0 is the unmasked page 2 (the `when` run is off): compare through a second writer without it */
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && set_owned_none(r, runs) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+    text = slurp(rel, NULL);
+    CHECK(text != NULL && has_hash(text, pc_ramhash_page(ps1ram + 2 * PC_RAMHASH_PAGE_SIZE)) && !has_hash(text, hand_masked_page(2, o2, k2, 1)));
+    free(text);
+    pc_ramhash_close(r);
+
+    /* an unmasked writer says `mask: null` and zero counts */
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+    text = slurp(rel, NULL);
+    CHECK(text != NULL && strstr(text, "\"mask\": null") != NULL && strstr(text, "\"masked\": 0, \"guard_violations\": 0") != NULL);
+    free(text);
+    pc_ramhash_close(r);
+
+    /* a guarded word that holds nothing in its masked bits (the PC never ran the loader) is not a violation */
+    for (g = 0; g < 4; g++) {
+        ps1ram[0x2010 + g] &= (g < 2) ? 0xFF : 0x00;
+    }
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && set_owned_none(r, runs) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 0) == 4 && pc_ramhash_checkpoint_violations(r, 0) == 0);
+    pc_ramhash_close(r);
+
+    /* every refusal leaves the writer without a mask and says why */
+    {
+        struct {
+            const char *runs;
+            unsigned nruns, nwords;
+            const char *sha;
+            const char *msg;
+        } bad[] = {
+            {"run 0x80001000 2 0x00000000 * 0\n", 1, 2, "0123456789abcdef0123456789abcdef01234567", "an edited file"},
+            {"run 0x80001000 2 0x00000000 * 0\n", 1, 3, NULL, "header says 3 words"},
+            {"run 0x80001000 2 0x00000000 * 0\n", 2, 2, NULL, "malformed run line 2"},
+            {"run 0x80001002 1 0x00000000 * 0\n", 1, 1, NULL, "misaligned"},
+            {"run 0x7FFFFFFC 1 0x00000000 * 0\n", 1, 1, NULL, "outside the RAM"},
+            {"run 0x801FFFFC 2 0x00000000 * 0\n", 1, 2, NULL, "outside the RAM"},
+            {"run 0x80001000 0 0x00000000 * 0\n", 1, 0, NULL, "outside the RAM"},
+            {"run 0x80001000 2 0x00000000 * 0\nrun 0x80001004 1 0x00000000 * 0\n", 2, 3, NULL, "not after the end of run 1"},
+            {"run 0x80002000 1 0x00000000 * 0\nrun 0x80001000 1 0x00000000 * 0\n", 2, 2, NULL, "not after the end of run 1"},
+            {"run 0x80001000 1 0x00000000 * 2\n", 1, 1, NULL, "malformed run line 1"},
+            {"run 0x80001000 1 0x00000000 14 0\n", 1, 1, NULL, "malformed run line 1"},
+            {"run 0x80001000 1 zero * 0\n", 1, 1, NULL, "malformed run line 1"},
+        };
+        size_t i;
+
+        for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+            r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+            CHECK(r != NULL && write_mask(maskf, bad[i].runs, bad[i].nruns, bad[i].nwords, bad[i].sha) == 0);
+            CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, bad[i].msg) != NULL);
+            CHECK(r != NULL && pc_ramhash_mask_sha1(r) == NULL);
+            if (strstr(err, bad[i].msg) == NULL) {
+                fprintf(stderr, "exetest.c: refusal %u: got \"%s\", wanted \"%s\"\n", (unsigned)i, err, bad[i].msg);
+            }
+            pc_ramhash_close(r);
+        }
+        /* not a plain file, no file, a file that is not a mask, a header cut short, no `end` */
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL && pc_ramhash_set_mask(r, work, err, sizeof(err)) == -1 && strstr(err, "not a plain file") != NULL);
+        snprintf(maskf, sizeof(maskf), "%s/rh-nomask.mask", work);
+        unlink(maskf);
+        CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "not a plain file") != NULL);
+        CHECK(write_text(maskf, "hello\n") == 0 && r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "not a `rammask 1`") != NULL);
+        CHECK(write_text(maskf, "rammask 1\n") == 0 && r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "inside its header") != NULL);
+        CHECK(write_text(maskf, "rammask 1\nsha1 0123456789abcdef0123456789abcdef01234567\nruns 0 words 0\n") == 0 && r != NULL &&
+              pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "does not end with `end`") != NULL);
+        CHECK(write_text(maskf, "rammask 1\nsha1 XYZ\nruns 0 words 0\nend\n") == 0 && r != NULL &&
+              pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "sha1 line is malformed") != NULL);
+        CHECK(write_text(maskf, "rammask 1\nsha1 da39a3ee5e6b4b0d3255bfef95601890afd80709\nruns 0 words 0\nend\n") == 0 && r != NULL &&
+              pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);                  /* an empty mask is a mask (the SHA-1 of nothing) */
+        CHECK(r != NULL && pc_ramhash_mask_words(r) == 0 && pc_ramhash_mask_sha1(r) != NULL);
+        pc_ramhash_close(r);
+        /* once a checkpoint is taken, the mask cannot be set */
+        snprintf(maskf, sizeof(maskf), "%s/rh.mask", work);
+        CHECK(write_mask(maskf, runs, 3, 4, NULL) == 0);
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+        CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == -1 && strstr(err, "before the first checkpoint") != NULL);
+        pc_ramhash_close(r);
+    }
+    snprintf(maskf, sizeof(maskf), "%s/rh-nomask.mask", work);
+    unlink(maskf);
+    snprintf(maskf, sizeof(maskf), "%s/rh.mask", work);
+    unlink(maskf);
+    unlink(rel);
+    clear_ram_area();
+    memset(ps1ram, 0, PS1_RAM_SIZE);
+}
+
+/* ---- the ownership record: the guarded words a load has written since checkpoint 0 ---- */
+
+static void test_ramhash_owned(void) {
+    char err[PC_CD_ERR_SIZE], rel[300], maskf[300], ownf[300];
+    const char *runs =
+        "run 0x80001000 2 0x00000000 * 0\n"            /* an ordinary run: always masked */
+        "run 0x80002010 3 0x0000ffff 0x14 1\n";        /* guarded, upper halves of words 4..6 of page 2, at window word 0x14 */
+    PcRamhash *r;
+    char *text, sha[41], want[96];
+    u32 i;
+    const u32 o2[] = {0x10, 0x14, 0x18}, k2[] = {0x0000ffffu, 0x0000ffffu, 0x0000ffffu}, o2b[] = {0x10, 0x18}, k2b[] = {0x0000ffffu, 0x0000ffffu};
+
+    snprintf(maskf, sizeof(maskf), "%s/rho.mask", work);
+    snprintf(rel, sizeof(rel), "%s/rho.json", work);
+    snprintf(ownf, sizeof(ownf), "%s/rho.owned", work);
+    CHECK(write_mask(maskf, runs, 2, 5, NULL) == 0);
+    {
+        char msha[41];
+
+        pc_sha1_hex_of(runs, strlen(runs), msha);
+        memcpy(sha, msha, sizeof(sha));
+    }
+
+    /* the guarded masked bits hold nothing on the PC (it never ran the loader): word 5 is the one a load owns on Redux */
+    fill_formula();
+    for (i = 0; i < 12; i++) {
+        ps1ram[0x2010 + i] &= (i % 4 < 2) ? 0xFF : 0x00;
+    }
+
+    /* a guarded mask without the record: the first checkpoint is refused, nothing is written */
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_owned_sha1(r) == NULL);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == -1 && strstr(err, "ownership record") != NULL);
+    CHECK(r != NULL && pc_ramhash_count(r) == 0);
+    pc_ramhash_close(r);
+
+    /* the record: checkpoint 0 owns nothing, checkpoint 1 owns word 5 of page 2 (0x80002014) */
+    CHECK(write_owned(ownf, sha, "cp 0 -\ncp 1 0x80002014:1\n", 2, NULL) == 0);
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == -1 && strstr(err, "after the mask") != NULL);      /* before the mask */
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_owned_sha1(r) != NULL && strlen(pc_ramhash_owned_sha1(r)) == 40);
+    CHECK(r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == -1 && strstr(err, "once") != NULL);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0x14, 1, err, sizeof(err)) == 0);
+    /* checkpoint 0: 2 + 3 words masked, none owned; checkpoint 1: word 5 compared as it is: 2 + 2 masked, 1 owned */
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 0) == 5 && pc_ramhash_checkpoint_owned(r, 0) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 1) == 4 && pc_ramhash_checkpoint_owned(r, 1) == 1);
+    CHECK(r != NULL && pc_ramhash_checkpoint_violations(r, 0) == 0 && pc_ramhash_checkpoint_violations(r, 1) == 0);
+    /* a third checkpoint has no line in the record: refused, and not recorded */
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 2, 0x14, 1, err, sizeof(err)) == -1 && strstr(err, "only 2 checkpoints") != NULL);
+    CHECK(r != NULL && pc_ramhash_count(r) == 2);
+    text = slurp(rel, NULL);
+    CHECK(text != NULL);
+    if (text != NULL) {
+        snprintf(want, sizeof(want), "\"owned\": {\"sha1\": \"%s\"}", pc_ramhash_owned_sha1(r));
+        CHECK(strstr(text, want) != NULL);
+        CHECK(strstr(text, "\"masked\": 5, \"guard_violations\": 0, \"owned_words\": 0") != NULL);
+        CHECK(strstr(text, "\"masked\": 4, \"guard_violations\": 0, \"owned_words\": 1") != NULL);
+        /* the hashes are the hand-masked copies': checkpoint 0 masks all three guarded words, checkpoint 1 leaves word 5 whole */
+        CHECK(has_hash(text, hand_masked_page(2, o2, k2, 3)) && has_hash(text, hand_masked_page(2, o2b, k2b, 2)));
+        free(text);
+    }
+    pc_ramhash_close(r);
+
+    /* the control: the owned word is compared, so a PC whose copy is not Redux's differs; with the word zeroed (what an incorrect PC zero copy
+     * gives where Redux's load owned the range) the page hash is not the masked one */
+    ps1ram[0x2014] = 0x12;
+    ps1ram[0x2015] = 0x34;
+    ps1ram[0x2016] = 0x56;
+    ps1ram[0x2017] = 0x78;
+    r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+    CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0 && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_CD_FINISH, 1, 0x14, 1, err, sizeof(err)) == 0);
+    CHECK(r != NULL && pc_ramhash_checkpoint_violations(r, 0) == 1 && pc_ramhash_checkpoint_violations(r, 1) == 0);   /* the 0x34 0x12 half is a violation at 0 only */
+    text = slurp(rel, NULL);
+    CHECK(text != NULL && has_hash(text, hand_masked_page(2, o2b, k2b, 2)) && count_hash(text, hand_masked_page(2, o2, k2, 3)) == 1);
+    free(text);
+    pc_ramhash_close(r);
+
+    /* every refusal of the record */
+    {
+        struct {
+            const char *cps;
+            unsigned ncp;
+            const char *sha, *mask;
+            const char *msg;
+        } bad[] = {
+            {"cp 0 -\ncp 1 0x80002014:1\n", 2, "0123456789abcdef0123456789abcdef01234567", NULL, "cp lines is"},
+            {"cp 0 -\ncp 1 0x80002014:1\n", 3, NULL, NULL, "is not `cp 2 <runs>`"},
+            {"cp 0 -\ncp 2 -\n", 2, NULL, NULL, "is not `cp 1 <runs>`"},
+            {"cp 0 -\ncp 1 0x80002014\n", 2, NULL, NULL, "malformed run"},
+            {"cp 0 -\ncp 1 0x80002014:0\n", 2, NULL, NULL, "out of order, adjacent"},
+            {"cp 0 -\ncp 1 0x80002016:1\n", 2, NULL, NULL, "misaligned"},
+            {"cp 0 -\ncp 1 0x7FFFFFFC:1\n", 2, NULL, NULL, "outside the RAM"},
+            {"cp 0 -\ncp 1 0x801FFFFC:2\n", 2, NULL, NULL, "outside the RAM"},
+            {"cp 0 -\ncp 1 0x80002018:1,0x80002014:1\n", 2, NULL, NULL, "out of order, adjacent"},
+            {"cp 0 -\ncp 1 0x80002014:2,0x80002018:1\n", 2, NULL, NULL, "out of order, adjacent"},
+            {"cp 0 -\ncp 1 -\n", 2, NULL, "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab" "ab", "belongs to mask"},
+        };
+        size_t b;
+
+        for (b = 0; b < sizeof(bad) / sizeof(bad[0]); b++) {
+            r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+            CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+            CHECK(r != NULL && write_owned(ownf, bad[b].mask != NULL ? bad[b].mask : sha, bad[b].cps, bad[b].ncp, bad[b].sha) == 0);
+            CHECK(r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == -1 && strstr(err, bad[b].msg) != NULL);
+            if (strstr(err, bad[b].msg) == NULL) {
+                fprintf(stderr, "exetest.c: ownership refusal %u: got \"%s\", wanted \"%s\"\n", (unsigned)b, err, bad[b].msg);
+            }
+            CHECK(r != NULL && pc_ramhash_owned_sha1(r) == NULL);
+            /* a refused record leaves the first checkpoint refused too */
+            CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0x14, 0, err, sizeof(err)) == -1);
+            pc_ramhash_close(r);
+        }
+        /* not a plain file, a file that is not a record, no `end` */
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+        CHECK(r != NULL && pc_ramhash_set_owned(r, work, err, sizeof(err)) == -1 && strstr(err, "not a plain file") != NULL);
+        CHECK(write_text(ownf, "hello\n") == 0 && r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == -1 && strstr(err, "not a `ramowned 1`") != NULL);
+        CHECK(write_text(ownf, "ramowned 1\n") == 0 && r != NULL && pc_ramhash_set_owned(r, ownf, err, sizeof(err)) == -1 && strstr(err, "inside its header") != NULL);
+        pc_ramhash_close(r);
+    }
+
+    /* an unguarded mask needs no record, and reports zero owned words and `owned: null` */
+    {
+        const char *plain = "run 0x80001000 2 0x00000000 * 0\n";
+
+        CHECK(write_mask(maskf, plain, 1, 2, NULL) == 0);
+        r = pc_ramhash_open(PC_REPO_ROOT, rel, NULL, 0, 1, "", err, sizeof(err));
+        CHECK(r != NULL && pc_ramhash_set_mask(r, maskf, err, sizeof(err)) == 0);
+        CHECK(r != NULL && pc_ramhash_checkpoint(r, PC_RAMHASH_MAIN, 0, 0, 0, err, sizeof(err)) == 0);
+        CHECK(r != NULL && pc_ramhash_checkpoint_masked(r, 0) == 2 && pc_ramhash_checkpoint_owned(r, 0) == 0);
+        text = slurp(rel, NULL);
+        CHECK(text != NULL && strstr(text, "\"owned\": null") != NULL && strstr(text, "\"owned_words\": 0") != NULL);
+        free(text);
+        pc_ramhash_close(r);
+    }
+    snprintf(maskf, sizeof(maskf), "%s/rho.mask", work);
+    unlink(maskf);
+    unlink(ownf);
+    unlink(rel);
+    clear_ram_area();
+    memset(ps1ram, 0, PS1_RAM_SIZE);
+}
+
 int pc_exetest(const char *workdir, int *checks) {
     snprintf(work, sizeof(work), "%s", workdir);
     if (make_image() != 0) {
@@ -844,6 +1238,58 @@ int pc_exetest(const char *workdir, int *checks) {
     test_loader();
     test_disc_spans();
     test_ramhash();
+    test_ramhash_mask();
+    test_ramhash_owned();
     *checks = n_checks;
     return n_failed;
+}
+
+/* `pc_cdtest --ramhash-scenario MASK OWNED PAGES LINES WINDOW:IMAGE ...` (tests/test_ramhash_scenario.py): the PC writer on RAM images the
+ * test built. Each WINDOW:IMAGE is a stage window word in hex and a file of exactly PS1_RAM_SIZE bytes; the images are copied into ps1ram one
+ * after the other and a checkpoint is taken at each (the first is the entry of `main`, the rest are Cd_request_finish), with the mask file
+ * and the ownership record given. PAGES and LINES are the two result files (under build/). 0, or 1 with a message on stderr. */
+int pc_ramhash_scenario(int argc, char **argv) {
+    char err[PC_CD_ERR_SIZE];
+    PcRamhash *r;
+    int i;
+
+    if (argc < 7) {
+        fprintf(stderr, "usage: pc_cdtest --ramhash-scenario MASK OWNED PAGES LINES WINDOW:IMAGE ...\n");
+        return 1;
+    }
+    r = pc_ramhash_open(PC_REPO_ROOT, argv[4], argv[5], 0, 1, "", err, sizeof(err));
+    if (r == NULL || pc_ramhash_set_mask(r, argv[2], err, sizeof(err)) != 0 || pc_ramhash_set_owned(r, argv[3], err, sizeof(err)) != 0) {
+        fprintf(stderr, "ramhash scenario: %s\n", err);
+        pc_ramhash_close(r);
+        return 1;
+    }
+    for (i = 6; i < argc; i++) {
+        char *colon = strchr(argv[i], ':');
+        FILE *f;
+        u32 window;
+
+        if (colon == NULL) {
+            fprintf(stderr, "ramhash scenario: %s is not WINDOW:IMAGE\n", argv[i]);
+            pc_ramhash_close(r);
+            return 1;
+        }
+        window = (u32)strtoul(argv[i], NULL, 16);
+        f = fopen(colon + 1, "rb");
+        if (f == NULL || fread(ps1ram, 1, PS1_RAM_SIZE, f) != PS1_RAM_SIZE) {
+            fprintf(stderr, "ramhash scenario: cannot read %u bytes from %s\n", (unsigned)PS1_RAM_SIZE, colon + 1);
+            if (f != NULL) {
+                fclose(f);
+            }
+            pc_ramhash_close(r);
+            return 1;
+        }
+        fclose(f);
+        if (pc_ramhash_checkpoint(r, i == 6 ? PC_RAMHASH_MAIN : PC_RAMHASH_CD_FINISH, (u32)(100 * (i - 6)), window, 0, err, sizeof(err)) != 0) {
+            fprintf(stderr, "ramhash scenario: %s\n", err);
+            pc_ramhash_close(r);
+            return 1;
+        }
+    }
+    pc_ramhash_close(r);
+    return 0;
 }

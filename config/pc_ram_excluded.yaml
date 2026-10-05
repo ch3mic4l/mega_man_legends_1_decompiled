@@ -11,26 +11,43 @@
 #   hi      last byte of the range (one less than a multiple of 0x1000), >= lo
 #   class   the H.2 class of exclusions the range belongs to:
 #             kernel          the BIOS/kernel area: tables and BIOS data (the HLE keeps its own kernel block in ps1ram, a different one)
+#                             (as a word: a word the BIOS/crt0 start-up or the kernel's event table fills)
 #             stack           stack pages: native stacks (pc_coro) differ from the PS1's, and the PS1's hold return addresses
 #             pointer-extern  a page holding the pointer-bearing externs or the kernel TCB records (host-sized slots), when one is found
-#             sound-staging   SPU/VAB staging pages the PC's sound stubs do not fill (no entry today; needs the writer identified)
+#             sound-staging   SPU/VAB staging pages the PC's sound stubs do not fill (no page entry; the words: below)
 #             host-value      a page where the game stores a host-specific value
+#           The `words:` section (below) uses the same classes plus these, defined in tools/pc/ramhash_mask.py's CLASSES and
+#           docs/pc-port.md, "Word masks":
+#             loader-leftover      LOGO.EXE's residue in Redux's RAM (its CD sector buffer, its STR buffers) that the PC never had; guarded by
+#                                  ownership: a word a load has written since checkpoint 0 (Redux's Write breakpoints) is compared, not masked
+#             hle-state            the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently;
+#                                  `generate: psyq-only` resolves them by address and span (a reference is its symbol plus its effective
+#                                  relocation addend), never a word that shares game storage
+#             documented-deviation a difference of an HLE that docs/pc-port.md documents (the ClearOTag(R) end-of-table link)
+#             timing               a loop-pass word that hides a real, known one-pass difference of the PC's CD timing
 #   reason  one line: what the range is and the evidence for excluding it
-# Ranges may not overlap. Ranges are page-granular for now; the line mode (`make pc-ramhash`, docs/pc-port.md "Line narrowing") names the differing 64-byte lines, but a word or line exclusion is not implemented in the comparer yet.
+# Ranges may not overlap. Ranges are page-granular; finer exclusions are the `words:` section.
+#
+# `words:` (optional; format and rules in tools/pc/ramhash_mask.py's docstring, docs/pc-port.md "Word masks"): word-granular masks applied
+# when hashing, on both sides, from this one list. An entry has `class` and `reason` and one of `lo`/`hi` (word-aligned), `symbol` (+ `words`)
+# or `generate: psyq-only`; optionally `stride`/`offsets`, `keep` (bits kept), `when_window` (only while the stage window word is this
+# loaded chunk id). Addresses are symbols where a symbol exists (resolved from build/us/main.elf when the list is used): no game bytes.
 #
 # Not in this file, because it is a rule in code (`ramhash_compare.py`, `window_pages`): H.2 item 4, the window leftovers. The stage
 # overlay window (0x80100000-0x801B7FFF) is not compared at a checkpoint where neither side's word at 0x80100000 is a loaded chunk's id
 # (0x14 the title, 0x13 the first stage); there Redux still holds LOGO.EXE's stale bytes and the PC holds zero. Once either side has a
 # chunk in it, both words must be that id and every window page is compared: the pages the chunk does not cover are Redux's LOGO
 # leftovers and stay differences (no "Redux's hash did not change" inference: a chunk that restores the same bytes would hide a missing
-# copy on the PC). They are excluded later only on independently established loaded/written ranges (the 64-byte/known-range step).
+# copy on the PC). They are excluded only by the guarded loader-leftover entries of `words:` below (a masked word must still hold the
+# leftover: zero on the PC, unchanged since checkpoint 0 on Redux), never on a hash that merely did not change.
 #
 # Evidence for the ranges below: the Redux page hashes of `redux_ramhash.py` (run twice, identical page for page) and the study's H.1.
 # The pointer-extern class has no entry yet: the seven externs (study F) and the TCB records are single words inside pages the game
-# also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word once word-granular
-# exclusions exist (the line mode now names their lines). The sound-staging class has no entry either: the two pages that change at the first CD request (0x801B8000, 0x801D8000)
-# are the mode-0 primitive-buffer bases (docs/pc-port.md, "Game ordering tables and primitive buffers"), so a missing write there is a
-# graphics bug, not a stub. Add an entry only with the evidence (the writer, the span, what the PC holds there and why).
+# also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word (`words:`) once found.
+# The sound-staging class has no page entry: the two pages that change at the first CD request (0x801B8000, 0x801D8000) are the mode-0
+# primitive-buffer bases (docs/pc-port.md, "Game ordering tables and primitive buffers"), so a missing write there is a graphics bug,
+# not a stub; its one entry is the VAB heads' words below. Add an entry only with the evidence (the writer, the span, what the PC holds
+# there and why).
 
 version: 1
 ranges:
@@ -42,3 +59,160 @@ ranges:
     hi: 0x801FFFFF
     class: stack
     reason: "the stack region below the top of RAM (the initial sp is 0x801FFFxx): the PS1 stack and the PC's native coroutine stacks differ by construction; 0x801F8000, 0x801FE000-0x801FFFFF change between checkpoints"
+
+# Word masks (ramexcl r1; the user's decisions of 2026-10-05, evidence in docs/pc-port.md "Word masks" and the ramdiff r1 measurement: every
+# differing word of the six boot checkpoints is in exactly one entry below).
+words:
+  # --- kernel
+  - symbol: D_80098730
+    words: 1
+    class: kernel
+    reason: "crt0's saved BIOS return address (Redux holds a BIOS address 0xBFC0xxxx); the PC runs no crt0 and has no BIOS caller"
+  - lo: 0x80098708
+    hi: 0x8009871B
+    class: kernel
+    reason: "the kernel event handles the game stores (D_80098708..D_80098718, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
+  - symbol: D_800988D8
+    words: 1
+    class: kernel
+    reason: "one more event handle the game stores (the same slot-numbering difference as D_80098708..D_80098718)"
+  # --- loader-leftover (guarded: a masked word must still hold the leftover, zero on the PC, unchanged since checkpoint 0 on Redux)
+  - lo: 0x800F0000
+    hi: 0x800F07FF
+    class: loader-leftover
+    reason: "LOGO.EXE's CD sector buffer: CD DMA 3 pointed at it 954 times before LoadExec (Redux write breakpoint, pc=0x800151CC, code that exists there only while LOGO runs); the PC boots ROCK_NEO.EXE directly"
+  - lo: 0x80108000
+    hi: 0x8013994F
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x80140000
+    hi: 0x80149FFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x8014AE94
+    hi: 0x8014AFFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x8014C620
+    hi: 0x8014F85F
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x80151080
+    hi: 0x8015BBFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x80162000
+    hi: 0x80163FFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x80167350
+    hi: 0x8016BFFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x801722A8
+    hi: 0x8018AFDF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "LOGO.EXE's CAPCOM20.STR buffers in the stage window (what its MDEC/STR player left): no chunk of ST01.BIN or INIT_DAT.BIN covers them, the words are unchanged on Redux since checkpoint 0 (a clean-RAM Redux run gives the same game results) and zero on the PC"
+  - lo: 0x8016734C
+    hi: 0x8016734F
+    keep: 0x0000FFFF
+    when_window: 0x14
+    class: loader-leftover
+    reason: "the upper half of the word after the end of ST01.BIN's MDT chunk (0x80164000 + 0x334E = 0x8016734E): the chunk's two last bytes are in the lower half, the upper half is LOGO's residue"
+  # --- hle-state (the Psy-Q library keeps these; the PC never runs it)
+  - generate: psyq-only
+    class: hle-state
+    reason: "the library's own variables: every sized data symbol that psyq_text.s.o or psyq_crt0.s.o references and whose address span no game object's reference reaches, directly or through a data table or an alias (tools/pc/ramhash_mask.py, select_psyq_only; generated from the build at each use; a word shared with game storage stays compared); the PC never writes them (the PC's word equals its checkpoint-0 word at every checkpoint, 330 of 330 differing words measured, ramdiff r1)"
+  - symbol: D_800C1010
+    class: hle-state
+    reason: "SsSetTableSize's table buffer (passed at src/main/game_80017618.c:790), written only by the library"
+  - symbol: D_80091EEC
+    class: hle-state
+    reason: "two words of the library's CD block (pointers into the library text), referenced by data only"
+  - symbol: D_80098A98
+    words: 1
+    class: hle-state
+    reason: "the result bytes of the last CdControl/CdControlB (a Pause): Redux's INT3 status is 0x02, the PC's 0x22 (psx-spx: Pause's first response still shows Read; docs/pc-port.md, CD model)"
+  # --- host-value
+  - symbol: D_800D9BCC
+    words: 1
+    class: host-value
+    reason: "VSync(1)'s scanline counter, which the game stores every frame (src/main/game.c:146): the PC's virtual clock gives another value"
+  - symbol: D_800D9BD0
+    words: 1
+    class: host-value
+    reason: "VSync(1)'s second stored value (the same store site)"
+  # --- documented-deviation (docs/pc-port.md, "libgpu HLE": ClearOTag(R) links the last entry to the table end, the original to the library terminator at D_800977D4)
+  - symbol: D_8009AE48
+    words: 1
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_8009AE48): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - lo: 0x8009B648
+    hi: 0x8009B64B
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_8009AE48+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - symbol: D_8009BF88
+    words: 1
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_8009BF88): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - lo: 0x8009C788
+    hi: 0x8009C78B
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_8009BF88+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - symbol: D_800A4D40
+    words: 1
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_800A4D40): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - lo: 0x800A8D40
+    hi: 0x800A8D43
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_800A4F50+0x3DF0): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - lo: 0x800C0CB8
+    hi: 0x800C0CBB
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_800C0C74+0x44): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - lo: 0x800C0D48
+    hi: 0x800C0D4B
+    class: documented-deviation
+    reason: "the first word of an ordering table (D_800C0D04+0x44): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  # --- sound-staging
+  - lo: 0x8014B000
+    hi: 0x8014B83F
+    stride: 16
+    offsets: [8, 12]
+    when_window: 0x14
+    class: sound-staging
+    reason: "the VAB head at 0x8014B000: SsVabOpenHeadSticky rewrites words 2 and 3 of the records of its table in place (counters and computed fields), the PC's stub leaves the head as loaded (docs/pc-port.md, libsnd/libspu stubs)"
+  - lo: 0x8014F860
+    hi: 0x8015007F
+    stride: 16
+    offsets: [8, 12]
+    when_window: 0x14
+    class: sound-staging
+    reason: "the VAB head at 0x8014F860: SsVabOpenHeadSticky rewrites words 2 and 3 of the records of its table in place (counters and computed fields), the PC's stub leaves the head as loaded (docs/pc-port.md, libsnd/libspu stubs)"
+  # --- timing (hides a real, known difference: the PC reaches each Cd_request_finish one loop pass after Redux from request 2 on; docs/pc-port.md, Timing)
+  - symbol: D_80098828
+    class: timing
+    reason: "D_80098828: the CD-ready callback's counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+  - symbol: D_80098934
+    class: timing
+    reason: "D_80098934: the double-buffer base; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+  - symbol: D_80098960
+    class: timing
+    reason: "D_80098960: the loop-pass counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+  - lo: 0x800C0CC4
+    hi: 0x800C0CC7
+    class: timing
+    reason: "D_800C0C74+0x50: the first list head of the double buffer; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+  - lo: 0x800C0D54
+    hi: 0x800C0D57
+    class: timing
+    reason: "D_800C0D04+0x50: the second list head of the double buffer; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"

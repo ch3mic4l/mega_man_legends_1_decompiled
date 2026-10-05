@@ -18,6 +18,12 @@ differing 64-byte lines with the symbols they overlap. Without that file the run
 the file exists, line mode is required: the PC's line file missing after a run that wrote pc.json, or a line file whose checkpoints are not
 exactly its page file's, is a setup error (exit 2).
 
+Word masks: when redux.json records a mask (`redux_ramhash.py` writes the mask file `<out>/rammask.txt` and hashes with it), `pc_game`
+gets `--rammask <out>/rammask.txt` after the file's own SHA-1 is checked against the one in redux.json (a mismatch is exit 2); the comparer
+requires both files, and the line files, to carry the SHA-1 of the list in use (docs/pc-port.md, "Word masks"). A mask with guarded
+(loader-leftover) words also needs the ownership record `<out>/ramowned.txt` (Redux's Write breakpoints: the guarded words a load wrote since
+checkpoint 0, which are compared, not masked): its SHA-1 and mask must be the ones redux.json records, and `pc_game` gets `--ramowned`.
+
 Output: the comparer's lines, then `pc-ramhash: PC reached K of N checkpoints (<how the run ended>)`, and a last line
 `pc-ramhash: PASS (...)` or `pc-ramhash: FAIL (...)`.
 Exit status:
@@ -40,6 +46,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import game_run  # noqa: E402
 import ramhash_compare  # noqa: E402
+import ramhash_mask  # noqa: E402
 import redux_otmap  # noqa: E402
 import smoke  # noqa: E402
 
@@ -70,7 +77,7 @@ def main(argv=None):
         print(f"pc-ramhash: error: {a.program} not found: run `make pc-ramhash` (or `make pc`)", file=sys.stderr)
         return 2
     try:
-        for name in ("redux.json", "pc.json", "pc_game.log", "redux.lines.json", "pc.lines.json", "lines.txt"):      # under build/ by its own spelling, no symbolic link, not a directory
+        for name in ("redux.json", "pc.json", "pc_game.log", "redux.lines.json", "pc.lines.json", "lines.txt", "rammask.txt", "ramowned.txt"):      # under build/ by its own spelling, no symbolic link, not a directory
             ramhash_compare.rr.checked_destination(out / name, name)      # also: an existing file is plain with one hard link
     except redux_otmap.SetupError as e:
         print(f"pc-ramhash: error: {e}", file=sys.stderr)
@@ -90,6 +97,39 @@ def main(argv=None):
     except game_run.SetupError as e:
         print(f"pc-ramhash: {e}", file=sys.stderr)
         return 2
+    mask_file = out / "rammask.txt"
+    try:
+        loaded = ramhash_compare.load_hashes(redux_json)
+        recorded, recorded_owned = loaded["mask"], loaded["owned"]
+    except ramhash_compare.SetupError as e:
+        print(f"pc-ramhash: error: {e}", file=sys.stderr)
+        return 2
+    if recorded is not None:
+        # redux.json was hashed with a mask: the PC reads the file redux_ramhash.py wrote beside it, and it must be that very mask
+        try:
+            mask_sha1, mask_runs = ramhash_mask.read_mask_runs(mask_file.read_text())
+        except (OSError, ramhash_mask.MaskError) as e:
+            print(f"pc-ramhash: error: {mask_file.relative_to(ROOT)}: {e} (redux_ramhash.py writes it beside redux.json)", file=sys.stderr)
+            return 2
+        if mask_sha1 != recorded["sha1"]:
+            print(f"pc-ramhash: error: {mask_file.relative_to(ROOT)} (sha1 {mask_sha1}) is not the mask redux.json was hashed with "
+                  f"({recorded['sha1']}): rerun redux_ramhash.py", file=sys.stderr)
+            return 2
+        extra += ["--rammask", str(mask_file.relative_to(ROOT))]
+        owned_file = out / "ramowned.txt"
+        if ramhash_mask.runs_have_guard(mask_runs):
+            # the guarded (loader-leftover) words are masked only where no load has written them: Redux's record of that is the
+            # ownership file beside redux.json, and it must be the very record redux.json carries
+            try:
+                owned_sha1, owned_mask, per_cp = ramhash_mask.read_owned_text(owned_file.read_text())
+            except (OSError, ramhash_mask.MaskError) as e:
+                print(f"pc-ramhash: error: {owned_file.relative_to(ROOT)}: {e} (redux_ramhash.py writes it beside redux.json)", file=sys.stderr)
+                return 2
+            if recorded_owned is None or owned_sha1 != recorded_owned["sha1"] or owned_mask != mask_sha1:
+                print(f"pc-ramhash: error: {owned_file.relative_to(ROOT)} (sha1 {owned_sha1}, mask {owned_mask}) is not the ownership record "
+                      f"redux.json was hashed with ({(recorded_owned or {}).get('sha1')}, mask {mask_sha1}): rerun redux_ramhash.py", file=sys.stderr)
+                return 2
+            extra += ["--ramowned", str(owned_file.relative_to(ROOT))]
     use_lines = redux_lines.is_file()
     if use_lines:
         extra += ["--ramlines", str(pc_lines.relative_to(ROOT))]

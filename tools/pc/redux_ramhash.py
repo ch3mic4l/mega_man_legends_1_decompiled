@@ -5,6 +5,7 @@ docs/PLAN.md).
     .venv/bin/python tools/pc/redux_ramhash.py [--runs 2] [--checkpoints N] [--margin 1] [--cue build/us/MML.cue]
                                                [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE] [--frames 450]
                                                [--timeout 300] [--out build/pc/ramhash] [--redux PATH] [--log FILE] [--no-lines]
+                                               [--mask FILE | --no-mask]
 
 Runs the boot smoke (redux/boot_smoke.lua; headless, interpreter) with redux/ramhash_probe.lua loaded through MML_SMOKE_PROBE, `--runs`
 times (default 2). The probe hashes the 2 MiB of RAM at checkpoint 0 (the first entry of `main`, func_80011C90, with ROCK_NEO's gp)
@@ -28,6 +29,11 @@ lines; the PC writes its own with `pc_game --ramlines`. It was chosen over a sec
 the old TODO) because the hashing is a few percent of the run, it needs no second boot, and the line files do not depend on what the
 page comparison finds (the PC can be fixed and rerun without Redux).
 
+Word masks (default on when `words:` of config/pc_ram_excluded.yaml is not empty; docs/pc-port.md, "Word masks"): the list is resolved
+by tools/pc/ramhash_mask.py (symbols from the ELF, the psyq-only set from build/us/main's objects) into `<out>/rammask.txt`, which the
+probe reads (MML_RAMHASH_MASK) and hashes a scratch copy with the listed words masked; `pc_game --rammask` reads the same file. The mask's
+SHA-1 is in redux.json (`mask`), per checkpoint `masked` and `guard_violations`. `--mask FILE` uses a given mask file, `--no-mask` none.
+
 Everything the tool writes stays under build/ (an outside or symlinked --out/--log is a setup error, checked before Redux starts);
 Redux runs under `nice -n 10` in a process group of its own with a wall-clock timeout per run.
 
@@ -49,6 +55,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import psxexe  # noqa: E402
+import ramhash_mask  # noqa: E402
 import redux_libcd  # noqa: E402
 import redux_otmap  # noqa: E402
 import redux_vram  # noqa: E402
@@ -108,17 +115,22 @@ HEX8 = r"[0-9a-f]{8}"
 LINE_RES = {
     "ramhash": re.compile(r"ramhash (?P<version>\d+)$"),
     "hash": re.compile(r"hash (?P<algo>\S+) page=(?P<page>\d+) pages=(?P<pages>\d+)$"),
+    "mask": re.compile(r"mask (?:(?P<none>none)|sha1=(?P<sha1>[0-9a-f]{40}) runs=(?P<runs>\d+) words=(?P<words>\d+))$"),
     "cp": re.compile(rf"cp n=(?P<n>\d+) kind=(?P<kind>main|cd_finish) frame=(?P<frame>\d+) state=(?P<state>[A-Z]+) "
-                     rf"window=0x(?P<window>{HEX8}) stage=(?P<stage>-?\d+) pages=(?P<pages>{HEX8}(?:,{HEX8})*)$"),
+                     rf"window=0x(?P<window>{HEX8}) stage=(?P<stage>-?\d+) masked=(?P<masked>\d+) viol=(?P<viol>\d+) "
+                     rf"owned=(?P<owned>\d+) pages=(?P<pages>{HEX8}(?:,{HEX8})*)$"),
+    "own": re.compile(r"own n=(?P<n>\d+) words=(?P<words>\d+) hits=(?P<hits>\d+) ctl=(?P<ctl>\d+)/(?P<ctl_dma>\d+) dctl=(?P<dctl>\d+)/(?P<dctl_dma>\d+) runs=(?P<runs>-|0x[0-9a-f]{8}:\d+(?:,0x[0-9a-f]{8}:\d+)*) "
+                      r"writers=(?P<writers>-|\S+)$"),
     "error": re.compile(r"error (?P<k>\d+) (?P<text>.+)$"),
     "end": re.compile(r"end errors=(?P<errors>\d+) checkpoints=(?P<checkpoints>\d+)$"),
 }
 
 
 def parse_log(text):
-    """The probe's log -> {'version', 'hash': (algo, page, pages), 'checkpoints': [{n, kind, frame, state, window, stage, pages}],
+    """The probe's log -> {'version', 'hash': (algo, page, pages), 'mask': None | {sha1, runs, words} (`mask none` is None; no mask
+    line at all is a ValueError by `validate_log`), 'checkpoints': [{n, kind, frame, state, window, stage, masked, viol, owned, own: None | {words, hits, ctl, ctl_dma, dctl, dctl_dma, runs, writers}, pages}],
     'errors': [text], 'end': {...}|None, 'after_end': bool}. A line that is not in the format is a ValueError naming it."""
-    out = {"version": None, "hash": None, "checkpoints": [], "errors": [], "end": None, "after_end": False}
+    out = {"version": None, "hash": None, "mask": False, "checkpoints": [], "errors": [], "end": None, "after_end": False}
     for n, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line:
@@ -135,9 +147,22 @@ def parse_log(text):
             out["version"] = int(d["version"])
         elif word == "hash":
             out["hash"] = (d["algo"], int(d["page"]), int(d["pages"]))
+        elif word == "mask":
+            out["mask"] = None if d["none"] else {"sha1": d["sha1"], "runs": int(d["runs"]), "words": int(d["words"])}
         elif word == "cp":
             out["checkpoints"].append({"n": int(d["n"]), "kind": d["kind"], "frame": int(d["frame"]), "state": d["state"],
-                                       "window": int(d["window"], 16), "stage": int(d["stage"]), "pages": d["pages"].split(",")})
+                                       "window": int(d["window"], 16), "stage": int(d["stage"]), "masked": int(d["masked"]),
+                                       "viol": int(d["viol"]), "owned": int(d["owned"]), "own": None, "pages": d["pages"].split(",")})
+        elif word == "own":
+            cps = out["checkpoints"]
+            if not cps or cps[-1]["n"] != int(d["n"]) or cps[-1]["own"] is not None:
+                raise ValueError(f"line {n}: `own` line for checkpoint {d['n']} does not follow its cp line")
+            try:
+                runs = ramhash_mask.parse_owned_token(d["runs"], f"line {n}")
+            except ramhash_mask.MaskError as e:
+                raise ValueError(str(e)) from e
+            cps[-1]["own"] = {"words": int(d["words"]), "hits": int(d["hits"]), "ctl": int(d["ctl"]), "ctl_dma": int(d["ctl_dma"]),
+                                "dctl": int(d["dctl"]), "dctl_dma": int(d["dctl_dma"]), "runs": runs, "writers": d["writers"]}
         elif word == "error":
             out["errors"].append(d["text"])
         else:
@@ -216,16 +241,23 @@ def compare_lines_logs(a, b):
     return out
 
 
-def build_lines_json(lines, redux_commit, elf_sha1, bios="?"):
+def build_lines_json(lines, redux_commit, elf_sha1, bios="?", mask=None, owned_sha1=None, page_log=None):
     """The dict written as redux.lines.json: schema 1, kind "lines", side "redux", hash {algorithm, line_size, lines_per_page, pages,
-    ram_base, definition}, redux {commit, bios}, elf_sha1, checkpoints [{n, pages: [512 strings of 64 x 8 hex digits]}]."""
+    ram_base, definition}, redux {commit, bios}, elf_sha1, mask, owned, checkpoints [{n, masked, guard_violations, owned_words,
+    pages: [512 strings of 64 x 8 hex digits]}]. The three counts are those of the page log's checkpoint `n` (`page_log`, the parsed
+    page log the lines log was validated against: same probe run, same RAM image, same masking); without it they are 0 (a file of
+    an unmasked run)."""
+    counts = {c["n"]: c for c in (page_log or {"checkpoints": []})["checkpoints"]}
     return {
         "schema": SCHEMA, "kind": "lines", "side": "redux",
         "hash": {"algorithm": "fnv1a32-words", "line_size": LINE_SIZE, "lines_per_page": LINES_PER_PAGE, "pages": PAGES,
                  "ram_base": f"0x{RAM_BASE:08x}", "definition": LINES_DEFINITION},
         "redux": {"commit": redux_commit, "mode": "-interpreter", "bios": bios},
-        "elf_sha1": elf_sha1,
-        "checkpoints": [{"n": c["n"], "pages": list(c["pages"])} for c in lines["checkpoints"]],
+        "elf_sha1": elf_sha1, "mask": mask, "owned": {"sha1": owned_sha1} if owned_sha1 else None,
+        "checkpoints": [{"n": c["n"], "masked": counts.get(c["n"], {}).get("masked", 0),
+                         "guard_violations": counts.get(c["n"], {}).get("viol", 0),
+                         "owned_words": counts.get(c["n"], {}).get("owned", 0), "pages": list(c["pages"])}
+                        for c in lines["checkpoints"]],
     }
 
 
@@ -240,9 +272,16 @@ def expected_count(cps, max_checkpoints, margin):
     return None
 
 
-def validate_log(log, max_checkpoints=0, margin=1):
-    """[problem, ...]: why a parsed log cannot be a finished, clean measurement (empty = fine)."""
+def validate_log(log, max_checkpoints=0, margin=1, mask_sha1=None, mask_runs=None):
+    """[problem, ...]: why a parsed log cannot be a finished, clean measurement (empty = fine). `mask_sha1`: the SHA-1 of the mask file
+    the run was given (None = no mask): the log's `mask` line must say the same. `mask_runs`: its runs; with a guarded run every
+    checkpoint needs its `own` line, consistent with the cp line and with the one before (cumulative), and the watch must have fired
+    once the title overlay is in (the control: a load wrote the window)."""
     out = []
+    if log["mask"] is False:
+        out.append("no `mask` line (a probe of before the word masks)")
+    elif (log["mask"] or {}).get("sha1") != mask_sha1:
+        out.append(f"the probe hashed with mask {(log['mask'] or {}).get('sha1')}, the run was given {mask_sha1}")
     end = log["end"]
     if end is None:
         out.append("no `end` line: the probe's final dump was never written (cut-off run, or the log could not be written)")
@@ -265,6 +304,33 @@ def validate_log(log, max_checkpoints=0, margin=1):
             out.append(f"checkpoint {c['n']} has {len(c['pages'])} page hashes, expected {PAGES}")
     if [c["frame"] for c in cps] != sorted(c["frame"] for c in cps):
         out.append("checkpoint frames are not in order")
+    if mask_runs is not None and ramhash_mask.runs_have_guard(mask_runs):
+        prev = []
+        for c in cps:
+            o = c["own"]
+            if o is None:
+                out.append(f"checkpoint {c['n']} has no `own` line, and the mask has guarded words")
+                break
+            if o["words"] != sum(n for _, n in o["runs"]):
+                out.append(f"checkpoint {c['n']}: `own` words={o['words']} but its runs hold {sum(n for _, n in o['runs'])}")
+            want = ramhash_mask.owned_applicable(mask_runs, c["window"], o["runs"])
+            if c["owned"] != want:
+                out.append(f"checkpoint {c['n']}: the probe left {c['owned']} guarded words unmasked, the runs give {want}")
+            if ramhash_mask.run_overlap_all(prev, o["runs"]) != sum(n for _, n in prev):
+                out.append(f"checkpoint {c['n']}: the owned words are not cumulative (a word owned earlier is no longer)")
+            prev = o["runs"]
+        loaded = [c for c in cps if c["window"] == TITLE_WORD and c["own"] is not None]
+        if loaded and loaded[0]["own"]["ctl"] < 1:
+            out.append(f"the title overlay is in at checkpoint {loaded[0]['n']} but the control watch on the window's first bytes never "
+                       f"fired (the breakpoints are not seeing the loads)")
+        last = cps[-1]["own"]
+        if last is not None and last["dctl_dma"] < 1:
+            out.append("the control watch on the small ordering tables saw no DMA write (the frame loop's ClearOTagR is a DMA channel 6 "
+                       "transfer): DMA writes do not reach the breakpoints, so a DMA load into a guarded range would go unseen")
+    elif any(c["own"] is not None for c in cps):
+        out.append("`own` lines but the mask has no guarded words")
+    elif any(c["owned"] for c in cps):
+        out.append("owned words without a guarded mask")
     if end and end["checkpoints"] != len(cps):
         out.append(f"the `end` line counts {end['checkpoints']} checkpoint(s), the log holds {len(cps)}")
     want = expected_count(cps, max_checkpoints, margin)
@@ -285,9 +351,11 @@ def compare_logs(a, b):
         out.append(f"{len(ca)} checkpoints vs {len(cb)}")
     for x, y in zip(ca, cb):
         diffs = []
-        for field in ("kind", "frame", "state", "window", "stage"):
+        for field in ("kind", "frame", "state", "window", "stage", "masked", "viol", "owned"):
             if x[field] != y[field]:
                 diffs.append(f"{field} {x[field]!r} vs {y[field]!r}")
+        if (x["own"] or {}).get("runs") != (y["own"] or {}).get("runs"):
+            diffs.append("the owned runs differ")
         pages = [i for i in range(min(len(x["pages"]), len(y["pages"]))) if x["pages"][i] != y["pages"][i]]
         if pages:
             diffs.append(f"{len(pages)} of {PAGES} pages differ: " + page_ranges(pages))
@@ -350,21 +418,26 @@ def describe(log, image):
         exe, zero, other = classify(cp, image)
         tail = f"pages: {exe} equal to the EXE image, {zero} zero, {other} other" if image is not None else f"pages: {zero} zero, {PAGES - zero} nonzero (no EXE image)"
         lines.append(f"checkpoint {cp['n']} {cp['kind']}: frame {cp['frame']} state {cp['state']} window 0x{cp['window']:08x} "
-                     f"stage {cp['stage']}; {tail}")
+                     f"stage {cp['stage']}; {tail}" + (f"; masked {cp['masked']} words, guard violations {cp['viol']}" if cp.get("masked") else ""))
     return "\n".join(lines)
 
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints, bios="?"):
+def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints, bios="?", owned_sha1=None):
     """The dict written as redux.json. Schema (SCHEMA = 1):
         schema: 1, side: "redux"
         hash: {algorithm, offset, prime, page_size, pages, ram_base, definition}
         redux: {commit, mode: "-interpreter", bios (what Redux's start-up lines say it loaded, "?" if none), runs, run_to_run_identical: true}
         elf_sha1: SHA-1 of build/us/main.elf (the symbols the checkpoints were placed with)
         selection: {max_checkpoints: N or null, margin: M}
+        mask: {sha1, runs, words} (the word-mask file the hashes were made with: ramhash_mask.py) or null (none)
+        owned: {sha1} or null: the ownership record (`ramowned.txt` beside the file: ramhash_mask.owned_text) when the mask has guarded
+               (loader-leftover) words; sha1 is that file's SHA-1 of its cp lines
         checkpoints: [{n, kind: "main"|"cd_finish", frame, state, window: "0x.." (word at 0x80100000), stage (Game_stage),
-                       pages: [512 hex strings, page i = RAM 0x80000000 + 4096*i]}]
+                       masked (words masked), guard_violations, owned_words (guarded words a load had written since checkpoint 0 and
+                       so were compared, not masked), owned: [[address, nwords], ...] (those words as sorted merged runs; only with
+                       the ownership record), pages: [512 hex strings, page i = RAM 0x80000000 + 4096*i]}]
     """
     return {
         "schema": SCHEMA, "side": "redux",
@@ -373,8 +446,12 @@ def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints, bios=
         "redux": {"commit": redux_commit, "mode": "-interpreter", "bios": bios, "runs": runs, "run_to_run_identical": True},
         "elf_sha1": elf_sha1,
         "selection": {"max_checkpoints": max_checkpoints or None, "margin": margin},
-        "checkpoints": [{"n": c["n"], "kind": c["kind"], "frame": c["frame"], "state": c["state"], "window": f"0x{c['window']:08x}",
-                         "stage": c["stage"], "pages": list(c["pages"])} for c in log["checkpoints"]],
+        "mask": log["mask"] or None,
+        "owned": {"sha1": owned_sha1} if owned_sha1 else None,
+        "checkpoints": [dict({"n": c["n"], "kind": c["kind"], "frame": c["frame"], "state": c["state"], "window": f"0x{c['window']:08x}",
+                              "stage": c["stage"], "masked": c["masked"], "guard_violations": c["viol"], "owned_words": c["owned"]},
+                             **({"owned": [list(r) for r in c["own"]["runs"]]} if owned_sha1 else {}), pages=list(c["pages"]))
+                        for c in log["checkpoints"]],
     }
 
 
@@ -414,7 +491,7 @@ def probe_syms(symbols):
     return out
 
 
-def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, redux, log=None, grace=5.0, lines=False):
+def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, redux, log=None, grace=5.0, lines=False, mask=None):
     """One boot with the probe. Returns (ok, message, log text, lines log text, the BIOS Redux says it loaded); the probe's raw log is kept as <out>/run<index>.log
     (and with `lines` the line mode's as run<index>.lines.log) whatever happens (hashes only)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
@@ -444,6 +521,10 @@ def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, red
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_RAMHASH_LOG=str(probe_log), MML_RAMHASH_SYMS=str(probe_syms_path),
                    MML_RAMHASH_FNV=str(FNV_LUA), MML_RAMHASH_MAX=str(max_checkpoints), MML_RAMHASH_MARGIN=str(margin))
+        if mask:
+            env["MML_RAMHASH_MASK"] = str(Path(mask).resolve())
+        else:
+            env.pop("MML_RAMHASH_MASK", None)
         lines_log = work / "ramhash.lines.log"
         if lines:
             env["MML_RAMHASH_LINES"] = str(lines_log)
@@ -498,6 +579,10 @@ def main(argv=None):
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
     ap.add_argument("--grace", type=float, default=5.0)
     ap.add_argument("--no-lines", action="store_true", help="skip the line mode (redux.lines.json)")
+    ap.add_argument("--mask", metavar="FILE", help="the word-mask file (tools/pc/ramhash_mask.py --out) both sides hash with; the default "
+                    "is the one of config/pc_ram_excluded.yaml's `words:` written to <out>/rammask.txt when that section is not empty; "
+                    "--no-mask hashes unmasked")
+    ap.add_argument("--no-mask", action="store_true", help="hash the RAM as it is (no word masks)")
     args = ap.parse_args(argv)
     if args.runs < 1 or args.margin < 0 or args.checkpoints < 0:
         print("redux_ramhash: --runs must be >= 1, --margin and --checkpoints >= 0", file=sys.stderr)
@@ -523,10 +608,33 @@ def main(argv=None):
                     raise SetupError(f"{stale}: {e.strerror or e}") from e
             if args.no_lines:
                 lines_path = None
+            mask_path, mask_sha1, mask_runs = None, None, None
+            owned_path = checked_destination(out / "ramowned.txt", "the ownership file")
+            try:
+                owned_path.unlink(missing_ok=True)
+            except OSError as e:
+                raise SetupError(f"{owned_path}: {e.strerror or e}") from e
+            if args.no_mask and args.mask:
+                raise SetupError("--mask and --no-mask together")
+            if args.mask:
+                try:
+                    mask_sha1, mask_runs = ramhash_mask.read_mask_runs(Path(args.mask).read_text())
+                except (OSError, ramhash_mask.MaskError) as e:
+                    raise SetupError(f"--mask {args.mask}: {e}") from e
+                mask_path = Path(args.mask)
+            elif not args.no_mask:
+                try:
+                    mask_path, res = ramhash_mask.prepare(out, ROOT / "config" / "pc_ram_excluded.yaml", args.elf, ROOT / "build/us/main")
+                except ramhash_mask.MaskError as e:
+                    raise SetupError(f"the word masks: {e}") from e
+                mask_sha1 = res.sha1 if res else None
+                mask_runs = res.runs if res else None
+                if mask_path:
+                    print(f"mask: {res.words} words in {len(res.runs)} runs from {len(res.entries)} entries, sha1 {mask_sha1} ({mask_path})")
             logs, line_logs, bioses = [], [], []
             for k in range(1, args.runs + 1):
                 ok, msg, text, lines_text, bios = run_once(k, args.cue, args.elf, args.frames, args.checkpoints, args.margin, args.timeout,
-                                                     out, args.redux, args.log, args.grace, lines=not args.no_lines)
+                                                     out, args.redux, args.log, args.grace, lines=not args.no_lines, mask=mask_path)
                 guard.check()
                 print(f"== run {k}: {msg}")
                 bioses.append(bios)
@@ -540,7 +648,7 @@ def main(argv=None):
                     return fail(f"run {k}: malformed probe log")
                 if not ok:
                     return fail(f"run {k}: {msg}")
-                problems = validate_log(log, args.checkpoints, args.margin)
+                problems = validate_log(log, args.checkpoints, args.margin, mask_sha1, mask_runs)
                 if problems:
                     for pr in problems:
                         print(f"redux_ramhash: run {k}: probe log: {pr} (raw log: {out / f'run{k}.log'})", file=sys.stderr)
@@ -575,23 +683,36 @@ def main(argv=None):
                         print(f"run 1 vs run {k}: {d}")
                     return fail(f"run 1 and run {k} differ in the line hashes: {diffs[0]}")
             bios = smoke.common_bios(bioses)[0]
-            doc = build_json(logs[0], redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, args.margin, args.checkpoints, bios)
-            # The lines file first, the page file last: redux.json is what `make pc-ramhash` requires, so a failure between the two
+            guarded = mask_runs is not None and ramhash_mask.runs_have_guard(mask_runs)
+            owned_text = owned_sha1 = None
+            if guarded:
+                per_cp = [c["own"]["runs"] for c in logs[0]["checkpoints"]]
+                owned_text = ramhash_mask.owned_text(mask_sha1, per_cp)
+                owned_sha1 = ramhash_mask.owned_sha1(per_cp)
+            doc = build_json(logs[0], redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, args.margin, args.checkpoints, bios,
+                             owned_sha1)
+            # The ownership file and the lines file first, the page file last: redux.json is what `make pc-ramhash` requires, so a failure between the two
             # leaves a lines file alone (a setup error there), never a page file without its lines; a failure of the second
             # publication removes the first.
             try:
                 if lines_path is not None:
                     commit = doc["redux"]["commit"]
-                    publish(lines_path, json.dumps(build_lines_json(line_logs[0], commit, doc["elf_sha1"], bios), indent=None,
+                    publish(lines_path, json.dumps(build_lines_json(line_logs[0], commit, doc["elf_sha1"], bios, doc["mask"], owned_sha1, logs[0]), indent=None,
                                                    separators=(",", ":")) + "\n", "the lines result file")
+                if owned_text is not None:
+                    publish(owned_path, owned_text, "the ownership file")
                 publish(json_path, json.dumps(doc, indent=1) + "\n", "the result file")
             except SetupError:
-                for partial in (json_path, lines_path):
+                for partial in (json_path, lines_path, owned_path):
                     if partial is not None:
                         partial.unlink(missing_ok=True)
                 raise
             if lines_path is not None:
                 print(f"wrote {lines_path}")
+            if owned_text is not None:
+                print(f"wrote {owned_path}")
+                print("ownership: " + "; ".join(
+                    f"cp{c['n']}: {c['own']['words']} words owned ({c['owned']} applicable), {c['own']['hits']} hits, controls {c['own']['ctl']}/{c['own']['ctl_dma']} {c['own']['dctl']}/{c['own']['dctl_dma']} (hits/dma)" for c in logs[0]["checkpoints"]))
             n = len(logs[0]["checkpoints"])
             print(f"wrote {json_path}")
             print(f"ramhash: PASS (checkpoints {n}, pages {PAGES}, run-to-run identical"

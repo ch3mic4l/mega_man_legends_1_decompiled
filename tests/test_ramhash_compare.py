@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
@@ -12,6 +13,17 @@ import ramhash_compare as rc  # noqa: E402
 import redux_ramhash as rr  # noqa: E402
 
 LEFTOVER, TITLE = 0x80010160, 0x14
+SHIPPED = ROOT / "config" / "pc_ram_excluded.yaml"
+
+
+@pytest.fixture(autouse=True)
+def ranges_only_default(tmp_path_factory, monkeypatch):
+    """The synthetic files here were hashed without word masks and there is no ELF: the default list is the shipped one's `ranges:`
+    alone. The word masks have their own tests below (and `tests/test_ramhash_mask.py`)."""
+    f = tmp_path_factory.mktemp("excl") / "ranges.yaml"
+    shipped = yaml.safe_load(SHIPPED.read_text())
+    f.write_text(yaml.safe_dump({"version": shipped["version"], "ranges": shipped["ranges"]}))
+    monkeypatch.setattr(rc, "EXCLUDED_FILE", f)
 
 
 def page(addr):
@@ -69,7 +81,7 @@ def test_a_good_list_loads(tmp_path):
 
 
 @pytest.mark.parametrize("text, what", [
-    ("", "exactly `version` and `ranges`"),
+    ("", "`version`, `ranges` and optionally `words`"),
     ("version: 2\nranges: []\n", "version"),
     ("version: 1\nranges: 5\n", "not a list"),
     ("version: 1\nranges:\n  - {lo: 0x80000000, hi: 0x8000FFFF, class: kernel}\n", "exactly the keys"),
@@ -455,7 +467,7 @@ def test_the_real_redux_lines_file_is_what_the_comparer_reads(tmp_path):
     lines = rr.parse_lines_log(synth_lines())
     p = write(tmp_path, "r.lines.json", rr.build_lines_json(lines, "abc1234", "0" * 40))
     loaded = rc.load_lines(p)
-    assert sorted(loaded) == list(range(6)) and loaded[3] == lines["checkpoints"][3]["pages"]
+    assert sorted(loaded) == list(range(6)) and loaded[3]["pages"] == lines["checkpoints"][3]["pages"]
 
 
 # --- review r1: output safety, coverage of the line files, every name in the report -------------------------------------------
@@ -559,3 +571,353 @@ def test_the_report_keeps_every_symbol_a_range_overlaps(tmp_path, capsys, monkey
     assert ", ".join(names[:3]) + ", ... (6 symbols)" in out and names[3] not in out        # the terminal row is abbreviated
     text = report.read_text()
     assert ", ".join(names) + " (6 symbols)" in text and "..." not in text                  # the report has all six
+
+
+# --- the word masks (docs/pc-port.md, "Word masks") ------------------------------------------------------------------------------
+
+import ramhash_mask as rm  # noqa: E402
+
+WORDS_YAML = """\
+version: 1
+ranges:
+  - {lo: 0x80000000, hi: 0x8000FFFF, class: kernel, reason: "the kernel area"}
+words:
+  - {lo: 0x80098730, hi: 0x80098733, class: kernel, reason: "one word"}
+  - {lo: 0x800F0000, hi: 0x800F07FF, class: loader-leftover, reason: "a leftover"}
+  - {lo: 0x80140000, hi: 0x8014000F, class: sound-staging, reason: "heads", when_window: 0x14}
+"""
+
+
+def owned_sha1_of(res, owned, ncp):
+    return rm.owned_sha1([owned.get(n, []) for n in range(ncp)])
+
+
+def masked_doc(side, res, cps=None, viol=None, mask="auto", owned=None, owned_id="auto"):
+    """doc() hashed with the mask `res`: `mask` field and each checkpoint's counts for its own window word. A mask with a guarded run
+    also needs the ownership record: `owned` ({checkpoint: [(address, nwords)]}, default nothing owned) gives each checkpoint's
+    `owned_words`, the Redux file its `owned` runs, and both files the record's identity (`owned_id`)."""
+    d = doc(side, cps)
+    d["mask"] = ({"sha1": res.sha1, "runs": len(res.runs), "words": res.words} if mask == "auto" else mask)
+    owned = owned or {}
+    for c in d["checkpoints"]:
+        own = owned.get(c["n"], [])
+        c["owned_words"] = res.owned_applicable(int(c["window"], 16), own) if res.has_guard else 0
+        c["masked"] = res.applicable_words(int(c["window"], 16)) - c["owned_words"]
+        c["guard_violations"] = (viol or {}).get(c["n"], 0)
+        if res.has_guard and side == "redux":
+            c["owned"] = [list(r) for r in own]
+    if res.has_guard:
+        d["owned"] = ({"sha1": owned_sha1_of(res, owned, len(d["checkpoints"]))} if owned_id == "auto" else owned_id)
+    return d
+
+
+def mask_args(tmp_path, d_redux, d_pc, extra=()):
+    y = yaml_file(tmp_path, WORDS_YAML, "w.yaml")
+    return [str(write(tmp_path, "a.json", d_redux)), str(write(tmp_path, "b.json", d_pc)), "--excluded", str(y),
+            "--elf", str(tmp_path / "none.elf"), "--objects", str(tmp_path / "none"), *extra]
+
+
+def resolved():
+    return rm.resolve(rm.parse_words(yaml.safe_load(WORDS_YAML)["words"]))
+
+
+def test_load_excluded_accepts_the_words_section_and_keeps_the_ranges(tmp_path):
+    assert len(rc.load_excluded(yaml_file(tmp_path, WORDS_YAML))) == 1
+    assert rc.load_excluded(SHIPPED) and rm.load_words(SHIPPED)
+    with pytest.raises(rc.SetupError, match="optionally `words`"):
+        rc.load_excluded(yaml_file(tmp_path, "version: 1\nranges: []\nextra: 1\n"))
+
+
+def test_a_masked_checkpoint_matches_and_the_line_counts_the_masked_words_by_class(tmp_path):
+    res = resolved()
+    a, b = rc.load_hashes(write(tmp_path, "a.json", masked_doc("redux", res))), rc.load_hashes(write(tmp_path, "b.json", masked_doc("pc", res)))
+    out = rc.compare(a, b, rc.load_excluded(yaml_file(tmp_path, WORDS_YAML)), mask=res)
+    assert all(r[2] for r in out)
+    assert "words masked: kernel 1, loader-leftover 512" in out[0][3]
+    assert "sound-staging 4" in out[2][3] and "sound-staging" not in out[0][3]          # `when_window` 0x14: the title checkpoint only
+    assert all(c["masked"] for c in a["checkpoints"].values())
+
+
+def test_an_unmasked_word_that_differs_is_still_a_diff(tmp_path):
+    res = resolved()
+    d = masked_doc("pc", res)
+    d["checkpoints"][1]["pages"][page(0x800B5000)] = "deadbeef"                  # a page nothing masks
+    rcode = rc.main(mask_args(tmp_path, masked_doc("redux", res), d))
+    assert rcode == 1
+
+
+def test_a_masked_page_hides_only_its_own_words(tmp_path, capsys):
+    """The page of a masked word differing is *not* a DIFF here: both sides hashed it with the word masked, so equal hashes mean equal
+    unmasked words; a different hash in that page (another word differing) is a DIFF."""
+    res = resolved()
+    same = masked_doc("pc", res)
+    assert rc.main(mask_args(tmp_path, masked_doc("redux", res), same)) == 0
+    other = masked_doc("pc", res)
+    other["checkpoints"][2]["pages"][page(0x80098730)] = "deadbeef"               # a different word of the masked word's page
+    assert rc.main(mask_args(tmp_path, masked_doc("redux", res), other)) == 1
+    assert "DIFF 0x80098000-0x80098FFF" in capsys.readouterr().out
+
+
+def test_a_guard_violation_is_a_diff_even_when_every_hash_matches(tmp_path, capsys):
+    """A masked loader-leftover range that something loaded over (the PC side, or Redux's words no longer the checkpoint-0 ones)."""
+    res = resolved()
+    for side in ("pc", "redux"):
+        files = {"redux": masked_doc("redux", res, viol={1: 3} if side == "redux" else None),
+                 "pc": masked_doc("pc", res, viol={1: 2} if side == "pc" else None)}
+        assert rc.main(mask_args(tmp_path, files["redux"], files["pc"])) == 1
+        out = capsys.readouterr().out
+        assert "no longer hold the loader's leftover" in out and f"masked in the {'first' if side == 'redux' else 'second'} file" in out
+        assert "checkpoint 1 cd_finish: DIFF" in out and "checkpoint 0 main: MATCH" in out
+
+
+@pytest.mark.parametrize("which", ["redux", "pc"])
+def test_files_hashed_with_another_mask_or_none_are_a_setup_error(tmp_path, capsys, which):
+    res = resolved()
+    other = {"sha1": "cd" * 20, "runs": len(res.runs), "words": res.words}
+    for bad in (other, None):
+        files = {"redux": masked_doc("redux", res), "pc": masked_doc("pc", res)}
+        files[which] = masked_doc(which, res, mask=bad)
+        assert rc.main(mask_args(tmp_path, files["redux"], files["pc"])) == 2
+        err = capsys.readouterr().err
+        assert err.count("\n") == 1 and "hashed with" in err and ("a.json" if which == "redux" else "b.json") in err
+
+
+def test_an_empty_list_wants_unmasked_files(tmp_path, capsys):
+    plain = yaml_file(tmp_path, "version: 1\nranges: []\n")
+    args = [str(write(tmp_path, "a.json", doc())), str(write(tmp_path, "b.json", doc("pc"))), "--excluded", str(plain)]
+    assert rc.main(args) == 0
+    res = resolved()
+    args = [str(write(tmp_path, "a.json", masked_doc("redux", res))), str(write(tmp_path, "b.json", masked_doc("pc", res))), "--excluded", str(plain)]
+    assert rc.main(args) == 2 and "hashed with mask sha1" in capsys.readouterr().err
+
+
+def test_a_masked_count_that_the_list_does_not_give_is_a_setup_error(tmp_path, capsys):
+    res = resolved()
+    d = masked_doc("pc", res)
+    d["checkpoints"][2]["masked"] -= 1                                       # the title window's `when` entry not applied
+    assert rc.main(mask_args(tmp_path, masked_doc("redux", res), d)) == 2
+    err = capsys.readouterr().err
+    assert "checkpoint 2" in err and "was not hashed with this mask" in err and "second file" in err
+    d = masked_doc("redux", res)
+    d["checkpoints"][0]["masked"] += 1
+    assert rc.main(mask_args(tmp_path, d, masked_doc("pc", res))) == 2 and "first file" in capsys.readouterr().err
+
+
+def test_a_malformed_mask_field_is_a_setup_error(tmp_path, capsys):
+    res = resolved()
+    for bad in ("x", {"sha1": "zz", "runs": 1, "words": 1}, {"sha1": "ab" * 20, "runs": -1, "words": 1}, {"sha1": "ab" * 20}):
+        d = masked_doc("pc", res, mask=bad)
+        assert rc.main(mask_args(tmp_path, masked_doc("redux", res), d)) == 2
+        assert "`mask` must be null or" in capsys.readouterr().err
+
+
+def masked_line_doc(side, page_doc, changes=()):
+    """The lines file that goes with the masked page file `page_doc`: its mask and ownership identity, and per checkpoint the
+    three counts of the page file's checkpoint (what both writers emit)."""
+    ld = line_doc(side, changes, cps=len(page_doc["checkpoints"]))
+    ld["mask"], ld["owned"] = page_doc["mask"], page_doc["owned"]
+    for lc, pc in zip(ld["checkpoints"], page_doc["checkpoints"]):
+        lc.update({k: pc[k] for k in ("masked", "guard_violations", "owned_words")})
+    return ld
+
+
+def line_run(tmp_path, a, b, la, lb, extra=()):
+    y = yaml_file(tmp_path, WORDS_YAML, "w.yaml")
+    return rc.main([str(write(tmp_path, "a.json", a)), str(write(tmp_path, "b.json", b)), "--excluded", str(y),
+                    "--elf", str(tmp_path / "none.elf"), "--objects", str(tmp_path / "none"),
+                    "--lines-redux", str(write(tmp_path, "la.json", la)), "--lines-pc", str(write(tmp_path, "lb.json", lb)), *extra])
+
+
+def setup_error_line(capsys):
+    """The one `setup error` line of stderr (the missing-ELF note may precede it)."""
+    lines = [ln for ln in capsys.readouterr().err.splitlines() if "setup error" in ln]
+    assert len(lines) == 1, lines
+    return lines[0]
+
+
+def test_the_line_files_must_carry_the_same_mask(tmp_path, capsys):
+    res = resolved()
+    a, b = masked_doc("redux", res), masked_doc("pc", res)
+    la, lb = masked_line_doc("redux", a), masked_line_doc("pc", b)
+    assert line_run(tmp_path, a, b, la, lb) == 0
+    capsys.readouterr()
+    for bad_side in ("la.json", "lb.json"):
+        la2, lb2 = dict(la), dict(lb)
+        (la2 if bad_side == "la.json" else lb2)["mask"] = None
+        assert line_run(tmp_path, a, b, la2, lb2) == 2
+        assert bad_side in capsys.readouterr().err
+        # the ownership identity of a line file: missing (the mask has guarded words) or another record is a setup error as well
+        for owned in (None, {"sha1": "ab" * 20}):
+            la2, lb2 = dict(la), dict(lb)
+            (la2 if bad_side == "la.json" else lb2)["owned"] = owned
+            assert line_run(tmp_path, a, b, la2, lb2) == 2
+            assert bad_side in capsys.readouterr().err
+
+
+# --- the counts in the line files (ramexcl r3) -------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("side", ["redux", "pc"])
+@pytest.mark.parametrize("n", [0, 1, 2])
+@pytest.mark.parametrize("field", ["masked", "guard_violations", "owned_words"])
+def test_a_masked_line_file_without_its_counts_at_any_checkpoint_is_a_setup_error(tmp_path, capsys, side, n, field):
+    res = resolved()
+    a, b = masked_doc("redux", res, owned=OWN), masked_doc("pc", res, owned=OWN)
+    lines = {"redux": masked_line_doc("redux", a), "pc": masked_line_doc("pc", b)}
+    del lines[side]["checkpoints"][n][field]
+    assert line_run(tmp_path, a, b, lines["redux"], lines["pc"]) == 2
+    err = setup_error_line(capsys)
+    assert field in err and f"checkpoints[{n}]" in err and ("la.json" if side == "redux" else "lb.json") in err
+
+
+@pytest.mark.parametrize("side", ["redux", "pc"])
+@pytest.mark.parametrize("bad", [-1, "3", None, 1.5, True])
+def test_a_line_file_count_of_the_wrong_type_is_a_setup_error(tmp_path, capsys, side, bad):
+    res = resolved()
+    a, b = masked_doc("redux", res), masked_doc("pc", res)
+    lines = {"redux": masked_line_doc("redux", a), "pc": masked_line_doc("pc", b)}
+    lines[side]["checkpoints"][1]["masked"] = bad
+    assert line_run(tmp_path, a, b, lines["redux"], lines["pc"]) == 2
+    assert "masked" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("side", ["redux", "pc"])
+@pytest.mark.parametrize("n", [0, 1, 2])
+@pytest.mark.parametrize("field, delta", [("masked", -1), ("masked", 1), ("guard_violations", 1), ("owned_words", 1)])
+def test_a_line_file_count_that_its_page_file_and_the_record_do_not_give_is_a_setup_error(tmp_path, capsys, side, n, field, delta):
+    """Every checkpoint of each line file is held to the mask list, the ownership record and its page file: a nonzero
+    guard_violations, or a masked / owned count of another run, is exit 2 whatever the pages say."""
+    res = resolved()
+    a, b = masked_doc("redux", res, owned=OWN), masked_doc("pc", res, owned=OWN)
+    lines = {"redux": masked_line_doc("redux", a), "pc": masked_line_doc("pc", b)}
+    lines[side]["checkpoints"][n][field] += delta
+    assert line_run(tmp_path, a, b, lines["redux"], lines["pc"]) == 2
+    err = setup_error_line(capsys)
+    assert f"checkpoint {n}" in err and field in err and ("la.json" if side == "redux" else "lb.json") in err
+
+
+def test_the_counts_of_a_later_checkpoint_are_checked_when_the_other_side_stopped_earlier(tmp_path, capsys):
+    """--common compares the checkpoints both sides reached; the line file of the side that went further is still held to its page file at
+    every checkpoint it has, also the ones past the other side's last."""
+    res = resolved()
+    a = masked_doc("redux", res, owned=OWN)
+    b = masked_doc("pc", res, cps=[(0, "main", LEFTOVER, 0), (1, "cd_finish", LEFTOVER, 0)], owned=OWN, owned_id=a["owned"])
+    la, lb = masked_line_doc("redux", a), masked_line_doc("pc", b)
+    assert line_run(tmp_path, a, b, la, lb, ["--common"]) == 0
+    capsys.readouterr()
+    la["checkpoints"][2]["guard_violations"] = 1
+    assert line_run(tmp_path, a, b, la, lb, ["--common"]) == 2
+    assert "checkpoint 2" in capsys.readouterr().err
+    la["checkpoints"][2]["guard_violations"] = 0
+    del la["checkpoints"][2]["owned_words"]
+    assert line_run(tmp_path, a, b, la, lb, ["--common"]) == 2
+    assert "owned_words" in capsys.readouterr().err
+
+
+def test_an_unmasked_line_file_needs_no_counts(tmp_path):
+    plain = yaml_file(tmp_path, "version: 1\nranges: []\n")
+    args = [str(write(tmp_path, "a.json", doc())), str(write(tmp_path, "b.json", doc("pc"))), "--excluded", str(plain),
+            "--lines-redux", str(write(tmp_path, "la.json", line_doc("redux"))), "--lines-pc", str(write(tmp_path, "lb.json", line_doc("pc"))),
+            "--elf", str(tmp_path / "none.elf")]
+    assert rc.main(args) == 0
+
+
+def test_a_masked_range_that_a_later_load_owns_does_not_hide_a_difference(tmp_path, capsys):
+    """Negative control of the loader-leftover class: the PC loaded a chunk over the masked sector buffer (its masked words are no longer
+    zero: the C side counts a violation), so the checkpoint is a DIFF although both hashes are of masked pages and equal."""
+    res = resolved()
+    assert rc.main(mask_args(tmp_path, masked_doc("redux", res), masked_doc("pc", res))) == 0
+    capsys.readouterr()
+    assert rc.main(mask_args(tmp_path, masked_doc("redux", res), masked_doc("pc", res, viol={2: 512}))) == 1
+    out = capsys.readouterr().out
+    assert "512 guarded words masked in the second file" in out and "checkpoint 2 cd_finish: DIFF" in out
+
+
+# --- the ownership record (r2): leftover words a load has written are compared, not masked -------------------------------------
+
+OWN = {2: [(0x800F0000, 4)]}                                     # checkpoint 2 owns the first four words of the sector buffer
+
+
+def own_args(tmp_path, redux, pc):
+    return mask_args(tmp_path, redux, pc)
+
+
+def test_a_leftover_word_a_load_owns_is_compared_and_a_match_says_so(tmp_path, capsys):
+    res = resolved()
+    assert rc.main(own_args(tmp_path, masked_doc("redux", res, owned=OWN), masked_doc("pc", res, owned=OWN))) == 0
+    out = capsys.readouterr().out
+    assert "checkpoint 2 cd_finish: MATCH" in out and "leftover words a load owns, compared: 4" in out
+    assert "checkpoint 0 main: MATCH" in out and "leftover words a load owns, compared: 0" in out
+    # the masked count of that checkpoint is the words that apply minus the four
+    d = masked_doc("pc", res, owned=OWN)
+    assert d["checkpoints"][2]["owned_words"] == 4 and d["checkpoints"][2]["masked"] == masked_doc("pc", res)["checkpoints"][2]["masked"] - 4
+
+
+def test_redux_restoring_the_checkpoint_zero_bytes_while_the_pc_misses_the_copy_is_a_diff(tmp_path, capsys):
+    """Redux's load wrote the range (owned, even if it wrote the checkpoint-0 bytes back) and the PC never did: the word is compared,
+    so the pages differ and the checkpoint is a DIFF. The old value-based guard passed this: Redux's bits equal its checkpoint-0 ones."""
+    res = resolved()
+    pc = masked_doc("pc", res, owned=OWN)
+    pc["checkpoints"][2]["pages"][page(0x800F0000)] = "0badf00d"
+    assert rc.main(own_args(tmp_path, masked_doc("redux", res, owned=OWN), pc)) == 1
+    out = capsys.readouterr().out
+    assert "checkpoint 2 cd_finish: DIFF 0x800F0000-0x800F0FFF" in out and "checkpoint 1 cd_finish: MATCH" in out
+
+
+def test_an_incorrect_pc_zero_copy_where_reduxs_load_owned_the_range_is_a_diff(tmp_path, capsys):
+    """The PC treats the range as leftover (zero, masked: its file says nothing is owned) while Redux's load owns it: the two files
+    do not carry the same record, a setup error, never a MATCH."""
+    res = resolved()
+    assert rc.main(own_args(tmp_path, masked_doc("redux", res, owned=OWN), masked_doc("pc", res))) == 2
+    assert "ownership record" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("side", ["redux", "pc"])
+@pytest.mark.parametrize("n", [0, 1, 2])
+@pytest.mark.parametrize("field", ["masked", "guard_violations", "owned_words"])
+def test_a_masked_file_without_its_evidence_at_any_checkpoint_is_a_setup_error(tmp_path, capsys, side, n, field):
+    res = resolved()
+    files = {"redux": masked_doc("redux", res, owned=OWN), "pc": masked_doc("pc", res, owned=OWN)}
+    del files[side]["checkpoints"][n][field]
+    assert rc.main(own_args(tmp_path, files["redux"], files["pc"])) == 2
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and field in err and f"checkpoints[{n}]" in err
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_the_redux_file_needs_its_owned_runs_at_every_checkpoint(tmp_path, capsys, n):
+    res = resolved()
+    d = masked_doc("redux", res, owned=OWN)
+    del d["checkpoints"][n]["owned"]
+    assert rc.main(own_args(tmp_path, d, masked_doc("pc", res, owned=OWN))) == 2
+    assert "owned" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("side", ["redux", "pc"])
+def test_a_masked_file_needs_the_ownership_identity_and_the_same_one(tmp_path, capsys, side):
+    res = resolved()
+    for bad in (None, {"sha1": "ab" * 20}):
+        files = {"redux": masked_doc("redux", res, owned=OWN), "pc": masked_doc("pc", res, owned=OWN)}
+        files[side]["owned"] = bad
+        assert rc.main(own_args(tmp_path, files["redux"], files["pc"])) == 2
+        err = capsys.readouterr().err.lower()
+        assert "ownership" in err or "owned" in err
+
+
+def test_an_owned_count_that_the_runs_do_not_give_is_a_setup_error(tmp_path, capsys):
+    res = resolved()
+    d = masked_doc("pc", res, owned=OWN)
+    d["checkpoints"][2]["owned_words"] = 3
+    assert rc.main(own_args(tmp_path, masked_doc("redux", res, owned=OWN), d)) == 2
+    assert "checkpoint 2" in capsys.readouterr().err
+
+
+def test_an_unmasked_file_needs_none_of_it_and_carries_none(tmp_path, capsys):
+    plain = yaml_file(tmp_path, "version: 1\nranges: []\n")
+    for field in ("masked", "guard_violations", "owned_words"):
+        d = doc("pc")
+        for c in d["checkpoints"]:
+            c[field] = 0
+        d2 = doc()
+        args = [str(write(tmp_path, "a.json", d2)), str(write(tmp_path, "b.json", doc("pc"))), "--excluded", str(plain)]
+        assert rc.main(args) == 0                                           # the legacy defaults (zero) apply to an unmasked file only
+        capsys.readouterr()
