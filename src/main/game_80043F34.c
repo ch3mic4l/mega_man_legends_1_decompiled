@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F34);
 
@@ -43,7 +44,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044AEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044C58);
+typedef void ObjFn(u8 *rec);
+
+extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
+
+void func_80044C58(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A258[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044C94);
 
