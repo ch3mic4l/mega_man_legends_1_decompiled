@@ -2022,7 +2022,18 @@ void func_801136A4(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136D0);
+void func_801136D0(StgRec *arg0) {
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) {
+        arg0->f38.y = -2;
+    } else {
+        arg0->f38.y = 2;
+    }
+    arg0->f0C--;
+    if (arg0->f0C == 0) {
+        arg0->f38.y = 0;
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113724);
 
