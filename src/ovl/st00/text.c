@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 
-extern u32 D_8011D21C[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
@@ -44,6 +44,13 @@ void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
 
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
+u8 *func_8002D22C(u32, u32);
+extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
+void func_800319F4(u8 *arg0);
+s32 func_80119B34(StgAnim *);
+void func_80119940(StgAnim *);
+extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
@@ -1833,9 +1840,41 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801137A4);
 void func_801137FC(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113804);
+void func_80113804(StgRec *arg0) {
+    arg0->f0E = 0;
+    arg0->f0D = 0;
+    arg0->state++;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011381C);
+/* Every third call (fD counts to 3) it takes two 8-byte entries (func_8002D22C with the word at 0x14, x and y) and fills their four (u, v) pairs
+ * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
+ * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
+void func_8011381C(StgRec *arg0) {
+    u8 *p;
+    arg0->f0D++;
+    if (arg0->f0D == 3) {
+        arg0->f0D = 0;
+        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10001); /* PS1-layout: the word at 0x14 */
+        p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
+        p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x2F;
+        p[3] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x10;
+        p[5] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[7] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10000); /* PS1-layout: the word at 0x14 */
+        p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
+        p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[3] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p[5] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x2F;
+        p[7] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x10;
+        (*(s8 *)&arg0->f0E)++;
+        if ((*(s8 *)&arg0->f0E) == 6) {
+            arg0->f0D = 0;
+            arg0->state++;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113A6C);
 
@@ -1845,7 +1884,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B2C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B70);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B78);
+void func_80113B78(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CAA0[arg0->state])(arg0);
+}
 
 void func_80113BB4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CAB8[arg0->f09])(arg0);
@@ -2459,12 +2500,80 @@ void func_80119800(StgAnim *a) {
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011983C);
+/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
+void func_8011983C(StgAnim *a) {
+    a->f1C = a->f20 = D_8011D10C[a->f03];
+    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->f1C)->lo + (PS1_P(StgAnimCmd, a->f1C)->hi << 8)) * 2;
+    if (func_80119B34(a) != 0) {
+        func_800319F4((u8 *)a);
+    }
+    a->f08 = 1;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801198D8);
+/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then func_80119940. */
+void func_801198D8(StgAnim *a) {
+    a->fD++;
+    if (a->fC < a->fD && func_80119B34(a) != 0) {
+        func_800319F4((u8 *)a);
+    }
+    func_80119940(a);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119940);
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by fD of fC ticks, else it copies the previous
+ * colours once (count / 16 words). */
+void func_80119940(StgAnim *a) {
+    s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
+    s32 base = D_8011D178[a->f03 * 3];
+    s32 fade = D_8011D17C[a->f03 * 3];
+    s32 n = D_8011D17A[a->f03 * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->fD;
+            s32 p = PS1_P(u16, a->f14)[i];
+            s32 q = PS1_P(u16, a->f18)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->fC;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+        }
+        return;
+    }
+    if (a->fD == 0) {
+        func_800176DC(PS1_P(u8, a->f14), D_800AD168 + base * 2, n / 16);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119B34);
+/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at fC == fD, else back to f1C + 4 * (ctl & 0x7F)). */
+s32 func_80119B34(StgAnim *a) {
+    StgAnimCmd *c;
+    s32 pad; /* an unused local: the original frame is 8 bytes */
+    u32 prev = a->f18;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = prev;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119BE8);
