@@ -1598,9 +1598,10 @@ void func_80112D14(StgRec *arg0) {
     ang.vz = 0;
     RotMatrix(&ang, &rot);
     MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
-    /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing reads
-     * them: the model draw functions (D_800898D0: func_8002A160 and the three behind func_8002AB70/B2C8/BD48) take the block at +0x14 and read
-     * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (0x18..0x23 of the block are not read), the
+    /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
+     * them: the model draw functions (D_800898D0: func_8002A160 and the three behind func_8002AB70/B2C8/BD48) take the block at +0x14 and use
+     * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (func_8002A160's asm loads 0x18..0x23 of the
+     * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
     PC_HOOK(matrix_trans_zero, &mul);
