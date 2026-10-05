@@ -88,12 +88,13 @@ static void asm_model(u8 *r, const u8 *tab, u32 a1) {
 static void by_construction(u8 *r, const u8 *tab, u32 a1) {
     u32 entry = get32(r + 0xFC), anim = get32(r + 0xF8);
     u8 hold = (u8)(r[0x101] - 1);
-    u8 ctl = tab[entry - TABBASE + 3];
+    u8 ctl;
     r[0x106] = (u8)a1;
     r[0x107] = (u8)(a1 >> 8);
     r[0x101] = hold;
     if (hold != 0)
         return;
+    ctl = tab[entry - TABBASE + 3]; /* read only now, as the asm does */
     if (ctl <= 0x7F) { /* step to the next entry */
         entry += 8;
         put32(r + 0xFC, entry);
@@ -105,6 +106,38 @@ static void by_construction(u8 *r, const u8 *tab, u32 a1) {
         put32(r + 0xFC, entry);
         memcpy(r + 0x100, tab + (entry - TABBASE), 4);
     }
+}
+
+/* hold count not reaching 0: the entry address (+0xFC) is never followed, so it may be anywhere (here outside RAM, where a translation aborts) */
+static void run_nontransition(u8 hold, u32 entry_addr, int fill) {
+    u8 img[GUARD + REC_SZ + GUARD], model[GUARD + REC_SZ + GUARD], built[GUARD + REC_SZ + GUARD];
+    u8 timg[GUARD + TAB_SZ + GUARD];
+    u32 k, a1 = rng(), a2 = rng();
+    int ok;
+    u8 *a = ps1ram + REC_OFF - GUARD;
+
+    for (k = 0; k < sizeof(img); k++)
+        img[k] = fill == 0 ? 0x00 : fill == 1 ? 0xFF : (u8)rng();
+    for (k = 0; k < sizeof(timg); k++)
+        timg[k] = (u8)rng();
+    put32(img + GUARD + 0xF8, rng());
+    put32(img + GUARD + 0xFC, entry_addr);
+    img[GUARD + 0x101] = hold;
+    memcpy(model, img, sizeof(img));
+    memcpy(built, img, sizeof(img));
+    asm_model(model + GUARD, timg + GUARD, a1);
+    by_construction(built + GUARD, timg + GUARD, a1);
+    memcpy(a, img, sizeof(img));
+
+    func_800323FC(ps1ram + REC_OFF, (s32)a1, (s32)a2); /* must not abort */
+
+    ok = memcmp(a, model, sizeof(img)) == 0;
+    if (!ok)
+        fprintf(stderr, "func_800323FC(non-transition, hold %u, entry 0x%08X, fill %d): differs from the asm model\n", hold, entry_addr, fill);
+    FT_CHECK(ok);
+    FT_CHECK(memcmp(a, built, sizeof(img)) == 0);
+    FT_CHECK(a[GUARD + 0x101] == (u8)(hold - 1)); /* hold decremented */
+    FT_CHECK(a[GUARD + 0x106] == (u8)a1 && a[GUARD + 0x107] == (u8)(a1 >> 8)); /* the halfword stored */
 }
 
 static void run_case(u8 ctl, u8 hold, int fill) {
@@ -170,6 +203,17 @@ void functest_func_800323FC(void) {
             run_case((u8)ctl, holds[rep], 2);
         }
         run_case((u8)ctl, (u8)(1 + rng() % 255), 2);
+    }
+    /* hold 2..0xFF or 0 (wraps to 0xFF): the hold count never reaches 0, so an entry address outside RAM must not be followed */
+    {
+        static const u8 nh[] = {2, 3, 0, 0x80, 0xFF};
+        static const u32 bad[] = {0x1234u, 0u, 0x00200000u, PS1_KSEG0_BASE + 0x00200000u, PS1_KSEG0_BASE + 0x01000000u, 0xFFFFFFFFu};
+        unsigned i, j;
+        for (i = 0; i < sizeof(nh); i++)
+            for (j = 0; j < sizeof(bad) / sizeof(bad[0]); j++) {
+                run_nontransition(nh[i], bad[j], 0);
+                run_nontransition(nh[i], bad[j], 2);
+            }
     }
     memset(ps1ram + REC_OFF - GUARD, 0, GUARD + REC_SZ + GUARD);
     memset(ps1ram + TAB_OFF - GUARD, 0, GUARD + TAB_SZ + GUARD);

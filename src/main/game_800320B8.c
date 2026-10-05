@@ -193,12 +193,14 @@ PS1_LAYOUT(ActAnimStep, 0x108);
 void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     ActAnimStep *r = rec;
     AnimEntry *e;
+    u32 ent;
     u8 pad[8];
 
-    e = PS1_P(AnimEntry, r->entry);
+    ent = r->entry; /* the u32 is loaded first, as in the asm; followed (PS1_P) only below */
     r->h106 = arg1;
     r->cur.b.hold--;
     if (r->cur.b.hold == 0) {
+        e = PS1_P(AnimEntry, ent); /* only here: the asm reads the entry address only when the hold count reaches 0 */
         arg2 = e->b.b3;
         arg1 = arg2;
         if (arg2 < 0) {
