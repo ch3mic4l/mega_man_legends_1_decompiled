@@ -328,7 +328,30 @@ void func_80100920(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801009B0);
+extern s8 D_800A2D0B;
+
+void func_801009B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->obj);
+
+    if (c->f10 == 0) {
+        o->f09 = 4;
+        o->state = 0;
+    }
+    if (c->f10 == 0x78) {
+        D_800A2D0B = 1;
+    }
+    if (c->f10 == 0xD2) {
+        o->f09 = 5;
+        o->state = 0;
+    }
+    if (c->f10 == 0x136) {
+        o->f09 = 7;
+        o->state = 0;
+    }
+    if (c->f10 == 0x172) {
+        PS1_P(StgRec, c->f2C)->f09 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100A3C);
 
