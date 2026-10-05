@@ -932,7 +932,8 @@ void func_8010CD60(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CDA0);
+void func_8010CDA0(StgRec *arg0) {
+}
 
 extern u32 D_8011C440[];
 
