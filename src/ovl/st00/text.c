@@ -281,7 +281,8 @@ void func_8010086C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010089C);
+void func_8010089C(TitleCtl *c) {
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801008A4);
 
