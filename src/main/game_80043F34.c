@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "ovl/stgrec.h"
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F34);
 
@@ -52,7 +53,50 @@ void func_80044C58(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A258[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by pc_functest (func_80044C94); the boot-rung RAM
+ * compare (M7) is pending. Not matched: the asm tests f3 against 1, then below 2, 2 and 3 in that order (the other jump forms the compiler produces for
+ * the same cases differ by 30+ lines after hand forms and 15 permuter minutes, best score 1505).
+ * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
+ * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
+ * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
+extern u8 D_80097DE4, D_80097DE8, D_80097DEC;
+
+void func_80044C94(StgFx *arg0) {
+    arg0->f18 = 0x2E404040;
+    arg0->f22 = 0x20;
+    arg0->f14 = 0x3D48002E;
+    arg0->f23 = 0;
+    arg0->f06 |= 0x20;
+    arg0->kind |= 2;
+    switch (arg0->f3) {
+    case 1:
+        arg0->f24 = 0x20;
+        arg0->f3 = 1;
+        arg0->f0B = D_80097DE8;
+        break;
+    case 2:
+        arg0->f24 = 0x40;
+        arg0->f3 = 2;
+        arg0->f0B = D_80097DEC;
+        break;
+    case 3:
+        arg0->f24 = 0x80;
+        arg0->f3 = 0;
+        arg0->f0B = D_80097DE4;
+        break;
+    default:
+        arg0->f24 = 0xD;
+        arg0->f3 = 0;
+        arg0->f0B = D_80097DE4;
+        break;
+    }
+    arg0->f0A = 0;
+    arg0->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044C94);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044D5C);
 
