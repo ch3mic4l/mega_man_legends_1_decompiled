@@ -25,7 +25,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_80051A78(u8 *ent);
+/* The definition's entry type (src/main/game_800485E4.c): one 0x18-byte entry of the stage's trigger list. */
+typedef struct {
+    s16 flags;
+    s16 kind;
+    s16 h4;
+    u8 b6;
+    u8 b7;
+    s16 pos[4];
+    s16 dst[4];
+} Stg_ent;
+typedef char Stg_ent_size_is_0x18[sizeof(Stg_ent) == 0x18 ? 1 : -1];
+
+s32 func_80051A78(Stg_ent *ent);
 
 extern u8 D_800BE378[], D_800C4C48[], D_800C1B62[], D_800B521E[];
 
@@ -127,7 +139,7 @@ static void run_case(void) {
             cnt[C_NEG_521E]++;
         }
     }
-    got = func_80051A78(ent);
+    got = func_80051A78((Stg_ent *)ent);
     if (got != want)
         fprintf(stderr, "func_80051A78: kind %d: result %d want %d\n", kind, got, want);
     FT_CHECK(got == want);

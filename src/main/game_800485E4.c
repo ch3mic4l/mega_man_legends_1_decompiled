@@ -726,7 +726,7 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
 s32 func_80051970(u8 *rec);
 s32 func_800519E4(Stg_ent *ent);
 s32 func_80051A78(Stg_ent *ent);
-void func_8001DA8C(s32);
+void func_8001DA8C(u32);
 void func_8001F6C4(void);
 void func_8002EE90(s32 a, s32 b);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
