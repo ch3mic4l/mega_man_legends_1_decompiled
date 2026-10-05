@@ -1311,7 +1311,9 @@ void func_8010D538(StgRec *arg0) {
     PS1_P(StgRec, D_800C4C70)->f09 = 3;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D590);
+void func_8010D590(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z -= 0x200000;
+}
 
 extern u32 D_8011C4BC[];
 
