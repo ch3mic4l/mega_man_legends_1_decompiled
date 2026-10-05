@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 
-extern u32 D_8011D21C[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
+extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void func_80113EA4(StgRec *);
@@ -1907,7 +1907,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011344C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801134A0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801134A8);
+void func_801134A8(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CA48[arg0->state])(arg0);
+}
 
 void func_801134E4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA58[arg0->f09])(arg0);
