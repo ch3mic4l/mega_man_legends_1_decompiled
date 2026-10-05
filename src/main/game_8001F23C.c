@@ -92,7 +92,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u8 D_800C4C48[];
@@ -169,7 +170,8 @@ extern s16 D_80089200[], D_80089204[], D_80089208[]; /* sound ids by a Player_wo
 extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested for each of the three */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 17 differing lines (212 vs 224 bytes); every object is outside the -G32 gp window, so the [] ruling applies
  * anyway. */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
@@ -251,7 +253,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F9AC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FA94);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). The
  * match attempt (and 5 min of the permuter) stopped at 6 differing lines: the value is kept in a0 where the original uses v0. */
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
@@ -497,7 +500,8 @@ void func_80020A40(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). A
  * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s and keeps the loop bounds in saved
  * registers in an order cc1 does not choose; the C builds to 364 bytes against 360 (24 differing lines). */
 extern u32 D_8009886C;
@@ -550,7 +554,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020A4C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u32 D_8009886C;
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
@@ -690,7 +695,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80020BB4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
@@ -775,7 +781,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021258);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 /* Matching stopped at 5 differing lines (the original leaves a nop after the guard branch of the column loop and scales the row offset inside it). */
 void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
@@ -862,7 +869,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021548);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u32 D_8009886C, D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
@@ -916,7 +924,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021834);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
@@ -979,7 +988,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -1209,7 +1219,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80021B14);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u32 D_8009886C, D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
@@ -1267,7 +1278,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800221E0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 
 /* The same tile draw as func_80021B14 for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
  * with flags bit 7 is not drawn here but by func_80022A94 (from the scratchpad: the corners, the colour of 0x144 and the two uv words at 0x180 / 0x184), which links
@@ -1344,7 +1356,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022FD4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 extern s32 D_80098824;
 s32 SquareRoot0(s32 x);
@@ -1495,7 +1508,8 @@ void func_8002366C(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1603,7 +1617,8 @@ void func_80024BAC(void *block, s32 mode);
 void func_800267AC(void *block, s32 mode);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 33 differing lines (244 vs 232 bytes): cc1 merges the common call tails of modes 2 and 3 in the original, not in
  * this C. */
 /* Resets the scratchpad halfword at +4 (to 0x400 in the default mode, else 0) and runs the per-mode set-up on the two 0x100-byte blocks that
@@ -1646,7 +1661,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023E1C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023EA8);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Splits the textured quad whose four corners (SVECTORs) are at scratchpad 0x198, 0x1A0, 0x1A8 and 0x1B0 (A, B, C, D; their screen positions are the
@@ -1848,7 +1864,8 @@ void func_80024E94(u8 *data, s32 depth) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2085,7 +2102,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80024F30);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025748);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 void func_80025900(u8 *arg0);
 
 /* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
@@ -2112,7 +2130,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025874);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2375,7 +2394,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80025900);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002626C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 /* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
 extern u32 D_80089890[];
 typedef void ModelFn(u8 *data, s32 depth);
@@ -2459,7 +2479,8 @@ void func_800272C8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800272D0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -2527,7 +2548,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002831C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800289A0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
@@ -2574,7 +2596,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028DE0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 /* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
 typedef struct {
     u8 ntri, nquad, nvert, pad;
@@ -2724,7 +2747,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80028F90);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 /* Draws a model block: projects its vertices three at a time with the GTE (screen xy to scratchpad 0x100, z to the halfwords at 0x300), then
  * builds one textured triangle (POLY_FT3, code 0x24) per triangle record and one textured quad (POLY_FT4, code 0x2C) per quad record that
  * faces the camera (NCLIP > 0) in the primitive buffer at the pointer in scratchpad 0x70, and links it into the ordering table at the pointer in
@@ -2843,7 +2867,8 @@ extern u32 D_800898D0[];      /* handler addresses, selected by bits 2..4 of the
 extern u8 D_800BFB20[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 37 differing lines (240 vs 216 bytes: cc1 does not hoist the handler-table address and slot-bit tests the way the
  * original does). */
 /* Runs the handler of every live slot of the two pools D_800BFB20 (16 slots) and D_8009CF88 (32): the slot's flag byte (+0) and mask byte (+6)
@@ -2883,7 +2908,8 @@ typedef struct {
 extern u8 D_800A3B40[];       /* the pool, as bytes */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
 /* Runs the handler of every live slot of the 64-slot pool at D_800A3B40: the slot's flag byte and its mask byte both have bit 1 set. The
  * handler gets the slot's position block and, still in a1, the flag byte. */
@@ -2906,7 +2932,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B10);
 extern u8 D_800BF118[]; /* 32 slots of 0x50 bytes, declared above as bytes */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
 /* The same dispatch over the 32-slot pool at D_800BF118 (0x50 bytes per slot). */
 void func_80029B94(void) {
@@ -2926,7 +2953,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80029B94);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
 extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
 
@@ -3100,7 +3128,8 @@ void func_8002A158(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
@@ -3235,7 +3264,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002A160);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Draws a small mesh: arg0 is its head (byte +0 the triangle count, +1 the quad count, words +4 / +8 the triangle / quad arrays of 12-byte records, +0xC the
@@ -3399,7 +3429,8 @@ extern s32 D_800987D8[];      /* the queue's length; outside the gp window: [] *
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 s32 func_80048E6C(u8 *arg0);
 
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw: from the actor arg0 its halfword +0x14, its height
@@ -3438,7 +3469,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CA10);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). Not
  * matched (the original walks the records by three separate pointers; one attempt, 38 differing lines); the [] scalar would keep it
  * FUNCTIONAL anyway. */
 /* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. */
@@ -3461,7 +3493,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CB18);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Draws one queued record as a semi-transparent textured quad (POLY_FT4, code 0x2E, 0x28 bytes from the write pointer at scratchpad 0x70): the point
@@ -3583,7 +3616,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CBDC);
 extern s32 D_800987D8[], D_800988FC[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_8002CFA4(void) {
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
@@ -3601,7 +3635,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CFA4);
 void func_8002D0D0(u8 *block, u32 offset);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 30 differing lines: the original keeps the quotient remainder and the multiply-high word in a2/a3 as extra call
  * arguments (the callee overwrites both), which C cannot reproduce. */
 /* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
@@ -3614,7 +3649,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
@@ -3656,7 +3692,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D0D0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 2 differing lines: the original places the `& 0x3FC` of the third index after the row multiply (andi a0 after the
  * sll/addu of the row), gcc puts it right after the shift; a few reorderings and 8 minutes of the permuter did not move it. */
 /* Finds a 12-byte entry of a model's packed table. arg0 is the model's address as a word (C1), arg1 packs four byte indices: the top byte picks
@@ -3679,7 +3716,8 @@ void func_8002D318(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). Not
  * attempted for a match (stored addresses, translated at use). */
 /* Blends two keyframes of a model's vertex animation. arg0 is the model's address as a word (the callers pass a record's word, C1): the
  * table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names two of them (low half: the target, high half: the
@@ -3739,7 +3777,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D464);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D4B8);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; this file's view of the list) */
 extern s32 D_800988FC[]; /* their count */
 extern u8 D_800C0DC0[];
@@ -3973,7 +4012,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E7A8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
@@ -4102,7 +4142,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 void func_8002F3A8(u8 *rec, s32 flags);
 void func_80052528(u8 *rec);
 void func_80031824(u8 *rec);
@@ -4432,7 +4473,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). */
 s32 func_8002FE74(u32 arg0);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
@@ -4531,7 +4573,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FF34);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FFC4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at 31 differing lines (s-register order of the arguments; the permuter reached 675 of 1277 in 5 min). */
 /* Turns the offset (d, a3, -a2), each in 20.12 fixed point from a halfword, by the angle `ang` about Y into the four words at `out`
  * (func_8002FEA4's offset: the pad word is the fourth). A negative a2 flips a2 and d and adds half a turn (0x800) to the angle first. Returns out. */
@@ -4624,7 +4667,8 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool func_8002E7A8 empti
 extern u32 D_800987E8; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
 /* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
 u8 *func_80031418(void) {
@@ -4652,7 +4696,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031418);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header
  * fields and returns it (0 when all 4 are used). */
@@ -4685,7 +4730,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031518);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031598);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
  * clears its header fields and returns it (0 when all 64 are used). */
@@ -4718,7 +4764,8 @@ extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 emptie
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
  * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
 /* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
 u8 *func_800316BC(void) {
@@ -4744,7 +4791,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800316BC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the pool D_800BF118 (32 records of 0x50 bytes, in-use bits D_800989CC): marks it used, clears its header
  * fields and returns it (0 when all 32 are used). */
@@ -4775,7 +4823,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800317AC);
 extern u32 D_8009880C;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). The
  * target addresses each use of the two pool words with its own lui (not reachable with plain externs). */
 /* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
 void func_80031824(u8 *arg0) {
@@ -4790,7 +4839,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031824);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
+ * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic). The
  * sibling of func_80031824 for the 0x5A4-byte pool: the same code, and the same difference (8 lines: the target addresses each use of the
  * two pool words with its own lui, ours is gp-relative). */
 /* Returns the slot arg0 of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */

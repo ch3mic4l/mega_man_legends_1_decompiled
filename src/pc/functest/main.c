@@ -1,0 +1,63 @@
+/* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
+ * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
+ * `syms.ld` the way `pc_game` does, no SDL3, with this `main`: a test calls the real compiled function of the PC build (`NON_MATCHING` C)
+ * on synthetic data it writes into `ps1ram`. Prints one summary line `pc-functest: PASS (N checks)` / `FAIL (...)`; exit 0 / 1.
+ *
+ *     pc_functest [--only FUNCTION] [--list] */
+#include "functest.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int n_checks, n_failed;
+
+void functest_check(int ok, const char *what, const char *file, int line) {
+    n_checks++;
+    if (!ok) {
+        n_failed++;
+        fprintf(stderr, "%s:%d: FAILED: %s\n", file, line, what);
+    }
+}
+
+static const struct {
+    const char *name;
+    void (*run)(void);
+} tests[] = {
+    {"func_8002D22C", functest_func_8002D22C},
+};
+
+int main(int argc, char **argv) {
+    const char *only = NULL;
+    int ran = 0;
+    size_t i;
+
+    for (i = 1; i < (size_t)argc; i++) {
+        if (!strcmp(argv[i], "--list")) {
+            for (size_t k = 0; k < sizeof(tests) / sizeof(tests[0]); k++)
+                puts(tests[k].name);
+            return 0;
+        }
+        if (!strcmp(argv[i], "--only") && i + 1 < (size_t)argc) {
+            only = argv[++i];
+        } else {
+            fprintf(stderr, "usage: pc_functest [--only FUNCTION] [--list]\n");
+            return 2;
+        }
+    }
+    for (i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+        if (only && strcmp(only, tests[i].name))
+            continue;
+        tests[i].run();
+        ran++;
+    }
+    if (!ran) {
+        printf("pc-functest: FAIL (no test named %s)\n", only ? only : "(none)");
+        return 1;
+    }
+    if (n_failed) {
+        printf("pc-functest: FAIL (%d of %d checks, %d function(s))\n", n_failed, n_checks, ran);
+        return 1;
+    }
+    printf("pc-functest: PASS (%d checks, %d function(s))\n", n_checks, ran);
+    return 0;
+}

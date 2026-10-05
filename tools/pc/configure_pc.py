@@ -50,6 +50,9 @@ Host `gcc -m64` compiles
     C files are compiled into `libpcstubs.a`, which the game link lists last, in one `--start-group` with the other two archives
     (docs/pc-port.md, "Closure"). It links `libpcsdl.a` and the static SDL3 too (the window and the pad input; `--window` is the
     only thing that starts SDL's video: docs/pc-port.md, "Video");
+  * the FUNCTIONAL equivalence test program `src/pc/functest/` (`pc_functest`: the real compiled FUNCTIONAL game functions on synthetic PS1-layout
+    data in `ps1ram`, no game data; linked like `pc_game` with `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one group,
+    `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3; docs/pc-port.md, "FUNCTIONAL equivalence tests");
   * the video test program `src/pc/videotest/` (the display area as RGB, the PNG writer and the confined frame output on synthetic
     VRAM, then the window on SDL's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3, no game data).
 
@@ -96,6 +99,7 @@ DATACHECK_DIR = "src/pc/datacheck/"
 SANTEST_DIR = "src/pc/santest/"
 THREADTEST_DIR = "src/pc/threadtest/"
 PCGAME_DIR = "src/pc/game/"
+FUNCTEST_DIR = "src/pc/functest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -117,6 +121,7 @@ DATACHECK_NAME = "pc_datacheck"
 SANTEST_NAME = "pc_santest"
 THREADTEST_NAME = "pc_threadtest"
 PCGAME_NAME = "pc_game"
+FUNCTEST_NAME = "pc_functest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/sdl"]
 JOBS = 3
 
@@ -148,17 +153,17 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's and the video test's.
+    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's, the video test's and the FUNCTIONAL equivalence test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest)."""
+    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest) = ([] for _ in range(22))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest) = ([] for _ in range(23))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (VIDEOTEST_DIR, videotest), (SDL_SRC_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -170,7 +175,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest)
+            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest)
 
 
 def split_overlays(game):
@@ -215,7 +220,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -251,6 +256,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
     n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
+    # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+                                   f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
     n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
@@ -316,6 +324,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
+    fnt_objs = objects(functest, lambda rel: rt_flags)
     vdt_objs = objects(videotest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
 
@@ -390,6 +399,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms}))
+    if functest:
+        ft_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
+        progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", fnt_objs, implicit=[*ft_libs, syms, ARENA_LD],
+                          variables={"objs": " ".join(fnt_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:
         progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(vdt_objs), "libs": f"{libpcsdl} {libpcrt}"}))
