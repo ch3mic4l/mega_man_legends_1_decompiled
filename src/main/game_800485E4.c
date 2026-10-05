@@ -1907,7 +1907,7 @@ typedef struct {
 extern u32 D_80098934[]; /* address of a DispBuf; extent unknown, incomplete array preserves absolute addressing */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005D298.c (pc_functest: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link and the advanced primitive pointer; its KSEG1 form comes back as KSEG0).
  * Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the []
  * ruling does not allow as a new MATCHING body. */
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The

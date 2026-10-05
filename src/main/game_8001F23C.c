@@ -1286,7 +1286,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022A94);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
 /* Loads the title object's eleven 0x38-byte records from the halfword tables arg0 points to (a zero entry skips its record). */
 extern s8 D_800C356C[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
 extern u8 D_800C4C48[], D_800BBA90[];
@@ -3605,7 +3605,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CFA4);
 void func_8002D0D0(u8 *block, u32 offset);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D004.c (pc_functest: the offset of every x below 700 and of edge and random 32-bit values, both blocks, the unused first argument varied).
  * Matching stopped at 30 differing lines: the original keeps the quotient remainder and the multiply-high word in a2/a3 as extra call
  * arguments (the callee overwrites both), which C cannot reproduce. */
 /* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
@@ -3618,7 +3618,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; it reads the block's pointer B once, the asm re-reads it after the first loop, which differs only when the block lies inside array A, docs/pc-port.md, "FUNCTIONAL equivalence tests").
  * Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,

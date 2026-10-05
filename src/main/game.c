@@ -357,7 +357,7 @@ INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012A5C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
 extern u32 D_80080870[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initialise the four thread slots (state free, sp from the stack area, gp from the BIOS thread block, the TCB of each

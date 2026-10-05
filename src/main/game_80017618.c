@@ -257,7 +257,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80017B24.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
 /* Matching stopped at 12 differing lines (a swap of two registers, permuter best score 140; docs/hard.md). */
 extern s16 D_80098A70; /* nonzero: the fade overlay is drawn */
 extern u16 D_80098A76; /* its colour (one value for r, g and b) */
