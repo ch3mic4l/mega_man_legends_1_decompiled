@@ -56,7 +56,7 @@ void func_80044C58(u8 *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by pc_functest (func_80044C94); the boot-rung RAM
  * compare (M7) is pending. Not matched: the asm tests f3 against 1, then below 2, 2 and 3 in that order (the other jump forms the compiler produces for
- * the same cases differ by 30+ lines after hand forms and 15 permuter minutes, best score 1505).
+ * the same cases differ by 30+ lines after hand forms and about one minute of the permuter, stopped by hand, best score 1505).
  * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
  * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
  * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
