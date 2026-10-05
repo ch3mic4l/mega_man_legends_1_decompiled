@@ -4658,7 +4658,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031418);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031498.c (pc_functest: in-use words with every first-free record of the 4, the low 28 bits ignored and kept, the eight fields); the title-rung RAM compare (M7) is pending. Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header
  * fields and returns it (0 when all 4 are used). */
@@ -4691,7 +4691,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031518);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031598);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031618.c (pc_functest: two banks: edge word pairs, bank 0 full, only record k free or used for all 64, random pairs, the six fields); the title-rung RAM compare (M7) is pending. Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
  * clears its header fields and returns it (0 when all 64 are used). */
@@ -4724,7 +4724,7 @@ extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 emptie
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800316BC.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
  * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
 /* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
 u8 *func_800316BC(void) {
@@ -4750,7 +4750,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800316BC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
  * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the pool D_800BF118 (32 records of 0x50 bytes, in-use bits D_800989CC): marks it used, clears its header
  * fields and returns it (0 when all 32 are used). */

@@ -584,7 +584,7 @@ extern s32 D_800A39A0[], D_800A39A4[], D_800A39A8[], D_800A39B4[], D_800A39C0[],
 extern s16 D_800B5206[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80039820.c (pc_functest: every edge combination of the four input halfwords, sign extension, yaw + 0x800 as a word); the title-rung RAM compare (M7) is pending.
  * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_80039820(void) {
     D_800A396C[0] = 0x30;
