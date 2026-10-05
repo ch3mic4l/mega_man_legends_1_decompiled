@@ -2544,7 +2544,19 @@ void func_80117558(StgFx *a) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801175C4);
+void func_80117740(StgFx *a);
+
+/* Every fourth call (f09 counts them) runs func_80117740 on the effect; from the fifth call on f08 and f0D are stepped too; f09 counts up. */
+void func_801175C4(StgFx *a) {
+    if ((a->f09 & 3) == 0) {
+        func_80117740(a);
+    }
+    if (a->f09 >= 4) {
+        a->f08++;
+        a->f0D++;
+    }
+    a->f09++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80117640);
 
