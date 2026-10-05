@@ -679,7 +679,332 @@ s32 func_80050BF4(s16 *arg0) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
+/* What func_800514FC finds for an actor record: the position and angle in the stage's coordinates, the entry's type and its parameter. */
+typedef struct {
+    s16 pos[4]; /* 0x00: x, y, z, angle */
+    u16 type;   /* 0x08, the entry's high byte of h4: what the switch below tests */
+    u16 param;  /* 0x0A */
+} Stg_hit;
+PS1_LAYOUT(Stg_hit, 0xC);
+
+/* One 0x18-byte entry of the stage's list at scratchpad 0x50 (the first halfword -1 ends it). */
+typedef struct {
+    s16 flags;  /* 0x00 */
+    s16 kind;   /* 0x02 */
+    s16 h4;     /* 0x04 */
+    u8 b6;      /* 0x06 */
+    u8 b7;      /* 0x07 */
+    s16 pos[4]; /* 0x08: x, y, z, angle of the trigger */
+    s16 dst[4]; /* 0x10: the same for where it leads */
+} Stg_ent;
+PS1_LAYOUT(Stg_ent, 0x18);
+
+/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
+typedef struct {
+    s16 pos[4]; /* 0x00 D_800C3558 */
+    s16 dst[4]; /* 0x08 D_800C3560 */
+    u16 h10;    /* 0x10 D_800C3568 */
+    u16 ang;    /* 0x12 D_800C356A */
+    s8 mode;    /* 0x14 D_800C356C */
+    s8 b15;     /* 0x15 D_800C356D */
+    u8 b16;     /* 0x16 D_800C356E */
+    u8 b17;     /* 0x17 D_800C356F */
+    u8 b18;     /* 0x18 D_800C3570 */
+    u8 b19;     /* 0x19 D_800C3571 */
+} Stg_req;
+PS1_LAYOUT(Stg_req, 0x1A);
+
+extern Stg_req D_800C3558;
+extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
+extern s8 Game_stage[];
+extern u32 D_800C1C84[];
+extern u16 D_800C1C8A[];
+s32 func_8001DA58(u32 arg0);
+s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
+s32 func_80051970(u8 *rec);
+s32 func_800519E4(Stg_ent *ent);
+s32 func_80051A78(Stg_ent *ent);
+void func_8001DA8C(s32);
+void func_8001F6C4(void);
+void func_8002EE90(s32 a, s32 b);
+void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+
+/* The actor record's trigger test: func_800514FC looks the record's position up in the stage's trigger data and fills the hit (type and parameter in
+ * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
+ * the request record at D_800C3558 (modes -1 and 2, or the transfer of case 3 with its sound and file request), 0x10 nudges the record, and the
+ * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
+ * here) and passed to func_80051970 (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
+ * are the actor record's PS1 layout. */
+u16 func_80050C2C(u8 *rec) {
+    Stg_hit h;
+    u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
+    Stg_ent *ent;
+    u16 type;
+    u16 par;
+    s32 a1;
+    s32 a3;
+
+    if (func_800514FC(rec, *(u32 *)(rec + 0x78), &h) == 0) {
+        return 0;
+    }
+    gate = NULL;
+    if ((rec[1] & 0xF0) == 0) {
+        gate = rec;
+        if (*(s8 *)(gate + 0xBD) != 0) {
+            return 0;
+        }
+    }
+    type = h.type;
+    par = h.param;
+    switch (type) {
+    case 1:
+        if (gate == NULL) {
+            return type;
+        }
+        ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)));
+        for (; ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
+                D_800C3558.mode = -1;
+                D_800C3558.dst[0] = ent->dst[0] + *(u16 *)(rec + 0x14) - ent->pos[0];
+                D_800C3558.dst[1] = *(u16 *)(rec + 0x16);
+                D_800C3558.dst[2] = ent->dst[2] + *(u16 *)(rec + 0x18) - ent->pos[2];
+                D_800C3558.ang = *(u16 *)(rec + 0x56);
+                D_800C3558.b16 = ent->b6;
+                D_800C3558.b15 = 0;
+                D_800C3558.b17 = ent->b7;
+                return type;
+            }
+        }
+        return type;
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2] &&
+                (((h.pos[3] - ent->pos[3]) + 0x200) & 0xFFF) < 0x401) {
+                if (func_800519E4(ent) != 0 || func_80051A78(ent) != 0) {
+                    return type;
+                }
+                goto request;
+            }
+        }
+        return type;
+    case 8:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
+                if (func_800519E4(ent) != 0) {
+                    return type;
+                }
+                goto request;
+            }
+        }
+        return type;
+    case 3:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            s32 q;
+
+            if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+                continue;
+            }
+            if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
+                continue;
+            }
+            q = (((h.pos[3] + 0x200) / 1024)) & 3;
+            if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) {
+                continue;
+            }
+            if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) {
+                continue;
+            }
+            if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) {
+                continue;
+            }
+            if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) {
+                continue;
+            }
+            if (func_800519E4(ent) != 0) {
+                return type;
+            }
+            if ((ent->flags & 0x8000) == 0) {
+                func_8001DA8C(0x7B1);
+                return type;
+            }
+            D_800C3558.pos[0] = h.pos[0];
+            D_800C3558.pos[1] = h.pos[1];
+            D_800C3558.pos[2] = h.pos[2];
+            D_800C3558.pos[3] = h.pos[3];
+            D_800C3558.dst[0] = ent->dst[0];
+            D_800C3558.dst[1] = ent->dst[1];
+            D_800C3558.dst[2] = ent->dst[2];
+            D_800C3558.dst[3] = ent->dst[3];
+            D_800C3558.h10 = ent->pos[3];
+            D_800C3558.ang = ent->dst[3];
+            D_800C3558.b16 = ent->b6;
+            D_800C3558.b19 = 0xA;
+            D_800C3558.b15 = 0;
+            D_800C3558.b18 = 2;
+            D_800C3558.b17 = ent->b7;
+            func_8002EE90(0x56, 5);
+            func_8001DA8C(0x7B0);
+            func_8001F6C4();
+            return type;
+        }
+        return type;
+    case 0x10:
+        if (*(s8 *)(rec + 0x74) == 0 && func_8001DA58(0x60F) != 0) {
+            *(u16 *)(rec + 0x14) += 8;
+            *(s32 *)(rec + 0x1C) += 0x80000;
+        }
+        return type;
+    case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x2A: case 0x2B:
+    case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x39: case 0x3A:
+    case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
+    case 0x47: case 0x48: case 0x49: case 0x55:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA58[type] + (par & 0xF);
+            goto call;
+        }
+        return type;
+    case 0x61: case 0x62: case 0x63: case 0x64:
+        if (func_80051970(gate) != 0) {
+            a1 = 0x10;
+            a3 = D_8008AA58[type] + (par & 0xF);
+            goto call;
+        }
+        return type;
+    case 0x2C:
+    case 0x2D:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA6C[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x2F:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA44[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x38:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA60[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x3B:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA68[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x44:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA50[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x50:
+        if (func_80051970(gate) != 0) {
+            if ((par & 0xFF) == 0) {
+                a1 = 0;
+                a3 = 6;
+                goto call;
+            } else if (Game_stage[0] == 0xE) {
+                if (func_8001DA58(0x1E) == 0) {
+                    func_8001DA8C(0x608);
+                }
+            } else if (func_8001DA58(0x27) == 0) {
+                func_8001DA8C(0x605);
+            }
+        }
+        return type;
+    case 0x52:
+        if (func_80051970(gate) != 0) {
+            if ((par & 0xFF) == 0) {
+                if (func_8001DA58(0x44) == 0) {
+                    a1 = 0;
+                    a3 = 0xC;
+                    goto call;
+                }
+            } else if (func_8001DA58(0x49) == 0) {
+                a1 = 0;
+                a3 = 0x11;
+                goto call;
+            }
+        }
+        return type;
+    case 0x53:
+        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+            if (func_8001DA58(0x56) == 0) {
+                D_800C1C8A[0] |= 0x40;
+            } else {
+                a1 = 0;
+                a3 = 1;
+                goto call;
+            }
+        }
+        return type;
+    case 0x54:
+        if (func_80051970(gate) != 0) {
+            D_800C1C84[0] |= 1 << (par & 0x1F);
+        }
+        return type;
+    case 0x56:
+        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+            a1 = 0;
+            a3 = 0x1C;
+            goto call;
+        }
+        return type;
+    case 0x60:
+        if (func_80051970(gate) != 0) {
+            a1 = 0x10;
+            a3 = D_8008AA70[par & 0xF];
+            goto call;
+        }
+        return type;
+    default:
+        return type;
+    }
+call:
+    func_80063BC8(0, a1, 0, a3);
+    return type;
+request:
+    D_800C3558.mode = 2;
+    D_800C3558.dst[0] = ent->dst[0];
+    D_800C3558.dst[1] = ent->dst[1];
+    D_800C3558.dst[2] = ent->dst[2];
+    D_800C3558.dst[3] = ent->dst[3];
+    D_800C3558.ang = ent->dst[3];
+    D_800C3558.b16 = ent->b6;
+    D_800C3558.b15 = 0;
+    D_800C3558.b19 = 0x15;
+    D_800C3558.b18 = 2;
+    D_800C3558.b17 = ent->b7;
+    func_8001F6C4();
+    return type;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800514FC);
 
