@@ -125,7 +125,32 @@ void func_80044D5C(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044E50);
+extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
+
+void func_80044E50(StgFx *arg0) {
+    switch (arg0->f3) {
+    case 0:
+        arg0->f1E--;
+        arg0->f24++;
+        arg0->f18 += 0xFFFBFBFC;
+        break;
+    case 1:
+        arg0->f24--;
+        arg0->f18 += 0xFFFBFBFC;
+        break;
+    case 2:
+    default:
+        arg0->f1E -= 5;
+        arg0->f24 -= 2;
+        arg0->f18 += 0xFFFBFBFC;
+        break;
+    }
+    if (--arg0->f0B == 0) {
+        arg0->f0B = D_80097DE6[arg0->f3 * 4];
+        arg0->f08++;
+        arg0->f22 = 0x60;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044F44);
 
