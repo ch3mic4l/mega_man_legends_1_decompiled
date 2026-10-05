@@ -1877,7 +1877,22 @@ void func_8011381C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113A6C);
+void func_80113D64(StgRec *arg0);
+
+/* A tick of the state family after func_8011381C: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+ * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs func_80113D64. */
+void func_80113A6C(StgRec *arg0) {
+    arg0->f0D++;
+    if (arg0->f0D == 7) {
+        arg0->f0D = 0;
+        arg0->state++;
+        D_800BC744[0] += 0x100000;
+    }
+    arg0->f38.z -= 0x49;
+    if ((rand() & 3) == 0) {
+        func_80113D64(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B00);
 
