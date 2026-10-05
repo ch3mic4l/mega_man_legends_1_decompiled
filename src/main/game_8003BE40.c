@@ -290,7 +290,95 @@ void func_8003C418(void *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C4EC);
+void func_80041DDC(void *, u8, s16, u8);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+s32 func_80048E6C(u8 *arg0);
+s32 func_8001DA58(u32 arg0);
+s32 func_8004B414(u8 *rec);
+void func_80050C2C(u8 *rec);
+void func_80053158(u8 *rec, s32 arg1);
+void func_8005331C(u8 *rec, s32 arg1);
+void func_800394AC(void);
+void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
+void func_8002D004(u8 *rec, s32 a, s32 b);
+void func_800329D4(void *rec);
+void func_800325D4(void *rec);
+
+/* The per-frame update of a player record: the state byte +0x74 (1 = standing on something, 0 = free) and its two neighbours (+0x75, +0x76),
+ * the action bytes +8, +9, +0xA. In order: a jump pressed (+0x7C bit 0x2000) in action 7 or 8 below phase 4 starts sound 0x15 and phase 4;
+ * actions 1 and 2 with +0x76 set (and action 3) call func_80053158 / func_8005331C with the word +0xC0; with func_8001DA58(0x200) zero,
+ * func_80050C2C; in action 1 or 2 with +0x74 and +0x76 clear the height +0x16 is compared with the floor at func_80048E6C minus the halfword
+ * at +0xA of the block +0x78: more than 0x20 above it starts the fall (action 7, phase 4, +0x74 = 1, with sounds 0x8E and 0x8F when leaving
+ * action 3 before phase 5 and func_800394AC when leaving action 0xE), below it the height snaps up to the floor (+0x20 gets the 16.16 value);
+ * func_8004B414 negative resets the position from the saved one (+0x2C..+0x3C) and clears the state; then the pose (func_8002D004,
+ * func_800329D4, func_800325D4) and, with the flag bit 2, func_8002C794. */
+void func_8003C4EC(u8 *rec) {
+    s32 y;
+    s32 floor;
+
+    if (*(s8 *)(rec + 0x74) == 1 && (*(u16 *)(rec + 0x7C) & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
+        func_80041DDC(rec, 0x15, 0, 1);
+        rec[0xA] = 4;
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0x4E) = 0;
+    }
+    if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
+        func_80053158(rec, *(s32 *)(rec + 0xC0));
+    }
+    if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
+        func_8005331C(rec, *(s32 *)(rec + 0xC0));
+    }
+    if (func_8001DA58(0x200) == 0) {
+        func_80050C2C(rec);
+    }
+    if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
+        y = *(s16 *)(rec + 0x16);
+        floor = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA);
+        if (y < floor - 0x20) {
+            if (*(s8 *)(rec + 0x75) == 0) {
+                if (rec[9] == 0xE) {
+                    func_800394AC();
+                    *(u16 *)(rec + 0x108) = 0;
+                }
+                if (rec[9] == 3 && rec[0xA] < 5) {
+                    func_8001A008(0x8E, 0, 0);
+                    func_8001A008(0x8F, 0, 0);
+                }
+                rec[9] = 7;
+                *(u16 *)(rec + 0xA) = 4;
+                *(s16 *)(rec + 0x46) = 0;
+                rec[0x168] = 0;
+                rec[0x169] = 0;
+                rec[0x110] = 1;
+                rec[0x111] = 0;
+            }
+            rec[0x74] = 1;
+        } else if (*(s16 *)(rec + 0x16) < floor) {
+            *(s16 *)(rec + 0x16) = floor;
+            *(s32 *)(rec + 0x20) = floor << 16;
+        }
+    }
+    if (func_8004B414(rec) < 0) {
+        *(s16 *)(rec + 0x48) = 0;
+        *(s16 *)(rec + 0x44) = 0;
+        *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x2C);
+        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x30);
+        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
+        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
+        if (*(s8 *)(rec + 0x74) != 0) {
+            rec[0x74] = 0;
+            *(s16 *)(rec + 0x46) = 0;
+            *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
+            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+        }
+    }
+    func_8002D004(rec, *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
+    func_800329D4(rec);
+    func_800325D4(rec);
+    if (rec[0] & 2) {
+        func_8002C794(rec, 0x32, 0x2AB, 0);
+    }
+}
 
 /* The part of an actor record (PS1-layout) that func_8003C7B0 resets. */
 typedef struct {
