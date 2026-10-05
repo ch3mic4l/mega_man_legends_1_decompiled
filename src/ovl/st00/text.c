@@ -1945,7 +1945,7 @@ void func_801135E4(StgRec *arg0) {
     arg0->state++;
 }
 
-void func_80113C30(void);
+void func_80113C30(StgRec *arg0);
 void func_80113C98(StgRec *arg0);
 
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: func_80113C30, the scroll word
@@ -1956,7 +1956,7 @@ void func_80113600(StgRec *arg0) {
     *(s32 *)&arg0->f44 = v;
     arg0->f38.y += v >> 16;
     if (arg0->f38.y > 0) {
-        func_80113C30();
+        func_80113C30(arg0);
         D_800BC744[0] += 0x100000;
         arg0->state++;
     } else {
