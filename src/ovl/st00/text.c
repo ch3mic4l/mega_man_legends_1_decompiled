@@ -44,6 +44,9 @@ void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
 
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
+void func_800319F4(u8 *arg0);
+s32 func_80119B34(StgAnim *);
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
@@ -2459,7 +2462,17 @@ void func_80119800(StgAnim *a) {
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011983C);
+/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
+void func_8011983C(StgAnim *a) {
+    a->f1C = a->f20 = D_8011D10C[a->f03];
+    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->f1C)->lo + (PS1_P(StgAnimCmd, a->f1C)->hi << 8)) * 2;
+    if (func_80119B34(a) != 0) {
+        func_800319F4((u8 *)a);
+    }
+    a->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801198D8);
 
