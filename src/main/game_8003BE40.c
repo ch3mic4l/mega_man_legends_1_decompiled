@@ -260,10 +260,10 @@ typedef struct {
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
-void func_800320B8(void *, u8, u8);
-void func_800321C8(void *, s32, u8, u8);
+void func_800320B8(void *, u32, s32); /* the types of the definitions in game_800320B8.c */
+void func_800321C8(void *, s32, u32, s32);
 void func_8003234C(void *, u8);
-void func_800323FC(void *, s32, u8);
+void func_800323FC(void *, s32, s32);
 s32 func_8004324C(void *rec);
 
 /* Runs the record's mode handler, then the animation bookkeeping: with func_8004324C returning 0 the wanted animation (fAC) and phase
