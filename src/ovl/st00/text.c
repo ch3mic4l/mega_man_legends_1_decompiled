@@ -1217,7 +1217,15 @@ void func_8010D334(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D364);
+/* fix.x goes down by 0x28000 each call; when the object at f98 has f00 == 0x20 the step is taken back and state++. */
+void func_8010D364(StgRec *arg0) {
+    s32 x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix.x = x - 0x28000;
+    if (PS1_P(StgRec, arg0->f98)->f00 == 0x20) {
+        ((StgMove *)arg0)->fix.x = x;
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D3A4);
 
