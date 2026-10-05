@@ -1211,7 +1211,11 @@ void func_8010D2EC(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D334);
+void func_8010D334(StgRec *arg0) {
+    if (PS1_P(StgRec, arg0->f98)->f00 == 9) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D364);
 
