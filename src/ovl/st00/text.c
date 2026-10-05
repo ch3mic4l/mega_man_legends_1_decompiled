@@ -2268,7 +2268,13 @@ void func_80119470(StgAnim *a) {
     func_80119580(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119518);
+void func_80119518(StgAnim *a) {
+    a->fD++;
+    if (a->fC < a->fD && func_8011974C(a) != 0) {
+        func_80031988((u8 *)a);
+    }
+    func_80119580(a);
+}
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by fD of fC ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
