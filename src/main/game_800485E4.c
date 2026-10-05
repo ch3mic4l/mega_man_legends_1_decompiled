@@ -716,7 +716,7 @@ PS1_LAYOUT(Stg_req, 0x1A);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
-extern Stg_req D_800C3558;
+extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern s8 Game_stage[];
 extern u32 D_800C1C84[];
@@ -766,14 +766,14 @@ u16 func_80050C2C(u8 *rec) {
         ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)));
         for (; ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
-                D_800C3558.mode = -1;
-                D_800C3558.dst[0] = ent->dst[0] + *(u16 *)(rec + 0x14) - ent->pos[0];
-                D_800C3558.dst[1] = *(u16 *)(rec + 0x16);
-                D_800C3558.dst[2] = ent->dst[2] + *(u16 *)(rec + 0x18) - ent->pos[2];
-                D_800C3558.ang = *(u16 *)(rec + 0x56);
-                D_800C3558.b16 = ent->b6;
-                D_800C3558.b15 = 0;
-                D_800C3558.b17 = ent->b7;
+                D_800C3558[0].mode = -1;
+                D_800C3558[0].dst[0] = ent->dst[0] + *(u16 *)(rec + 0x14) - ent->pos[0];
+                D_800C3558[0].dst[1] = *(u16 *)(rec + 0x16);
+                D_800C3558[0].dst[2] = ent->dst[2] + *(u16 *)(rec + 0x18) - ent->pos[2];
+                D_800C3558[0].ang = *(u16 *)(rec + 0x56);
+                D_800C3558[0].b16 = ent->b6;
+                D_800C3558[0].b15 = 0;
+                D_800C3558[0].b17 = ent->b7;
                 return type;
             }
         }
@@ -841,21 +841,21 @@ u16 func_80050C2C(u8 *rec) {
                 func_8001DA8C(0x7B1);
                 return type;
             }
-            D_800C3558.pos[0] = h.pos[0];
-            D_800C3558.pos[1] = h.pos[1];
-            D_800C3558.pos[2] = h.pos[2];
-            D_800C3558.pos[3] = h.pos[3];
-            D_800C3558.dst[0] = ent->dst[0];
-            D_800C3558.dst[1] = ent->dst[1];
-            D_800C3558.dst[2] = ent->dst[2];
-            D_800C3558.dst[3] = ent->dst[3];
-            D_800C3558.h10 = ent->pos[3];
-            D_800C3558.ang = ent->dst[3];
-            D_800C3558.b16 = ent->b6;
-            D_800C3558.b19 = 0xA;
-            D_800C3558.b15 = 0;
-            D_800C3558.b18 = 2;
-            D_800C3558.b17 = ent->b7;
+            D_800C3558[0].pos[0] = h.pos[0];
+            D_800C3558[0].pos[1] = h.pos[1];
+            D_800C3558[0].pos[2] = h.pos[2];
+            D_800C3558[0].pos[3] = h.pos[3];
+            D_800C3558[0].dst[0] = ent->dst[0];
+            D_800C3558[0].dst[1] = ent->dst[1];
+            D_800C3558[0].dst[2] = ent->dst[2];
+            D_800C3558[0].dst[3] = ent->dst[3];
+            D_800C3558[0].h10 = ent->pos[3];
+            D_800C3558[0].ang = ent->dst[3];
+            D_800C3558[0].b16 = ent->b6;
+            D_800C3558[0].b19 = 0xA;
+            D_800C3558[0].b15 = 0;
+            D_800C3558[0].b18 = 2;
+            D_800C3558[0].b17 = ent->b7;
             func_8002EE90(0x56, 5);
             func_8001DA8C(0x7B0);
             func_8001F6C4();
@@ -988,17 +988,17 @@ call:
     func_80063BC8(0, a1, 0, a3);
     return type;
 request:
-    D_800C3558.mode = 2;
-    D_800C3558.dst[0] = ent->dst[0];
-    D_800C3558.dst[1] = ent->dst[1];
-    D_800C3558.dst[2] = ent->dst[2];
-    D_800C3558.dst[3] = ent->dst[3];
-    D_800C3558.ang = ent->dst[3];
-    D_800C3558.b16 = ent->b6;
-    D_800C3558.b15 = 0;
-    D_800C3558.b19 = 0x15;
-    D_800C3558.b18 = 2;
-    D_800C3558.b17 = ent->b7;
+    D_800C3558[0].mode = 2;
+    D_800C3558[0].dst[0] = ent->dst[0];
+    D_800C3558[0].dst[1] = ent->dst[1];
+    D_800C3558[0].dst[2] = ent->dst[2];
+    D_800C3558[0].dst[3] = ent->dst[3];
+    D_800C3558[0].ang = ent->dst[3];
+    D_800C3558[0].b16 = ent->b6;
+    D_800C3558[0].b15 = 0;
+    D_800C3558[0].b19 = 0x15;
+    D_800C3558[0].b18 = 2;
+    D_800C3558[0].b17 = ent->b7;
     func_8001F6C4();
     return type;
 }
