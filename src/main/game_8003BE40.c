@@ -329,7 +329,7 @@ typedef struct {
     u8 f44A, f44B;
 } ActReset;
 PS1_LAYOUT(ActReset, 0x44C);
-void func_80041DDC(void *, u8, u8, u8);
+void func_80041DDC(void *, u8, s16, u8);
 
 /* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
  * animation 0 through func_80041DDC and starts animation 5 phase 0 (func_800321C8). */
@@ -541,7 +541,52 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041AB0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041B8C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041DDC);
+/* The part of an actor record (PS1-layout) that func_80041DDC reads and writes. */
+typedef struct {
+    u8 pad0[0xA4];
+    u8 fA4;
+    u8 padA5[0xAC - 0xA5];
+    u8 fAC, fAD;
+} ActAnim;
+PS1_LAYOUT(ActAnim, 0xAE);
+
+/* Selects animation arg1 for an actor record (fAC) with phase arg2 (fA4), unless it is already the one that last started (fAD) and arg3
+ * is 0 (arg3 != 0 forgets fAD first). Switching between animations 1 and 0xC converts the running phase between the two frame counts:
+ * 0xC -> 1 doubles it plus 4, wrapping at 0x20; 1 -> 0xC takes 4 off, wraps below 0, and halves. */
+void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
+    ActAnim *r = rec;
+    s32 t0;
+    s32 t1;
+    u8 c;
+
+    if (force) {
+        r->fAD = 0xFF;
+        goto sel;
+    }
+    if (anim != r->fAD) {
+sel:
+        if (anim != 1) {
+            if (anim == 0xC && r->fAD == 1) {
+                t0 = r->fA4 * 2;
+                t1 = t0 + 4;
+                phase = t1;
+                if (t1 >= 0x20) {
+                    phase = t0 - 0x1C;
+                }
+            }
+        } else if (r->fAD == 0xC) {
+            c = r->fA4;
+            t1 = c - 4;
+            phase = t1;
+            if (t1 < 0) {
+                phase = c + 0x1C;
+            }
+            phase = phase >> 1;
+        }
+        r->fAC = anim;
+        r->fA4 = phase;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041E90);
 
