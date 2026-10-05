@@ -23,7 +23,9 @@ typedef struct {
     u32 f28;         /* 0x28, address of a third object (a StgRec) */
     u32 f2C;         /* 0x2C, address of a fifth object (a StgRec) */
     u32 obj2;        /* 0x30, address of a second object (a StgRec) */
-    u8 pad34[0xC];
+    u32 f34;         /* 0x34, address of an object (a StgRec) */
+    u32 f38;         /* 0x38, address of an object (a StgRec) */
+    u32 f3C;         /* 0x3C, address of an object (a StgRec) */
     u32 f40;         /* 0x40, address of an object (a StgRec) */
     u32 f44;         /* 0x44, address of an object (a StgRec) */
     u32 f48;         /* 0x48, address of an object (a StgRec) */
