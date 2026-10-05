@@ -2073,7 +2073,38 @@ void func_80113BF0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C30);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113C98);
+/* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x182 or + 0x182 by a random bit, y is f38.y + (rand() & 0x1FF) - 0xCF,
+ * z is f38.z - 0x40 or + 0x40 by a random bit. The first rand() result is not used. */
+void func_80113C98(StgRec *arg0) {
+    StgFx *e;
+    s32 x;
+    s32 z;
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        rand();
+        e->kind = 1;
+        e->f2 = 3;
+        e->f3 = 0;
+        e->f0C = 3;
+        e->f0D = 0;
+        e->f0F = 0;
+        x = arg0->f38.x;
+        if (rand() & 1) {
+            e->f1C = x - 0x182;
+        } else {
+            e->f1C = x + 0x182;
+        }
+        e->f1E = (u16)arg0->f38.y + (rand() & 0x1FF) - 0xCF;
+        z = arg0->f38.z;
+        if (rand() & 1) {
+            e->f20 = z - 0x40;
+        } else {
+            e->f20 = z + 0x40;
+        }
+        e->f08 = 0;
+        e->f09 = 0;
+    }
+}
 
 /* Spawns a kind-1 effect (sub-kind 3) beside the record: x is f38.x - 0x80 when a random bit is set, else f38.x + 0x80, y is f38.y - 0x20, z is f38.z.
  * The first rand() result is not used. */
