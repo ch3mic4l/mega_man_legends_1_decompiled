@@ -1838,7 +1838,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801137A4);
 void func_801137FC(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113804);
+void func_80113804(StgRec *arg0) {
+    arg0->f0E = 0;
+    arg0->f0D = 0;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011381C);
 
