@@ -1006,7 +1006,118 @@ request:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800514FC.c. */
+/* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
+ * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
+ * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
+ * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
+ * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by func_8004A060, enclose the probe height (scratchpad
+ * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
+ * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
+ * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
+s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
+    SVECTOR pos; /* the record's position as it is */
+    SVECTOR mov; /* the same moved along the heading */
+    SVECTOR fwd;
+    SVECTOR rot;
+    MATRIX m;
+    s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights */
+    u16 org[3];  /* the cell record's position */
+    s32 n;
+
+    pos = *(SVECTOR *)(rec + 0x14);
+    mov = pos;
+    n = func_8004B1E0(&pos, 0);
+    m.m[0][0] = 0x1000;
+    m.m[0][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][0] = 0;
+    m.m[1][1] = 0x1000;
+    m.m[1][2] = 0;
+    m.m[2][0] = 0;
+    m.m[2][1] = 0;
+    m.m[2][2] = 0x1000;
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixY(*(s16 *)(rec + 0x56), &m);
+    fwd.vx = 0;
+    fwd.vy = 0;
+    fwd.vz = -0x40;
+    ApplyMatrixSV(&m, &fwd, &rot);
+    mov.vx = mov.vx + rot.vx;
+    mov.vz = mov.vz + rot.vz;
+    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    while (n != 0) {
+        s16 tile;
+        u8 *cell, *ent;
+
+        n--;
+        tile = func_80048CEC(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
+        if (tile <= 0) {
+            continue;
+        }
+        cell = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
+        ent = PS1_P(u8, (*(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+        if (*(u16 *)(cell + 6) & 0xFFF) {
+            ent = PS1_P(u8, *(u32 *)(ent + 4));
+        } else {
+            ent = PS1_P(u8, *(u32 *)(ent + 8));
+        }
+        org[0] = *(u16 *)(cell + 0);
+        org[1] = *(u16 *)(cell + 2);
+        org[2] = *(u16 *)(cell + 4);
+        if (*(u32 *)(ent + 8) == 0) {
+            continue;
+        }
+        do {
+            u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+            u8 *q;
+            s32 cnt;
+
+            box[0] = org[0] + *(u16 *)(ent + 0);
+            box[1] = org[0] + *(u16 *)(ent + 2);
+            box[2] = org[2] + *(u16 *)(ent + 4);
+            box[3] = org[2] + *(u16 *)(ent + 6);
+            if (*(u16 *)(part + 4) >= 0x100) {
+                SVECTOR *probe = (*(u16 *)(part + 6) & 0x8000) ? &mov : &pos;
+
+                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *probe;
+                if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) {
+                    q = part + 4;
+                    cnt = *(s32 *)(ent + 0xC);
+                    do {
+                        s16 floor;
+
+                        box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                        box[5] = org[1] + *(u16 *)(q - 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                        func_8004A060(box, *(u8 *)q);
+                        floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+                        if (box[4] < floor && floor < box[5]) {
+                            out->pos[0] = org[0] + (*(s16 *)(ent + 0) + *(s16 *)(ent + 2)) / 2;
+                            out->pos[1] = org[1] + (*(s16 *)(part + 0) + *(s16 *)(part + 2)) / 2;
+                            out->pos[2] = org[2] + (*(s16 *)(ent + 4) + *(s16 *)(ent + 6)) / 2;
+                            out->pos[3] = *(u16 *)(rec + 0x56);
+                            out->type = *(u16 *)(part + 4) >> 8;
+                            out->param = *(u16 *)(part + 6);
+                            return 1;
+                        }
+                        q += 8;
+                        part += 8;
+                    } while (--cnt != 0);
+                }
+            }
+            ent += 0x10;
+        } while (*(u32 *)(ent + 8) != 0);
+    }
+    out->type = 0;
+    out->param = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800514FC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051970);
 
