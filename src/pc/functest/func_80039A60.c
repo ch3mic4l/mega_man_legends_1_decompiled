@@ -19,12 +19,10 @@
  * (the game's head is always 0: a script over the asm tree: D_80097D6C is stored only by func_80039A38, with the value 0; func_80039A60 has one caller,
  * func_80038894; so the reachable inputs are the head 0 and the counts the producer func_800399EC leaves, up to eight records).
  *
- * A REAL DIFFERENCE (the reason for PC_FUNCTEST_PROBE_ALIAS=1, which fails): the C writes D_800A395D as a separate object from the block D_800A3958[], so
- * the host compiler is free to move the byte's store before the copy's stores; in the compiled PC object (objdump of build/pc/obj/src/main/game_80037534.o) the
- * store of the mode comes BEFORE the stores of the copy in both command 3 and command 4. Command 4: the asm ends with the byte 4 (the copy first, then the
- * byte); the C leaves the byte the copy brought (the one at D_8009A478 + 5), for every input with a nonzero count: the default run therefore leaves that one
- * byte out of the command-4 comparison. Command 3 is right only because the first 32 source bytes (which hold the mode byte at +5) are loaded before the
- * store in this build's schedule; another compiler or flags may break it as well. The C is not changed here.
+ * The mode byte lies INSIDE the copied block (D_800A3958 + 5), so the C writes it through the block (`*((u8 *)D_800A3958 + 5)`), after the copy, as the asm
+ * does. An earlier version declared it as its own object (`D_800A395D[]`); the host compiler then saw two unrelated objects and stored the byte BEFORE the copy
+ * (objdump of build/pc/obj/src/main/game_80037534.o), so command 4 left the copied byte instead of 4 (finding F1 of functest6, fixed by task camalias). The
+ * byte is now compared in every case of the default run (the probe PC_FUNCTEST_PROBE_ALIAS=1 of this function was removed: nothing is left to show).
  *
  * Inputs the test leaves out: a head of 0x40000000 or more or below -0x40000000 (the host's index arithmetic does not wrap at 32 bits, the asm's does; the game's head is 0); a record address that is no RAM address (the C aborts in `PS1_P`, the asm loads whatever is there): the game's records are
  * pointers into its own queue memory. A head index so large that the ring word lies outside RAM is not covered. */
@@ -38,7 +36,6 @@
 #define SIGN_BIT (1u << 31)
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 void func_80039A60(void);
@@ -171,10 +168,6 @@ static void construct(const In *in, const u8 *pre, u8 *want_src, u8 *want_dst, u
     }
 }
 
-static int probe_alias(void) {
-    return getenv("PC_FUNCTEST_PROBE_ALIAS") != NULL;
-}
-
 static void run_case(const In *in, u32 tag) {
     u32 i, bad = 0;
     u8 want_src[WIN_B_LEN], want_dst[WIN_B_LEN];
@@ -217,10 +210,6 @@ static void run_case(const In *in, u32 tag) {
     nmode += in->count != 0 && (in->cmd == 1 || in->cmd == 2);
     nnone += in->count != 0 && (in->cmd == 0 || in->cmd >= 5);
 
-    /* A REAL DIFFERENCE (command 4, a nonzero count): the compiled C leaves D_800A395D at the byte the copy brought, the asm at 4 (see the header and
-     * PC_FUNCTEST_PROBE_ALIAS). The default run compares everything else; the byte is compared only in the probe run. */
-    if (in->count != 0 && in->cmd == 4 && !probe_alias())
-        ps1ram[OFF_MODE] = shadow[OFF_MODE];
     ok = windows_equal(ps1ram, shadow);
     if (!ok) {
         for (i = 0; i < WIN_B_LEN; i++)
@@ -299,10 +288,7 @@ void functest_func_80039A60(void) {
         func_80039A60();
         FT_CHECK(rd32(ps1ram, OFF_COUNT) == 1);
         FT_CHECK(ps1ram[OFF_SRC + 4] == 0x02 && ps1ram[OFF_SRC + 6] == 0x02);
-        if (probe_alias())
-            FT_CHECK(ps1ram[OFF_MODE] == 4 && ps1ram[OFF_SRC + 5] == 4); /* the asm's value; the C leaves 0x77, the byte the copy brought */
-        else
-            ps1ram[OFF_MODE] = 4;
+        FT_CHECK(ps1ram[OFF_MODE] == 4 && ps1ram[OFF_SRC + 5] == 4); /* the copy brought 0x77; the byte is set to 4 after it */
         /* the last word of the block (+0xE0) is copied too */
         FT_CHECK(rd32(ps1ram, OFF_SRC + 0xE0) == 0x01010101u * 57u);
         /* a record whose command is 0: only the count goes down */

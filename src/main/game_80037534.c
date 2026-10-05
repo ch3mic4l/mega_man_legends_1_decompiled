@@ -641,15 +641,15 @@ void func_80039A38(s32 arg0) {
     func_800399EC(arg0);
 }
 
-extern u8 D_800A395D[];       /* a mode byte (outside the gp window: []) */
 extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80039A60.c (pc_functest: every count and command; command 4 leaves the mode byte at the copied value instead of 4, a difference shown by PC_FUNCTEST_PROBE_ALIAS=1); the title-rung RAM compare (M7) is pending. A
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80039A60.c (pc_functest: every count and command, the mode byte included; the byte D_800A395D lies at +5 inside the block D_800A3958, so it is written through the block, after the copy, as the asm does); the title-rung RAM compare (M7) is pending. A
  * jump table (cases 0..6) at 4 mod 8 of this file's .rodata, so it cannot match yet (docs/rodata.md). */
 /* Takes the oldest queued record off the ring (func_800399EC fills it; the record's first word is a command) and runs it: 1 clears the mode
  * byte D_800A395D; 2 sets it to 4; 3 copies D_800A3958 to D_8009A478 and sets the mode 6; 4 copies D_8009A478 back to D_800A3958 and sets
  * the mode 4; any other command does nothing. */
+#define MODE (*((u8 *)D_800A3958 + 5)) /* PS1-layout: the mode byte is inside the block the commands copy, so it is accessed through the block */
 void func_80039A60(void) {
     u32 *src, *dst;
     s32 i;
@@ -660,7 +660,7 @@ void func_80039A60(void) {
     D_80097D70--;
     switch (*(u32 *)PS1_P(u8, D_8009869C[D_80097D6C])) {
     case 1:
-        D_800A395D[0] = 0;
+        MODE = 0;
         break;
     case 3:
         src = D_800A3958;
@@ -668,7 +668,7 @@ void func_80039A60(void) {
         for (i = 0; i < 0x39; i++) {
             dst[i] = src[i];
         }
-        D_800A395D[0] = 6;
+        MODE = 6;
         break;
     case 4:
         src = D_8009A478;
@@ -676,13 +676,14 @@ void func_80039A60(void) {
         for (i = 0; i < 0x39; i++) {
             dst[i] = src[i];
         }
-        D_800A395D[0] = 4;
+        MODE = 4;
         break;
     case 2:
-        D_800A395D[0] = 4;
+        MODE = 4;
         break;
     }
 }
+#undef MODE
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 #endif
