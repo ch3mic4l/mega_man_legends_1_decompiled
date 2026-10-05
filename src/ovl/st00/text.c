@@ -1968,7 +1968,10 @@ void func_80113600(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136A4);
+void func_801136A4(StgRec *arg0) {
+    D_800BC744[0] += 0xFFF00000;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801136D0);
 
