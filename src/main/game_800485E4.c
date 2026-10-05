@@ -384,7 +384,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
 /* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
  * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
  * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (func_80048CEC
@@ -828,7 +828,7 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80052528.c (pc_functest: all four pools, every in-use bit, the callee on records that match and records off by one bit); the title-rung RAM compare (M7) is pending.
  * Matches byte for byte with the in-use words declared [] (scalars outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
@@ -1772,7 +1772,7 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
 s16 func_80037604(u8 *rec, s32 arg1);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005C8A4.c (pc_functest: the player gate, the limit byte 7, both H cases, the byte counter wrap and the step lookup); the title-rung RAM compare (M7) is pending.
  * Matching stopped at 23 differing lines (register assignment and the player-record address, which the original reloads from a separate
  * symbol). */
 /* Menu repeat step for the actor record arg0 (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which

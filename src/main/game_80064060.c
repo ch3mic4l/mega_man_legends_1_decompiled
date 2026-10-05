@@ -121,7 +121,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800664BC.c (pc_functest: every stored field and the mode byte from the flag byte sign and the stage halfword); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 11 differing lines (docs/hard.md). The part of Game_work (PS1-layout, 0x210 bytes) this routine resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
@@ -293,7 +293,7 @@ void func_80067E4C(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80067E6C.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 87 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
 /* Fifteen 16-byte records at D_800C1B94 (PS1-layout, 0xF0 bytes): three words and a cleared word each. */
 typedef struct {
