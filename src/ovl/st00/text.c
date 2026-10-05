@@ -274,7 +274,12 @@ void func_801007F0(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010086C);
+void func_8010086C(TitleCtl *c) {
+    if (c->f10 == 0x1E) {
+        PS1_P(StgRec, c->obj)->f09 = 2;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010089C);
 
@@ -884,19 +889,56 @@ void func_8010CB7C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CBB0);
+void func_8010CBB0(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z += 0x15D17;
+    if (*PS1_P(u8, arg0->f98) == 0x2C) {
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CBF4);
+void func_8010CBF4(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x3D) {
+        arg0->fAC = 0x12;
+        arg0->f0E = 2;
+        func_800322A8(arg0, (u8)arg0->fAC, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CC58);
+void func_8010CC58(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x20) {
+        arg0->f0D = 0x1E;
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CC88);
+void func_8010CC88(StgRec *arg0) {
+    if (--arg0->f0D == 0) {
+        PS1_P(StgRec, D_800C4C78)->f09 = 0;
+        PS1_P(StgRec, D_800C4C78)->state = 0;
+        arg0->fAC = 0x13;
+        func_800322A8(arg0, (u8)arg0->fAC, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CD04);
+void func_8010CD04(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x2D) {
+        arg0->fAC = 0x14;
+        func_800322A8(arg0, 0x14, 0);
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CD60);
+void func_8010CD60(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z += 0x30000;
+    if (*PS1_P(u8, arg0->f98) == 0x3B) {
+        arg0->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CDA0);
+void func_8010CDA0(StgRec *arg0) {
+}
 
 extern u32 D_8011C440[];
 
