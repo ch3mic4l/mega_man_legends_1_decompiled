@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import buildpath  # noqa: E402
 import cd_check  # noqa: E402
 import redux_fncov  # noqa: E402
+import redux_libcard  # noqa: E402
 import redux_libcd  # noqa: E402
 import redux_libgpu  # noqa: E402
 import redux_libsnd  # noqa: E402
@@ -156,12 +157,13 @@ import redux_gte  # noqa: E402
 
 TOOLS = {
     # module, the final files under --out, and how --log is spelled (fncov writes FILE.<pass>)
-    "redux_libgpu": dict(mod=redux_libgpu, finals=["main.log"], log=None),
-    "redux_libcd": dict(mod=redux_libcd, finals=["main.log"], log=None),
+    "redux_libgpu": dict(mod=redux_libgpu, finals=["main.log", "main.bios"], log=None),
+    "redux_libcd": dict(mod=redux_libcd, finals=["main.log", "main.bios"], log=None),
+    "redux_libcard": dict(mod=redux_libcard, finals=["present.log", "present.bios"], log=None),
     "redux_libsnd": dict(mod=redux_libsnd, finals=["libsnd.log", "libsnd.json"], log="--log"),
     "redux_fncov": dict(mod=redux_fncov, finals=["pass0.log"], log="--log", log_suffix=".0"),
-    "redux_otmap": dict(mod=redux_otmap, finals=["otmap.log"], log="--log"),
-    "redux_gtemat": dict(mod=redux_gtemat, finals=["gtemat.log", "replay.in", "redux.out"], log="--log"),
+    "redux_otmap": dict(mod=redux_otmap, finals=["otmap.log", "otmap.bios"], log="--log"),
+    "redux_gtemat": dict(mod=redux_gtemat, finals=["gtemat.log", "gtemat.bios", "replay.in", "redux.out", "redux.bios"], log="--log"),
     "redux_vram": dict(mod=redux_vram, finals=["scenes.bin"], log="--log"),
     "redux_gte": dict(mod=redux_gte, finals=["vectors.bin", "ours.out", "redux.out", "redux.meta.json"], log="--log"),
 }
@@ -339,7 +341,7 @@ def _vram_run(world, tmp_path, monkeypatch, export, prepare=None, extra=()):
             (Path(o) / "ours" / f"{i:04d}.vram").write_bytes(blank)
 
     def fake_redux(redux, sc, work, timeout, log, grace):
-        return True, "", {k: redux_vram.Result(bytes(drawn) if s.name == "a" else blank) for k, s in enumerate(sc)}
+        return True, "", {k: redux_vram.Result(bytes(drawn) if s.name == "a" else blank) for k, s in enumerate(sc)}, "?"
 
     monkeypatch.setattr(redux_vram, "run_exporter", exporter)
     monkeypatch.setattr(redux_vram, "run_redux", fake_redux)
@@ -626,7 +628,7 @@ WRAPPERS = {
     "data_check": (data_check, ["datacheck.log"]),
     "gtelib_check": (gtelib_check, ["gtelib.log", "real.bin"]),
     "libsnd_check": (libsnd_check, ["libsnd_check.log", "replay.in", "replay.out"]),
-    "gtemat_check": (gtemat_check, ["gtemat_check.log", "replay.in", "redux.out", "pc.out", "redux.meta.json"]),
+    "gtemat_check": (gtemat_check, ["gtemat_check.log", "replay.in", "redux.out", "pc.out", "redux.meta.json", "redux.bios", "gtemat.bios"]),
 }
 WRAPPER_CASES = [(n, f) for n, (_, fs) in WRAPPERS.items() for f in fs]
 

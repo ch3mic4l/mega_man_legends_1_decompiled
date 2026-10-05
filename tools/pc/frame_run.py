@@ -429,7 +429,9 @@ def main(argv=None):
         else:
             n_bad += 1
     commit = doc.get("redux", {}).get("commit", "?")
-    tail = f"(Redux {commit} -interpreter -softgpu)"
+    bios = doc.get("redux", {}).get("bios")
+    bios_note = "BIOS unknown (not recorded in redux.json)" if bios is None else smoke.bios_text(bios)
+    tail = f"(Redux {commit} -interpreter -softgpu, {bios_note})"
     summary = f"{len(moments)} moments, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected, {n_pending} pending {tail}"
     if n_bad or (a.require_all and n_pending):
         print(f"pc-frame: FAIL {summary}")

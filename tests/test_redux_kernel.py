@@ -400,7 +400,8 @@ def test_to_json_holds_the_sequence_and_the_analysis():
 
 class Fake:
     def __init__(self, log_text=LOG, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None,
-                 stdout=b"redux says hello\n", during=None):
+                 stdout=b"redux says hello\n", during=None, bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios_lines = list(bios_lines)
         self.log_text, self.result, self.returncode = log_text, result, returncode
         self.timed_out, self.exception = timed_out, exception
         self.stdout, self.during = stdout, during
@@ -419,6 +420,7 @@ class Fake:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios_lines)
         return run
 
 
@@ -484,6 +486,20 @@ def test_the_symbols_handed_to_lua_are_the_elfs(world, capsys):
 
     rc, out, err = run_main(world, capsys, fake)
     assert rc == 0 and '["EnterCriticalSection"] = 0x' in seen["probe"] and "Main_gp = 0x80097864," in seen["probe"]
+
+
+def test_the_bios_reaches_the_json_and_the_result_line(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(stdout=b"nothing about a BIOS here\n"))      # no --log: read from the stream, not a file
+    assert rc == 0, err
+    assert "(BIOS SCPH-7001 (US) (502224b6))" in out
+    data = json.loads((world["build"] / "pc" / "kernel" / "kernel.json").read_text())
+    assert data["bios"] == "SCPH-7001 (US) (502224b6)"
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios_lines=()))
+    assert rc == 0 and "BIOS unknown (Redux printed no BIOS start-up line)" in out
+    assert json.loads((world["build"] / "pc" / "kernel" / "kernel.json").read_text())["bios"] == "?"
 
 
 def test_a_failed_smoke_is_exit_1_and_the_log_is_kept(world, capsys):

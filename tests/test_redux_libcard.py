@@ -652,7 +652,9 @@ def test_the_summary_line_counts_the_b_vector_and_the_ready_stores_by_class():
 class Fake:
     """smoke.run_group replaced: writes the probe's log and result the way the Lua side would."""
 
-    def __init__(self, variant="present", log_text=None, result=None, returncode=0, timed_out=False, exception=None, raises=None, only=None):
+    def __init__(self, variant="present", log_text=None, result=None, returncode=0, timed_out=False, exception=None, raises=None, only=None,
+                 bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios_lines = list(bios_lines)
         self.variant, self.only = variant, only
         self.log_text, self.result, self.returncode = log_text, result, returncode
         self.timed_out, self.exception, self.raises = timed_out, exception, raises
@@ -670,6 +672,7 @@ class Fake:
             Path(env["MML_LIBCARD_RESULT"]).write_text(result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios_lines)
         return run
 
 
@@ -720,6 +723,61 @@ def test_a_clean_run_exits_0_keeps_the_log_and_prints_one_line_per_step(world, c
     assert "-memcard1" in cmd and "-memcard2" in cmd and str(cwd).startswith(str(world["build"]))
     assert Path(env["MML_LIBCARD_PLAN"]).parent == cwd
     assert not list((world["build"] / "pc" / "libcard-work").iterdir())      # the scratch directory is removed
+
+
+def test_the_bios_reaches_the_retained_record_and_the_result_line(world, capsys):
+    code, out, err = run_main(world, capsys, Fake())
+    assert code == 0 and "BIOS SCPH-7001 (US) (502224b6))" in out, err
+    assert (world["build"] / "pc" / "libcard" / "present.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+    assert (world["build"] / "pc" / "libcard" / "present.log").read_text().endswith("done\n")       # the strictly parsed log is untouched
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    code, out, err = run_main(world, capsys, Fake(bios_lines=()))
+    assert code == 0 and "BIOS unknown (Redux printed no BIOS start-up line)" in out
+    assert (world["build"] / "pc" / "libcard" / "present.bios").read_text() == "bios ?\n"
+
+
+class Sequence:
+    """smoke.run_group replaced by one Fake per call, in order."""
+
+    def __init__(self, *fakes):
+        self.fakes = list(fakes)
+        self.n = 0
+
+    def __call__(self, *a, **kw):
+        fake = self.fakes[min(self.n, len(self.fakes) - 1)]
+        self.n += 1
+        return fake(*a, **kw)
+
+
+OTHER = ("Known BIOS detected: OpenBIOS",)
+
+
+def test_two_variants_on_different_bioses_fail_and_keep_every_runs_diagnostics(world, capsys):
+    fakes = Sequence(Fake("present"), Fake("swapped", bios_lines=OTHER))
+    code, out, err = run_main(world, capsys, fakes, "--variant", "present", "--variant", "swapped")
+    assert code == 1 and "the runs loaded different BIOSes" in err and "OpenBIOS" in err and "SCPH-7001 (US) (502224b6)" in err
+    d = world["build"] / "pc" / "libcard"
+    assert (d / "present.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n" and (d / "swapped.bios").read_text() == "bios OpenBIOS\n"
+    assert (d / "present.log").is_file() and (d / "swapped.log").is_file()
+
+
+def test_two_variants_with_one_unknown_bios_are_not_a_mismatch(world, capsys):
+    code, out, err = run_main(world, capsys, Sequence(Fake("present"), Fake("swapped", bios_lines=())), "--variant", "present", "--variant", "swapped")
+    assert code == 0 and "different BIOSes" not in err and "BIOS unknown" in out
+    code, out, err = run_main(world, capsys, Sequence(Fake("present", bios_lines=()), Fake("swapped", bios_lines=())),
+                              "--variant", "present", "--variant", "swapped")
+    assert code == 0 and err == ""
+
+
+def test_a_symlink_where_the_bios_record_goes_is_a_setup_error(world, capsys, tmp_path):
+    out_dir = world["build"] / "pc" / "libcard"
+    out_dir.mkdir(parents=True)
+    (out_dir / "present.bios").symlink_to(tmp_path / "elsewhere")
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and "BIOS record" in err and fake.calls == [] and not (tmp_path / "elsewhere").exists()
 
 
 def test_the_nocard_variant_writes_its_own_settings(world, capsys):
@@ -786,6 +844,14 @@ def test_revalidate_works_and_removes_its_scratch_directory(world, capsys, monke
     out = capsys.readouterr()
     assert code == 0, out.err
     assert assembled and not assembled[0].exists()
+    assert "capture BIOS not recorded" in out.out          # a capture from before the record existed says so
+
+
+def test_revalidate_prints_the_bios_of_the_capture(world, capsys, monkeypatch):
+    rv, assembled = revalidate_world(world, monkeypatch)
+    (rv / "present.bios").write_text("bios SCPH-7001 (US) (502224b6)\n")
+    assert rl.main(["--revalidate", str(rv)]) == 0
+    assert "capture BIOS SCPH-7001 (US) (502224b6)" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("where", ["parent", "ancestor"])
@@ -846,3 +912,41 @@ def test_a_cpu_exception_and_a_timeout_are_exit_1(world, capsys):
 def test_a_terminating_signal_is_128_plus_n(world, capsys):
     code, out, err = run_main(world, capsys, Fake(raises=smoke.Terminated(15)))
     assert code == 128 + 15 and "signal 15" in err
+
+
+def _sidecar_dir(world):
+    return world["build"] / "pc" / "libcard"
+
+
+def test_the_bios_record_is_refused_as_a_hard_link_or_a_directory_before_anything_runs(world, capsys, tmp_path):
+    out_dir = _sidecar_dir(world)
+    out_dir.mkdir(parents=True)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    rec = out_dir / "present.bios"
+    os.link(sentinel, rec)
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and "hard links" in err and fake.calls == [] and sentinel.read_text() == "keep me\n"
+    rec.unlink()
+    rec.mkdir()                                               # not a plain file
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and ("not a plain file" in err or "is a directory" in err) and fake.calls == []
+
+
+def test_a_link_put_where_the_bios_record_goes_after_the_check_is_not_followed(world, capsys, tmp_path):
+    """Between the preflight and the write (while Redux runs) the record's place becomes a link: refused, the target untouched."""
+    out_dir = _sidecar_dir(world)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    inner = Fake()
+
+    def swapping(cmd, cwd, env, timeout, log=None, **kw):
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "present.bios").symlink_to(sentinel)
+        return inner(cmd, cwd, env, timeout, log, **kw)
+
+    code, out, err = run_main(world, capsys, swapping)
+    assert code == 2 and "symbolic link" in err and "Traceback" not in err, err
+    assert sentinel.read_text() == "keep me\n"

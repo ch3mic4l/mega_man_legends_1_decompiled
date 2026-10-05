@@ -214,8 +214,8 @@ def test_the_result_file_schema():
     log = rf.parse_log(synth_log())
     rgbs = [bytes(320 * 240 * 3), bytes([1]) * (320 * 240 * 3)]
     doc = rf.build_json(MOMS, log["moments"], rgbs, "abc1234", "e" * 40, 2)
-    assert doc["schema"] == 1 and doc["side"] == "redux" and doc["redux"] == {"commit": "abc1234", "mode": "-interpreter -softgpu", "runs": 2,
-                                                                            "run_to_run_identical": True}
+    assert doc["schema"] == 1 and doc["side"] == "redux" and doc["redux"] == {"commit": "abc1234", "mode": "-interpreter -softgpu", "bios": "?",
+                                                                            "runs": 2, "run_to_run_identical": True}
     m = doc["moments"][1]
     assert (m["name"], m["spec"], m["pass"], m["cd"], m["since"], m["window"], m["db"], m["sy"], m["png"]) == (
         "b", "cd:7+5", 207, 7, 5, "0x00000014", "0x800c0cd8", 256, "redux/b.png")
@@ -274,7 +274,9 @@ def raw_for(k, w=320, h=240, bpp=16, val=0):
 class Fake:
     """smoke.run_group replaced: writes the probe's log and raw pictures (one entry per call, the last repeated) and the smoke's result."""
 
-    def __init__(self, logs=None, vals=(0x1F, 0x3E0), result="PASS frame-probe moments=2", returncode=0, timed_out=False, exception=None):
+    def __init__(self, logs=None, vals=(0x1F, 0x3E0), result="PASS frame-probe moments=2", returncode=0, timed_out=False, exception=None,
+                 bios=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios = bios                    # one tuple of start-up lines for every call, or a list of them (one per call)
         self.logs = list(logs) if logs is not None else [synth_log()]
         self.vals = list(vals)
         self.result, self.returncode, self.timed_out, self.exception = result, returncode, timed_out, exception
@@ -291,6 +293,7 @@ class Fake:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios[len(self.calls) - 1] if self.bios and isinstance(self.bios[0], (tuple, list)) else self.bios)
         return run
 
 
@@ -329,15 +332,29 @@ def run_main(world, capsys, fake, *extra):
     return rc, cap.out, cap.err
 
 
+def test_runs_on_different_bioses_fail_and_leave_no_result(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios=[("Known BIOS detected: SCPH-7001 (US) (502224b6)",),
+                                                       ("Known BIOS detected: SCPH-5501 (US) (8d8cb0c8)",)]))
+    assert rc == 1 and "different BIOSes" in out and "SCPH-5501" in out
+    assert not (world["build"] / "pc" / "frame" / "redux.json").exists()
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios=()))
+    assert rc == 0 and "BIOS unknown (Redux printed no BIOS start-up line))" in out.strip().splitlines()[-1]
+    assert json.loads((world["build"] / "pc" / "frame" / "redux.json").read_text())["redux"]["bios"] == "?"
+
+
 def test_a_clean_run_writes_the_json_the_pictures_and_passes(world, capsys):
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake)
     assert rc == 0 and err == ""
-    assert out.strip().splitlines()[-1] == "redux-frame: PASS (moments 2, 2 runs, run-to-run identical)"
+    assert out.strip().splitlines()[-1] == "redux-frame: PASS (moments 2, 2 runs, run-to-run identical; BIOS SCPH-7001 (US) (502224b6))"
     assert len(fake.calls) == 2
     d = world["build"] / "pc" / "frame"
     doc = json.loads((d / "redux.json").read_text())
     assert [m["name"] for m in doc["moments"]] == ["a", "b"] and doc["redux"]["runs"] == 2
+    assert doc["redux"]["bios"] == "SCPH-7001 (US) (502224b6)"
     w, h, rgb = rf.read_png((d / "redux" / "a.png").read_bytes())
     assert (w, h) == (320, 240) and rgb[:3] == bytes([255, 0, 0])            # 0x1F = full red
     w, h, rgb = rf.read_png((d / "redux" / "b.png").read_bytes())
@@ -645,7 +662,7 @@ class PcWorld:
             recs.append({"name": m["name"], "spec": m["spec"], "what": "x", "pass": 207, "cd": 7, "since": 3, "frame": 1, "stage": 1, "window": "0x00000014",
                          "buf": 0, "counter": 206, "db": "0x800c0c48", "off": 0, "sx": 0, "sy": 0, "mode": 1, "w": W, "h": H, "bpp": 16,
                          "rgb_sha1": hashlib.sha1(self.rgb_redux[m["name"]]).hexdigest(), "png": f"redux/{m['name']}.png"})
-        self.ref_doc = {"schema": 1, "side": "redux", "redux": {"commit": "abc1234", "runs": 2, "run_to_run_identical": True},
+        self.ref_doc = {"schema": 1, "side": "redux", "redux": {"commit": "abc1234", "bios": "SCPH-7001 (US) (502224b6)", "runs": 2, "run_to_run_identical": True},
                         "moments": recs}
         self.write_ref()
         self.press_text = ""
@@ -683,11 +700,18 @@ def pcw(tmp_path, monkeypatch):
     return PcWorld(tmp_path, monkeypatch)
 
 
+def test_a_reference_from_before_the_bios_field_says_so_in_the_last_line(pcw, capsys):
+    del pcw.ref_doc["redux"]["bios"]
+    pcw.write_ref()
+    rc, out, err = pcw.main(capsys)
+    assert rc == 0 and out.strip().splitlines()[-1].endswith("(Redux abc1234 -interpreter -softgpu, BIOS unknown (not recorded in redux.json))")
+
+
 def test_equal_pictures_match_and_the_run_is_green(pcw, capsys):
     rc, out, err = pcw.main(capsys)
     assert rc == 0 and err == ""
     assert out.splitlines()[:2] == ["MATCH   a (cd:7+3)", "MATCH   b (cd:7+6)"]
-    assert out.strip().splitlines()[-1] == "pc-frame: 2 moments, 2 match, 0 acknowledged, 0 unexpected, 0 pending (Redux abc1234 -interpreter -softgpu)"
+    assert out.strip().splitlines()[-1] == "pc-frame: 2 moments, 2 match, 0 acknowledged, 0 unexpected, 0 pending (Redux abc1234 -interpreter -softgpu, BIOS SCPH-7001 (US) (502224b6))"
     program, timeout, extra = pcw.calls[0]
     assert extra[:6] == ["--dump-at", "cd:7+3", str(pcw.out / "pc" / "a.png"), "--dump-at", "cd:7+6", str(pcw.out / "pc" / "b.png")]
     assert extra[6] == "--exit-after-dumps" and timeout == 180.0

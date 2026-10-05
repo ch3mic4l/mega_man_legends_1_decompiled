@@ -807,6 +807,7 @@ class Sandbox:
         self.commit = "aaaaaaa"
         self.redux_runs = 0
         self.replay_runs = 0
+        self.bios = "SCPH-7001 (US) (502224b6)"
         self.mp = monkeypatch
         monkeypatch.setattr(rg.rv, "BUILD", self.build)
         monkeypatch.setattr(rg, "BUILD", self.build)
@@ -815,6 +816,7 @@ class Sandbox:
         monkeypatch.setattr(rg.rv, "redux_version", lambda r: self.commit)
         monkeypatch.setattr(rg, "build_player", self.build_player)
         monkeypatch.setattr(rg, "run_replay", self.run_replay)
+        self.real_run_redux = rg.run_redux
         monkeypatch.setattr(rg, "run_redux", self.run_redux)
 
     def build_player(self, work):
@@ -829,7 +831,7 @@ class Sandbox:
 
     def run_redux(self, redux, pack, work, timeout, log=None, grace=5.0, player=None):
         self.redux_runs += 1
-        return True, "PASS fake", bytes(4 * pack.total), 0.5
+        return True, "PASS fake", bytes(4 * pack.total), 0.5, self.bios
 
     def main(self, *extra, reuse=True):
         args = ["--out", str(self.out), "--redux", str(self.redux), "--replay", str(self.replay), "--count", "200", "--only", "NCLIP"]
@@ -851,8 +853,66 @@ def test_the_default_reuse_flow_runs_redux_once(sb, capsys):
     assert sb.redux_runs == 1 and sb.replay_runs == 2
     out = capsys.readouterr().out
     assert "reused: made " in out and "by Redux aaaaaaa" in out
-    assert out.rstrip().splitlines()[-1].endswith("(Redux aaaaaaa -interpreter)")
+    assert out.rstrip().splitlines()[-1].endswith("(Redux aaaaaaa -interpreter, BIOS SCPH-7001 (US) (502224b6))")      # kept with the results
     assert not sb.scratch_dirs()
+
+
+def test_the_bios_is_recorded_with_the_kept_results_and_named_in_the_last_line(sb, capsys):
+    assert sb.main() == 0
+    assert json.loads((sb.out / "redux.meta.json").read_text())["bios"] == "SCPH-7001 (US) (502224b6)"
+    assert capsys.readouterr().out.rstrip().splitlines()[-1].endswith("-interpreter, BIOS SCPH-7001 (US) (502224b6))")
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(sb, capsys):
+    sb.bios = "?"
+    assert sb.main() == 0
+    assert json.loads((sb.out / "redux.meta.json").read_text())["bios"] == "?"
+    assert capsys.readouterr().out.rstrip().splitlines()[-1].endswith("BIOS unknown (Redux printed no BIOS start-up line))")
+
+
+def real_redux_runner(sb, monkeypatch, bios_lines):
+    """Sandbox with the real run_redux: only smoke.run_group answers (the results all zero, as the replay's), with Redux's start-up lines."""
+    import re
+    import smoke
+    monkeypatch.setattr(rg, "run_redux", sb.real_run_redux)
+
+    def fake_group(cmd, cwd, env, timeout, **kw):
+        plan = Path(env["MML_GTE_PLAN"]).read_text()
+        out = Path(re.search(r'out="([^"]*)"', plan).group(1))
+        for i, n in enumerate(int(x) for x in re.findall(r"ops=(\d+)", plan)):
+            (out / f"{i:04d}.out").write_bytes(bytes(4 * n))
+        Path(env["MML_GTE_RESULT"]).write_text("PASS fake\n")
+        run = smoke.Run()
+        run.returncode = 0
+        run.bios_lines.extend(bios_lines)
+        return run
+
+    monkeypatch.setattr(smoke, "run_group", fake_group)
+
+
+def test_the_real_runner_carries_the_bios_from_the_startup_lines_to_the_kept_results(sb, monkeypatch, capsys):
+    real_redux_runner(sb, monkeypatch, ("Known BIOS detected: SCPH-7001 (US) (502224b6)",))
+    assert sb.main() == 0
+    assert json.loads((sb.out / "redux.meta.json").read_text())["bios"] == "SCPH-7001 (US) (502224b6)"
+    assert capsys.readouterr().out.rstrip().splitlines()[-1].endswith("-interpreter, BIOS SCPH-7001 (US) (502224b6))")
+
+
+def test_the_real_runner_records_an_unknown_bios_without_a_startup_line(sb, monkeypatch, capsys):
+    real_redux_runner(sb, monkeypatch, ())
+    assert sb.main() == 0
+    assert json.loads((sb.out / "redux.meta.json").read_text())["bios"] == "?"
+    assert capsys.readouterr().out.rstrip().splitlines()[-1].endswith("BIOS unknown (Redux printed no BIOS start-up line))")
+
+
+def test_kept_results_from_before_the_bios_field_say_so(sb, capsys):
+    assert sb.main() == 0
+    meta = sb.out / "redux.meta.json"
+    rec = json.loads(meta.read_text())
+    del rec["bios"]
+    meta.write_text(json.dumps(rec))
+    capsys.readouterr()
+    assert sb.main() == 0 and sb.redux_runs == 1               # still reused
+    assert capsys.readouterr().out.rstrip().splitlines()[-1].endswith("BIOS unknown (not recorded in redux.meta.json))")
 
 
 def test_without_reuse_redux_redux_always_runs(sb):
@@ -968,7 +1028,7 @@ def test_an_old_pair_is_removed_before_a_fresh_run_writes_new_results(sb, monkey
 
 
 def test_a_failed_redux_run_keeps_no_new_results(sb, monkeypatch, capsys):
-    monkeypatch.setattr(rg, "run_redux", lambda *a, **kw: (False, "boom", b"", 0.1))
+    monkeypatch.setattr(rg, "run_redux", lambda *a, **kw: (False, "boom", b"", 0.1, "?"))
     assert sb.main() == 1
     assert not (sb.out / "redux.out").exists() and not (sb.out / "redux.meta.json").exists()
     assert "pc-gte: FAIL" in capsys.readouterr().out

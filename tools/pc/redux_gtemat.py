@@ -276,7 +276,7 @@ def write_output(path, text, what):
 
 def run_plan(redux, steps, work, timeout, log=None, exe=EXE, elf=ELF):
     """Run `steps` (built by `make_steps`, whose `fn` fields are function names) against the built ROCK_NEO.EXE. Returns
-    (ok, message, [StepLog], raw log text)."""
+    (ok, message, [StepLog], raw log text, the BIOS Redux says it loaded)."""
     try:
         return _run_plan(redux, steps, work, timeout, log, exe, elf)
     except OSError as e:
@@ -311,17 +311,17 @@ def _run_plan(redux, steps, work, timeout, log, exe, elf):
     try:
         logs = parse_log(raw)
     except ValueError as e:
-        return False, f"malformed probe log: {e}", [], raw
+        return False, f"malformed probe log: {e}", [], raw, run.bios
     if run.exception:
-        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs, raw
+        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs, raw, run.bios
     if text.startswith("PASS") and run.returncode == 0:
         bad = validate(logs, resolved)
         if bad:
-            return False, "; ".join(bad), logs, raw
-        return True, text, logs, raw
+            return False, "; ".join(bad), logs, raw, run.bios
+        return True, text, logs, raw, run.bios
     if run.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs, raw
-    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs, raw
+        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs, raw, run.bios
+    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs, raw, run.bios
 
 
 # --- the plan's text formats -------------------------------------------------------------------------------------------------
@@ -687,7 +687,10 @@ def universe_check(steps):
 
 
 def run(steps, out, redux, timeout, log=None):
-    """Runs the plan; writes gtemat.log, replay.in, redux.out under `out`. Returns (ok, message, logs)."""
+    """Runs the plan; writes gtemat.log and gtemat.bios (`bios <identity>` from Redux's own start-up lines: gtemat.log is parsed strictly, so
+    the BIOS has a file of its own; both kept for a failed run too) under `out`, and only for a good run replay.in, redux.out and redux.bios
+    (the BIOS of that recording: a failed run never replaces it, so an older recording keeps the identity it was measured on).
+    Returns (ok, message, logs, bios)."""
     redux = Path(redux).resolve()
     if not redux.is_file():
         raise SetupError(f"no Redux binary (make redux): {redux}")
@@ -696,9 +699,12 @@ def run(steps, out, redux, timeout, log=None):
     # every path this run writes is judged here, before the first directory is created, file written or subprocess started
     pre = buildpath.Preflight(under_build, SetupError)
     out = pre.dir(out, "--out")
-    dests = {n: pre.file(out / n, n) for n in ("gtemat.log", "replay.in", "redux.out")}
+    dests = {n: pre.file(out / n, n) for n in ("gtemat.log", "gtemat.bios", "replay.in", "redux.out", "redux.bios")}
     if log:
         log = pre.file(log, "--log")
+        clash = sorted(n for n, d in dests.items() if d == log)
+        if clash:       # --log is published after the sidecars: it would overwrite the record of the same name (even a good older recording's BIOS)
+            raise SetupError(f"--log {log} is one of the files this run writes ({clash[0]}); give it another name")
     parent = pre.scratch(SCRATCH_PARENT)
     universe_check(steps)
     try:
@@ -708,8 +714,9 @@ def run(steps, out, redux, timeout, log=None):
     except OSError as e:
         raise SetupError(f"{e.filename or out}: {e.strerror or e}") from e
     try:
-        ok, msg, logs, raw = run_plan(redux, steps, work, timeout, log=work / "redux.log")
+        ok, msg, logs, raw, bios = run_plan(redux, steps, work, timeout, log=work / "redux.log")
         write_output(dests["gtemat.log"], raw, "the final log")
+        write_output(dests["gtemat.bios"], smoke.bios_record(bios), "gtemat.bios")
         if log:
             rl = work / "redux.log"
             write_output(log, rl.read_text(errors="replace") if rl.is_file() else "", "--log")
@@ -718,7 +725,8 @@ def run(steps, out, redux, timeout, log=None):
     if ok:
         write_output(dests["replay.in"], replay_in(steps), "replay.in")
         write_output(dests["redux.out"], result_text(logs, steps), "redux.out")
-    return ok, msg, logs
+        write_output(dests["redux.bios"], smoke.bios_record(bios), "redux.bios")
+    return ok, msg, logs, bios
 
 
 def main(argv=None):
@@ -744,9 +752,9 @@ def main(argv=None):
             print(f"{len(steps)} steps")
             return 0
         with smoke.terminate_guard() as guard:
-            ok, msg, logs = run(steps, args.out, args.redux, args.timeout, args.log)
+            ok, msg, logs, bios = run(steps, args.out, args.redux, args.timeout, args.log)
             guard.check()
-        print(f"== gtemat: {'PASS' if ok else 'FAIL'}: {msg}")
+        print(f"== gtemat: {'PASS' if ok else 'FAIL'}: {msg} ({smoke.bios_text(bios)})")
         return 0 if ok else 1
     except SetupError as e:
         print(f"redux_gtemat: setup error: {e}", file=sys.stderr)

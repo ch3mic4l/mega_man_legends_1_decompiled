@@ -265,7 +265,8 @@ class Fake:
     """smoke.run_group replaced: writes the probe's log (built from the pass's address list) and the smoke's result file."""
 
     def __init__(self, result="PASS title=1805 menu=2316 stage=2368 live=1200 beat_gap=14", returncode=0, timed_out=False,
-                 exception=None, log=None, results=None):
+                 exception=None, log=None, results=None, bios=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios = bios                            # one tuple of start-up lines for every call, or a list of them (one per call)
         self.result, self.returncode, self.timed_out, self.exception, self.log = result, returncode, timed_out, exception, log
         self.results = results                      # per call, overrides result
         self.calls = []
@@ -281,6 +282,8 @@ class Fake:
             Path(env["MML_SMOKE_RESULT"]).write_text(result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        lines = self.bios[len(self.calls) - 1] if self.bios and isinstance(self.bios[0], (tuple, list)) else self.bios
+        run.bios_lines.extend(lines)
         return run
 
 
@@ -387,6 +390,28 @@ def test_json_is_written_under_build(world, capsys):
     data = json.loads(path.read_text())
     assert data["version"] == 1 and [r["name"] for r in data["rungs"]] == ["boot", "title", "menu", "stage-load", "stage"]
     assert len(data["passes"]) == 3 and data["passes"][0]["stage"] == 2368 and "asm_names" in data["rungs"][0]
+
+
+def test_the_bios_reaches_the_json_the_pass_lines_and_the_report(world, capsys):
+    path = world["build"] / "pc" / "fncov" / "r.json"
+    rc, out, err = run_main(world, capsys, Fake(log=lived_hits), "--json", str(path))
+    assert rc == 0, err
+    data = json.loads(path.read_text())
+    assert data["bios"] == "SCPH-7001 (US) (502224b6)" and [p["bios"] for p in data["passes"]] == ["SCPH-7001 (US) (502224b6)"] * 3
+    assert out.count("(BIOS SCPH-7001 (US) (502224b6))") == 3 and "Redux ran on: BIOS SCPH-7001 (US) (502224b6) (every pass)" in out
+
+
+def test_passes_on_different_bioses_fail(world, capsys):
+    other = ("Known BIOS detected: SCPH-5501 (US) (8d8cb0c8)",)
+    rc, out, err = run_main(world, capsys, Fake(log=lived_hits, bios=[("Known BIOS detected: SCPH-7001 (US) (502224b6)",), other, other]))
+    assert rc == 1 and "different BIOSes" in err and "SCPH-5501" in err and "SCPH-7001" in err
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    path = world["build"] / "pc" / "fncov" / "r.json"
+    rc, out, err = run_main(world, capsys, Fake(log=lived_hits, bios=()), "--json", str(path))
+    assert rc == 0 and "BIOS unknown (Redux printed no BIOS start-up line)" in out
+    assert json.loads(path.read_text())["bios"] == "?"
 
 
 def test_plan_runs_nothing(world, capsys):

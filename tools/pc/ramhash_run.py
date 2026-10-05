@@ -139,7 +139,8 @@ def main(argv=None):
     if code != 0:
         print("pc-ramhash: FAIL (a checkpoint both sides reached differs)")
         return 1
-    print(f"pc-ramhash: PASS ({got} of {total} checkpoints compared, all match)")
+    print(f"pc-ramhash: PASS ({got} of {total} checkpoints compared, all match; Redux's hashes: "
+          f"{ramhash_compare.recorded_bios(ramhash_compare.load_hashes(redux_json))})")
     return 0
 
 

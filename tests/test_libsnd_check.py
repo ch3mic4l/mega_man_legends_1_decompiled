@@ -247,6 +247,21 @@ def test_the_whole_check_passes_on_a_recording_the_stubs_reproduce(tmp_path):
     rc, out = run_check(tmp_path, doc())
     assert rc == 0, out
     assert out.splitlines()[-1].startswith("pc-libsnd: PASS (12 game calls replayed, 10 returns compared")
+    assert out.splitlines()[-1].endswith("Redux's recording: BIOS unknown (not recorded in the JSON))")      # doc() has no `bios` field
+
+
+@needs_program
+def test_the_pass_line_names_the_bios_the_recording_ran_on(tmp_path):
+    d = doc()
+    d["bios"] = "SCPH-7001 (US) (502224b6)"
+    rc, out = run_check(tmp_path, d)
+    assert rc == 0 and out.splitlines()[-1].endswith("Redux's recording: BIOS SCPH-7001 (US) (502224b6))")
+
+
+def test_recorded_bios_wording():
+    assert lc.recorded_bios({"bios": "SCPH-7001 (US) (502224b6)"}) == "BIOS SCPH-7001 (US) (502224b6)"
+    assert lc.recorded_bios({"bios": "?"}) == "BIOS unknown (Redux printed no start-up line)"
+    assert lc.recorded_bios({}) == "BIOS unknown (not recorded in the JSON)"
 
 
 @needs_program
@@ -271,7 +286,7 @@ def test_an_acknowledged_difference_passes_and_a_wrong_count_fails(tmp_path):
     d["calls"][11]["v0"] = 1                 # SpuGetKeyStatus: Redux 1, stub 0
     ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 1, "ours": 0, "redux": [1]}}})
     rc, out = run_check(tmp_path, d, ack)
-    assert rc == 0 and "ACK    SpuGetKeyStatus: 1 call(s)" in out and out.splitlines()[-1].endswith("1 acknowledged)")
+    assert rc == 0 and "ACK    SpuGetKeyStatus: 1 call(s)" in out and "1 acknowledged;" in out.splitlines()[-1]
     ack = yaml.safe_dump({"functions": {"SpuGetKeyStatus": {"reason": "stub returns 0", "count": 2, "ours": 0, "redux": [1]}}})
     rc, out = run_check(tmp_path, d, ack)
     assert rc == 1 and "listed as 2" in out and "found 1 such of 1" in out

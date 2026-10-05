@@ -513,7 +513,7 @@ def probe_syms(symbols):
 
 
 def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=None, grace=5.0):
-    """One boot with the probe on `addrs`. Returns (ok, message, log text, smoke result dict). The probe's raw log is kept as
+    """One boot with the probe on `addrs`. Returns (ok, message, log text, smoke result dict, the BIOS Redux says it loaded). The probe's raw log is kept as
     <out>/pass<index>.log whatever happens."""
     final_log = checked_destination(Path(out) / f"pass{index}.log", "the pass log")
     if log:
@@ -568,12 +568,12 @@ def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=Non
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, res
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, res, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, res
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, res, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, res
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text, res
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, res, r.bios
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, res, r.bios
 
 
 def smoke_frames(res):
@@ -609,13 +609,18 @@ def measure(args):
     for i in range(len(passes)):
         pre.file(out / f"pass{i}.log", "the pass log")
     logs_for = [pre.file(f"{args.log}.{i}", "--log") for i in range(len(passes))] if args.log else [None] * len(passes)
-    logs, frames, status = [], [], 0
+    logs, frames, bioses, status = [], [], [], 0
     for i, addrs in enumerate(passes):
-        ok, msg, text, res = run_pass(i, addrs, cue, elf, args.frames, args.menu_dwell, args.timeout, out, redux,
+        ok, msg, text, res, bios = run_pass(i, addrs, cue, elf, args.frames, args.menu_dwell, args.timeout, out, redux,
                                       logs_for[i], args.grace)
         print(f"== fncov pass {i + 1}/{len(passes)} ({len(addrs)} breakpoints): {msg}", flush=True)
         if not ok:
             print(f"redux_fncov: FAILED: pass {i + 1}: {msg} (raw log: {out / f'pass{i}.log'})", file=sys.stderr)
+            return 1, "", None
+        bioses.append(bios)
+        _, why = smoke.common_bios(bioses)
+        if why:
+            print(f"redux_fncov: FAILED: pass {i + 1}: {why} (a count that mixes BIOSes is not one measurement)", file=sys.stderr)
             return 1, "", None
         try:
             log = parse_log(text)
@@ -637,8 +642,10 @@ def measure(args):
               file=sys.stderr)
         return 1, "", None
     result = analyse(universe, merge_hits(logs), hle)
-    result["passes"] = [{"breakpoints": len(a), "title": f[0], "menu": f[1], "stage": f[2]} for a, f in zip(passes, frames)]
-    head = [plan_text, "smoke state changes (frame) per pass: " + "; ".join(
+    result["passes"] = [{"breakpoints": len(a), "title": f[0], "menu": f[1], "stage": f[2], "bios": b}
+                        for a, f, b in zip(passes, frames, bioses)]
+    result["bios"] = smoke.common_bios(bioses)[0]
+    head = [plan_text, f"Redux ran on: {smoke.bios_text(result['bios'])} (every pass)", "smoke state changes (frame) per pass: " + "; ".join(
         f"title @f{f[0]} menu @f{f[1]} stage @f{f[2]}" for f in frames)]
     if len(set(frames)) > 1:
         head.append("note: the passes disagree on the frame of a state change; counts may differ by that much run-to-run noise")
@@ -652,7 +659,7 @@ def measure(args):
 
 def json_report(result):
     """The result for --json: stable keys, sorted lists."""
-    return {"version": 1, "frames": result["frames"], "menu_dwell": result["menu_dwell"], "passes": result["passes"],
+    return {"version": 1, "bios": result["bios"], "frames": result["frames"], "menu_dwell": result["menu_dwell"], "passes": result["passes"],
             "phases": result["phases"], "rungs": result["rungs"], "unattributed": result["unattributed"]}
 
 

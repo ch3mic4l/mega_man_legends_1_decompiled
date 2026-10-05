@@ -183,6 +183,18 @@ def address_map(plan, elf):
     return out
 
 
+def recorded_bios(path):
+    """The identity in `redux.bios` (the `bios <identity>` line `redux_gtemat.run` writes beside a successful recording), "?" when the file is
+    missing (a recording made before the BIOS was kept) or has no such line."""
+    try:
+        for line in Path(path).read_text().splitlines():
+            if line.startswith("bios "):
+                return line[5:].strip() or "?"
+    except OSError:
+        pass
+    return "?"
+
+
 def meta_of(redux, exe_sha1, plan_text, addresses):
     """What a recording depends on: the Redux binary, the probe, the stub, the EXE Redux booted, the addresses resolved from the built ELF and the plan."""
     return {"schema": SCHEMA, "redux": str(redux), "redux_sha256": sha256_of(redux), "probe_sha256": sha256_of(rg.LUA),
@@ -204,6 +216,26 @@ def write_new(path, text):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     with os.fdopen(fd, "w") as f:
         f.write(text)
+
+
+def recording(plan, plan_text, want_meta, out, redux, timeout, reuse_requested):
+    """Redux's recording of `plan` in `out`: the one on disk when `reuse_requested` and `redux.meta.json` matches `want_meta`, else a new
+    run. Returns (reused, ok, message, bios); a reused recording's BIOS is the one beside it (`redux.bios`). A refresh first drops the old
+    metadata: a failed run leaves the old results behind, and without it they would be taken for the new Redux's recording."""
+    meta, replay_in, redux_out = out / "redux.meta.json", out / "replay.in", out / "redux.out"
+    reuse = False
+    if reuse_requested:
+        try:
+            reuse = (json.loads(meta.read_text()) == want_meta and redux_out.is_file() and replay_in.is_file()
+                     and replay_in.read_text() == plan_text)
+        except (OSError, ValueError):
+            reuse = False
+        print("pc-gtemat: reusing the recording of Redux" if reuse else "pc-gtemat: no matching recording, running Redux")
+    if reuse:
+        return True, True, "", recorded_bios(out / "redux.bios")
+    prepare_output(meta)
+    ok, msg, _, bios = rg.run(plan, out, redux, timeout)
+    return False, ok, msg, bios
 
 
 def main(argv=None):
@@ -234,7 +266,7 @@ def main(argv=None):
 def check(args, guard):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
-    cd_check.preflight(out, ["gtemat_check.log", "replay.in", "redux.out", "pc.out", "redux.meta.json"])   # before the first mkdir or subprocess
+    cd_check.preflight(out, ["gtemat_check.log", "replay.in", "redux.out", "pc.out", "redux.meta.json", "redux.bios", "gtemat.bios"])   # before the first mkdir or subprocess
     config = yaml.safe_load((ROOT / cd_check.CONFIG).read_text())
     sha1 = cd_check.expected_sha1(config)
     exe_path = ROOT / cd_check.EXTRACTED_EXE
@@ -266,17 +298,9 @@ def check(args, guard):
     booted = booted_exe_sha1(rg.EXE, sha1)
     addresses = address_map(plan, rg.ELF)
     want_meta = meta_of(redux, booted, plan_text, addresses)
-    reuse = False
-    if args.reuse_redux:
-        try:
-            reuse = (json.loads(meta.read_text()) == want_meta and redux_out.is_file() and replay_in.is_file()
-                     and replay_in.read_text() == plan_text)
-        except (OSError, ValueError):
-            reuse = False
-        print("pc-gtemat: reusing the recording of Redux" if reuse else "pc-gtemat: no matching recording, running Redux")
+    reuse, ok, msg, bios = recording(plan, plan_text, want_meta, out, redux, args.timeout, args.reuse_redux)
     if not reuse:
-        ok, msg, _ = rg.run(plan, out, redux, args.timeout)
-        print(f"redux: {'PASS' if ok else 'FAIL'}: {msg}")
+        print(f"redux: {'PASS' if ok else 'FAIL'}: {msg} ({smoke.bios_text(bios)})")
         if not ok:
             print(f"pc-gtemat: FAIL (the probe run failed: {msg}; log {cd_check.label_of(out / 'gtemat.log')})")
             return 1
@@ -309,7 +333,7 @@ def check(args, guard):
               f"log {cd_check.label_of(out / 'gtemat_check.log')})")
         return 1
     print(f"pc-gtemat: PASS ({len(result)} functions, {n_cases} cases: return, all 64 GTE registers and the memory looked at equal Redux's; "
-          f"a changed word is reported in every function)")
+          f"a changed word is reported in every function; Redux's recording: {smoke.bios_text(bios)})")
     return 0
 
 

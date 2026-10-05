@@ -281,7 +281,17 @@ def load_hashes(path):
                          f"got {sorted(out)}")
     if out[0]["kind"] != "main" or any(c["kind"] != "cd_finish" for n, c in out.items() if n):
         raise SetupError(f"{where}: checkpoint 0 must be kind main and every later one kind cd_finish")
-    return {"side": doc.get("side"), "checkpoints": out}
+    redux = doc.get("redux")
+    return {"side": doc.get("side"), "checkpoints": out, "bios": redux.get("bios") if isinstance(redux, dict) else None}
+
+
+def recorded_bios(h):
+    """`BIOS <identity>` for a Redux hash file of `load_hashes`, or why there is none (a file from before the field existed, or a Redux
+    that printed no start-up line)."""
+    b = h.get("bios")
+    if b is None:
+        return "BIOS unknown (not recorded in the file)"
+    return f"BIOS {b}" if isinstance(b, str) and b != "?" else "BIOS unknown (Redux printed no start-up line)"
 
 
 # --- the comparison -----------------------------------------------------------------------------------------------------
@@ -420,6 +430,9 @@ def main(argv=None):
         except OSError as e:
             print(f"ramhash-compare: setup error: {report}: {e.strerror or e}", file=sys.stderr)
             return 2
+    for h in (a, b):
+        if h.get("side") == "redux":
+            print(f"ramhash-compare: Redux's file was recorded on {recorded_bios(h)}")
     for n, kind, ok, text in results:
         print(f"checkpoint {n} {kind}: {text}")
     match = sum(1 for r in results if r[2])

@@ -1,6 +1,7 @@
 """tools/pc/redux_gpucap.py (the GPU input capture comparison) with the game and Redux mocked: the capture line, the command parser, the
 stream comparison, the picture comparison and attribution, the CLI's setup errors and a whole run on a small synthetic scene."""
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -250,9 +251,15 @@ def test_cli_missing_exporter(capsys):
 SYNTH_WORDS = [0x60A1B2C3, vert(4, 4), vert(2, 2)]         # recognisable: none of this may reach stdout
 
 
-def whole_run(tmp_path, monkeypatch, capsys, pc_events, redux_packets, extra_args=(), name_out="gpucap-test", ref_name="ref.png"):
+BIOS = "SCPH-7001 (US) (502224b6)"
+
+
+def whole_run(tmp_path, monkeypatch, capsys, pc_events, redux_packets, extra_args=(), name_out="gpucap-test", ref_name="ref.png",
+              bios_b=BIOS, bios_game=BIOS, real_redux=False):
     """The run on a scene with one white rectangle: (a) equals the PC picture, Redux's GPU is mocked to draw one pixel differently, and
-    Redux's picture of the game is the PC's. `pc_events` are the chunks after the start state; `redux_packets` the probe's commands."""
+    Redux's picture of the game is the PC's. `pc_events` are the chunks after the start state; `redux_packets` the probe's commands.
+    `real_redux`: run_theirs and run_words are the real adapters, and only `smoke.run_group` (Redux itself), the guest build, the ELF symbols
+    and the web-server fetch are replaced, with Redux's start-up lines `bios_b` / `bios_game` (None or "?" = no line)."""
     import shutil
     out = gc.BUILD / "pc" / name_out
     shutil.rmtree(out, ignore_errors=True)
@@ -274,12 +281,45 @@ def whole_run(tmp_path, monkeypatch, capsys, pc_events, redux_packets, extra_arg
 
     def fake_words(args, moment, lead, out_dir, parent):
         rec = {"spec": moment, "pass": 5559, "cd": 12, "since": 1100, "w": 320, "h": 240, "bpp": 16, "bytes": 153600}
-        return rec, redux_packets, gc.display_rgb(bytes(theirs), disp), bytes(theirs)
+        return rec, redux_packets, gc.display_rgb(bytes(theirs), disp), bytes(theirs), bios_game
 
     monkeypatch.setattr(gc, "run_capture", fake_capture)
     monkeypatch.setattr(gc, "run_ours", lambda exporter, scn, o: ours)
-    monkeypatch.setattr(gc, "run_theirs", lambda redux, scene, work, timeout, log: bytes(theirs))
-    monkeypatch.setattr(gc, "run_words", fake_words)
+    extra_args = list(extra_args)
+    if real_redux:
+        import smoke
+
+        def lines_of(bios):
+            return () if bios in (None, "?") else (f"Known BIOS detected: {bios}",)
+
+        def fake_group(cmd, cwd, env, timeout, **kw):
+            run = smoke.Run()
+            run.returncode = 0
+            if "MML_VRAM_PLAN" in env:                                 # Redux's GPU on the captured words (rv.run_redux)
+                plan = Path(env["MML_VRAM_PLAN"]).read_text()
+                (Path(re.search(r'out="([^"]*)"', plan).group(1)) / "0000.vram").write_bytes(bytes(theirs))
+                Path(env["MML_VRAM_RESULT"]).write_text("PASS\n")
+                run.bios_lines.extend(lines_of(bios_b))
+            else:                                                      # Redux running the game (gpuwords_probe.lua)
+                Path(env["MML_GW_LOG"]).write_text(log_text(redux_packets))
+                Path(env["MML_GW_RAW"]).write_bytes(bytes(153600))
+                Path(env["MML_SMOKE_RESULT"]).write_text("gpuwords-probe done\n")
+                run.bios_lines.extend(lines_of(bios_game))
+            return run
+
+        for name in ("ROCK_NEO.EXE", "main.elf", "MML.bin"):
+            (tmp_path / name).write_bytes(b"x")
+        (tmp_path / "MML.cue").write_text('FILE "MML.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
+        extra_args += ["--cue", str(tmp_path / "MML.cue"), "--elf", str(tmp_path / "main.elf"), "--exe", str(tmp_path / "ROCK_NEO.EXE")]
+        monkeypatch.setattr(smoke, "run_group", fake_group)
+        monkeypatch.setattr(rv, "build_player", lambda work, big=False: (work / "player.exe", {"in_size": 1 << 20}))
+        monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [("DrawOTag", 0x80070000, 4, "func")])
+        monkeypatch.setattr(smoke, "write_syms", lambda elf, path, ranges=None: Path(path).write_text("return {}\n"))
+        monkeypatch.setattr(gc.redux_frame, "probe_syms", lambda symbols, exe: {"Main_gp": 1, "Main_entry": 2, "Loop_top": 3, "Cd_request_finish": 4})
+        monkeypatch.setattr(gc, "fetch_vram", lambda flag, port, timeout, fetched: fetched.update(vram=bytes(theirs)))
+    else:
+        monkeypatch.setattr(gc, "run_theirs", lambda redux, scene, work, timeout, log: (bytes(theirs), bios_b))
+        monkeypatch.setattr(gc, "run_words", fake_words)
     monkeypatch.setattr(gc, "webserver_loopback_build", lambda redux: True)       # the web-server rule has its own tests
     exporter = tmp_path / "exp"
     exporter.write_text("")
@@ -301,6 +341,47 @@ def test_whole_run_with_mocks(tmp_path, monkeypatch, capsys):
     assert "(a) vs the PC's picture: MATCH" in text
     assert "1 px differ" in text
     assert "the renderers differ on the same words (1 px)" not in text or "gpu_soft against Redux's GPU" in text
+
+
+def test_the_bios_of_both_redux_runs_is_named(tmp_path, monkeypatch, capsys):
+    rc, out, err = whole_run(tmp_path, monkeypatch, capsys, mark(3) + chunk(rv.KIND_GP0_CMD, *SYNTH_WORDS), [(1, 0x1004, 0x2100, list(SYNTH_WORDS))],
+                             ["--redux-words"], "gpucap-test-bios")
+    assert rc == 0, out + err
+    assert f"gpucap: Redux's GPU ran on BIOS {BIOS}" in out and f"gpucap: Redux running the game ran on BIOS {BIOS}" in out
+
+
+def real_words_run(tmp_path, monkeypatch, capsys, name_out, **kw):
+    return whole_run(tmp_path, monkeypatch, capsys, mark(3) + chunk(rv.KIND_GP0_CMD, *SYNTH_WORDS), [(1, 0x1004, 0x2100, list(SYNTH_WORDS))],
+                     ["--redux-words"], name_out, real_redux=True, **kw)
+
+
+def test_the_real_adapters_carry_both_runs_bioses_from_the_startup_lines(tmp_path, monkeypatch, capsys):
+    rc, out, err = real_words_run(tmp_path, monkeypatch, capsys, "gpucap-test-real1")
+    assert rc == 0, out + err
+    assert f"gpucap: Redux's GPU ran on BIOS {BIOS}" in out and f"gpucap: Redux running the game ran on BIOS {BIOS}" in out
+
+
+def test_the_real_adapters_fail_when_the_two_runs_loaded_different_bioses(tmp_path, monkeypatch, capsys):
+    rc, out, err = real_words_run(tmp_path, monkeypatch, capsys, "gpucap-test-real2", bios_game="SCPH-5501 (US) (8d8cb0c8)")
+    assert rc == 1 and "different BIOSes" in out + err and "Redux running the game ran on" not in out
+
+
+def test_the_real_adapters_record_an_unknown_bios_without_a_startup_line(tmp_path, monkeypatch, capsys):
+    rc, out, err = real_words_run(tmp_path, monkeypatch, capsys, "gpucap-test-real3", bios_b=None, bios_game=None)
+    assert rc == 0, out + err
+    assert out.count("BIOS unknown (Redux printed no BIOS start-up line)") == 2
+
+
+def test_no_bios_line_is_said_and_not_a_failure(tmp_path, monkeypatch, capsys):
+    rc, out, err = whole_run(tmp_path, monkeypatch, capsys, b"", [], name_out="gpucap-test-nobios", bios_b="?")
+    assert rc == 0, out + err
+    assert "gpucap: Redux's GPU ran on BIOS unknown (Redux printed no BIOS start-up line)" in out
+
+
+def test_the_two_redux_runs_on_different_bioses_fail(tmp_path, monkeypatch, capsys):
+    rc, out, err = whole_run(tmp_path, monkeypatch, capsys, mark(3) + chunk(rv.KIND_GP0_CMD, *SYNTH_WORDS), [(1, 0x1004, 0x2100, list(SYNTH_WORDS))],
+                             ["--redux-words"], "gpucap-test-bios2", bios_game="SCPH-5501 (US) (8d8cb0c8)")
+    assert rc == 1 and "different BIOSes" in out + err
 
 
 def test_the_command_comparison_prints_no_packet_words(tmp_path, monkeypatch, capsys):

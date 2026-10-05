@@ -369,12 +369,13 @@ def describe(log, frames_note=""):
     return "\n".join(lines)
 
 
-def to_json(log, redux_note=""):
+def to_json(log, redux_note="", bios="?"):
     """The sequence and the analysis as a dict (written to libsnd.json)."""
     tr = transfers(log)
     runs = head_read_runs(log["reads"])
     return {
         "schema": SCHEMA,
+        "bios": bios,
         "calls": [{"seq": c["seq"], "phase": c["phase"], "state": c["state"], "fn": c["fn"], "args": c["args"], "ra": c["ra"],
                    "from": c["from"], "v0": c["v0"]} for c in log["calls"]],
         "vabs": log["vabs"],
@@ -438,7 +439,7 @@ def redux_command(redux, cue, script, memcards):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
-    """Returns (ok, message, log text)."""
+    """Returns (ok, message, log text, the BIOS Redux says it loaded)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE)):
@@ -504,17 +505,17 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, r.bios
 
 
-def write_json(path, log):
+def write_json(path, log, bios="?"):
     """Write the sequence and the analysis; the destination was checked before the run."""
-    write_output(path, json.dumps(to_json(log), indent=1, sort_keys=True) + "\n", "the JSON file")
+    write_output(path, json.dumps(to_json(log, bios=bios), indent=1, sort_keys=True) + "\n", "the JSON file")
 
 
 def main(argv=None):
@@ -530,7 +531,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         with smoke.terminate_guard() as guard:
-            ok, msg, text = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
+            ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
             guard.check()
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"
@@ -548,7 +549,7 @@ def main(argv=None):
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
             return 1
-        write_json(Path(args.out) / "libsnd.json", log)
+        write_json(Path(args.out) / "libsnd.json", log, bios)
         print(f"redux_libsnd: {len(log['calls'])} calls, {len(log['vabs'])} VAB open(s); {Path(args.out) / 'libsnd.json'}")
         return 0
     except SetupError as e:

@@ -8,7 +8,7 @@ The library is a black box here: a stub of ours (tools/pc/redux/libgpu_stub.S, a
 after the game's own crt0 has run (`-exe` of the built LOGO.EXE or ROCK_NEO.EXE, byte-identical to the originals), and
 calls the game's own library functions with chosen arguments. redux/libgpu_probe.lua records, per call, the GP0/GP1 port
 stores, the DMA channel 2/6 register stores and the linked list a started channel 2 walks, the return value, and the
-memory the case asked to see. This tool prints those facts (words, offsets, values) and keeps the raw log under --out.
+memory the case asked to see. This tool prints those facts (words, offsets, values) and keeps the raw log under --out, with the BIOS Redux says it loaded (`<exe>.bios`).
 Nothing is read from the library's code, and nothing the tool writes leaves build/.
 
 A wait for DMA channels 2/6 that expires fails the run (the next steps would start on a busy DMA); a step marked `nowait`
@@ -222,7 +222,7 @@ def under_build(path, what):
 
 def run_plan(redux, exe_key, steps, work, timeout, log=None):
     """Run `steps` (built by `make_steps`, whose `fn` fields are symbol names) against the EXE `exe_key`. Returns
-    (ok, message, [StepLog])."""
+    (ok, message, [StepLog], the BIOS Redux says it loaded)."""
     try:
         return _run_plan(redux, exe_key, steps, work, timeout, log)
     except OSError as e:
@@ -273,20 +273,21 @@ def _run_plan(redux, exe_key, steps, work, timeout, log):
     env = dict(os.environ, MML_LIBGPU_PLAN=str(work / "plan.lua"), MML_LIBGPU_RESULT=str(result))
     cmd = redux_command(redux, exe, LUA, (work / "mc1.mcd", work / "mc2.mcd"))
     run = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, log=log)
+    bios = run.bios
     text = result.read_text().strip() if result.is_file() else ""
     logs = parse_log(probe_log.read_text()) if probe_log.is_file() else []
     if run.exception:
-        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs
+        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs, bios
     bad = check_log(logs, resolved)
     if bad:
-        return False, bad, logs
+        return False, bad, logs, bios
     if text.startswith("PASS") and run.returncode == 0:
         if len(logs) != len(resolved):
-            return False, f"the probe said {text} but logged {len(logs)} of {len(resolved)} steps", logs
-        return True, text, logs
+            return False, f"the probe said {text} but logged {len(logs)} of {len(resolved)} steps", logs, bios
+        return True, text, logs, bios
     if run.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs
-    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs
+        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs, bios
+    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs, bios
 
 
 # --- the cases -----------------------------------------------------------------------------------------------------
@@ -681,12 +682,14 @@ def main(argv=None):
         out = pre.dir(args.out, "--out")
         for key in keys:
             pre.file(out / f"{key}.log", "the final log")
+            pre.file(out / f"{key}.bios", "the BIOS record")
         parent = pre.scratch(SCRATCH_PARENT)
         try:
             out.mkdir(parents=True, exist_ok=True)
         except OSError as e:
             raise SetupError(f"--out {out}: {e.strerror or e}") from e
         rc = 0
+        bioses, mixed = [], False
         for key in keys:
             try:
                 parent.mkdir(parents=True, exist_ok=True)
@@ -694,15 +697,25 @@ def main(argv=None):
             except OSError as e:
                 raise SetupError(f"scratch directory {SCRATCH_PARENT}: {e.strerror or e}") from e
             try:
-                ok, msg, logs = run_plan(redux, key, steps, work, args.timeout)
+                ok, msg, logs, bios = run_plan(redux, key, steps, work, args.timeout)
                 # the raw log is kept for a failed run too: it is the diagnostic
                 buildpath.write_output_file(out / f"{key}.log", (work / "probe.log").read_text() if (work / "probe.log").is_file() else "",
                                             "the final log", SetupError)
+                # the probe log is parsed strictly (a line it does not know is an error), so the BIOS has a file of its own beside it
+                buildpath.write_output_file(out / f"{key}.bios", smoke.bios_record(bios), "the BIOS record", SetupError)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
+            if ok:
+                msg = f"{msg} ({smoke.bios_text(bios)})"
             print(f"== {key}: {msg}")
             for st in logs:
                 print(describe(st))
+            bioses.append(bios)
+            _, why = smoke.common_bios(bioses)
+            if why and not mixed:
+                mixed = True      # the runs' own logs and BIOS records stay: they are the diagnostic
+                print(f"redux_libgpu: FAILED: {key}: {why} (a measurement that mixes BIOSes is not one measurement; see the .bios files in {out})", file=sys.stderr)
+                rc = 1
             if not ok:
                 print(f"redux_libgpu: {key} FAILED: {msg} (raw log: {out / (key + '.log')})", file=sys.stderr)
                 rc = 1

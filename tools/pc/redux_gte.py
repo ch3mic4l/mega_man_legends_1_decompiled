@@ -142,7 +142,8 @@ def build_player(workdir):
 
 
 def run_redux(redux, pack, work, timeout, log=None, grace=5.0, player=None):
-    """Run the stream in Redux; returns (ok, message, results bytes (one u32 per operation, possibly partial), seconds). `player`:
+    """Run the stream in Redux; returns (ok, message, results bytes (one u32 per operation, possibly partial), seconds, the BIOS Redux
+    says it loaded). `player`:
     the (exe, symbols) of build_player(), when the caller built it already (to identify the reference)."""
     exe, syms = player or build_player(work)
     batches = make_batches(pack)
@@ -165,14 +166,14 @@ def run_redux(redux, pack, work, timeout, log=None, grace=5.0, player=None):
         got += f.read_bytes()
         done += 1
     if run.exception:
-        return False, f"Redux reported a CPU exception: {run.exception.strip()}", bytes(got), run.seconds
+        return False, f"Redux reported a CPU exception: {run.exception.strip()}", bytes(got), run.seconds, run.bios
     if text.startswith("PASS") and run.returncode == 0 and done == len(batches):
-        return True, text, bytes(got), run.seconds
+        return True, text, bytes(got), run.seconds, run.bios
     if run.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s after {done} of {len(batches)} batches ({text or 'no result'})", bytes(got), run.seconds
+        return False, f"wall-clock timeout of {timeout:g} s after {done} of {len(batches)} batches ({text or 'no result'})", bytes(got), run.seconds, run.bios
     tail = " | ".join(list(run.tail)[-3:])
     return False, f"Redux stopped after {done} of {len(batches)} batches (status {run.returncode}): {text or 'no result'}" \
-        f"{' | ' + tail if tail else ''}", bytes(got), run.seconds
+        f"{' | ' + tail if tail else ''}", bytes(got), run.seconds, run.bios
 
 
 def build_replay(ninja_file=None, root=ROOT):
@@ -283,14 +284,14 @@ def load_cache(cached, meta, ident, total):
     return data, rec, None
 
 
-def save_cache(cached, meta, ident, theirs, message, seconds):
+def save_cache(cached, meta, ident, theirs, message, seconds, bios="?"):
     """Keep the results of a fresh Redux run: the metadata is removed first and written last, so a stop in between leaves no pair
     that looks valid."""
     if meta.exists():
         meta.unlink()
     write_output(cached, theirs)
     rec = {"identity": ident, "results_sha256": hashlib.sha256(theirs).hexdigest(), "message": message, "redux_seconds": round(seconds, 1),
-           "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+           "bios": bios, "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     write_output(meta, (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode())
 
 
@@ -543,7 +544,7 @@ def main(argv=None):
         ours = paths["ours.out"].read_bytes()
         if len(ours) != 4 * pack.total:
             raise SetupError(f"the replay wrote {len(ours)} bytes, expected {4 * pack.total}")
-        redux_s, ok, message, theirs = 0.0, True, "", b""
+        redux_s, ok, message, theirs, bios, bios_note = 0.0, True, "", b"", "?", None
         work = make_scratch(scratch_parent)
         try:
             player = build_player(work)
@@ -553,6 +554,9 @@ def main(argv=None):
                 theirs, rec, reason = load_cache(paths["redux.out"], paths["redux.meta.json"], ident, pack.total)
             if reason is None:
                 recorded = rec["identity"]["redux"]
+                bios = rec.get("bios")             # recorded by the run that made the kept results; None: made before the field existed
+                if bios is None:
+                    bios_note = "BIOS unknown (not recorded in redux.meta.json)"
                 message = f"reused: made {rec.get('made', '?')} by Redux {recorded['commit']} (binary sha256 {recorded['sha256'][:12]})"
             else:
                 if args.reuse_redux:
@@ -563,7 +567,7 @@ def main(argv=None):
                     # (smoke.run_group opens its log with a plain open("wb")); --log gets it afterwards without following a link
                     redux_log = work / "redux.log"
                     try:
-                        ok, message, theirs, redux_s = run_redux(Path(args.redux), pack, work, args.timeout, redux_log, args.grace,
+                        ok, message, theirs, redux_s, bios = run_redux(Path(args.redux), pack, work, args.timeout, redux_log, args.grace,
                                                                  player=player)
                     finally:
                         if log:
@@ -574,7 +578,7 @@ def main(argv=None):
                                 print(f"pc-gte: --log not written: {one_line(e)}", file=sys.stderr)
                     guard.check()
                 if ok:
-                    save_cache(paths["redux.out"], paths["redux.meta.json"], ident, theirs, message, redux_s)
+                    save_cache(paths["redux.out"], paths["redux.meta.json"], ident, theirs, message, redux_s, bios)
         finally:
             shutil.rmtree(work, ignore_errors=True)
     except (SetupError, smoke.SetupError) as e:
@@ -603,7 +607,7 @@ def main(argv=None):
     print(f"info:  {pack.total} operations, seed {args.seed}, Redux {redux_s:.1f} s ({message}), replay {replay_s:.1f} s"
           + ("" if default_run else "; counts of the acknowledged list not checked (not the default seed/count/families)"))
     print(f"pc-gte: {len(pack.vecs)} vectors, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected (Redux "
-          f"{ident['redux']['commit']} -interpreter)")
+          f"{ident['redux']['commit']} -interpreter, {bios_note or smoke.bios_text(bios)})")
     return 1 if n_bad else 0
 
 

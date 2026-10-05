@@ -216,14 +216,14 @@ def compare_lines_logs(a, b):
     return out
 
 
-def build_lines_json(lines, redux_commit, elf_sha1):
+def build_lines_json(lines, redux_commit, elf_sha1, bios="?"):
     """The dict written as redux.lines.json: schema 1, kind "lines", side "redux", hash {algorithm, line_size, lines_per_page, pages,
-    ram_base, definition}, redux {commit}, elf_sha1, checkpoints [{n, pages: [512 strings of 64 x 8 hex digits]}]."""
+    ram_base, definition}, redux {commit, bios}, elf_sha1, checkpoints [{n, pages: [512 strings of 64 x 8 hex digits]}]."""
     return {
         "schema": SCHEMA, "kind": "lines", "side": "redux",
         "hash": {"algorithm": "fnv1a32-words", "line_size": LINE_SIZE, "lines_per_page": LINES_PER_PAGE, "pages": PAGES,
                  "ram_base": f"0x{RAM_BASE:08x}", "definition": LINES_DEFINITION},
-        "redux": {"commit": redux_commit, "mode": "-interpreter"},
+        "redux": {"commit": redux_commit, "mode": "-interpreter", "bios": bios},
         "elf_sha1": elf_sha1,
         "checkpoints": [{"n": c["n"], "pages": list(c["pages"])} for c in lines["checkpoints"]],
     }
@@ -356,11 +356,11 @@ def describe(log, image):
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints):
+def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints, bios="?"):
     """The dict written as redux.json. Schema (SCHEMA = 1):
         schema: 1, side: "redux"
         hash: {algorithm, offset, prime, page_size, pages, ram_base, definition}
-        redux: {commit, mode: "-interpreter", runs, run_to_run_identical: true}
+        redux: {commit, mode: "-interpreter", bios (what Redux's start-up lines say it loaded, "?" if none), runs, run_to_run_identical: true}
         elf_sha1: SHA-1 of build/us/main.elf (the symbols the checkpoints were placed with)
         selection: {max_checkpoints: N or null, margin: M}
         checkpoints: [{n, kind: "main"|"cd_finish", frame, state, window: "0x.." (word at 0x80100000), stage (Game_stage),
@@ -370,7 +370,7 @@ def build_json(log, redux_commit, elf_sha1, runs, margin, max_checkpoints):
         "schema": SCHEMA, "side": "redux",
         "hash": {"algorithm": "fnv1a32-words", "offset": f"0x{FNV_OFFSET:08x}", "prime": f"0x{FNV_PRIME:08x}", "page_size": PAGE_SIZE,
                  "pages": PAGES, "ram_base": f"0x{RAM_BASE:08x}", "definition": HASH_DEFINITION},
-        "redux": {"commit": redux_commit, "mode": "-interpreter", "runs": runs, "run_to_run_identical": True},
+        "redux": {"commit": redux_commit, "mode": "-interpreter", "bios": bios, "runs": runs, "run_to_run_identical": True},
         "elf_sha1": elf_sha1,
         "selection": {"max_checkpoints": max_checkpoints or None, "margin": margin},
         "checkpoints": [{"n": c["n"], "kind": c["kind"], "frame": c["frame"], "state": c["state"], "window": f"0x{c['window']:08x}",
@@ -415,7 +415,7 @@ def probe_syms(symbols):
 
 
 def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, redux, log=None, grace=5.0, lines=False):
-    """One boot with the probe. Returns (ok, message, log text, lines log text); the probe's raw log is kept as <out>/run<index>.log
+    """One boot with the probe. Returns (ok, message, log text, lines log text, the BIOS Redux says it loaded); the probe's raw log is kept as <out>/run<index>.log
     (and with `lines` the line mode's as run<index>.lines.log) whatever happens (hashes only)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
@@ -465,12 +465,12 @@ def run_once(index, cue, elf, frames, max_checkpoints, margin, timeout, out, red
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, lines_text
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, lines_text, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, lines_text
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, lines_text, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, lines_text
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text, lines_text
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, lines_text, r.bios
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, lines_text, r.bios
 
 
 def sha1_of(path):
@@ -523,12 +523,16 @@ def main(argv=None):
                     raise SetupError(f"{stale}: {e.strerror or e}") from e
             if args.no_lines:
                 lines_path = None
-            logs, line_logs = [], []
+            logs, line_logs, bioses = [], [], []
             for k in range(1, args.runs + 1):
-                ok, msg, text, lines_text = run_once(k, args.cue, args.elf, args.frames, args.checkpoints, args.margin, args.timeout,
+                ok, msg, text, lines_text, bios = run_once(k, args.cue, args.elf, args.frames, args.checkpoints, args.margin, args.timeout,
                                                      out, args.redux, args.log, args.grace, lines=not args.no_lines)
                 guard.check()
                 print(f"== run {k}: {msg}")
+                bioses.append(bios)
+                _, why = smoke.common_bios(bioses)
+                if why:
+                    return fail(f"run {k}: {why} (hashes of different BIOSes are not one measurement)")
                 try:
                     log = parse_log(text)
                 except ValueError as e:
@@ -570,14 +574,15 @@ def main(argv=None):
                     for d in diffs:
                         print(f"run 1 vs run {k}: {d}")
                     return fail(f"run 1 and run {k} differ in the line hashes: {diffs[0]}")
-            doc = build_json(logs[0], redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, args.margin, args.checkpoints)
+            bios = smoke.common_bios(bioses)[0]
+            doc = build_json(logs[0], redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, args.margin, args.checkpoints, bios)
             # The lines file first, the page file last: redux.json is what `make pc-ramhash` requires, so a failure between the two
             # leaves a lines file alone (a setup error there), never a page file without its lines; a failure of the second
             # publication removes the first.
             try:
                 if lines_path is not None:
                     commit = doc["redux"]["commit"]
-                    publish(lines_path, json.dumps(build_lines_json(line_logs[0], commit, doc["elf_sha1"]), indent=None,
+                    publish(lines_path, json.dumps(build_lines_json(line_logs[0], commit, doc["elf_sha1"], bios), indent=None,
                                                    separators=(",", ":")) + "\n", "the lines result file")
                 publish(json_path, json.dumps(doc, indent=1) + "\n", "the result file")
             except SetupError:
@@ -590,7 +595,7 @@ def main(argv=None):
             n = len(logs[0]["checkpoints"])
             print(f"wrote {json_path}")
             print(f"ramhash: PASS (checkpoints {n}, pages {PAGES}, run-to-run identical"
-                  + ("" if args.runs > 1 else "; one run only, not checked") + ")")
+                  + ("" if args.runs > 1 else "; one run only, not checked") + f"; {smoke.bios_text(bios)})")
             return 0
     except SetupError as e:
         print(f"redux_ramhash: setup error: {e}", file=sys.stderr)

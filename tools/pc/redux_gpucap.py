@@ -427,7 +427,7 @@ def make_scratch(parent):
 
 
 def run_theirs(redux, scene, work, timeout, log):
-    ok, message, got = rv.run_redux(Path(redux), [scene], work, timeout, log, big=True)
+    ok, message, got, bios = rv.run_redux(Path(redux), [scene], work, timeout, log, big=True)
     if not ok or 0 not in got:
         raise RunError(f"Redux: {message}")
     r = got[0]
@@ -435,7 +435,7 @@ def run_theirs(redux, scene, work, timeout, log):
         raise RunError("Redux: the player reported: " + rv.guest_error_text(r.error))
     if len(r.vram) != rv.VRAM_BYTES:
         raise RunError("Redux: no VRAM image")
-    return r.vram
+    return r.vram, bios
 
 
 def read_picture(path):
@@ -760,7 +760,7 @@ def run_words(args, moment, lead, out, pre_paths):
             raise RunError(f"Redux: reading the VRAM through the web server failed: {fetched['error']}")
         if len(fetched.get("vram", b"")) != rv.VRAM_BYTES:
             raise RunError("Redux: no VRAM image from the web server")
-        return rec, packets, rgb, fetched["vram"]
+        return rec, packets, rgb, fetched["vram"], r.bios
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -921,11 +921,12 @@ def main(argv=None):
         try:
             with smoke.terminate_guard() as guard:
                 guard.check()
-                theirs = run_theirs(args.redux, scene, work, args.timeout, work / "redux.log")
+                theirs, bios_b = run_theirs(args.redux, scene, work, args.timeout, work / "redux.log")
                 guard.check()
         finally:
             shutil.rmtree(work, ignore_errors=True)
         b_rgb = display_rgb(theirs, disp)
+        print(f"gpucap: Redux's GPU ran on {smoke.bios_text(bios_b)}")
         if redux_vram_file is not None:
             rv.write_output(redux_vram_file, theirs, "Redux's VRAM")
         # 4: the comparisons
@@ -939,7 +940,11 @@ def main(argv=None):
         g_rgb = None
         cmp_words = None
         if args.redux_words:
-            rec, rcmds, shot, game_vram = run_words(args, args.moment, args.lead, out, parent)
+            rec, rcmds, shot, game_vram, bios_g = run_words(args, args.moment, args.lead, out, parent)
+            _, why = smoke.common_bios([bios_b, bios_g])
+            if why:
+                raise RunError(f"(b) and Redux running the game: {why}")
+            print(f"gpucap: Redux running the game ran on {smoke.bios_text(bios_g)}")
             print(f"gpucap: Redux running the game: {rec['spec']} at pass {rec['pass']} (cd {rec['cd']}, since {rec['since']}); "
                   f"{len(rcmds)} GP0 commands handed to its GPU in the {args.lead} passes before it")
             if (rec["w"], rec["h"]) != (w, hh):

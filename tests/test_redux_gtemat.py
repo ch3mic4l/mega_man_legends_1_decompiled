@@ -1,7 +1,9 @@
 """tools/pc/redux_gtemat.py, tools/pc/gtemat_check.py and redux/gtemat_probe.lua without Redux: the log format and its parser, the plan
 (cases, the exclusions of the inputs that hang the original), the text formats, the structure layouts, the output-path rules, the
 comparer (what it reports, the negative control), the plan's coverage of the computed tables, the cache identity and the runner with the probe mocked."""
+import json
 import math
+import os
 import re
 import struct
 import sys
@@ -14,6 +16,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
 import gtemat_check as gc  # noqa: E402
 import redux_gtemat as rg  # noqa: E402
+import smoke  # noqa: E402
 
 I32_MIN = -0x80000000
 
@@ -344,17 +347,21 @@ def test_run_writes_the_three_files_only_for_a_good_run(monkeypatch):
     redux = ROOT / "build" / "gtemat-test-redux"
     redux.parent.mkdir(parents=True, exist_ok=True)
     redux.write_bytes(b"")
-    state = {"ok": True}
-    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: (state["ok"], "PASS steps=2" if state["ok"] else "FAIL no", logs, "raw log\n"))
+    state = {"ok": True, "bios": "SCPH-7001 (US) (502224b6)"}
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: (state["ok"], "PASS steps=2" if state["ok"] else "FAIL no", logs, "raw log\n", state["bios"]))
     try:
-        ok, msg, _ = rg.run(steps, out, redux, 5)
+        ok, msg, _, bios = rg.run(steps, out, redux, 5)
         assert ok and (out / "gtemat.log").read_text() == "raw log\n"
+        assert bios == "SCPH-7001 (US) (502224b6)" and (out / "redux.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+        assert (out / "gtemat.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
         assert (out / "replay.in").read_text() == rg.replay_in(steps)
         assert (out / "redux.out").read_text().count("\nend\n") == 2
         (out / "redux.out").unlink()
-        state["ok"] = False
-        ok, msg, _ = rg.run(steps, out, redux, 5)
+        state["ok"], state["bios"] = False, "?"
+        ok, msg, _, bios = rg.run(steps, out, redux, 5)
         assert not ok and not (out / "redux.out").exists()
+        assert (out / "gtemat.bios").read_text() == "bios ?\n"         # kept for a failed run too, and says it is unknown
+        assert (out / "redux.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"   # the recording's own BIOS is left alone
     finally:
         for p in out.glob("*"):
             p.unlink()
@@ -364,6 +371,211 @@ def test_run_writes_the_three_files_only_for_a_good_run(monkeypatch):
         wd = ROOT / "build" / "pc" / "gtemat-work"
         if wd.exists() and not any(wd.iterdir()):
             wd.rmdir()
+
+
+def test_failed_refresh_never_gives_an_older_recording_the_new_bios(monkeypatch, tmp_path):
+    """Success on BIOS A, a forced refresh that fails on BIOS B, then --reuse-redux: no reuse (the old metadata is gone), and the
+    BIOS beside the old results is still A's."""
+    steps = rg.make_steps({"SquareRoot0"}, 1, 1)[:2]
+    logs = []
+    for st in steps:
+        (lg,) = rg.parse_log(log_text(tag=st["tag"], mem=False).replace("case c", f"case {st['case']}"))
+        logs.append(lg)
+    out = ROOT / "build" / "pc" / "gtemat-test-refresh"
+    redux = ROOT / "build" / "gtemat-test-redux2"
+    redux.parent.mkdir(parents=True, exist_ok=True)
+    redux.write_bytes(b"")
+    A, B = "SCPH-7001 (US) (502224b6)", "OpenBIOS"
+    state = {"ok": True, "bios": A}
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: (state["ok"], "PASS steps=2" if state["ok"] else "FAIL no", logs, "raw log\n", state["bios"]))
+    plan_text = rg.replay_in(steps)
+    meta_dict = {"schema": gc.SCHEMA, "plan": "x"}
+    try:
+        reused, ok, _, bios = gc.recording(steps, plan_text, meta_dict, out, redux, 5, False)
+        assert not reused and ok and bios == A
+        gc.write_new(out / "redux.meta.json", json.dumps(meta_dict))
+        reused, ok, _, bios = gc.recording(steps, plan_text, meta_dict, out, redux, 5, True)
+        assert reused and ok and bios == A                                  # the good recording is reused with its BIOS
+        state["ok"], state["bios"] = False, B
+        reused, ok, _, bios = gc.recording(steps, plan_text, meta_dict, out, redux, 5, False)       # the forced refresh fails on B
+        assert not reused and not ok and bios == B
+        assert not (out / "redux.meta.json").exists()                       # the old recording is no longer reusable
+        assert (out / "redux.bios").read_text() == f"bios {A}\n" and (out / "gtemat.bios").read_text() == f"bios {B}\n"
+        reused, ok, _, bios = gc.recording(steps, plan_text, meta_dict, out, redux, 5, True)        # --reuse-redux afterwards
+        assert not reused and not ok and bios == B                          # runs Redux again; never A's results under B
+    finally:
+        for p in out.glob("*"):
+            p.unlink()
+        if out.exists():
+            out.rmdir()
+        redux.unlink()
+        wd = ROOT / "build" / "pc" / "gtemat-work"
+        if wd.exists() and not any(wd.iterdir()):
+            wd.rmdir()
+
+
+class FakeRedux:
+    """smoke.run_group replaced: writes the probe's log and result the way the Lua side would, returns a smoke.Run with Redux's start-up lines."""
+
+    def __init__(self, steps, bios_lines):
+        self.steps, self.bios_lines = steps, list(bios_lines)
+
+    def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+        text = "".join(log_text(tag=st["tag"], mem=False).replace("case c", f"case {st['case']}") for st in self.steps)
+        Path(env["MML_GTEMAT_PLAN"]).with_name("probe.log").write_text(text)
+        Path(env["MML_GTEMAT_RESULT"]).write_text(f"PASS steps={len(self.steps)}\n")
+        run = smoke.Run()
+        run.returncode = 0
+        run.bios_lines.extend(self.bios_lines)
+        return run
+
+
+@pytest.fixture
+def real_runner(monkeypatch, tmp_path):
+    """The real run_plan/run with only smoke.run_group, the stub build and the ELF symbol table replaced."""
+    steps = rg.make_steps({"SquareRoot0"}, 1, 1)[:2]
+    exe, elf = tmp_path / "ROCK_NEO.EXE", tmp_path / "main.elf"
+    exe.write_bytes(b"x")
+    elf.write_bytes(b"x")
+    names = {st["fn"] for st in steps} | {rg.HOOK}
+    monkeypatch.setattr(smoke, "elf_symbols", lambda p: [(n, 0x80070000 + 4 * i, 4, "func") for i, n in enumerate(sorted(names))])
+    syms = {k: 0x801E0000 + 4 * i for i, k in enumerate(rg.STUB_SYMBOLS)}
+    syms["load"] = 0x801E0000
+    monkeypatch.setattr(rg, "build_stub", lambda work: (work / "stub.bin", syms))
+    real = rg.run_plan
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: real(*a, exe=exe, elf=elf, **k))
+    out = ROOT / "build" / "pc" / "gtemat-test-real"
+    redux = ROOT / "build" / "gtemat-test-redux3"
+    redux.parent.mkdir(parents=True, exist_ok=True)
+    redux.write_bytes(b"")
+    yield steps, out, redux
+    for p in out.glob("*"):
+        p.unlink()
+    if out.exists():
+        out.rmdir()
+    redux.unlink()
+    wd = ROOT / "build" / "pc" / "gtemat-work"
+    if wd.exists() and not any(wd.iterdir()):
+        wd.rmdir()
+
+
+def test_the_real_runner_carries_the_bios_from_the_startup_lines_to_the_retained_files(monkeypatch, real_runner):
+    steps, out, redux = real_runner
+    monkeypatch.setattr(smoke, "run_group", FakeRedux(steps, ("Known BIOS detected: SCPH-7001 (US) (502224b6)",)))
+    ok, msg, _, bios = rg.run(steps, out, redux, 5)
+    assert ok, msg
+    assert bios == "SCPH-7001 (US) (502224b6)"
+    for name in ("redux.bios", "gtemat.bios"):
+        assert (out / name).read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+    assert gc.recorded_bios(out / "redux.bios") == "SCPH-7001 (US) (502224b6)"
+
+
+def test_the_real_runner_records_an_unknown_bios_when_redux_printed_no_startup_line(monkeypatch, real_runner):
+    steps, out, redux = real_runner
+    monkeypatch.setattr(smoke, "run_group", FakeRedux(steps, ()))
+    ok, msg, _, bios = rg.run(steps, out, redux, 5)
+    assert ok, msg
+    assert bios == "?" and (out / "redux.bios").read_text() == "bios ?\n" and gc.recorded_bios(out / "redux.bios") == "?"
+
+
+def plan_and_logs():
+    steps = rg.make_steps({"SquareRoot0"}, 1, 1)[:2]
+    logs = []
+    for st in steps:
+        (lg,) = rg.parse_log(log_text(tag=st["tag"], mem=False).replace("case c", f"case {st['case']}"))
+        logs.append(lg)
+    return steps, logs
+
+
+@pytest.fixture
+def tree(monkeypatch, tmp_path):
+    """A build tree of its own under tmp_path (the roots patched, as the other tools' fixtures do): the output directory, the scratch
+    parent, a stand-in Redux binary and a sentinel file all lie on one mount, so a hard link between them works wherever pytest's
+    basetemp is."""
+    build = tmp_path / "build"
+    build.mkdir()
+    monkeypatch.setattr(rg, "BUILD", build)
+    monkeypatch.setattr(rg, "SCRATCH_PARENT", build / "pc" / "gtemat-work")
+    redux = tmp_path / "redux-binary"
+    redux.write_bytes(b"")
+    return build / "pc" / "gtemat", redux, tmp_path
+
+
+@pytest.mark.parametrize("sidecar,good", [("redux.bios", True), ("gtemat.bios", False)])
+def test_the_bios_sidecars_are_refused_as_a_hard_link_a_directory_or_a_link_put_in_during_the_run(sidecar, good, monkeypatch, tree):
+    steps, logs = plan_and_logs()
+    out, redux, tmp_path = tree
+    calls = []
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+
+    def fake_plan(*a, **k):
+        calls.append(1)
+        if during:
+            (out / sidecar).symlink_to(sentinel)                     # appears after the preflight, while Redux ran
+        return good, "PASS steps=2" if good else "FAIL no", logs, "raw log\n", "SCPH-7001 (US) (502224b6)"
+
+    monkeypatch.setattr(rg, "run_plan", fake_plan)
+    during = False
+    out.mkdir(parents=True)
+    os.link(sentinel, out / sidecar)                                 # both ends on tmp_path's mount
+    with pytest.raises(rg.SetupError, match="hard links"):
+        rg.run(steps, out, redux, 5)
+    (out / sidecar).unlink()
+    (out / sidecar).mkdir()
+    with pytest.raises(rg.SetupError, match="not a plain file|is a directory"):
+        rg.run(steps, out, redux, 5)
+    assert calls == []                                            # refused before Redux was started
+    (out / sidecar).rmdir()
+    during = True
+    with pytest.raises(rg.SetupError, match="symbolic link"):
+        rg.run(steps, out, redux, 5)
+    assert calls == [1] and sentinel.read_text() == "keep me\n"
+
+
+@pytest.mark.parametrize("name", ["gtemat.log", "gtemat.bios", "replay.in", "redux.out", "redux.bios"])
+@pytest.mark.parametrize("spelling", ["absolute", "relative-to-build"])
+def test_a_log_that_is_one_of_the_fixed_outputs_is_refused_before_anything_runs(name, spelling, monkeypatch, tree):
+    steps, logs = plan_and_logs()
+    out, redux, _ = tree
+    calls = []
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: calls.append(1) or (True, "PASS steps=2", logs, "raw log\n", "OpenBIOS"))
+    log = out / name if spelling == "absolute" else Path("build/pc/gtemat") / name
+    if spelling != "absolute":
+        monkeypatch.chdir(tree[2])
+    with pytest.raises(rg.SetupError, match="is one of the files this run writes"):
+        rg.run(steps, out, redux, 5, log)
+    assert calls == [] and not out.exists()                        # nothing written, no subprocess, no directory created
+
+
+def test_a_log_named_redux_bios_cannot_replace_an_older_recordings_bios_after_a_failed_run(monkeypatch, tree):
+    """Success on A, then a failed run on B with --log <out>/redux.bios: refused, the recording and its BIOS are kept."""
+    steps, logs = plan_and_logs()
+    out, redux, _ = tree
+    A, B = "SCPH-7001 (US) (502224b6)", "OpenBIOS"
+    state = {"ok": True, "bios": A}
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: (state["ok"], "PASS steps=2" if state["ok"] else "FAIL no", logs, "raw log\n", state["bios"]))
+    ok, _, _, bios = rg.run(steps, out, redux, 5)
+    assert ok and bios == A
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    state["ok"], state["bios"] = False, B
+    with pytest.raises(rg.SetupError, match="is one of the files this run writes"):
+        rg.run(steps, out, redux, 5, out / "redux.bios")
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+    assert gc.recorded_bios(out / "redux.bios") == A
+    # the same with --log gtemat.bios on an ordinary run: the record just written is not overwritten by Redux's stdout
+    state["ok"], state["bios"] = True, B
+    with pytest.raises(rg.SetupError, match="is one of the files this run writes"):
+        rg.run(steps, out, redux, 5, out / "gtemat.bios")
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+
+
+def test_a_log_beside_the_fixed_outputs_is_still_published(monkeypatch, tree):
+    steps, logs = plan_and_logs()
+    out, redux, _ = tree
+    monkeypatch.setattr(rg, "run_plan", lambda *a, **k: (True, "PASS steps=2", logs, "raw log\n", "OpenBIOS"))
+    ok, *_ = rg.run(steps, out, redux, 5, out / "stdout.txt")
+    assert ok and (out / "stdout.txt").exists() and (out / "redux.bios").read_text() == "bios OpenBIOS\n"
 
 
 def test_lua_file_follows_the_redux_rules():
@@ -378,3 +590,12 @@ def test_lua_file_follows_the_redux_rules():
 def test_every_function_of_the_universe_has_a_signature():
     for fn, (n, kind) in rg.FUNCTIONS.items():
         assert 1 <= n <= 4 and kind in ("ptr", "int", "void")
+
+
+def test_recorded_bios_reads_the_sidecar_and_says_unknown_when_it_is_missing(tmp_path):
+    f = tmp_path / "redux.bios"
+    assert gc.recorded_bios(f) == "?"                                 # a recording from before the BIOS was kept
+    f.write_text("bios SCPH-7001 (US) (502224b6)\n")
+    assert gc.recorded_bios(f) == "SCPH-7001 (US) (502224b6)"
+    f.write_text("something else\n")
+    assert gc.recorded_bios(f) == "?"

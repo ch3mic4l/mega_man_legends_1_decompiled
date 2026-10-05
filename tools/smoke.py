@@ -233,8 +233,48 @@ def terminate_guard():
 
 # --- running Redux ----------------------------------------------------------------------------------------------------
 
+# The start-up lines of Redux's stdout that name the BIOS it loaded. The only thing the
+# tools ever learn about a BIOS image: its image is a black box (docs/legal.md), never read, disassembled or copied.
+BIOS_LINE_RE = re.compile(r"Known BIOS detected: |^OpenBIOS detected \(\w+\)|^Unknown bios loaded \(\w+\)|Loaded BIOS: ")
+
+
+def bios_identity(log_text):
+    """What Redux's start-up lines say it loaded: the known name with its CRC, or `OpenBIOS (crc)`, or `unknown (crc)`, with the file name
+    of a BIOS loaded from a path (`Loaded BIOS: ...`); `?` when none of those lines is in the log."""
+    m = re.search(r"Known BIOS detected: (.+)", log_text)
+    if m:
+        what = m.group(1).strip()
+    else:
+        m = re.search(r"^(OpenBIOS detected \(\w+\)|Unknown bios loaded \(\w+\))", log_text, re.M)
+        what = m.group(1).strip() if m else None
+    f = re.search(r"Loaded BIOS: (?:.*/)?(.+)", log_text)
+    if what and f:
+        return f"{what} [{f.group(1).strip()}]"
+    return what or (f.group(1).strip() if f else "?")
+
+
+def bios_text(bios):
+    """`BIOS <identity>` for a result line; an identity of `?` (no start-up line in Redux's stdout) says so."""
+    return f"BIOS {bios}" if bios and bios != "?" else "BIOS unknown (Redux printed no BIOS start-up line)"
+
+
+def bios_record(bios):
+    """The text of a `<name>.bios` file kept beside a strictly parsed log: the identity Redux printed (`?` when it printed none)."""
+    return f"bios {bios or '?'}\n"
+
+
+def common_bios(identities):
+    """(identity, problem) of the runs of one tool: the one identity they all name, or `?` plus a problem text when two runs ran on different
+    BIOSes (a measurement that mixes them is not one measurement). Runs that printed no line (`?`) are not a difference by themselves."""
+    named = sorted({b for b in identities if b and b != "?"})
+    if len(named) > 1:
+        return "?", "the runs loaded different BIOSes: " + " vs ".join(named)
+    return (named[0] if named else "?"), None
+
+
 class Run:
-    """What `run_group` saw: exit code, whether it hit the wall timeout, the first exception line, the output tail."""
+    """What `run_group` saw: exit code, whether it hit the wall timeout, the first exception line, the output tail, and the lines of
+    Redux's stdout that name the BIOS (`bios`: `bios_identity` of them, always read from the whole stream, whether or not a log is kept)."""
 
     def __init__(self):
         self.returncode = None
@@ -242,6 +282,11 @@ class Run:
         self.exception = None
         self.tail = collections.deque(maxlen=60)
         self.seconds = 0.0
+        self.bios_lines = []
+
+    @property
+    def bios(self):
+        return bios_identity("\n".join(self.bios_lines))
 
 
 def kill_group(pgid, grace, poll=0.05, sig=signal.SIGINT):
@@ -292,6 +337,8 @@ def run_group(cmd, cwd, env, timeout, grace=5.0, exception_wait=2.0, log=None, p
                     pass                    # keep draining the pipe: a full pipe would stall Redux
             line = raw.decode("utf-8", "replace").rstrip("\n")
             run.tail.append(line)
+            if len(run.bios_lines) < 8 and BIOS_LINE_RE.search(line):
+                run.bios_lines.append(line)
             if run.exception is None and EXCEPTION_RE.search(line) and not (ignore_re and ignore_re.search(line)):
                 run.exception = line
                 seen_at.append(time.monotonic())
@@ -360,7 +407,7 @@ def verdict(result, run, symbols, cue, timeout):
                            f"(status {run.returncode})")
         return True, (f"smoke: PASS {cue} (title @f{result.get('title')}, menu @f{result.get('menu')}, "
                       f"stage @f{result.get('stage')}, live {result.get('live')} frames, "
-                      f"longest gap between game frames {result.get('beat_gap')})")
+                      f"longest gap between game frames {result.get('beat_gap')}, {bios_text(run.bios)})")
     if result["kind"] == "FAIL":
         return False, f"smoke: FAIL {cue}: {state}{where}{frame} ({result.get('reason', 'no reason')})"
     if run.timed_out:

@@ -121,19 +121,7 @@ def find_initial_state(results):
     return sorted({x & 0x7FFFFFFF for x in cands})
 
 
-def bios_identity(log_text):
-    """What Redux's start-up lines say it loaded: the known name with its CRC, or `OpenBIOS (crc)`, or `unknown (crc)`, with the file name
-    of a BIOS loaded from a path (`Loaded BIOS: ...`); `?` when none of those lines is in the log."""
-    m = re.search(r"Known BIOS detected: (.+)", log_text)
-    if m:
-        what = m.group(1).strip()
-    else:
-        m = re.search(r"^(OpenBIOS detected \(\w+\)|Unknown bios loaded \(\w+\))", log_text, re.M)
-        what = m.group(1).strip() if m else None
-    f = re.search(r"Loaded BIOS: (?:.*/)?(.+)", log_text)
-    if what and f:
-        return f"{what} [{f.group(1).strip()}]"
-    return what or (f.group(1).strip() if f else "?")
+bios_identity = smoke.bios_identity      # shared with every Redux tool (tools/smoke.py)
 
 
 def add_bios(cmd, bios, before):

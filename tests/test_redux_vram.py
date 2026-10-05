@@ -686,7 +686,7 @@ def test_judging_a_scene_against_the_list(tmp_path):
     assert status == "ack" and lines[0].startswith("ACK    r: VRAM equal, GPUREAD 1 of 2 words differ")
 
 
-def run_main(tmp_path, monkeypatch, ack_text, theirs, capsys, extra=()):
+def run_main(tmp_path, monkeypatch, ack_text, theirs, capsys, extra=(), bios_lines=None):
     """main() with a fake Redux: three scenes a, b, c whose own VRAMs are blank; `theirs` is {name: {(x, y): value}} (what Redux
     drew); the acknowledged list is `ack_text`. Returns (exit status, stdout lines)."""
     out = rv.BUILD / "pc" / "vram-test-ack"
@@ -698,10 +698,27 @@ def run_main(tmp_path, monkeypatch, ack_text, theirs, capsys, extra=()):
         (out / "ours" / f"{i:04d}.vram").write_bytes(blank())
 
     def fake_redux(redux, scenes, work, timeout, log, grace):
-        return True, "", {k: rv.Result(with_pixels(blank(), theirs.get(s.name, {}))) for k, s in enumerate(scenes)}
+        return True, "", {k: rv.Result(with_pixels(blank(), theirs.get(s.name, {}))) for k, s in enumerate(scenes)}, "SCPH-7001 (US) (502224b6)"
 
     monkeypatch.setattr(rv, "run_exporter", lambda *a, **k: None)
-    monkeypatch.setattr(rv, "run_redux", fake_redux)
+    if bios_lines is None:
+        monkeypatch.setattr(rv, "run_redux", fake_redux)
+    else:
+        import smoke
+        monkeypatch.setattr(rv, "build_player", lambda work, big=False: (work / "player.exe", {"in_size": rv.IN_BUF_SIZE}))
+
+        def fake_group(cmd, cwd, env, timeout, **kw):
+            plan = Path(env["MML_VRAM_PLAN"]).read_text()
+            outdir = Path(re.search(r'out="([^"]*)"', plan).group(1))
+            for i in range(3):
+                (outdir / f"{i:04d}.vram").write_bytes(blank())
+            Path(env["MML_VRAM_RESULT"]).write_text("PASS\n")
+            run = smoke.Run()
+            run.returncode = 0
+            run.bios_lines.extend(bios_lines)
+            return run
+
+        monkeypatch.setattr(smoke, "run_group", fake_group)
     monkeypatch.setattr(rv, "redux_version", lambda r: "test")
     ack = write_ack(tmp_path / "ack.yaml", ack_text)
     try:
@@ -716,7 +733,17 @@ def test_main_exits_0_when_every_difference_is_acknowledged(tmp_path, monkeypatc
     code, lines = run_main(tmp_path, monkeypatch, ack, {"b": {(3, 3): 7}}, capsys)
     assert code == 0
     assert lines[0] == "MATCH  a" and lines[1].startswith("ACK    b: 1 px differ") and lines[2] == "MATCH  c"
-    assert lines[-1] == "pc-vram: 3 scenes, 2 match, 1 acknowledged, 0 unexpected (Redux test -interpreter -softgpu)"
+    assert lines[-1] == "pc-vram: 3 scenes, 2 match, 1 acknowledged, 0 unexpected (Redux test -interpreter -softgpu, BIOS SCPH-7001 (US) (502224b6))"
+
+
+def test_the_real_runner_carries_the_bios_from_the_startup_lines_to_the_last_line(tmp_path, monkeypatch, capsys):
+    code, lines = run_main(tmp_path, monkeypatch, "scenes: {}\n", {}, capsys, bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",))
+    assert code == 0 and lines[-1] == "pc-vram: 3 scenes, 3 match, 0 acknowledged, 0 unexpected (Redux test -interpreter -softgpu, BIOS SCPH-7001 (US) (502224b6))"
+
+
+def test_the_real_runner_says_the_bios_is_unknown_when_redux_printed_no_startup_line(tmp_path, monkeypatch, capsys):
+    code, lines = run_main(tmp_path, monkeypatch, "scenes: {}\n", {}, capsys, bios_lines=())
+    assert code == 0 and lines[-1].endswith("BIOS unknown (Redux printed no BIOS start-up line))")
 
 
 def test_main_exits_1_on_an_unlisted_difference_or_a_changed_count(tmp_path, monkeypatch, capsys):

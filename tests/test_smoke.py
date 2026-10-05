@@ -180,6 +180,7 @@ def fake_run(**kw):
     r.timed_out = kw.get("timed_out", False)
     r.exception = kw.get("exception")
     r.tail.extend(kw.get("tail", []))
+    r.bios_lines.extend(kw.get("bios_lines", []))
     return r
 
 
@@ -189,7 +190,31 @@ PASS_LINE = "PASS title=10 menu=20 stage=30 live=450 beat_gap=14"
 def test_verdict_pass():
     ok, line = smoke.verdict(smoke.parse_result(PASS_LINE), fake_run(), SYMBOLS, "x.cue", 9)
     assert ok and line == ("smoke: PASS x.cue (title @f10, menu @f20, stage @f30, live 450 frames, "
-                           "longest gap between game frames 14)")
+                           "longest gap between game frames 14, BIOS unknown (Redux printed no BIOS start-up line))")
+
+
+def test_verdict_pass_names_the_bios():
+    run = fake_run(bios_lines=["Known BIOS detected: SCPH-7001 (US) (502224b6)"])
+    ok, line = smoke.verdict(smoke.parse_result(PASS_LINE), run, SYMBOLS, "x.cue", 9)
+    assert ok and line.endswith("longest gap between game frames 14, BIOS SCPH-7001 (US) (502224b6))")
+
+
+@pytest.mark.parametrize("text, want", [
+    ("Known BIOS detected: SCPH-7001 (US) (502224b6)\n", "SCPH-7001 (US) (502224b6)"),
+    ("Loaded BIOS: /a/b/openbios.bin\nOpenBIOS detected (0a1b2c3d)\n", "OpenBIOS detected (0a1b2c3d) [openbios.bin]"),
+    ("Unknown bios loaded (deadbeef)\n", "Unknown bios loaded (deadbeef)"),
+    ("nothing\n", "?"),
+])
+def test_bios_identity_lines(text, want):
+    assert smoke.bios_identity(text) == want
+
+
+def test_common_bios():
+    assert smoke.common_bios(["A (1)", "A (1)"]) == ("A (1)", None)
+    assert smoke.common_bios(["?", "A (1)"]) == ("A (1)", None)
+    assert smoke.common_bios([]) == ("?", None)
+    bios, why = smoke.common_bios(["A (1)", "B (2)"])
+    assert bios == "?" and "different BIOSes" in why and "A (1)" in why and "B (2)" in why
 
 
 def test_verdict_a_pass_followed_by_a_wall_timeout_is_a_fail():
@@ -343,12 +368,14 @@ def test_smoke_pass_end_to_end_and_the_scratch_dir_is_gone(tmp_path, fake_env, m
         assert os.path.isfile(os.environ["MML_SMOKE_SYMS"])
         assert os.environ["MML_SMOKE_LIVE_FRAMES"] == "300"
         print("The memory card", sys.argv[sys.argv.index("-memcard1") + 1], "doesn't exist - creating it")
+        print("Known BIOS detected: SCPH-7001 (US) (502224b6)")
         open(os.environ["MML_SMOKE_RESULT"], "w").write("PASS title=1 menu=2 stage=3 live=300 beat_gap=2\\n")
         open(os.environ["MML_SMOKE_SHOTS"] + "/live-end.ppm", "wb").write(b"P6\\n2 1\\n255\\n" + bytes(range(6)))
     """)
     before = set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*"))
     status, line = smoke.smoke(cue, elfp, 60, frames=300, screenshots=shots, redux=redux, grace=1.0)
     assert status == 0 and "smoke: PASS" in line and "live 300 frames" in line
+    assert "BIOS SCPH-7001 (US) (502224b6)" in line      # read from Redux's stdout though no --log was given
     assert set(Path(smoke.tempfile.gettempdir()).glob("mml-smoke-*")) == before
     syms_text = (tmp_path / "smoke_syms.lua").read_text()
     assert syms_text.count("Game_stage = 0x800C1B60") == 1 and syms_text.count("Frame_vsync_count = 0x80098888") == 1

@@ -267,7 +267,21 @@ def test_cli_match_prints_the_summary_and_exits_0(tmp_path, capsys):
     a, b = write(tmp_path, "a.json", doc()), write(tmp_path, "b.json", doc("pc"))
     assert rc.main([str(a), str(b)]) == 0
     out = capsys.readouterr().out.strip().splitlines()
-    assert out[-1] == "ramhash-compare: 3 checkpoints, 3 match, 0 differ" and out[0].startswith("checkpoint 0 main: MATCH")
+    assert out[-1] == "ramhash-compare: 3 checkpoints, 3 match, 0 differ" and out[1].startswith("checkpoint 0 main: MATCH")
+    assert out[0] == "ramhash-compare: Redux's file was recorded on BIOS unknown (not recorded in the file)"      # doc() has no `bios`
+
+
+def test_cli_names_the_bios_the_redux_file_was_recorded_on(tmp_path, capsys):
+    d = doc()
+    d["redux"] = {"commit": "abc1234", "bios": "SCPH-7001 (US) (502224b6)"}
+    a, b = write(tmp_path, "a.json", d), write(tmp_path, "b.json", doc("pc"))
+    assert rc.main([str(a), str(b)]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "ramhash-compare: Redux's file was recorded on BIOS SCPH-7001 (US) (502224b6)"
+    d["redux"]["bios"] = "?"
+    a = write(tmp_path, "a.json", d)
+    assert rc.main([str(a), str(b)]) == 0
+    assert "BIOS unknown (Redux printed no start-up line)" in capsys.readouterr().out.splitlines()[0]
+    assert rc.recorded_bios({"bios": "X"}) == "BIOS X"
 
 
 def test_cli_diff_exits_1(tmp_path, capsys):

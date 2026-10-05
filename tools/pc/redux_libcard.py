@@ -560,7 +560,7 @@ def resolve_plan(steps, addr_of):
 
 
 def run_plan(redux, variant, cue, steps, work, timeout, log=None):
-    """Run `steps` (from `make_steps`) in the booted ROCK_NEO.EXE. Returns (ok, message, [StepLog])."""
+    """Run `steps` (from `make_steps`) in the booted ROCK_NEO.EXE. Returns (ok, message, [StepLog], the BIOS Redux says it loaded)."""
     try:
         return _run_plan(redux, variant, cue, steps, work, timeout, log)
     except OSError as e:
@@ -598,6 +598,7 @@ def _run_plan(redux, variant, cue, steps, work, timeout, log):
     env = dict(os.environ, MML_LIBCARD_PLAN=str(work / "plan.lua"), MML_LIBCARD_RESULT=str(result))
     cmd = rc.redux_command(redux, EXE, cue, LUA, (work / "mc1.mcd", work / "mc2.mcd"))
     run = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, log=log)
+    bios = run.bios
     text = result.read_text().strip() if result.is_file() else ""
     raw = probe_log.read_text() if probe_log.is_file() else ""
     try:
@@ -606,20 +607,20 @@ def _run_plan(redux, variant, cue, steps, work, timeout, log):
     except ValueError as e:
         logs, malformed = [], str(e)
     if run.exception:
-        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs
+        return False, f"Redux reported a CPU exception: {run.exception.strip()}", logs, bios
     if run.timed_out:
         # the script ends with PCSX.quit, so a Redux still running at the timeout is stopped by the wrapper and did not finish cleanly,
         # whatever the result file and the log say (`smoke.verdict` does the same): a timeout is never a PASS
-        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs
+        return False, f"wall-clock timeout of {timeout:g} s after {len(logs)} of {len(resolved)} steps ({text or 'no result'})", logs, bios
     if text.startswith("PASS") and run.returncode == 0:
         if malformed:
-            return False, f"the probe said {text} but its log does not parse: {malformed}", logs
+            return False, f"the probe said {text} but its log does not parse: {malformed}", logs, bios
         problems = validate(resolved, logs, raw, text)
         if problems:
             more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
-            return False, f"the probe said {text} but the evidence is incomplete: " + "; ".join(problems[:3]) + more, logs
-        return True, text, logs
-    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs
+            return False, f"the probe said {text} but the evidence is incomplete: " + "; ".join(problems[:3]) + more, logs, bios
+        return True, text, logs, bios
+    return False, f"Redux stopped after {len(logs)} of {len(resolved)} steps (status {run.returncode}): {text or 'no result'}", logs, bios
 
 
 # --- what the log must show ---------------------------------------------------------------------------------------------------------
@@ -1041,6 +1042,11 @@ def main(argv=None):
                     raise SetupError(f"{log_path}: no retained capture")
                 problems, logs = revalidate(v, log_path, args.only)
                 print(f"== {v}: " + ("revalidated, evidence complete" if not problems else f"EVIDENCE INCOMPLETE ({len(problems)} problems)"))
+                bios_path = Path(args.revalidate) / f"{v}.bios"
+                if bios_path.is_file() and not bios_path.is_symlink():
+                    print("   capture " + bios_path.read_text(errors="replace").strip()[:200].replace("bios ", "BIOS ", 1))
+                else:
+                    print("   capture BIOS not recorded (no " + bios_path.name + ")")
                 for problem in problems[:10]:
                     print(f"   {problem}")
                 if logs and not problems:
@@ -1057,12 +1063,14 @@ def main(argv=None):
         out = pre.dir(args.out, "--out")
         for v in variants:
             pre.file(out / f"{v}.log", "the final log")
+            pre.file(out / f"{v}.bios", "the BIOS record")
         parent = pre.scratch(SCRATCH_PARENT)
         try:
             out.mkdir(parents=True, exist_ok=True)
         except OSError as e:
             raise SetupError(f"--out {out}: {e.strerror or e}") from e
         rcode = 0
+        bioses, mixed = [], False
         for v in variants:
             try:
                 parent.mkdir(parents=True, exist_ok=True)
@@ -1070,15 +1078,25 @@ def main(argv=None):
             except OSError as e:
                 raise SetupError(f"scratch directory {SCRATCH_PARENT}: {e.strerror or e}") from e
             try:
-                ok, msg, logs = run_plan(redux, v, cue, plans[v], work, args.timeout)
+                ok, msg, logs, bios = run_plan(redux, v, cue, plans[v], work, args.timeout)
                 rc.write_output_file(out / f"{v}.log", (work / "probe.log").read_text() if (work / "probe.log").is_file() else "")
+                # the probe log is parsed strictly (and revalidated), so the BIOS has a file of its own beside it
+                rc.write_output_file(out / f"{v}.bios", smoke.bios_record(bios), "the BIOS record")
             finally:
                 shutil.rmtree(work, ignore_errors=True)
+            if ok:
+                msg = f"{msg} ({smoke.bios_text(bios)})"
             print(f"== {v}: {msg}")
             if ok:
                 print(bvector_summary(logs))
             for st in logs:
                 print(brief(st, 1 if args.cycles else TICK, args.full))
+            bioses.append(bios)
+            _, why = smoke.common_bios(bioses)
+            if why and not mixed:
+                mixed = True      # the runs' own logs and BIOS records stay: they are the diagnostic
+                print(f"redux_libcard: FAILED: {v}: {why} (a measurement that mixes BIOSes is not one measurement; see the .bios files in {out})", file=sys.stderr)
+                rcode = 1
             if not ok:
                 print(f"redux_libcard: {v} FAILED: {msg} (raw log: {out / (v + '.log')})", file=sys.stderr)
                 rcode = 1

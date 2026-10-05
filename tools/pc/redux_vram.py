@@ -528,7 +528,7 @@ def read_words(data):
 
 
 def run_redux(redux, scenes, work, timeout, log=None, grace=5.0, big=False):
-    """Run `scenes` through Redux in the scratch directory `work`; returns (ok, message, {index: Result}). `ok` is True
+    """Run `scenes` through Redux in the scratch directory `work`; returns (ok, message, {index: Result}, the BIOS Redux says it loaded). `ok` is True
     when the Lua side reported PASS for every scene and Redux exited with status 0. `big`: the big-input player (build_player)."""
     exe, syms = build_player(work, big)
     pack, index = make_pack(scenes, syms["in_size"])
@@ -550,14 +550,14 @@ def run_redux(redux, scenes, work, timeout, log=None, grace=5.0, big=False):
             got[i] = Result(f.read_bytes(), read_words(rf.read_bytes()) if rf.is_file() else [],
                             int(ef.read_text().strip()) if ef.is_file() else 0)
     if run.exception:
-        return False, f"Redux reported a CPU exception: {run.exception.strip()}", got
+        return False, f"Redux reported a CPU exception: {run.exception.strip()}", got, run.bios
     if text.startswith("PASS") and run.returncode == 0 and len(got) == len(scenes):
-        return True, text, got
+        return True, text, got, run.bios
     if run.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s after {len(got)} of {len(scenes)} scenes ({text or 'no result'})", got
+        return False, f"wall-clock timeout of {timeout:g} s after {len(got)} of {len(scenes)} scenes ({text or 'no result'})", got, run.bios
     tail = " | ".join(list(run.tail)[-3:])
     return False, f"Redux stopped after {len(got)} of {len(scenes)} scenes (status {run.returncode}): {text or 'no result'}" \
-        f"{' | ' + tail if tail else ''}", got
+        f"{' | ' + tail if tail else ''}", got, run.bios
 
 
 # --- main --------------------------------------------------------------------------------------------------------
@@ -701,7 +701,7 @@ def main(argv=None):
                 guard.check()
                 redux_log = work / "redux.log"
                 try:
-                    ok, message, got = run_redux(Path(args.redux), [s for _, s in picked], work, args.timeout, redux_log, args.grace)
+                    ok, message, got, bios = run_redux(Path(args.redux), [s for _, s in picked], work, args.timeout, redux_log, args.grace)
                 finally:
                     if log:         # Redux's stdout to --log, kept for a failed or interrupted run too (written without following a link)
                         try:
@@ -734,10 +734,11 @@ def main(argv=None):
     n_match, n_ack, n_bad = (judged.count(k) for k in ("match", "ack", "unexpected"))
     if not ok:
         print(f"pc-vram: FAIL {message}", file=sys.stderr)
-        print(f"pc-vram: FAIL {len(results)} of {len(picked)} scenes compared, {n_ack} acknowledged, {n_bad} unexpected ({message})")
+        print(f"pc-vram: FAIL {len(results)} of {len(picked)} scenes compared, {n_ack} acknowledged, {n_bad} unexpected ({message}; "
+              f"{smoke.bios_text(bios)})")
         return 1
     print(f"pc-vram: {len(results)} scenes, {n_match} match, {n_ack} acknowledged, {n_bad} unexpected (Redux "
-          f"{redux_version(args.redux)} -interpreter -softgpu)")
+          f"{redux_version(args.redux)} -interpreter -softgpu, {smoke.bios_text(bios)})")
     return 1 if n_bad else 0
 
 

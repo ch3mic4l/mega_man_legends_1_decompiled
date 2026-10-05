@@ -2,6 +2,7 @@
 printed description, the symbol hand-over to the Lua side, the rule that outputs stay under build/, the runner with Redux
 mocked (smoke.run_group), and static checks of the Lua file and of the hook in boot_smoke.lua."""
 import re
+import os
 import sys
 from pathlib import Path
 
@@ -152,7 +153,9 @@ def test_the_outputs_stay_under_build(tmp_path, monkeypatch):
 class Fake:
     """smoke.run_group replaced: writes the probe's log and the smoke's result file the way the Lua side would."""
 
-    def __init__(self, log_text=LOG, result="PASS state=LIVE frames=1200", returncode=0, timed_out=False, exception=None):
+    def __init__(self, log_text=LOG, result="PASS state=LIVE frames=1200", returncode=0, timed_out=False, exception=None,
+                 bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios_lines = list(bios_lines)
         self.log_text, self.result, self.returncode = log_text, result, returncode
         self.timed_out, self.exception = timed_out, exception
         self.calls = []
@@ -165,6 +168,7 @@ class Fake:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios_lines)
         return run
 
 
@@ -205,6 +209,44 @@ def test_a_clean_run_exits_0_prints_the_description_and_keeps_the_log(world, cap
     assert "nice" in cmd and "-no-ui" in cmd and "-interpreter" in cmd
     assert (world["build"] / "pc" / "otmap" / "otmap.log").read_text() == LOG
     assert list((world["build"] / "pc" / "otmap-work").glob("mml-otmap-*")) == []          # scratch removed
+
+
+def test_the_bios_reaches_the_retained_record_and_the_result_line(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0 and "(BIOS SCPH-7001 (US) (502224b6))" in out, err
+    assert (world["build"] / "pc" / "otmap" / "otmap.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+    assert (world["build"] / "pc" / "otmap" / "otmap.log").read_text() == LOG       # the strictly parsed log is untouched
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios_lines=()))
+    assert rc == 0 and "BIOS unknown (Redux printed no BIOS start-up line)" in out
+    assert (world["build"] / "pc" / "otmap" / "otmap.bios").read_text() == "bios ?\n"
+
+
+def test_a_failed_run_keeps_the_bios_record_too(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(result="FAIL stage reason=timeout", returncode=1))
+    assert rc == 1 and (world["build"] / "pc" / "otmap" / "otmap.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+
+
+def test_a_bios_record_that_is_a_symlink_is_refused_and_untouched(world, capsys, tmp_path):
+    outside = tmp_path / "outside.bios"
+    outside.write_text("keep me")
+    out_dir = world["build"] / "pc" / "otmap"
+    out_dir.mkdir(parents=True)
+    (out_dir / "otmap.bios").symlink_to(outside)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "the BIOS record" in err and fake.calls == [] and outside.read_text() == "keep me"
+
+
+@pytest.mark.parametrize("name", ["otmap.bios", "otmap.log"])
+def test_a_log_that_is_one_of_the_tools_own_outputs_is_refused_before_anything_runs(world, capsys, name):
+    """--log is published after the records: it would overwrite the BIOS record (or the strictly parsed log) with Redux's stdout."""
+    fake = Fake()
+    out_dir = world["build"] / "pc" / "otmap"
+    rc, out, err = run_main(world, capsys, fake, "--log", str(out_dir / name))
+    assert rc == 2 and "is one of the files this run writes" in err and fake.calls == [] and not out_dir.exists()
 
 
 def test_the_symbols_handed_to_lua_are_the_elfs(world, capsys):
@@ -486,3 +528,41 @@ def test_the_otmap_runner_refuses_an_out_reached_through_a_linked_directory(worl
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake, "--out", str(world["build"] / "pc" / "alias" / "otmap"))
     assert rc == 2 and "symbolic link" in err and fake.calls == [] and list((world["build"] / "pc" / "real").iterdir()) == []
+
+
+def _sidecar_dir(world):
+    return world["build"] / "pc" / "otmap"
+
+
+def test_the_bios_record_is_refused_as_a_hard_link_or_a_directory_before_anything_runs(world, capsys, tmp_path):
+    out_dir = _sidecar_dir(world)
+    out_dir.mkdir(parents=True)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    rec = out_dir / "otmap.bios"
+    os.link(sentinel, rec)
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and "hard links" in err and fake.calls == [] and sentinel.read_text() == "keep me\n"
+    rec.unlink()
+    rec.mkdir()                                               # not a plain file
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 2 and ("not a plain file" in err or "is a directory" in err) and fake.calls == []
+
+
+def test_a_link_put_where_the_bios_record_goes_after_the_check_is_not_followed(world, capsys, tmp_path):
+    """Between the preflight and the write (while Redux runs) the record's place becomes a link: refused, the target untouched."""
+    out_dir = _sidecar_dir(world)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    inner = Fake()
+
+    def swapping(cmd, cwd, env, timeout, log=None, **kw):
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "otmap.bios").symlink_to(sentinel)
+        return inner(cmd, cwd, env, timeout, log, **kw)
+
+    rc, out, err = run_main(world, capsys, swapping)
+    assert rc == 2 and "symbolic link" in err and "Traceback" not in err, err
+    assert sentinel.read_text() == "keep me\n"

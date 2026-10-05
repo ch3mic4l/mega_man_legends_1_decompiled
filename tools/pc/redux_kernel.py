@@ -654,7 +654,7 @@ def describe(log, hle=None, ctors=None):
     return "\n".join(lines)
 
 
-def to_json(log, hle, ctors, watched, notes):
+def to_json(log, hle, ctors, watched, notes, bios="?"):
     """The sequence and the analysis as a dict (written to kernel.json)."""
     cleared, pending = split_unreturned(log)
     return {
@@ -662,6 +662,7 @@ def to_json(log, hle, ctors, watched, notes):
         "watched": [{"name": w["name"], "addr": a, "aliases": w["aliases"], "shape": list(w["shape"]) if w["shape"] else None}
                     for a, w in sorted(watched.items())],
         "notes": notes,
+        "bios": bios,
         "calls": [{"seq": c["seq"], "phase": c["phase"], "state": c["state"], "th": c["th"], "fn": c["fn"], "args": c["args"],
                    "ra": c["ra"], "from": c["from"], "watch": c["watch"], "v0": c["v0"], "ret_th": c["ret_th"]} for c in log["calls"]],
         "cleared": [c["seq"] for c in cleared], "pending_at_end": [c["seq"] for c in pending], "clears": log["clears"],
@@ -736,7 +737,7 @@ def universe(elf):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, poison=False):
-    """Returns (ok, message, log text, the symbols given to the probe)."""
+    """Returns (ok, message, log text, the symbols given to the probe, the BIOS Redux says it loaded)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE), ("hash script", FNV)):
@@ -799,12 +800,12 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, poison=False
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, syms
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, syms, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, syms
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, syms, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, syms
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text, syms
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, syms, r.bios
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, syms, r.bios
 
 
 def main(argv=None):
@@ -823,7 +824,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         with smoke.terminate_guard() as guard:
-            ok, msg, text, syms = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
+            ok, msg, text, syms, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
                                       args.poison_geom)
             guard.check()
         print(f"== kernel: {msg}")
@@ -851,7 +852,7 @@ def main(argv=None):
                 print(f"redux_kernel: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)
             return 1
         write_output(Path(args.out) / "kernel.json",
-                     json.dumps(to_json(log, hle, ctors, syms["watched"], syms["notes"]), indent=1, sort_keys=True) + "\n",
+                     json.dumps(to_json(log, hle, ctors, syms["watched"], syms["notes"], bios), indent=1, sort_keys=True) + "\n",
                      "the JSON file")
         print(f"redux_kernel: {len(log['calls'])} calls; {Path(args.out) / 'kernel.json'}")
         return 0

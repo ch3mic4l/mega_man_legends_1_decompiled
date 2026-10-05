@@ -309,7 +309,9 @@ def good_log(plan, **kw):
 class Fake:
     """smoke.run_group replaced: writes the probe's log and result file the way the Lua side would, returns a smoke.Run."""
 
-    def __init__(self, log_text=None, result=None, returncode=0, timed_out=False, exception=None, raises=None, edit=None, cases=("mix",)):
+    def __init__(self, log_text=None, result=None, returncode=0, timed_out=False, exception=None, raises=None, edit=None, cases=("mix",),
+                 bios_lines=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios_lines = list(bios_lines)
         self.cases = cases
         self.log_text, self.result, self.returncode = log_text, result, returncode
         self.timed_out, self.exception, self.raises, self.edit = timed_out, exception, raises, edit
@@ -329,6 +331,7 @@ class Fake:
             Path(env["MML_LIBCD_RESULT"]).write_text(result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios_lines)
         return run
 
 
@@ -411,6 +414,59 @@ def test_a_missing_redux_or_an_outside_out_is_a_setup_error(world, capsys, tmp_p
     assert rc.main(["--redux", str(world["redux"]), "--out", str(tmp_path / "outside"), *ONLY]) == 2
     assert "not under" in capsys.readouterr().err
     assert not (tmp_path / "outside").exists()
+
+
+def test_the_bios_reaches_the_retained_record_and_the_result_line(world, capsys):
+    code, out, err = run_main(world, capsys, Fake())
+    assert code == 0 and "BIOS SCPH-7001 (US) (502224b6))" in out, out + err
+    assert (world["build"] / "pc" / "libcd" / "main.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n"
+    assert not (world["build"] / "pc" / "libcd" / "main.log").read_text().startswith("bios")     # the strictly parsed log is untouched
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    code, out, err = run_main(world, capsys, Fake(bios_lines=()))
+    assert code == 0 and "BIOS unknown (Redux printed no BIOS start-up line)" in out
+    assert (world["build"] / "pc" / "libcd" / "main.bios").read_text() == "bios ?\n"
+
+
+class Sequence:
+    """smoke.run_group replaced by one Fake per call, in order."""
+
+    def __init__(self, *fakes):
+        self.fakes = list(fakes)
+        self.n = 0
+
+    def __call__(self, *a, **kw):
+        fake = self.fakes[min(self.n, len(self.fakes) - 1)]
+        self.n += 1
+        return fake(*a, **kw)
+
+
+OTHER = ("Known BIOS detected: OpenBIOS",)
+
+
+def test_two_exes_on_different_bioses_fail_and_keep_every_runs_diagnostics(world, capsys):
+    code, out, err = run_main(world, capsys, Sequence(Fake(), Fake(bios_lines=OTHER)), "--exe", "main", "--exe", "logo")
+    assert code == 1 and "the runs loaded different BIOSes" in err and "OpenBIOS" in err and "SCPH-7001 (US) (502224b6)" in err
+    d = world["build"] / "pc" / "libcd"
+    assert (d / "main.bios").read_text() == "bios SCPH-7001 (US) (502224b6)\n" and (d / "logo.bios").read_text() == "bios OpenBIOS\n"
+    assert (d / "main.log").is_file() and (d / "logo.log").is_file()
+
+
+def test_two_exes_with_one_unknown_bios_are_not_a_mismatch(world, capsys):
+    code, out, err = run_main(world, capsys, Sequence(Fake(), Fake(bios_lines=())), "--exe", "main", "--exe", "logo")
+    assert code == 0 and "different BIOSes" not in err and "BIOS unknown" in out
+    code, out, err = run_main(world, capsys, Sequence(Fake(bios_lines=()), Fake(bios_lines=())), "--exe", "main", "--exe", "logo")
+    assert code == 0 and err == ""
+
+
+def test_a_symlink_where_the_bios_record_goes_is_a_setup_error(world, capsys, tmp_path):
+    out_dir = world["build"] / "pc" / "libcd"
+    out_dir.mkdir(parents=True)
+    (out_dir / "main.bios").symlink_to(tmp_path / "elsewhere")
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and "BIOS record" in err and fake.calls == [] and not (tmp_path / "elsewhere").exists()
 
 
 def test_a_missing_exe_is_a_setup_error(world, capsys):
@@ -1218,3 +1274,41 @@ def test_no_allow_list_alternative_is_stale_on_a_real_probe_log():
     plan = rc.make_steps()
     text = Path(os.environ["MML_LIBCD_REAL_LOG"]).read_text()
     assert sw.stale(sw.sweep(plan, text) + sw.sweep(plan, text, per_step=True)) == []
+
+
+def _sidecar_dir(world):
+    return world["build"] / "pc" / "libcd"
+
+
+def test_the_bios_record_is_refused_as_a_hard_link_or_a_directory_before_anything_runs(world, capsys, tmp_path):
+    out_dir = _sidecar_dir(world)
+    out_dir.mkdir(parents=True)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    rec = out_dir / "main.bios"
+    os.link(sentinel, rec)
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and "hard links" in err and fake.calls == [] and sentinel.read_text() == "keep me\n"
+    rec.unlink()
+    rec.mkdir()                                               # not a plain file
+    fake = Fake()
+    code, out, err = run_main(world, capsys, fake)
+    assert code == 2 and ("not a plain file" in err or "is a directory" in err) and fake.calls == []
+
+
+def test_a_link_put_where_the_bios_record_goes_after_the_check_is_not_followed(world, capsys, tmp_path):
+    """Between the preflight and the write (while Redux runs) the record's place becomes a link: refused, the target untouched."""
+    out_dir = _sidecar_dir(world)
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("keep me\n")
+    inner = Fake()
+
+    def swapping(cmd, cwd, env, timeout, log=None, **kw):
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "main.bios").symlink_to(sentinel)
+        return inner(cmd, cwd, env, timeout, log, **kw)
+
+    code, out, err = run_main(world, capsys, swapping)
+    assert code == 2 and "symbolic link" in err and "Traceback" not in err, err
+    assert sentinel.read_text() == "keep me\n"

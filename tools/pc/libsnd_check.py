@@ -61,6 +61,14 @@ def load_json(path):
     return doc
 
 
+def recorded_bios(doc):
+    """The BIOS the recording ran on, as redux_libsnd.py wrote it into the JSON (`bios`); a file from before the field existed says so."""
+    b = doc.get("bios")
+    if b is None:
+        return "BIOS unknown (not recorded in the JSON)"
+    return f"BIOS {b}" if isinstance(b, str) and b != "?" else "BIOS unknown (Redux printed no start-up line)"
+
+
 def game_calls(doc):
     """The calls the game's own code made, in order (the probe's `from` is `game` or `lib`)."""
     out = [c for c in doc["calls"] if c["from"] == "game"]
@@ -273,7 +281,7 @@ def check(args):
               f"{cd_check.label_of(out / 'libsnd_check.log')})")
         return 1
     print(f"pc-libsnd: PASS ({len(calls)} game calls replayed, {n_cmp} returns compared, {sum(ignored.values())} ignored, "
-          f"{n_cmp - n_ack} equal, {n_ack} acknowledged)")
+          f"{n_cmp - n_ack} equal, {n_ack} acknowledged; Redux's recording: {recorded_bios(doc)})")
     return 0
 
 

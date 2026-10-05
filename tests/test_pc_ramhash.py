@@ -187,9 +187,11 @@ def run_dir():
     out.rmdir()
 
 
-def redux_like(path, n):
+def redux_like(path, n, bios=None):
     d = json.loads(SAMPLE.read_text())
     d["side"] = "redux"
+    if bios is not None:
+        d["redux"] = {"commit": "abc1234", "bios": bios}
     d["checkpoints"] = d["checkpoints"][:n]
     path.write_text(json.dumps(d))
 
@@ -205,6 +207,11 @@ def test_ramhash_run_outcomes(tmp_path, run_dir, capsys, monkeypatch):
     assert ramhash_run.main([*argv, "--program", str(prog)]) == 0
     out = capsys.readouterr().out
     assert "pc-ramhash: PC reached 2 of 4 checkpoints (stopped at pc_missing_lib: SsInit" in out and "pc-ramhash: PASS (" in out
+    assert "Redux's hashes: BIOS unknown (not recorded in the file))" in out.splitlines()[-1]      # a file from before the field
+    # the BIOS the Redux file was recorded on is in the PASS line
+    redux_like(run_dir / "redux.json", 4, "SCPH-7001 (US) (502224b6)")
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 0
+    assert "Redux's hashes: BIOS SCPH-7001 (US) (502224b6))" in capsys.readouterr().out.splitlines()[-1]
     # the same, but a page differs in what the PC wrote
     d = json.loads(PARTIAL.read_text())
     d["checkpoints"][0]["pages"][0xA0] = "00000001"

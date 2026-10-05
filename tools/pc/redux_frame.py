@@ -429,11 +429,12 @@ def validate_log(log, moments, presses=()):
 
 # --- the result file ----------------------------------------------------------------------------------------------------
 
-def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=()):
+def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=(), bios="?"):
     """The dict written as redux.json; `runs` is the number of boots that agreed, at least MIN_RUNS (a reference nobody cross-checked
     is not written). Schema (SCHEMA = 1):
         schema: 1, side: "redux"
-        redux: {commit, mode: "-interpreter -softgpu", runs, run_to_run_identical: true}
+        redux: {commit, mode: "-interpreter -softgpu", bios (what Redux's start-up lines say it loaded, "?" if none), runs,
+                run_to_run_identical: true}
         elf_sha1: SHA-1 of build/us/main.elf (the symbols the probe was placed with)
         presses: [{spec, button, hold}] the scripted pad input of the run (the moments file's `press:` list; [] = no input); frame_run.py
                  refuses a reference whose presses are not the ones the PC is given
@@ -455,7 +456,8 @@ def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(),
                     "mode": rec["mode"], "w": rec["w"], "h": rec["h"], "bpp": rec["bpp"],
                     "rgb_sha1": hashlib.sha1(rgb).hexdigest(), "png": f"redux/{m['name']}.png"})
     return {"schema": SCHEMA, "side": "redux",
-            "redux": {"commit": redux_commit, "mode": "-interpreter -softgpu", "runs": runs, "run_to_run_identical": True},
+            "redux": {"commit": redux_commit, "mode": "-interpreter -softgpu", "bios": bios, "runs": runs,
+                      "run_to_run_identical": True},
             "elf_sha1": elf_sha1, "presses": [dict(p) for p in presses], "press_events": [dict(e) for e in press_events], "moments": out}
 
 
@@ -505,7 +507,7 @@ def probe_syms(symbols, exe):
 
 
 def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=()):
-    """One boot with the probe. Returns (ok, message, log text, [raw bytes per moment or None]); the probe's raw log is kept as
+    """One boot with the probe. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
     <out>/run<index>.log whatever happens (state words only)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
@@ -555,12 +557,12 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, raws
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, raws, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, raws
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, raws, r.bios
     if res["kind"] != "PASS" or r.returncode != 0 or "frame-probe" not in text:
-        return False, f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, raws
-    return True, f"all moments taken ({text.strip()}) [{r.seconds:.0f} s]", log_text, raws
+        return False, f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, raws, r.bios
+    return True, f"all moments taken ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, raws, r.bios
 
 
 def sha1_of(path):
@@ -609,12 +611,16 @@ def main(argv=None):
                 json_path.unlink(missing_ok=True)
             except OSError as e:
                 raise SetupError(f"{json_path}: {e.strerror or e}") from e
-            runs = []
+            runs, bioses = [], []
             for k in range(1, args.runs + 1):
-                ok, msg, text, raws = run_once(k, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
+                ok, msg, text, raws, bios = run_once(k, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, args.log,
                                                args.grace, presses)
                 guard.check()
                 print(f"== run {k}: {msg}")
+                bioses.append(bios)
+                _, why = smoke.common_bios(bioses)
+                if why:
+                    return fail(f"run {k}: {why} (pictures of different BIOSes are not one reference)")
                 try:
                     log = parse_log(text)
                 except ValueError as e:
@@ -656,10 +662,12 @@ def main(argv=None):
                       f"window 0x{rec['window']:08x} buf {rec['buf']} counter {rec['counter']} db 0x{rec['db']:08x}; display "
                       f"{'off' if rec['off'] else 'on'} start {rec['sx']},{rec['sy']} mode {rec['mode']}; {rec['w']}x{rec['h']} {rec['bpp']} bpp")
             events = [{key: r[key] for key in ("k", "what", "pass", "cd", "since")} for r in runs[0][2]]
-            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, events)
+            doc = build_json(moments, recs, rgbs, redux_vram.redux_version(args.redux), sha1_of(args.elf), args.runs, presses, events,
+                             bios=smoke.common_bios(bioses)[0])
             publish_bytes(json_path, (json.dumps(doc, indent=1) + "\n").encode(), "the result file")
             print(f"wrote {json_path}")
-            print(f"redux-frame: PASS (moments {len(moments)}, {args.runs} runs, run-to-run identical)")
+            print(f"redux-frame: PASS (moments {len(moments)}, {args.runs} runs, run-to-run identical; "
+                  f"{smoke.bios_text(doc['redux']['bios'])})")
             return 0
     except SetupError as e:
         print(f"redux_frame: setup error: {e}", file=sys.stderr)

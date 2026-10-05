@@ -251,7 +251,7 @@ def redux_command(redux, cue, script, memcards):
 
 
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
-    """Returns (ok, message, log text)."""
+    """Returns (ok, message, log text, the BIOS Redux says it loaded)."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("boot script", SCRIPT), ("probe script", PROBE)):
@@ -261,8 +261,11 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
     pre = buildpath.Preflight(under_build, SetupError)
     out = pre.dir(out, "--out")
     final_log = pre.file(out / "otmap.log", "the final log")
+    bios_file = pre.file(out / "otmap.bios", "the BIOS record")
     if log:
         log = pre.file(log, "--log")
+        if log in (final_log, bios_file):       # --log is published after them: it would overwrite the record of the same name
+            raise SetupError(f"--log {log} is one of the files this run writes ({log.name}); give it another name")
     parent = pre.scratch(SCRATCH_PARENT)
     try:
         out.mkdir(parents=True, exist_ok=True)
@@ -305,16 +308,18 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
             raise
         text = result.read_text() if result.is_file() else ""
         log_text = publish()
+        # the probe log is parsed strictly, so the BIOS has a file of its own beside it
+        buildpath.write_output_file(bios_file, smoke.bios_record(r.bios), "the BIOS record", SetupError)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
     if r.exception:
-        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text
+        return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, r.bios
     if r.timed_out:
-        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text
+        return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
-        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text
-    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s]", log_text
+        return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
+    return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, r.bios
 
 
 def main(argv=None):
@@ -330,7 +335,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         with smoke.terminate_guard() as guard:
-            ok, msg, text = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
+            ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
             guard.check()
         print(f"== otmap: {msg}")
         try:

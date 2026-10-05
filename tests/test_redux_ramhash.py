@@ -271,10 +271,11 @@ def test_describe_prints_one_line_per_checkpoint_with_counts_only(tmp_path):
 # --- the result file --------------------------------------------------------------------------------------------------------
 
 def test_the_result_file_schema():
-    doc = rr.build_json(rr.parse_log(synth()), "abc1234", "f" * 40, 2, 1, 0)
+    doc = rr.build_json(rr.parse_log(synth()), "abc1234", "f" * 40, 2, 1, 0, "SCPH-7001 (US) (502224b6)")
     assert doc["schema"] == 1 and doc["side"] == "redux" and doc["elf_sha1"] == "f" * 40
     assert doc["hash"]["definition"] == rr.HASH_DEFINITION and doc["hash"]["pages"] == 512 and doc["hash"]["page_size"] == 4096
-    assert doc["redux"] == {"commit": "abc1234", "mode": "-interpreter", "runs": 2, "run_to_run_identical": True}
+    assert doc["redux"] == {"commit": "abc1234", "mode": "-interpreter", "bios": "SCPH-7001 (US) (502224b6)", "runs": 2,
+                          "run_to_run_identical": True}
     assert doc["selection"] == {"max_checkpoints": None, "margin": 1}
     cps = doc["checkpoints"]
     assert [c["n"] for c in cps] == list(range(6)) and cps[0]["kind"] == "main" and cps[4]["window"] == "0x00000014"
@@ -298,7 +299,9 @@ def test_the_outputs_stay_under_build(tmp_path, monkeypatch):
 class Fake:
     """smoke.run_group replaced: writes the probe's log (one text per call, the last repeated) and the smoke's result file."""
 
-    def __init__(self, logs=None, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None, lines=None):
+    def __init__(self, logs=None, result="PASS state=LIVE frames=450", returncode=0, timed_out=False, exception=None, lines=None,
+                 bios=("Known BIOS detected: SCPH-7001 (US) (502224b6)",)):
+        self.bios = bios                    # one tuple of start-up lines for every call, or a list of them (one per call)
         self.logs = list(logs) if logs is not None else [synth()]
         self.lines = list(lines) if lines is not None else [synth_lines()]
         self.result, self.returncode, self.timed_out, self.exception = result, returncode, timed_out, exception
@@ -317,6 +320,7 @@ class Fake:
             Path(env["MML_SMOKE_RESULT"]).write_text(self.result + "\n")
         run = smoke.Run()
         run.returncode, run.timed_out, run.exception = self.returncode, self.timed_out, self.exception
+        run.bios_lines.extend(self.bios[len(self.calls) - 1] if self.bios and isinstance(self.bios[0], (tuple, list)) else self.bios)
         return run
 
 
@@ -355,7 +359,7 @@ def test_a_clean_run_writes_the_json_prints_a_line_per_checkpoint_and_passes(wor
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake)
     assert rc == 0 and err == ""
-    assert out.strip().splitlines()[-1] == "ramhash: PASS (checkpoints 6, pages 512, run-to-run identical)"
+    assert out.strip().splitlines()[-1] == "ramhash: PASS (checkpoints 6, pages 512, run-to-run identical; BIOS SCPH-7001 (US) (502224b6))"
     assert len(fake.calls) == 2                                             # two runs by default
     assert "checkpoint 4 cd_finish: frame 1869 state MENU window 0x00000014 stage 1; pages:" in out
     doc = json.loads((world["build"] / "pc" / "ramhash" / "redux.json").read_text())
@@ -364,6 +368,29 @@ def test_a_clean_run_writes_the_json_prints_a_line_per_checkpoint_and_passes(wor
     for k in (1, 2):
         assert (world["build"] / "pc" / "ramhash" / f"run{k}.log").read_text() == synth()
     assert list((world["build"] / "pc" / "ramhash-work").glob("mml-ramhash-*")) == []          # scratch removed
+
+
+def test_the_bios_reaches_both_result_files(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake())
+    assert rc == 0, err
+    d = world["build"] / "pc" / "ramhash"
+    assert json.loads((d / "redux.json").read_text())["redux"]["bios"] == "SCPH-7001 (US) (502224b6)"
+    assert json.loads((d / "redux.lines.json").read_text())["redux"]["bios"] == "SCPH-7001 (US) (502224b6)"
+    assert out.count("BIOS SCPH-7001 (US) (502224b6)") == 3          # both runs' lines and the PASS line
+
+
+def test_runs_on_different_bioses_fail_and_leave_no_result(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios=[("Known BIOS detected: SCPH-7001 (US) (502224b6)",),
+                                                       ("Known BIOS detected: SCPH-5501 (US) (8d8cb0c8)",)]))
+    assert rc == 1 and "different BIOSes" in out and "SCPH-5501" in out and "SCPH-7001" in out
+    assert not (world["build"] / "pc" / "ramhash" / "redux.json").exists()
+    assert not (world["build"] / "pc" / "ramhash" / "redux.lines.json").exists()
+
+
+def test_a_run_with_no_bios_line_says_so_and_is_not_a_failure(world, capsys):
+    rc, out, err = run_main(world, capsys, Fake(bios=()))
+    assert rc == 0 and "BIOS unknown (Redux printed no BIOS start-up line))" in out.strip().splitlines()[-1]
+    assert json.loads((world["build"] / "pc" / "ramhash" / "redux.json").read_text())["redux"]["bios"] == "?"
 
 
 def test_the_environment_handed_to_the_probe(world, capsys):
