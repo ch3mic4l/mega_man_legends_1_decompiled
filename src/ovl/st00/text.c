@@ -1382,7 +1382,12 @@ void func_8010D61C(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D664);
+void func_8010D664(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    if (*PS1_P(u8, arg0->f98) == 0x28) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D6A8);
 
