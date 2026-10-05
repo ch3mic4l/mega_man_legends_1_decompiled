@@ -262,7 +262,107 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800325D4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the original asm by an R3000 interpreter on random records and frames (scratchpad 0x100-0x220, every
+ * byte compared), by make nonmatching-check and by the native test src/pc/functest/func_800329D4.c. No match attempted beyond the m2c
+ * output: the original is 330 straight-line instructions that unpack in place (docs/hard.md). */
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
+/* The packed frame animation `sel` (a byte of the record at `num_off`) shows at the record's frame index byte (the byte at the PS1 address
+ * the record holds at `ent_off`): the table is chosen as in func_800320B8 (the number's high nibble, two record flags), the table's word
+ * (sel minus the range's first number) is the frame list, the list's word the frame's address. */
+static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {
+    u8 sel = r[num_off];
+    u32 base;
+    u32 idx;
+    u32 frames;
+    u32 f;
+
+    switch ((s8)sel >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        base = POSE_TABLE_0;
+        idx = sel;
+        break;
+    case 4:
+    case 5:
+        base = (r[0x170] != 0) ? POSE_TABLE_4B : POSE_TABLE_4A;
+        idx = sel - 0x40;
+        break;
+    case 6:
+    case 7:
+        base = (r[0x171] != 0) ? POSE_TABLE_6B : POSE_TABLE_6A;
+        idx = sel - 0x60;
+        break;
+    default:
+        base = POSE_TABLE_8;
+        idx = sel - 0x80;
+        break;
+    }
+    frames = *(u32 *)MEMMAP_PTR(base + idx * 4);
+    f = *PS1_P(u8, *(u32 *)(r + ent_off));
+    return PS1_P(s32, *PS1_P(u32, frames + f * 4));
+}
+
+/* The 12-bit little-endian field k of a packed byte stream. */
+static u32 Pose_field(const u8 *s, u32 k) {
+    u32 bit = k * 12;
+
+    return ((s[bit >> 3] | (s[(bit >> 3) + 1] << 8)) >> (bit & 7)) & 0xFFF;
+}
+
+/* Vector i of the table at `out` (three halfwords and a pad halfword, 8 bytes): code 0 stores three fields of the stream, 1 only the first
+ * (the other two cleared), 2 the last two (the first cleared). Returns the next field number. */
+#define POSE_CODE(i, c) ((u32)(c) << (2 * (i)))
+static u32 Pose_vectors(u16 *out, const u8 *s, u32 k, u32 codes, s32 n) {
+    s32 i;
+
+    for (i = 0; i < n; i++, out += 4) {
+        u32 code = (codes >> (2 * i)) & 3;
+
+        out[0] = (code == 2) ? 0 : Pose_field(s, k++);
+        if (code == 1) {
+            out[1] = 0;
+            out[2] = 0;
+        } else {
+            out[1] = Pose_field(s, k++);
+            out[2] = Pose_field(s, k++);
+        }
+    }
+    return k;
+}
+
+/* Unpacks the two animation frames the record selects (the animation numbers at +0xAC and +0x104, the frame indexes at the bytes its +0x98 and
+ * +0xFC point to): each frame's packed words are copied to the scratchpad (0x12 words to 0x164, 0xC words to 0x1D0) and unpacked in place, as
+ * 12-bit fields, into vectors of three halfwords (8 bytes each) with some of the halfwords cleared: 15 vectors and two halfwords at 0x120
+ * from the first frame (the first three, the root's, sign-extended; the halfword at 0x19C gets the next field with its low nibble missing: the
+ * original has already overwritten it), 9 vectors at 0x1A0 from the second. The pad halfwords keep what the copies left. The packed words are
+ * read here from the frame's own address, not from the scratchpad copy the original unpacks in place: the results are the same. */
+void func_800329D4(void *rec) {
+    u8 *r = rec;
+    s32 *f1 = Pose_frame(r, 0xAC, 0x98);
+    s32 *f2 = Pose_frame(r, 0x104, 0xFC);
+    u16 *out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
+    u16 *out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
+    u32 k;
+
+    func_80017684(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    func_80017684(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+    k = Pose_vectors(out1, (u8 *)f1, 0,
+                     POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2) | POSE_CODE(11, 1) | POSE_CODE(14, 1), 15);
+    out1[0x78 / 2] = Pose_field((u8 *)f1, k++);
+    out1[0x7A / 2] = Pose_field((u8 *)f1, k++);
+    out1[0x7C / 2] = ((u8 *)f1)[0x38] << 4;
+    Pose_vectors(out2, (u8 *)f2, 0, POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2), 9);
+    out1[0] = (s16)(out1[0] << 4) >> 4;
+    out1[1] = (s16)(out1[1] << 4) >> 4;
+    out1[2] = (s16)(out1[2] << 4) >> 4;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800331A0);
 
