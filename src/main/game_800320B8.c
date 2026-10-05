@@ -372,7 +372,8 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* The packed frame animation `sel` (a byte of the record at `num_off`) shows at the record's frame index byte (the byte at the PS1 address
  * the record holds at `ent_off`): the table is chosen as in func_800320B8 (the number's high nibble, two record flags), the table's word
- * (sel minus the range's first number) is the frame list, the list's word the frame's address. */
+ * (sel minus the range's first number) is the frame list, the list's word the frame's address. The record is read at raw byte offsets. */
+/* PS1-layout */
 static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {
     u8 sel = r[num_off];
     u32 base;
@@ -470,7 +471,8 @@ extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, 
 
 /* One bone of the pose: its position (arg3, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
  * added to its translation, the matrix is turned by the rotation arg2 (the two matrices multiplied), and the record gets the bone's matrix
- * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. */
+ * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (arg1 * 8, arg1 << 5). */
+/* PS1-layout */
 void func_800331A0(u8 *arg0, s32 arg1, SVECTOR *arg2, SVECTOR *arg3) {
     VECTOR t;
     VECTOR scale;
