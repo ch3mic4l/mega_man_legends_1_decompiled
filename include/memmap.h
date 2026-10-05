@@ -34,6 +34,15 @@
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
 #define PS1_STAGE_WINDOW 0x80100000
 
+/* The animation tables func_800321C8 indexes by animation number (a word each, the PS1 address of that animation's entry table); the
+ * number's high nibble picks the table: 0-3, 4-5 (two tables, chosen by a record flag), 6-7 (same), else the last. Names tentative. */
+#define ANIM_TABLE_0 0x800D9D00
+#define ANIM_TABLE_4A 0x800DC300
+#define ANIM_TABLE_4B 0x800DC780
+#define ANIM_TABLE_6A 0x800DCB80
+#define ANIM_TABLE_6B 0x800DD000
+#define ANIM_TABLE_8 0x800DB800
+
 /* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
  * ThreadSlot): the routine table, the 0x80-byte slots, the word holding the address of the running slot, four
  * 0x400-byte stacks. */
