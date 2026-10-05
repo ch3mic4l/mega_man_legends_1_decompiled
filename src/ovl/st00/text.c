@@ -1746,7 +1746,32 @@ void func_80112E80(StgRec *arg0) {
     arg0->f38.z = z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112F70);
+/* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
+ * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
+void func_80112F70(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
+    s32 *w = (s32 *)arg0;
+    u8 *act = PS1_P(u8, D_800C4C6C[0]);
+    s32 pad0[4]; /* unused locals: 0x10 bytes below ang and 0x48 above it in the original frame */
+    SVECTOR ang;
+    s32 pad1[18];
+    w[6] = 0x1000;
+    w[8] = 0x1000;
+    w[10] = 0x1000;
+    w[7] = 0;
+    w[9] = 0;
+    w[11] = 0;
+    w[12] = 0;
+    w[13] = 0;
+    ang.vx = 0x400;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrix(&ang, (MATRIX *)&w[6]);
+    arg0->f38.x = *(u16 *)(act + 0x180) - 0x14;
+    arg0->f38.y = *(u16 *)(act + 0x182);
+    arg0->f38.z = *(u16 *)(act + 0x184);
+    arg0->f40 = 0x02808080;
+}
 
 void func_80113010(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA10[arg0->f09])(arg0);
