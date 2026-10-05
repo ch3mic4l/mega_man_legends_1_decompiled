@@ -169,7 +169,7 @@ extern s16 D_80089200[], D_80089204[], D_80089208[]; /* sound ids by a Player_wo
 extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested for each of the three */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F5E4.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Matching stopped at 17 differing lines (212 vs 224 bytes); every object is outside the -G32 gp window, so the [] ruling applies
  * anyway. */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
@@ -3923,7 +3923,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002DEEC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E3D0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). Empties the actor pools (the player pool only when arg0 is nonzero) and numbers their slots:
  * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
  * are cleared too. */
@@ -4437,7 +4437,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 s32 func_8002FE74(u32 arg0);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 

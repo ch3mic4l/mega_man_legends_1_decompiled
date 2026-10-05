@@ -402,7 +402,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80033A28.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's

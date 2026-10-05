@@ -1087,9 +1087,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80014394.c (pc_functest); the title-rung RAM compare (M7) is pending. The
  * match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer for each AddPrim (an unsized-extern read),
- * cc1 keeps its address in a register. */
+ * cc1 keeps its address in a register. A KNOWN DIFFERENCE: a primitive pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is,
+ * but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1, whole-game reachability unknown (the test header). */
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
  * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
