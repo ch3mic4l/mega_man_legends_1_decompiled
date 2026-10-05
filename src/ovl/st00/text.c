@@ -1956,7 +1956,19 @@ void func_80113390(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801133B4);
+void func_801133B4(StgRec *arg0) {
+    s32 v = *(s32 *)&arg0->f44 + 0x14000; /* PS1-layout: the word at 0x44 */
+    s32 r;
+    *(s32 *)&arg0->f44 = v;
+    arg0->f38.y = v >> 16;
+    r = rand();
+    if (r % 6 == 0) {
+        func_80113E10(arg0);
+    }
+    if (arg0->f38.y > 0) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011344C);
 
