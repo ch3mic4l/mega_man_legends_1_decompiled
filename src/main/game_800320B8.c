@@ -260,7 +260,104 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: no match found (best: 9 differing lines, two of them the symbol-versus-number form of the bone-table pointer, the rest the order of
+ * the scratchpad address loads against the first call's argument setup); equivalence checked against the asm by hand, by make nonmatching-check and
+ * by the native test src/pc/functest/func_800325D4.c. */
+void func_800333A0(void);
+void func_800333B4(MATRIX *m);
+void func_8003340C(MATRIX *m);
+void func_800331A0(void *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
+
+/* Poses an actor record: the bones' rotations (the two frames func_800329D4 unpacked at scratchpad 0x120 and 0x1A0, picked by the mode at +0x106)
+ * and the table of bone vectors go through func_800331A0, bone by bone, with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0,
+ * func_8003340C pops it); the record keeps the root matrix (+0x1A8) and the rotated point (-0x96 up) plus the root position (+0x420). */
+#define POSE_MAT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)))
+#define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
+#define POSE_BONE(off) PS1_P(SVECTOR, bones + (off))
+
+void func_800325D4(void *rec) {
+    u8 *r = rec;
+    SVECTOR *a;
+    SVECTOR rot;
+    VECTOR v;
+    u32 bones;
+    SVECTOR *p0, *p3, *p4;
+
+    func_800333A0();
+    POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
+    POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
+    POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
+    rot.vx = 0;
+    rot.vz = 0;
+    rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116);
+    a = POSE_VEC(0x120);
+    RotMatrix(&rot, POSE_MAT);
+    *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
+    bones = *(u32 *)MEMMAP_PTR(POSE_BONES_PTR);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 0, POSE_VEC(0x128), a);
+    func_800331A0(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 9, POSE_VEC(0x170), POSE_BONE(0x48));
+    func_800331A0(r, 10, POSE_VEC(0x178), POSE_BONE(0x50));
+    func_800331A0(r, 11, POSE_VEC(0x180), POSE_BONE(0x58));
+    func_8003340C(POSE_MAT);
+    func_800331A0(r, 12, POSE_VEC(0x188), POSE_BONE(0x60));
+    func_800331A0(r, 13, POSE_VEC(0x190), POSE_BONE(0x68));
+    func_800331A0(r, 14, POSE_VEC(0x198), POSE_BONE(0x70));
+    func_8003340C(POSE_MAT);
+    switch (*(u16 *)(r + 0x106)) {
+    case 0:
+    default:
+        p0 = POSE_VEC(0x120);
+        p3 = POSE_VEC(0x120);
+        p4 = POSE_VEC(0x120);
+        break;
+    case 1:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x1A0);
+        p4 = POSE_VEC(0x120);
+        break;
+    case 2:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x120);
+        p4 = POSE_VEC(0x1A0);
+        break;
+    case 3:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x1A0);
+        p4 = POSE_VEC(0x1A0);
+        break;
+    }
+    func_800331A0(r, 0, (SVECTOR *)((u8 *)p0 + 8), a);
+    func_800333B4(POSE_MAT);
+    rot = p0[2];
+    rot.vy += *(s16 *)(r + 0xB4) * 5;
+    func_800331A0(r, 1, &rot, POSE_BONE(8));
+    rot.vx = 0;
+    rot.vy = -0x96;
+    rot.vz = 0;
+    ApplyMatrix(POSE_MAT, &rot, &v);
+    *(s16 *)(r + 0x420) = POSE_MAT->t[0] + v.vx;
+    *(s16 *)(r + 0x422) = POSE_MAT->t[1] + v.vy;
+    *(s16 *)(r + 0x424) = POSE_MAT->t[2] + v.vz;
+    func_8003340C(POSE_MAT);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 2, (SVECTOR *)((u8 *)p3 + 0x18), POSE_BONE(0x10));
+    func_800331A0(r, 3, (SVECTOR *)((u8 *)p3 + 0x20), POSE_BONE(0x18));
+    func_800331A0(r, 4, (SVECTOR *)((u8 *)p3 + 0x28), POSE_BONE(0x20));
+    func_8003340C(POSE_MAT);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 5, (SVECTOR *)((u8 *)p4 + 0x30), POSE_BONE(0x28));
+    func_800331A0(r, 6, (SVECTOR *)((u8 *)p4 + 0x38), POSE_BONE(0x30));
+    func_800331A0(r, 7, (SVECTOR *)((u8 *)p4 + 0x40), POSE_BONE(0x38));
+    func_8003340C(POSE_MAT);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800325D4);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the original asm by an R3000 interpreter on random records and frames (scratchpad 0x100-0x220, every
