@@ -550,6 +550,47 @@ static void test_matrix_math(void) {
     EQ(res.vy, -0x12345678);
     EQ(res.vz, 0);
 
+    /* ApplyMatrixSV(m, v, out): the same product as ApplyMatrix, stored as three halfwords saturated to 16 bits (IR1 .. IR3); the pad halfword of out is
+     * not written; the translation is not added; returns out; out may be v */
+    {
+        SVECTOR so = {-1, -1, -1, 0x1234};
+
+        set_matrix(&a, diag, 1000, 1000, 1000);
+        sv = (SVECTOR){100, 200, 300, 0};
+        EQ(ApplyMatrixSV(&a, &sv, &so) == &so, 1);
+        EQ(so.vx, 200);
+        EQ(so.vy, 200);
+        EQ(so.vz, 150);
+        EQ(so.pad, 0x1234);
+        set_matrix(&a, max, 0, 0, 0);
+        sv = (SVECTOR){0x7FFF, 0x7FFF, 0x7FFF, 0};
+        ApplyMatrixSV(&a, &sv, &so);
+        EQ(so.vx, 0x7FFF);          /* the sum 3 * 0x7FFF * 0x7FFF >> 12 does not fit: saturated, not wrapped */
+        EQ(so.vz, 0x7FFF);
+        sv = (SVECTOR){-0x8000, -0x8000, -0x8000, 0};
+        ApplyMatrixSV(&a, &sv, &so);
+        EQ(so.vy, -0x8000);
+        set_matrix(&a, diag, 0, 0, 0);
+        sv = (SVECTOR){0x1000, -0x1000, 0x1000, 0};
+        ApplyMatrixSV(&a, &sv, &sv);
+        EQ(sv.vx, 0x2000);
+        EQ(sv.vy, -0x1000);
+        EQ(sv.vz, 0x800);
+    }
+
+    /* MulMatrix(m0, m1): m0 = m0 m1 (MulMatrix0's product into m0), m1 and m0's translation left alone; returns m0 */
+    set_matrix(&a, diag, 1, 2, 3);
+    set_matrix(&b, ones, 4, 5, 6);
+    EQ(MulMatrix(&a, &b) == &a, 1);
+    expect_matrix(&a, rows, __LINE__);
+    expect_matrix(&b, ones, __LINE__);
+    EQ(a.t[0], 1);
+    EQ(a.t[2], 3);
+    set_matrix(&a, ident, 0, 0, 0);
+    set_matrix(&b, seq, 0, 0, 0);
+    MulMatrix(&a, &b);
+    expect_matrix(&a, seq, __LINE__);
+
     /* the register state the matrix calls leave: the rotation matrix of ApplyMatrix and MulMatrix0 is loaded, the pure-math ones touch none */
     for (i = 0; i < NCREGS; i++) {
         pc_gte_ctc2((u32)i, 0x00070003u * (u32)(i + 1));
@@ -564,6 +605,8 @@ static void test_matrix_math(void) {
         RotMatrix(&rot, &a);
         RotMatrixYXZ(&rot, &a);
         RotMatrixY(0x123, &a);
+        RotMatrixX(0x123, &a);
+        RotMatrixZ(0x123, &a);
     }
     for (i = 0; i < NCREGS; i++) {
         EQ(CREG(i), before[i]);
@@ -622,6 +665,33 @@ static void test_rotations_and_numbers(void) {
         RotMatrixYXZ(&r, &m);
         for (i = 0; i < 9; i++) {
             EQ(y.m[i / 3][i % 3], m.m[i / 3][i % 3]);
+        }
+    }
+
+    /* RotMatrixX / RotMatrixZ(a, m) on the unit matrix are the X and Z rotations RotMatrix gives for the same angle; the translation is left alone, returns m;
+     * a quarter turn about X takes y to z (m[2][1] = 1.0, m[1][2] = -1.0) */
+    {
+        MATRIX x;
+        static const s16 qx[9] = {0x1000, 0, 0, 0, 0, -0x1000, 0, 0x1000, 0};
+
+        set_matrix(&x, ident, 5, 6, 7);
+        EQ(RotMatrixX(0x400, &x) == &x, 1);
+        expect_matrix(&x, qx, __LINE__);
+        EQ(x.t[1], 6);
+        for (j = 0; j < 2; j++) {
+            set_matrix(&x, ident, 0, 0, 0);
+            r = (SVECTOR){0, 0, 0, 0};
+            if (j == 0) {
+                EQ(RotMatrixX(0x155, &x) == &x, 1);
+                r.vx = 0x155;
+            } else {
+                EQ(RotMatrixZ(-0x155, &x) == &x, 1);
+                r.vz = -0x155;
+            }
+            RotMatrix(&r, &m);
+            for (i = 0; i < 9; i++) {
+                EQ(x.m[i / 3][i % 3], m.m[i / 3][i % 3]);
+            }
         }
     }
 
@@ -827,6 +897,10 @@ static u32 rp_RotMatrixY(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return 
 static u32 rp_TransposeMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(TransposeMatrix(H(MATRIX, a), H(MATRIX, b))); }
 static u32 rp_MulMatrix0(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(MulMatrix0(H(MATRIX, a), H(MATRIX, b), H(MATRIX, c))); }
 static u32 rp_ApplyMatrix(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrix(H(MATRIX, a), H(SVECTOR, b), H(VECTOR, c))); }
+static u32 rp_ApplyMatrixSV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrixSV(H(MATRIX, a), H(SVECTOR, b), H(SVECTOR, c))); }
+static u32 rp_RotMatrixX(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrixX((s32)a, H(MATRIX, b))); }
+static u32 rp_RotMatrixZ(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrixZ((s32)a, H(MATRIX, b))); }
+static u32 rp_MulMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(MulMatrix(H(MATRIX, a), H(MATRIX, b))); }
 static u32 rp_ApplyMatrixLV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrixLV(H(MATRIX, a), H(VECTOR, b), H(VECTOR, c))); }
 static u32 rp_ScaleMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(ScaleMatrix(H(MATRIX, a), H(VECTOR, b))); }
 static u32 rp_OuterProduct0(u32 a, u32 b, u32 c, u32 d) { (void)d; OuterProduct0(H(VECTOR, a), H(VECTOR, b), H(VECTOR, c)); return 0; }
@@ -842,6 +916,8 @@ static const ReplayFn replay_fns[] = {
     {"SetFogNear", 2, 0, 'v', rp_SetFogNear},             {"RotMatrix", 2, 3, 'p', rp_RotMatrix},
     {"RotMatrixYXZ", 2, 3, 'v', rp_RotMatrixYXZ},         {"RotMatrixY", 2, 2, 'p', rp_RotMatrixY},
     {"TransposeMatrix", 2, 3, 'p', rp_TransposeMatrix},   {"MulMatrix0", 3, 7, 'p', rp_MulMatrix0},
+    {"ApplyMatrixSV", 3, 7, 'p', rp_ApplyMatrixSV},       {"RotMatrixX", 2, 2, 'p', rp_RotMatrixX},
+    {"RotMatrixZ", 2, 2, 'p', rp_RotMatrixZ},             {"MulMatrix", 2, 3, 'p', rp_MulMatrix},
     {"ApplyMatrix", 3, 7, 'p', rp_ApplyMatrix},           {"ApplyMatrixLV", 3, 7, 'p', rp_ApplyMatrixLV},
     {"ScaleMatrix", 2, 3, 'p', rp_ScaleMatrix},           {"SquareRoot0", 1, 0, 'i', rp_SquareRoot0},
     {"ratan2", 2, 0, 'i', rp_ratan2},

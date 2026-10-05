@@ -44,6 +44,10 @@ MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);     /* m1 = the transpose of m0
 MATRIX *MulMatrix0(MATRIX *m0, MATRIX *m1, MATRIX *m2); /* m2 = m0 * m1 (rotation parts); returns m2 */
 MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v);          /* column j of m times v[j] (4.12); returns m */
 VECTOR *ApplyMatrix(MATRIX *m, SVECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the halfword vector form; returns v1 */
+SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0 (rotation part only), the halfword vector form; returns v1 */
+MATRIX *RotMatrixX(s32 r, MATRIX *m);                /* rotation about X by r (0x1000 is a full turn), as RotMatrixY, into m */
+MATRIX *RotMatrixZ(s32 r, MATRIX *m);                /* rotation about Z by r, as RotMatrixY, into m */
+MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1);           /* m0 = m0 * m1 (rotation parts); returns m0 */
 s32 SquareRoot0(s32 x);                              /* the integer square root (an approximation: the input is cut to eight bits) */
 s32 ratan2(s32 y, s32 x);                            /* the angle of (x, y), 0x1000 a full turn, in -0x800 .. 0x800 */
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */

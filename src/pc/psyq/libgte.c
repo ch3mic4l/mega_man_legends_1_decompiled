@@ -240,6 +240,37 @@ MATRIX *RotMatrixY(s32 r, MATRIX *m) {
     return m;
 }
 
+/* [M] RotMatrixX / RotMatrixZ: m is rotated about X (Z) by r, as RotMatrixY does about Y: two rows of every column are mixed. */
+MATRIX *RotMatrixX(s32 r, MATRIX *m) {
+    s32 c, s;
+    int j;
+
+    lib_sincos(r, &c, &s);
+    for (j = 0; j < 3; j++) {
+        s32 t1 = m->m[1][j];
+        s32 t2 = m->m[2][j];
+
+        m->m[1][j] = (s16)FL12(c * t1 - s * t2);
+        m->m[2][j] = (s16)FL12(s * t1 + c * t2);
+    }
+    return m;
+}
+
+MATRIX *RotMatrixZ(s32 r, MATRIX *m) {
+    s32 c, s;
+    int j;
+
+    lib_sincos(r, &c, &s);
+    for (j = 0; j < 3; j++) {
+        s32 t0 = m->m[0][j];
+        s32 t1 = m->m[1][j];
+
+        m->m[0][j] = (s16)FL12(c * t0 - s * t1);
+        m->m[1][j] = (s16)FL12(s * t0 + c * t1);
+    }
+    return m;
+}
+
 /* [M] TransposeMatrix: m1 = the transpose of m0 (the nine halfwords only; m1's pad and translation are left alone; m0 == m1 works).
  * Returns m1. */
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1) {
@@ -295,6 +326,19 @@ VECTOR *ApplyMatrix(MATRIX *m, SVECTOR *v0, VECTOR *v1) {
     v1->vx = (s32)gte_mfc2(DREG_MAC1 + 0);
     v1->vy = (s32)gte_mfc2(DREG_MAC1 + 1);
     v1->vz = (s32)gte_mfc2(DREG_MAC1 + 2);
+    return v1;
+}
+
+/* [M] ApplyMatrixSV: ApplyMatrix's computation with the halfword result: v1 = IR1 .. IR3 of the same MVMVA, stored as three halfwords (the
+ * fourth halfword of v1 is not written). Returns v1. */
+SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1) {
+    load_matrix_ctrl(CREG_RT, m);
+    gte_mtc2(DREG_VXY0, (u32)(u16)v0->vx | ((u32)(u16)v0->vy << 16));
+    gte_mtc2(DREG_VZ0, (u32)(s32)v0->vz);
+    gte_mvmva(1, 0, 0, 3, 0);
+    v1->vx = (s16)gte_mfc2(DREG_IR1 + 0);
+    v1->vy = (s16)gte_mfc2(DREG_IR1 + 1);
+    v1->vz = (s16)gte_mfc2(DREG_IR1 + 2);
     return v1;
 }
 
@@ -566,4 +610,9 @@ s32 ratan2(s32 y, s32 x) {
         a = 2048 - a;
     }
     return y < 0 ? -a : a;
+}
+
+/* [M] MulMatrix: m0 = m0 * m1 */
+MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1) {
+    return MulMatrix0(m0, m1, m0);
 }

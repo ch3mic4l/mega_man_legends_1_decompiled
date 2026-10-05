@@ -83,6 +83,10 @@ FUNCTIONS = {
     "MulMatrix0": (3, "ptr"),
     "ApplyMatrix": (3, "ptr"),
     "ApplyMatrixLV": (3, "ptr"),
+    "ApplyMatrixSV": (3, "ptr"),
+    "RotMatrixX": (2, "ptr"),
+    "RotMatrixZ": (2, "ptr"),
+    "MulMatrix": (2, "ptr"),
     "ScaleMatrix": (2, "ptr"),
     "TransposeMatrix": (2, "ptr"),
     "SquareRoot0": (1, "int"),
@@ -548,6 +552,45 @@ def build_apply(fn, count, rng):
     return [call(fn, f"a{i}", fn, IN0, IN1, OUT, mem=CLEAR + [(IN0, matrix_bytes(m, rnd_trans(rng), rng.randrange(0x10000))),
                                                               (IN1, svector_bytes(*v, pad=rng.randrange(0x8000)))], look=[("o", OUT, 0x10)])
             for i, (m, v) in enumerate(cases)]
+
+
+@builder("ApplyMatrixSV")
+def build_apply_sv(fn, count, rng):
+    """The halfword result form: the output is looked at for 0x10 bytes (the pad halfword and what follows), and the inputs include values whose
+    product overflows 16 bits (to see the saturation or the wrap) and an output that is the input vector."""
+    big = ((0x7FFF,) * 3, (-0x8000,) * 3, (0x7FFF, -0x8000, 0x7FFF), (0x4000, 0x4000, 0x4000), (-0x4000, 0x4001, -0x4001))
+    cases = [(m, v) for m in EDGE_MATRICES for v in ((0, 0, 0), (1, 2, 3), (0x1000, -0x1000, 0)) + big]
+    cases += [(rnd_matrix(rng), (rnd16(rng), rnd16(rng), rnd16(rng))) for _ in range(count)]
+    steps = [call(fn, f"s{i}", fn, IN0, IN1, OUT, mem=CLEAR + [(IN0, matrix_bytes(m, rnd_trans(rng), rng.randrange(0x10000))),
+                                                               (IN1, svector_bytes(*v, pad=rng.randrange(0x8000)))], look=[("o", OUT, 0x10)])
+             for i, (m, v) in enumerate(cases)]
+    for i, (m, v) in enumerate(cases[::7]):       # the output is the input vector
+        steps.append(call(fn, f"i{i}", fn, IN0, IN1, IN1, mem=CLEAR + [(IN0, matrix_bytes(m, rnd_trans(rng), rng.randrange(0x10000))),
+                                                                       (IN1, svector_bytes(*v, pad=rng.randrange(0x8000)))], look=[("o", IN1, 0x10)]))
+    return steps
+
+
+@builder("RotMatrixX", "RotMatrixZ")
+def build_rotxz(fn, count, rng):
+    pts = angle_edges() + [I32_MAX, I32_MIN, I32_MAX - 1023, I32_MIN + 1024, 0x12345, -0x12345, 0x40000000, 0x7FFFF000]
+    cases = [(a, ID_M) for a in pts] + [(a, rnd_matrix(rng)) for a in pts]
+    cases += [(rng.choice([rnd32(rng), rng.randrange(-0x2000, 0x2000)]), rnd_matrix(rng)) for _ in range(count)]
+    return [call(fn, f"x{i}", fn, a, IN0, mem=CLEAR + [(IN0, matrix_bytes(m, rnd_trans(rng), rng.randrange(0x10000)))], look=[("m", IN0, 0x20)])
+            for i, (a, m) in enumerate(cases)]
+
+
+@builder("MulMatrix")
+def build_mul2(fn, count, rng):
+    """Both inputs are looked at after the call (which one the product goes to is part of the measurement), the second also as a
+    separate buffer from the first and as the same one."""
+    steps = []
+    pairs = [(a, b) for a in EDGE_MATRICES for b in EDGE_MATRICES] + [(rnd_matrix(rng), rnd_matrix(rng)) for _ in range(count)]
+    for i, (a, b) in enumerate(pairs):
+        mem = CLEAR + [(IN0, matrix_bytes(a, rnd_trans(rng), rng.randrange(0x10000))), (IN1, matrix_bytes(b, rnd_trans(rng), rng.randrange(0x10000)))]
+        steps.append(call(fn, f"m{i}", fn, IN0, IN1, mem=mem, look=[("a", IN0, 0x20), ("b", IN1, 0x20)]))
+        if i % 6 == 0:
+            steps.append(call(fn, f"s{i}", fn, IN0, IN0, mem=mem, look=[("a", IN0, 0x20)]))
+    return steps
 
 
 @builder("ApplyMatrixLV")
