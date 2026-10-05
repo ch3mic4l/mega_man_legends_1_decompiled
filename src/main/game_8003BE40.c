@@ -552,7 +552,7 @@ PS1_LAYOUT(ActAnim, 0xAE);
 
 /* Selects animation arg1 for an actor record (fAC) with phase arg2 (fA4), unless it is already the one that last started (fAD) and arg3
  * is 0 (arg3 != 0 forgets fAD first). Switching between animations 1 and 0xC converts the running phase between the two frame counts:
- * 0xC -> 1 doubles it plus 4, wrapping at 0x20; 1 -> 0xC takes 4 off, wraps below 0, and halves. */
+ * 1 -> 0xC doubles it plus 4, wrapping at 0x20; 0xC -> 1 takes 4 off, wraps below 0, and halves. */
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
     ActAnim *r = rec;
     s32 t0;
