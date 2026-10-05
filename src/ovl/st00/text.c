@@ -1946,7 +1946,11 @@ void func_80113354(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA3C[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113390);
+void func_80113390(StgRec *arg0) {
+    arg0->f0C = 0x12;
+    *(s32 *)&arg0->f44 = arg0->f38.y << 16; /* PS1-layout: the word at 0x44 */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801133B4);
 
