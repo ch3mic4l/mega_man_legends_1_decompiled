@@ -37,6 +37,7 @@ void st00__func_80117740(void *a);
 #define EFF_OFF 0x001F0000u  /* the effect record `a`, outside any of these */
 #define REC 0x48u
 #define NREC 64u
+#define TAIL 8 /* draws compared after the call: pins the generator's state */
 
 static u8 shadow[NREC * REC];
 
@@ -145,6 +146,7 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
     u32 free_slots = 0, k, n_model, taken = 0, order = 0;
     int ok;
     u32 got0, got1;
+    int tail_model[TAIL], tail_got[TAIL];
 
     fill_pool();
     memset(eff, 0x5A, 0x40);
@@ -166,10 +168,20 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
     /* (2) the asm model first (it needs its own copy of the generator's sequence) */
     psyq_srand(seed);
     n_model = (u32)asm_model(shadow, bits, eff, ps1ram + TBL_OFF, model_rnd);
+    for (k = 0; k < TAIL; k++)
+        tail_model[k] = psyq_rand();
 
     /* the call */
     psyq_srand(seed);
     st00__func_80117740(eff);
+    for (k = 0; k < TAIL; k++)
+        tail_got[k] = psyq_rand();
+
+    /* the generator's state after the call: the draws that follow are the model's (no draw for a pass whose allocation fails) */
+    if (memcmp(tail_got, tail_model, sizeof(tail_got)) != 0)
+        fprintf(stderr, "st00 func_80117740 (%s, seed %u): the generator's state after the call differs (next draw 0x%X, want 0x%X)\n", what, seed,
+                (unsigned)tail_got[0], (unsigned)tail_model[0]);
+    FT_CHECK(memcmp(tail_got, tail_model, sizeof(tail_got)) == 0);
 
     ok = memcmp(pool(), shadow, sizeof(shadow)) == 0;
     if (!ok) {
