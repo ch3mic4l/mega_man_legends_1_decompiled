@@ -4278,7 +4278,22 @@ void func_8002EE90(s32 arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EE90);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F3A8);
+/* Applies the hold/release flags of func_8002EE90 to a live record's flag byte at +6: bit 0 of arg1 toggles its bit 0, bit 2 toggles its bit 1, then
+ * bit 1 sets bit 0 and bit 3 sets bit 1 (in that order: a record can end with the bit a toggle just flipped set again). */
+void func_8002F3A8(u8 *rec, s32 arg1) {
+    if (arg1 & 1) {
+        rec[6] ^= 1;
+    }
+    if (arg1 & 4) {
+        rec[6] ^= 2;
+    }
+    if (arg1 & 2) {
+        rec[6] |= 1;
+    }
+    if (arg1 & 8) {
+        rec[6] |= 2;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
