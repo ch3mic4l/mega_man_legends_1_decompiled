@@ -24,6 +24,11 @@ static const struct {
     void (*run)(void);
 } tests[] = {
     {"func_8002D22C", functest_func_8002D22C},
+    {"func_800176DC", functest_func_800176DC},
+    {"func_80017734", functest_func_80017734},
+    {"func_8001782C", functest_func_8001782C},
+    {"func_800179FC", functest_func_800179FC},
+    {"func_8001F798", functest_func_8001F798},
 };
 
 int main(int argc, char **argv) {

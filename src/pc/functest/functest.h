@@ -11,5 +11,10 @@ void functest_check(int ok, const char *what, const char *file, int line);
 #define FT_CHECK(cond) functest_check((cond) != 0, #cond, __FILE__, __LINE__)
 
 void functest_func_8002D22C(void);
+void functest_func_800176DC(void);
+void functest_func_80017734(void);
+void functest_func_8001782C(void);
+void functest_func_800179FC(void);
+void functest_func_8001F798(void);
 
 #endif

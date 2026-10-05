@@ -48,7 +48,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800176DC.c
+ * (pc_functest: block counts and overlaps against the asm's loads and stores). Copies
  * `blocks` blocks of 32 bytes (a do-while: at least one block); no match found, docs/hard.md. */
 void func_800176DC(void *src, void *dst, s32 blocks) {
     u32 *s = src;
@@ -82,7 +83,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80017734.c
+ * (pc_functest: every page set, the inner loop's 16 blocks, the set cleared). Not
  * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
  * 0x4000 bytes on, then clears the set. */
 extern u32 D_80098868;
@@ -132,7 +134,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
+ * (pc_functest: edge-value pairs, src == dst, every overlap).
  * Register allocation only (8 differing lines, permuter best 65). */
 /* Clears in dst (64 words) every bit set in src. */
 void func_8001782C(s32 *src, s32 *dst) {
@@ -201,7 +204,8 @@ extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords):
 extern u8 D_80097A3A[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800179FC.c
+ * (pc_functest: every colour at both thresholds, the table stride, run 1 reading run 0's output).
  * Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base
  * pointers; 284 vs 296 bytes). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
