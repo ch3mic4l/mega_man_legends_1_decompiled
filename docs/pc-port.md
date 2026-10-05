@@ -3202,7 +3202,7 @@ Tests: `tests/test_redux_gpucap.py` (parsers, the OT-only comparison and its fra
 
 ## FUNCTIONAL equivalence tests
 
-A FUNCTIONAL function (`#ifdef NON_MATCHING` C, `docs/PLAN.md` REQ-5) is built only by the PC build, so nothing in `make check` ever runs it. `pc_functest`
+A FUNCTIONAL function (`#ifdef NON_MATCHING` C, `docs/PLAN.md` REQ-5) is compiled by the PC build and by the PS1 non-matching build (`configure.py` passes `-DNON_MATCHING`: `make nonmatching`/`make nonmatching-check`); the default matching build selects the asm branch, so `make check` does not validate the FUNCTIONAL C, and nothing there ever runs it. `pc_functest`
 (`src/pc/functest/`, in `make pc-test`; `tests/test_configure_pc.py` covers its build edge) is the native test that does: it links the game's C the way
 `pc_game` does (`libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one `--start-group`, `syms.ld`, `arena.ld`, `--gc-sections`; no SDL3, no `pc_main`),
 so a test calls the real compiled function, `NON_MATCHING` body and `PS1_P`/`PS1_A` translation included, on synthetic PS1-layout data it writes into `ps1ram`
