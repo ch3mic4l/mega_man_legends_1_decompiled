@@ -10,8 +10,9 @@
  * Data is synthetic, in `ps1ram`: random flag bytes, random record bytes, the entry with any kind in {-1, 0, 1, 2, 3, 4, 0x101} and random other fields. Compared:
  * the result, the 0x100 flag bytes, the 0x100 bytes of D_800C4C48, and the entry's 0x18 bytes (only read). Every named case is counted and asserted to have
  * happened: each kind with its flag set and clear, kind 1 with a nonzero D_800C1B62, the negative D_800B521E, the default kinds. The by-construction model is
- * this description, written separately from the C; no callee is replaced.
- * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
+ * this description, written separately from the C; no callee is replaced. A second, independent expectation is the truth table of `fixtures` (26 predetermined
+ * rows with literal results, flag bytes and scene bytes: `run_fixtures`), run first.
+ * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
  * 0x1B, 0x18, 0x27 each off by one; kind 2's flag set as 0x29 and kind 3's test as flag 0x28 and its set as 0x28; the switch on `(s8)ent->kind` (0x101 taken for 1);
  * the result 0 after a start. */
 #include "functest.h"
@@ -148,6 +149,96 @@ static void run_case(void) {
     FT_CHECK(memcmp(ent, ent_before, sizeof(ent_before)) == 0);
 }
 
+/* The truth table: predetermined fixtures, every expected value a literal written from the asm (not computed from the inputs by the model above). The flag
+ * bytes are 0x5A everywhere except byte 5, which holds flags 0x28..0x2F (0x28 = mask 0x80, 0x29 = 0x40, 0x2A = 0x20, 0x2B = 0x10, 0x2C = 0x08); the scene
+ * record is 0xA5 everywhere. After a start with a non-negative D_800B521E the scene record is: byte 0 = 1, byte 1 = the scene, and zero at +4..+0xB, +0xC..+0x1F,
+ * +0x24..+0x63 and +0xA4..+0xA7 (the words the asm clears), every other byte still 0xA5. */
+typedef struct {
+    const char *name;
+    s16 kind;
+    u8 b62;
+    u8 b5;       /* flag byte 5 before */
+    s16 h521e;
+    s32 ret;
+    u8 b5_after; /* flag byte 5 after */
+    u8 scene;    /* the scene started (0: none) */
+} Fx;
+
+static const Fx fixtures[] = {
+    {"kind 1: b62 0, flag 2C set: scene 0x1B", 1, 0, 0x08, 5, 1, 0x08, 0x1B},
+    {"kind 1: b62 0, flag 2C set, other flags set too", 1, 0, 0xFF, 0, 1, 0xFF, 0x1B},
+    {"kind 1: flag 2C clear", 1, 0, 0xF7, 5, 0, 0xF7, 0},
+    {"kind 1: b62 1", 1, 1, 0x08, 5, 0, 0x08, 0},
+    {"kind 1: b62 0xFF", 1, 0xFF, 0x08, 5, 0, 0x08, 0},
+    {"kind 1: started with D_800B521E negative: no scene write", 1, 0, 0x08, -1, 1, 0x08, 0x1B},
+    {"kind 1: flags 0x28 and 0x29 do not matter", 1, 0, 0xC8, 5, 1, 0xC8, 0x1B},
+    {"kind 2: flag 0x28 clear: set it, scene 0x18", 2, 0, 0x00, 5, 1, 0x80, 0x18},
+    {"kind 2: flag 0x28 clear, 0x29 set: still starts", 2, 0, 0x40, 5, 1, 0xC0, 0x18},
+    {"kind 2: flag 0x28 clear, 0x2C set, b62 set: starts", 2, 7, 0x08, 5, 1, 0x88, 0x18},
+    {"kind 2: flag 0x28 set", 2, 0, 0x80, 5, 0, 0x80, 0},
+    {"kind 2: flags 0x28..0x2F set", 2, 0, 0xFF, 5, 0, 0xFF, 0},
+    {"kind 2: started with D_800B521E negative", 2, 0, 0x00, -9, 1, 0x80, 0x18},
+    {"kind 3: flag 0x29 clear: set it, scene 0x27", 3, 0, 0x00, 5, 1, 0x40, 0x27},
+    {"kind 3: flag 0x29 clear, 0x28 set: still starts", 3, 0, 0x80, 5, 1, 0xC0, 0x27},
+    {"kind 3: flag 0x29 set", 3, 0, 0x40, 5, 0, 0x40, 0},
+    {"kind 3: flags 0x28..0x2F set", 3, 0, 0xFF, 5, 0, 0xFF, 0},
+    {"kind 3: started with D_800B521E negative", 3, 0, 0x00, -1, 1, 0x40, 0x27},
+    {"kind 0: nothing", 0, 0, 0x00, 5, 0, 0x00, 0},
+    {"kind 0: nothing, flags set", 0, 0, 0xFF, 5, 0, 0xFF, 0},
+    {"kind 4: nothing", 4, 0, 0x00, 5, 0, 0x00, 0},
+    {"kind -1: nothing", -1, 0, 0x00, 5, 0, 0x00, 0},
+    {"kind 0x101 (a byte compare would take it for 1): nothing", 0x101, 0, 0x08, 5, 0, 0x08, 0},
+    {"kind 0x102 (for 2): nothing", 0x102, 0, 0x00, 5, 0, 0x00, 0},
+    {"kind 0x103 (for 3): nothing", 0x103, 0, 0x00, 5, 0, 0x00, 0},
+    {"kind 0x7FFF: nothing", 0x7FFF, 0, 0x08, 5, 0, 0x08, 0},
+    {"kind -32768: nothing", -32768, 0, 0x08, 5, 0, 0x08, 0},
+};
+
+static void run_fixtures(void) {
+    static const struct {
+        u32 from, to; /* the bytes of the scene record a start clears (half-open) */
+    } cleared[] = {{4, 0x20}, {0x24, 0x64}, {0xA4, 0xA8}};
+    u8 *ent = ps1ram + ENT_OFF;
+    unsigned f, c;
+
+    for (f = 0; f < sizeof(fixtures) / sizeof(fixtures[0]); f++) {
+        const Fx *x = &fixtures[f];
+        u8 fl_want[0x100], scn_want[0x100], ent_before[0x18], fl[0x100], scn[0x100];
+        s32 got;
+        u32 k;
+
+        memset(fl_want, 0x5A, sizeof(fl_want));
+        memset(scn_want, 0xA5, sizeof(scn_want));
+        fl_want[5] = x->b5_after;
+        if (x->scene != 0 && x->h521e >= 0) {
+            scn_want[0] = 1;
+            scn_want[1] = x->scene;
+            for (c = 0; c < sizeof(cleared) / sizeof(cleared[0]); c++)
+                for (k = cleared[c].from; k < cleared[c].to; k++)
+                    scn_want[k] = 0;
+        }
+        for (k = 0; k < 0x18; k++)
+            ent[k] = (u8)(0x30 + k);
+        memcpy(ent + 2, &x->kind, 2);
+        memset(D_800BE378, 0x5A, 0x100);
+        D_800BE378[5] = x->b5;
+        memset(D_800C4C48, 0xA5, 0x100);
+        D_800C1B62[0] = x->b62;
+        memcpy(D_800B521E, &x->h521e, 2);
+        memcpy(ent_before, ent, sizeof(ent_before));
+        got = func_80051A78((Stg_ent *)ent);
+        memcpy(fl, D_800BE378, sizeof(fl));
+        memcpy(scn, D_800C4C48, sizeof(scn));
+        if (got != x->ret || memcmp(fl, fl_want, sizeof(fl)) != 0 || memcmp(scn, scn_want, sizeof(scn)) != 0)
+            fprintf(stderr, "func_80051A78 fixture \"%s\": result %d want %d, flags %s, scene %s\n", x->name, got, x->ret,
+                    memcmp(fl, fl_want, sizeof(fl)) ? "differ" : "ok", memcmp(scn, scn_want, sizeof(scn)) ? "differ" : "ok");
+        FT_CHECK(got == x->ret);
+        FT_CHECK(memcmp(fl, fl_want, sizeof(fl)) == 0);
+        FT_CHECK(memcmp(scn, scn_want, sizeof(scn)) == 0);
+        FT_CHECK(memcmp(ent, ent_before, sizeof(ent_before)) == 0);
+    }
+}
+
 void functest_func_80051A78(void) {
     u8 sv_fl[0x100], sv_scn[0x100], sv_ent[0x18], sv_b62 = D_800C1B62[0], sv_521e[2];
     int i;
@@ -157,6 +248,7 @@ void functest_func_80051A78(void) {
     memcpy(sv_scn, D_800C4C48, sizeof(sv_scn));
     memcpy(sv_ent, ps1ram + ENT_OFF, sizeof(sv_ent));
     memcpy(sv_521e, D_800B521E, 2);
+    run_fixtures();
     for (i = 0; i < 4000; i++)
         run_case();
     for (i = 0; i < C_N; i++)
