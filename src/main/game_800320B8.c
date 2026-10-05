@@ -5,10 +5,70 @@
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
-
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
+
+/* The part of an actor record (PS1-layout) that func_800320B8 writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
+typedef struct {
+    u8 pad0[0x94];
+    u32 anim;  /* PS1 address of the chosen animation's entry table */
+    u32 entry; /* PS1 address of the chosen entry (8 bytes each) */
+    u8 pad9C[0xA4 - 0x9C];
+    u32 first; /* the entry's first word */
+    u8 padA8[0xAC - 0xA8];
+    u8 id;     /* the animation number, as passed */
+    u8 padAD[0x170 - 0xAD];
+    s8 alt0, alt1; /* select the second table of the animation ranges 4-5 and 6-7 */
+} ActAnimSel1;
+PS1_LAYOUT(ActAnimSel1, 0x174);
+
+void func_800325D4(void *);
+void func_800329D4(void *);
+
+/* Starts animation arg1 (entry arg2) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
+ * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like func_800321C8
+ * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
+void func_800320B8(void *rec, u32 arg1, s32 arg2) {
+    ActAnimSel1 *r = rec;
+    u32 anim;
+    u32 entry;
+
+    switch (arg1 >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        anim = ANIM_ENTRY(ANIM_TABLE_0, arg1);
+        break;
+    case 4:
+    case 5:
+        if (r->alt0 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg1);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg1);
+        }
+        break;
+    case 6:
+    case 7:
+        if (r->alt1 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg1);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg1);
+        }
+        break;
+    case 8:
+    default:
+        anim = ANIM_ENTRY(ANIM_TABLE_8, arg1);
+        break;
+    }
+    entry = anim + arg2 * 8;
+    r->anim = anim;
+    r->entry = entry;
+    r->id = arg1;
+    r->first = *PS1_P(u32, entry);
+    func_800329D4(r);
+    func_800325D4(r);
+}
 
 /* The part of an actor record (PS1-layout) that func_800321C8 writes (the animation tables' addresses are u32: C1) and reads. */
 typedef struct {
