@@ -1625,7 +1625,9 @@ void func_8011308C(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801130A8);
+void func_801130A8(StgRec *arg0) {
+    *(s32 *)&arg0->f44 += 0x1999A; /* PS1-layout: the 16.16 word at 0x44 (f44, f46) */
+}
 
 void func_801130C0(StgRec *arg0) {
     s32 y;
