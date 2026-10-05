@@ -212,7 +212,9 @@ void func_8001F740(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F798.c
+ * (pc_functest: all 64 stages, signed counts, KSEG1, the smear, and copies onto the stage's own entry: the source, destination and count words
+ * are re-read per element like the asm does). */
 /* Matching stopped on the loop shape and an 8-byte frame (docs/hard.md). */
 typedef struct {
     s32 count; /* halfwords to copy */
@@ -225,11 +227,13 @@ extern StageCopy D_80089248[]; /* per stage */
 /* Copy the stage's list of halfwords from its source to its destination. */
 void func_8001F798(s32 stage) {
     StageCopy *c = &D_80089248[stage];
-    u16 *src = PS1_P(u16, c->src);
-    u16 *dst = PS1_P(u16, c->dst);
     s32 i;
 
+    /* like the asm, the source and destination words are loaded again for every element, before the halfword is read and stored; the count after */
     for (i = 0; i < c->count; i++) {
+        u16 *src = PS1_P(u16, c->src);
+        u16 *dst = PS1_P(u16, c->dst);
+
         dst[i] = src[i];
     }
 }
