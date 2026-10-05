@@ -14,7 +14,7 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
 make pc-game DUMP="300 600"  # also writes the display area at those vblanks as build/pc/frames/vblank<N>.png ("Video"); `pc_game --window` (by hand) opens the SDL3 window
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
 make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py ("The C walk"); last line `pc-data: PASS (...)`
@@ -102,6 +102,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `pc_datacheck` | the data exit-test program (`src/pc/datacheck/`): as `pc_datatest`; built by `make pc-data`, not part of the `pc` target; its output is under `build/pc/data/` |
 | `pc_libgtetest` | the libgte/libsys/rsin-rcos test (`src/pc/libgtetest/`): `libpcrt.a`, `syms.ld` and `arena.ld`, no SDL3, no game data; `--real EXE OUT` is `make pc-gtelib`'s C side, its output is under `build/pc/gtelib/` |
 | `pc_videotest` | the video test (`src/pc/videotest/`): `libpcsdl.a`, `libpcrt.a`, `arena.ld` and the static SDL3, synthetic VRAM and SDL's dummy video driver, no game data; writes PNGs under `build/pc/videotest-work/` ("Video") |
+| `pc_functest` | the FUNCTIONAL equivalence tests (`src/pc/functest/`): `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one group, `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3, synthetic data in `ps1ram`, no game data ("FUNCTIONAL equivalence tests") |
 | `pc_game` | the game program (`src/pc/game/`): `libgame.a`, `libpcovl.a`, the closure's stubs, `libpcsdl.a`, `libpcrt.a`, `syms.ld`, the static SDL3; `--window` and `--dump-frame` ("Video"); its PNGs are under `build/pc/frames/` |
 | `pc_cdcheck` | the CD exit-test program (`src/pc/cdcheck/`): as above plus `syms.ld`; built by `make pc-cd`, not part of the `pc` target; its output is under `build/pc/cd/` |
 
@@ -3198,6 +3199,33 @@ or animation phase (the sky scroll differs by one pixel; the CD event 12 arrives
 (`make pc-gpucap`-style capture at +1101)". No synthetic `pc-vram` scene is needed: (a) vs (b) already runs on 98 scenes and the 30 px are the known textured-quad ties.
 
 Tests: `tests/test_redux_gpucap.py` (parsers, the OT-only comparison and its framing, no packet words on stdout, collisions (the cue's BIN and the capture program included), the web-server rule and `build_redux.sh --check-stamp`, a whole mocked run, the `pc_game` argument refusals), `tests/test_pc_gpusoft.py` (the recorder and the player in `pc_gpusoft`, and the `--play-scenes` refusals).
+
+## FUNCTIONAL equivalence tests
+
+A FUNCTIONAL function (`#ifdef NON_MATCHING` C, `docs/PLAN.md` REQ-5) is built only by the PC build, so nothing in `make check` ever runs it. `pc_functest`
+(`src/pc/functest/`, in `make pc-test`; `tests/test_configure_pc.py` covers its build edge) is the native test that does: it links the game's C the way
+`pc_game` does (`libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one `--start-group`, `syms.ld`, `arena.ld`, `--gc-sections`; no SDL3, no `pc_main`),
+so a test calls the real compiled function, `NON_MATCHING` body and `PS1_P`/`PS1_A` translation included, on synthetic PS1-layout data it writes into `ps1ram`
+(no game data). Prints `pc-functest: PASS (N checks, M function(s))` / `FAIL (...)`, exit 0 / 1; `--list` names the tests, `--only FUNCTION` runs one.
+A call that leaves `ps1ram` (a wrong table address, a mutated stride) stops the program through `ps1_fatal` before any PASS line: that is a failure too.
+
+**The rule for a test:** the expectation never comes from the C under test. It is derived from the original asm, read instruction by instruction, and where
+the data allows it also by construction (the test wires each case to a result it knows and the function must return exactly that). The first test,
+`func_8002D22C.c` (the packed-index entry lookup), does both: every index byte at its edge values (0, 1, 0x7F, 0x80, 0xFF) in every combination, the bits
+the masks must drop (bits 14/15 belong to byte 1 and must not reach byte 2's column, bits 24..31 pick the table only), the 0x14-byte row stride as an
+aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random indices (1,764 checks). Hand mutations of a scratch copy of the C (a mask
+`0x3FF`, a row stride `0x18`, an entry stride `0x10`) each fail the test.
+
+**Adding a function:** one file `src/pc/functest/<function>.c` with `void functest_<function>(void)` (checks with `FT_CHECK`), its declaration in
+`functest.h` and one line in the table in `main.c`; `configure_pc.py` picks the file up by directory, no build change. A function that calls asm functions
+runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
+The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
+
+**Not yet tested** (every FUNCTIONAL function but `func_8002D22C`, 189 definitions of the 180 `#ifdef NON_MATCHING` blocks of `src/main` and `src/ovl`,
+helpers included; main: `game.c` 18, `game_80014AC0.c` 2, `game_800155A4.c` 4, `game_80017618.c` 33, `game_8001F23C.c` 62, `game_800320B8.c` 15,
+`game_80037534.c` 13, `game_8003BE40.c` 5, `game_800485E4.c` 19, `game_80064060.c` 4; overlays: `st00` 7, `st01` 5, `st07` 2). Several have other evidence
+(the boot rungs' RAM comparison, `make nonmatching-check`'s smoke, `pc_threadtest` runs `func_80012BC4`), none a per-function equivalence test. List them with
+`grep -rn -A3 "^#ifdef NON_MATCHING" src/main src/ovl`. `make pc-san-test` does not run `pc_functest` yet (`tools/pc/san_test.py` lists the programs).
 
 ## Matching safety
 
