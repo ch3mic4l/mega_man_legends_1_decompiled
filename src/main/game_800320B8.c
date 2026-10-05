@@ -25,6 +25,8 @@ PS1_LAYOUT(ActAnimSel1, 0x174);
 void func_800325D4(void *);
 void func_800329D4(void *);
 
+/* ORDER: func_800320B8 must stay before func_800321C8 in this file (their switch jump tables' .rodata order follows the function order);
+ * any reorder needs a passing linked `make check`. */
 /* Starts animation arg1 (entry arg2) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
  * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like func_800321C8
  * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
@@ -160,6 +162,7 @@ typedef union {
         s8 b3;
     } b;
 } AnimEntry;
+PS1_LAYOUT(AnimEntry, 4);
 typedef struct {
     u32 w0, w4;
 } AnimEntryPair;
