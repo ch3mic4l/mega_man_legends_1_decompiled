@@ -470,9 +470,18 @@ void func_800333A0(void) {
     D_80098A80 = PS1_A(D_800BC728);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800333B4);
+/* The matrix stack: D_80098A80 is the PS1 address of its top, it grows downwards in 0x20-byte matrices. Push stores a matrix, pop restores it. */
+void func_800333B4(MATRIX *m) {
+    u32 top = D_80098A80;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003340C);
+    D_80098A80 = top - 0x20;
+    *PS1_P(MATRIX, top - 0x20) = *m;
+}
+
+void func_8003340C(MATRIX *m) {
+    *m = *PS1_P(MATRIX, D_80098A80);
+    D_80098A80 += 0x20;
+}
 
 void func_80033598(u8 *arg0, MATRIX *m);
 
