@@ -189,9 +189,15 @@ retail SCPH-7001 (US, CRC `502224b6`)**; the eight retained Redux logs from 2026
 timing, event latencies, the card calls' durations, the generator's start value) may differ there. The earlier "OpenBIOS" wording in this file and in `docs/pc-port.md` was an assumption and
 is corrected where it stood.
 
-The BIOS is part of a measurement's conditions, so a probe says which one it ran on. Today `tools/pc/redux_rand.py` does (both modes: it prints the identity, keeps it in `redux.rand` /
-the first line of `game.log`, and `--bios FILE` forces another BIOS for both); the other Redux tools record Redux's stdout only when `--log FILE` is given, and none of them writes the
-BIOS into its own retained log or JSON (survey 2026-10-04: `docs/pc-port.md`, "BIOS random generator", "BIOS of the other measured records").
+The BIOS is part of a measurement's conditions, so every Redux tool says which one it ran on (task biosid r1, 2026-10-04). `tools/smoke.py`'s `run_group` reads Redux's own start-up lines
+(`Known BIOS detected: ...`, `OpenBIOS detected ...`, `Unknown bios loaded ...`, `Loaded BIOS: ...`) from its stdout whether or not `--log` is given (`Run.bios`; `smoke.bios_identity`, shared with
+`redux_rand.py`), and each tool puts the identity into the evidence it retains; the BIOS image itself is never read. Where it lands: `smoke.py`, `redux_rand.py`, `redux_gte.py`, `redux_vram.py`,
+`redux_gtemat.py`/`gtemat_check.py`, `redux_gpucap.py` and `redux_frame.py`/`frame_run.py` in the PASS/summary line (`BIOS SCPH-7001 (US) (502224b6)`); the JSONs `redux.json` (frame, `redux.bios`),
+`redux.meta.json` (gte, `bios`), `kernel.json`, `libsnd.json`, `fncov` `default.json` and the `ramhash` files (`bios`); the strictly parsed probe logs, which cannot take a new line, have a sidecar
+`<name>.bios` (`bios <identity>`: `libgpu/<exe>.bios`, `libcd/<exe>.bios`, `libcard/<variant>.bios`, `otmap/otmap.bios`, `gtemat/gtemat.bios` for the run's log and `gtemat/redux.bios` for a successful recording only: a failed refresh never changes the BIOS recorded beside the older results, and `gtemat_check.py` drops the old `redux.meta.json` before it refreshes, so a later `--reuse-redux` runs Redux again). A `--log` that names one of a tool's own outputs (`gtemat`: `gtemat.log`, `gtemat.bios`, `replay.in`, `redux.out`, `redux.bios`; `otmap`: `otmap.log`, `otmap.bios`) is a setup error (exit 2) before anything is written or started, since the log is published after the records and would replace them. A tool that runs Redux several times (ramhash, frame,
+fncov, gpucap with `--redux-words`, and libgpu, libcd and libcard over their `--exe`/`--variant` runs) FAILs when the runs name different BIOSes (the libgpu/libcd/libcard runs all complete first, so each run's log and `.bios` stay as diagnostics). A run in which Redux printed no such line records `?` and says "BIOS unknown (Redux printed no BIOS start-up line)"; that
+is not a failure by itself. The earlier records were not re-measured (user option A): those made before this change carry no BIOS field and say so where a later step reads them (`libsnd_check.py`,
+`ramhash_compare.py`, `frame_run.py`, `gtemat_check.py`, `redux_gte.py --reuse-redux`).
 
 ## Boot smoke (`make smoke`)
 
@@ -210,7 +216,7 @@ a `--log` file that cannot be opened, a `--screenshots` directory outside `build
 128+N (the wrapper itself was stopped by signal N):
 
 ```
-smoke: PASS build/us/MML.cue (title @f1805, menu @f2316, stage @f2368, live 450 frames, longest gap between game frames 14) [56 s]
+smoke: PASS build/us/MML.cue (title @f1805, menu @f2316, stage @f2368, live 450 frames, longest gap between game frames 14, BIOS SCPH-7001 (US) (502224b6) [Scph7001.bin]) [47 s]
 smoke: FAIL <cue>: <state> pc=<symbol+off> ra=<symbol+off> frame=N (<reason>) [N s]
 ```
 
