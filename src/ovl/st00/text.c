@@ -950,7 +950,18 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CDE4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CE2C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CE40);
+extern u32 D_8011C474[];
+void func_8001A008(s16, s32, s32);
+
+void func_8010CE40(StgRec *arg0) {
+    u8 phase;
+
+    PS1_FN(StgFn, D_8011C474[arg0->state])(arg0);
+    phase = *PS1_P(u8, arg0->f98);
+    if (phase == 2 || phase == 0x16) {
+        func_8001A008(0x90, 0, 0x64);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CEB8);
 
