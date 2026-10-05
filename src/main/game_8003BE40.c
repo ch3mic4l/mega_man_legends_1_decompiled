@@ -155,7 +155,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 extern u8 D_800B51B0[]; /* Player_work: two actor records 0x5F4 apart (PS1-layout) */
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
 extern u8 D_800B55D8[], D_800B55E8[], D_800B55F0[]; /* the next-state blocks (PS1-layout) */
-void func_8003C418(u8 *rec);
+void func_8003C418(void *rec);
 
 /* Copies the four halfwords of a table row (at +0, +4, +6, +8) to the record's +0x11C..+0x122. */
 static void Set_pose(u8 *rec, u16 *row) {
@@ -242,11 +242,135 @@ void func_8003C2D8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C2D8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C418);
+/* The part of an actor record (PS1-layout) that func_8003C418 reads and writes. */
+typedef struct {
+    u8 pad0[8];
+    u8 mode;
+    u8 padn[0xA4 - 9];
+    u8 fA4;
+    u8 pad_a5[0xAC - 0xA5];
+    u8 fAC, fAD;
+    u8 pad_ae[0x100 - 0xAE];
+    u8 f100;
+    u8 pad101[3];
+    u8 f104, f105;
+    u8 pad106[0x174 - 0x106];
+    u8 f174;
+} ActRec;
+PS1_LAYOUT(ActRec, 0x175);
+typedef void ActFn(ActRec *r);
+extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
+void func_800320B8(void *, u32, s32); /* the types of the definitions in game_800320B8.c */
+void func_800321C8(void *, s32, u32, s32);
+void func_8003234C(void *, u8);
+void func_800323FC(void *, s32, s32);
+s32 func_8004324C(void *rec);
+
+/* Runs the record's mode handler, then the animation bookkeeping: with func_8004324C returning 0 the wanted animation (fAC) and phase
+ * (fA4) replace the current ones (f104, f100); a changed f104 starts it (func_800321C8) and is remembered in f105, else the running one is
+ * stepped (func_800323FC); likewise fAC against fAD (func_800320B8 / func_8003234C). */
+void func_8003C418(void *rec) {
+    ActRec *r = rec;
+
+    PS1_FN(ActFn, D_80089F94[r->mode])(r);
+    if (func_8004324C(r) == 0) {
+        r->f104 = r->fAC;
+        r->f100 = r->fA4;
+    }
+    if (r->f104 != r->f105) {
+        func_800321C8(r, r->f174 & 3, r->f104, r->f100);
+        r->f105 = r->f104;
+    } else {
+        func_800323FC(r, r->f174 & 3, r->f104);
+    }
+    if (r->fAC != r->fAD) {
+        func_800320B8(r, r->fAC, r->fA4);
+    } else {
+        func_8003234C(r, r->fAC);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C4EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C7B0);
+/* The part of an actor record (PS1-layout) that func_8003C7B0 resets. */
+typedef struct {
+    u8 pad0[6];
+    u8 flags;
+    u8 pad7;
+    s32 mode;
+    u8 pad_c[0x44 - 0xC];
+    s16 f44, f46, f48;
+    u8 pad4a[0x6C - 0x4A];
+    s16 f6C;
+    u8 pad6e[0x71 - 0x6E];
+    u8 f71;
+    u8 pad72;
+    u8 f73;
+    u8 pad74[0xAC - 0x74];
+    u8 fAC, fAD;
+    u8 padae[0x104 - 0xAE];
+    u8 f104, f105;
+    u8 pad106[2];
+    s16 f108, f10A;
+    u8 pad10c[0x110 - 0x10C];
+    u8 f110;
+    u8 pad111;
+    u8 f112, f113;
+    s16 f114, f116, f118;
+    u8 pad11a[0x168 - 0x11A];
+    u8 f168, f169;
+    u8 pad16a[0x174 - 0x16A];
+    u8 f174, f175;
+    u8 pad176;
+    u8 f177;
+    u8 pad178[0x184 - 0x178];
+    s32 f184, f188, f18C, f190, f194;
+    u8 pad198[0x44A - 0x198];
+    u8 f44A, f44B;
+} ActReset;
+PS1_LAYOUT(ActReset, 0x44C);
+void func_80041DDC(void *, u8, s16, u8);
+
+/* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
+ * animation 0 through func_80041DDC and starts animation 5 phase 0 (func_800321C8). */
+void func_8003C7B0(void *rec) {
+    ActReset *r = rec;
+
+    r->mode = 1;
+    r->f6C = 0x3C;
+    r->f44 = 0;
+    r->f46 = 0;
+    r->f48 = 0;
+    r->f114 = 0;
+    r->f116 = 0;
+    r->f118 = 0;
+    r->f112 = 0;
+    r->f113 = 0;
+    r->f110 = 0;
+    r->f71 = 0;
+    r->f73 = 0;
+    r->f188 = 0;
+    r->f18C = 0;
+    r->f190 = 0;
+    r->f194 = 0;
+    r->f168 = 0;
+    r->f169 = 0;
+    r->f104 = 0;
+    r->fAC = 0;
+    r->f105 = 0;
+    r->fAD = 0;
+    r->f174 = 0;
+    r->f177 = 0;
+    r->f175 = 7;
+    r->f108 = 0;
+    r->f10A = 0;
+    r->f44B = 0;
+    r->f44A = 0;
+    r->f184 = 0;
+    r->flags |= 3;
+    func_80041DDC(r, 0, 0, 1);
+    func_800321C8(r, 0, 5, 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
 
@@ -417,7 +541,52 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041AB0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041B8C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041DDC);
+/* The part of an actor record (PS1-layout) that func_80041DDC reads and writes. */
+typedef struct {
+    u8 pad0[0xA4];
+    u8 fA4;
+    u8 padA5[0xAC - 0xA5];
+    u8 fAC, fAD;
+} ActAnim;
+PS1_LAYOUT(ActAnim, 0xAE);
+
+/* Selects animation arg1 for an actor record (fAC) with phase arg2 (fA4), unless it is already the one that last started (fAD) and arg3
+ * is 0 (arg3 != 0 forgets fAD first). Switching between animations 1 and 0xC converts the running phase between the two frame counts:
+ * 1 -> 0xC doubles it plus 4, wrapping at 0x20; 0xC -> 1 takes 4 off, wraps below 0, and halves. */
+void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
+    ActAnim *r = rec;
+    s32 t0;
+    s32 t1;
+    u8 c;
+
+    if (force) {
+        r->fAD = 0xFF;
+        goto sel;
+    }
+    if (anim != r->fAD) {
+sel:
+        if (anim != 1) {
+            if (anim == 0xC && r->fAD == 1) {
+                t0 = r->fA4 * 2;
+                t1 = t0 + 4;
+                phase = t1;
+                if (t1 >= 0x20) {
+                    phase = t0 - 0x1C;
+                }
+            }
+        } else if (r->fAD == 0xC) {
+            c = r->fA4;
+            t1 = c - 4;
+            phase = t1;
+            if (t1 < 0) {
+                phase = c + 0x1C;
+            }
+            phase = phase >> 1;
+        }
+        r->fAC = anim;
+        r->fA4 = phase;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041E90);
 
@@ -434,7 +603,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042154);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
 
 extern u8 D_800C1B93[]; /* inside Game_work: a flag byte (outside the gp window) */
-s32 func_8004324C(u8 *rec);
+s32 func_8004324C(void *rec);
 s16 func_8001B2F0(s32 voice);
 
 #ifdef NON_MATCHING

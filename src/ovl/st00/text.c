@@ -2006,7 +2006,8 @@ void func_8011344C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801134A0);
+void func_801134A0(StgRec *arg0) {
+}
 
 void func_801134A8(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA48[arg0->state])(arg0);

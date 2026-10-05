@@ -5,9 +5,129 @@
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800320B8);
+/* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
+#define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800321C8);
+/* The part of an actor record (PS1-layout) that func_800320B8 writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
+typedef struct {
+    u8 pad0[0x94];
+    u32 anim;  /* PS1 address of the chosen animation's entry table */
+    u32 entry; /* PS1 address of the chosen entry (8 bytes each) */
+    u8 pad9C[0xA4 - 0x9C];
+    u32 first; /* the entry's first word */
+    u8 padA8[0xAC - 0xA8];
+    u8 id;     /* the animation number, as passed */
+    u8 padAD[0x170 - 0xAD];
+    s8 alt0, alt1; /* select the second table of the animation ranges 4-5 and 6-7 */
+} ActAnimSel1;
+PS1_LAYOUT(ActAnimSel1, 0x174);
+
+void func_800325D4(void *);
+void func_800329D4(void *);
+
+/* ORDER: func_800320B8 must stay before func_800321C8 in this file (their switch jump tables' .rodata order follows the function order);
+ * any reorder needs a passing linked `make check`. */
+/* Starts animation arg1 (entry arg2) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
+ * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like func_800321C8
+ * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
+void func_800320B8(void *rec, u32 arg1, s32 arg2) {
+    ActAnimSel1 *r = rec;
+    u32 anim;
+    u32 entry;
+
+    switch (arg1 >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        anim = ANIM_ENTRY(ANIM_TABLE_0, arg1);
+        break;
+    case 4:
+    case 5:
+        if (r->alt0 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg1);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg1);
+        }
+        break;
+    case 6:
+    case 7:
+        if (r->alt1 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg1);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg1);
+        }
+        break;
+    case 8:
+    default:
+        anim = ANIM_ENTRY(ANIM_TABLE_8, arg1);
+        break;
+    }
+    entry = anim + arg2 * 8;
+    r->anim = anim;
+    r->entry = entry;
+    r->id = arg1;
+    r->first = *PS1_P(u32, entry);
+    func_800329D4(r);
+    func_800325D4(r);
+}
+
+/* The part of an actor record (PS1-layout) that func_800321C8 writes (the animation tables' addresses are u32: C1) and reads. */
+typedef struct {
+    u8 pad0[0xF8];
+    u32 anim;  /* PS1 address of the chosen animation's entry table */
+    u32 entry; /* PS1 address of the chosen entry (8 bytes each) */
+    u32 first; /* the entry's first word */
+    u8 id;     /* the animation number, as passed */
+    u8 pad105[0x170 - 0x105];
+    s8 alt0, alt1; /* select the second table of the animation ranges 4-5 and 6-7 */
+} ActAnimSel;
+PS1_LAYOUT(ActAnimSel, 0x174);
+
+/* Starts animation arg2 (entry arg3) of an actor record: the animation number's high nibble picks one of the tables (0-3, 4-5 and 6-7
+ * with a record flag choosing between two tables each, else the last), and the entry table, the entry, the number and the entry's first
+ * word are stored in the record. arg1 is not used. The tables lie outside main's image, so the original addresses them by number
+ * (ANIM_TABLE_*, include/memmap.h; gas then builds `addu at,index,at`, not `addu at,at,index`): tools/diff.py shows 13 lines for the
+ * symbols splat gave them (relocation only; the instruction words are the same), the linked bytes are identical (make check). */
+void func_800321C8(void *rec, s32 arg1, u32 arg2, s32 arg3) {
+    ActAnimSel *r = rec;
+    u32 anim;
+    u32 entry;
+
+    switch (arg2 >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        anim = ANIM_ENTRY(ANIM_TABLE_0, arg2);
+        break;
+    case 4:
+    case 5:
+        if (r->alt0 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg2);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg2);
+        }
+        break;
+    case 6:
+    case 7:
+        if (r->alt1 != 0) {
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg2);
+        } else {
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg2);
+        }
+        break;
+    case 8:
+    default:
+        anim = ANIM_ENTRY(ANIM_TABLE_8, arg2);
+        break;
+    }
+    entry = anim + arg3 * 8;
+    r->anim = anim;
+    r->entry = entry;
+    r->id = arg2;
+    r->first = *PS1_P(u32, entry);
+}
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
 void func_80033A28(u8 *arg0);
@@ -33,7 +153,75 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003234C);
 
+/* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
+ * byte 3 the control byte: >= 0 steps to the next entry, -1 repeats the hold, other negative values jump to entry (b3 & 0x7F)). */
+typedef union {
+    u32 w;
+    struct {
+        u8 b0, b1, b2;
+        s8 b3;
+    } b;
+} AnimEntry;
+PS1_LAYOUT(AnimEntry, 4);
+typedef struct {
+    u32 w0, w4;
+} AnimEntryPair;
+PS1_LAYOUT(AnimEntryPair, 8);
+
+/* The part of an actor record (PS1-layout) that func_800323FC reads and writes; +0x100 is a word and also the bytes (phase, hold count). */
+typedef struct {
+    u8 pad0[0xF8];
+    u32 anim;
+    u32 entry;
+    union {
+        u32 w;
+        struct {
+            u8 b0;
+        s8 hold;
+        } b;
+    } cur;
+    u8 pad104[2];
+    s16 h106;
+} ActAnimStep;
+PS1_LAYOUT(ActAnimStep, 0x108);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest (func_800323FC); the stage-rung RAM compare (M7) is pending. Not
+ * matched (best 7 differing lines, the register numbers of the entry pointer, the control byte and its copy are rotated; the permuter ran 30
+ * minutes, then 20 more from its best, and found only forms that read an uninitialised variable). The original keeps the control byte in
+ * a2 and a copy of it in a1 for the index mask.
+ * Steps the animation's hold count (cur.b.hold) down by one and, at zero, moves to the next entry (control byte >= 0), reloads the hold
+ * count (-1), or jumps to entry (control & 0x7F) of the animation (other negative values); the new entry's first word becomes the
+ * record's +0x100. arg1 is stored in +0x106. Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106). */
+void func_800323FC(void *rec, s32 arg1, s32 arg2) {
+    ActAnimStep *r = rec;
+    AnimEntry *e;
+    u32 ent;
+    u8 pad[8];
+
+    ent = r->entry; /* the u32 is loaded first, as in the asm; followed (PS1_P) only below */
+    r->h106 = arg1;
+    r->cur.b.hold--;
+    if (r->cur.b.hold == 0) {
+        e = PS1_P(AnimEntry, ent); /* only here: the asm reads the entry address only when the hold count reaches 0 */
+        arg2 = e->b.b3;
+        arg1 = arg2;
+        if (arg2 < 0) {
+            if (arg2 == -1) {
+                r->cur.b.hold = e->b.b1;
+            } else {
+                r->entry = r->anim + (arg1 & 0x7F) * 8;
+                r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+            }
+        } else {
+            r->entry += 8;
+            r->cur.w = PS1_P(AnimEntry, r->entry)->w;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
