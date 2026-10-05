@@ -44,6 +44,8 @@ void func_80032488(StgRec *);
 void func_8002F9C4(StgRec *, u8 *);
 
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
+extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
+u8 *func_8002D22C(u32, s32);
 extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
@@ -1844,7 +1846,35 @@ void func_80113804(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011381C);
+/* Every third call (fD counts to 3) it takes two 8-byte entries (func_8002D22C with the word at 0x14, x and y) and fills their four (u, v) pairs
+ * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
+ * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
+void func_8011381C(StgRec *arg0) {
+    u8 *p;
+    arg0->f0D++;
+    if (arg0->f0D == 3) {
+        arg0->f0D = 0;
+        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10001); /* PS1-layout: the word at 0x14 */
+        p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
+        p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x2F;
+        p[3] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x10;
+        p[5] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[7] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10000); /* PS1-layout: the word at 0x14 */
+        p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
+        p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
+        p[3] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 1;
+        p[5] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x2F;
+        p[7] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x10;
+        (*(s8 *)&arg0->f0E)++;
+        if ((*(s8 *)&arg0->f0E) == 6) {
+            arg0->f0D = 0;
+            arg0->state++;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113A6C);
 
