@@ -291,7 +291,21 @@ void func_801008A4(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801008D4);
+void func_801008D4(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->obj);
+
+    if (c->f10 == 0) {
+        o->f09 = 2;
+        ((StgMove *)o)->fix.y = 0xFEF00000;
+        o->state = 0;
+        ((StgMove *)o)->fix.x = 0;
+        ((StgMove *)o)->fix.z = 0xD590000;
+    }
+    if (c->f10 == 0x14) {
+        o->state = 0;
+        o->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100920);
 
