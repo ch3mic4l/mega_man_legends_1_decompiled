@@ -260,11 +260,251 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
 
+/* The pose code (func_800325D4 and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
+ * at 0x120 and 0x1A0, the shift byte at 0x74. */
+#define POSE_MAT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)))
+#define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
+
+void func_800333A0(void);
+void func_800333B4(MATRIX *m);
+void func_8003340C(MATRIX *m);
+void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: no match found (best: 9 differing lines, two of them the symbol-versus-number form of the bone-table pointer, the rest the order of
+ * the scratchpad address loads against the first call's argument setup); equivalence checked against the asm by hand, by make nonmatching-check and
+ * by the native test src/pc/functest/func_800325D4.c. */
+
+/* Poses an actor record: the bones' rotations (the two frames func_800329D4 unpacked at scratchpad 0x120 and 0x1A0, picked by the mode at +0x106)
+ * and the table of bone vectors go through func_800331A0, bone by bone, with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0,
+ * func_8003340C pops it); the record keeps the root matrix (+0x1A8) and the rotated point (-0x96 up) plus the root position (+0x420). */
+
+#define POSE_BONE(off) PS1_P(SVECTOR, bones + (off))
+
+void func_800325D4(void *rec) {
+    u8 *r = rec;
+    SVECTOR *a;
+    SVECTOR rot;
+    VECTOR v;
+    u32 bones;
+    SVECTOR *p0, *p3, *p4;
+
+    func_800333A0();
+    POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
+    POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
+    POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
+    rot.vx = 0;
+    rot.vz = 0;
+    rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116);
+    a = POSE_VEC(0x120);
+    RotMatrix(&rot, POSE_MAT);
+    *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
+    bones = *(u32 *)MEMMAP_PTR(POSE_BONES_PTR);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 0, POSE_VEC(0x128), a);
+    func_800331A0(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 9, POSE_VEC(0x170), POSE_BONE(0x48));
+    func_800331A0(r, 10, POSE_VEC(0x178), POSE_BONE(0x50));
+    func_800331A0(r, 11, POSE_VEC(0x180), POSE_BONE(0x58));
+    func_8003340C(POSE_MAT);
+    func_800331A0(r, 12, POSE_VEC(0x188), POSE_BONE(0x60));
+    func_800331A0(r, 13, POSE_VEC(0x190), POSE_BONE(0x68));
+    func_800331A0(r, 14, POSE_VEC(0x198), POSE_BONE(0x70));
+    func_8003340C(POSE_MAT);
+    switch (*(u16 *)(r + 0x106)) {
+    case 0:
+    default:
+        p0 = POSE_VEC(0x120);
+        p3 = POSE_VEC(0x120);
+        p4 = POSE_VEC(0x120);
+        break;
+    case 1:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x1A0);
+        p4 = POSE_VEC(0x120);
+        break;
+    case 2:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x120);
+        p4 = POSE_VEC(0x1A0);
+        break;
+    case 3:
+        p0 = POSE_VEC(0x1A0);
+        p3 = POSE_VEC(0x1A0);
+        p4 = POSE_VEC(0x1A0);
+        break;
+    }
+    func_800331A0(r, 0, (SVECTOR *)((u8 *)p0 + 8), a);
+    func_800333B4(POSE_MAT);
+    rot = p0[2];
+    rot.vy += *(s16 *)(r + 0xB4) * 5;
+    func_800331A0(r, 1, &rot, POSE_BONE(8));
+    rot.vx = 0;
+    rot.vy = -0x96;
+    rot.vz = 0;
+    ApplyMatrix(POSE_MAT, &rot, &v);
+    *(s16 *)(r + 0x420) = POSE_MAT->t[0] + v.vx;
+    *(s16 *)(r + 0x422) = POSE_MAT->t[1] + v.vy;
+    *(s16 *)(r + 0x424) = POSE_MAT->t[2] + v.vz;
+    func_8003340C(POSE_MAT);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 2, (SVECTOR *)((u8 *)p3 + 0x18), POSE_BONE(0x10));
+    func_800331A0(r, 3, (SVECTOR *)((u8 *)p3 + 0x20), POSE_BONE(0x18));
+    func_800331A0(r, 4, (SVECTOR *)((u8 *)p3 + 0x28), POSE_BONE(0x20));
+    func_8003340C(POSE_MAT);
+    func_800333B4(POSE_MAT);
+    func_800331A0(r, 5, (SVECTOR *)((u8 *)p4 + 0x30), POSE_BONE(0x28));
+    func_800331A0(r, 6, (SVECTOR *)((u8 *)p4 + 0x38), POSE_BONE(0x30));
+    func_800331A0(r, 7, (SVECTOR *)((u8 *)p4 + 0x40), POSE_BONE(0x38));
+    func_8003340C(POSE_MAT);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800325D4);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the original asm by an R3000 interpreter on random records and frames (scratchpad 0x100-0x220, every
+ * byte compared), by make nonmatching-check and by the native test src/pc/functest/func_800329D4.c. No match attempted beyond the m2c
+ * output: the original is 330 straight-line instructions that unpack in place (docs/hard.md). */
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
+/* The packed frame animation `sel` (a byte of the record at `num_off`) shows at the record's frame index byte (the byte at the PS1 address
+ * the record holds at `ent_off`): the table is chosen as in func_800320B8 (the number's high nibble, two record flags), the table's word
+ * (sel minus the range's first number) is the frame list, the list's word the frame's address. The record is read at raw byte offsets. */
+/* PS1-layout */
+static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {
+    u8 sel = r[num_off];
+    u32 base;
+    u32 idx;
+    u32 frames;
+    u32 f;
+
+    switch ((s8)sel >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        base = POSE_TABLE_0;
+        idx = sel;
+        break;
+    case 4:
+    case 5:
+        base = (r[0x170] != 0) ? POSE_TABLE_4B : POSE_TABLE_4A;
+        idx = sel - 0x40;
+        break;
+    case 6:
+    case 7:
+        base = (r[0x171] != 0) ? POSE_TABLE_6B : POSE_TABLE_6A;
+        idx = sel - 0x60;
+        break;
+    default:
+        base = POSE_TABLE_8;
+        idx = sel - 0x80;
+        break;
+    }
+    frames = *(u32 *)MEMMAP_PTR(base + idx * 4);
+    f = *PS1_P(u8, *(u32 *)(r + ent_off));
+    return PS1_P(s32, *PS1_P(u32, frames + f * 4));
+}
+
+/* The 12-bit little-endian field k of a packed byte stream. */
+static u32 Pose_field(const u8 *s, u32 k) {
+    u32 bit = k * 12;
+
+    return ((s[bit >> 3] | (s[(bit >> 3) + 1] << 8)) >> (bit & 7)) & 0xFFF;
+}
+
+/* Vector i of the table at `out` (three halfwords and a pad halfword, 8 bytes): code 0 stores three fields of the stream, 1 only the first
+ * (the other two cleared), 2 the last two (the first cleared). Returns the next field number. */
+#define POSE_CODE(i, c) ((u32)(c) << (2 * (i)))
+static u32 Pose_vectors(u16 *out, const u8 *s, u32 k, u32 codes, s32 n) {
+    s32 i;
+
+    for (i = 0; i < n; i++, out += 4) {
+        u32 code = (codes >> (2 * i)) & 3;
+
+        out[0] = (code == 2) ? 0 : Pose_field(s, k++);
+        if (code == 1) {
+            out[1] = 0;
+            out[2] = 0;
+        } else {
+            out[1] = Pose_field(s, k++);
+            out[2] = Pose_field(s, k++);
+        }
+    }
+    return k;
+}
+
+/* Unpacks the two animation frames the record selects (the animation numbers at +0xAC and +0x104, the frame indexes at the bytes its +0x98 and
+ * +0xFC point to): each frame's packed words are copied to the scratchpad (0x12 words to 0x164, 0xC words to 0x1D0) and unpacked in place, as
+ * 12-bit fields, into vectors of three halfwords (8 bytes each) with some of the halfwords cleared: 15 vectors and two halfwords at 0x120
+ * from the first frame (the first three, the root's, sign-extended; the halfword at 0x19C gets the next field with its low nibble missing: the
+ * original has already overwritten it), 9 vectors at 0x1A0 from the second. The pad halfwords keep what the copies left. The packed words are
+ * read here from the frame's own address, not from the scratchpad copy the original unpacks in place: the results are the same. */
+void func_800329D4(void *rec) {
+    u8 *r = rec;
+    s32 *f1 = Pose_frame(r, 0xAC, 0x98);
+    s32 *f2 = Pose_frame(r, 0x104, 0xFC);
+    u16 *out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
+    u16 *out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
+    u32 k;
+
+    func_80017684(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    func_80017684(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+    k = Pose_vectors(out1, (u8 *)f1, 0,
+                     POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2) | POSE_CODE(11, 1) | POSE_CODE(14, 1), 15);
+    out1[0x78 / 2] = Pose_field((u8 *)f1, k++);
+    out1[0x7A / 2] = Pose_field((u8 *)f1, k++);
+    out1[0x7C / 2] = ((u8 *)f1)[0x38] << 4;
+    Pose_vectors(out2, (u8 *)f2, 0, POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2), 9);
+    out1[0] = (s16)(out1[0] << 4) >> 4;
+    out1[1] = (s16)(out1[1] << 4) >> 4;
+    out1[2] = (s16)(out1[2] << 4) >> 4;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800331A0);
+extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
+
+/* One bone of the pose: its position (arg3, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
+ * added to its translation, the matrix is turned by the rotation arg2 (the two matrices multiplied), and the record gets the bone's matrix
+ * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (arg1 * 8, arg1 << 5). */
+/* PS1-layout */
+void func_800331A0(u8 *arg0, s32 arg1, SVECTOR *arg2, SVECTOR *arg3) {
+    VECTOR t;
+    VECTOR scale;
+    SVECTOR q; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
+    SVECTOR p;
+    MATRIX m;
+    u8 *o;
+    s32 b;
+
+    p.vx = arg3->vx << POSE_SHIFT;
+    p.vy = arg3->vy << POSE_SHIFT;
+    p.vz = arg3->vz << POSE_SHIFT;
+    ApplyMatrix(POSE_MAT, &p, &t);
+    RotMatrix(arg2, &m);
+    MulMatrix(POSE_MAT, &m);
+    o = arg0 + arg1 * 8;
+    POSE_MAT->t[0] += t.vx;
+    POSE_MAT->t[1] += t.vy;
+    POSE_MAT->t[2] += t.vz;
+    b = arg1 << 5;
+    p.vx = *(s16 *)(arg0 + 0x14) << POSE_SHIFT;
+    p.vy = *(s16 *)(arg0 + 0x16) << POSE_SHIFT;
+    p.vz = *(s16 *)(arg0 + 0x18) << POSE_SHIFT;
+    *(s16 *)(o + 0x3A8) = (POSE_MAT->t[0] + p.vx * 7 + 4) >> 3;
+    *(s16 *)(o + 0x3AA) = (POSE_MAT->t[1] + p.vy * 7 + 4) >> 3;
+    *(s16 *)(o + 0x3AC) = (POSE_MAT->t[2] + p.vz * 7 + 4) >> 3;
+    *(MATRIX *)(arg0 + (b + 0x1C8)) = *POSE_MAT;
+    scale.vx = D_80097CFC << POSE_SHIFT;
+    scale.vy = scale.vx;
+    scale.vz = scale.vx;
+    ScaleMatrix((MATRIX *)(arg0 + (b + 0x1C8)), &scale);
+}
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
@@ -273,9 +513,18 @@ void func_800333A0(void) {
     D_80098A80 = PS1_A(D_800BC728);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800333B4);
+/* The matrix stack: D_80098A80 is the PS1 address of its top, it grows downwards in 0x20-byte matrices. Push stores a matrix, pop restores it. */
+void func_800333B4(MATRIX *m) {
+    u32 top = D_80098A80;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003340C);
+    D_80098A80 = top - 0x20;
+    *PS1_P(MATRIX, top - 0x20) = *m;
+}
+
+void func_8003340C(MATRIX *m) {
+    *m = *PS1_P(MATRIX, D_80098A80);
+    D_80098A80 += 0x20;
+}
 
 void func_80033598(u8 *arg0, MATRIX *m);
 

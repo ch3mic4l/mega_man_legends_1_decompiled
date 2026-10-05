@@ -43,6 +43,17 @@
 #define ANIM_TABLE_6B 0x800DD000
 #define ANIM_TABLE_8 0x800DB800
 
+/* The pose-frame tables func_800329D4 indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
+ * number's high nibble picks the table like ANIM_TABLE_*. Names tentative. */
+#define POSE_TABLE_0 0x800DD604
+#define POSE_TABLE_4A 0x800ED600
+#define POSE_TABLE_4B 0x800EF600
+#define POSE_TABLE_6A 0x800F1600
+#define POSE_TABLE_6B 0x800F3600
+#define POSE_TABLE_8 0x800E9600
+/* The word at this address holds the PS1 address of the table of 8-byte bone vectors func_800325D4 passes to func_800331A0. */
+#define POSE_BONES_PTR 0x800DD600
+
 /* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
  * ThreadSlot): the routine table, the 0x80-byte slots, the word holding the address of the running slot, four
  * 0x400-byte stacks. */
