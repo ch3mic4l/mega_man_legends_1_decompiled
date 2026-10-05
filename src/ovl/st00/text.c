@@ -1919,7 +1919,8 @@ void func_80113B2C(StgRec *arg0) {
     arg0->f38.z += 0x20;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113B70);
+void func_80113B70(StgRec *arg0) {
+}
 
 void func_80113B78(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CAA0[arg0->state])(arg0);
