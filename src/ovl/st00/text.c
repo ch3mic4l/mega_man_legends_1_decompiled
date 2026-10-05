@@ -952,7 +952,9 @@ void func_8010CDE4(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010CE2C);
+void func_8010CE2C(StgRec *arg0) {
+    ((StgMove *)arg0)->fix.z += 0x50000;
+}
 
 extern u32 D_8011C474[];
 void func_8001A008(s16, s32, s32);
