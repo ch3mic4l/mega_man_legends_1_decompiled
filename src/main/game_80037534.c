@@ -835,7 +835,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A154);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Reads
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8003A218.c
+ * (pc_functest: all 4096 x 4096 masked pairs). Reads
  * the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
 /* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968. */
 s32 func_8003A218(s32 arg0) {

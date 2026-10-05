@@ -4629,7 +4629,8 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool func_8002E7A8 empti
 extern u32 D_800987E8; /* the pool's in-use bits (bit 31 - n: slot n) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031418.c
+ * (pc_functest: in-use words with every first-free slot, full words, the low 16 bits ignored, the eight written fields).
  * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
 /* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
 u8 *func_80031418(void) {
@@ -4780,7 +4781,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800317AC);
 extern u32 D_8009880C;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031824.c
+ * (pc_functest: every slot 0..31 at three byte offsets against edge and random pending / in-use words). The
  * target addresses each use of the two pool words with its own lui (not reachable with plain externs). */
 /* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
 void func_80031824(u8 *arg0) {

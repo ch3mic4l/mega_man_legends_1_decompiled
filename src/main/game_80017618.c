@@ -22,7 +22,8 @@ void func_80017684(s32 *src, s32 *dst, s32 count) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Copies
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800176A4.c
+ * (pc_functest: block counts and overlaps against the asm's loads and stores). Copies
  * `count` blocks of 16 bytes (a do-while: at least one block); no match found, docs/hard.md. */
 void func_800176A4(void *src, void *dst, s32 count) {
     u32 *s = src;
@@ -109,7 +110,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Zeroes
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800177CC.c
+ * (pc_functest: one word to 0x400 words, the region's ends, random ranges). Zeroes
  * the words from `first` up to and including `last`; no match found, docs/hard.md. */
 void func_800177CC(void *first, void *last) {
     u32 *p = first;
@@ -1165,7 +1167,8 @@ s32 func_8001A63C(s32 arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001A6DC.c
+ * (pc_functest: the rounding of /128 toward zero, the sign crossing at n = -1, tables of offsets and random tables).
  * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
 /* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128. */
 s32 func_8001A6DC(s32 arg0, s32 arg1) {
