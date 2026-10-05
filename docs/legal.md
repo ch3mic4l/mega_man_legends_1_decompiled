@@ -9,6 +9,7 @@ game itself. These rules apply to every commit, human- or AI-written.
 - Generated assembly (`asm/`) or anything produced by splitting the game's binaries.
 - Sony Psy-Q SDK files (headers, libraries, objects). Our `include/psyq/*.h` are written from public
   documentation (e.g. psx-spx) and observed usage.
+- BIOS images, retail (e.g. the user's `Scph7001.bin` in the ignored `bin/pcsx-redux/`) or OpenBIOS.
 - Leaked Capcom material of any kind. Names from the leftover source excerpts published by TCRF may be used
   for naming only (cite them in `docs/naming.md`); never paste them.
 - Code, configs or scripts from `ChrisNonyminus/mml1`: it has no license. It may be used as a reference for
@@ -38,6 +39,12 @@ platform layer (`src/pc/`) is written from public hardware documentation (psx-sp
 the game in PCSX-Redux as a black box. PCSX-Redux source is GPL and is neither copied nor read for implementation. SDL3
 (zlib) is the only runtime dependency and is fetched pinned by sha256, never committed. Library code from the game binary
 stays assembly and is never compiled into the PC build.
+
+BIOS images (retail or OpenBIOS) are a black box like the Psy-Q libraries: their behaviour is observed through PCSX-Redux
+and psx-spx, and an image is never read, disassembled or copied (user decision, 2026-10-04). Only results may be recorded:
+return values, timings, addresses, and the identity Redux prints for the BIOS it loaded. Record: on 2026-10-04, while
+checking that `0xBFC03D60` is a return address, 12 bytes of `Scph7001.bin` (offsets `0x3D58-0x3D63`) were read once;
+nothing from them was kept or used, and `docs/pc-port.md` states the conclusion only as "most likely the retail BIOS's".
 
 ## Publishing
 The repo is local-only for now. Before publishing anywhere, choose a project license (MIT recommended) and
