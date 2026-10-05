@@ -47,6 +47,7 @@ extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
+void func_80119940(StgAnim *);
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
@@ -2474,7 +2475,14 @@ void func_8011983C(StgAnim *a) {
     a->f08 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801198D8);
+/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then func_80119940. */
+void func_801198D8(StgAnim *a) {
+    a->fD++;
+    if (a->fC < a->fD && func_80119B34(a) != 0) {
+        func_800319F4((u8 *)a);
+    }
+    func_80119940(a);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119940);
 
