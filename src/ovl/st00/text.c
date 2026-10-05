@@ -1306,7 +1306,17 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D538);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D590);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D5A4);
+extern u32 D_8011C4BC[];
+
+/* Calls the handler D_8011C4BC[state]; then, when the object at f98 has f00 == 3 or 0xB, func_8001A008(0x91, 0, 0x64). */
+void func_8010D5A4(StgRec *arg0) {
+    u8 k;
+    PS1_FN(StgFn, D_8011C4BC[arg0->state])(arg0);
+    k = PS1_P(StgRec, arg0->f98)->f00;
+    if (k == 3 || k == 0xB) {
+        func_8001A008(0x91, 0, 0x64);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010D61C);
 
