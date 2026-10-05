@@ -1939,7 +1939,11 @@ void func_801135A0(StgRec *arg0) {
 void func_801135DC(StgRec *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801135E4);
+void func_801135E4(StgRec *arg0) {
+    arg0->f0C = 0x12;
+    *(s32 *)&arg0->f44 = 0; /* PS1-layout: the word at 0x44 */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80113600);
 
