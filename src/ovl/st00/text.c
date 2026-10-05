@@ -48,6 +48,7 @@ extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
 void func_80119940(StgAnim *);
+extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
 void func_800176DC(void *, void *, s32);
@@ -2484,7 +2485,35 @@ void func_801198D8(StgAnim *a) {
     func_80119940(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119940);
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by fD of fC ticks, else it copies the previous
+ * colours once (count / 16 words). */
+void func_80119940(StgAnim *a) {
+    s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
+    s32 base = D_8011D178[a->f03 * 3];
+    s32 fade = D_8011D17C[a->f03 * 3];
+    s32 n = D_8011D17A[a->f03 * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->fD;
+            s32 p = PS1_P(u16, a->f14)[i];
+            s32 q = PS1_P(u16, a->f18)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->fC;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+        }
+        return;
+    }
+    if (a->fD == 0) {
+        func_800176DC(PS1_P(u8, a->f14), D_800AD168 + base * 2, n / 16);
+    }
+}
 
 /* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at fC == fD, else back to f1C + 4 * (ctl & 0x7F)). */
 s32 func_80119B34(StgAnim *a) {
