@@ -645,7 +645,7 @@ extern u8 D_800A395D[];       /* a mode byte (outside the gp window: []) */
 extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80039A60.c (pc_functest: every count and command; command 4 leaves the mode byte at the copied value instead of 4, a difference shown by PC_FUNCTEST_PROBE_ALIAS=1); the title-rung RAM compare (M7) is pending. A
  * jump table (cases 0..6) at 4 mod 8 of this file's .rodata, so it cannot match yet (docs/rodata.md). */
 /* Takes the oldest queued record off the ring (func_800399EC fills it; the record's first word is a command) and runs it: 1 clears the mode
  * byte D_800A395D; 2 sets it to 4; 3 copies D_800A3958 to D_8009A478 and sets the mode 6; 4 copies D_8009A478 back to D_800A3958 and sets

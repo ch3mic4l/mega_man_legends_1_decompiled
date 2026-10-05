@@ -2900,7 +2900,7 @@ extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B
 void func_800398E0(s32 arg0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8001E6C0.c (pc_functest: all 18 stores with every input edge, the byte store at D_800BC738, the swapped angles); the title-rung RAM compare (M7) is pending.
  * Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
 /* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
  * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls

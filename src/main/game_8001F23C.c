@@ -3684,7 +3684,7 @@ void func_8002D318(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8002D320.c (pc_functest: record indices at their edges, counts, list layouts, the wrapping sum; the load of list B before loop A is a probe, PC_FUNCTEST_PROBE_ALIAS=1); the title-rung RAM compare (M7) is pending. Not
  * attempted for a match (stored addresses, translated at use). */
 /* Blends two keyframes of a model's vertex animation. arg0 is the model's address as a word (the callers pass a record's word, C1): the
  * table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names two of them (low half: the target, high half: the
