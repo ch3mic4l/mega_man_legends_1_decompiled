@@ -601,3 +601,14 @@ handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
 - `func_8010049C` cannot byte-match: its `switch` table lives in the overlay's `.data` (`jtbl_80100004`), while cc1 emits its own `.rodata` table.
 - `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.
+
+### Stage rung, the pose pair (m7-stage18 r1)
+`func_800329D4` and `func_800325D4` in `src/main/game_800320B8.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; both have a `pc_functest` test.
+- `func_800329D4` (1,996 bytes): not attempted for a match beyond the m2c output (time box). The original is 330 straight-line instructions that unpack the two packed frames
+  (12-bit fields in groups of three words) in place, so its stores overwrite words it still has to read: the halfword at 0x19C comes from the byte at 0x19C shifted left by 4,
+  because the word at 0x198 had already been overwritten by the field stored at 0x19A (found with an R3000 interpreter run over the split's text on random records and frames; the C keeps the quirk and says so).
+  A match would have to reproduce that order of loads and stores; the C unpacks field by field into the destination instead.
+- `func_800325D4` (1,024 bytes): best 9 differing lines (no permuter run; the task allowed it for this function). Two lines are the bone-table pointer's `lui %hi / lw %lo` against the numeric
+  `lui 0x800e / lw -0x2a00` (the word at 0x800DD600 has no symbol; a data symbol for it, with the function's `D_` name, may close them), the rest the order of the three scratchpad address
+  loads against the first call's argument setup (`jal RotMatrix` delay slot). What got it that close: a `switch` for the mode (`case 0:` before `default:`, then the cases 1, 2, 3 in that order), one
+  macro per scratchpad object (`POSE_MAT`, `POSE_VEC`, `POSE_SHIFT`) and the frame pointer `a` assigned after the translation stores.
