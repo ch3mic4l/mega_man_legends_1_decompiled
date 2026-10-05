@@ -1,6 +1,6 @@
 /* Test of the coroutines, the kernel thread/event/critical-section HLE and its block in ps1ram (`make pc-test`, `make pc-san-test`;
  * docs/pc-port.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
- * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on PCSX-Redux's OpenBIOS): the handle values 0xFF000000/1/2, ChangeTh
+ * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on the BIOS Redux loaded (probably SCPH-7001, not recorded)): the handle values 0xFF000000/1/2, ChangeTh
  * returning 1 on both sides, the TCB status word 0x40000404 the game's slot set-up writes at TCB+0x94 through the table at KUSEG 0x110,
  * the scheduler / task / helper interleaving, the restart pattern (CloseTh + OpenTh on the same slot), the memory card's 8 events;
  * no Redux log is read (`redux_kernel.py` is a later task). One game function runs here, the FUNCTIONAL `func_80012BC4` (the slot
@@ -8,7 +8,12 @@
  * kept), the thread slots and the routine table live in `ps1ram` at their PS1 addresses. Prints one summary line; exit 0 if every
  * check passed, 1 otherwise.
  *
- *     pc_threadtest */
+ * The BIOS random generator (`psyq_rand`/`psyq_srand`, docs/pc-port.md, "BIOS random generator") is tested here too: hand-derived values (the
+ * ANSI C sample generator is the same formula: seed 1 gives 16838, 5758, 10113, 17515, 31051, 5627), the start value measured on
+ * the SCPH-7001 Redux loaded (`redux_rand.py` names it in its evidence; its first 8 results), the 15-bit range, reseeding, and the wrap of the 32-bit state. `--rand-replay IN OUT` (the PC side of
+ * tools/pc/redux_rand.py, `make pc-rand`) plays a plan of `op arg` lines (0 rand, 1 srand, 2 no call) and writes one decimal result per line.
+ *
+ *     pc_threadtest [--rand-replay IN OUT] */
 #include "psyq/libapi.h"
 
 #include "coro.h"
@@ -428,7 +433,7 @@ static void test_self_close(void) {
     CHECK(h == H_1);
     ChangeTh(h);
     CHECK(sc_runs == 1 && sc_after == 0);
-    /* [M] = measured on OpenBIOS (PCSX-Redux's BIOS, not Sony's), the game's own self-close; the return 1 is also [psx-spx] */
+    /* [M] = measured on the BIOS Redux loaded (probably SCPH-7001, not recorded), the game's own self-close; the return 1 is also [psx-spx] */
     CHECK(sc_ret == 1);                                       /* [M] [psx-spx] */
     CHECK(sc_status_in == 0x1000);                            /* [M] free at once, while still running */
     CHECK(sc_cur_in == H_1 && sc_pcb_in == pc_kernel_tcb_addr(1));   /* [M] the PCB still names the closed thread until the switch */
@@ -944,9 +949,91 @@ static void idle(void) {
     }
 }
 
-int main(void) {
-    Ps1FatalHook old = ps1_set_fatal_hook(on_fatal);
+/* ---- the BIOS random generator ---- */
 
+static void expect_seq(u32 seed, const int *want, int n) {
+    int i, ok = 1;
+
+    psyq_srand(seed);
+    for (i = 0; i < n; i++) {
+        ok &= psyq_rand() == want[i];
+    }
+    CHECK(ok);
+}
+
+/* before any srand: the start value (checked first in main: nothing else calls psyq_rand) */
+static void test_rand_initial(void) {
+    static const int first[8] = {0x0C90, 0x71E3, 0x427E, 0x7A10, 0x6194, 0x3B38, 0x078B, 0x49FD};
+    int i, ok = 1;
+
+    for (i = 0; i < 8; i++) {
+        ok &= psyq_rand() == first[i];
+    }
+    CHECK(ok);
+}
+
+static void test_rand(void) {
+    static const int seed1[6] = {16838, 5758, 10113, 17515, 31051, 5627};
+    static const int seed0[6] = {0, 21468, 9988, 22117, 3498, 16927};
+    static const int seedmax[6] = {15929, 4409, 9862, 26718, 8713, 28226};
+    int i, lo = 0x7FFF, hi = 0, in_range = 1;
+
+    expect_seq(1, seed1, 6);
+    expect_seq(0, seed0, 6);
+    expect_seq(0xFFFFFFFFu, seedmax, 6);
+    expect_seq(1u << 31, seed0, 6);           /* bit 31 of the state never reaches an output bit */
+    psyq_srand(1);
+    CHECK(psyq_rand() == 16838);
+    psyq_srand(1);                               /* reseeding restarts the sequence */
+    CHECK(psyq_rand() == 16838);
+    CHECK(psyq_rand() == 5758);
+    psyq_srand(12345);
+    for (i = 0; i < 200000; i++) {
+        int r = psyq_rand();
+
+        if (r < lo) {
+            lo = r;
+        }
+        if (r > hi) {
+            hi = r;
+        }
+        in_range &= r >= 0 && r <= 0x7FFF;
+    }
+    CHECK(in_range);
+    CHECK(lo < 16 && hi > 0x7FF0);               /* the whole 15-bit range is reached */
+}
+
+static int rand_replay(const char *in, const char *out) {
+    FILE *fi = fopen(in, "r"), *fo = fopen(out, "w");
+    unsigned op, arg;
+
+    if (fi == NULL || fo == NULL) {
+        fprintf(stderr, "pc-threadtest: cannot open %s or %s\n", in, out);
+        return 2;
+    }
+    while (fscanf(fi, "%u %u", &op, &arg) == 2) {
+        int r = 0;
+
+        if (op == 0) {
+            r = psyq_rand();
+        } else if (op == 1) {
+            psyq_srand(arg);
+        }
+        fprintf(fo, "%d\n", r);
+    }
+    fclose(fi);
+    return fclose(fo) == 0 ? 0 : 2;
+}
+
+int main(int argc, char **argv) {
+    Ps1FatalHook old;
+
+    if (argc == 4 && strcmp(argv[1], "--rand-replay") == 0) {
+        return rand_replay(argv[2], argv[3]);
+    }
+    test_rand_initial();
+    test_rand();
+    old = ps1_set_fatal_hook(on_fatal);
     pc_kernel_init();
     test_handles();
     test_round_trips();
@@ -969,7 +1056,7 @@ int main(void) {
         printf("pc-threadtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);
         return 1;
     }
-    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, 640 self-closing threads, resources across 300 more, 3 contexts, events, critical sections, guard page, the game's slot set-up)\n",
+    printf("pc-threadtest: PASS (%d checks; 1,000 round trips, 600 restarts, 640 self-closing threads, resources across 300 more, 3 contexts, events, critical sections, guard page, the game's slot set-up, the BIOS random generator)\n",
            n_checks);
     return 0;
 }

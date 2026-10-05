@@ -1106,6 +1106,38 @@ def test_an_integer_ccos_call_reaches_the_missing_lib_handler_not_libm(tmp_path)
     assert "returned" not in r.stdout
 
 
+# the BIOS random generator: the host's libc exports `rand` too (another generator), so include/psyq/libc.h maps the game's `rand` to
+# psyq_rand under VERSION_PC (docs/pc-port.md, "BIOS random generator")
+RAND_CALLER = """
+int psyq_rand(void);
+int c_roll(void) { return psyq_rand() % 6; }
+"""
+RAND_FUNCS = {"c_roll": (0x80010500, 40), "rand": (0x8007FE50, 16)}
+
+
+def rand_analyse(tmp, source, **over):
+    funcs = {**GAME, **LIBRARY, **RAND_FUNCS}
+    kw = dict(rt_defs={"hle_call", "pc_missing_func"}, funcs=funcs, addrs={**{n: a for n, (a, _) in funcs.items()}, "entry_marker": 0x80010000},
+              tiers={**TIERS, "c_roll": "functional"}, hle={"hle_call"}, libc={"memcpy", "rand"}, data_names={"D_80001000"}, entry="entry_marker")
+    kw.update(over)
+    objs = [compile_obj(tmp, "main_a", MAIN_A), compile_obj(tmp, "main_b", MAIN_B), compile_obj(tmp, "rand_caller", source)]
+    members = members_from(make_archive(tmp, objs, "rand.a"), ["main", "main", "main"])
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), **kw)
+
+
+def test_rand_is_a_native_alias_and_its_definition_is_the_hle(tmp_path):
+    assert closure.NATIVE_ALIASES["psyq_rand"] == "rand"
+    c = rand_analyse(tmp_path, RAND_CALLER, rt_defs={"hle_call", "pc_missing_func", "psyq_rand"})
+    assert c.errors == [] and "psyq_rand" in c.externals["runtime"] and "rand" in c.library["hle"]
+    assert (0x8007FE50, "psyq_rand") in c.r4 and "rand" not in c.library["libc"]                          # the R4 entry is the native function
+
+
+def test_a_direct_rand_reference_is_an_error_because_the_host_generator_would_be_linked(tmp_path):
+    c = rand_analyse(tmp_path, RAND_CALLER.replace("psyq_rand", "rand"))
+    assert any(e.startswith("rand: referenced by") and "native name psyq_rand" in e for e in c.errors), c.errors
+
+
 def test_game_run_dump_options(tmp_path):
     # --dump N ... becomes the program's own --dump-frame N build/pc/frames/vblank<N>.png, each once, in order
     assert game_run.dump_args([300, 600, 300]) == ["--dump-frame", "300", "build/pc/frames/vblank300.png",

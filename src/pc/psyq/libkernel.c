@@ -7,7 +7,7 @@
  * Threads: the game runs one scheduler (the program's main thread, handle 0xFF000000) and at most two more contexts; a task runs
  * until it calls ChangeTh back to the scheduler, the scheduler closes it (CloseTh) when the slot asks for a restart and opens the
  * new entry (OpenTh). The PS1 stack and gp arguments of OpenTh are recorded in the TCB and never used: the native stack is the
- * coroutine's. ChangeTh returns 1 on resume, on both sides (measured on OpenBIOS, PCSX-Redux's BIOS). The kernel block in ps1ram (kernel.h) is what the two game
+ * coroutine's. ChangeTh returns 1 on resume, on both sides (measured on the BIOS Redux loaded (probably SCPH-7001, not recorded)). The kernel block in ps1ram (kernel.h) is what the two game
  * functions that read the kernel area see: [0x108] the PCB, whose word 0 is the running thread's TCB, [0x110] the TCB table.
  *
  * Events: a table with no timing, each entry in one of the three EvCB states of psx-spx ("BIOS Event Functions", "Control Blocks"):
@@ -156,11 +156,11 @@ s32 ChangeTh(u32 handle) {
 
 /* Frees a thread; its frames never unwind (the restart pattern abandons a thread suspended mid-function). Only the status changes
  * (psx-spx: the TCB is marked free); the other words, SR included, stay. Returns 1 [psx-spx: also for a handle already closed; the
- * self-close case below is also [M] on OpenBIOS]. The main thread cannot be closed. A CloseTh on a handle that is not open (already
+ * self-close case below is also [M] on the BIOS Redux loaded (probably SCPH-7001, not recorded)]. The main thread cannot be closed. A CloseTh on a handle that is not open (already
  * closed, never opened) is an explicit HLE restriction: psx-spx has the real call return 1 there, the HLE stops loudly.
  *
  * The running thread can close itself (the game's func_80012ECC does: CloseTh on its own handle, ExitCriticalSection, ChangeTh to the
- * main thread). Measured on OpenBIOS (PCSX-Redux's BIOS, not Sony's) on that call: it returns 1, the TCB's status is free (0x1000) at once, and the PCB's current
+ * main thread). Measured on the BIOS Redux loaded (probably SCPH-7001, not recorded) on that call: it returns 1, the TCB's status is free (0x1000) at once, and the PCB's current
  * pointer stays on the closed TCB until the ChangeTh. Here the slot is free at once the same way, while the coroutine runs on (its
  * stack cannot be freed under it): pc_coro_destroy marks it and the coroutine switched to by the next ChangeTh frees it. `current`
  * keeps the closed thread's index until then. */
@@ -260,4 +260,23 @@ void DeliverEvent(u32 desc, u32 spec) {
             e->state = EV_READY;
         }
     }
+}
+
+/* [M] The BIOS random generator (docs/pc-port.md, "BIOS random generator"). psx-spx ("BIOS Misc Functions"): rand advances the generator as
+ * x = x * 41C64E6Dh + 3039h and returns the 15 bit value (x / 10000h) AND 7FFFh; srand changes the current 32 bit value. Measured against PCSX-Redux
+ * running this checkout's Scph7001.bin (SCPH-7001 US; tools/pc/redux_rand.py, black box: the results of the calls only): 14 cases, 64 + 11 x 40
+ * + 16 + 1 rand results, every one equal to this formula. psx-spx is silent about the value the generator holds when a program starts; that BIOS
+ * holds 0x00AFB97F (bit 31 is unobservable: it never reaches an output bit), independent of the time since the start (the first 64 results
+ * after a 100,000,000 iteration delay are the same), and the game's own first rand() in a boot from the disc image returns the first value of
+ * that sequence (`redux_rand.py --game`: 27 calls in the boot smoke, all on it): that is the start value here. (OpenBIOS, `--bios`, starts at 0
+ * and agrees on the formula; it is not the machine the game ran on.) */
+static u32 rand_state = PC_RAND_SEED_INITIAL;
+
+int psyq_rand(void) {
+    rand_state = rand_state * 0x41C64E6Du + 0x3039u;
+    return (int)((rand_state >> 16) & 0x7FFF);
+}
+
+void psyq_srand(u32 seed) {
+    rand_state = seed;
 }

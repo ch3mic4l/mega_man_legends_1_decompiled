@@ -529,7 +529,7 @@ s32 SquareRoot0(s32 x) {
  * and ax = |x| (32-bit, so |INT_MIN| stays negative), the larger is the divisor: when ay >= ax (signed) the pair is swapped,
  * i = floor(min * 1024 / max) indexes ratan_table, the angle is that entry, 1024 minus it when swapped, 2048 minus the result for a negative
  * x, negated for a negative y. A negative min (only INT_MIN) makes i 0. max = 0 (both zero, or INT_MIN with 0), observed on the game's library
- * in PCSX-Redux with OpenBIOS (not a console, not Sony's BIOS): [M] (0, 0) returns 0, seen passively in the game's own calls (the title scene's
+ * in PCSX-Redux with the BIOS Redux loaded (probably SCPH-7001, not recorded) (not a console): [M] (0, 0) returns 0, seen passively in the game's own calls (the title scene's
  * scroll update calls it every frame while the camera stands still) and actively by the probe stub calling the EXE's library; [M] (0, INT_MIN)
  * and (INT_MIN, 0) did not return in the probe stub (the runs timed out). The mechanism inside the library is not known (black box), and the
  * PC stops with a message for those two. */

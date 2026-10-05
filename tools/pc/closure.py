@@ -26,7 +26,7 @@ is classified:
   lib-nohle  a Psy-Q library function of main with no HLE: a stub that always aborts (`pc_missing_lib`); this REPLACES the study's
              "error" rule, because the R4 table makes every game function reachable and a hard error would hold the link until
              the whole game's library calls have an HLE (docs/pc-port.md, "Closure"). It is listed apart. A library function whose
-             name the host libm exports with another signature (`ccos`) is called by a native name (`psyq_ccos`, NATIVE_ALIASES): the
+             name the host libc/libm exports (`ccos`, `rand`) is called by a native name (`psyq_ccos`, `psyq_rand`, NATIVE_ALIASES): the
              stub carries that name and the function's address; a reference to the original name is an error.
 Anything else is an error, listed, exit 1 and nothing written: a data symbol that is not main's, an overlay symbol (an address in an
 overlay window, or a prefixed name `<id>__NAME` that an overlay defines: main reaches the overlays through addresses and the tables only),
@@ -78,12 +78,13 @@ OVERLAY_WINDOW_FIRST = 0x800D8800        # include/memmap.h PS1_OVL_WINDOW_FIRST
 RAM_END = 0x80200000
 TOOLCHAIN_PREFIXES = ("__asan_", "__ubsan_", "__sanitizer_", "__lsan_", "__tsan_", "__msan_", "__gcov_", "__sancov_", "__stack_chk")
 ADDR_NAME = re.compile(r"^(?:func|D|jtbl)_([0-9A-F]{8})(?:$|_)")
-# A Psy-Q library function whose original name the host libc/libm also exports with another signature (ccos: the integer cosine of
-# libgte against libm's complex cosine). Under VERSION_PC the game calls the native name (include/psyq/libgte.h maps it), so the
+# A Psy-Q library function whose original name the host libc/libm also exports, with another signature (ccos: the integer cosine of
+# libgte against libm's complex cosine) or with another behaviour (rand: the BIOS generator against the host's). Under VERSION_PC the game
+# calls the native name (include/psyq/libgte.h, include/psyq/libc.h map it), so the
 # call can never resolve to the host function; the closure knows the native name as the library function's alias: it takes that
 # function's PS1 identity (address, size), is never a libc name, and its stub (or HLE: a definition of the native name in libpcrt.a)
 # carries the native name.
-NATIVE_ALIASES = {"psyq_ccos": "ccos"}
+NATIVE_ALIASES = {"psyq_ccos": "ccos", "psyq_rand": "rand"}
 STOP_RE = re.compile(r"^(pc_missing_(?:func|lib): .*|ps1: .*)$", re.M)
 
 

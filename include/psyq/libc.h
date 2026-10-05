@@ -3,17 +3,19 @@
 
 #include "common.h"
 
-/* The libc functions of the Psy-Q C library that the C code calls (docs/PLAN.md section 2.7, C4). The PC build
- * takes the host's own declarations, so a hand declaration cannot disagree with them (host gcc rejects a
- * conflicting prototype of a builtin).
+/* The libc functions of the Psy-Q C library that the C code calls (docs/PLAN.md section 2.7, C4). The PC build takes the host's own
+ * declarations for the string functions, so a hand declaration cannot disagree with them (host gcc rejects a conflicting prototype of a
+ * builtin).
+ * `rand` is not libc's on the PC: the Psy-Q one is the BIOS call A(2Fh), a 32-bit generator the game's stage behaviour depends on
+ * (docs/pc-port.md, "BIOS random generator"). The game keeps calling `rand`; under VERSION_PC the call is the native name psyq_rand,
+ * which no host library exports, and tools/pc/closure.py knows it as the library function's alias (the `ccos` pattern of libgte.h).
  * Written for this project from observed usage (docs/legal.md); only what the C code calls is declared. */
-
 #ifdef VERSION_PC
 #include <string.h>
-#include <stdlib.h> /* rand: the PC build needs the Psy-Q generator behind it (0..32767), not the host's */
+#define rand psyq_rand
 #else
 void *memcpy(void *, const void *, unsigned int);
-int rand(void);
 #endif
+int rand(void);
 
 #endif /* PSYQ_LIBC_H */
