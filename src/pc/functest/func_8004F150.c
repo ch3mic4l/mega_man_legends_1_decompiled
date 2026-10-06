@@ -32,6 +32,8 @@ static s32 call_c(s16 *box, s32 mode) {
 
 static const BTest T;
 
+static int ylow_reversed; /* only the model-only control sets it: the wrong sense of the y-low replacement, f < y0 */
+
 static BRes model(const BIn *in) {
     BRes r;
     s32 v[4], x0, x1, y0, y1, px, py, dy, dx, m, d, cx, cy, xl, xr, yt, yb, ix, iy, f;
@@ -84,9 +86,18 @@ static BRes model(const BIn *in) {
     f = (s16)(xr + ix);
     r.out[2] = x1 < f ? (u16)x1 : (u16)(xr + ix);
     f = (s16)(yt - iy);
-    r.out[1] = y0 < f ? (u16)y0 : (u16)(yt - iy); /* slt v0, y0, f (0x8004F3FC), beqz: replace when y0 < f */
+    r.out[1] = (ylow_reversed ? f < y0 : y0 < f) ? (u16)y0 : (u16)(yt - iy); /* slt v0, y0, f (0x8004F3FC), beqz: replace when y0 < f */
     f = (s16)(yb + iy);
     r.out[3] = y1 < f ? (u16)y1 : (u16)(yb + iy);
+    return r;
+}
+
+static BRes model_ylow_reversed(const BIn *in) {
+    BRes r;
+
+    ylow_reversed = 1;
+    r = model(in);
+    ylow_reversed = 0;
     return r;
 }
 
@@ -205,6 +216,13 @@ void functest_func_8004F150(void) {
     for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
         bt_row(&T, &fixtures[i]);
     FT_CHECK(bt_nrows == (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    /* the model-only controls: every row through every generic wrong model (return, wrote flag, each output word, each box halfword) must be rejected */
+    bt_ncontrols = 0;
+    bt_controls(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    FT_CHECK(bt_ncontrols >= 6 * (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    /* and the model with the wrong y-low comparison (replace when f < y0, the production C's former mistake) must be rejected on the two rows that tell the senses apart */
+    bt_control_model(&T, model_ylow_reversed, &fixtures[0]);
+    bt_control_model(&T, model_ylow_reversed, &fixtures[11]);
     bt_sweeps(&T);
     /* both outcomes were reached; no division trap is possible on this function's path */
     FT_CHECK(bt_nret[0] > 100 && bt_nret[1] > 100);

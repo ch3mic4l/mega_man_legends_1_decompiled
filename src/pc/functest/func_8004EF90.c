@@ -184,6 +184,10 @@ void functest_func_8004EF90(void) {
     for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
         bt_row(&T, &fixtures[i]);
     FT_CHECK(bt_nrows == (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    /* the model-only controls: every row through every generic wrong model (return, wrote flag, each output word, each box halfword) must be rejected */
+    bt_ncontrols = 0;
+    bt_controls(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    FT_CHECK(bt_ncontrols >= 6 * (int)(sizeof(fixtures) / sizeof(fixtures[0])));
     bt_sweeps(&T);
     /* both outcomes were reached, some random cases overflowed 32 bits (the model alone judged them), a zero extent was seen and skipped */
     FT_CHECK(bt_nret[0] > 100 && bt_nret[1] > 100);

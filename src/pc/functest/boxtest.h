@@ -11,7 +11,9 @@
  * 0xA0..0x12F. The initial snapshot is a sentinel fill plus the inputs; the expected image of a row is that snapshot plus the changes its literal row lists (the four
  * box halfwords, and on a pass the four output words), every other byte unchanged; the model's image is the snapshot plus the model's result; the C's image is what
  * the memory holds after the call. Per fixture row: literal == model == C on the result and the complete image, and the collateral-store control (`fi_control`,
- * fullimg.h: one stray store applied identically to the model's and the C's image must be rejected by the literal image). Random and swept cases: model == C on
+ * fullimg.h: one stray store applied identically to the model's and the C's image must be rejected by the literal image), and the model-only control (`bt_controls`: every
+ * row run through the actual row runner with a deliberately wrong model, production C, construction and literal row unchanged, must fail; `bt_control_model` takes a test's
+ * own wrong model). The aggregate counts the tests assert are return and pass totals, not a hit count per model path. Random and swept cases: model == C on
  * the image, and construction == model (where no product reaches 2^31; the overflowing cases, counted, are judged by the model alone: the asm's mult wraps and the
  * PC build is -fwrapv). A zero extent (the asm traps: break after the divisor test) and an INT_MIN dividend by -1 are not run. */
 #ifndef BOXTEST_H
@@ -246,6 +248,18 @@ static void bt_case(const BTest *t, const BIn *in) {
 }
 
 static int bt_nrows;
+static unsigned bt_fails; /* failed row checks (counted also when quiet) */
+static int bt_quiet;      /* the model-only controls expect failures: nothing is reported */
+static int bt_ncontrols;  /* deliberately wrong models the row runner rejected */
+
+#define BT_OK(c)                                                                                                                                            \
+    do {                                                                                                                                                    \
+        int bt_ok_ = (c) != 0;                                                                                                                              \
+        if (!bt_ok_)                                                                                                                                        \
+            bt_fails++;                                                                                                                                     \
+        if (!bt_quiet)                                                                                                                                      \
+            functest_check(bt_ok_, #c, __FILE__, __LINE__);                                                                                                 \
+    } while (0)
 
 /* one literal row: the expected image is the snapshot plus the row's own changes; the model and the C must both equal it, and the control must reject a shared
  * stray store */
@@ -264,22 +278,79 @@ static void bt_row(const BTest *t, const BFix *f) {
     bt_read(ci);
     bt_nrows++;
 
-    FT_CHECK(!m.trap && !w.trap && w.fits);
-    if (!(m.ret == f->ret && w.ret == f->ret && ret == f->ret))
+    BT_OK(!m.trap && !w.trap && w.fits);
+    if (!bt_quiet && !(m.ret == f->ret && w.ret == f->ret && ret == f->ret))
         fprintf(stderr, "%s: row %d (mode 0x%X P (%d, %d) Q (%d, %d)): literal %d model %d construction %d C %d\n", t->name, bt_nrows - 1, (unsigned)f->in.mode,
                 f->in.px, f->in.py, f->in.qx, f->in.qy, f->ret, m.ret, w.ret, ret);
-    FT_CHECK(m.ret == f->ret && w.ret == f->ret && ret == f->ret);
-    FT_CHECK(w.wrote == f->wrote && m.wrote == f->wrote);
-    if (fi_cmp(t->name, "the model", lit, mi, 0, BT_IMG_LEN) || fi_cmp(t->name, "the C", lit, ci, 0, BT_IMG_LEN)) {
-        FT_CHECK(0 && "image differs from the literal row");
-    } else {
-        FT_CHECK(1);
+    BT_OK(m.ret == f->ret && w.ret == f->ret && ret == f->ret);
+    BT_OK(w.wrote == f->wrote && m.wrote == f->wrote);
+    if (!bt_quiet) {
+        fi_cmp(t->name, "the model", lit, mi, 0, BT_IMG_LEN);
+        fi_cmp(t->name, "the C", lit, ci, 0, BT_IMG_LEN);
     }
-    FT_CHECK(!fi_differs(lit, mi, BT_IMG_LEN) && !fi_differs(lit, ci, BT_IMG_LEN));
+    BT_OK(!fi_differs(lit, mi, BT_IMG_LEN) && !fi_differs(lit, ci, BT_IMG_LEN));
     if (w.wrote)
-        FT_CHECK(memcmp(w.out, f->out, sizeof(w.out)) == 0);
-    FT_CHECK(memcmp(w.box, f->box, sizeof(w.box)) == 0);
-    FT_CHECK(fi_control(lit, ci, mi, BT_IMG_LEN));
+        BT_OK(memcmp(w.out, f->out, sizeof(w.out)) == 0);
+    BT_OK(memcmp(w.box, f->box, sizeof(w.box)) == 0);
+    BT_OK(fi_control(lit, ci, mi, BT_IMG_LEN));
+}
+
+/* the model-only control (the stage21 fixture rule): a deliberately wrong model run through the actual row runner, with the production C, the construction and
+ * the literal row unchanged, must be rejected. A test passes its own wrong model (`bad`), or the generic ones below wrap the test's model and spoil one field of
+ * its result: the return value, the `wrote` flag, one of the four output words, one of the four box halfwords. The runner is quiet: failures are expected. */
+static BRes (*bt_inner)(const BIn *);
+static int bt_mut; /* which field the generic wrong model spoils: 0 ret, 1 wrote, 2..5 out[0..3], 6..9 box[0..3] */
+
+static BRes bt_model_spoiled(const BIn *in) {
+    BRes r = bt_inner(in);
+
+    if (bt_mut == 0)
+        r.ret ^= 1;
+    else if (bt_mut == 1)
+        r.wrote ^= 1;
+    else if (bt_mut < 6)
+        r.out[bt_mut - 2] ^= 1;
+    else
+        r.box[bt_mut - 6] ^= 1;
+    return r;
+}
+
+/* one wrong model through the row runner: 1 when the runner rejected it (more failed checks than before), and the failure count is put back */
+static int bt_rejects(const BTest *t, BRes (*bad)(const BIn *), const BFix *f) {
+    BTest tc = *t;
+    unsigned before = bt_fails;
+    int q = bt_quiet, n = bt_nrows, rejected;
+
+    tc.model = bad;
+    bt_quiet = 1;
+    bt_row(&tc, f);
+    bt_quiet = q;
+    bt_nrows = n;
+    rejected = bt_fails > before;
+    bt_fails = before;
+    return rejected;
+}
+
+/* every row through every generic wrong model that changes what the row compares (an output word only counts when the row writes the outputs) */
+static void bt_controls(const BTest *t, const BFix *rows, int nrows) {
+    int i, k;
+
+    bt_inner = t->model;
+    for (i = 0; i < nrows; i++)
+        for (k = 0; k < 10; k++) {
+            if (k >= 2 && k < 6 && !rows[i].wrote)
+                continue;
+            bt_mut = k;
+            FT_CHECK(bt_rejects(t, bt_model_spoiled, &rows[i]));
+            bt_ncontrols++;
+        }
+}
+
+/* a test's own wrong model (`bad`) must be rejected by the row runner on the row `f`, and the right model must pass it */
+static void __attribute__((unused)) bt_control_model(const BTest *t, BRes (*bad)(const BIn *), const BFix *f) {
+    FT_CHECK(bt_rejects(t, bad, f));
+    FT_CHECK(!bt_rejects(t, t->model, f));
+    bt_ncontrols++;
 }
 
 /* the sweeps shared by the four tests; `strides` is how the small boxes' probe points are chosen (every P around the box, every Q for a passing P) */
