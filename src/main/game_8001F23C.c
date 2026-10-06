@@ -3408,8 +3408,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002BD48);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C0C4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C794);
-
 /* A 12-byte queue record at D_800ACE00 (PS1-layout). */
 typedef struct {
     u16 f0;   /* 0x00 */
@@ -3422,6 +3420,36 @@ typedef struct {
 extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
 extern s32 D_800987D8[];      /* the queue's length; outside the gp window: [] */
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+#ifdef NON_MATCHING
+s32 func_80048E6C(u8 *arg0);
+extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE08[], D_800ACE0A[]; /* the fields of D_800ACE00[n], as the asm names them */
+
+/* Queues one record (up to 0x40; D_800987D8 is the count) for func_8002CB18, like func_8002C8CC but the height is the probe's result as it is (no floor
+ * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: arg0's halfword +0x14, the height, +0x18, arg1 with arg3 in bits 14.., the
+ * low 12 bits of (+0x56 - +0x116) with arg2 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
+ * bytes against 312; the target keeps n and n * 12 live across the probe call. */
+void func_8002C794(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    u32 n = D_800987D8[0];
+    s32 h;
+
+    if (n < 0x40) {
+        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)(arg0 + 0x14);
+        if (*(s8 *)(arg0 + 0x76) != 0) {
+            h = *(s16 *)(arg0 + 0x16);
+        } else {
+            h = func_80048E6C(arg0);
+        }
+        D_800ACE02[n * 6] = h;
+        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18);
+        D_800ACE08[n * 6] = arg1 | (arg3 << 14);
+        D_800ACE06[n * 6] = ((*(u16 *)(arg0 + 0x56) - *(u16 *)(arg0 + 0x116)) & 0xFFF) | ((arg2 >> 6) << 12);
+        D_800987D8[0] = D_800987D8[0] + 1;
+        D_800ACE0A[n * 6] = h - *(u16 *)(arg0 + 0x16);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C794);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
