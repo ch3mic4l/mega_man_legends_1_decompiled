@@ -67,7 +67,7 @@ static const Ps1FnEntry r4_e[] = {
 static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
-/* D_8008AA24 as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
+/* D_8008AA24 as the game has it: the box tests of the indices 4..7 (func_8004EA10/ECD0/EF90/F150, FUNCTIONAL callees with their own tests) are not in this test's private table, a scene that reached one would abort */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);

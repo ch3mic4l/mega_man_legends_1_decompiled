@@ -29,7 +29,11 @@
  * every row (they stay equal, the literal image must reject them) and the model-only control (a model that loads the +4 word before the entry stores) must make
  * the literal rows fail. Hand mutations of the C under test that this test fails are listed in the commit.
  * What no scene can show: the object pointers are valid RAM addresses (the asm reads a pointer for every set bit; the bits whose pointer is garbage are not
- * reachable by the game), a record address that is not word aligned (the asm's lw would fault), and a pointer into the pointer table other than the one row. */
+ * reachable by the game), a record address that is not word aligned (the asm's lw would fault), and a pointer into the pointer table other than the one row.
+ * Domain of the `f & 0x7FFFFF` check: `f` is a main-RAM address (KSEG0/KSEG1) in every row and scene, and the six windows hold no scratchpad. For such an `f`
+ * bit 23 is never set (the +4 word is dereferenced, and an address with bit 23 set is outside RAM), so a mask widened to 0xFFFFFF is equivalent HERE and this test
+ * does not catch it. A scratchpad `f` (0x1F800000 + off, supported by `ps1ram`) would show the difference (link 0x01000100 against 0x01800100 for
+ * `f` = SCRATCHPAD(0x100), e = 1, h = 0); no such fixture exists, and the production mask 0x7FFFFF is the asm's. */
 #include "functest.h"
 
 #include "common.h"
