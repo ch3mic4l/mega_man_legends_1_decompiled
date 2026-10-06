@@ -76,6 +76,11 @@ typedef struct {
     u32 cover; /* the path ids the random cases must reach */
 } WTest;
 
+/* optional hooks of a test, set before wm_run and cleared after: a nonzero wm_modes makes the random mode rng & wm_modes (flag words) instead of -1..5, wm_tweak reshapes
+ * a random input (edges around the record, say) */
+static u32 wm_modes;
+static void (*wm_tweak)(WIn *in);
+
 static u32 wm_rng_state;
 static u32 wm_rng(void) {
     wm_rng_state ^= wm_rng_state << 13;
@@ -318,6 +323,10 @@ static WIn wm_random(const WTest *t) {
         }
     }
     (void)t;
+    if (wm_modes != 0)
+        in.mode = (s32)(wm_rng() & wm_modes);
+    if (wm_tweak != 0)
+        wm_tweak(&in);
     return in;
 }
 
