@@ -1199,11 +1199,14 @@ static unsigned fx_fail;
 
 static void fx_run(const Fx *x) {
     static TsScene s;
-    static Img want, got;
+    static Img want, got, mdl;
+    static In in;
     static u8 area_before[TS_AREA_LEN];
     u8 *rec = ps1ram + REC;
     u8 *ent = ps1ram + ENT;
     u8 *id = ps1ram + IDTAB;
+    u32 mret;
+    const char *md;
     s16 hx = 0x800, hy = 0x10, hz = 0x900, ox = 10, oy = -5, oz = 20;
     u16 ret;
     const char *d;
@@ -1339,6 +1342,37 @@ static void fx_run(const Fx *x) {
     }
     if (x->pool)
         fx_pool_effect(&want);
+    /* the asm model on this same input (a snapshot of the state above: the request and the globals as the row set them, the hit the scene yields at the
+     * baseline position): its result and its whole image must equal the literal row's, and so must the C's */
+    memset(&in, 0, sizeof(in));
+    in.found = !x->notfound;
+    in.hit.pos[0] = hx;
+    in.hit.pos[1] = hy;
+    in.hit.pos[2] = hz;
+    in.hit.pos[3] = (s16)(x->ang ? x->ang : 0x400);
+    in.hit.type = x->type;
+    in.hit.param = x->par;
+    in.ent = PS1_KSEG0_BASE + ENT;
+    in.b1e0 = D_800C1B10[0];
+    in.b62 = D_800C1B62[0];
+    in.h521e = (s16)g16s(D_800B521E, 0);
+    in.stage = (u8)Game_stage[0];
+    in.qaddr = PS1_A(Cd_request_queue);
+    memcpy(in.tab, D_8008AA44, 0x80);
+    in.idtab = id;
+    in.ftab = (u8 *)Cd_file_table;
+    in.h1b78 = (u16)g16(D_800C1B78, 0);
+    in.h1b7a = (u16)g16(D_800C1B7A, 0);
+    load_img(&mdl);
+    mret = model(&mdl, &in);
+    md = diff_img(&mdl, &want);
+    if ((u16)mret != x->ret || md != NULL) {
+        fprintf(stderr, "func_80050C2C fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs\n", x->name, (unsigned)(u16)mret, x->ret,
+                md != NULL ? md : "nothing");
+        fx_fail++;
+    }
+    FT_CHECK((u16)mret == x->ret);
+    FT_CHECK(md == NULL);
     ret = func_80050C2C(rec);
     load_img(&got);
     d = diff_img(&got, &want);
@@ -1348,6 +1382,8 @@ static void fx_run(const Fx *x) {
     }
     FT_CHECK(ret == x->ret);
     FT_CHECK(d == NULL);
+    FT_CHECK(ret == (u16)mret);
+    FT_CHECK(diff_img(&got, &mdl) == NULL);
     FT_CHECK(memcmp(area_before, ps1ram + TS_AREA, TS_AREA_LEN) == 0);
 }
 
