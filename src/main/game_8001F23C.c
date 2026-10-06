@@ -5220,9 +5220,35 @@ void func_80031988(u8 *arg0) {
     *arg0 = 0;
 }
 
+
+/* FUNCTIONAL: the two pool-free functions below, by the native tests src/pc/functest/func_800319F4.c and func_80031A4C.c (literal rows, each also through a model of the asm on the same input, and random sweeps). Match attempt (stopped, see docs/hard.md): the asm addresses the mask words absolutely and reloads the address at each access (lui/lw, lui at/sw), which this -G32 file only gets from sized/unsized extern arrays whose address cc1 then shares in a register (84 bytes, 14 differing lines at best; volatile 92). */
+#ifdef NON_MATCHING
+/* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte. */
+void func_800319F4(u8 *arg0) {
+    extern u32 D_80098818, D_800987EC;
+    u32 v;
+
+    v = D_80098818 | (0x80000000U >> ((u32)(arg0 - D_800A2D08) / 36));
+    D_80098818 = v;
+    D_80098818 = v & D_800987EC;
+    *arg0 = 0;
+}
+
+/* The same for the 0x50-byte pool at D_800BF118 with the masks D_80098A4C and D_800989CC. */
+void func_80031A4C(u8 *arg0) {
+    extern u32 D_80098A4C, D_800989CC;
+    u32 v;
+
+    v = D_80098A4C | (0x80000000U >> ((u32)(arg0 - D_800BF118) / 80));
+    D_80098A4C = v;
+    D_80098A4C = v & D_800989CC;
+    *arg0 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800319F4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031A4C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */

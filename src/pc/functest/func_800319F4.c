@@ -1,0 +1,199 @@
+/* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
+/* Equivalence test of the FUNCTIONAL `func_800319F4` (src/main/game_8001F23C.c): frees a slot of the 16-slot pool at D_800A2D08 (0x24 bytes per slot): slot n =
+ * (arg - D_800A2D08) / 0x24; the word D_80098818 gets the bit 0x80000000 >> n, then is ANDed with the word D_800987EC, and the slot's first byte is cleared (the asm,
+ * func_800319F4.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
+ * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098818: written from the description above, not from the C); (2) `model()`, the asm's
+ * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
+ * both compute for an offset that is a multiple of the slot size); for each row the model, the literal and the C must agree on the whole snapshot (the pool's
+ * bytes, the four words of the two pools' masks, the byte), then seeded random cases with coverage asserts. Only slots 0..15 are covered: a pointer outside the
+ * pool shifts by a count of 32 or more (undefined in C, the low five bits on the PS1). Hand mutations of the C that this test fails are listed in the commit. */
+#include "functest.h"
+
+#include "psyq/libgpu.h"
+
+#include <stdio.h>
+#include <string.h>
+
+void func_800319F4(u8 *arg0);
+extern u8 D_800A2D08[];
+extern u32 D_80098818[], D_800987EC[], D_80098A4C[], D_800989CC[];
+
+#define POOL_LEN (16u * 0x24u)
+
+typedef struct {
+    u8 pool[POOL_LEN];
+    u32 words[4]; /* D_80098818, D_800987EC, D_80098A4C, D_800989CC */
+} Snap;
+
+static u32 *const wp[4] = {D_80098818, D_800987EC, D_80098A4C, D_800989CC};
+
+static void take(Snap *s) {
+    int i;
+
+    memcpy(s->pool, D_800A2D08, POOL_LEN);
+    for (i = 0; i < 4; i++)
+        s->words[i] = wp[i][0];
+}
+static void put(const Snap *s) {
+    int i;
+
+    memcpy(D_800A2D08, s->pool, POOL_LEN);
+    for (i = 0; i < 4; i++)
+        wp[i][0] = s->words[i];
+}
+
+/* the asm, with its registers; the division is exact for a slot address */
+static int model_broken; /* control: the model sets the next slot's bit; the fixture runner must report it */
+static void model(int n, u8 *arg0) {
+    u32 v1, v0, a1;
+
+    v1 = 0x80000000u >> ((n + model_broken) & 31);
+    v0 = D_80098818[0];
+    a1 = D_800987EC[0];
+    v0 |= v1;
+    D_80098818[0] = v0;
+    v0 &= a1;
+    D_80098818[0] = v0;
+    *arg0 = 0;
+}
+
+static u32 rng_state = 0x319f4u;
+static u32 rng(void) {
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 17;
+    rng_state ^= rng_state << 5;
+    return rng_state;
+}
+
+static const char *same(const Snap *a, const Snap *b) {
+    static char buf[80];
+    u32 k;
+
+    for (k = 0; k < POOL_LEN; k++)
+        if (a->pool[k] != b->pool[k]) {
+            snprintf(buf, sizeof(buf), "pool byte +0x%X (0x%02X vs 0x%02X)", k, a->pool[k], b->pool[k]);
+            return buf;
+        }
+    for (k = 0; k < 4; k++)
+        if (a->words[k] != b->words[k]) {
+            snprintf(buf, sizeof(buf), "mask word %u (0x%08X vs 0x%08X)", k, a->words[k], b->words[k]);
+            return buf;
+        }
+    return NULL;
+}
+
+typedef struct {
+    int n;
+    u32 free_in, and_in;
+    u8 first;
+    u32 free_out;
+} Fx;
+
+static const Fx fixtures[] = {
+    {0, 0x00000000u, 0xFFFFFFFFu, 0x55, 0x80000000u},
+    {1, 0x00000000u, 0xFFFFFFFFu, 0x01, 0x40000000u},
+    {15, 0x00000000u, 0xFFFFFFFFu, 0xFF, 0x00010000u},
+    {3, 0x00000001u, 0xFFFFFFFFu, 0x07, 0x10000001u},
+    {3, 0x10000000u, 0xFFFFFFFFu, 0x07, 0x10000000u},
+    {2, 0x80000000u, 0x00000000u, 0x09, 0x00000000u},
+    {2, 0xFFFFFFFFu, 0xF0F0F0F0u, 0x09, 0xF0F0F0F0u},
+    {4, 0x00000000u, 0xF7FFFFFFu, 0x01, 0x00000000u},
+    {7, 0xF0F0F0F0u, 0xFFFFFFFFu, 0x01, 0xF1F0F0F0u},
+    {5, 0x00000000u, 0x04000000u, 0x00, 0x04000000u},
+};
+
+static unsigned fails;
+
+static void run_one(const char *what, int n, const Snap *start, const u32 *want_free) {
+    static Snap ms, cs;
+    u8 *arg = D_800A2D08 + (u32)n * 0x24u;
+    const char *d;
+
+    put(start);
+    model(n, arg);
+    take(&ms);
+    put(start);
+    func_800319F4(arg);
+    take(&cs);
+    d = same(&cs, &ms);
+    if (d != NULL) {
+        fprintf(stderr, "func_800319F4 %s: C differs from the model in the %s\n", what, d);
+        fails++;
+    }
+    if (want_free != NULL && (cs.words[0] != *want_free || ms.words[0] != *want_free || cs.pool[(u32)n * 0x24u] != 0)) {
+        fprintf(stderr, "func_800319F4 %s: free word C 0x%08X model 0x%08X want 0x%08X, byte 0x%02X\n", what, cs.words[0], ms.words[0], *want_free, cs.pool[(u32)n * 0x24u]);
+        fails++;
+    }
+}
+
+void functest_func_800319F4(void) {
+    static Snap st;
+    int i, k;
+    unsigned already = 0, cleared = 0, bit_in = 0;
+
+    for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++) {
+        const Fx *x = &fixtures[i];
+
+        memset(st.pool, 0xA5, POOL_LEN);
+        st.pool[(u32)x->n * 0x24u] = x->first;
+        st.words[0] = st.words[1] = st.words[2] = st.words[3] = 0x13572468u;
+        st.words[0] = x->free_in;
+        st.words[1] = x->and_in;
+        run_one("fixture", x->n, &st, &x->free_out);
+    }
+    /* control: a broken model must make the fixture runner fail on the literal rows */
+    {
+        unsigned before = fails;
+
+        model_broken = 1;
+        memset(st.pool, 0xA5, POOL_LEN);
+        st.words[0] = st.words[1] = st.words[2] = st.words[3] = 0;
+        st.words[0] = 0;
+        st.words[1] = 0xFFFFFFFFu;
+        run_one("model-only control", 1, &st, &fixtures[1].free_out);
+        model_broken = 0;
+        FT_CHECK(fails > before); /* both reports of the row (model != C, and model != literal) are expected */
+        fails = before;
+    }
+    for (k = 0; k < 20000; k++) {
+        int n = (int)(rng() % 16u);
+        u32 fm = rng(), am = rng();
+        u32 bit = 0x80000000u >> n;
+
+        for (i = 0; i < (int)POOL_LEN; i++)
+            st.pool[i] = (u8)rng();
+        for (i = 0; i < 4; i++)
+            st.words[i] = rng();
+        switch (rng() % 4) {
+        case 0:
+            fm |= bit;
+            break;
+        case 1:
+            fm &= ~bit;
+            break;
+        case 2:
+            am &= ~bit;
+            break;
+        default:
+            am |= bit;
+            break;
+        }
+        st.words[0] = fm;
+        st.words[1] = am;
+        already += (fm & bit) != 0;
+        cleared += (am & bit) == 0;
+        bit_in += (fm & ~am) != 0;
+        run_one("random case", n, &st, NULL);
+        /* the literal the random case is judged by besides the model: (in | bit) & and */
+        {
+            u32 want = (fm | bit) & am;
+
+            if (wp[0][0] != want) {
+                fprintf(stderr, "func_800319F4 random case %d: free word 0x%08X want 0x%08X\n", k, wp[0][0], want);
+                fails++;
+            }
+        }
+    }
+    FT_CHECK(already > 3000 && cleared > 3000 && bit_in > 3000);
+    FT_CHECK(fails == 0);
+}
