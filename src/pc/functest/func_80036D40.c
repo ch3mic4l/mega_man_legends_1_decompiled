@@ -194,7 +194,7 @@ void functest_func_80036D40(void) {
     run_case(0, 7);
     run_case(0, 1);
     run_case(1, 2); /* old 2: the asm ends at 3, a re-read after the store would end at 1 */
-    run_case(1, 5);
+    run_case(1, 4); /* old 4: the asm ends at 5, the old C order at 3 */
     memset(ps1ram + BLK_OFF - GUARD, 0, GUARD + BLK_LEN + GUARD);
     memset(ps1ram + OBJ_OFF, 0, OBJ_LEN);
     memset(ps1ram + FLG_OFF, 0, FLG_LEN);
