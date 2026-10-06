@@ -1478,7 +1478,7 @@ void func_8001B2F0(s16 arg0) {
 
 void SpuSetKey(s32 on_off, u32 voice_bit); /* psyq/libspu.h */
 
-/* Keys off all 24 voices. */
+/* Keys off the voices of the mask 0xFF8000 (voices 15 to 23). */
 void func_8001B314(void) {
     SpuSetKey(0, 0xFF8000);
 }
