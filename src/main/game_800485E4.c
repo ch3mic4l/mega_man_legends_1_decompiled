@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "playerpos.h"
@@ -91,8 +92,8 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3) {
     s32 prev, n, k, flip;
     u32 p0, p4;
 
-    p0 = *(u32 *)pos; /* PS1-layout, unaligned on the PS1 */
-    p4 = *(u32 *)(pos + 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
+    memcpy(&p4, pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
     PS1_ORDER();
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
