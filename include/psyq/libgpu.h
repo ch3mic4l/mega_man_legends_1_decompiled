@@ -69,13 +69,24 @@ STATIC_ASSERT(sizeof(P_TAG) == 4, p_tag_size);
 #define addPrim(ot, p) (setaddr(p, getaddr(ot)), setaddr(ot, PS1_ARENA_OFF(p)))
 #define addPrims(ot, p0, p1) (setaddr(p1, getaddr(ot)), setaddr(ot, PS1_ARENA_OFF(p0)))
 #define catPrim(p0, p1) setaddr(p0, PS1_ARENA_OFF(p1))
+#define PSX_LINK(p) ((u32)PS1_ARENA_OFF(p))
 #else
 /* the classic Psy-Q expansions (LOGO's three were here first): a link is the pointer itself */
 #define nextPrim(p) ((void *)(getaddr(p) | PS1_KSEG0_BASE))
 #define addPrim(ot, p) (setaddr(p, getaddr(ot)), setaddr(ot, p))
 #define addPrims(ot, p0, p1) (setaddr(p1, getaddr(ot)), setaddr(ot, p0))
 #define catPrim(p0, p1) setaddr(p0, p1)
+#define PSX_LINK(p) ((u32)(p) & PSX_TAG_ADDR_MASK)
 #endif
+
+/* The whole-word forms of addPrim/addPrims, as the game's own link code stores them: the new tag word is the length shifted into the top
+ * byte OR'ed with the slot's old word (the slot's own top byte stays in it), then the slot word becomes the link alone (its top byte
+ * cleared), the tag store first. addPrim keeps the slot's top byte and sets the length exactly, so the two differ only for a slot whose
+ * top byte is not zero. */
+#define PSX_TAG_WORD(p) (*(u32 *)(p))
+#define addPrimLen(ot, p, _len) (PSX_TAG_WORD(p) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p))
+#define addPrimsLen(ot, p0, p1, _len) \
+    (PSX_TAG_WORD(p1) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p0))
 
 /* Primitives (convention C6, docs/pc-port.md, "Primitives"). Each is a P_TAG followed by the words the GPU command takes
  * (psx-spx, "GPU Render Polygon / Line / Rectangle Commands"): the colour word (r0 g0 b0, then the command byte `code`:

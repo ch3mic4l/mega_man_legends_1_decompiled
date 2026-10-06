@@ -2373,8 +2373,7 @@ void func_80025900(u8 *arg0) {
         } else {
             u32 *slot = PS1_P(u32, SW(0x3C)) + (depth >> 3);
 
-            setlen(p, 9);
-            addPrim(slot, p);
+            addPrimLen(slot, p, 9);
         }
         p[3] = (u0 & 0xFFFF) | SW(0x158) | SW(0x148);
         if (!(fl & 0x10000000)) {
@@ -3106,8 +3105,7 @@ void func_80029608(ModelHead *arg0) {
             gte_ld_wait();
             gte_avsz3();
             gte_swc2(7, &otz, 0);
-            setlen(p, 7);
-            addPrim(&ot[(u32)otz >> 1], p);
+            addPrimLen(&ot[(u32)otz >> 1], p, 7);
             *(u32 *)&p->r0 = color | 0x24000000;
             *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
             *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
@@ -3141,8 +3139,7 @@ void func_80029608(ModelHead *arg0) {
             gte_ld_wait();
             gte_avsz4();
             gte_swc2(7, &otz, 0);
-            setlen(p, 9);
-            addPrim(&ot[(u32)otz >> 1], p);
+            addPrimLen(&ot[(u32)otz >> 1], p, 9);
             *(u32 *)&p->r0 = color | 0x2C000000;
             *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
             *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
@@ -3380,8 +3377,7 @@ void func_80029C18(u8 *rec, s32 flags) {
     clut = *(u16 *)(rec + 0xE);
     w0 = *(u32 *)rec;
     if (flags & 8) {
-        setlen(p, 9);
-        addPrim(slot, p);
+        addPrimLen(slot, p, 9);
         p[1] = *(u32 *)(rec + 4) | 0x2C000000;
     } else {
         u32 rgb;
@@ -3390,8 +3386,7 @@ void func_80029C18(u8 *rec, s32 flags) {
         gte_lwc2(6, rec, 4);
         gte_ld_wait();
         gte_dpcs();
-        setlen(p, 9);
-        addPrim(slot, p);
+        addPrimLen(slot, p, 9);
         gte_swc2(22, &rgb, 0);
         p[1] = rgb;
     }
@@ -3609,8 +3604,7 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
             gte_avsz3();
             otz = gte_mfc2(7);
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-            setlen(p, 7);
-            addPrim(slot, p);
+            addPrimLen(slot, p, 7);
             if (!(arg2 & 8)) {
                 col = gte_mfc2(22);
             }
@@ -3666,8 +3660,7 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
             gte_avsz4();
             otz = gte_mfc2(7);
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-            setlen(p, 9);
-            addPrim(slot, p);
+            addPrimLen(slot, p, 9);
             if (!(arg2 & 8)) {
                 col = gte_mfc2(22);
             }
@@ -3930,8 +3923,7 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     gte_avsz4();
     depth = gte_mfc2(7);
     slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 1);
-    setlen(p, 9);
-    addPrim(slot, p);
+    addPrimLen(slot, p, 9);
 }
 #undef SPAD
 #else
@@ -4205,8 +4197,7 @@ void func_8002D50C(void) {
             gte_rtpt();
             slot = &ot[a3 >> 3];
             if ((*(u32 *)(rec + 0x20) & 8) != 0) {
-                setlen(rec, 9);
-                addPrim(slot, rec);
+                addPrimLen(slot, rec, 9);
             } else {
                 u32 rgb;
 
@@ -4214,8 +4205,7 @@ void func_8002D50C(void) {
                 gte_lwc2(6, rec, 4);
                 gte_ld_wait();
                 gte_dpcs();
-                setlen(rec, 9);
-                addPrim(slot, rec);
+                addPrimLen(slot, rec, 9);
                 gte_swc2(22, &rgb, 0);
                 *(u32 *)(rec + 4) = rgb;
                 *(u32 *)(rec + 0xC) |= *fog;
@@ -4252,8 +4242,7 @@ void func_8002D50C(void) {
                 continue;
             }
             slot = &ot[(mac[0] + mac[1]) >> 4];
-            setlen(rec, 4);
-            addPrims(slot, rec + 0x14, rec);
+            addPrimsLen(slot, rec + 0x14, rec, 4);
             gte_swc2(12, rec, 8);
             gte_swc2(13, rec, 0x10);
         }
