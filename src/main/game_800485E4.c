@@ -6,6 +6,9 @@
 #include "psyq/libgte.h"
 #include "playerpos.h"
 
+/* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
+ * limit as more of its functions became C. */
+
 typedef struct {
     s32 x;
     s32 y;
@@ -1015,17 +1018,164 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050808);
+/* Side test, x: nonzero when the halfword S+0xD0 is nonzero with |S+0xD0| >= |arg0[0]|, and the flag byte S+0xFF has bit 1 clear when arg0[0] > 0, bit 0 clear otherwise. */
+s32 func_80050808(s16 *arg0) {
+    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0));
+    s32 bad = 0;
+    s32 r;
+    s32 v;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800508BC);
+    if (d == 0 || (v = arg0[0], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+        bad = 1;
+    }
+    r = bad ^ 1;
+    if (r != 0) {
+        if (arg0[0] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 2)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 1)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050970);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050A24);
+/* The same for z: S+0xD4, arg0[2], bits 3 / 2 of S+0xFF. */
+s32 func_800508BC(s16 *arg0) {
+    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4));
+    s32 bad = 0;
+    s32 r;
+    s32 v;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050A90);
+    if (d == 0 || (v = arg0[2], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+        bad = 1;
+    }
+    r = bad ^ 1;
+    if (r != 0) {
+        if (arg0[2] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 8)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 4)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050AFC);
+
+/* The same for y: S+0xD2, arg0[1], bits 5 / 4 of S+0xFF. */
+s32 func_80050970(s16 *arg0) {
+    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2));
+    s32 bad = 0;
+    s32 r;
+    s32 v;
+
+    if (d == 0 || (v = arg0[1], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+        bad = 1;
+    }
+    r = bad ^ 1;
+    if (r != 0) {
+        if (arg0[1] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x20)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x10)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
+
+
+/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (arg0[0] > 0) or bit 0 clear. */
+s32 func_80050A24(s16 *arg0) {
+    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) != 0;
+
+    if (r != 0) {
+        if (arg0[0] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 2)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 1)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
+
+
+/* As func_80050A24 for z: S+0xD4, arg0[2], bits 3 / 2. */
+s32 func_80050A90(s16 *arg0) {
+    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) != 0;
+
+    if (r != 0) {
+        if (arg0[2] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 8)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 4)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
+
+
+/* As func_80050A24 for y: S+0xD2, arg0[1], bits 5 / 4. */
+s32 func_80050AFC(s16 *arg0) {
+    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0;
+
+    if (r != 0) {
+        if (arg0[1] > 0) {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x20)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        } else {
+            if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x10)) {
+                r &= 1;
+            } else {
+                r = 0;
+            }
+        }
+    }
+    return r;
+}
+
 
 s32 func_80050B68(s16 *arg0) {
     return arg0[1] != 0;
