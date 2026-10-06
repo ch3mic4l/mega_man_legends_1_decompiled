@@ -456,11 +456,300 @@ void func_8004B3C0(Vec3i *arg0) {
     *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
 }
 
+s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC and the box tests; the asm func_8004BDC8 is not run, so the x and z result bits 0x300 and 0xC00 are never taken there); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
+ * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
+ * gives the offsets func_8004B3C0 puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
+ * is copied from the working position (scratchpad 0xC0, 0xC4, 0xC2) into the record's halfword and its 16.16 word (+0x1C, +0x24, +0x20), and the
+ * mode byte takes the scratchpad's byte 0xF6 unless it is 2. A negative result (the move did not settle) puts the record back at the saved
+ * position: with the class zero, also clearing +0x44, +0x48 and, when the mode byte was not 0, the mode byte and +0x46 and taking the height from +0x2E / +0x38;
+ * otherwise only the copy (the four words +0x34.. into +0x1C..). Returns r. The record is accessed at raw byte offsets. */
+/* PS1-layout */
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+s32 func_8004B414(u8 *rec) {
+    u32 vec = *(u32 *)(rec + 0x78);
+    u32 flag;
+    s32 r;
+
+    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    flag = (func_8002FE74(rec[1]) == 0) << 15;
+    r = func_8004B6AC((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
+    if (r == 0) {
+        return r;
+    }
+    if (r > 0) {
+        if (r & 0x300) {
+            *(u16 *)(rec + 0x14) = SPAD16(0xC0);
+            *(s32 *)(rec + 0x1C) = SPAD16S(0xC0) << 16;
+        }
+        if (r & 0xC00) {
+            *(u16 *)(rec + 0x18) = SPAD16(0xC4);
+            *(s32 *)(rec + 0x24) = SPAD16S(0xC4) << 16;
+        }
+        if (r & 0x3000) {
+            *(u16 *)(rec + 0x16) = SPAD16(0xC2);
+            *(s32 *)(rec + 0x20) = SPAD16S(0xC2) << 16;
+        }
+        if (*(s8 *)(rec + 0x74) != 2) {
+            rec[0x74] = SPAD8(0xF6);
+        }
+        return r;
+    }
+    if (flag != 0) {
+        s32 mode = *(s8 *)(rec + 0x74);
+        s32 w34 = *(s32 *)(rec + 0x34), w3C = *(s32 *)(rec + 0x3C);
+        u16 h2C = *(u16 *)(rec + 0x2C), h30 = *(u16 *)(rec + 0x30);
+
+        *(u16 *)(rec + 0x48) = 0;
+        *(u16 *)(rec + 0x44) = 0;
+        *(u16 *)(rec + 0x14) = h2C;
+        *(u16 *)(rec + 0x18) = h30;
+        *(s32 *)(rec + 0x1C) = w34;
+        *(s32 *)(rec + 0x24) = w3C;
+        if (mode != 0) {
+            rec[0x74] = 0;
+            *(u16 *)(rec + 0x46) = 0;
+            *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
+            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+        }
+    } else {
+        *(SVECTOR *)(rec + 0x14) = *(SVECTOR *)(rec + 0x2C);
+        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
+        *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
+        *(s32 *)(rec + 0x28) = *(s32 *)(rec + 0x40);
+    }
+    return r;
+}
+
+#undef SPAD16
+#undef SPAD16S
+#undef SPAD8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 46 truth-table rows and random scenes against a model of the asm, with the asm callee func_8004BDC8 never reached: the scenes keep every sub-part skipped or its box test at zero; BDC8's arguments, a nonzero result and the adjustment's additions of 0x106/0x108/0x10A are not covered, and the shifts of nonzero corrections only through a scripted stand-in in the test, not the production callee; the box tests of the table are func_8004E304 (indices 0, 1) and a stand-in at index 2, where the game has func_8004E490); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
+/* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
+ * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
+ * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell func_80048BEC names for the point) lowers y to the
+ * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
+ * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
+ * (as func_80048EA4 does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
+ * whose box test (D_8008AA24 by the high nibble of the type, called with the box and the type) accepts is handed to func_8004BDC8, which puts its
+ * correction in the scratchpad halfwords 0x100..0x10A and 0x10C..0x110 and returns nonzero to end the pass. After a pass that moved something the
+ * corrections are applied to x, y, z (0x106, 0x108, 0x10A) and shifted down (0x100.. into 0x106.., 0x10C.. into 0x112..), up to 9 passes (the 9th
+ * returns 0x80000000). `moved` keeps its value across passes and cells that do not assign it (a tile > 0 cell without boxes). With nothing moved
+ * the result is 0 for an unchanged position, else the axes `pos` differs from the working position (0xC0, 0xC2, 0xC4) in: 0x100/0x200 (`pos` x above/below),
+ * 0x400/0x800 (z), 0x1000/0x2000 (y), plus 1..6 for the dominant one (1 2 x, 3 4 z, 5 6 y). */
+s32 func_8004BDC8(s16 *box, u32 type, s32 res);
+
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
+    u16 org[3];
+    s16 box[6];
+    s32 pass = 0;
+    s32 moved = 0;
+    s32 n, k;
+    s32 dx, dy, dz, ret;
+
+    SPAD8(0xFF) = 0;
+    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC8)) = *dst;
+    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *pos;
+    SPAD8(0xF6) = mode;
+    SPAD16(0x100) = 0;
+    SPAD16(0x102) = 0;
+    SPAD16(0x104) = 0;
+    SPAD16(0x106) = 0;
+    SPAD16(0x108) = 0;
+    SPAD16(0x10A) = 0;
+    SPAD16(0x10C) = 0;
+    SPAD16(0x10E) = 0;
+    SPAD16(0x110) = 0;
+    SPAD16(0x112) = 0;
+    SPAD16(0x114) = 0;
+    SPAD16(0x116) = 0;
+    SPAD16(0xD8) = SPAD16(0xC0) - SPAD16(0xC8);
+    SPAD16(0xDA) = SPAD16(0xC2) - SPAD16(0xCA);
+    SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
+    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    for (;;) {
+        if (n != 0) {
+            for (k = n - 1;; k--) {
+                s32 cell, tile;
+
+                SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
+                SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
+                SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
+                cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+                tile = func_80048CEC(cell);
+                if (tile <= 0) {
+                    moved = 0;
+                    if (cell == func_80048BEC((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                        s32 top = -((tile & 0x1F00) >> 1);
+                        s32 lim = top - 1 - SPAD16S(0x12E);
+                        s32 y = SPAD16S(0xC2);
+
+                        if (lim < y) {
+                            SPAD16(0x106) = 0;
+                            SPAD16(0x108) = 0;
+                            SPAD16(0x10A) = 0;
+                            SPAD16(0xC2) = lim;
+                            moved = 1;
+                            if (SPAD16S(0xD2) > 0) {
+                                SPAD8(0xF6) = 0;
+                            }
+                            break;
+                        }
+                        if (tile & 0x6000) {
+                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1 - SPAD16S(0x12C);
+                            if (y < lim) {
+                                SPAD16(0x106) = 0;
+                                SPAD16(0x108) = 0;
+                                SPAD16(0x10A) = 0;
+                                SPAD16(0xC2) = lim;
+                                moved = 1;
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
+                    u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+
+                    if (*(u16 *)(rec + 6) & 0xFFF) {
+                        ent = PS1_P(u8, *(u32 *)(ent + 4));
+                    } else {
+                        ent = PS1_P(u8, *(u32 *)(ent + 8));
+                    }
+                    org[0] = *(u16 *)(rec + 0);
+                    org[1] = *(u16 *)(rec + 2);
+                    org[2] = *(u16 *)(rec + 4);
+                    if (*(u32 *)(ent + 8) != 0) {
+                        do {
+                            u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                            u16 type = *(u16 *)(part + 4);
+                            s32 res;
+
+                            box[0] = org[0] + *(u16 *)(ent + 0);
+                            box[1] = org[0] + *(u16 *)(ent + 2);
+                            box[2] = org[2] + *(u16 *)(ent + 4);
+                            box[3] = org[2] + *(u16 *)(ent + 6);
+                            if (type >= 0x100) {
+                                moved = 0;
+                            } else {
+                                res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
+                                if (res == 0) {
+                                    moved = 0;
+                                } else {
+                                    u8 *q = part + 4;
+                                    s32 cnt = *(s32 *)(ent + 0xC);
+
+                                    do {
+                                        if (!((*(u16 *)(q + 2) & (flag ^ 0x8000)) & 0x8000)) {
+                                            box[4] = org[1] + *(u16 *)(part + 0);
+                                            box[5] = org[1] + *(u16 *)(q - 2);
+                                            moved = func_8004BDC8(box, *(u16 *)q, res);
+                                            if (moved != 0) {
+                                                goto adjust;
+                                            }
+                                        }
+                                        q += 8;
+                                        part += 8;
+                                    } while (--cnt != 0);
+                                }
+                            }
+                            ent += 0x10;
+                        } while (*(u32 *)(ent + 8) != 0);
+                    }
+                }
+                if (k == 0) {
+                    break;
+                }
+            }
+        }
+        if (moved == 0) {
+            break;
+        }
+    adjust:
+        {
+            u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
+            u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
+            u16 x = SPAD16(0xC0) + SPAD16(0x106);
+
+            SPAD16(0x100) = 0;
+            SPAD16(0x102) = 0;
+            SPAD16(0x104) = 0;
+            SPAD16(0x10C) = 0;
+            SPAD16(0x10E) = 0;
+            SPAD16(0x110) = 0;
+            SPAD16(0xC0) = x;
+            SPAD16(0xC4) = SPAD16(0xC4) + SPAD16(0x10A);
+            SPAD16(0xC2) = SPAD16(0xC2) + SPAD16(0x108);
+            SPAD16(0x106) = w100;
+            SPAD16(0x108) = w102;
+            SPAD16(0x10A) = w104;
+            SPAD16(0x112) = w10C;
+            SPAD16(0x114) = w10E;
+            SPAD16(0x116) = w110;
+        }
+        if (pass++ >= 8) {
+            return -0x7FFFFFFF - 1; /* 0x80000000 */
+        }
+    }
+    dx = pos->vx - SPAD16S(0xC0);
+    dz = pos->vz - SPAD16S(0xC4);
+    dy = pos->vy - SPAD16S(0xC2);
+    if (dx == 0 && dz == 0 && dy == 0) {
+        return 0;
+    }
+    {
+        s32 adx = dx < 0 ? -dx : dx;
+        s32 adz = dz < 0 ? -dz : dz;
+        s32 ady = dy < 0 ? -dy : dy;
+
+        if (adz < adx) {
+            if (ady < adx) {
+                ret = dx > 0 ? 1 : 2;
+            } else {
+                ret = dy > 0 ? 5 : 6;
+            }
+        } else if (ady < adz) {
+            ret = dz > 0 ? 3 : 4;
+        } else {
+            ret = dy > 0 ? 5 : 6;
+        }
+    }
+    if (dx != 0) {
+        ret |= dx > 0 ? 0x100 : 0x200;
+    }
+    if (dz != 0) {
+        ret |= dz > 0 ? 0x400 : 0x800;
+    }
+    if (dy != 0) {
+        ret |= dy > 0 ? 0x1000 : 0x2000;
+    }
+    return ret;
+}
+
+#undef SPAD16
+#undef SPAD16S
+#undef SPAD8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 

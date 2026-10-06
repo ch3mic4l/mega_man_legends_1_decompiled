@@ -832,8 +832,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AE0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
-
 typedef void StageHook(s32);
 extern s8 Game_stage;
 extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
@@ -842,6 +840,42 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8001B33C(u8 *unused); /* the callers pass the VAB area; the routine ignores it */
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
+extern s8 D_800C356E[], D_800C356F[]; /* the area (game_envelope.c: set to 0x18 there) and the entry point of the music the stage hook leaves */
+void func_8001D854(u8 arg0);
+
+#ifdef NON_MATCHING
+/* Per-frame hook for the music area D_800C356E (a stage index): runs that area's hook with 1, then, unless its table names an entry for D_800C356F
+ * that the current stage's table also holds at the entry point D_800C1B61, asks for the music change (func_8001D854(0x10), the 0x800 request bit). */
+void func_80019C20(void) {
+    u32 hook = D_800823A0[(u8)D_800C356E[0]];
+    u32 table;
+    s32 need;
+    u16 id;
+
+    if (hook != 0) {
+        PS1_FN(StageHook, hook)(1);
+    }
+    table = D_80082320[(u8)D_800C356E[0]];
+    need = 0;
+    if (table != 0) {
+        id = PS1_P(u16, table)[(u8)D_800C356F[0]];
+        if (id != 0xFFFF) {
+            need = PS1_P(u16, D_80082320[Game_stage] | PS1_KSEG0_BASE)[D_800C1B61] != id;
+        } else {
+            need = 1;
+        }
+    } else {
+        need = 1;
+    }
+    if (need) {
+        func_8001D854(0x10);
+        D_80098958 |= 0x800;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
+#endif
+
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
@@ -1442,7 +1476,12 @@ void func_8001B2F0(s16 arg0) {
     SsUtKeyOffV(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B314);
+void SpuSetKey(s32 on_off, u32 voice_bit); /* psyq/libspu.h */
+
+/* Keys off the voices of the mask 0xFF8000 (voices 15 to 23). */
+void func_8001B314(void) {
+    SpuSetKey(0, 0xFF8000);
+}
 
 void func_80070114(s32 voice);
 void _SsSndPlay_8007013c(s32 voice, s32 seq);
