@@ -1,15 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: func_8004B3C0, func_8002FE74, func_8004B6AC
- * (C, its own test func_8004B6AC.c) with func_8004B1E0, func_80048CEC, func_80048BEC and the box tests through the table D_8008AA24 as the game has it: indices 0
- * and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750 (all C), 4..7 the asm functions func_8004EA10, ECD0, EF90, F150 (448 to 764 bytes, not run: the scenes use
- * only the types 0x00..0x3F and >= 0x100, and a call to one would abort with the unresolved address). The asm func_8004BDC8 (9,532 bytes, unlisted) is NOT run and
- * not imitated: func_8004B6AC calls it for a sub-part whose box test is nonzero and which is not skipped, so every scene keeps the walk away from it: a record
- * whose byte +1 is 0x10 or more gives the flag 0, and then every sub-part has parameter bit 15 set (skipped); a record whose byte +1 is below 0x10 gives the flag
- * 0x8000, which skips nothing, so there the boxes lie 0x400 to the right of the point (the three box tests answer 0) or the first part's type is >= 0x100.
- * What this leaves uncovered (the working x and z only change through BDC8's corrections S+0x100/0x104, which the adjustment adds): the branches of
- * func_8004B414 for the result bits 0x300 and 0xC00 (the x and z copies R+0x14/R+0x1C and R+0x18/R+0x24) are never taken here, so neither is the combination of
- * axes in one result; and, in func_8004B6AC, the call of BDC8, a nonzero BDC8 result, the additions of S+0x106/0x10A and the shifts of nonzero corrections.
+ * (C, its own test func_8004B6AC.c) with func_8004B1E0, func_80048CEC, func_80048BEC, func_8004BDC8 (C, its own test func_8004BDC8.c, with its callees func_8004F44C,
+ * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750 (all C),
+ * 4..7 the asm functions func_8004EA10, ECD0, EF90, F150 (448 to 764 bytes, not run: the scenes use only the first-part types 0x00..0x3F and >= 0x100, and a call to one
+ * would abort with the unresolved address). func_8004B6AC hands a sub-part with a nonzero box test and no skip to func_8004BDC8, so the scenes reach it: its corrections
+ * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of func_8004B414's branches, alone and combined (rows below and the sweeps).
  * The expectation comes from the original asm, read instruction by instruction (func_8004B414.s of the matching build's split), record R (a byte pointer),
  * S the scratchpad:
  *
@@ -24,12 +20,12 @@
  *
  * Two independent expectations: (1) the truth table `fixtures` (predetermined rows: literal records, grid cells, tiles, vectors; the expected return, the changed
  * bytes of R and the scratchpad's working position and S+0xF6, written from the description above, not from the model or the C: the cells give the y clamps
- * (func_8004B6AC.c's fixtures), the ping-pong the 0x80000000 return, the box rows the three real box tests with no result); (2) `model()`, the asm's code above over
+ * (func_8004B6AC.c's fixtures), the ping-pong the 0x80000000 return, the box rows the three real box tests with skipped sub-parts, the BDC8 rows the x, z and combined moves); (2) `model()`, the asm's code above over
  * the bytes of R and S after a real run of the callee chain with arguments it computes itself (the callee state is saved, the inputs restored, then the C runs on the
  * same input), compared on the return, the whole record window 0x00..0xFF and the scratchpad window 0x30..0x13F; for every fixture row the model must equal the
  * literal row, and the C too. Random cases (seeded): records with random bytes, R[1] on both sides of 0x10, R[0x74] 0 / 1 / 2 / 0xFF / 0x7F / random, a vector or
  * none (its words give the box offsets, kept within 2 so that the boxes keep a nonzero extent for the box tests' divisions, and the height offsets), scenes of
- * tiles (heights and records), boxes with the types 0x00..0x3F or >= 0x100. Named paths are counted and asserted. The scene and the vector are only read (checked).
+ * tiles (heights and records), boxes around the point with the types 0x00..0x3F or >= 0x100 for the first part and BDC8's types for the others, every part skipped or not by the flag. Named paths are counted and asserted. The scene and the vector are only read (checked).
  * Hand mutations of the C under test that this test fails are listed in the commit that added it. */
 #include "functest.h"
 #include "trigscene.h"
@@ -39,6 +35,8 @@
 #include "r4.h"
 
 #include <limits.h>
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -225,6 +223,8 @@ typedef struct {
 /* one box around the point (the cell 34 at x = z = 0) holding one part of the given type; param 0x8000: skipped for the flag 0 */
 #define BOX_AT(type, param) {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, (type), (param)}}}}}
 /* the same box 0x400 to the right of the point, where the three box tests answer 0 */
+/* the same box with the part's y range */
+#define BOX_Y(type, param, y0, y1) {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{(y0), (y1), (type), (param)}}}}}
 #define BOX_FAR(type) {.nbox = 1, .box = {{0x400, 0x40A, -5, 5, 1, {{-5, 5, (type), 0x0000}}}}}
 
 static const Fx fixtures[] = {
@@ -257,7 +257,23 @@ static const Fx fixtures[] = {
      .rec = {{0}, BOX_FAR(0x25)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
     {.name = "flag 0x8000, real func_8004E750 (type 0x35), the box to the right: 0", .b1 = 5, .b74 = 1, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x20, 0, 0x44}, .tile = {2},
      .rec = {{0}, BOX_FAR(0x35)}, .ret = 0, .c = {0, 0x40, 0}, .f6 = 1},
-    /* the y branch through a clamp with the other record kinds around it is in the rows above; a result with the x or z bits needs func_8004BDC8 (not run) */
+    /* func_8004BDC8 reached through the real box tests (box 5 5 5 5 around the point, the sub-part y 0x30..0x60 around the working y 0x40, S+0x12C = S+0x12E = 0), derived by hand from
+     * func_8004B6AC.c's rows: the move of x to the left edge (the type 2 body, F44C mode 0): R+0x14 = 0xFFFB and R+0x1C = -5 << 16, nothing else changes; the right edge; z; x and z in one
+     * result (two boxes, one probe per pass); y and x */
+    {.name = "BDC8 type 2: x moves to the left edge: result 0x101, R+0x14 and R+0x1C", .b1 = 0x40, .b74 = 0x55, .pos = {0, 0x40, 0, 0x1234}, .sav = {-8, 0x40, 0, 0x44}, .tile = {2},
+     .rec = {{0}, BOX_Y(0x02, 0, 0x30, 0x60)}, .ret = 0x101, .patch = {{0x14, 2, 0xFFFB}, {0x1C, 4, 0xFFFB0000u}}, .c = {-5, 0x40, 0}, .f6 = 0x55},
+    {.name = "BDC8 type 2: x moves to the right edge: result 0x202", .b1 = 0x40, .b74 = 0x55, .pos = {0, 0x40, 0, 0x1234}, .sav = {8, 0x40, 0, 0x44}, .tile = {2},
+     .rec = {{0}, BOX_Y(0x02, 0, 0x30, 0x60)}, .ret = 0x202, .patch = {{0x14, 2, 5}, {0x1C, 4, 0x00050000u}}, .c = {5, 0x40, 0}, .f6 = 0x55},
+    {.name = "BDC8 type 2: z moves to the near edge: result 0x403, R+0x18 and R+0x24", .b1 = 5, .b74 = 0x55, .pos = {0, 0x40, 0, 0x1234}, .sav = {0, 0x40, -8, 0x44}, .tile = {2},
+     .rec = {{0}, BOX_Y(0x02, 0, 0x30, 0x60)}, .ret = 0x403, .patch = {{0x18, 2, 0xFFFB}, {0x24, 4, 0xFFFB0000u}}, .c = {0, 0x40, -5}, .f6 = 0x55},
+    {.name = "BDC8: x, then z after the adjustment (box A z -8..8, box B x -10..10 z -3..3): result 0x501, x and z both copied", .b1 = 0x40, .b74 = 0x55, .pos = {0, 0x40, 0, 0x1234},
+     .sav = {-8, 0x40, -4, 0x44}, .tile = {2},
+     .rec = {{0}, {.nbox = 2, .box = {{-5, 5, -8, 8, 1, {{0x30, 0x60, 0x0002, 0}}}, {-10, 10, -3, 3, 1, {{0x30, 0x60, 0x0002, 0}}}}}}, .ret = 0x501,
+     .patch = {{0x14, 2, 0xFFFB}, {0x1C, 4, 0xFFFB0000u}, {0x18, 2, 0xFFFD}, {0x24, 4, 0xFFFD0000u}}, .c = {-5, 0x40, -3}, .f6 = 0x55},
+    {.name = "BDC8: y fast move (type 1, box A), then x (type 2, box B): result 0x1101, x and y both copied", .b1 = 5, .b74 = 0, .pos = {0, 0x24, 0, 0x1234}, .sav = {-8, 0x24, 0, 0x44},
+     .tile = {2},
+     .rec = {{0}, {.nbox = 2, .box = {{-5, 5, -5, 5, 1, {{0x20, 0x50, 0x0001, 0}}}, {-5, 5, -5, 5, 1, {{0x10, 0x40, 0x0002, 0}}}}}}, .ret = 0x1101,
+     .patch = {{0x14, 2, 0xFFFB}, {0x1C, 4, 0xFFFB0000u}, {0x16, 2, 0x20}, {0x20, 4, 0x00200000u}}, .c = {-5, 0x20, 0}, .f6 = 0},
     /* 0x80000000: the ceiling/floor ping-pong (z word 0x0000FC00: 12C = -0x400, 12E = 0), tile 0xC100 */
     {.name = "ping-pong, R+1 = 5 (flag 0x8000), R+0x74 = 1: reset to the saved position and the state cleared", .b1 = 5, .b74 = 1, .pos = {0, 0, 0, 0x1234},
      .sav = {0x1111, 0x2222, 0x3333, 0x4444}, .vec = 1, .vecw = {0, 0, 0x0000FC00u}, .tile = {(s16)0xC100}, .ret = INT_MIN, .sw = {0xA1A2A3A4u, 0xB1B2B3B4u, 0xC1C2C3C4u, 0xD1D2D3D4u},
@@ -282,10 +298,21 @@ static const Fx fixtures[] = {
 };
 
 typedef struct {
-    u32 n_cases, n_zero, n_x, n_z, n_y, n_keep, n_set, n_reset, n_reset74, n_copy, n_f8000, n_f0, n_vec, n_xz_both;
+    u32 n_cases, n_zero, n_x, n_z, n_y, n_keep, n_set, n_reset, n_reset74, n_copy, n_f8000, n_f0, n_vec, n_xz_both, n_xz;
 } Counts;
 static Counts ct;
-static unsigned fx_fail;
+static unsigned fx_fail, n_dropped;
+
+static sigjmp_buf fpe_jmp;
+static volatile sig_atomic_t fpe_armed;
+
+/* a callee's own division trap (func_8004FF14 divides by a computed denominator, asm `break 7`): the random case is dropped */
+static void on_fpe(int sig) {
+    (void)sig;
+    if (fpe_armed)
+        siglongjmp(fpe_jmp, 1);
+    signal(SIGFPE, SIG_DFL);
+}
 
 static void fill_scratch(void) {
     u32 k;
@@ -307,7 +334,7 @@ static const char *diff_bytes(const char *what, const u8 *a, const u8 *b, u32 lo
 }
 
 /* runs the model (the real callee chain with the asm's arguments, then the asm's own code) and the C on the same input; compares them (and the row `fx`) */
-static void run_one(const Fx *fx, const char *what) {
+static int run_one(const Fx *fx, const char *what) {
     static Exp e;
     static u8 area_before[TS_AREA_LEN], vec_before[16];
     u8 rec0[REC_LEN], sc0[0x200];
@@ -324,8 +351,14 @@ static void run_one(const Fx *fx, const char *what) {
     /* the model: the callee chain as the asm calls it */
     memset(&e, 0, sizeof(e));
     vecw = rd32(rec0 + 0x78);
+    if (sigsetjmp(fpe_jmp, 1) != 0) {
+        fpe_armed = 0;
+        return 1;
+    }
+    fpe_armed = 1;
     func_8004B3C0(vecw != 0 ? PS1_P(Vec3i, vecw) : NULL);
     r = func_8004B6AC((SVECTOR *)(ps1ram + REC + 0x14), (SVECTOR *)(ps1ram + REC + 0x2C), (s8)rec0[0x74], (u32)(rec0[1] < 0x10) << 15);
+    fpe_armed = 0;
     memcpy(e.sc + SP_LO, g_scratch + SP_LO, SP_LEN);
     memcpy(e.rec, rec0, REC_LEN);
     apply(&e, r);
@@ -333,7 +366,15 @@ static void run_one(const Fx *fx, const char *what) {
     /* the C on the same input */
     memcpy(g_scratch + SP_LO, sc0 + SP_LO, SP_LEN);
     memcpy(ps1ram + REC, rec0, REC_LEN);
+    if (sigsetjmp(fpe_jmp, 1) != 0) {
+        fpe_armed = 0;
+        fprintf(stderr, "func_8004B414 %s: the C trapped where the callee chain did not\n", what);
+        FT_CHECK(0);
+        return 0;
+    }
+    fpe_armed = 1;
     ret = func_8004B414(ps1ram + REC);
+    fpe_armed = 0;
     d = diff_bytes("record byte", ps1ram + REC, e.rec, 0, REC_LEN);
     if (d == NULL)
         d = diff_bytes("scratchpad", g_scratch, e.sc, SP_LO, SP_LEN);
@@ -388,7 +429,9 @@ static void run_one(const Fx *fx, const char *what) {
         ct.n_f8000 += e.flag8000;
         ct.n_f0 += e.flag0;
         ct.n_vec += e.vec;
+        ct.n_xz += e.pos_x > 0 && e.pos_z > 0;
     }
+    return 0;
 }
 
 static void put_rec(const u8 *base, u8 b1, u8 b74, const s16 *pos, const s16 *sav, u32 vecaddr) {
@@ -447,7 +490,7 @@ static void fx_run(const Fx *x) {
     if (x->sw[0] != 0)
         for (i = 0; i < 4; i++)
             wr32(ps1ram + REC, 0x34 + 4 * i, x->sw[i]);
-    run_one(x, x->name);
+    FT_CHECK(run_one(x, x->name) == 0);
 }
 
 static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, u32 *vecw, int mode) {
@@ -461,7 +504,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
     s->orgx = (u8)(61 + (int)(rng() % 3));
     s->orgz = (u8)(61 + (int)(rng() % 3));
     pos[0] = (s16)px;
-    pos[1] = (s16)rnd(-0x1000, 0x200);
+    pos[1] = (s16)(rng() % 4 ? rnd(-50, 50) : rnd(-0x1000, 0x200));
     pos[2] = (s16)pz;
     pos[3] = (s16)rng();
     for (i = 0; i < 3; i++)
@@ -495,7 +538,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
         TsList *l = &q->l8;
 
         q->org[0] = (u16)rnd(-200, 200);
-        q->org[1] = (u16)rnd(-200, 200);
+        q->org[1] = (u16)(rng() % 4 ? rnd(-20, 20) : rnd(-200, 200));
         q->org[2] = (u16)rnd(-200, 200);
         q->flags = 0;
         q->hi = 0x80;
@@ -503,23 +546,21 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
         for (b = 0; b < l->nbox; b++) {
             TsBox *x = &l->box[b];
 
-            /* a box of an extent of at least 6 (the offsets change it by at most 4): the box tests divide by it. Flag 0x8000: 0x400 to the right of the point, where
-             * the three tests answer 0 (a nonzero answer for a sub-part that is not skipped would call func_8004BDC8, which is not run) */
-            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3) + (flag8000 ? 0x400 : 0));
-            x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8) + (flag8000 ? 0x400 : 0));
+            /* a box of an extent of at least 6 (the offsets change it by at most 4): the box tests divide by it; around the point, so that the tests answer nonzero
+             * and func_8004BDC8 runs for the sub-parts that are not skipped */
+            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3));
+            x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8));
             x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -3));
             x->z1 = (u16)(pz - (s16)q->org[2] + rnd(3, 8));
             x->cnt = 1 + (int)(rng() % 2);
             for (j = 0; j < TS_MAXPART; j++) {
-                x->part[j].y0 = (u16)rnd(-50, 50);
-                x->part[j].y1 = (u16)rnd(-50, 50);
-                x->part[j].param = (u16)rng() | (flag8000 ? 0 : 0x8000); /* flag 0: every sub-part skipped */
-                if (flag8000)
-                    x->part[j].param &= 0x7FFF;
+                x->part[j].y0 = (u16)(rng() % 4 ? rnd(-50, 0) : rnd(-50, 50));
+                x->part[j].y1 = (u16)(rng() % 4 ? rnd(0, 50) : rnd(-50, 50));
+                x->part[j].param = (u16)rng(); /* the flag 0 skips the parts with bit 15 set */
                 if (j == 0) {
                     x->part[j].type = rng() % 5 == 0 ? (u16)(0x100 + rng() % 0x300) : (u16)((rng() % 4) * 16 + rng() % 16); /* the types 0x00..0x3F: the real tests */
                 } else {
-                    x->part[j].type = (u16)rng();
+                    x->part[j].type = rng() % 8 ? (u16)(rng() % 0x56) : (u16)rng(); /* BDC8's types, mostly */
                 }
             }
         }
@@ -536,17 +577,21 @@ static void run_case(int mode) {
     u32 vecw[3], i;
     char what[32];
 
-    gen_case(&s, &b1, &b74, pos, sav, &vec, vecw, mode);
-    fill_scratch();
-    ts_write(&s);
-    for (i = 0; i < REC_LEN; i++)
-        base[i] = (u8)rng();
-    if (vec)
-        for (i = 0; i < 3; i++)
-            wr32(ps1ram + VEC, 4 * i, vecw[i]);
-    put_rec(base, b1, b74, pos, sav, vec ? PS1_KSEG0_BASE + VEC : 0);
-    snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-    run_one(NULL, what);
+    do {
+        gen_case(&s, &b1, &b74, pos, sav, &vec, vecw, mode);
+        fill_scratch();
+        ts_write(&s);
+        for (i = 0; i < REC_LEN; i++)
+            base[i] = (u8)rng();
+        if (vec)
+            for (i = 0; i < 3; i++)
+                wr32(ps1ram + VEC, 4 * i, vecw[i]);
+        put_rec(base, b1, b74, pos, sav, vec ? PS1_KSEG0_BASE + VEC : 0);
+        snprintf(what, sizeof(what), "random case %u", ct.n_cases);
+        if (run_one(NULL, what) == 0)
+            break;
+        n_dropped++;
+    } while (1);
 }
 
 void functest_func_8004B414(void) {
@@ -554,6 +599,7 @@ void functest_func_8004B414(void) {
     u32 old_table[8];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_rec[REC_LEN], old_vec[16];
 
+    signal(SIGFPE, on_fpe);
     pc_r4_install(&r4_t);
     memcpy(old_table, D_8008AA24, sizeof(old_table));
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
@@ -568,7 +614,8 @@ void functest_func_8004B414(void) {
     for (i = 0; i < 1500; i++)
         run_case(1);
     FT_CHECK(ct.n_zero > 100 && ct.n_y > 200);
-    FT_CHECK(ct.n_x == 0 && ct.n_z == 0); /* the working x and z only change through func_8004BDC8, which is not run: the x and z branches are uncovered (header) */
+    FT_CHECK(ct.n_x > 30 && ct.n_z > 30 && ct.n_xz > 3); /* the x and z branches, alone and in one result */
+    FT_CHECK(n_dropped < ct.n_cases);
     FT_CHECK(ct.n_keep > 30 && ct.n_set > 100);
     FT_CHECK(ct.n_reset > 20 && ct.n_reset74 > 5 && ct.n_copy > 5 && ct.n_f8000 > 5 && ct.n_f0 > 5 && ct.n_vec > 500);
     memcpy(D_8008AA24, old_table, sizeof(old_table));
