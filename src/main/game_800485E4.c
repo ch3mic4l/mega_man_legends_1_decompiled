@@ -456,7 +456,84 @@ void func_8004B3C0(Vec3i *arg0) {
     *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
 }
 
+s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the real callee chain func_8004B3C0, func_8002FE74, func_8004B6AC; the scripted box test that stands in for func_8004BDC8 reaches the x and z branches; the asm func_8004BDC8 is never run); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
+ * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
+ * gives the offsets func_8004B3C0 puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
+ * is copied from the working position (scratchpad 0xC0, 0xC4, 0xC2) into the record's halfword and its 16.16 word (+0x1C, +0x24, +0x20), and the
+ * mode byte takes the scratchpad's byte 0xF6 unless it is 2. A negative result (the move did not settle) puts the record back at the saved
+ * position: with the class zero, also clearing +0x44, +0x48 and, when the mode byte was not 0, the mode byte and +0x46 and taking the height from +0x2E / +0x38;
+ * otherwise only the copy (the four words +0x34.. into +0x1C..). Returns r. The record is accessed at raw byte offsets. */
+/* PS1-layout */
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+s32 func_8004B414(u8 *rec) {
+    u32 vec = *(u32 *)(rec + 0x78);
+    u32 flag;
+    s32 r;
+
+    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    flag = (func_8002FE74(rec[1]) == 0) << 15;
+    r = func_8004B6AC((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
+    if (r == 0) {
+        return r;
+    }
+    if (r > 0) {
+        if (r & 0x300) {
+            *(u16 *)(rec + 0x14) = SPAD16(0xC0);
+            *(s32 *)(rec + 0x1C) = SPAD16S(0xC0) << 16;
+        }
+        if (r & 0xC00) {
+            *(u16 *)(rec + 0x18) = SPAD16(0xC4);
+            *(s32 *)(rec + 0x24) = SPAD16S(0xC4) << 16;
+        }
+        if (r & 0x3000) {
+            *(u16 *)(rec + 0x16) = SPAD16(0xC2);
+            *(s32 *)(rec + 0x20) = SPAD16S(0xC2) << 16;
+        }
+        if (*(s8 *)(rec + 0x74) != 2) {
+            rec[0x74] = SPAD8(0xF6);
+        }
+        return r;
+    }
+    if (flag != 0) {
+        s32 mode = *(s8 *)(rec + 0x74);
+        s32 w34 = *(s32 *)(rec + 0x34), w3C = *(s32 *)(rec + 0x3C);
+        u16 h2C = *(u16 *)(rec + 0x2C), h30 = *(u16 *)(rec + 0x30);
+
+        *(u16 *)(rec + 0x48) = 0;
+        *(u16 *)(rec + 0x44) = 0;
+        *(u16 *)(rec + 0x14) = h2C;
+        *(u16 *)(rec + 0x18) = h30;
+        *(s32 *)(rec + 0x1C) = w34;
+        *(s32 *)(rec + 0x24) = w3C;
+        if (mode != 0) {
+            rec[0x74] = 0;
+            *(u16 *)(rec + 0x46) = 0;
+            *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
+            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+        }
+    } else {
+        *(SVECTOR *)(rec + 0x14) = *(SVECTOR *)(rec + 0x2C);
+        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
+        *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
+        *(s32 *)(rec + 0x28) = *(s32 *)(rec + 0x40);
+    }
+    return r;
+}
+
+#undef SPAD16
+#undef SPAD16S
+#undef SPAD8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
 
