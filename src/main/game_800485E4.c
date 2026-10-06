@@ -381,7 +381,90 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
 
+extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004AF28.c. */
+/* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
+ * func_8004B1E0 lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
+ * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
+ * table at scratchpad 0x4C (the origin in its first three halfwords, a list of boxes of 0x10 bytes, each with a part list); a box whose test
+ * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs func_8004A060 on each of its parts, and a part
+ * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
+ * Otherwise 0. */
+s32 func_8004AF28(SVECTOR *pos) {
+    u16 org[3];
+    s16 box[6];
+    s32 n, k;
+
+    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *pos;
+    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
+    if (n == 0) {
+        return 0;
+    }
+    for (k = n - 1;; k--) {
+        s32 tile = func_80048CEC(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
+
+        if (tile <= 0) {
+            s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+
+            if (cell == func_80048BEC((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) &&
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) == ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E))) {
+                return 0;
+            }
+        } else {
+            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
+            u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+
+            if (*(u16 *)(rec + 6) & 0xFFF) {
+                ent = PS1_P(u8, *(u32 *)(ent + 4));
+            } else {
+                ent = PS1_P(u8, *(u32 *)(ent + 8));
+            }
+            org[0] = *(u16 *)(rec + 0);
+            org[1] = *(u16 *)(rec + 2);
+            org[2] = *(u16 *)(rec + 4);
+            if (*(u32 *)(ent + 8) != 0) {
+                do {
+                    u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                    u16 type;
+
+                    box[0] = org[0] + *(u16 *)(ent + 0);
+                    box[1] = org[0] + *(u16 *)(ent + 2);
+                    box[2] = org[2] + *(u16 *)(ent + 4);
+                    box[3] = org[2] + *(u16 *)(ent + 6);
+                    type = *(u16 *)(part + 4);
+                    if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+                        u8 *q = part + 6;
+                        s32 cnt = *(s32 *)(ent + 0xC);
+
+                        do {
+                            box[4] = org[1] + *(u16 *)(part + 0);
+                            box[5] = org[1] + *(u16 *)(q - 4);
+                            func_8004A060(box, *(u16 *)(q - 2));
+                            if ((*(u16 *)q & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
+                                return *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE));
+                            }
+                            q += 8;
+                            cnt--;
+                            part += 8;
+                        } while (cnt != 0);
+                    }
+                    ent += 0x10;
+                } while (*(u32 *)(ent + 8) != 0);
+            }
+        }
+        if (k == 0) {
+            return 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
