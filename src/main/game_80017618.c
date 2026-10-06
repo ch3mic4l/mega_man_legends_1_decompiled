@@ -1442,7 +1442,12 @@ void func_8001B2F0(s16 arg0) {
     SsUtKeyOffV(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B314);
+void SpuSetKey(s32 on_off, u32 voice_bit); /* psyq/libspu.h */
+
+/* Keys off all 24 voices. */
+void func_8001B314(void) {
+    SpuSetKey(0, 0xFF8000);
+}
 
 void func_80070114(s32 voice);
 void _SsSndPlay_8007013c(s32 voice, s32 seq);
