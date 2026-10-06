@@ -202,6 +202,7 @@ void func_8004A060(s16 *box, u16 arg1) {
     s32 t2 = 0;
     s32 t7 = 0;
     s32 lo, hi, d, x, den, h, q;
+    u16 b5, off;
 
     switch (type) {
     case 0x8:
@@ -369,8 +370,12 @@ void func_8004A060(s16 *box, u16 arg1) {
         box[5] = t2;
     }
     box[4] = (u16)box[4] - (u16)SPH(0x12E);
+    /* box[5] and the offset are read before the marker's store, as the asm (the box can lie on the scratchpad's 0xFC..0xFF) */
+    b5 = (u16)box[5];
+    off = (u16)SPH(0x12C);
+    PS1_ORDER();
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = t7;
-    box[5] = (u16)box[5] - (u16)SPH(0x12C);
+    box[5] = b5 - off;
 }
 #undef SPH
 #else
