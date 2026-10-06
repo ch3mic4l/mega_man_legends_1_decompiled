@@ -1,6 +1,6 @@
 # Agent team (Herdr)
 
-Four Herdr panes (plus an optional fifth, below) share this repo and this CLAUDE.md:
+Five Herdr panes (plus an optional sixth, below) share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coders, and routes every diff to the reviewer before it's committed.
@@ -86,7 +86,7 @@ the worktree, `-n "MML Coder 2" --remote-control "MML Coder 2"`, and recorded in
 is missing, is not a worktree of this repository (same git common dir, and its own top level), is on another
 branch than `decomp` or is the orchestrator's own checkout, the run logs a WARN and builds the team without
 coder2. A coder2 that fails to start or to take its brief is a WARN too: the team is usable without it, the
-run carries on, and the pane is left for the next run's orphan pass (every other worker's failure is fatal).
+run carries on, and the pane is left for the next run's orphan pass (a failure of the coder or the reviewer is fatal; coder3's is a WARN like coder2's, below).
 Closing coder2 by name only happens when it is part of the run, and so does the orphan pass: while coder2 is
 disabled or unusable, a live pane matching its recorded `pane_id` and `terminal_id` is left open and its record
 is kept in the state file for a later run (a record whose pane is gone is dropped).

@@ -1270,10 +1270,26 @@ def test_coder3_worktree_directory_can_be_chosen(tmp_path):
 
 def test_coder3_worktree_that_is_our_own_directory_is_refused(tmp_path):
     main = make_worktree(tmp_path, "missing", "coder3")[0]
+    # our own checkout on lane3, so the branch check passes and only the own-directory guard can refuse
+    subprocess.run(["git", "-C", str(main), "checkout", "-q", "-b", "lane3"], check=True, capture_output=True)
     proc, st = run_team(tmp_path, env_extra={"MML_CODER3_DIR": str(main), "CLAUDE_PROJECT_DIR": str(main)})
     assert proc.returncode == 0, proc.stderr
-    assert "WARN: " in proc.stderr and "without mml-coder3" in proc.stderr
+    assert "WARN: the coder3 worktree is our own working directory; building the team without mml-coder3" in proc.stderr
+    assert "is on branch" not in proc.stderr
     assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN2)
+    assert not [c for c in st["calls"] if "mml-coder3" in c]
+
+
+def test_coder3_directory_inside_a_valid_worktree_is_refused(tmp_path):
+    main, wt = make_worktree(tmp_path, "ok", "coder3")
+    sub = wt / "sub"
+    sub.mkdir()  # same git common dir, on lane3, but not the top of the worktree
+    proc, st = run_team(tmp_path, env_extra={"MML_CODER3_DIR": str(sub), "CLAUDE_PROJECT_DIR": str(main)})
+    assert proc.returncode == 0, proc.stderr
+    assert f"WARN: {sub} is not the top of a worktree; building the team without mml-coder3" in proc.stderr
+    assert "is on branch" not in proc.stderr and "our own working directory" not in proc.stderr
+    assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN2)
+    assert not [c for c in st["calls"] if "mml-coder3" in c]
 
 
 def test_coder3_can_be_switched_off_and_its_pane_is_then_left_alone(tmp_path):
