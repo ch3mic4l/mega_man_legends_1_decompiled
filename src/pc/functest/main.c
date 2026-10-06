@@ -99,6 +99,10 @@ static const struct {
     {"func_8003C88C", functest_func_8003C88C},
     {"func_800319F4", functest_func_800319F4},
     {"func_80031A4C", functest_func_80031A4C},
+    {"func_8004EF90", functest_func_8004EF90},
+    {"func_8004EA10", functest_func_8004EA10},
+    {"func_8004ECD0", functest_func_8004ECD0},
+    {"func_8004F150", functest_func_8004F150},
 };
 
 int main(int argc, char **argv) {

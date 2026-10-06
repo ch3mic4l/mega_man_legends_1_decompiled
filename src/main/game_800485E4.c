@@ -998,13 +998,240 @@ s32 func_8004E750(s16 *box, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E750);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EA10.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x40..0x4F of func_8004B6AC's table D_8008AA24 (arg1 == 0x45 flips the sign of the offsets): a right-leaning slanted wall like
+ * func_8004E750 but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
+ * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
+ * 0xF8, 0xF4 and 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis, else 2. */
+s32 func_8004EA10(s16 *box, s32 arg1) {
+    s16 x0, x1, y0, y1, px, py, qx, qy;
+    s32 dx, dy, xr, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+
+    if (arg1 != 0x45) {
+        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    } else {
+        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    }
+    box[3] = y1;
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    dx = x1 - x0;
+    dy = y1 - y0;
+    xr = (x1 - ((py - y0) * dx) / dy) + 4;
+    if (x1 < xr) {
+        xr = x1;
+    }
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    yb = (y1 - ((px - x0) * dy) / dx) + 4;
+    if (y1 < yb) {
+        yb = y1;
+    }
+    if (x0 < px && px < xr && y0 < py && py < yb) {
+        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        qa = ((qy - y0) * dx) / dy;
+        qb = ((qx - x0) * dy) / dx;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
+        if (qx < x1 - qa || qy < y1 - qb) {
+            return 1;
+        }
+        return 2;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004ECD0.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x50..0x5F (arg1 == 0x55 flips the sign of the offsets): the mirror of func_8004EA10, a left-leaning wall with the left edge and
+ * the bottom edge trimmed: moves the box by the scratchpad offsets, trims left edge and bottom edge to the line through the point (0xC0, 0xC4), stores the
+ * trimmed box in 0xF0, 0xF8, 0xF4, 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in
+ * either axis, else 2. */
+s32 func_8004ECD0(s16 *box, s32 arg1) {
+    s16 x0, x1, y0, y1, px, py, qx, qy;
+    s32 dx, dy, xl, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+
+    if (arg1 != 0x55) {
+        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    } else {
+        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    }
+    box[3] = y1;
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    dx = x1 - x0;
+    dy = y1 - y0;
+    xl = (x0 + ((py - y0) * dx) / dy) - 4;
+    if (xl < x0) {
+        xl = x0;
+    }
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    yb = (y0 + ((px - x0) * dy) / dx) + 4;
+    if (y1 < yb) {
+        yb = y1;
+    }
+    if (xl < px && px < x1 && y0 < py && py < yb) {
+        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        qa = ((qy - y0) * dx) / dy;
+        qb = ((qx - x0) * dy) / dx;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
+        if (x0 + qa < qx || qy < y0 + qb) {
+            return 1;
+        }
+        return 2;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EF90.c (pc_functest: the diamond box test of type nibble 6 on every box position, the scratchpad offsets and the 32-bit products); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
+ * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
+ * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
+s32 func_8004EF90(s16 *box) {
+    s16 x0, x1, y0, y1, px, py;
+    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
+
+    x0 = box[0];
+    x1 = box[1];
+    y0 = box[2];
+    y1 = box[3];
+    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    dy = y1 - y0;
+    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    m = y0 + dy / 2;
+    d = m - py;
+    if (d < 0) {
+        d = py - m;
+    }
+    cx = (d * (x1 - x0)) / dy;
+    dx = x1 - x0;
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    m = x0 + dx / 2;
+    d = m - px;
+    if (d < 0) {
+        d = px - m;
+    }
+    cy = (d * (y1 - y0)) / dx;
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    xl = x0 + cx;
+    xr = x1 - cx;
+    if (xl < px && px < xr) {
+        yt = y0 + cy;
+        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        yb = y1 - cy;
+        if (yt < py && py < yb) {
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
+            return 1;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EF90);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004F150.c (pc_functest: the octagon box test of type nibble 7 on every box position, the scratchpad offsets, the 32-bit products and the 5793 / 53 scalings); the title-rung RAM compare (M7) is pending. */
+/* The box test of the types 0x70..0x7F (no second argument): an octagon. Moves the box as func_8004EF90 does, tests the point (halfwords 0xC0, 0xC4) against
+ * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
+ * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC. Returns 1 when the point is inside the cut box, else 0. */
+s32 func_8004F150(s16 *box) {
+    s16 x0, x1, y0, y1, px, py, f;
+    s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
+
+    x0 = box[0];
+    x1 = box[1];
+    y0 = box[2];
+    y1 = box[3];
+    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (x0 < px && px < x1) {
+        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        if (y0 < py && py < y1) {
+            dy = y1 - y0;
+            m = y0 + dy / 2;
+            d = m - py;
+            if (d < 0) {
+                d = py - m;
+            }
+            cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
+            dx = x1 - x0;
+            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            m = x0 + dx / 2;
+            d = m - px;
+            if (d < 0) {
+                d = px - m;
+            }
+            cy = (((d * (y1 - y0)) / dx) * 0x16A1) >> 12;
+            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            xl = x0 + cx;
+            xr = x1 - cx;
+            if (xl < px && px < xr) {
+                yt = y0 + cy;
+                py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+                yb = y1 - cy;
+                if (yt < py && py < yb) {
+                    ix = ((x1 - x0) * 0x35) >> 8;
+                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = f = xl - ix;
+                    if (f < x0) {
+                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+                    }
+                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = f = xr + ix;
+                    if (x1 < f) {
+                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+                    }
+                    iy = ((y1 - y0) * 0x35) >> 8;
+                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = f = yt - iy;
+                    if (f < y0) {
+                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+                    }
+                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = f = yb + iy;
+                    if (y1 < f) {
+                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+                    }
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
 
