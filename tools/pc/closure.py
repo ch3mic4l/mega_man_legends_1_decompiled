@@ -530,11 +530,11 @@ def render_stubs(c):
         out.append(f"const PcMissing {var}[{max(len(rows), 1)}] = {{\n")
         out += [f"    {{{c_string(n)}, 0x{a:08X}u, {s}u}},\n" for n, a, s in rows] or ["    {0, 0, 0},\n"]
         out.append(f"}};\nconst u32 {count} = {len(rows)};\n\n")
-    out.append("/* the stubs are in the section pc_missing, with the runtime that aborts: the backtrace skips that section's frames */\n")
+    out.append("/* the stubs are in the section pc_missing, with the runtime that aborts: the backtrace skips that section's frames; weak, so a test program's own definition wins */\n")
     for i, (sym, _shown, _a, _s) in enumerate(funcs):
-        out.append(f"PC_MISSING_SECTION unsigned long {sym}(void) {{ return pc_missing_func({i}); }}\n")
+        out.append(f"PC_MISSING_STUB unsigned long {sym}(void) {{ return pc_missing_func({i}); }}\n")
     for i, (n, _a, _s) in enumerate(c.stubs_lib):
-        out.append(f"PC_MISSING_SECTION unsigned long {n}(void) {{ return pc_missing_lib({i}); }}\n")
+        out.append(f"PC_MISSING_STUB unsigned long {n}(void) {{ return pc_missing_lib({i}); }}\n")
     return "".join(out)
 
 
