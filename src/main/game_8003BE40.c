@@ -124,7 +124,7 @@ void func_8003BE6C(void *actor, s32 arg1) {
         a->b44E = 0;
         a->w450 = 0;
         func_800177CC(&a->w454[0], &a->w454[1]);
-        func_800177CC(&a->w474[0], &a->w474[16]);
+        func_800177CC(&a->w474[0], &a->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
         func_80037534((u8 *)a);
     } else {
         a->hB0 = sv->h1CE;
