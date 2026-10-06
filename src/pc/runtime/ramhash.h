@@ -17,6 +17,10 @@
 /* the finer unit of the line mode: 64 bytes (16 words), 64 lines per page */
 #define PC_RAMHASH_LINE_SIZE 64u
 #define PC_RAMHASH_LINES (PC_RAMHASH_PAGE_SIZE / PC_RAMHASH_LINE_SIZE)
+/* The word masks (tools/pc/ramhash_mask.py, docs/pc-port.md "Word masks"): before the page and line hashes of a checkpoint are made, the
+ * words the mask file lists are ANDed with their `keep` bits in a scratch copy of ps1ram (ps1ram itself is never written); the Redux probe
+ * does the same on its side from the same file. */
+#define PC_RAMHASH_MASK_MAX_RUNS 100000
 /* the window word the stop rule watches: the stage overlay window's first word is the loaded chunk's id; 0x14 is the title's */
 #define PC_RAMHASH_TITLE_WORD 0x14u
 /* a run that never reaches its stop rule is cut here, loudly */
@@ -64,6 +68,30 @@ PcRamhash *pc_ramhash_open(const char *root, const char *file, const char *lines
  * then renamed over it, so the file on disk is always a complete valid JSON document (a run that aborts later leaves the checkpoints it reached; `complete` in the file says
  * whether the stop rule was met). 0, or -1 with a message. A run that exceeds PC_RAMHASH_MAX_CHECKPOINTS is a failure. */
 int pc_ramhash_checkpoint(PcRamhash *r, PcRamhashKind kind, u32 frame, u32 window, int stage, char *err, size_t err_size);
+
+/* Reads the mask file `path` (the format of tools/pc/ramhash_mask.py's docstring: `rammask 1`, the SHA-1 of the run lines, the counts, the
+ * `run 0x<addr> <nwords> 0x<keep> <*|0x<window>> <0|1>` lines, `end`) and applies it to every later checkpoint. The file is refused (-1, with
+ * a message, the run not started) when it is not a regular file, a header or run line is malformed, a run leaves the RAM or is misaligned or
+ * overlaps another, the counts do not match, or the SHA-1 of the run lines is not the one in the header. Call it after pc_ramhash_open and
+ * before the first checkpoint. A run `when` a window word applies only at the checkpoints whose own window word is that value. A guarded run
+ * (loader-leftover) counts as a violation every masked word with a masked bit set (the PC never ran the program that left them): the count is
+ * written per checkpoint ("guard_violations"), as is the number of words masked ("masked"). */
+int pc_ramhash_set_mask(PcRamhash *r, const char *path, char *err, size_t err_size);
+/* Reads the ownership record `path` (tools/pc/ramhash_mask.py `owned_text`: `ramowned 1`, the mask's SHA-1 -- which must be the mask in use --,
+ * the SHA-1 of the cp lines, `cp <n> <-|0x<addr>:<nwords>,...>` per Redux checkpoint, `end`; the same refusals as the mask file, and the
+ * runs sorted, merged, word-aligned, in RAM) after pc_ramhash_set_mask and before the first checkpoint. At checkpoint n the guarded words
+ * of run n are compared as they are (Redux's probe saw a load write them since checkpoint 0: they are no longer leftover); the number is
+ * written per checkpoint ("owned_words"), the file's SHA-1 as the result's "owned". A mask with a guarded run needs the record: the first
+ * checkpoint is refused without it, and so is a checkpoint the record has no line for. */
+int pc_ramhash_set_owned(PcRamhash *r, const char *path, char *err, size_t err_size);
+const char *pc_ramhash_owned_sha1(const PcRamhash *r);      /* NULL = no record */
+u32 pc_ramhash_checkpoint_owned(const PcRamhash *r, int n);  /* the words checkpoint n left unmasked because a load owns them */
+/* the SHA-1 of the run lines of the mask in use, or NULL when there is none; the words it lists */
+const char *pc_ramhash_mask_sha1(const PcRamhash *r);
+u32 pc_ramhash_mask_words(const PcRamhash *r);
+/* the checkpoint's masked-word and guard-violation counts (0 for a checkpoint that does not exist) */
+u32 pc_ramhash_checkpoint_masked(const PcRamhash *r, int n);
+u32 pc_ramhash_checkpoint_violations(const PcRamhash *r, int n);
 
 int pc_ramhash_count(const PcRamhash *r);        /* checkpoints taken */
 int pc_ramhash_done(const PcRamhash *r);         /* the stop rule is met */

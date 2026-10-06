@@ -313,9 +313,9 @@ def test_outputs_are_deterministic_and_carry_no_timestamps(built):
 
 def test_stubs_c_has_one_stub_per_symbol_in_index_order(built):
     text = closure.render_stubs(run_analyse(built))
-    assert 'PC_MISSING_SECTION unsigned long asm_two(void) { return pc_missing_func(0); }' in text
-    assert 'PC_MISSING_SECTION unsigned long asm_five(void) { return pc_missing_func(1); }' in text
-    assert 'PC_MISSING_SECTION unsigned long lib_y(void) { return pc_missing_lib(1); }' in text
+    assert 'PC_MISSING_STUB unsigned long asm_two(void) { return pc_missing_func(0); }' in text
+    assert 'PC_MISSING_STUB unsigned long asm_five(void) { return pc_missing_func(1); }' in text
+    assert 'PC_MISSING_STUB unsigned long lib_y(void) { return pc_missing_lib(1); }' in text
     assert '{"asm_five", 0x80010400u, 300u},' in text and "const u32 pc_missing_func_count = 2;" in text
 
 
@@ -420,7 +420,7 @@ def test_overlay_stubs_and_tables_are_rendered_with_the_prefixed_symbols(ovl_bui
     stubs = closure.render_stubs(c)
     assert '{"asm_two", 0x80010100u, 40u}' in stubs and '{"st01:func_80100020", 0x80100020u, 8u}' in stubs
     assert '{"st02:func_80100040", 0x80100040u, 60u}' in stubs and '{"shl_02:func_800D8800", 0x800D8800u, 36u}' in stubs
-    assert "unsigned long st01__func_80100020(void) { return pc_missing_func(2); }" in stubs.replace("PC_MISSING_SECTION ", "") or \
+    assert "unsigned long st01__func_80100020(void) { return pc_missing_func(2); }" in stubs.replace("PC_MISSING_STUB ", "") or \
         "st01__func_80100020(void)" in stubs
     # main's stubs first, in the stubs' index order, then the overlays' by id
     names = [ln.split('"')[1] for ln in stubs.splitlines() if ln.startswith("    {\"") and "u}," in ln][:5]

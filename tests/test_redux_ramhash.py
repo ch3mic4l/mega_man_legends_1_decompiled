@@ -30,18 +30,34 @@ def pages(seed):
     return [f"{(i * 2654435761 + seed * 40503) & 0xFFFFFFFF:08x}" for i in range(rr.PAGES)]
 
 
-def cp_line(n, kind, frame, state, window, stage, pg):
-    return f"cp n={n} kind={kind} frame={frame} state={state} window=0x{window:08x} stage={stage} pages={','.join(pg)}\n"
+def cp_line(n, kind, frame, state, window, stage, pg, masked=0, viol=0, owned=0, own=None):
+    """A cp line and, with `own` (a dict: words, hits, ctl, dctl, runs), the `own` line after it."""
+    out = (f"cp n={n} kind={kind} frame={frame} state={state} window=0x{window:08x} stage={stage} masked={masked} viol={viol} "
+           f"owned={owned} pages={','.join(pg)}\n")
+    if own is not None:
+        o = {"words": 0, "hits": 0, "ctl": (0, 0), "dctl": (0, 0), "runs": "-", "writers": "-", **own}
+        out += (f"own n={n} words={o['words']} hits={o['hits']} ctl={o['ctl'][0]}/{o['ctl'][1]} dctl={o['dctl'][0]}/{o['dctl'][1]} "
+                f"runs={o['runs']} writers={o['writers']}\n")
+    return out
 
 
-def synth(seed=1, errors=0, end=True, extra=""):
-    """A complete log in the default selection: main, 3 requests with the window not loaded, the title-loaded one, one margin."""
+MASK_SHA1 = "ab" * 20
+
+
+def synth(seed=1, errors=0, end=True, extra="", mask=None, masked=0, viol=0, own=None):
+    """A complete log in the default selection: main, 3 requests with the window not loaded, the title-loaded one, one margin.
+    `mask` (a sha1 string) puts a `mask sha1=...` line in place of `mask none`; every cp line says `masked` words and `viol` violations.
+    `own`, a function n -> (owned, own dict) or None, adds the ownership line to each checkpoint (a guarded mask)."""
     out = "ramhash 1\nhash fnv1a32-words page=4096 pages=512\n"
-    out += cp_line(0, "main", 1366, "LOGO", LEFTOVER, 0, pages(seed))
+    out += "mask none\n" if mask is None else f"mask sha1={mask} runs=3 words=12\n"
+    def o(n):
+        return own(n) if own else (0, None)
+
+    out += cp_line(0, "main", 1366, "LOGO", LEFTOVER, 0, pages(seed), masked, viol, o(0)[0], o(0)[1])
     for n, frame in ((1, 1549), (2, 1605), (3, 1783)):
-        out += cp_line(n, "cd_finish", frame, "LOGO", LEFTOVER, 0, pages(seed + n))
-    out += cp_line(4, "cd_finish", 1869, "MENU", TITLE, 1, pages(seed + 4))
-    out += cp_line(5, "cd_finish", 1891, "MENU", TITLE, 1, pages(seed + 5))
+        out += cp_line(n, "cd_finish", frame, "LOGO", LEFTOVER, 0, pages(seed + n), masked, viol, o(n)[0], o(n)[1])
+    out += cp_line(4, "cd_finish", 1869, "MENU", TITLE, 1, pages(seed + 4), masked, viol, o(4)[0], o(4)[1])
+    out += cp_line(5, "cd_finish", 1891, "MENU", TITLE, 1, pages(seed + 5), masked, viol, o(5)[0], o(5)[1])
     out += extra
     if end:
         out += f"end errors={errors} checkpoints=6\n"
@@ -279,7 +295,8 @@ def test_the_result_file_schema():
     assert doc["selection"] == {"max_checkpoints": None, "margin": 1}
     cps = doc["checkpoints"]
     assert [c["n"] for c in cps] == list(range(6)) and cps[0]["kind"] == "main" and cps[4]["window"] == "0x00000014"
-    assert set(cps[0]) == {"n", "kind", "frame", "state", "window", "stage", "pages"} and cps[4]["pages"] == pages(5)
+    assert set(cps[0]) == {"n", "kind", "frame", "state", "window", "stage", "masked", "guard_violations", "owned_words", "pages"}
+    assert cps[4]["pages"] == pages(5) and doc["owned"] is None
     json.dumps(doc)
 
 
@@ -348,7 +365,7 @@ def run_main(world, capsys, fake, *extra):
     mp = pytest.MonkeyPatch()
     try:
         mp.setattr(smoke, "run_group", fake)
-        rc = rr.main([*world["args"], *extra])
+        rc = rr.main([*world["args"], *(extra if "--mask" in extra else ("--no-mask", *extra))])
     finally:
         mp.undo()
     cap = capsys.readouterr()
@@ -542,7 +559,7 @@ def test_the_probe_takes_every_address_from_the_generated_symbols():
     for name in (*rr.PROBE_SYMBOLS, "Main_gp"):
         assert f"SYMS.{name}" in code, name
     literals = {int(m, 16) for m in re.findall(r"0x[0-9A-Fa-f]{5,8}", code)}
-    assert literals <= {0x1FFFFF, 0x80100000}, sorted(hex(x) for x in literals)    # RAM mask, the overlay window word
+    assert literals <= {0x1FFFFF, 0x80000000, 0x80100000, 0x800C0C48}, sorted(hex(x) for x in literals)    # RAM mask and base, the overlay window word, the small OTs (controls)
 
 
 def test_the_probe_is_passive_it_writes_no_memory_and_no_registers():
@@ -772,3 +789,376 @@ def test_an_out_reached_through_a_linked_directory_is_refused(world, capsys):
     fake = Fake()
     rc, o, err = run_main(world, capsys, fake, "--out", str(world["build"] / "pc" / "alias" / "ramhash"))
     assert rc == 2 and "symbolic link" in err and fake.calls == [] and list((world["build"] / "pc" / "real").iterdir()) == []
+
+
+# --- the word masks (docs/pc-port.md, "Word masks") ---------------------------------------------------------------------------
+
+import ramhash_mask as rm  # noqa: E402
+
+
+def mask_resolved():
+    """A synthetic mask: words masked outright in page 1, a `when` run and a guarded run with a keep, a run in the last page."""
+    return rm.resolve(rm.parse_words([
+        {"lo": 0x80001000, "hi": 0x8000100F, "class": "kernel", "reason": "r"},
+        {"lo": 0x80002000, "hi": 0x8000200F, "stride": 8, "offsets": [4], "class": "sound-staging", "reason": "r", "when_window": 0x14},
+        {"lo": 0x80003000, "hi": 0x8000300B, "keep": 0xFFFF0000, "class": "loader-leftover", "reason": "r"},
+        {"lo": 0x801FFFF8, "hi": 0x801FFFFF, "class": "stack", "reason": "r"}]))
+
+
+LUA_MASK_DRIVER = r"""
+local ffi = require("ffi")
+ffi.cdef[[ typedef struct lua_State lua_State; ]]
+local FNV = dofile(%(fnv)s)
+local N = FNV.RAM_WORDS
+local src = ffi.new("uint32_t[?]", N)
+local base = ffi.new("uint32_t[?]", N)
+local dst = ffi.new("uint32_t[?]", N)
+for i = 0, N - 1 do
+    src[i] = bit.tobit(i * 40503 + 99991)
+    base[i] = bit.tobit(i * 40503 + 99991)
+end
+-- the guarded words (0x80003000..): Redux's masked (low) bits differ from the checkpoint-0 copy in the second word
+base[(0x80003004 - 0x80000000) / 4] = bit.bxor(src[(0x80003004 - 0x80000000) / 4], 1)
+local f = io.open(%(maskfile)s, "r"); local text = f:read("*a"); f:close()
+local m, msg = FNV.parse_mask(text)
+assert(m, msg)
+io.write(m.sha1, " ", m.nruns, " ", m.nwords, "\n")
+for _, w in ipairs({ 0, 0x14 }) do
+    local masked, viol = FNV.apply_mask(src, dst, m.runs, w, base)
+    local hs = {}
+    for _, h in ipairs(FNV.page_hashes(dst, 0, 512)) do hs[#hs + 1] = string.format("%%08x", h) end
+    io.write(masked, " ", viol, " ", table.concat(hs, ","), "\n")
+end
+-- no base: the guard wants the masked bits of the guarded run to be zero
+local masked, viol = FNV.apply_mask(src, dst, m.runs, 0, nil)
+io.write(masked, " ", viol, "\n")
+-- the source is never written
+local same = true
+for i = 0, N - 1 do if tonumber(src[i]) ~= (i * 40503 + 99991) %% 4294967296 then same = false break end end
+io.write(tostring(same), "\n")
+-- parse errors
+local errs = {}
+for _, t in ipairs({ "", "rammask 2\n", "rammask 1\nsha1 zz\nruns 0 words 0\nend\n",
+                     "rammask 1\nsha1 " .. string.rep("a", 40) .. "\nruns 1 words 1\nrun 0x80001002 1 0x00000000 * 0\nend\n",
+                     "rammask 1\nsha1 " .. string.rep("a", 40) .. "\nruns 1 words 2\nrun 0x80001000 1 0x00000000 * 0\nend\n",
+                     "rammask 1\nsha1 " .. string.rep("a", 40) .. "\nruns 1 words 1\nrun 0x80001000 1 0x00000000 * 0\n" }) do
+    local r, e = FNV.parse_mask(t)
+    errs[#errs + 1] = r == nil and "err" or "ok"
+end
+io.write(table.concat(errs, ","), "\n")
+-- ownership (a byte per word, bit j = byte j written since checkpoint 0): the second guarded word had its two low bytes written (the masked
+-- bits of this run are the low half: owned); the third had only byte 2 written (the kept half: still leftover, still masked and guarded)
+local own = ffi.new("uint8_t[?]", N)
+own[(0x80003004 - 0x80000000) / 4] = 3
+own[(0x80003008 - 0x80000000) / 4] = 4
+assert(FNV.drop_bytes(0xFFFF0000) == 3 and FNV.drop_bytes(0) == 15 and FNV.drop_bytes(0xFFFFFFFF) == 0 and FNV.drop_bytes(0x00FFFFFF) == 8)
+for _, w in ipairs({ 0, 0x14 }) do
+    local masked, viol, left = FNV.apply_mask(src, dst, m.runs, w, base, own)
+    local hs = {}
+    for _, h in ipairs(FNV.page_hashes(dst, 0, 512)) do hs[#hs + 1] = string.format("%%08x", h) end
+    io.write(masked, " ", viol, " ", left, " ", table.concat(hs, ","), "\n")
+end
+"""
+
+
+def run_lua(tmp_path, chunk):
+    (tmp_path / "t.lua").write_text(chunk)
+    child = (
+        "import ctypes, sys\n"
+        f"L = ctypes.CDLL({LIB!r})\n"
+        "L.luaL_newstate.restype = ctypes.c_void_p\n"
+        "st = L.luaL_newstate(); L.luaL_openlibs(ctypes.c_void_p(st))\n"
+        "L.luaL_loadfile.argtypes = [ctypes.c_void_p, ctypes.c_char_p]\n"
+        "L.lua_pcall.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]\n"
+        "L.lua_tolstring.restype = ctypes.c_char_p; L.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]\n"
+        f"rc = L.luaL_loadfile(ctypes.c_void_p(st), {str(tmp_path / 't.lua').encode()!r})\n"
+        "rc = rc or L.lua_pcall(ctypes.c_void_p(st), 0, 0, 0)\n"
+        "if rc:\n"
+        "    sys.stderr.write((L.lua_tolstring(ctypes.c_void_p(st), -1, None) or b'?').decode()); sys.exit(3)\n"
+        "sys.stdout.flush()\n"
+    )
+    r = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip().splitlines()
+
+
+@pytest.mark.skipif(not lua_available(), reason="libluajit-5.1 is not installed")
+def test_the_lua_mask_equals_the_python_reference(tmp_path):
+    """parse_mask/apply_mask under LuaJIT against ramhash_mask.Resolved.apply on a synthetic RAM: the masked page hashes, the masked and
+    violation counts (with and without the checkpoint-0 copy), the window condition, the source left alone, the parse refusals."""
+    res = mask_resolved()
+    (tmp_path / "m.txt").write_text(res.mask_text())
+    lines = run_lua(tmp_path, LUA_MASK_DRIVER % {"fnv": json.dumps(str(rr.FNV_LUA)), "maskfile": json.dumps(str(tmp_path / "m.txt"))})
+    assert lines[0] == f"{res.sha1} {len(res.runs)} {res.words}"
+    import struct
+    n = rm.RAM_SIZE // 4
+    src = bytearray(struct.pack(f"<{n}I", *((i * 40503 + 99991) & 0xFFFFFFFF for i in range(n))))
+    base = bytearray(src)
+    off = 0x80003004 - rm.RAM_BASE
+    base[off] ^= 1
+
+    def page_hashes(buf):
+        words = struct.unpack(f"<{n}I", bytes(buf))
+        return [f"{fnv_ref(words[i:i + 1024]):08x}" for i in range(0, n, 1024)]
+
+    for line, window in ((lines[1], 0), (lines[2], 0x14)):
+        out, masked, viol = res.apply(src, window, base=base)
+        got = line.split(" ")
+        assert (int(got[0]), int(got[1])) == (masked, viol), (window, line[:40])
+        assert got[2].split(",") == page_hashes(out)
+    assert (masked, viol) == (res.applicable_words(0x14), 1)
+    out, masked, viol = res.apply(src, 0)
+    assert tuple(map(int, lines[3].split(" "))) == (masked, viol)
+    assert lines[4] == "true" and lines[5] == "err,err,err,err,err,err"
+    # a guarded word a load has written (a byte of its masked bits) since checkpoint 0 is compared as it is: not masked, not guarded,
+    # counted as owned; the word whose only written byte is in the kept half stays masked (and guarded)
+    own = [(0x80003004, 1)]
+    for line, window in ((lines[6], 0), (lines[7], 0x14)):
+        out, masked, viol = res.apply(src, window, base=base, owned=own)
+        got = line.split(" ")
+        assert tuple(map(int, got[:3])) == (masked, viol, res.owned_applicable(window, own)) == (res.applicable_words(window) - 1, 0, 1)
+        assert got[3].split(",") == page_hashes(out)
+        assert word_of(out, 0x80003004) == word_of(src, 0x80003004)          # the owned word keeps every bit
+
+
+def word_of(buf, addr):
+    return int.from_bytes(buf[addr - rm.RAM_BASE:addr - rm.RAM_BASE + 4], "little")
+
+
+def test_the_probe_reads_the_mask_and_writes_its_counts_without_writing_memory():
+    code = lua_code(LUA)
+    assert "MML_RAMHASH_MASK" in code and "FNV.parse_mask(" in code and "FNV.apply_mask(mem32, SCRATCH" in code
+    assert 'mask sha1=%s runs=%d words=%d' in code and '"mask none\\n"' in code and "masked=%d viol=%d" in code
+    assert "ffi.copy(BASE, mem32" in code and "#P.cps == 0" in code          # the guard's reference is checkpoint 0's unmasked RAM
+    # the write watch: Write breakpoints over the guarded ranges (created disabled, enabled at checkpoint 0, disabled when done), two
+    # controls, the owned record per checkpoint
+    assert '"Write"' in code and "h:disable()" in code and "h:enable()" in code and "disable_own_if_done()" in code
+    assert "own n=%d words=%d hits=%d ctl=%d/%d dctl=%d/%d runs=%s writers=%s" in code
+    fnv = lua_code(FNV_LUA_TEXT)
+    assert not re.search(r"\bsrc\[[^\]]*\]\s*=[^=]", fnv)                  # apply_mask writes dst, never src
+
+
+def test_parse_log_reads_the_mask_line_and_the_counts():
+    log = rr.parse_log(synth(mask=MASK_SHA1, masked=7, viol=2))
+    assert log["mask"] == {"sha1": MASK_SHA1, "runs": 3, "words": 12}
+    assert all((c["masked"], c["viol"]) == (7, 2) for c in log["checkpoints"])
+    assert rr.parse_log(synth())["mask"] is None
+    assert rr.parse_log(synth().replace("mask none\n", ""))["mask"] is False
+
+
+def test_validate_log_wants_the_mask_the_run_was_given():
+    assert rr.validate_log(rr.parse_log(synth(mask=MASK_SHA1)), mask_sha1=MASK_SHA1) == []
+    assert rr.validate_log(rr.parse_log(synth()), mask_sha1=None) == []
+    assert any("hashed with mask" in p for p in rr.validate_log(rr.parse_log(synth(mask="cd" * 20)), mask_sha1=MASK_SHA1))
+    assert any("hashed with mask" in p for p in rr.validate_log(rr.parse_log(synth()), mask_sha1=MASK_SHA1))
+    assert any("hashed with mask" in p for p in rr.validate_log(rr.parse_log(synth(mask=MASK_SHA1)), mask_sha1=None))
+    assert any("no `mask` line" in p for p in rr.validate_log(rr.parse_log(synth().replace("mask none\n", "")), mask_sha1=None))
+
+
+def test_compare_logs_names_a_difference_in_the_masked_counts():
+    a, b = rr.parse_log(synth(masked=5)), rr.parse_log(synth(masked=6))
+    assert rr.compare_logs(a, b)
+    assert rr.compare_logs(rr.parse_log(synth(masked=5)), rr.parse_log(synth(masked=5))) == []
+
+
+def test_the_result_file_records_the_mask_and_the_counts():
+    doc = rr.build_json(rr.parse_log(synth(mask=MASK_SHA1, masked=9, viol=1)), "abc1234", "f" * 40, 2, 1, 0, "bios")
+    assert doc["mask"] == {"sha1": MASK_SHA1, "runs": 3, "words": 12}
+    assert all((c["masked"], c["guard_violations"]) == (9, 1) for c in doc["checkpoints"])
+    assert rr.build_json(rr.parse_log(synth()), "abc1234", "f" * 40, 2, 1, 0, "bios")["mask"] is None
+    assert "masked 9 words, guard violations 1" in rr.describe(rr.parse_log(synth(mask=MASK_SHA1, masked=9, viol=1)), None)
+
+
+def own_ok(n, runs="-", words=0):
+    """The `own` of a healthy guarded run at checkpoint n: the window control fired once the title overlay is in, the OT control saw DMA."""
+    return (0, {"words": words, "hits": 3, "ctl": (64, 0) if n >= 4 else (0, 0), "dctl": (9, 5), "runs": runs})
+
+
+def write_mask_file(world):
+    res = mask_resolved()
+    f = world["build"] / "m.txt"
+    f.write_text(res.mask_text())
+    return f, res
+
+
+def test_a_run_with_a_mask_file_hands_it_to_the_probe_and_records_it(world, capsys):
+    f, res = write_mask_file(world)
+    fake = Fake(logs=[synth(mask=res.sha1, masked=5, own=own_ok)], lines=[synth_lines()])
+    rc, out, err = run_main(world, capsys, fake, "--runs", "1", "--mask", str(f))
+    assert rc == 0, out + err
+    (cmd, env, timeout), = fake.calls
+    assert env["MML_RAMHASH_MASK"] == str(f.resolve())
+    doc = json.loads((world["build"] / "pc" / "ramhash" / "redux.json").read_text())
+    assert doc["mask"] == {"sha1": res.sha1, "runs": 3, "words": 12}          # the counts are the probe log's (synth)
+    assert doc["checkpoints"][0]["masked"] == 5
+    lines = json.loads((world["build"] / "pc" / "ramhash" / "redux.lines.json").read_text())
+    assert lines["mask"]["sha1"] == res.sha1
+
+
+def test_without_a_mask_the_probe_gets_no_mask_variable(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--runs", "1")
+    assert rc == 0 and "MML_RAMHASH_MASK" not in fake.calls[0][1]
+
+
+def test_a_probe_that_hashed_with_another_mask_fails_the_run(world, capsys):
+    f, res = write_mask_file(world)
+    rc, out, err = run_main(world, capsys, Fake(logs=[synth(mask="cd" * 20, own=own_ok)]), "--runs", "1", "--mask", str(f))
+    assert rc == 1 and "hashed with mask" in out + err and not (world["build"] / "pc" / "ramhash" / "redux.json").exists()
+    rc, out, err = run_main(world, capsys, Fake(logs=[synth()]), "--runs", "1", "--mask", str(f))
+    assert rc == 1 and "hashed with mask" in out + err
+
+
+def test_a_malformed_or_conflicting_mask_option_is_a_setup_error(world, capsys):
+    bad = world["build"] / "bad.txt"
+    bad.write_text("rammask 1\nsha1 nonsense\n")
+    rc, out, err = run_main(world, capsys, Fake(), "--runs", "1", "--mask", str(bad))
+    assert rc == 2 and "--mask" in out + err
+    rc, out, err = run_main(world, capsys, Fake(), "--runs", "1", "--mask", str(world["build"] / "missing.txt"))
+    assert rc == 2
+    f, _ = write_mask_file(world)
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(smoke, "run_group", Fake())
+        rc = rr.main([*world["args"], "--mask", str(f), "--no-mask"])
+    finally:
+        mp.undo()
+    assert rc == 2 and "--mask and --no-mask" in capsys.readouterr().err
+
+
+# --- the ownership record (the guarded words a load has written since checkpoint 0) --------------------------------------------
+
+GUARD_RUNS = [(0x80003000, 3, 0xFFFF0000, None, 1), (0x80001000, 4, 0, None, 0)]       # one guarded run, one plain
+
+
+def owned_log(own=own_ok, **kw):
+    return rr.parse_log(synth(mask=MASK_SHA1, masked=5, own=own, **kw))
+
+
+def test_parse_log_reads_the_own_lines():
+    log = owned_log(own=lambda n: own_ok(n, "0x80003004:1", 1) if n >= 4 else own_ok(n))
+    assert log["checkpoints"][0]["own"] == {"words": 0, "hits": 3, "ctl": 0, "ctl_dma": 0, "dctl": 9, "dctl_dma": 5, "runs": [],
+                                            "writers": "-"}
+    assert log["checkpoints"][4]["own"]["runs"] == [(0x80003004, 1)] and log["checkpoints"][4]["own"]["words"] == 1
+    assert rr.parse_log(synth())["checkpoints"][0]["own"] is None
+    text = synth(mask=MASK_SHA1, own=own_ok)
+    with pytest.raises(ValueError, match="does not follow its cp line"):
+        rr.parse_log(text.replace("own n=1 ", "own n=2 ", 1))
+    with pytest.raises(ValueError, match="not a ramhash line"):
+        rr.parse_log(text.replace("runs=-", "runs=junk", 1))
+    with pytest.raises(ValueError, match="out of order"):
+        rr.parse_log(synth(mask=MASK_SHA1, own=lambda n: own_ok(n, "0x80003008:1,0x80003004:1", 2)))
+
+
+def test_validate_log_checks_the_ownership_evidence_of_a_guarded_mask():
+    ok = lambda **kw: rr.validate_log(owned_log(**kw), mask_sha1=MASK_SHA1, mask_runs=GUARD_RUNS)     # noqa: E731
+    assert ok() == []
+    # every checkpoint needs its own line
+    problems = rr.validate_log(rr.parse_log(synth(mask=MASK_SHA1)), mask_sha1=MASK_SHA1, mask_runs=GUARD_RUNS)
+    assert any("has no `own` line" in p for p in problems)
+    # the owned words are the guarded words among the runs: the run list and the cp line must agree
+    runs = lambda n: own_ok(n, "0x80003004:1", 1) if n >= 2 else own_ok(n)                          # noqa: E731
+    assert rr.validate_log(owned_log(own=lambda n: (1,) + runs(n)[1:] if n >= 2 else runs(n)), mask_sha1=MASK_SHA1, mask_runs=GUARD_RUNS) == []
+    assert any("the probe left 0 guarded words unmasked, the runs give 1" in p for p in ok(own=runs))
+    bad_words = lambda n: (1, {**own_ok(n, "0x80003004:1", 1)[1], "words": 2}) if n >= 2 else own_ok(n)   # noqa: E731
+    assert any("`own` words=2 but its runs hold 1" in p for p in ok(own=bad_words))
+    # a run outside the guarded runs is not applicable: it counts as written (owned) but not as an unmasked guarded word
+    outside = lambda n: own_ok(n, "0x80001000:1", 1) if n >= 2 else own_ok(n)                       # noqa: E731
+    assert not any("guarded words unmasked" in p for p in ok(own=outside))
+    # ownership never shrinks
+    shrink = lambda n: (1, own_ok(n, "0x80003004:1", 1)[1]) if n == 2 else own_ok(n)                 # noqa: E731
+    assert any("not cumulative" in p for p in ok(own=shrink))
+    # the controls: the window watch must have fired once the title is in, the OT watch must have seen DMA
+    assert any("control watch on the window" in p for p in ok(own=lambda n: (0, {**own_ok(n)[1], "ctl": (0, 0)})))
+    assert any("saw no DMA write" in p for p in ok(own=lambda n: (0, {**own_ok(n)[1], "dctl": (7, 0)})))
+    # without a guarded run no own line may appear, and nothing may be owned
+    plain = [(0x80001000, 4, 0, None, 0)]
+    assert rr.validate_log(owned_log(), mask_sha1=MASK_SHA1, mask_runs=plain) == ["`own` lines but the mask has no guarded words"]
+    assert rr.validate_log(rr.parse_log(synth(mask=MASK_SHA1)), mask_sha1=MASK_SHA1, mask_runs=plain) == []
+
+
+def test_compare_logs_names_a_difference_in_the_owned_words():
+    a = owned_log(own=lambda n: own_ok(n, "0x80003004:1", 1) if n >= 4 else own_ok(n))
+    b = owned_log(own=lambda n: own_ok(n, "0x80003008:1", 1) if n >= 4 else own_ok(n))
+    assert any("owned runs differ" in d for d in rr.compare_logs(a, b))
+    assert rr.compare_logs(a, owned_log(own=lambda n: own_ok(n, "0x80003004:1", 1) if n >= 4 else own_ok(n))) == []
+
+
+def test_the_result_file_records_the_ownership_identity_and_runs():
+    log = owned_log(own=lambda n: (1, own_ok(n, "0x80003004:1", 1)[1]) if n >= 4 else own_ok(n))
+    per_cp = [c["own"]["runs"] for c in log["checkpoints"]]
+    sha = rm.owned_sha1(per_cp)
+    doc = rr.build_json(log, "abc1234", "f" * 40, 2, 1, 0, "bios", sha)
+    assert doc["owned"] == {"sha1": sha}
+    assert [c["owned_words"] for c in doc["checkpoints"]] == [0, 0, 0, 0, 1, 1]
+    assert doc["checkpoints"][4]["owned"] == [[0x80003004, 1]] and doc["checkpoints"][0]["owned"] == []
+    lines = rr.build_lines_json(rr.parse_lines_log(synth_lines()), "abc1234", "f" * 40, "bios", doc["mask"], sha, log)
+    assert lines["owned"] == {"sha1": sha}
+    # each line checkpoint carries the three counts of the page log's checkpoint with the same number
+    assert [(c["n"], c["masked"], c["guard_violations"], c["owned_words"]) for c in lines["checkpoints"]] == \
+        [(c["n"], c["masked"], c["guard_violations"], c["owned_words"]) for c in doc["checkpoints"]]
+    assert [c["owned_words"] for c in lines["checkpoints"]] == [0, 0, 0, 0, 1, 1]
+    assert rr.build_lines_json(rr.parse_lines_log(synth_lines()), "abc1234", "f" * 40)["owned"] is None
+
+
+def test_the_lines_file_carries_the_page_logs_violations_and_zero_without_a_page_log():
+    log = rr.parse_log(synth(mask=MASK_SHA1, masked=5, viol=2))
+    lines = rr.build_lines_json(rr.parse_lines_log(synth_lines()), "abc1234", "f" * 40, "bios", {"sha1": MASK_SHA1, "runs": 3, "words": 12},
+                                None, log)
+    assert [(c["masked"], c["guard_violations"], c["owned_words"]) for c in lines["checkpoints"]] == [(5, 2, 0)] * 6
+    bare = rr.build_lines_json(rr.parse_lines_log(synth_lines()), "abc1234", "f" * 40)
+    assert [(c["masked"], c["guard_violations"], c["owned_words"]) for c in bare["checkpoints"]] == [(0, 0, 0)] * 6
+
+
+def test_a_run_with_a_guarded_mask_writes_the_ownership_file_beside_the_result(world, capsys):
+    f, res = write_mask_file(world)
+    runs = lambda n: own_ok(n, "0x80003004:1", 1) if n >= 4 else own_ok(n)                            # noqa: E731
+    fake = Fake(logs=[synth(mask=res.sha1, masked=5, own=lambda n: (1,) + runs(n)[1:] if n >= 4 else runs(n))], lines=[synth_lines()])
+    rc, out, err = run_main(world, capsys, fake, "--runs", "1", "--mask", str(f))
+    assert rc == 0, out + err
+    d = world["build"] / "pc" / "ramhash"
+    sha, mask, per_cp = rm.read_owned_text((d / "ramowned.txt").read_text())
+    assert mask == res.sha1 and per_cp[4] == [(0x80003004, 1)] and per_cp[0] == [] and len(per_cp) == 6
+    assert json.loads((d / "redux.json").read_text())["owned"] == {"sha1": sha}
+    page, lines = json.loads((d / "redux.json").read_text()), json.loads((d / "redux.lines.json").read_text())
+    assert lines["owned"] == {"sha1": sha}
+    # the lines file carries the page file's three counts at every checkpoint
+    keys = ("n", "masked", "guard_violations", "owned_words")
+    assert [{k: c[k] for k in keys} for c in lines["checkpoints"]] == [{k: c[k] for k in keys} for c in page["checkpoints"]]
+    assert [c["owned_words"] for c in lines["checkpoints"]] == [0, 0, 0, 0, 1, 1] and all(c["masked"] == 5 for c in lines["checkpoints"])
+    assert "ownership: cp0: 0 words owned" in out and "cp4: 1 words owned" in out
+    # a failing run leaves no earlier ownership file behind
+    rc, out, err = run_main(world, capsys, Fake(logs=[synth(mask=res.sha1, masked=5)]), "--runs", "1", "--mask", str(f))
+    assert rc == 1 and not (d / "ramowned.txt").exists() and not (d / "redux.json").exists()
+
+
+def test_an_unguarded_mask_writes_no_ownership_file(world, capsys):
+    res = rm.resolve(rm.parse_words([{"lo": 0x80001000, "hi": 0x8000100F, "class": "kernel", "reason": "r"}]))
+    f = world["build"] / "m.txt"
+    f.write_text(res.mask_text())
+    rc, out, err = run_main(world, capsys, Fake(logs=[synth(mask=res.sha1, masked=4)], lines=[synth_lines()]), "--runs", "1", "--mask", str(f))
+    assert rc == 0, out + err
+    d = world["build"] / "pc" / "ramhash"
+    assert not (d / "ramowned.txt").exists() and json.loads((d / "redux.json").read_text())["owned"] is None
+
+
+def test_the_ownership_file_round_trips_and_refuses_what_the_c_side_refuses():
+    per_cp = [[], [(0x80003004, 2), (0x80003100, 1)], [(0x80003004, 2), (0x80003100, 1), (0x80100000, 5)]]
+    text = rm.owned_text("ab" * 20, per_cp)
+    sha, mask, got = rm.read_owned_text(text)
+    assert got == per_cp and mask == "ab" * 20 and sha == rm.owned_sha1(per_cp)
+    assert rm.merge_runs([(0x80003008, 1), (0x80003000, 2), (0x80003004, 1)]) == [(0x80003000, 3)]
+    bad = [
+        text.replace("ramowned 1", "ramowned 2"), text.replace("end\n", ""), text + "x\n",
+        text.replace("checkpoints 3", "checkpoints 4"), text.replace("cp 1 ", "cp 2 "),
+        text.replace("0x80003004:2", "0x80003004:3"),                         # an edit the SHA-1 catches
+        text.replace("0x80003100:1", "0x80003102:1"),                         # misaligned (and the SHA-1)
+        text.replace("mask " + "ab" * 20, "mask zz"),
+    ]
+    for t in bad:
+        with pytest.raises(rm.MaskError):
+            rm.read_owned_text(t)
+    for tok in ("0x80003004:2,0x80003008:1", "0x80003008:1,0x80003004:1", "0x80003004:0", "0x7FFFFFFC:1", "0x801FFFFC:2", "0x80003005:1",
+                "0x80003004:2,", "x"):
+        with pytest.raises(rm.MaskError):
+            rm.parse_owned_token(tok)

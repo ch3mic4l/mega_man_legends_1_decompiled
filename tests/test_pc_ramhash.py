@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -19,7 +20,20 @@ import redux_ramhash as rr  # noqa: E402
 WORK = ROOT / "build" / "pc" / "cdtest-work"
 SAMPLE, PARTIAL = WORK / "ramhash-sample.json", WORK / "ramhash-partial.json"
 needs_c = pytest.mark.skipif(not (SAMPLE.is_file() and PARTIAL.is_file()), reason="run `make pc-test` first (pc_cdtest writes the files)")
+MASK_SAMPLE, MASK_FILE = WORK / "ramhash-mask-sample.json", WORK / "ramhash-mask-sample.mask"
+MASK_LINES = WORK / "ramhash-mask-sample.lines.json"
+needs_mask = pytest.mark.skipif(not (MASK_SAMPLE.is_file() and MASK_FILE.is_file()), reason="run `make pc-test` first (pc_cdtest writes the files)")
 WINDOW_PAGE = (0x80100000 - rr.RAM_BASE) // rr.PAGE_SIZE
+
+
+@pytest.fixture(autouse=True)
+def ranges_only_default(tmp_path_factory, monkeypatch):
+    """The synthetic files here were hashed without word masks and there is no ELF: the comparer's default list is the shipped one's
+    `ranges:` alone (the word masks have their own tests below and in tests/test_ramhash_mask.py)."""
+    f = tmp_path_factory.mktemp("excl") / "ranges.yaml"
+    shipped = yaml.safe_load((ROOT / "config" / "pc_ram_excluded.yaml").read_text())
+    f.write_text(yaml.safe_dump({"version": shipped["version"], "ranges": shipped["ranges"]}))
+    monkeypatch.setattr(rc, "EXCLUDED_FILE", f)
 
 
 def formula_ram(window_word=None):
@@ -653,3 +667,162 @@ def test_a_run_with_all_three_outputs_and_no_collision_writes_them_all():
         assert not list(WORK.glob(".pcout-*"))
     finally:
         av_clean()
+
+
+# --- the word masks (docs/pc-port.md, "Word masks") ------------------------------------------------------------------------------
+
+import ramhash_mask as rm  # noqa: E402
+
+MASK_ENTRIES = [
+    {"lo": 0x80001000, "hi": 0x80001007, "class": "kernel", "reason": "r"},
+    {"lo": 0x80002010, "hi": 0x80002013, "keep": 0xFFFF, "class": "loader-leftover", "reason": "r", "when_window": 0x14},
+    {"lo": 0x80003FFC, "hi": 0x80003FFF, "class": "kernel", "reason": "r"},
+]
+
+
+@needs_c
+@needs_mask
+def test_the_c_mask_file_is_the_python_text_and_the_masked_hashes_are_the_references():
+    """pc_cdtest's mask file is byte for byte what ramhash_mask.py writes for the same entries (so the SHA-1 is the same), and its writer's
+    page hashes at a checkpoint with the window word 0 and one with 0x14 equal ramhash_mask.Resolved.apply on the formula RAM."""
+    res = rm.resolve(rm.parse_words(MASK_ENTRIES))
+    assert MASK_FILE.read_text() == res.mask_text()
+    doc = json.loads(MASK_SAMPLE.read_text())
+    assert doc["mask"] == {"sha1": res.sha1, "runs": len(res.runs), "words": res.words}
+    ram = formula_ram()
+    cps = doc["checkpoints"]
+    assert [c["n"] for c in cps] == [0, 1]
+    for c, window in zip(cps, (0, 0x14)):
+        out, masked, viol = res.apply(ram, window)
+        assert (c["masked"], c["guard_violations"]) == (masked, viol)
+        assert c["pages"] == rr.page_hashes(bytes(out))
+    assert (cps[0]["masked"], cps[1]["masked"], cps[1]["guard_violations"]) == (3, 4, 1)
+    # the ownership record the C test gave it: two checkpoints, nothing owned; the identity is the record's, and every checkpoint says so
+    assert doc["owned"] == {"sha1": rm.owned_sha1([[], []])} and [c["owned_words"] for c in cps] == [0, 0]
+    assert cps[0]["pages"] != rr.page_hashes(ram)                               # the masked pages differ from the unmasked ones
+    # an unmasked sample says so
+    assert json.loads(SAMPLE.read_text())["mask"] is None and all(c["masked"] == 0 for c in json.loads(SAMPLE.read_text())["checkpoints"])
+
+
+@needs_c
+@needs_mask
+def test_the_c_lines_file_of_a_masked_run_carries_the_page_files_counts_and_the_line_hashes_of_the_masked_ram():
+    """The lines file the C writer wrote beside the masked page file: the same mask and ownership identity, per checkpoint the three
+    counts of the page file's checkpoint (the comparer requires them), and line hashes of the masked image."""
+    res = rm.resolve(rm.parse_words(MASK_ENTRIES))
+    page, lines = json.loads(MASK_SAMPLE.read_text()), json.loads(MASK_LINES.read_text())
+    assert lines["mask"] == page["mask"] and lines["owned"] == page["owned"]
+    assert [c["n"] for c in lines["checkpoints"]] == [0, 1]
+    for lc, pc, window in zip(lines["checkpoints"], page["checkpoints"], (0, 0x14)):
+        assert {k: lc[k] for k in ("masked", "guard_violations", "owned_words")} == {k: pc[k] for k in ("masked", "guard_violations", "owned_words")}
+        out, _, _ = res.apply(formula_ram(), window)
+        assert lc["pages"] == line_hashes_ref(out)
+    # and the comparer accepts the pair, reading the counts
+    loaded = rc.load_lines(MASK_LINES)
+    assert [(loaded[n]["masked"], loaded[n]["violations"], loaded[n]["owned_words"]) for n in (0, 1)] == [(3, 0, 0), (4, 1, 0)]
+
+
+@needs_c
+@needs_mask
+def test_the_comparer_accepts_the_c_masked_file_against_the_same_list_and_refuses_the_unmasked_one(tmp_path, capsys):
+    y = tmp_path / "w.yaml"
+    y.write_text(yaml.safe_dump({"version": 1, "ranges": [], "words": MASK_ENTRIES}))
+    # a Redux-side file of the same checkpoints: the C sample with the owned runs a Redux file carries (nothing owned)
+    redux = json.loads(MASK_SAMPLE.read_text())
+    redux["side"] = "redux"
+    for c in redux["checkpoints"]:
+        c["owned"] = []
+    redux_file = tmp_path / "redux.json"
+    redux_file.write_text(json.dumps(redux))
+    base = [str(redux_file), str(MASK_SAMPLE), "--excluded", str(y), "--elf", str(tmp_path / "none.elf"), "--objects", str(tmp_path / "none")]
+    assert rc.main(base) == 1                                      # checkpoint 1: the guarded word holds the formula's value, a violation
+    out = capsys.readouterr().out
+    assert "checkpoint 0 main: MATCH" in out and "words masked: kernel 3" in out and "no longer hold the loader's leftover" in out
+    assert rc.main([str(MASK_SAMPLE), str(SAMPLE), *base[2:]]) == 2
+    assert "hashed with no mask" in capsys.readouterr().err
+    # evidence required: a Redux file without its owned runs, or without the ownership identity, is exit 2
+    for drop in ("runs", "identity"):
+        d = json.loads(redux_file.read_text())
+        if drop == "runs":
+            del d["checkpoints"][1]["owned"]
+        else:
+            d["owned"] = None
+        (tmp_path / "r2.json").write_text(json.dumps(d))
+        assert rc.main([str(tmp_path / "r2.json"), *base[1:]]) == 2
+        capsys.readouterr()
+    # an owned word on the Redux side that the PC file does not know of is a setup error (the files do not belong together), never a MATCH
+    d = json.loads(redux_file.read_text())
+    d["checkpoints"][1]["owned"] = [[0x80002010, 1]]
+    d["checkpoints"][1]["owned_words"] = 1
+    d["checkpoints"][1]["masked"] -= 1
+    d["owned"] = {"sha1": rm.owned_sha1([[], [(0x80002010, 1)]])}
+    (tmp_path / "r3.json").write_text(json.dumps(d))
+    assert rc.main([str(tmp_path / "r3.json"), *base[1:]]) == 2
+    assert "ownership record" in capsys.readouterr().err
+    # a C file with a field removed (per checkpoint, the three required fields of a masked file)
+    for field in ("masked", "guard_violations", "owned_words"):
+        d = json.loads(MASK_SAMPLE.read_text())
+        del d["checkpoints"][1][field]
+        (tmp_path / "c2.json").write_text(json.dumps(d))
+        assert rc.main([base[0], str(tmp_path / "c2.json"), *base[2:]]) == 2
+        capsys.readouterr()
+
+
+# --- the runner and the mask --------------------------------------------------------------------------------------------------
+
+@needs_c
+@needs_mask
+def test_ramhash_run_hands_the_recorded_mask_to_the_program_and_refuses_a_mismatch(tmp_path, run_dir, capsys, monkeypatch):
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=ROOT: [])
+    redux_like(run_dir / "redux.json", 2)
+    d = json.loads((run_dir / "redux.json").read_text())
+    d["mask"] = json.loads(MASK_SAMPLE.read_text())["mask"]
+    d["owned"] = {"sha1": rm.owned_sha1([[], []])}
+    (run_dir / "redux.json").write_text(json.dumps(d))
+    argv = ["--out", "build/pc/ramhash-test-run"]
+    prog = fake_program(tmp_path, 'echo "$@" > ' + str(tmp_path / "args.txt") + "\nexit 0\n")
+    # no rammask.txt next to redux.json: the run cannot be compared, exit 2 before the program starts
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 2
+    assert "rammask.txt" in capsys.readouterr().err and not (tmp_path / "args.txt").exists()
+    # a file of another SHA-1
+    (run_dir / "rammask.txt").write_text(rm.resolve(rm.parse_words(MASK_ENTRIES[:1])).mask_text())
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 2
+    assert "rammask.txt" in capsys.readouterr().err and not (tmp_path / "args.txt").exists()
+    # the matching mask but no ownership record: the mask has a guarded run, exit 2 before the program starts
+    (run_dir / "rammask.txt").write_text(MASK_FILE.read_text())
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 2
+    assert "ramowned.txt" in capsys.readouterr().err and not (tmp_path / "args.txt").exists()
+    # a record of another identity
+    mask_sha = json.loads(MASK_SAMPLE.read_text())["mask"]["sha1"]
+    (run_dir / "ramowned.txt").write_text(rm.owned_text(mask_sha, [[], [(0x80002010, 1)]]))
+    assert ramhash_run.main([*argv, "--program", str(prog)]) == 2
+    assert "ramowned.txt" in capsys.readouterr().err and not (tmp_path / "args.txt").exists()
+    # the matching files: the program gets --rammask and --ramowned
+    (run_dir / "ramowned.txt").write_text(rm.owned_text(mask_sha, [[], []]))
+    ramhash_run.main([*argv, "--program", str(prog)])
+    capsys.readouterr()
+    args = (tmp_path / "args.txt").read_text()
+    assert "--rammask" in args and "rammask.txt" in args and "--ramowned" in args and "ramowned.txt" in args
+    # redux.json without a mask: no --rammask
+    d["mask"] = None
+    d["owned"] = None
+    (run_dir / "redux.json").write_text(json.dumps(d))
+    (tmp_path / "args.txt").unlink()
+    ramhash_run.main([*argv, "--program", str(prog)])
+    capsys.readouterr()
+    assert "--rammask" not in (tmp_path / "args.txt").read_text() and "--ramowned" not in (tmp_path / "args.txt").read_text()
+
+
+@needs_game
+def test_pc_game_refuses_a_bad_rammask_before_main_runs():
+    bad = WORK / "pg-bad.mask"
+    bad.write_text("rammask 1\nsha1 " + "0" * 40 + "\nruns 1 words 1\nrun 0x80001000 1 0x00000000 * 0\nend\n")
+    out = str(WORK / "pg-mask-out.json")
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", out, "--rammask", str(bad))
+    assert p.returncode == 2 and "--rammask" in p.stderr and "SHA-1" in p.stderr, (p.returncode, p.stderr)
+    assert "ps1:" not in p.stderr
+    p = run_game("--cue", str(WORK / "exe.cue"), "--rammask", str(MASK_FILE))
+    assert p.returncode == 2 and "--rammask" in p.stderr and "--ramhash" in p.stderr, (p.returncode, p.stderr)
+    p = run_game("--cue", str(WORK / "exe.cue"), "--ramhash", out, "--rammask", str(WORK / "no-such.mask"))
+    assert p.returncode == 2 and "--rammask" in p.stderr
+    bad.unlink()

@@ -16,6 +16,9 @@
  * backtrace can skip its own frames: whether a stub tail-calls (-O2) or a sanitizer build keeps the call, the first frame it names is the
  * game function. */
 #define PC_MISSING_SECTION __attribute__((section("pc_missing")))
+/* The generated stubs are weak: a test program (src/pc/functest/) that defines a still-asm game function itself (a labelled stand-in, never the
+ * production callee) takes the symbol, and the linker drops the stub; in `pc_game` nothing else defines it, so the stub is what is linked. */
+#define PC_MISSING_STUB __attribute__((section("pc_missing"), weak))
 
 typedef struct {
     const char *name;

@@ -54,12 +54,18 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
 #define PS1_FN(T, v) ((T *)pc_ps1_fn((u32)(v)))
 #define PS1_FN_ADDR(f) pc_ps1_fn_addr((void (*)(void))(f))
 
+/* A compiler barrier for FUNCTIONAL code that must keep the asm's order of two accesses one of which goes through a pointer from PS1_P: the host
+ * compiler assumes such a pointer does not alias a named global whose address the translation unit never takes (a named `D_800xxxxx` in ps1ram
+ * is that), and moves a load across a store to it. Nothing on the PS1 (below). */
+#define PS1_ORDER() __asm__ volatile("" : : : "memory")
+
 #else
 
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
 #define PS1_FN(T, v) ((T *)(v))
 #define PS1_FN_ADDR(f) ((u32)(f))
+#define PS1_ORDER() ((void)0)
 
 #endif
 

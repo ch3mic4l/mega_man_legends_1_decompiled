@@ -2697,7 +2697,7 @@ s32 func_8001DA58(u32 arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DA8C.c (pc_functest); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
  * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
@@ -3010,6 +3010,7 @@ u8 *func_80031734(void);
  * words to +0x38 and +0x3C. The actor's address goes to the slot a of the table D_800C4C6C. Returns the actor (0 if the pool is full). */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act;
+    u16 h4;
 
     switch (c) {
     case 0x20:
@@ -3038,9 +3039,10 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
         *(s32 *)(act + 0x3C) = *(s32 *)(d + 4);
     } else {
         *(s32 *)(act + 0x14) = *(s32 *)d;
+        h4 = *(u16 *)(d + 4); /* read before the zero stores, as the asm (d can be act + 0x50 / + 0x54) */
         *(s16 *)(act + 0x54) = 0;
         *(s16 *)(act + 0x58) = 0;
-        *(u16 *)(act + 0x18) = *(u16 *)(d + 4);
+        *(u16 *)(act + 0x18) = h4;
         *(u16 *)(act + 0x56) = *(u16 *)(d + 6);
         *(s32 *)(act + 0x1C) = *(s16 *)d << 16;
         *(s32 *)(act + 0x20) = *(s16 *)(d + 2) << 16;
@@ -3091,11 +3093,13 @@ void func_80036A1C(void);
 #define OW(o) (*(s32 *)(obj + (o)))
 #define SCENE_W(o) (*(u32 *)(D_800C4C48 + (o)))
 /* Loads a 3-word vector command (after its head word) into the object's words at a, b and c and steps the script past it. */
-#define LOAD_VEC(a, b, c)         \
-    OW(a) = sc[1];                \
-    OW(b) = sc[2];                \
-    *(u32 *)(obj + 0xC0) += 0x10; \
-    OW(c) = sc[3]
+#define LOAD_VEC(a, b, c)             \
+    OW(a) = sc[1];                    \
+    OW(b) = sc[2];                    \
+    sc3 = sc[3]; /* before the step: the script can lie on the word +0xC0, as in the asm */ \
+    PS1_ORDER();                      \
+    *(u32 *)(obj + 0xC0) += 0x10;     \
+    OW(c) = sc3
 
 /* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
  * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 waits until the scene
@@ -3112,6 +3116,7 @@ void func_8001EC0C(void) {
         do {
             u32 *sc = PS1_P(u32, *(u32 *)(obj + 0xC0));
             u32 w = sc[0];
+            u32 sc3;
 
             switch (w >> 24) {
             case 1:

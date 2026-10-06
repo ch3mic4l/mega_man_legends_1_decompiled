@@ -1719,10 +1719,15 @@ static void test_hle_and_iso(void) {
 }
 
 int pc_exetest(const char *workdir, int *checks);     /* exetest.c */
+int pc_ramhash_scenario(int argc, char **argv);       /* exetest.c: --ramhash-scenario, driven by tests/test_ramhash_scenario.py */
 
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/cdtest-work";
     struct stat st;
+
+    if (argc > 1 && strcmp(argv[1], "--ramhash-scenario") == 0) {
+        return pc_ramhash_scenario(argc, argv);
+    }
 
     snprintf(work, sizeof(work), "%s", dir);
     if (mkdir(work, 0755) != 0 && errno != EEXIST) {

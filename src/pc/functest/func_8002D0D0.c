@@ -15,8 +15,9 @@
  * (2) `asm_model()`, the asm's word indices and its re-read of B's address, on a shadow image. Neither calls the C. Synthetic data in `ps1ram`; both arrays
  * and their sources are random words.
  *
- * Reading B's address late matters only when loop A overwrites the block's third word, which needs the block to lie inside array A. There the C and the asm
- * DIFFER (the C reads the address once, before loop A): `alias_block()` reproduces it and is run only with PC_FUNCTEST_PROBE_ALIAS=1. The only caller (a script over the asm tree: two jal, both in
+ * Reading B's address late matters only when loop A overwrites the block's third word, which needs the block to lie inside array A. The C reads it after
+ * loop A, as the asm does (fixed by task aliasorder; before, the C read it once, before loop A, and this case was a probe run only with
+ * PC_FUNCTEST_PROBE_ALIAS=1, now removed): `alias_block()` runs in every default run. The only caller (a script over the asm tree: two jal, both in
  * func_8002D004) passes the two fixed blocks at 0x800F7820 / 0x800F7830. */
 #include "functest.h"
 
@@ -28,7 +29,6 @@
 #define SIGN_BIT (1u << 31)
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 void func_8002D0D0(u8 *block, u32 offset);
@@ -205,13 +205,13 @@ static void alias_block(void) {
     wr32(img, base + 4, n1 | (n2 << 8));       /* block word 0 */
     wr32(img, base + 8, PS1_KSEG0_BASE + base); /* block word 1: array A is at `base` */
     wr32(img, base + 12, PS1_KSEG0_BASE + pb_old); /* block word 2, which loop A is about to overwrite */
-    wr32(img, sa + 12, pb_new - off);          /* A's source of word 3: the new word 2 will be pb_new */
+    wr32(img, sa + 12, PS1_KSEG0_BASE + pb_new - off); /* A's source of word 3: the new word 2 will be pb_new */
     memcpy(shadow + base, img + base, ext);
     memcpy(shadow + pb_old, img + pb_old, ext);
     memcpy(shadow + pb_new, img + pb_new, ext);
     asm_model(shadow, base + 4, off);
     /* by construction: loop A first (word 3 of record 0 becomes sa[3] + off, the block's third word), then B's array is the address now in that word */
-    FT_CHECK(rd32(shadow, base + 12) == pb_new); /* the premise: loop A wrote B's address */
+    FT_CHECK(rd32(shadow, base + 12) == PS1_KSEG0_BASE + pb_new); /* the premise: loop A wrote B's address */
     func_8002D0D0(img + base + 4, off);
     ok = memcmp(img + base, shadow + base, ext) == 0 && memcmp(img + pb_old, shadow + pb_old, ext) == 0 && memcmp(img + pb_new, shadow + pb_new, ext) == 0;
     if (!ok) {
@@ -282,8 +282,6 @@ void functest_func_8002D0D0(void) {
         run_case(&c, tag++, 1);
     }
 
-    /* A REAL DIFFERENCE, kept out of the default run: the C reads B's address before loop A, the asm after it (see alias_block). Run it with
-     * PC_FUNCTEST_PROBE_ALIAS=1 to see it fail. */
-    if (getenv("PC_FUNCTEST_PROBE_ALIAS") != NULL)
-        alias_block();
+    /* the block inside array A: B's address is the word loop A wrote (the asm reads it after the loop) */
+    alias_block();
 }

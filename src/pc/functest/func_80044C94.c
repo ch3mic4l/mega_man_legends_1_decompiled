@@ -11,7 +11,12 @@
  *
  * Two independent expectations per call: (1) by construction: a table row per kind value (the row's three values) applied to a snapshot field by
  * field; (2) `asm_model()`, the asm's branches in its own order on a shadow image. Neither calls the C. The data is synthetic, in `ps1ram` (the
- * record at an arbitrary offset with guard bytes around it, the three data bytes at their symbols' offsets, distinct and different per case). */
+ * record at an arbitrary offset with guard bytes around it, the three data bytes at their symbols' offsets, distinct and different per case).
+ *
+ * Alignment invariant (no aliasing case, deliberately): the function stores whole words at rec+0x18 and rec+0x14, so a record is word-aligned (StgFx;
+ * the PS1 would fault otherwise). D_80097DE4/E8/EC are word-aligned globals, so an aligned record's +3 byte (or +7, +0xB) cannot lie on any of them: no
+ * valid input distinguishes "read D_80097DE4 before the store of f3" from the other order. The order in the C (the read first, pinned by PS1_ORDER()) is
+ * therefore a guarantee of the asm's sequence, not a repair a test can show; the mutation control of this fix is absent for that reason. */
 #include "functest.h"
 
 #include "common.h"
@@ -180,6 +185,5 @@ void functest_func_80044C94(void) {
         for (rep = 0; rep < 6; rep++)
             run_case((u8)kind, 2);
     }
-    memset(ps1ram + REC_OFF - GUARD, 0, GUARD + SZ + GUARD);
     ps1ram[DATA_E4] = ps1ram[DATA_E8] = ps1ram[DATA_EC] = 0;
 }

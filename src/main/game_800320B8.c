@@ -651,7 +651,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80033A28.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
@@ -784,7 +784,7 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void func_80034EB8(void) {
     u8 *rec = D_800B51B0;
     u8 *fl = D_800B51B0 + 0x174;
-    u32 n = D_800988E0[0];
+    u32 n;
     s32 mode = 0;
     s32 zbase, zcur, bestA, bestB, a3, s2;
     u32 j, cls;
@@ -792,6 +792,7 @@ void func_80034EB8(void) {
     SVECTOR cur, keepA, keepB;
 
     func_80035508();
+    n = D_800988E0[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
         mode = D_800B56E8[0];
     }
@@ -1291,12 +1292,18 @@ s32 func_80036D40(u8 *blk) {
     }
     if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_P(u32, *(u32 *)(blk + 0x10));
+            u32 *w = PS1_P(u32, PS1_KSEG0_BASE + *(u32 *)(blk + 0x10)); /* func_80036C50 stored the address masked with 0x7FFFFF */
+            s32 cnt;
+            u32 flags;
 
             blk[7] = 0;
             blk[6] = 0;
-            D_80098560--;
-            w[1] |= 1;
+            cnt = D_80098560;
+            flags = w[1]; /* both loads come before the counter's store (w + 4 can be the counter) */
+            PS1_ORDER();  /* the host compiler would move the load of w[1] below the store: it takes w for no alias of the named counter */
+            D_80098560 = cnt - 1;
+            PS1_ORDER();
+            w[1] = flags | 1;
             return 1;
         }
     }

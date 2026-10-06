@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "playerpos.h"
@@ -89,9 +90,13 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3) {
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 prev, n, k, flip;
+    u32 p0, p4;
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(u32 *)pos;           /* PS1-layout, unaligned on the PS1 */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = *(u32 *)(pos + 4);
+    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
+    memcpy(&p4, pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    PS1_ORDER();
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
@@ -202,6 +207,7 @@ void func_8004A060(s16 *box, u16 arg1) {
     s32 t2 = 0;
     s32 t7 = 0;
     s32 lo, hi, d, x, den, h, q;
+    u16 b5, off;
 
     switch (type) {
     case 0x8:
@@ -369,8 +375,12 @@ void func_8004A060(s16 *box, u16 arg1) {
         box[5] = t2;
     }
     box[4] = (u16)box[4] - (u16)SPH(0x12E);
+    /* box[5] and the offset are read before the marker's store, as the asm (the box can lie on the scratchpad's 0xFC..0xFF) */
+    b5 = (u16)box[5];
+    off = (u16)SPH(0x12C);
+    PS1_ORDER();
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = t7;
-    box[5] = (u16)box[5] - (u16)SPH(0x12C);
+    box[5] = b5 - off;
 }
 #undef SPH
 #else

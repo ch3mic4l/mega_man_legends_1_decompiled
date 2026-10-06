@@ -1,6 +1,6 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
- *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]
+ *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
@@ -24,6 +24,11 @@
  * the program exits 0 when the stop rule is met (`--checkpoints N` takes 0..N, else the first title-loaded one plus `--margin`, default 1).
  * FILE lies under <repository root>/build (a relative one is relative to the root). --ramlines FILE (with --ramhash) also writes the hashes of
  * every 64-byte line of the RAM at every checkpoint, in a second file of the same rules (the narrowing of ramhash_compare.py).
+ * --rammask FILE (with --ramhash) is the word mask tools/pc/ramhash_mask.py writes: the listed words of a scratch copy of the RAM are zeroed
+ * (or reduced to their `keep` bits) before the hashes are made, as the Redux probe does from the same file (docs/pc-port.md, "Word masks");
+ * the file's SHA-1, checked against its header, is recorded in both results. --ramowned FILE (with --rammask) is the ownership record of the
+ * mask's guarded (loader-leftover) words that tools/pc/redux_ramhash.py writes beside redux.json: per checkpoint, the words a load wrote
+ * since checkpoint 0 on Redux, which are compared, not masked; a mask with guarded words needs it.
  *
  * --window and --dump-frame show the picture (src/pc/game/frontend.h; docs/pc-port.md, "Video"): an SDL3 window with the display area of the
  * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks
@@ -87,7 +92,7 @@ static u32 frame_limit;                  /* --frames, 0 = none */
 
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
-    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--checkpoints N] [--margin N]]\n"
+    fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n");
@@ -190,7 +195,7 @@ static void on_input_pass(const PcPassEvent *ev) {
 }
 
 int main(int argc, char **argv) {
-    const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL;
+    const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
     PcOutName ram_names[PC_RAMHASH_NAMES];
@@ -216,6 +221,10 @@ int main(int argc, char **argv) {
             ramhash_file = argv[++i];
         } else if (strcmp(argv[i], "--ramlines") == 0 && i + 1 < argc) {
             ramlines_file = argv[++i];
+        } else if (strcmp(argv[i], "--rammask") == 0 && i + 1 < argc) {
+            rammask_file = argv[++i];
+        } else if (strcmp(argv[i], "--ramowned") == 0 && i + 1 < argc) {
+            ramowned_file = argv[++i];
         } else if (strcmp(argv[i], "--checkpoints") == 0 && i + 1 < argc) {
             if (parse_count(argv[++i], &checkpoints) != 0) {
                 return usage("--checkpoints is not a count");
@@ -265,6 +274,12 @@ int main(int argc, char **argv) {
     if (ramhash_file == NULL && (checkpoints != 0 || margin != 1)) {
         return usage("--checkpoints and --margin need --ramhash");
     }
+    if (rammask_file != NULL && ramhash_file == NULL) {
+        return usage("--rammask needs --ramhash");
+    }
+    if (ramowned_file != NULL && rammask_file == NULL) {
+        return usage("--ramowned needs --rammask");
+    }
     if (ramlines_file != NULL && ramhash_file == NULL) {
         return usage("--ramlines needs --ramhash");
     }
@@ -306,6 +321,12 @@ int main(int argc, char **argv) {
         ramhash = pc_ramhash_open(PC_REPO_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
         if (ramhash == NULL) {
             return setup_error("--ramhash/--ramlines", err);
+        }
+        if (rammask_file != NULL && pc_ramhash_set_mask(ramhash, rammask_file, err, sizeof(err)) != 0) {
+            return setup_error("--rammask", err);
+        }
+        if (ramowned_file != NULL && pc_ramhash_set_owned(ramhash, ramowned_file, err, sizeof(err)) != 0) {
+            return setup_error("--ramowned", err);
         }
         pc_hooks_set_checkpoint(on_cd_finish);
     }
