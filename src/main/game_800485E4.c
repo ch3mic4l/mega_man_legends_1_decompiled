@@ -406,8 +406,13 @@ s32 func_8004AF28(SVECTOR *pos) {
     u16 org[3];
     s16 box[6];
     s32 n, k;
+    u32 p0, p4;
 
-    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *pos;
+    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
+    memcpy(&p4, (u8 *)pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    PS1_ORDER();
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
     n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
