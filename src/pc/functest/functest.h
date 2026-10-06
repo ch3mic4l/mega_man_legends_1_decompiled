@@ -69,5 +69,6 @@ void functest_func_8002786C(void);
 void functest_func_80027F78(void);
 void functest_func_80019C20(void);
 void functest_func_8004AF28(void);
+void functest_func_8003C88C(void);
 
 #endif
