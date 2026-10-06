@@ -219,7 +219,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
 #endif
 
 void func_8003C4EC(u8 *rec);
-void func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not

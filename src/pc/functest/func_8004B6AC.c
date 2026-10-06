@@ -1,9 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B6AC` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
- * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, func_80048CEC and func_80048BEC run for real; the box tests of the
- * table D_8008AA24 are the real func_8004E304 behind a recording wrapper (indices 0 and 1) and a scripted stand-in (index 2, below: not the production callee); the asm callee
- * func_8004BDC8 (9,532 bytes, unlisted) is NOT run: a call to the closure's stub aborts, so every scene of this test keeps the walk away from it (below). The expectation comes from the original asm, read instruction by instruction (func_8004B6AC.s of the
- * matching build's split); S is the scratchpad:
+ * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, func_80048CEC, func_80048BEC and func_8004BDC8 (with its own callees) run for real;
+ * the box tests of the table D_8008AA24 are the real func_8004E304 behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
+ * instruction (func_8004B6AC.s of the matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
  *     halfwords S+0x100..S+0x116 are cleared; S+0xD8 = x - dst.x, S+0xDA = y - dst.y, S+0xDC = z - dst.z of the working position (16-bit);
@@ -29,28 +28,34 @@
  *     (|dz| < |dx|: |dy| < |dx| ? (dx > 0 ? 1 : 2) : (dy > 0 ? 5 : 6); else |dy| < |dz| ? (dz > 0 ? 3 : 4) : (dy > 0 ? 5 : 6)), OR 0x100/0x200 for dx > 0/< 0,
  *     0x400/0x800 for dz, 0x1000/0x2000 for dy.
  *
- * What is NOT covered (the asm callee BDC8, 9,532 bytes, is neither run nor imitated by anything but the stand-in below): a sub-part whose parameter bit 15 is set
- * while bit 15 of `flag` is clear is skipped; every scene is built so that each sub-part examined is skipped that way, or its box test returns 0 (the real
- * func_8004E304 outside the box), or its first part's type is >= 0x100. `model()` reports a scene that would reach BDC8 and the random generator drops it (counted).
- * Not covered, therefore: BDC8's arguments, the exit of the sub-part loop through a nonzero BDC8 result, and the adjustment's additions of S+0x106/0x108/0x10A:
- * they are zero whenever the adjustment runs without a BDC8 correction (a clamp clears them first, and none of the box tests writes S+0x100..0x116), so deleting the
- * x, y or z addition from the C passes this test (measured, m7-stage20 r2). The real chain reaches only the clamps, so the result's x and z axes cannot change.
- * THE STAND-IN IS NOT A PRODUCTION CALLEE: the table's index 2 is a scripted box test (`bt_script`; the game has func_8004E490 there, and func_8004E750 at 3, the asm
- * func_8004EA10, ECD0, EF90, F150 at 4..7: only indices 0 and 1, the real func_8004E304 behind a recording wrapper, match the game's table). It stands in for what
- * BDC8 does to the scratchpad: it writes S+0x100/0x102/0x104/0x10C/0x10E/0x110 and adds to the working x, y, z, from a per-call script of the case (call n uses
- * script entry n & 3), and returns the script's result (0, 1, 2): the model plays the same script. With it the shifts S+0x100.. -> S+0x106.. and S+0x10C.. ->
- * S+0x112.. are covered (deleting either shift fails the test), and the result's x and z axes are reachable; nothing it covers is evidence about BDC8 itself. Table
- * indices 3..7 are a trap (`bt_trap` counts and returns 0: a wrong index shows as a failed check, not as a call to address 0); the scenes use type nibbles 0, 1, 2 only.
+ * func_8004BDC8 (9,532 bytes, FUNCTIONAL C with its own test func_8004BDC8.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
+ * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
+ * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
+ * callees func_8004EA10, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
+ * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's
+ * whole jump table is reachable.
+ * Covered: BDC8's arguments, its nonzero result (the walk goes to the adjustment at once), the adjustment's additions of S+0x106/0x108/0x10A and the shifts S+0x100.. -> S+0x106.. and
+ * S+0x10C.. -> S+0x112.. of nonzero corrections (the rows below and the sweeps; deleting an addition or a shift from the C fails the test, with one exception: the S+0x10E -> S+0x114
+ * shift survives its deletion, because the walk clears S+0x10E at entry and no reachable callee writes it, so the shifted value is always 0 either way: an unreachable, equivalent
+ * survivor), and the result's x and z axes (through
+ * F44C's x and z moves). The asm model of the walk calls BDC8 through the independent asm model of its own test (bdmodel.h) on the scratchpad image the walk has at that point.
+ * Two literal rows give a result with two axes (x then z: 0x501, y then x: 0x1101, each over three passes with one F44C probe per pass); the other combinations (ties between the
+ * probes, mixed signs, the remaining BDC8 bodies) are checked against the model in the sweeps only: with the production callee a position change is whatever BDC8 and its callees do,
+ * so there is no scripted position to hand-write them from (the earlier test had a stand-in for BDC8 that moved the position by any amount).
  *
- * Two independent expectations: (1) the truth table `fixtures` below (46 predetermined rows: literal positions, tiles, boxes, scripts and every expected
+ * Two independent expectations: (1) the truth table `fixtures` below (predetermined rows: literal positions, tiles, boxes and every expected
  * result and scratchpad halfword, written from the description above, not from the model or the C), run first; (2) `model()`, the asm's walk over the bytes in
  * `ps1ram` and the scratchpad, which runs on the same snapshotted input for every fixture row (model == literal row == C is asserted on the result and on the
  * whole scratchpad window 0x30..0x13F) and for every random case (model == C; also the recorded box-test calls: index, the four box coordinates, the type).
  * The random cases (seeded generator): grids at 61..63 and, in the wide mode, anywhere in the 16-bit range, tiles 0 / negative with every bit pattern /
  * positive, 12C/12E offsets small and large (the ping-pong between ceiling and floor that ends in 0x80000000), the 124..12A box offsets, `mode`, `flag`, the
- * four selector variants, box lists with 0..3 boxes around the position, parts with type nibbles 0, 1, 2 and types >= 0x100, 1..4 sub-parts. Named paths are
+ * four selector variants, box lists with 0..3 boxes around the position, parts with type nibbles 0 and 1 and types >= 0x100, 1..4 sub-parts with y ranges around the position and every BDC8 type. Named paths are
  * counted and asserted to have happened. The scene and the arguments are only read (checked).
  * Hand mutations of the C under test that this test fails are listed in the commit that added it. */
+#pragma GCC diagnostic ignored "-Woverride-init"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-label"
+#pragma GCC diagnostic ignored "-Wunused-variable"
 #include "functest.h"
 #include "trigscene.h"
 
@@ -59,9 +64,14 @@
 #include "r4.h"
 
 #include <limits.h>
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "bdmodel.h"
+
+s32 func_8004BDC8(s16 *box, u32 type, s32 res);
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 func_8004E304(s16 *box, s32 arg1);
 
@@ -74,34 +84,15 @@ s32 func_8004E304(s16 *box, s32 arg1);
 typedef struct {
     s16 box[4];
     s32 type;
-    int idx; /* which table entry answered: 0, 1 (func_8004E304) or 2 (the script) */
+    int idx; /* which table entry answered: 0 or 1 (func_8004E304) */
 } Call;
 
-typedef struct {
-    s32 res;
-    s16 w[6]; /* S+0x100, 0x102, 0x104, 0x10C, 0x10E, 0x110 */
-    s16 dc[3]; /* added to the working x, y, z */
-} ScrCall;
-
-typedef struct {
-    ScrCall c[4];
-} Script;
-
-static Script cur;
 static Call spy_log[LOGMAX];
-static int spy_n, spy_trap, spy_scr;
+static int spy_n, spy_trap;
 
 static void sp_w16(u32 off, s16 v) {
     memcpy(g_scratch + off, &v, 2);
 }
-static void sp_add16(u32 off, s16 d) {
-    u16 v;
-
-    memcpy(&v, g_scratch + off, 2);
-    v = (u16)(v + (u16)d);
-    memcpy(g_scratch + off, &v, 2);
-}
-
 static void spy_add(int idx, const s16 *box, s32 type) {
     if (spy_n < LOGMAX) {
         memcpy(spy_log[spy_n].box, box, 8);
@@ -119,21 +110,6 @@ static s32 bt1(s16 *box, s32 type) {
     spy_add(1, box, type);
     return func_8004E304(box, type);
 }
-static s32 bt_script(s16 *box, s32 type) {
-    const ScrCall *s = &cur.c[spy_scr++ & 3];
-
-    spy_add(2, box, type);
-    sp_w16(0x100, s->w[0]);
-    sp_w16(0x102, s->w[1]);
-    sp_w16(0x104, s->w[2]);
-    sp_w16(0x10C, s->w[3]);
-    sp_w16(0x10E, s->w[4]);
-    sp_w16(0x110, s->w[5]);
-    sp_add16(0xC0, s->dc[0]);
-    sp_add16(0xC2, s->dc[1]);
-    sp_add16(0xC4, s->dc[2]);
-    return s->res;
-}
 static s32 bt_trap(s16 *box, s32 type) {
     (void)box;
     (void)type;
@@ -144,19 +120,17 @@ static s32 bt_trap(s16 *box, s32 type) {
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))bt0},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))bt1},
-    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))bt_script},
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))bt_trap},
 };
-static const char *const r4_n[] = {"bt0", "bt1", "bt_script", "bt_trap"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
+static const char *const r4_n[] = {"bt0", "bt1", "bt_trap"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
 static void set_table(TsScene *s) {
     int i;
 
     s->table[0] = PS1_FN_ADDR(bt0);
     s->table[1] = PS1_FN_ADDR(bt1);
-    s->table[2] = PS1_FN_ADDR(bt_script);
-    for (i = 3; i < 8; i++)
+    for (i = 2; i < 8; i++)
         s->table[i] = PS1_FN_ADDR(bt_trap);
 }
 
@@ -250,11 +224,12 @@ typedef struct {
     s32 ret;
     u8 sc[0x200]; /* the scratchpad image, indexed by the scratchpad offset */
     Call log[LOGMAX];
-    int nlog, nscr;
+    int nlog;
     int trap;
-    int bdc8; /* the walk reached a call of func_8004BDC8: the case is unusable */
+    int dtrap; /* BDC8's model reached a division trap (the asm's break): the case is skipped */
     int passes; /* adjustments done */
-    int cl_ceil, cl_floor, f6_reset, e304_in, e304_out, script, big, empty, mism, masked;
+    int cl_ceil, cl_floor, f6_reset, e304_in, e304_out, big, empty, mism, masked;
+    int bd_calls, bd_nz, add106, add108, add10a, shifta, shiftb;
 } Exp;
 
 /* the cell func_80048BEC names for the working position in the image */
@@ -271,7 +246,7 @@ static s32 m_bec(const u8 *sc) {
 }
 
 /* the box test at table index idx (the code addresses are PS1 ones: only the three the scenes use) */
-static s32 m_bt(Exp *e, int idx, const u16 *box, s32 type) {
+static s32 m_bt(Exp *e, int idx, u16 *box, s32 type) {
     u8 *sc = e->sc;
     Call *c;
 
@@ -290,6 +265,10 @@ static s32 m_bt(Exp *e, int idx, const u16 *box, s32 type) {
         s16 y0 = (s16)(box[2] - rd16u(sc + 0x12A)), y1 = (s16)(box[3] - rd16u(sc + 0x128));
         s32 px = rd16s(sc + 0xC0), pz = rd16s(sc + 0xC4);
 
+        box[0] = (u16)x0; /* the real function subtracts in place: BDC8 gets the shifted box */
+        box[1] = (u16)x1;
+        box[2] = (u16)y0;
+        box[3] = (u16)y1;
         if (!(x0 < px && px < x1 && y0 < pz && pz < y1)) {
             e->e304_out++;
             return 0;
@@ -301,23 +280,34 @@ static s32 m_bt(Exp *e, int idx, const u16 *box, s32 type) {
         wr16(sc, 0xFC, (u16)y1);
         return 1; /* the real result is 1..4: only zero / nonzero matters to the caller */
     }
-    if (idx == 2) {
-        const ScrCall *s = &cur.c[e->nscr++ & 3];
-
-        e->script++;
-        wr16(sc, 0x100, (u16)s->w[0]);
-        wr16(sc, 0x102, (u16)s->w[1]);
-        wr16(sc, 0x104, (u16)s->w[2]);
-        wr16(sc, 0x10C, (u16)s->w[3]);
-        wr16(sc, 0x10E, (u16)s->w[4]);
-        wr16(sc, 0x110, (u16)s->w[5]);
-        wr16(sc, 0xC0, rd16u(sc + 0xC0) + (u16)s->dc[0]);
-        wr16(sc, 0xC2, rd16u(sc + 0xC2) + (u16)s->dc[1]);
-        wr16(sc, 0xC4, rd16u(sc + 0xC4) + (u16)s->dc[2]);
-        return s->res;
-    }
     e->trap++;
     return 0;
+}
+
+static unsigned bd_type_hits[256];
+
+/* func_8004BDC8 on its asm model (bdmodel.h): the image is the box words and the scratchpad window the walk has now; the callees run for real on the real scratchpad, the part of the
+ * window below the model's own image (0x30..0xAF) comes back from there, the rest from the image */
+static s32 m_bdc8(Exp *e, const u16 *box, u32 type, int *trap) {
+    u8 img[BD_LEN];
+    u32 i;
+    s32 r;
+
+    for (i = 0; i < BD_AREA_LEN; i++)
+        img[i] = (u8)(0xA0 | ((i * 5) & 0xF));
+    for (i = 0; i < 6; i++)
+        bd_w16(img, BD_BOX + 2u * i, box[i]);
+    memcpy(img + BD_AREA_LEN, e->sc + BD_SP_LO, BD_SP_LEN);
+    memcpy(g_scratch + SP_LO, e->sc + SP_LO, SP_LEN);
+    r = bd_model(img, type, trap);
+    if (*trap)
+        return 0;
+    memcpy(e->sc + BD_SP_LO, img + BD_AREA_LEN, BD_SP_LEN);
+    memcpy(e->sc + SP_LO, g_scratch + SP_LO, BD_SP_LO - SP_LO);
+    e->bd_calls++;
+    e->bd_nz += r != 0;
+    bd_type_hits[type & 0xFF]++;
+    return r;
 }
 
 /* the asm's walk (see the description at the top); e->sc holds the scratchpad image on entry and the result on return */
@@ -393,7 +383,7 @@ static void model(const Args *a, Exp *e) {
                 const u8 *rec = at(rd32(sc + 0x4C) + 12u * (u32)tile);
                 const u8 *ch = at((rd32(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
                 const u8 *ent = at((rd16u(rec + 6) & 0xFFF) ? rd32(ch + 4) : rd32(ch + 8));
-                u16 org0 = (u16)rd16u(rec + 0), org2 = (u16)rd16u(rec + 4);
+                u16 org0 = (u16)rd16u(rec + 0), org1 = (u16)rd16u(rec + 2), org2 = (u16)rd16u(rec + 4);
 
                 if (rd32(ent + 8) == 0) {
                     e->empty++;
@@ -418,14 +408,28 @@ static void model(const Args *a, Exp *e) {
                             } else {
                                 u32 cnt = rd32(ent + 0xC);
                                 const u8 *q = part + 4;
+                                const u8 *p = part;
 
                                 do {
                                     if (!((rd16u(q + 2) & notflag) & 0x8000)) {
-                                        e->bdc8 = 1;
-                                        return;
+                                        u16 bx[6];
+                                        int bt = 0;
+
+                                        memcpy(bx, box, 8);
+                                        bx[4] = (u16)(org1 + rd16u(p + 0));
+                                        bx[5] = (u16)(org1 + rd16u(q - 2));
+                                        moved = m_bdc8(e, bx, rd16u(q), &bt);
+                                        if (bt) {
+                                            e->dtrap++;
+                                            return;
+                                        }
+                                        if (moved != 0)
+                                            goto adjust;
+                                    } else {
+                                        e->masked++;
                                     }
-                                    e->masked++;
                                     q += 8;
+                                    p += 8;
                                 } while (--cnt != 0);
                             }
                         }
@@ -436,10 +440,16 @@ static void model(const Args *a, Exp *e) {
         }
         if (moved == 0)
             break;
-        {
+    adjust : {
             u16 w100 = (u16)rd16u(sc + 0x100), w102 = (u16)rd16u(sc + 0x102), w104 = (u16)rd16u(sc + 0x104);
             u16 w10c = (u16)rd16u(sc + 0x10C), w10e = (u16)rd16u(sc + 0x10E), w110 = (u16)rd16u(sc + 0x110);
             u16 x = (u16)(rd16u(sc + 0xC0) + rd16u(sc + 0x106));
+
+            e->add106 += rd16u(sc + 0x106) != 0;
+            e->add108 += rd16u(sc + 0x108) != 0;
+            e->add10a += rd16u(sc + 0x10A) != 0;
+            e->shifta += (w100 | w102 | w104) != 0;
+            e->shiftb += (w10c | w10e | w110) != 0;
 
             wr16(sc, 0x100, 0);
             wr16(sc, 0x102, 0);
@@ -488,6 +498,10 @@ static void model(const Args *a, Exp *e) {
 
 /* ---- the truth table ---- */
 typedef struct {
+    u16 a, v;
+    u8 w;
+} Patch;
+typedef struct {
     s16 y0, y1;
     u16 type, param;
 } FxPart;
@@ -512,7 +526,6 @@ typedef struct {
     s16 off[4]; /* the halfwords 0x124, 0x126, 0x128, 0x12A the box test subtracts */
     s16 tile[4]; /* the cells 34, 33, 18, 17 (the block around x = z = 0 of a grid origin at ORG) */
     FxRec rec[4]; /* the records 1..4 */
-    ScrCall scr[4];
     /* expected */
     s32 ret;
     s16 c[3];   /* the final working x, y, z */
@@ -525,11 +538,21 @@ typedef struct {
     int fw; /* the real box test stored its four edges: S+0xF0, 0xF4, 0xF8, 0xFC = f[] */
     s16 f[4];
     s16 w[12]; /* S+0x100, 0x102, ... 0x116 */
+    Patch pk[8]; /* further changes to the initial image: the scratchpad offset, the value, the width (2 or 1) */
     int ncall;
-    Call call[6];
+    Call call[16];
 } Fx;
 
 #define NOREC {{0}}
+#define B6C0 {{-5, 5, -5, 5}, 0x00, 0}
+#define B6C1 {{-5, 5, -5, 5}, 0x01, 0}
+#define B6C2 {{-5, 5, -5, 5}, 0x02, 0}
+#define B6A6 {{-5, 5, -8, 8}, 0x02, 0}
+#define B6B6 {{-10, 10, -10, 10}, 0x00, 0}
+#define B6A7 {{-8, 8, -5, 5}, 0x02, 0}
+#define B6B7 B6B6
+#define B6A8 {{-5, 5, -5, 5}, 0x01, 0}
+#define B6B8 B6B6
 #define BOX5 {-5, 5, -5, 5, 1, {{-5, 5, 0x0005, 0x8000}}}
 
 static const Fx fixtures[] = {
@@ -655,77 +678,116 @@ static const Fx fixtures[] = {
     {.name = "flag 0x8000: a type >= 0x100 box needs no skip", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .flag = 0x8000,
      .w12c = 0x10, .w12e = 0x10, .tile = {1}, .rec = {{.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0200, 0x0000}}}}}},
      .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}},
-    /* the scripted box test (index 2): what BDC8 would do to the scratchpad, played by the test */
-    {.name = "script: result 0 (moved = 0), its writes stay", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{0, {0x11, 0x22, 0x33, 0x44, 0x55, 0x66}, {0, 0, 0}}},
-     .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .w = {0x11, 0x22, 0x33, 0, 0, 0, 0x44, 0x55, 0x66, 0, 0, 0}, .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: y dominant positive moves x and z too (ret 0x1505)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10,
-     .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {-0x10, -0x50, -0x10}}},
-     .ret = 0x1505, .c = {-0x10, -0x10, -0x10}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: z dominant, dz negative (ret 0x2A04)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {1, 2, 3, 4, 5, 6}, {0x10, 0x30, 0x40}}},
-     .ret = 0x2A04, .c = {0x10, 0x70, 0x40}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .w = {1, 2, 3, 0, 0, 0, 4, 5, 6, 0, 0, 0}, .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: x dominant, dx positive (ret 0x901)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {-0x40, 0, 8}}},
-     .ret = 0x901, .c = {-0x40, 0x40, 8}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: x dominant, dx negative (ret 0x202)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {0x40, 0, 0}}},
-     .ret = 0x202, .c = {0x40, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: all three differences equal and negative (ret 0x2A06)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55,
-     .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {8, 8, 8}}},
-     .ret = 0x2A06, .c = {8, 0x48, 8}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: |dz| == |dx| > |dy|, dz positive (ret 0x1503)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10,
-     .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {-0x10, -4, -0x10}}},
-     .ret = 0x1503, .c = {-0x10, 0x3C, -0x10}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: |dy| == |dx| > |dz|, dy negative (ret 0x2106)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10,
-     .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {-0x10, 0x10, 0}}},
-     .ret = 0x2106, .c = {-0x10, 0x50, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: z only, dz positive (ret 0x403)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{2, {0}, {0, 0, -0x40}}},
-     .ret = 0x403, .c = {0, 0x40, -0x40}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: |dz| == |dx|, dy 0, both negative (ret 0xA04)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10,
-     .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {0x10, 0, 0x10}}},
-     .ret = 0xA04, .c = {0x10, 0x40, 0x10}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script: no net change (ret 0)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10,
-     .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{2, {0}, {0, 0, 0}}},
-     .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
-    {.name = "script (cell 33) then a ceiling clamp (cell 34): the adjustment shifts 100->106, 10C->112, two passes", .pos = {0, 0x40, 0, 0x1234},
-     .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {(s16)0x8300, 2},
-     .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0025, 0x8000}}}}}},
-     .scr = {{1, {0x11, 0x22, 0x33, 0x44, 0x55, 0x66}, {0x30, 0, 0x10}}, {0, {0x71, 0x72, 0x73, 0x74, 0x75, 0x76}, {0, 0, 0}}},
-     .ret = 0x1A05, .c = {0x30, -0x191, 0x10}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0x30, -0x1B1, 0x10}, .f6reset = 1, .n = 2, .list = {34, 33},
-     .w = {0x71, 0x72, 0x73, 0x11, 0x22, 0x33, 0x74, 0x75, 0x76, 0x44, 0x55, 0x66},
-     .ncall = 2, .call = {{{-5, 5, -5, 5}, 0x25, 2}, {{-5, 5, -5, 5}, 0x25, 2}}},
-    {.name = "script: the working x wraps in 16 bits (+0x8000 -> -0x8000: dx = +0x8000, ret 0x101)", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
-     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0020, 0x8000}}}}}},
-     .scr = {{1, {0}, {(s16)0x8000, 0, 0}}},
-     .ret = 0x101, .c = {(s16)0x8000, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34},
-     .ncall = 1, .call = {{{-5, 5, -5, 5}, 0x20, 2}}},
+    /* ---- the production func_8004BDC8 behind the real func_8004E304 (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
+     * 12C = 12E = 0x10); the working y 0x40 lies between. The rows are derived by hand from BDC8's asm and the callees' rows (func_8004F44C.c: the probes S+0xD0/D2/D4 against the
+     * distances e, the moves, S+0xFF after a move: 2 for an x move to the left edge, 1 to the right, 8 / 4 for z, 0x20 / 0x10 for y); F2 = lo and FA = hi are stored by every body
+     * that gets past the range test (all but type 0 and the types >= 0x56). A pass that has a nonzero BDC8 result goes to the adjustment at once: the passes below that end in
+     * 0x80000000 are the nine adjustments of a cycle, the final state is the state after the ninth (odd) pass. ---- */
+#define BP(y0, y1, ty, pa) {(y0), (y1), (ty), (pa)}
+#define CS(a, v) {(a), (v), 2}
+#define CB(a, v) {(a), (v), 1}
+    {.name = "BDC8 type 0x0F: y = hi (0x50), the corrections cleared; pass 2 fails the range test (cy == hi): ret 0x2006", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x000F, 0x0000)}}}}},
+     .ret = 0x2006, .c = {0, 0x50, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x30, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50)}, .ncall = 2, .call = {{{-5, 5, -5, 5}, 0x0F, 0}, {{-5, 5, -5, 5}, 0x0F, 0}}},
+    {.name = "BDC8 type 0 (y inside the range: 1, nothing written): nine adjustments, 0x80000000", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55,
+     .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0000, 0x0000)}}}}},
+     .ret = INT_MIN, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .ncall = 9, .call = {B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0}},
+    {.name = "flag 0x8000: the sub-part with parameter bit 15 is not skipped, BDC8 type 0 answers 1: nine adjustments", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
+     .mode = 0x55, .flag = 0x8000, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0000, 0x8000)}}}}},
+     .ret = INT_MIN, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .ncall = 9, .call = {B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0, B6C0}},
+    {.name = "sub-part 0 skipped (bit 15), sub-part 1 of type 0x0160 (low byte >= 0x56): BDC8 answers 0, nothing moves", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 2, {BP(0x30, 0x60, 0x0000, 0x8000), BP(0x30, 0x60, 0x0160, 0x0000)}}}}},
+     .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .ncall = 1, .call = {B6C0}},
+    /* type 1 (F6 = 0, cy - lo = 4 < 8, FF = 0: the fast move C2 = lo, S+0xF6 word 0x0100) in sub-part 0, then in pass 2 (cy == lo: the range test fails) sub-part 1 (its own box
+     * y 0x10..0x30: lo = 0, hi = 0x20 with cy 0x20: type 0 answers 0): ret 0x1005 (dy = 4) */
+    {.name = "BDC8 type 1 fast move (C2 = lo, F6 word 0x0100); pass 2: sub-part 0 and (own box y) sub-part 1 answer 0: ret 0x1005", .pos = {0, 0x24, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
+     .mode = 0, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 2, {BP(0x30, 0x60, 0x0001, 0x0000), BP(0x10, 0x30, 0x0000, 0x0000)}}}}},
+     .ret = 0x1005, .c = {0, 0x20, 0}, .dd = {0, 4, 0}, .dvis = 1, .d = {0, 0, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CS(0xF6, 0x0100)}, .ncall = 2, .call = {B6C1, B6C1}},
+    {.name = "the same, sub-part 1 with box y 0x00..0x40 (lo -0x10, hi 0x30) answers 1 from pass 2 on: nine adjustments", .pos = {0, 0x24, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678},
+     .mode = 0, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 2, {BP(0x30, 0x60, 0x0001, 0x0000), BP(0x00, 0x40, 0x0000, 0x0000)}}}}},
+     .ret = INT_MIN, .c = {0, 0x20, 0}, .dd = {0, 4, 0}, .dvis = 1, .d = {0, 0, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CS(0xF6, 0x0100)}, .ncall = 9, .call = {B6C1, B6C1, B6C1, B6C1, B6C1, B6C1, B6C1, B6C1, B6C1}},
+    /* type 2 = F44C(mode 0); D0 = 8 (dst.x -8): x probe set, z probe clear (D4 0): the x move to the left edge (e0 = -5): C0 = -5, S+0x10C = 5, FF = 2; BDC8 answers 1; the adjustment shifts
+     * 10C -> 112 (5); pass 2: the real box test refuses (px == x0): ret 0x101 (dx = +5) */
+    {.name = "BDC8 type 2: F44C x move to the left edge (S+0x10C 5 -> S+0x112), box test refuses in pass 2: ret 0x101", .pos = {0, 0x40, 0, 0x1234}, .dst = {-8, 0x40, 0, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}}}},
+     .ret = 0x101, .c = {-5, 0x40, 0}, .dd = {8, 0, 0}, .dvis = 1, .d = {3, 0, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 2)}, .ncall = 2, .call = {B6C2, B6C2}},
+    {.name = "BDC8 type 2: x move to the right edge (D0 -8, e0 = +5, S+0x10C -5, FF = 1): ret 0x202", .pos = {0, 0x40, 0, 0x1234}, .dst = {8, 0x40, 0, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}}}},
+     .ret = 0x202, .c = {5, 0x40, 0}, .dd = {-8, 0, 0}, .dvis = 1, .d = {-3, 0, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 1)}, .ncall = 2, .call = {B6C2, B6C2}},
+    /* the z probe alone (D4 8, e2 = -5): the z move: C4 = -5, S+0x110 = 5, FF = 8; shifted to S+0x116; ret 0x403 (dz = +5); to the far edge (D4 -8, e2 = +5): FF = 4, ret 0x804 */
+    {.name = "BDC8 type 2: F44C z move to the near edge (S+0x110 5 -> S+0x116): ret 0x403", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x40, -8, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}}}},
+     .ret = 0x403, .c = {0, 0x40, -5}, .dd = {0, 0, 8}, .dvis = 1, .d = {0, 0, 3}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 8)}, .ncall = 2, .call = {B6C2, B6C2}},
+    {.name = "BDC8 type 2: z move to the far edge (D4 -8, e2 = +5, S+0x110 -5, FF = 4): ret 0x804", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x40, 8, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2}, .rec = {NOREC, {.nbox = 1, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}}}},
+     .ret = 0x804, .c = {0, 0x40, 5}, .dd = {0, 0, -8}, .dvis = 1, .d = {0, 0, -3}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -5}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 4)}, .ncall = 2, .call = {B6C2, B6C2}},
+    /* both probes (D0 8, D4 9; e0 = -5, e2 = -8: |e0| < |e2|): the x move writes S+0x100 and S+0x10C (5 each); the adjustment makes S+0x106 = 5 and S+0x112 = 5. Pass 2: box A
+     * refuses (px == x0), box B (0x2 -10..10) accepts and its type-0 sub-part answers 1: the adjustment ADDS S+0x106 to x (-5 + 5 = 0) and shifts zeros; pass 3 is pass 1 again: a cycle of
+     * period two, nine adjustments: the state after the odd ninth one */
+    {.name = "x move with S+0x100: S+0x106 = 5 added to x by the second adjustment (box B, type 0), cycle of two passes: 0x80000000", .pos = {0, 0x40, 0, 0x1234}, .dst = {-8, 0x40, -9, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -8, 8, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}, {-10, 10, -10, 10, 1, {BP(0x30, 0x60, 0x0000, 0x0000)}}}}},
+     .ret = INT_MIN, .c = {-5, 0x40, 0}, .dd = {8, 0, 9}, .dvis = 1, .d = {8, 0, 9}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -8, 5, 8},
+     .w = {0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 2)}, .ncall = 13,
+     .call = {B6A6, B6A6, B6B6, B6A6, B6A6, B6B6, B6A6, B6A6, B6B6, B6A6, B6A6, B6B6, B6A6}},
+    {.name = "z move with S+0x104: S+0x10A = 5 added to z by the second adjustment: 0x80000000", .pos = {0, 0x40, 0, 0x1234}, .dst = {-9, 0x40, -8, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-8, 8, -5, 5, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}, {-10, 10, -10, 10, 1, {BP(0x30, 0x60, 0x0000, 0x0000)}}}}},
+     .ret = INT_MIN, .c = {0, 0x40, -5}, .dd = {9, 0, 8}, .dvis = 1, .d = {9, 0, 8}, .n = 1, .list = {34}, .fw = 1, .f = {-8, -5, 8, 5},
+     .w = {0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 8)}, .ncall = 13,
+     .call = {B6A7, B6A7, B6B7, B6A7, B6A7, B6B7, B6A7, B6A7, B6B7, B6A7, B6A7, B6B7, B6A7}},
+    /* type 1 with F6 != 0: F44C(1): the y probe alone (D2 0x30, e1 = F2 - cy = 0x20 - 0x30 = -0x10): the y move: C2 = 0x20, S+0x102 = 0x10, FF = 0x20, result 1: S+0xF6 word 0x0100 and the
+     * corrections cleared; shifted: S+0x108 = 0x10. Pass 2: box A refuses (cy == lo), box B (y 0..0x60) type 0 answers 1: the adjustment ADDS S+0x108 to y (0x20 + 0x10 = 0x30); pass 3
+     * is pass 1 again (F6 byte 0 now, cy - lo = 0x10 >= 8 and FF != 0: F44C again) */
+    {.name = "y move with S+0x102: S+0x108 = 0x10 added to y by the second adjustment (box B, type 0): 0x80000000", .pos = {0, 0x30, 0, 0x1234}, .dst = {0, 0, 0, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x50, 0x0001, 0x0000)}}, {-10, 10, -10, 10, 1, {BP(0x00, 0x60, 0x0000, 0x0000)}}}}},
+     .ret = INT_MIN, .c = {0, 0x20, 0}, .dd = {0, 0x30, 0}, .dvis = 1, .d = {0, 0x30, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0x10, 0, 0, 0, 0, 0, 0, 0}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x40), CB(0xFF, 0x20), CS(0xF6, 0x0100)}, .ncall = 13,
+     .call = {B6A8, B6A8, B6B8, B6A8, B6A8, B6B8, B6A8, B6A8, B6B8, B6A8, B6A8, B6B8, B6A8}},
+    /* both axes in one result (one probe per pass): pass 1 box A (z -8..8) F44C: D0 8 >= |e0| 5 sets the x probe, D4 4 < |e2| 8 does not: the x move; pass 2: box A refuses (px == x0), box B
+     * (x -10..10, z -3..3): D0 3 < |e0| 5, no x probe, D4 4 >= |e2| 3: the z move to -3; pass 3 both refuse: dx 5, dz 3, dy 0: x dominant: 0x400 | 0x100 | 1 */
+    {.name = "x move (box A), then the z move (box B) after the adjustment: both axes, ret 0x501", .pos = {0, 0x40, 0, 0x1234}, .dst = {-8, 0x40, -4, 0x5678},
+     .mode = 0x55, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -8, 8, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}, {-10, 10, -3, 3, 1, {BP(0x30, 0x60, 0x0002, 0x0000)}}}}},
+     .ret = 0x501, .c = {-5, 0x40, -3}, .dd = {8, 0, 4}, .dvis = 1, .d = {3, 0, 1}, .n = 1, .list = {34}, .fw = 1, .f = {-10, -3, 10, 3},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3}, .pk = {CS(0xF2, 0x20), CS(0xFA, 0x50), CB(0xFF, 8)}, .ncall = 5,
+     .call = {{{-5, 5, -8, 8}, 0x02, 0}, {{-5, 5, -8, 8}, 0x02, 0}, {{-10, 10, -3, 3}, 0x02, 0}, {{-5, 5, -8, 8}, 0x02, 0}, {{-10, 10, -3, 3}, 0x02, 0}}},
+    /* y and x in one result: pass 1 box A type 1 (F6 0, cy - lo = 4 < 8, FF 0): the fast move to lo 0x20; pass 2: A fails its range test (cy == lo), box B (y 0x10..0x50: lo 0, hi 0x40) type 2: the x move
+     * to -5; pass 3 both refuse: dx 5, dy 4, dz 0: x dominant: 0x1000 | 0x100 | 1 */
+    {.name = "y fast move (box A, type 1), then the x move (box B, type 2): ret 0x1101", .pos = {0, 0x24, 0, 0x1234}, .dst = {-8, 0x24, 0, 0x5678},
+     .mode = 0, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0001, 0x0000)}}, {-5, 5, -5, 5, 1, {BP(0x10, 0x50, 0x0002, 0x0000)}}}}},
+     .ret = 0x1101, .c = {-5, 0x20, 0}, .dd = {8, 0, 0}, .dvis = 1, .d = {3, -4, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0}, .pk = {CS(0xF2, 0), CS(0xFA, 0x40), CB(0xFF, 2), CS(0xF6, 0x0100)}, .ncall = 5,
+     .call = {B6C1, B6C1, B6C2, B6C1, B6C2}},
 };
 
 static unsigned fx_fail;
+
+static sigjmp_buf fpe_jmp;
+static volatile sig_atomic_t fpe_armed;
+
+/* a callee's own division trap (func_8004FF14 divides by a computed denominator, asm `break 7`): the case is dropped like the model's own trap flags */
+static void on_fpe(int sig) {
+    (void)sig;
+    if (fpe_armed)
+        siglongjmp(fpe_jmp, 1);
+    signal(SIGFPE, SIG_DFL);
+}
 
 static void fill_scratch(u8 *fill) {
     u32 k;
@@ -746,7 +808,7 @@ static const char *diff_window(const u8 *a, const u8 *b) {
     return NULL;
 }
 
-static unsigned n_cases, n_dropped, n_ceil, n_floor, n_f6, n_ping, n_y_only, n_xz, n_e304_in, n_e304_out, n_script, n_big, n_empty, n_mism, n_masked, n_pass2, n_zero,
+static unsigned n_cases, n_dropped, n_ceil, n_floor, n_f6, n_ping, n_y_only, n_xz, n_e304_in, n_e304_out, n_bd_calls, n_bd_nz, n_add106, n_add108, n_add10a, n_shifta, n_shiftb, n_dtrap, n_big, n_empty, n_mism, n_masked, n_pass2, n_zero,
     n_ret_dx, n_ret_dz, n_all_dirs;
 
 /* runs the C on the state set up in the scratchpad and ps1ram and compares it with the model (and the literal row `fx`, when given); returns 1 when the model
@@ -763,15 +825,33 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
     memcpy(snap + SP_LO, g_scratch + SP_LO, SP_LEN);
     memset(&e, 0, sizeof(e));
     memcpy(e.sc, snap, sizeof(snap));
-    model(a, &e);
-    if (e.bdc8)
+    if (sigsetjmp(fpe_jmp, 1) != 0) {
+        fpe_armed = 0;
+        n_dtrap++;
+        memcpy(g_scratch + SP_LO, snap + SP_LO, SP_LEN);
         return 1;
+    }
+    fpe_armed = 1;
+    model(a, &e);
+    fpe_armed = 0;
+    memcpy(g_scratch + SP_LO, snap + SP_LO, SP_LEN); /* the model's callee runs used the real scratchpad */
+    if (e.dtrap) {
+        n_dtrap++;
+        return 1;
+    }
     memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
     memcpy(args_before, ps1ram + ARGS, 16);
     spy_n = 0;
     spy_trap = 0;
-    spy_scr = 0;
+    if (sigsetjmp(fpe_jmp, 1) != 0) {
+        fpe_armed = 0;
+        fprintf(stderr, "func_8004B6AC %s: the C trapped where the model did not\n", what);
+        FT_CHECK(0);
+        return 0;
+    }
+    fpe_armed = 1;
     ret = func_8004B6AC((SVECTOR *)(ps1ram + ARGS), (SVECTOR *)(ps1ram + ARGS + 8), a->mode, a->flag);
+    fpe_armed = 0;
     d = diff_window(g_scratch, e.sc);
     ok = ret == e.ret && d == NULL && spy_n == e.nlog && spy_trap == 0 && e.trap == 0;
     for (i = 0; ok && i < e.nlog && i < LOGMAX; i++)
@@ -782,6 +862,11 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
     FT_CHECK(ok);
     FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0); /* the scene is only read */
     FT_CHECK(memcmp(ps1ram + ARGS, args_before, 16) == 0);             /* so are the two vectors */
+    n_add106 += e.add106 > 0; /* rows and sweeps alike */
+    n_add108 += e.add108 > 0;
+    n_add10a += e.add10a > 0;
+    n_shifta += e.shifta > 0;
+    n_shiftb += e.shiftb > 0;
     if (fx != NULL) {
         s32 want_ret = fx->ret;
         int j;
@@ -805,6 +890,12 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
             wr16(lit.sc, 0xD0, (u16)fx->d[0]);
             wr16(lit.sc, 0xD2, (u16)fx->d[1]);
             wr16(lit.sc, 0xD4, (u16)fx->d[2]);
+        }
+        for (j = 0; j < 8 && fx->pk[j].w != 0; j++) {
+            if (fx->pk[j].w == 2)
+                wr16(lit.sc, fx->pk[j].a, fx->pk[j].v);
+            else
+                lit.sc[fx->pk[j].a] = (u8)fx->pk[j].v;
         }
         for (j = 0; j < fx->n; j++)
             wr16(lit.sc, 0x118 + 2u * (u32)j, (u16)fx->list[j]);
@@ -847,7 +938,8 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
         n_all_dirs += e.ret != INT_MIN && (e.ret & 0x300) != 0 && (e.ret & 0xC00) != 0 && (e.ret & 0x3000) != 0;
         n_e304_in += e.e304_in > 0;
         n_e304_out += e.e304_out > 0;
-        n_script += e.script > 0;
+        n_bd_calls += e.bd_calls > 0;
+        n_bd_nz += e.bd_nz > 0;
         n_big += e.big > 0;
         n_empty += e.empty > 0;
         n_mism += e.mism > 0;
@@ -931,9 +1023,6 @@ static void fx_run(const Fx *x) {
     a.mode = x->mode;
     a.flag = x->flag;
     put_args(&a);
-    cur = (Script){0};
-    for (i = 0; i < 4; i++)
-        cur.c[i] = x->scr[i];
     FT_CHECK(run_one(&a, x, x->name) == 0);
 }
 
@@ -952,7 +1041,7 @@ static void gen_list(TsList *l, const TsRec *r, const Args *a, int flag15) {
     for (b = 0; b < l->nbox; b++) {
         TsBox *x = &l->box[b];
         s32 px = a->pos[0], pz = a->pos[2];
-        s32 nib = (s32)(rng() % 3);
+        s32 nib = (s32)(rng() % 2);
 
         x->x0 = (u16)(px - (s16)r->org[0] + rnd(-5, 1));
         x->x1 = (u16)(px - (s16)r->org[0] + rnd(-1, 5));
@@ -960,11 +1049,11 @@ static void gen_list(TsList *l, const TsRec *r, const Args *a, int flag15) {
         x->z1 = (u16)(pz - (s16)r->org[2] + rnd(-1, 5));
         x->cnt = 1 + (int)(rng() % TS_MAXPART);
         for (j = 0; j < TS_MAXPART; j++) {
-            x->part[j].y0 = (u16)rnd(-50, 50);
-            x->part[j].y1 = (u16)rnd(-50, 50);
-            x->part[j].type = (u16)rng();
+            x->part[j].y0 = (u16)(rng() % 4 ? rnd(-50, 0) : rnd(-50, 50));
+            x->part[j].y1 = (u16)(rng() % 4 ? rnd(0, 50) : rnd(-50, 50));
+            x->part[j].type = rng() % 8 ? (u16)(rng() % 0x56) : (u16)rng(); /* BDC8's types, mostly */
             x->part[j].param = (u16)rng();
-            if (flag15) /* skipped sub-parts: bit 15 set while bit 15 of the flag is clear */
+            if (flag15 && rng() % 2) /* skipped sub-parts: bit 15 set while bit 15 of the flag is clear */
                 x->part[j].param |= 0x8000;
             if (j == 0)
                 x->part[j].type = rng() % 4 == 0 ? (u16)(((1 + rng() % 255) << 8) | (rng() & 0xFF)) : (u16)(nib * 16 + rnd(0, 15));
@@ -990,14 +1079,14 @@ static void gen_case(TsScene *s, Args *a, int mode, s16 *w12c, s16 *w12e, s16 *o
         s->orgz = (u8)(61 + (int)(rng() % 3));
     }
     a->pos[0] = (s16)px;
-    a->pos[1] = (s16)rnd(-0x1000, 0x200);
+    a->pos[1] = (s16)(rng() % 4 ? rnd(-50, 50) : rnd(-0x1000, 0x200));
     a->pos[2] = (s16)pz;
     a->pos[3] = (s16)rng();
     for (i = 0; i < 3; i++)
         a->dst[i] = (s16)(a->pos[i] + rnd(-0x40, 0x40));
     a->dst[3] = (s16)rng();
     a->mode = rnd(-300, 300);
-    flag15 = rng() % 4 != 0;
+    flag15 = rng() % 5 < 2;
     a->flag = rng() & ~0x8000u;
     if (!flag15)
         a->flag |= 0x8000u;
@@ -1020,13 +1109,6 @@ static void gen_case(TsScene *s, Args *a, int mode, s16 *w12c, s16 *w12e, s16 *o
         q->hi = (u8)(rng() % 3 ? 0x80 : (rng() & 0xFF));
         gen_list(&q->l4, q, a, !(a->flag & 0x8000));
         gen_list(&q->l8, q, a, !(a->flag & 0x8000));
-    }
-    for (i = 0; i < 4; i++) {
-        cur.c[i].res = (s32)(rng() % 3);
-        for (r = 0; r < 6; r++)
-            cur.c[i].w[r] = (s16)rnd(-0x40, 0x40);
-        for (r = 0; r < 3; r++)
-            cur.c[i].dc[r] = (s16)(rng() % 2 ? 0 : rnd(-0x40, 0x40));
     }
     set_table(s);
 }
@@ -1055,6 +1137,7 @@ void functest_func_8004B6AC(void) {
     u32 old_table[8];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16];
 
+    signal(SIGFPE, on_fpe);
     pc_r4_install(&r4_t);
     memcpy(old_table, D_8008AA24, sizeof(old_table));
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
@@ -1074,7 +1157,11 @@ void functest_func_8004B6AC(void) {
     FT_CHECK(n_pass2 > 100);                    /* more than one pass */
     FT_CHECK(n_y_only > 100 && n_xz > 100);     /* the clamps alone, and the script's moves of x and z */
     FT_CHECK(n_ret_dx > 30 && n_ret_dz > 30 && n_all_dirs > 3);
-    FT_CHECK(n_e304_in > 100 && n_e304_out > 100 && n_script > 100);
+    FT_CHECK(n_bd_calls > 500 && n_bd_nz > 100); /* BDC8 reached, with a nonzero result */
+    FT_CHECK(n_add106 >= 2 && n_add108 >= 1 && n_add10a >= 3); /* the adjustment's additions of nonzero corrections (the rows and the sweeps) */
+    FT_CHECK(n_shifta > 50 && n_shiftb > 50);                  /* the shifts S+0x100.. and S+0x10C.. */
+    FT_CHECK(n_dtrap < 50);
+    FT_CHECK(n_e304_in > 100 && n_e304_out > 100);
     FT_CHECK(n_big > 100 && n_empty > 10 && n_mism > 50 && n_masked > 100 && n_zero > 100);
     FT_CHECK(n_dropped < n_cases);
     memcpy(D_8008AA24, old_table, sizeof(old_table));

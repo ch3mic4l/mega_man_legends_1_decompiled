@@ -689,7 +689,7 @@ void func_8004B3C0(Vec3i *arg0) {
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC and the box tests; the asm func_8004BDC8 is not run, so the x and z result bits 0x300 and 0xC00 are never taken there); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC, func_8004BDC8 and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
  * gives the offsets func_8004B3C0 puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
@@ -768,7 +768,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 46 truth-table rows and random scenes against a model of the asm, with the asm callee func_8004BDC8 never reached: the scenes keep every sub-part skipped or its box test at zero; BDC8's arguments, a nonzero result and the adjustment's additions of 0x106/0x108/0x10A are not covered, and the shifts of nonzero corrections only through a scripted stand-in in the test, not the production callee; the box tests of the table are func_8004E304 (indices 0, 1) and a stand-in at index 2, where the game has func_8004E490); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, func_80048CEC, func_80048BEC and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell func_80048BEC names for the point) lowers y to the
@@ -981,7 +981,511 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004BDC8.c); no match attempt of any size (a 9,532-byte function with an 86-entry jump
+ * table, listed big stop, user decision 2026-10-05). The collision of the working position with one box part `box` (halfwords x0 x1 z0 z1 ya yb; the type selects the shape;
+ * the scratchpad holds the working position S+0xC0.., the motion S+0xD0.. / 0xD8.. and the edges S+0xF0..0xFC): the y range of the part is (lo, hi) = (ya - S+0x12E,
+ * yb - S+0x12C) against the working y S+0xC2. Types 0x56 and above, and the ones the jump table sends to its return (0x14..0x17, 0x26..0x2F, 0x36..0x3F, 0x46..0x4F), return 0
+ * at once. The shapes, by type (type & 0xF is the number inside a family): 0 (also 0x20, 0x30, 0x40, 0x50) only reports whether y is inside; 1 .. 3, 0xF, 4 .. 7, 0x1C .. 0x1F,
+ * 0x21 .. 0x22, 0x23 (also 0x33, 0x43, 0x53), 0x31 .. 0x32, 0x41 .. 0x42, 0x51 .. 0x52 are walls and floors that store the contact range S+0xF2/0xFA and hand over to func_8004F44C,
+ * func_8004F8BC, func_8004FBE8, func_8004FF14 or func_800501E8 (their results end with the corrections cleared and S+0xF6 set); 8 .. 0xB, 0x18 .. 0x1B, 0x24 .. 0x25, 0x34 .. 0x35,
+ * 0x44 .. 0x45, 0x54 .. 0x55 are slopes (a point on the slope from the box's slope parameters S+0x124..0x12A, a new edge for the contact range) that end in the common finish
+ * (lower the position within 0x20 or call func_8004F44C), 0xC and 0xD the slopes split at the middle of the box, 0xE a diagonal, 0x10 .. 0x13 ramps. Every division of
+ * the asm (a zero divisor or INT_MIN / -1 breaks) is a plain C division here; a product is the low 32 bits. The loads and stores keep the asm's order where one
+ * address is stored and read again (S+0xF4, S+0xFC, S+0xF0, S+0xF8 in the slope tails), everything else commutes (different addresses; the callees run in the asm's order). */
+s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
+s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2);
+s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2);
+s32 func_8004FF14(s16 *arg0, s32 arg1);
+s32 func_800501E8(s16 *arg0, s32 arg1);
+
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPADP(off) ((s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+/* the corrections S+0x106, 0x108, 0x10A cleared (the asm's common tail .L8004E2C8) */
+static void Bdc8_clear(void) {
+    SPAD16(0x106) = 0;
+    SPAD16(0x108) = 0;
+    SPAD16(0x10A) = 0;
+}
+
+/* after func_8004F44C, func_8004FF14 or func_800501E8 returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
+static void Bdc8_after(s32 r) {
+    if (r != 0) {
+        if (SPAD16S(0xD2) >= 0) {
+            SPAD16(0xF6) = 0x100;
+        }
+        Bdc8_clear();
+    }
+}
+
+/* after func_8004F8BC or func_8004FBE8 returned `r` (.L8004C0C8): the result also clears S+0x108 and sets S+0xF6; S+0x106 and S+0x10A are always cleared */
+static void Bdc8_after_wall(s32 r) {
+    if (r != 0) {
+        if (SPAD16S(0xD2) >= 0) {
+            SPAD16(0xF6) = 0x100;
+        }
+        SPAD16(0x108) = 0;
+    }
+    SPAD16(0x106) = 0;
+    SPAD16(0x10A) = 0;
+}
+
+/* the entry test of the slope types: S+0xF6 clear, one of the contact bits `mask` of S+0xFF set and the working y less than 0x20 above `lo` */
+static int Bdc8_near(s32 mask, s32 lo) {
+    return SPAD8(0xF6) == 0 && (SPAD8(0xFF) & mask) != 0 && SPAD16S(0xC2) - lo < 0x20;
+}
+
+/* .L8004E118: lift the working y to `lo` when y is inside (lo, hi): 0x20 into S+0xFF, S+0x112 and S+0x116 into S+0x106 and S+0x10A, S+0x108 cleared; result 1 */
+static s32 Bdc8_step(s32 lo, s32 hi) {
+    s32 cy = SPAD16S(0xC2);
+    u16 a, b;
+
+    if (!(lo < cy) || !(cy < hi)) {
+        return 0;
+    }
+    a = SPAD16(0x112);
+    b = SPAD16(0x116);
+    SPAD16(0xC2) = lo;
+    SPAD16(0x108) = 0;
+    SPAD8(0xFF) = 0x20;
+    SPAD16(0x106) = a;
+    SPAD16(0x10A) = b;
+    return 1;
+}
+
+/* .L8004E1B8, the common finish of the slopes: the new y `y` (less S+0x12E) must lie below the working y and the working y below `hi`; then the position is moved
+ * (S+0xC2 = y, S+0x108 cleared) when S+0xF6 is clear, y is within 0x20 below and the working y is less than `lim` above `lo`, else the contact range S+0xF2/0xFA is
+ * stored and func_8004F44C(S+0xC0, S+0xC8, flag | 0x43) decides (a nonzero result clears the corrections); S+0xF6 is set when the motion S+0xD2 is not downward. Result 1 once past the range tests. */
+static s32 Bdc8_finish(s32 y, s32 lim, s32 flag, s32 lo, s32 hi) {
+    s32 cy;
+
+    y -= SPAD16S(0x12E);
+    cy = SPAD16S(0xC2);
+    if (!(y < cy) || !(cy < hi)) {
+        return 0;
+    }
+    if (SPAD8(0xF6) == 0 && cy - y < 0x20 && cy - lo < lim) {
+        SPAD16(0xC2) = y;
+        SPAD16(0x108) = 0;
+        return 1;
+    }
+    SPAD16(0xF2) = y;
+    SPAD16(0xFA) = hi;
+    if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), flag | 0x43) != 0) {
+        Bdc8_clear();
+    }
+    if (SPAD16S(0xD2) >= 0) {
+        SPAD16(0xF6) = 0x100;
+    }
+    return 1;
+}
+
+/* .L8004E294, the finish of the ramps: the new y (less S+0x12C) must be above `lo` and above the working y; then S+0xC2 = y + 1 and the corrections are cleared */
+static s32 Bdc8_ramp_end(s32 y, s32 lo) {
+    s32 cy;
+
+    y -= SPAD16S(0x12C);
+    cy = SPAD16S(0xC2);
+    if (!(lo < cy) || !(cy < y)) {
+        return 0;
+    }
+    SPAD16(0xC2) = y + 1;
+    Bdc8_clear();
+    return 1;
+}
+
+/* types 8 .. 0xB: the slope along z (`z` set: working z S+0xC4, bounds z0 z1, slope S+0x12A - S+0x128, edge S+0xF4 (sg +1) or S+0xFC (sg -1)) or along x (S+0xC0, x0 x1,
+ * S+0x126 - S+0x124, edge S+0xF0 (sg +1) or S+0xF8 (sg -1)); c0 c1 are the bounds of the axis. The edge moves by sg * q3, the finish limit is sg * (c - edge). */
+static s32 Bdc8_slope(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, s32 mask, int z, int sg) {
+    s32 s, c, a2, q, a3, t1, v, q2, q3, e, lim, t0;
+    s32 eo;
+
+    if (Bdc8_near(mask, lo)) {
+        return Bdc8_step(lo, hi);
+    }
+    s = z ? SPAD16S(0x12A) - SPAD16S(0x128) : SPAD16S(0x126) - SPAD16S(0x124);
+    a2 = c1 - c0;
+    q = ((yb - ya) * s) / a2;
+    c = z ? SPAD16S(0xC4) : SPAD16S(0xC0);
+    a3 = ya - q;
+    t1 = yb - a3;
+    v = sg > 0 ? c1 - c : c - c0;
+    q2 = (t1 * v) / a2;
+    eo = z ? (sg > 0 ? 0xF4 : 0xFC) : (sg > 0 ? 0xF0 : 0xF8);
+    e = SPAD16S(eo);
+    lim = sg > 0 ? c - e : e - c;
+    t0 = a3 + q2;
+    if (t0 < ya) {
+        t0 = ya;
+    }
+    q3 = (a2 * (yb - SPAD16S(0xC2))) / t1;
+    if (q3 > 0) {
+        SPAD16(eo) = sg > 0 ? e + q3 : e - q3;
+    }
+    return Bdc8_finish(t0, lim, z ? 0x20 : 0x10, lo, hi);
+}
+
+/* types 0xC (z) and 0xD (x): the slope split at the middle of the box: the half the working point is in decides the edge (z: S+0xF4 below the middle, S+0xFC above; x: S+0xF8
+ * below, S+0xF0 above) and the limit */
+static s32 Bdc8_mid(s32 lo, s32 hi, s32 ya, s32 yb, s32 c0, s32 c1, int z) {
+    s32 s, a1, q, a3, a0, c, t0, n, lim;
+
+    s = z ? SPAD16S(0x12A) - SPAD16S(0x128) : SPAD16S(0x126) - SPAD16S(0x124);
+    a1 = c1 - c0;
+    q = ((yb - ya) * s) / a1;
+    c = z ? SPAD16S(0xC4) : SPAD16S(0xC0);
+    a3 = ya + (ya - yb - q);
+    a0 = yb - a3;
+    if (z ? c < c0 + a1 / 2 : c0 + a1 / 2 < c) {
+        t0 = a3 + (a0 * (z ? c1 - c : c - c0)) / a1;
+        if (t0 < ya) {
+            t0 = ya;
+        }
+        n = (a1 * (yb - SPAD16S(0xC2))) / a0;
+        if (z) {
+            if (n > 0) {
+                SPAD16(0xF4) = SPAD16(0xF4) + n;
+            }
+            lim = c - SPAD16S(0xF4);
+        } else {
+            if (n > 0) {
+                SPAD16(0xF8) = SPAD16(0xF8) - n;
+            }
+            lim = SPAD16S(0xF8) - SPAD16S(0xC0);
+        }
+    } else {
+        t0 = a3 + (a0 * (z ? c - c0 : c1 - c)) / a1;
+        if (t0 < ya) {
+            t0 = ya;
+        }
+        n = (a1 * (yb - SPAD16S(0xC2))) / a0;
+        if (z) {
+            if (n > 0) {
+                SPAD16(0xFC) = SPAD16(0xFC) - n;
+            }
+            lim = SPAD16S(0xFC) - c;
+        } else {
+            if (n > 0) {
+                SPAD16(0xF0) = SPAD16(0xF0) + n;
+            }
+            lim = SPAD16S(0xC0) - SPAD16S(0xF0);
+        }
+    }
+    return Bdc8_finish(t0, lim, z ? 0x20 : 0x10, lo, hi);
+}
+
+/* type 0xE: the diagonal slope. The working point's x against the points x0 + (cz - z0) * w / (z1 - z0) and x0 + (z1 - cz) * w / (z1 - z0) (w = x1 - x0) picks one of four
+ * moves (edge S+0xF8, S+0xF4, S+0xFC or S+0xF0) */
+static s32 Bdc8_diag14(s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1) {
+    s32 cz = SPAD16S(0xC4);
+    s32 w = x1 - x0, s1 = cz - z0, a2 = z1 - z0;
+    s32 p1 = (s1 * w) / a2;
+    s32 p2 = ((z1 - cz) * w) / a2;
+    s32 cx = SPAD16S(0xC0);
+    s32 a3 = ya + (ya - yb);
+    s32 sel = ((cx < x0 + p1) << 1) | (cx < x0 + p2);
+    s32 v1 = yb - a3, q, n, t0, a1;
+
+    switch (sel) {
+    case 0:
+        q = (v1 * (cx - x0)) / w;
+        n = (w * (yb - SPAD16S(0xC2))) / v1;
+        t0 = a3 + q;
+        if (n > 0) {
+            SPAD16(0xF8) = SPAD16(0xF8) - n;
+        }
+        a1 = SPAD16S(0xF8) - SPAD16S(0xC4);
+        return Bdc8_finish(t0, a1, 0x10, lo, hi);
+    case 1:
+        q = (v1 * (z1 - cz)) / a2;
+        n = (a2 * (yb - SPAD16S(0xC2))) / v1;
+        t0 = a3 + q;
+        if (n > 0) {
+            SPAD16(0xF4) = SPAD16(0xF4) + n;
+        }
+        a1 = cz - SPAD16S(0xF4);
+        return Bdc8_finish(t0, a1, 0x20, lo, hi);
+    case 2:
+        q = (v1 * s1) / a2;
+        n = (a2 * (yb - SPAD16S(0xC2))) / v1;
+        t0 = a3 + q;
+        if (n > 0) {
+            SPAD16(0xFC) = SPAD16(0xFC) - n;
+        }
+        a1 = cz + SPAD16S(0xFC);
+        return Bdc8_finish(t0, a1, 0x20, lo, hi);
+    default:
+        q = (v1 * (x1 - cx)) / w;
+        n = (w * (yb - SPAD16S(0xC2))) / v1;
+        t0 = a3 + q;
+        if (n > 0) {
+            SPAD16(0xF0) = SPAD16(0xF0) + n;
+        }
+        a1 = SPAD16S(0xC0) - SPAD16S(0xF0);
+        return Bdc8_finish(t0, a1, 0x10, lo, hi);
+    }
+}
+
+/* types 0x10 .. 0x13: the ramps. y runs from a3 = ya + q along the box by (c1 - c0) (z for 0x10, 0x11: S+0x12A - S+0x128, the point z1 - cz or cz - z0; x for 0x12, 0x13:
+ * S+0x126 - S+0x124, cx - x0 or x1 - cx) and is capped at yb */
+static s32 Bdc8_ramp(s32 lo, s32 ya, s32 yb, s32 c0, s32 c1, int z, int far) {
+    s32 s = z ? SPAD16S(0x12A) - SPAD16S(0x128) : SPAD16S(0x126) - SPAD16S(0x124);
+    s32 den = c1 - c0;
+    s32 a3 = ya + ((yb - ya) * s) / den;
+    s32 c = z ? SPAD16S(0xC4) : SPAD16S(0xC0);
+    s32 v = far ? c1 - c : c - c0;
+    s32 t0 = a3 + ((yb - a3) * v) / den;
+
+    if (yb < t0) {
+        t0 = yb;
+    }
+    return Bdc8_ramp_end(t0, lo);
+}
+
+/* types 0x18 .. 0x1B, 0x24, 0x25, 0x34, 0x35, 0x44, 0x45, 0x54, 0x55: the diagonal slopes, eight bodies of one shape. cx cz are the working position; xs 0 takes the x edge S+0xF8
+ * (lim = F8 - cx, the numerator's x term cx - x0, the edge moves by -q2) and xs 1 the edge S+0xF0 (cx - F0, x1 - cx, +q2); zs 0 takes S+0xF4 (cz - F4, z1 - cz, +q3), zs 1
+ * S+0xFC (FC - cz, cz - z0, -q3); `up` 0: the new y is ya + q and `skip` (types 0x18 .. 0x1B) ends before the edges move (the finish is called at once), `up` 1: yb - q,
+ * the edges always move. The edge values the stores start from are the ones read at the top (the asm keeps them in registers). */
+static s32 Bdc8_diag(int skip, s32 lo, s32 hi, s32 ya, s32 yb, s32 x0, s32 x1, s32 z0, s32 z1, s32 mask, int xs, int zs, int up) {
+    s32 xe, ze, cx, cz, lim, a0, a2, w, num, q, t0, a3, q2, q3;
+    s32 xo = xs ? 0xF0 : 0xF8, zo = zs ? 0xFC : 0xF4;
+
+    if (Bdc8_near(mask, lo)) {
+        return Bdc8_step(lo, hi);
+    }
+    xe = SPAD16S(xo);
+    cx = SPAD16S(0xC0);
+    ze = SPAD16S(zo);
+    cz = SPAD16S(0xC4);
+    lim = xs ? cx - xe : xe - cx;
+    a0 = zs ? ze - cz : cz - ze;
+    if (a0 < lim) {
+        lim = a0;
+    }
+    a2 = yb - ya;
+    num = a2 * ((xs ? x1 - cx : cx - x0) + (zs ? cz - z0 : z1 - cz));
+    w = x1 - x0;
+    q = num / w;
+    t0 = up ? yb - q : ya + q;
+    if (skip) {
+        return Bdc8_finish(t0, lim, 0x30, lo, hi);
+    }
+    a3 = yb - SPAD16S(0xC2);
+    q2 = (w * a3) / a2;
+    if (q2 > 0) {
+        SPAD16(xo) = xs ? xe + q2 : xe - q2;
+    }
+    q3 = ((z1 - z0) * a3) / a2;
+    if (q3 > 0) {
+        SPAD16(zo) = zs ? ze - q3 : ze + q3;
+    }
+    return Bdc8_finish(t0, lim, 0x30, lo, hi);
+}
+
+/* the walls that hand over to func_8004FF14 (mode (type >> 4) - 2) when no other test sent them elsewhere */
+static s32 Bdc8_ff14(u32 t) {
+    Bdc8_after(func_8004FF14(SPADP(0xC0), (s32)(t >> 4) - 2));
+    return 1;
+}
+
+/* the diagonal walls 0x21/0x22, 0x31/0x32, 0x41/0x42, 0x51/0x52: P1 = a * (x1 - x0) against P2 = b * (z1 - z0) (32-bit products) decides the side: P2 < P1 with the contact
+ * bit `m1` of S+0xFF set sends it to func_8004F8BC (mode `w1`), P1 < P2 with `m2` to func_8004FBE8 (mode `w2`), everything else to func_8004FF14 */
+static s32 Bdc8_dwall(u32 t, s32 a, s32 b, s32 x0, s32 x1, s32 z0, s32 z1, s32 m1, s32 w1, s32 m2, s32 w2) {
+    s32 p1 = a * (x1 - x0);
+    s32 p2 = b * (z1 - z0);
+
+    if (p2 < p1) {
+        if ((SPAD8(0xFF) & m1) != 0) {
+            Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), w1));
+            return 1;
+        }
+    } else if (p1 < p2) {
+        if ((SPAD8(0xFF) & m2) != 0) {
+            Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), w2));
+            return 1;
+        }
+    }
+    return Bdc8_ff14(t);
+}
+
+s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
+    s32 x0 = box[0], x1 = box[1], z0 = box[2], z1 = box[3], ya = box[4], yb = box[5];
+    s32 lo = ya - SPAD16S(0x12E);
+    s32 hi = yb - SPAD16S(0x12C);
+    u32 t = type & 0xFF;
+    s32 cy, d8, dc, d2;
+
+    if (t >= 0x56) {
+        return 0;
+    }
+    cy = SPAD16S(0xC2);
+    switch (t) {
+    case 0x00:
+    case 0x20:
+    case 0x30:
+    case 0x40:
+    case 0x50:
+        return lo < cy && cy < hi;
+    case 0x08:
+        return Bdc8_slope(lo, hi, ya, yb, z0, z1, 8, 1, 1);
+    case 0x09:
+        return Bdc8_slope(lo, hi, ya, yb, z0, z1, 4, 1, -1);
+    case 0x0A:
+        return Bdc8_slope(lo, hi, ya, yb, x0, x1, 1, 0, -1);
+    case 0x0B:
+        return Bdc8_slope(lo, hi, ya, yb, x0, x1, 2, 0, 1);
+    case 0x0C:
+        return Bdc8_mid(lo, hi, ya, yb, z0, z1, 1);
+    case 0x0D:
+        return Bdc8_mid(lo, hi, ya, yb, x0, x1, 0);
+    case 0x0E:
+        return Bdc8_diag14(lo, hi, ya, yb, x0, x1, z0, z1);
+    case 0x10:
+        return Bdc8_ramp(lo, ya, yb, z0, z1, 1, 1);
+    case 0x11:
+        return Bdc8_ramp(lo, ya, yb, z0, z1, 1, 0);
+    case 0x12:
+        return Bdc8_ramp(lo, ya, yb, x0, x1, 0, 0);
+    case 0x13:
+        return Bdc8_ramp(lo, ya, yb, x0, x1, 0, 1);
+    case 0x18:
+        return Bdc8_diag(1, lo, hi, ya, yb, x0, x1, z0, z1, 9, 0, 0, 0);
+    case 0x24:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 9, 0, 0, 0);
+    case 0x19:
+        return Bdc8_diag(1, lo, hi, ya, yb, x0, x1, z0, z1, 0xA, 1, 0, 0);
+    case 0x34:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 0xA, 1, 0, 0);
+    case 0x1A:
+        return Bdc8_diag(1, lo, hi, ya, yb, x0, x1, z0, z1, 5, 0, 1, 0);
+    case 0x44:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 5, 0, 1, 0);
+    case 0x1B:
+        return Bdc8_diag(1, lo, hi, ya, yb, x0, x1, z0, z1, 6, 1, 1, 0);
+    case 0x54:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 6, 1, 1, 0);
+    case 0x25:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 6, 0, 0, 1);
+    case 0x35:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 5, 1, 0, 1);
+    case 0x45:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 0xA, 0, 1, 1);
+    case 0x55:
+        return Bdc8_diag(0, lo, hi, ya, yb, x0, x1, z0, z1, 9, 1, 1, 1);
+    default:
+        break;
+    }
+    /* the walls and floors: the range test first (the asm does it in every body), then the contact range */
+    switch (t) {
+    case 0x01:
+    case 0x02:
+    case 0x03:
+    case 0x0F:
+    case 0x04:
+    case 0x05:
+    case 0x06:
+    case 0x07:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x31:
+    case 0x32:
+    case 0x33:
+    case 0x41:
+    case 0x42:
+    case 0x43:
+    case 0x51:
+    case 0x52:
+    case 0x53:
+        break;
+    default:
+        return 0;
+    }
+    if (!(lo < cy) || !(cy < hi)) {
+        return 0;
+    }
+    d2 = SPAD16S(0xD2);
+    d8 = SPAD16S(0xD8);
+    dc = SPAD16S(0xDC);
+    SPAD16(0xF2) = lo;
+    SPAD16(0xFA) = hi;
+    switch (t) {
+    case 0x01:
+        if (SPAD8(0xF6) == 0 && cy - lo < 8 && SPAD8(0xFF) == 0) {
+            SPAD16(0xC2) = lo;
+            SPAD16(0xF6) = 0x100;
+            Bdc8_clear();
+            return 1;
+        }
+        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 1));
+        return 1;
+    case 0x02:
+        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 0));
+        return 1;
+    case 0x03:
+        if (d2 >= 0 || SPAD8(0xF6) == 0) {
+            SPAD16(0xC2) = lo;
+            SPAD16(0xF6) = 0x100;
+            Bdc8_clear();
+            return 1;
+        }
+        if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), 3) != 0) {
+            Bdc8_clear();
+        }
+        return 1;
+    case 0x0F:
+        SPAD16(0xC2) = hi;
+        Bdc8_clear();
+        return 1;
+    case 0x04:
+    case 0x05:
+        Bdc8_after_wall(func_8004F8BC(SPADP(0xC0), SPADP(0xC8), t - 4));
+        return 1;
+    case 0x06:
+    case 0x07:
+        Bdc8_after_wall(func_8004FBE8(SPADP(0xC0), SPADP(0xC8), t - 6));
+        return 1;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+        Bdc8_after(func_800501E8(SPADP(0xC0), t - 0x1C));
+        return 1;
+    case 0x21:
+    case 0x22:
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 1, 0, 8, 0);
+    case 0x31:
+    case 0x32:
+        return Bdc8_dwall(t, (d8 < 0 ? -d8 : d8) - SPAD16S(0x124), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 0, 8, 1);
+    case 0x41:
+    case 0x42:
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), SPAD16S(0x12A) + (dc < 0 ? -dc : dc), x0, x1, z0, z1, 1, 1, 4, 0);
+    case 0x51:
+    case 0x52:
+        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 2, 1, 4, 1);
+    default: /* 0x23, 0x33, 0x43, 0x53 */
+        if (d2 < 0) {
+            return Bdc8_ff14(t);
+        }
+        SPAD16(0xC2) = lo;
+        SPAD16(0xF6) = 0x100;
+        return 1;
+    }
+}
+#undef SPAD16
+#undef SPAD16S
+#undef SPAD8
+#undef SPADP
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8004E304.c (pc_functest: the strict edge tests, the wrapped 16-bit subtractions, both edge positions, the scratchpad outputs). */

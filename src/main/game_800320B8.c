@@ -4,6 +4,7 @@
 #include "gte.h"
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
+#include "psyq/libc.h"
 
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
@@ -705,7 +706,74 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033EBC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033F04);
 
+/* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15; bits 10..9 join it with the next
+ * record) and the link word (object id in the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
+typedef struct {
+    s16 x, y, z;
+    u16 flags;
+    u32 link;
+} NearRec;
+PS1_LAYOUT(NearRec, 12);
+extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
+extern u32 D_800A32E0[];     /* per record: the word the caller passes as its seventh argument */
+extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (model and literal rows over one memory image); the
+ * title-rung RAM compare (M7) is pending. Match attempt (30 minutes of permuter included): see docs/hard.md. */
+/* Appends a record to the near-object table D_800A2F48 (the count D_800988E0, at most 0x40; returns 0 and changes nothing at 0x40): the 8 bytes at
+ * `a` (loaded as two words before any store), the flags halfword (b >> 2) | c | d, the link word (e << 24) | (the PS1 address f & 0x7FFFFF) | h and
+ * the word g in D_800A32E0[n]. The word at f + 4, read after those stores, is ANDed with the mask D_80098798, loses its low byte when bit 7 is set,
+ * and is stored with i ORed in (after the count's increment); then for each of the 24 top bits that are set (bit 31 - k) the 8 bytes at `a`, read again,
+ * are stored at the object D_800BE478[k] + 0xBC. Returns 1. The loads and stores keep the asm's order (the record's +4 word, the source and the object
+ * pointers may lie on the stores before them). */
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    u32 n = D_800988E0[0];
+    NearRec *r;
+    u32 w[2];
+    u32 bits;
+    u32 k;
+
+    if (n >= 0x40) {
+        return 0;
+    }
+    r = &D_800A2F48[n];
+    memcpy(&w[0], a, 4);
+    memcpy(&w[1], a + 4, 4);
+    PS1_ORDER();
+    memcpy(r, &w[0], 4);
+    memcpy((u8 *)r + 4, &w[1], 4);
+    r->flags = ((u32)b >> 2) | c | d;
+    r->link = ((u32)e << 24) | (PS1_A(f) & 0x7FFFFF) | h;
+    D_800A32E0[n] = g;
+    PS1_ORDER();
+    bits = *(u32 *)(f + 4) & D_80098798[0];
+    D_800988E0[0] = D_800988E0[0] + 1;
+    PS1_ORDER();
+    if (bits & 0x80) {
+        bits &= ~0xFFu;
+    }
+    *(u32 *)(f + 4) = bits | i;
+    PS1_ORDER();
+    if (bits == 0) {
+        return 1;
+    }
+    for (k = 0; k < 0x18; k++, bits <<= 1) {
+        if (bits > 0x7FFFFFFF) {
+            u8 *obj = PS1_P(u8, D_800BE478[k]);
+
+            memcpy(&w[0], a, 4);
+            memcpy(&w[1], a + 4, 4);
+            PS1_ORDER();
+            memcpy(obj + 0xBC, &w[0], 4);
+            memcpy(obj + 0xC0, &w[1], 4);
+            PS1_ORDER();
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800341BC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003430C);
 
@@ -757,15 +825,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800346AC);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
  * handwritten asm function (GTE), no C form was tried to match. */
-/* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15; bits 10..9 join it with the next
- * record) and the link word (object id in the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
-typedef struct {
-    s16 x, y, z;
-    u16 flags;
-    u32 link;
-} NearRec;
-PS1_LAYOUT(NearRec, 12);
-extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
 extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 D_80097D02, D_80097D03;
@@ -896,8 +955,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80034EB8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003545C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800354E0);
-
-extern u32 D_800BE478[]; /* 24 stored addresses of objects (C1) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
