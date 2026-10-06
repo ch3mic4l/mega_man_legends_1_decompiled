@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "meshdraw.h" /* the production prototypes and the mesh header type: one declaration for the definition and the tests */
 
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -295,8 +296,14 @@ static inline void mt_memory(int kind, const MtFx *x, int randomize) {
     memset(ps1ram + MT_MESH, 0, MT_MESH_LEN);
     memset(ps1ram + MT_TRIL, 0xA7, MT_TRIL_LEN);
     memset(ps1ram + MT_QUADL, 0xA7, MT_QUADL_LEN);
-    for (i = 0; i < 0x100; i++)
-        mt_wr16(ps1ram + MT_VT, i * 8 + 0, mt_rng()), mt_wr16(ps1ram + MT_VT, i * 8 + 2, mt_rng()), mt_wr16(ps1ram + MT_VT, i * 8 + 4, 0x400), mt_wr16(ps1ram + MT_VT, i * 8 + 6, mt_rng());
+    /* the entries a row does not set: random junk for a random scene (mt_random rewrites them), small fixed values for a literal row (depth 0x400: no
+     * saturation, so the closed-form GTE of the row's expectation holds for any index the row reaches, e.g. through the low-RAM index word) */
+    for (i = 0; i < 0x100; i++) {
+        if (randomize)
+            mt_wr16(ps1ram + MT_VT, i * 8 + 0, mt_rng()), mt_wr16(ps1ram + MT_VT, i * 8 + 2, mt_rng()), mt_wr16(ps1ram + MT_VT, i * 8 + 4, 0x400), mt_wr16(ps1ram + MT_VT, i * 8 + 6, mt_rng());
+        else
+            mt_wr16(ps1ram + MT_VT, i * 8 + 0, i * 3 - 0x180), mt_wr16(ps1ram + MT_VT, i * 8 + 2, 0x100 - i * 2), mt_wr16(ps1ram + MT_VT, i * 8 + 4, 0x400), mt_wr16(ps1ram + MT_VT, i * 8 + 6, 0xBEEF);
+    }
     for (i = 0; i < (u32)x->nvx; i++) {
         mt_wr16(ps1ram + MT_VT, x->vx[i].i * 8 + 0, (u32)x->vx[i].v[0]);
         mt_wr16(ps1ram + MT_VT, x->vx[i].i * 8 + 2, (u32)x->vx[i].v[1]);
@@ -324,10 +331,9 @@ static inline void mt_memory(int kind, const MtFx *x, int randomize) {
     mt_wr32(g_scratch, 0xE4, x->col);
     for (i = 0; i < 0x100; i++)
         ps1ram[i] = (u8)(0x31 + i * 7);
-    (void)randomize;
 }
 
-/* the GTE of a literal row: identity rotation (0x1000), translation (0, 0, tz), offsets 0, H, ZSF3 = ZSF4 = 0x400 (OTZ = the sum of the depths / 4) */
+/* the GTE of a literal row: identity rotation (0x1000), translation (0, 0, tz), offsets 0, H, DQA = DQB = 0, ZSF3 = ZSF4 = 0x400 (OTZ = the sum of the depths / 4) */
 static inline void mt_gte_literal(const MtFx *x) {
     mt_gte_start();
     pc_gte_ctc2(0, 0x1000);
@@ -341,22 +347,273 @@ static inline void mt_gte_literal(const MtFx *x) {
     pc_gte_ctc2(24, 0);
     pc_gte_ctc2(25, 0);
     pc_gte_ctc2(26, x->h != 0 ? x->h : 0x400u);
+    pc_gte_ctc2(27, 0); /* DQA, DQB: IR0 and MAC0 of the projection are 0 */
+    pc_gte_ctc2(28, 0);
     pc_gte_ctc2(29, 0x400);
     pc_gte_ctc2(30, 0x400);
 }
 
-/* the literal expectation: the memory image after the call = the image before + the words each queued record changes (the tag, the colour, the screen words,
- * the second colour word's bits, the ordering-table entry), by the row's numbers alone */
-static inline void mt_expect(int kind, const MtFx *x, const MtImg *before, MtImg *want) {
+/* ---- the closed-form GTE of a literal row (independent of the GTE implementation and of the model) ----
+ * A second reading of psx-spx for the commands the functions use, over the initial register image (the rotation, translation, offsets, H, DQA, DQB and ZSF3/4 the row
+ * set are read from its control registers). RTPS / RTPT with sf = 1, lm = 0: MAC1..3 = (TR * 0x1000 + RT * V) >> 12, IR1..3 = MAC1..3, SZ3 = MAC3 (pushed into the SZ FIFO),
+ * q = the unr division of H and SZ3 (the table formula, written out below), SX = (OFX + IR1 * q) >> 16, SY likewise (pushed into the SXY FIFO), MAC0 = DQB + DQA * q,
+ * IR0 = MAC0 >> 12; RTPT does V0, V1, V2 in order. NCLIP: MAC0 = the cross product of the three screen points. AVSZ3: MAC0 = ZSF3 * (SZ1 + SZ2 + SZ3), OTZ = MAC0 >> 12;
+ * AVSZ4: ZSF4 * (SZ0 + .. + SZ3). Each command resets FLAG: nothing saturates in the rows (every range is asserted), so FLAG ends 0. The registers read back: V as
+ * loaded (VZ sign-extended), IR / SXY / SZ / MAC / OTZ as above, SXYP = SXY2, IRGB = ORGB = the colour pack of IR1..3 ((IR >> 7) clamped to 0..0x1F, red low); everything
+ * else (the random start values, LZCS / LZCR, the other control registers) as it was. */
+typedef struct {
+    s32 v[3][3];
+    s32 sx[3], sy[3], sz[4], ir[4], mac[4], otz;
+    s32 rt[9], tr[3], ofx, ofy, h, dqa, dqb, zsf3, zsf4;
+    int ok;
+    const char *why;
+} MtSpec;
+
+static inline void mt_sp_fail(MtSpec *s, const char *why) {
+    if (s->ok) {
+        s->ok = 0;
+        s->why = why;
+    }
+}
+
+static inline void mt_sp_load(MtSpec *s, const u32 *g) {
+    u32 k;
+
+    memset(s, 0, sizeof(*s));
+    s->ok = 1;
+    for (k = 0; k < 3; k++) {
+        s->sx[k] = (s16)g[12 + k];
+        s->sy[k] = (s16)(g[12 + k] >> 16);
+        s->v[k][0] = (s16)g[2 * k];
+        s->v[k][1] = (s16)(g[2 * k] >> 16);
+        s->v[k][2] = (s16)g[2 * k + 1];
+        s->tr[k] = (s32)g[32 + 5 + k];
+    }
+    for (k = 0; k < 4; k++) {
+        s->sz[k] = (s32)(g[16 + k] & 0xFFFFu);
+        s->ir[k] = (s16)g[8 + k];
+        s->mac[k] = (s32)g[24 + k];
+    }
+    s->otz = (s32)(g[7] & 0xFFFFu);
+    for (k = 0; k < 4; k++) { /* the five control words: RT11 RT12 | RT13 RT21 | RT22 RT23 | RT31 RT32 | RT33 */
+        s->rt[2 * k] = (s16)g[32 + k];
+        s->rt[2 * k + 1] = (s16)(g[32 + k] >> 16);
+    }
+    s->rt[8] = (s16)g[32 + 4];
+    s->ofx = (s32)g[32 + 24];
+    s->ofy = (s32)g[32 + 25];
+    s->h = (s32)(g[32 + 26] & 0xFFFFu);
+    s->dqa = (s16)g[32 + 27];
+    s->dqb = (s32)g[32 + 28];
+    s->zsf3 = (s16)g[32 + 29];
+    s->zsf4 = (s16)g[32 + 30];
+}
+
+/* psx-spx "GTE Division Inaccuracy": n for H, SZ3 (0 < SZ3, H < 2 * SZ3) */
+static inline s32 mt_sp_div(s32 h, s32 sz3) {
+    u32 z = 0, n, d, u, i, t = (u32)sz3;
+    int v;
+
+    while (z < 16 && (t & 0x8000u) == 0) {
+        t <<= 1;
+        z++;
+    }
+    n = (u32)h << z;
+    d = (u32)sz3 << z;
+    i = (d - 0x7FC0u) >> 7;
+    v = (int)((0x40000u / (i + 0x100u) + 1u) / 2u) - 0x101;
+    u = (u32)(v < 0 ? 0 : v) + 0x101u;
+    d = (0x2000080u - d * u) >> 8;
+    d = (0x0000080u + d * u) >> 8;
+    {
+        uint64_t m = ((uint64_t)n * d + 0x8000u) >> 16;
+
+        return (s32)(m > 0x1FFFFu ? 0x1FFFFu : m);
+    }
+}
+
+static inline s32 mt_sp_sar12(int64_t v) {
+    return (s32)(v >> 12);
+}
+
+/* RTPS of the vertex (x, y, z) into the V register n */
+static inline void mt_sp_rtp(MtSpec *s, int n, s32 x, s32 y, s32 z) {
+    s32 sz3, q, px, py, d0;
+    int64_t m0;
+
+    s->v[n][0] = x;
+    s->v[n][1] = y;
+    s->v[n][2] = z;
+    s->mac[1] = mt_sp_sar12((int64_t)s->tr[0] * 0x1000 + (int64_t)s->rt[0] * x + (int64_t)s->rt[1] * y + (int64_t)s->rt[2] * z);
+    s->mac[2] = mt_sp_sar12((int64_t)s->tr[1] * 0x1000 + (int64_t)s->rt[3] * x + (int64_t)s->rt[4] * y + (int64_t)s->rt[5] * z);
+    s->mac[3] = mt_sp_sar12((int64_t)s->tr[2] * 0x1000 + (int64_t)s->rt[6] * x + (int64_t)s->rt[7] * y + (int64_t)s->rt[8] * z);
+    if (s->mac[1] < -0x8000 || s->mac[1] > 0x7FFF || s->mac[2] < -0x8000 || s->mac[2] > 0x7FFF || s->mac[3] < -0x8000 || s->mac[3] > 0x7FFF)
+        mt_sp_fail(s, "an IR value out of range");
+    s->ir[1] = s->mac[1];
+    s->ir[2] = s->mac[2];
+    s->ir[3] = s->mac[3];
+    sz3 = s->mac[3];
+    if (sz3 < 1 || sz3 > 0xFFFF || s->h >= 2 * sz3) {
+        mt_sp_fail(s, "a depth outside 1..0xFFFF or H >= 2 * depth");
+        sz3 = 0x1000;
+    }
+    s->sz[0] = s->sz[1];
+    s->sz[1] = s->sz[2];
+    s->sz[2] = s->sz[3];
+    s->sz[3] = s->mac[3];
+    q = mt_sp_div(s->h, sz3);
+    px = (s32)(((int64_t)s->ofx + (int64_t)s->ir[1] * q) >> 16);
+    py = (s32)(((int64_t)s->ofy + (int64_t)s->ir[2] * q) >> 16);
+    if (px < -0x400 || px > 0x3FF || py < -0x400 || py > 0x3FF)
+        mt_sp_fail(s, "a screen coordinate out of range");
+    s->sx[0] = s->sx[1];
+    s->sx[1] = s->sx[2];
+    s->sx[2] = px;
+    s->sy[0] = s->sy[1];
+    s->sy[1] = s->sy[2];
+    s->sy[2] = py;
+    m0 = (int64_t)s->dqb + (int64_t)s->dqa * q;
+    d0 = (s32)(m0 >> 12);
+    if (m0 != (int64_t)(s32)m0 || d0 < 0 || d0 > 0x1000)
+        mt_sp_fail(s, "IR0 out of range");
+    s->mac[0] = (s32)m0;
+    s->ir[0] = d0;
+}
+
+static inline void mt_sp_vertex(const u8 *vt, u32 index, s32 *x, s32 *y, s32 *z) {
+    const u8 *p = vt + index * 8u;
+    s16 h;
+
+    memcpy(&h, p, 2);
+    *x = h;
+    memcpy(&h, p + 2, 2);
+    *y = h;
+    memcpy(&h, p + 4, 2);
+    *z = h;
+}
+
+static inline void mt_sp_rtpt(MtSpec *s, const u8 *vt, u32 w) {
+    s32 x, y, z;
+
+    mt_sp_vertex(vt, w & 0xFFu, &x, &y, &z);
+    mt_sp_rtp(s, 0, x, y, z);
+    mt_sp_vertex(vt, (w >> 8) & 0xFFu, &x, &y, &z);
+    mt_sp_rtp(s, 1, x, y, z);
+    mt_sp_vertex(vt, (w >> 16) & 0xFFu, &x, &y, &z);
+    mt_sp_rtp(s, 2, x, y, z);
+}
+
+static inline s32 mt_sp_nclip(MtSpec *s) {
+    int64_t m = (int64_t)s->sx[0] * s->sy[1] + (int64_t)s->sx[1] * s->sy[2] + (int64_t)s->sx[2] * s->sy[0] - (int64_t)s->sx[0] * s->sy[2] -
+                (int64_t)s->sx[1] * s->sy[0] - (int64_t)s->sx[2] * s->sy[1];
+
+    s->mac[0] = (s32)m;
+    return (s32)m;
+}
+
+static inline void mt_sp_avsz(MtSpec *s, int four) {
+    int64_t m = (int64_t)(four ? s->zsf4 : s->zsf3) * (s->sz[1] + s->sz[2] + s->sz[3] + (four ? s->sz[0] : 0));
+
+    s->mac[0] = (s32)m;
+    s->otz = (s32)(m >> 12);
+    if (m != (int64_t)(s32)m || s->otz < 0 || s->otz > 0xFFFF)
+        mt_sp_fail(s, "OTZ out of range");
+}
+
+static inline u32 mt_sp_pack(s32 ir) {
+    s32 c = ir >> 7;
+
+    return (u32)(c < 0 ? 0 : c > 0x1F ? 0x1F : c);
+}
+
+/* one mesh function's whole GTE traffic: the first record's RTPT (`first` its index word, taken before the count is looked at), then per record RTPT, NCLIP and, when
+ * positive, [the fourth vertex's RTPS for quads] and AVSZ; `rc` (if not NULL) holds the row's literal records, cross-checked against the closed form */
+static inline void mt_sp_mesh(MtSpec *s, int kind, u32 count, const u8 *list, const u8 *vt, u32 first, const MtRec *rc) {
     u32 stride = kind == 3 ? 0x44u : 0x54u;
     u32 prim = kind == 3 ? 0x20u : 0x28u;
-    u32 list = kind == 3 ? MT_TRIL : MT_QUADL;
+    u32 r, k, w;
+
+    mt_sp_rtpt(s, vt, first);
+    for (r = 0; r < count; r++) {
+        s32 nc, xx, yy, zz;
+        u32 shown[3];
+
+        w = mt_rd32(list + r * stride + 2 * prim);
+        mt_sp_rtpt(s, vt, w);
+        nc = mt_sp_nclip(s);
+        if (rc != NULL && (nc > 0) != (rc[r].drawn != 0)) {
+            fprintf(stderr, "the row's `drawn` of record %u disagrees with the closed form (NCLIP %d)\n", r, (int)nc);
+            mt_sp_fail(s, "drawn disagrees");
+        }
+        if (nc <= 0)
+            continue;
+        for (k = 0; k < 3; k++)
+            shown[k] = mt_xyw(s->sx[k], s->sy[k]);
+        if (kind == 4) {
+            mt_sp_vertex(vt, w >> 24, &xx, &yy, &zz);
+            mt_sp_rtp(s, 0, xx, yy, zz);
+            if (rc != NULL && mt_xyw(s->sx[2], s->sy[2]) != rc[r].xy[3])
+                mt_sp_fail(s, "the fourth screen word disagrees with the row");
+            mt_sp_avsz(s, 1);
+        } else {
+            mt_sp_avsz(s, 0);
+        }
+        if (rc != NULL) {
+            for (k = 0; k < 3; k++)
+                if (shown[k] != rc[r].xy[k])
+                    mt_sp_fail(s, "a screen word disagrees with the row");
+            if (s->otz != rc[r].otz)
+                mt_sp_fail(s, "the depth disagrees with the row");
+        }
+    }
+}
+
+/* the register file after the commands, from the initial one: only what the commands change */
+static inline void mt_sp_regs(const MtSpec *s, const u32 *before, u32 *out) {
+    u32 k;
+
+    memcpy(out, before, 64 * sizeof(u32));
+    for (k = 0; k < 3; k++) {
+        out[2 * k] = ((u32)s->v[k][1] << 16) | ((u32)s->v[k][0] & 0xFFFFu);
+        out[2 * k + 1] = (u32)(s32)(s16)s->v[k][2];
+        out[12 + k] = mt_xyw(s->sx[k], s->sy[k]);
+    }
+    out[7] = (u32)s->otz;
+    for (k = 0; k < 4; k++) {
+        out[8 + k] = (u32)(s32)(s16)s->ir[k];
+        out[16 + k] = (u32)s->sz[k];
+        out[24 + k] = (u32)s->mac[k];
+    }
+    out[15] = out[14];
+    out[28] = out[29] = mt_sp_pack(s->ir[1]) | mt_sp_pack(s->ir[2]) << 5 | mt_sp_pack(s->ir[3]) << 10;
+    out[32 + 31] = 0; /* FLAG: no saturation in the row */
+}
+
+/* the registers after one mesh function call on a literal row */
+static inline int mt_spec_gte(int kind, const MtFx *x, const MtImg *before, u32 *out) {
+    MtSpec s;
+    u32 idxoff = kind == 3 ? 0x40u : 0x50u;
+    const u8 *list = kind == 3 ? before->tril : before->quadl;
+    u32 first = x->list0 ? mt_rd32(before->low + idxoff) : mt_rd32(list + idxoff);
+
+    mt_sp_load(&s, before->gte);
+    mt_sp_mesh(&s, kind, x->list0 ? 0u : (u32)x->nrec, list, before->vt, first, x->rec);
+    mt_sp_regs(&s, before->gte, out);
+    if (!s.ok)
+        fprintf(stderr, "closed-form GTE of the row: %s\n", s.why);
+    return s.ok;
+}
+
+/* the literal expectation: the memory image after the call = the image before + the words each queued record changes (the tag, the colour, the screen words,
+ * the second colour word's bits, the ordering-table entry), by the row's numbers alone; the GTE registers from the closed form above. Returns 0 when the
+ * closed form could not be applied to the row (an assumption of it is broken) */
+static inline int mt_expect(int kind, const MtFx *x, const MtImg *before, MtImg *want) {
+    u32 stride = kind == 3 ? 0x44u : 0x54u;
+    u32 prim = kind == 3 ? 0x20u : 0x28u;
     u8 *lm = kind == 3 ? want->tril : want->quadl;
     u32 lbase = kind == 3 ? MT_TRIL : MT_QUADL;
     int r;
-    u32 k;
 
-    (void)list;
     *want = *before;
     for (r = 0; r < x->nrec && !x->list0; r++) {
         u32 off = (u32)r * stride + x->buf * prim;
@@ -378,7 +635,7 @@ static inline void mt_expect(int kind, const MtFx *x, const MtImg *before, MtImg
             mt_wr32(lm + off, 0x20, x->rec[r].xy[3]);
         mt_wr32(want->otr + 0x400u + (u32)idx * 4u, 0, addr & 0xFFFFFFu);
     }
-    (void)k;
+    return mt_spec_gte(kind, x, before, want->gte);
 }
 
 typedef void MtFn(MeshHdr *mesh, u32 *ot, u32 *verts); /* the type of func_80027BE0 / func_80027D94 */
@@ -410,25 +667,43 @@ static inline int mt_run(int kind, MtFn *fn, const char *what, const MtImg *want
     }
     FT_CHECK(d == NULL);
     if (want != NULL) {
-        const char *d1 = mt_diff_bytes("tril", via_model.tril, want->tril, MT_TRIL_LEN);
-        const char *d2 = mt_diff_bytes("quadl", via_model.quadl, want->quadl, MT_QUADL_LEN);
-        const char *d3 = mt_diff_bytes("otr", via_model.otr, want->otr, MT_OTR_LEN);
-        const char *e1 = mt_diff_bytes("tril", via_c.tril, want->tril, MT_TRIL_LEN);
-        const char *e2 = mt_diff_bytes("quadl", via_c.quadl, want->quadl, MT_QUADL_LEN);
-        const char *e3 = mt_diff_bytes("otr", via_c.otr, want->otr, MT_OTR_LEN);
+        /* the complete image against the literal one: the lists, the ordering table, the scratchpad, low RAM, the mesh header, the vertex table, D_80098550 and all 64 GTE
+         * registers; what the rows do not change stays as it was */
+        const char *d1 = mt_diff_img(&via_model, want);
+        const char *e1 = mt_diff_img(&via_c, want);
 
-        if (d1 || d2 || d3) {
-            fprintf(stderr, "%s: asm model vs the literal row: %s\n", what, d1 ? d1 : d2 ? d2 : d3);
+        if (d1) {
+            fprintf(stderr, "%s: asm model vs the literal row: %s\n", what, d1);
             mt_fx_fail++;
             ok = 0;
         }
-        if (e1 || e2 || e3) {
-            fprintf(stderr, "%s: C vs the literal row: %s\n", what, e1 ? e1 : e2 ? e2 : e3);
+        if (e1) {
+            fprintf(stderr, "%s: C vs the literal row: %s\n", what, e1);
             mt_fx_fail++;
             ok = 0;
         }
-        FT_CHECK(!(d1 || d2 || d3));
-        FT_CHECK(!(e1 || e2 || e3));
+        FT_CHECK(!d1);
+        FT_CHECK(!e1);
+        /* the collateral-store control: one stray store (a scratchpad byte, a vertex-table byte, a GTE register) applied alike to the model's and the C's result: they
+         * still agree with each other, and the literal image must reject them */
+        {
+            static MtImg cm, cc;
+            u32 k;
+
+            for (k = 0; k < 3; k++) {
+                cm = via_model;
+                cc = via_c;
+                if (k == 0)
+                    cm.sc[0x20] ^= 0x5A, cc.sc[0x20] ^= 0x5A;
+                else if (k == 1)
+                    cm.vt[0x10] ^= 0x5A, cc.vt[0x10] ^= 0x5A;
+                else
+                    cm.gte[20] ^= 0x5A, cc.gte[20] ^= 0x5A;
+                FT_CHECK(mt_diff_img(&cm, &cc) == NULL);
+                FT_CHECK(mt_diff_img(&cm, want) != NULL);
+                FT_CHECK(mt_diff_img(&cc, want) != NULL);
+            }
+        }
     }
     if (pth != NULL)
         *pth = p;
@@ -448,7 +723,10 @@ static inline void mt_fixture(int kind, MtFn *fn, const char *name, const MtFx *
     mt_memory(kind, x, 0);
     mt_gte_literal(x);
     mt_grab(&before);
-    mt_expect(kind, x, &before, &want);
+    if (!mt_expect(kind, x, &before, &want)) {
+        fprintf(stderr, "%s: the closed-form expectation does not apply\n", name);
+        mt_fx_fail++;
+    }
     mt_run(kind, fn, name, &want, NULL, NULL);
 }
 

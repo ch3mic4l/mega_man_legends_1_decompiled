@@ -13,10 +13,14 @@
  *     top byte cleared), and the primitive's +4 is the colour word (scratchpad 0xE4).
  *
  * Two independent expectations: (1) the literal rows below (identity rotation, translation 0, H = 0x400, so a vertex at depth 0x400 has its screen position equal to
- * its x, y, and ZSF3 = 0x400 makes the depth (sum of three) / 4; NCLIP signs by hand from the coordinates), each checked against the whole memory image (the
- * rows' words and nothing else changed); (2) `mt_model` (src/pc/functest/meshtest.h), the asm's instruction sequence over the same memory and the GTE, run on a
- * snapshot, then everything restored and the C run on the same input, memory and all 64 GTE registers compared. Every row also runs through the model and must
- * equal the literal image. Random scenes (seeded) with counters asserted. Hand mutations of the C under test that this test fails are listed in the commit. */
+ * its x, y, and ZSF3 = 0x400 makes the depth (sum of three) / 4; NCLIP signs by hand from the coordinates), each checked against the complete expected image: the
+ * initial image (lists, ordering table, scratchpad, low RAM, mesh header, vertex table, D_80098550 and all 64 GTE registers) plus the words each queued record
+ * changes, and the GTE registers from the closed-form specification in meshtest.h (`mt_spec_gte`: V, IR, MAC, SXY, SZ, OTZ, the mirrors, FLAG, from the row's own vertices
+ * by the documented formulas, cross-checked against the row's literal screen words and depths); every byte a row does not list stays as it was; (2) `mt_model`
+ * (src/pc/functest/meshtest.h), the asm's instruction sequence over the same memory and the GTE, run on a snapshot, then everything restored and the C run on the same
+ * input, memory and all 64 GTE registers compared. Every row also runs through the model and must equal the literal image; a collateral-store control applies one stray
+ * store to both results and the literal image must reject it. Random scenes (seeded) with counters asserted. Hand mutations of the C under test that this test fails are
+ * listed in the commit. */
 #include "meshtest.h"
 
 #define Z4 0x400

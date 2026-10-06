@@ -12,8 +12,10 @@
  * As for the triangles, the first record's RTPT happens before the count is looked at.
  *
  * Expectations: the literal rows below (identity rotation, translation 0, H = 0x400, ZSF3 = ZSF4 = 0x400: a vertex at depth 0x400 has its screen position equal to its
- * x, y, and the depth of four equal depths is 0x400; the fourth vertex at depth 0x800 changes it to 0x500 by hand), each against the whole memory image, and
- * `mt_model` (meshtest.h) on the same snapshotted input, then the C, memory and all 64 GTE registers compared. Random scenes with counters asserted. */
+ * x, y, and the depth of four equal depths is 0x400; the fourth vertex at depth 0x800 changes it to 0x500 by hand), each against the complete expected image (the lists
+ * and the ordering table by the row's numbers, every other byte as it was, the 64 GTE registers from the closed-form specification `mt_spec_gte` of meshtest.h: the
+ * RTPS of the fourth vertex, AVSZ4, the FIFOs and mirrors), and `mt_model` (meshtest.h) on the same snapshotted input, then the C, memory and all 64 GTE registers
+ * compared; a collateral-store control as in func_80027BE0.c. Random scenes with counters asserted. */
 #include "meshtest.h"
 
 #define Z4 0x400

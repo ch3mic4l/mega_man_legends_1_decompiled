@@ -15,9 +15,12 @@
  *     func_80027BE0 and func_80027D94 with (the word at 0xE8, ot, that + 0xC), the word read again before each call, and the word + 0x10 after.
  *
  * Expectations: (1) the literal rows (identity matrices and translations by construction; one non-commutative product by hand: Z90 times X90 = [[0,0,1],[1,0,0],[0,1,0]];
- * the screen words as in the mesh functions' tests), each against the memory image the rows determine (the last part's matrix and translation words, the word 0xE8, the lists and
- * the ordering table; everything else unchanged); (2) the asm's sequence written out in `sx_model` over `ps1ram` and the GTE with the real callees, run on a snapshot, then
- * everything restored and the C run on the same input, memory and all 64 GTE registers compared. Random scenes with counters asserted. */
+ * the screen words as in the mesh functions' tests), each against the complete image the rows determine: the last part's matrix and translation words, the word 0xE8, the
+ * lists and the ordering table, every other byte of the record, the tables, the buffers, the vertex table, the scratchpad, low RAM and D_80098550 as it was, and all 64 GTE
+ * registers from the closed form chained over the parts (`sx_spec_gte`: per part M = P * A and t = the parent's + P * vector, from the initial memory, as RT and TR, then the
+ * two mesh functions' commands by `mt_sp_mesh` of meshtest.h; cross-checked against the rows' literal matrix, translation, screen words and depths); (2) the asm's sequence
+ * written out in `sx_model` over `ps1ram` and the GTE with the real callees, run on a snapshot, then everything restored and the C run on the same input, memory and all 64
+ * GTE registers compared. A collateral-store control applies one stray store to both results of every row; the literal image must reject it. Random scenes with counters asserted. */
 #include "meshtest.h"
 
 #define S_PL 0x00160000u
@@ -285,12 +288,100 @@ static void sx_memory(const SFx *x) {
     pc_gte_ctc2(26, 0x400); /* H */
     pc_gte_ctc2(24, 0);     /* OFX, OFY */
     pc_gte_ctc2(25, 0);
+    pc_gte_ctc2(27, 0);     /* DQA, DQB: IR0 and MAC0 of a projection are 0 */
+    pc_gte_ctc2(28, 0);
     pc_gte_ctc2(29, 0x400); /* ZSF3, ZSF4: the depth of equal depths z is z * 3 / 4 and z */
     pc_gte_ctc2(30, 0x400);
 }
 
+/* the GTE registers after the whole call, from the closed form (meshtest.h: mt_sp_*) chained over the parts: per part the matrix M = P * A (column by column, >> 12) and the
+ * translation t = the parent's + (P * vector) >> 12 (P the parent's matrix at scratchpad 0x08, A the part's at +0x1C8 + 32 * index, the vector at +0x3A8 + 8 * index, all
+ * read from the initial image), which become RT and TR; then the part's two mesh functions (the headers in the group's buffer, the lists, the vertex table: all read from
+ * the initial image) as `mt_sp_mesh`. A call with no part leaves the GTE alone. Returns 0 when an assumption of the closed form is broken */
+static int sx_spec_gte(const SFx *x, const SImg *before, u32 *out) {
+    MtSpec sp;
+    u32 row = before->pl[0x171] == 0 ? 0u : ((s8)before->pl[0x170] != 0 ? 1u : 2u);
+    u32 j = 0, k, i, a, c, w;
+    s32 P[9];
+
+    mt_sp_load(&sp, before->gte);
+    for (a = 0; a < 9; a++) {
+        s16 h;
+
+        memcpy(&h, before->sc + 8 + 2 * a, 2);
+        P[a] = h;
+    }
+    for (k = 0; k < 5; k++) {
+        u32 n = before->tbl[S_CNT + row * 5 + k];
+        u32 grp = mt_rd32(before->tbl + (row * 5 + k) * 4) - MT_ADDR(S_BUF);
+
+        for (i = 0; i < n; i++, j++) {
+            u32 ix = before->tbl[S_IDX + j];
+            const u8 *hd = before->buf + grp + i * 0x10;
+            s32 A[9], M[9], v[3], t[3];
+            int kind;
+
+            for (a = 0; a < 9; a++) {
+                s16 h;
+
+                memcpy(&h, before->pl + 0x1C8 + ix * 32 + 2 * a, 2);
+                A[a] = h;
+            }
+            for (a = 0; a < 3; a++)
+                for (c = 0; c < 3; c++)
+                    M[a * 3 + c] = mt_sp_sar12((int64_t)P[a * 3 + 0] * A[0 * 3 + c] + (int64_t)P[a * 3 + 1] * A[1 * 3 + c] + (int64_t)P[a * 3 + 2] * A[2 * 3 + c]);
+            for (a = 0; a < 3; a++) {
+                s16 h;
+
+                memcpy(&h, before->pl + 0x3A8 + ix * 8 + 2 * a, 2);
+                v[a] = h;
+            }
+            for (a = 0; a < 3; a++)
+                t[a] = (s32)mt_rd32(before->sc + 0x1C + 4 * a) + mt_sp_sar12((int64_t)P[a * 3 + 0] * v[0] + (int64_t)P[a * 3 + 1] * v[1] + (int64_t)P[a * 3 + 2] * v[2]);
+            for (a = 0; a < 9; a++)
+                if (M[a] < -0x8000 || M[a] > 0x7FFF)
+                    mt_sp_fail(&sp, "a matrix element out of range");
+            for (a = 0; a < 9; a++)
+                sp.rt[a] = M[a];
+            for (a = 0; a < 3; a++)
+                sp.tr[a] = t[a];
+            if (mt_rd32(hd + 0xC) != MT_ADDR(MT_VT))
+                mt_sp_fail(&sp, "a mesh header's vertex table is not the shared one");
+            for (kind = 3; kind <= 4; kind++) {
+                u32 stride = kind == 3 ? 0x44u : 0x54u;
+                u32 count = hd[kind == 3 ? 0 : 1];
+                u32 laddr = mt_rd32(hd + (kind == 3 ? 4 : 8)) - MT_ADDR(S_LIST);
+                const u8 *list = before->list + laddr;
+                u32 prim = kind == 3 ? 0x20u : 0x28u;
+                const MtRec *rc = kind == 3 ? x->tri[j] : x->quad[j];
+
+                (void)stride;
+                mt_sp_mesh(&sp, kind, count, list, before->vt, mt_rd32(list + 2 * prim), rc);
+            }
+        }
+    }
+    mt_sp_regs(&sp, before->gte, out);
+    if (j != 0) { /* the control registers the last part's matrix and translation words set (0xC0..0xDC through ctc2 0..7) */
+        for (w = 0; w < 4; w++)
+            out[32 + w] = ((u32)sp.rt[2 * w + 1] << 16) | ((u32)sp.rt[2 * w] & 0xFFFFu);
+        out[32 + 4] = (u32)(s32)(s16)sp.rt[8];
+        for (a = 0; a < 3; a++)
+            out[32 + 5 + a] = (u32)sp.tr[a];
+        if (sp.tr[0] != x->out_t[0] || sp.tr[1] != x->out_t[1] || sp.tr[2] != x->out_t[2])
+            mt_sp_fail(&sp, "the translation disagrees with the row");
+        for (a = 0; a < 9; a++)
+            if (sp.rt[a] != x->out_rot[a])
+                mt_sp_fail(&sp, "the matrix disagrees with the row");
+    } else {
+        memcpy(out, before->gte, 64 * sizeof(u32)); /* nothing ran */
+    }
+    if (!sp.ok)
+        fprintf(stderr, "closed-form GTE of the row: %s\n", sp.why);
+    return sp.ok;
+}
+
 /* the literal image after the call */
-static void sx_expect(const SFx *x, const SImg *before, SImg *want) {
+static int sx_expect(const SFx *x, const SImg *before, SImg *want) {
     u32 row = x->b171 == 0 ? 0u : ((s8)x->b170 != 0 ? 1u : 2u);
     u32 j, tot = 0, k, kind, r;
     int a;
@@ -336,6 +427,7 @@ static void sx_expect(const SFx *x, const SImg *before, SImg *want) {
                 mt_wr32(want->otr + 0x400u + (u32)idx * 4u, 0, (lbase + off) & PSX_TAG_ADDR_MASK);
             }
         }
+    return sx_spec_gte(x, before, want->gte);
 }
 
 static unsigned sx_fail;
@@ -359,7 +451,8 @@ static int sx_run(const char *what, const SImg *want) {
         fprintf(stderr, "%s: C and model differ: %s\n", what, d);
     FT_CHECK(d == NULL);
     if (want != NULL) {
-        const char *d1 = sx_diff(&via_model, want, 1), *d2 = sx_diff(&via_c, want, 1);
+        /* the whole image against the literal one, the GTE registers included */
+        const char *d1 = sx_diff(&via_model, want, 0), *d2 = sx_diff(&via_c, want, 0);
 
         if (d1 != NULL) {
             fprintf(stderr, "%s: asm model vs the literal row: %s\n", what, d1);
@@ -371,6 +464,28 @@ static int sx_run(const char *what, const SImg *want) {
         }
         FT_CHECK(d1 == NULL);
         FT_CHECK(d2 == NULL);
+        /* the collateral-store control: one stray store (the record, a list byte, the scratchpad, a GTE register) applied alike to both results: they still agree with each
+         * other, the literal image rejects them */
+        {
+            static SImg cm, cc;
+            u32 k;
+
+            for (k = 0; k < 4; k++) {
+                cm = via_model;
+                cc = via_c;
+                if (k == 0)
+                    cm.pl[0x20] ^= 0x5A, cc.pl[0x20] ^= 0x5A;
+                else if (k == 1)
+                    cm.list[0x7F0] ^= 0x5A, cc.list[0x7F0] ^= 0x5A;
+                else if (k == 2)
+                    cm.sc[0x30] ^= 0x5A, cc.sc[0x30] ^= 0x5A;
+                else
+                    cm.gte[21] ^= 0x5A, cc.gte[21] ^= 0x5A;
+                FT_CHECK(sx_diff(&cm, &cc, 0) == NULL);
+                FT_CHECK(sx_diff(&cm, want, 0) != NULL);
+                FT_CHECK(sx_diff(&cc, want, 0) != NULL);
+            }
+        }
     }
     changed = memcmp(before.otr, via_c.otr, MT_OTR_LEN) != 0;
     sx_cases++;
@@ -504,7 +619,10 @@ void functest_func_8002786C(void) {
         sx_fixture_idx(&fx);
         sx_memory(&fx);
         sx_grab(&before);
-        sx_expect(&fx, &before, &want);
+        if (!sx_expect(&fx, &before, &want)) {
+            fprintf(stderr, "%s: the closed-form expectation does not apply\n", fx.name);
+            sx_fail++;
+        }
         sx_run(fx.name, &want);
     }
     FT_CHECK(sx_fail == 0);
