@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
-# in the ~/MML1-decomp worktree), mml-reviewer. A hand-launched pane, mml-automater, is never created
-# or closed here; when it sits in our tab it is parked in a temporary tab while the worker column is
-# split off, then put back below the orchestrator:
-#   orchestrator | coder        (no automater: orchestrator | coder / coder2 / reviewer)
+# in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
+# mml-reviewer. A hand-launched pane, mml-automater, is never created or closed here; when it sits in
+# our tab it is parked in a temporary tab while the worker column is split off, then put back below
+# the orchestrator:
+#   orchestrator | coder        (no automater: orchestrator | coder / coder2 / coder3 / reviewer)
 #   automater    | coder2
+#                | coder3
 #                | reviewer
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
+# MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -42,10 +45,11 @@ TEAM_PREFIX="${MML_TEAM_PREFIX:-mml}"
 ORCH_NAME="$TEAM_PREFIX-orchestrator"
 CODER_NAME="$TEAM_PREFIX-coder"
 CODER2_NAME="$TEAM_PREFIX-coder2"
+CODER3_NAME="$TEAM_PREFIX-coder3"
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
 
-# A Herdr restart restores pane names (mml-coder, mml-coder2, mml-reviewer, mml-automater) but not per-pane env,
+# A Herdr restart restores pane names (mml-coder, mml-coder2, mml-coder3, mml-reviewer, mml-automater) but not per-pane env,
 # so a worker pane can come back with MML_ROLE unset (the automater's MML_TEAM=0 is lost the same
 # way); pane name is the authoritative check, MML_ROLE only a
 # fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
@@ -60,8 +64,8 @@ should_run() {
     return 1
   fi
   case "$name" in
-    mml-coder|mml-coder2|mml-reviewer|mml-automater) return 1 ;;
-    "$CODER_NAME"|"$CODER2_NAME"|"$REVIEWER_NAME"|"$AUTOMATER_NAME") return 1 ;;
+    mml-coder|mml-coder2|mml-coder3|mml-reviewer|mml-automater) return 1 ;;
+    "$CODER_NAME"|"$CODER2_NAME"|"$CODER3_NAME"|"$REVIEWER_NAME"|"$AUTOMATER_NAME") return 1 ;;
   esac
   [[ "${MML_TEAM:-}" != "0" ]] || return 1
   return 0
@@ -108,6 +112,8 @@ RENAME_SLEEP=1
 REVIEWER_START_ATTEMPTS=3
 CODER2_DIR="${MML_CODER2_DIR:-$HOME/MML1-decomp}"
 CODER2_BRANCH=decomp
+CODER3_DIR="${MML_CODER3_DIR:-$HOME/MML1-lane3}"
+CODER3_BRANCH=lane3
 
 # Panes we created this run (pane_id) and, across runs, every pane we've ever created (role
 # pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
@@ -379,51 +385,55 @@ else
   log "WARN: could not rename orchestrator pane after $RENAME_ATTEMPTS attempts (non-fatal): ${last_err:-HERDR_PANE_ID not set}"
 fi
 
-# Step 1b: decide whether the team gets a second coder. It works in its own git worktree (default
-# ~/MML1-decomp, branch decomp), which this script never creates: a missing directory, a directory that
-# is not a worktree of this repository, or one on another branch is a WARN, and the team is built
-# without coder2 (never a failure). MML_CODER2=0 turns it off on purpose.
+# Step 1b: decide whether the team gets a second and a third coder. Each works in its own git worktree
+# (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3), which this
+# script never creates: a missing directory, a directory that is not a worktree of this repository, or one
+# on another branch is a WARN, and the team is built without that coder (never a failure). MML_CODER2=0 /
+# MML_CODER3=0 turn them off on purpose.
 coder2_enabled=0
-check_coder2() {
-  if [[ "${MML_CODER2:-}" == "0" ]]; then
-    log "$CODER2_NAME disabled (MML_CODER2=0)"
-    return 0
+coder3_enabled=0
+# check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
+check_extra_coder() {
+  local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" ours theirs top branch
+  if [[ "${!disable_var:-}" == "0" ]]; then
+    log "$name disabled ($disable_var=0)"
+    return 1
   fi
-  local ours theirs top branch
-  if [[ ! -d "$CODER2_DIR" ]]; then
-    log "WARN: coder2 worktree $CODER2_DIR does not exist; building the team without $CODER2_NAME"
-    return 0
+  if [[ ! -d "$dir" ]]; then
+    log "WARN: $label worktree $dir does not exist; building the team without $name"
+    return 1
   fi
   ours="$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || ours=""
-  theirs="$(git -C "$CODER2_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || theirs=""
+  theirs="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || theirs=""
   if [[ -z "$ours" || "$ours" != "$theirs" ]]; then
-    log "WARN: $CODER2_DIR is not a worktree of this repository; building the team without $CODER2_NAME"
-    return 0
+    log "WARN: $dir is not a worktree of this repository; building the team without $name"
+    return 1
   fi
-  top="$(git -C "$CODER2_DIR" rev-parse --show-toplevel 2>/dev/null)" || top=""
-  if [[ -z "$top" || "$(realpath "$top")" != "$(realpath "$CODER2_DIR")" ]]; then
-    log "WARN: $CODER2_DIR is not the top of a worktree; building the team without $CODER2_NAME"
-    return 0
+  top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || top=""
+  if [[ -z "$top" || "$(realpath "$top")" != "$(realpath "$dir")" ]]; then
+    log "WARN: $dir is not the top of a worktree; building the team without $name"
+    return 1
   fi
-  branch="$(git -C "$CODER2_DIR" symbolic-ref -q --short HEAD 2>/dev/null)" || branch=""
-  if [[ "$branch" != "$CODER2_BRANCH" ]]; then
-    log "WARN: $CODER2_DIR is on branch '${branch:-<detached>}', not $CODER2_BRANCH; building the team without $CODER2_NAME"
-    return 0
+  branch="$(git -C "$dir" symbolic-ref -q --short HEAD 2>/dev/null)" || branch=""
+  if [[ "$branch" != "$want_branch" ]]; then
+    log "WARN: $dir is on branch '${branch:-<detached>}', not $want_branch; building the team without $name"
+    return 1
   fi
-  if [[ "$(realpath "$CODER2_DIR")" == "$(realpath "$CWD")" ]]; then
-    log "WARN: the coder2 worktree is our own working directory; building the team without $CODER2_NAME"
-    return 0
+  if [[ "$(realpath "$dir")" == "$(realpath "$CWD")" ]]; then
+    log "WARN: the $label worktree is our own working directory; building the team without $name"
+    return 1
   fi
-  coder2_enabled=1
-  log "$CODER2_NAME will work in $CODER2_DIR (branch $CODER2_BRANCH)"
+  log "$name will work in $dir (branch $want_branch)"
 }
-check_coder2
+if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
+if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
 
-# Step 2: close any live coder / coder2 / reviewer panes so the team restarts fresh. coder2 only when it is
-# part of this run: a disabled or workless coder2 is the user's own pane to leave alone.
+# Step 2: close any live coder / coder2 / coder3 / reviewer panes so the team restarts fresh. coder2 and
+# coder3 only when they are part of this run: a disabled or workless one is the user's own pane to leave alone.
 declare -A closed_pane_ids=()
 close_names=("$CODER_NAME")
 [[ "$coder2_enabled" == "1" ]] && close_names+=("$CODER2_NAME")
+[[ "$coder3_enabled" == "1" ]] && close_names+=("$CODER3_NAME")
 close_names+=("$REVIEWER_NAME")
 log "checking for existing ${close_names[*]} agents"
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
@@ -452,13 +462,14 @@ if [[ -s "$STATE_FILE" ]]; then
     [[ -n "$old_pane_id" ]] || continue
     [[ -n "${closed_pane_ids[$old_pane_id]:-}" ]] && continue
     [[ "$old_pane_id" == "${HERDR_PANE_ID:-}" ]] && continue
-    if [[ "$old_role" == "$CODER2_NAME" && "$coder2_enabled" != "1" ]]; then
-      # coder2 is not part of this run (disabled, or no usable worktree): a live pane that matches its record
-      # is the user's ongoing work, not an orphan. Keep the record for a later run that has coder2 again.
+    if [[ ( "$old_role" == "$CODER2_NAME" && "$coder2_enabled" != "1" ) \
+        || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) ]]; then
+      # this coder is not part of this run (disabled, or no usable worktree): a live pane that matches its record
+      # is the user's ongoing work, not an orphan. Keep the record for a later run that has it again.
       live_terminal_id="$(printf '%s' "$live_panes_json" | jq -r --arg p "$old_pane_id" \
         '[.result.panes[]? | select(.pane_id == $p) | .terminal_id] | first // empty')"
       if [[ -n "$live_terminal_id" && "$live_terminal_id" == "$old_terminal_id" ]]; then
-        log "leaving recorded $old_role pane $old_pane_id alone ($CODER2_NAME is not part of this run); keeping its record"
+        log "leaving recorded $old_role pane $old_pane_id alone ($old_role is not part of this run); keeping its record"
         kept_records+=("$old_role $old_pane_id $old_terminal_id")
       fi
       continue
@@ -543,22 +554,25 @@ automater_parkable() {
 }
 
 # The tab's worker column is evenly divided, so the expected ratio of a split follows from where it sits: the
-# split whose origin is the coder's, running down, holds the coder against the other workers (1 of N); every
-# other split (root right: orchestrator column | worker column; orchestrator over automater; coder2 over
-# reviewer) is 0.5. After the splits, fix every split whose stored ratio is off its expected one (beyond a small
+# column is built top-down, each split keeping the worker above it against the N-i workers still to come, so
+# the down split whose origin is the i-th worker's pane (0 = coder, then coder2, coder3 when present) holds
+# 1 of N-i (N workers: 1/N, 1/(N-1), ..., the last pair 0.5); every other split (root right: orchestrator
+# column | worker column; orchestrator over automater) is 0.5. After the splits, fix every split whose stored ratio is off its expected one (beyond a small
 # tolerance for integer cell rounding): one per pass with `pane resize` on the pane at that split's origin,
 # moving its edge by the difference (--amount is a ratio delta, not an absolute: verified 2026-10-02), then
 # re-read; give up with a WARN after a few passes or on any error.
 LAYOUT_TOLERANCE=0.02
 LAYOUT_PASSES=3
 # jq program: prints "<split id>|<origin pane>|<direction>|<amount>" for the first off split, nothing when all
-# are in place. Arguments: tol, coder (pane id), n (workers in the column).
+# are in place. Arguments: tol, workers (array of the pane ids that sit above a split, in column order),
+# n (workers in the column).
 OFF_SPLIT_JQ='
   .result.layout as $l
   | [$l.splits[]?
      | . as $s
      | ([$l.panes[]? | select(.rect.x == $s.rect.x and .rect.y == $s.rect.y) | .pane_id] | first // "") as $p
-     | (if $s.direction == "down" and $p == $coder then (1 / $n) else 0.5 end) as $e
+     | ($workers | index($p)) as $i
+     | (if $s.direction == "down" and $i != null then (1 / ($n - $i)) else 0.5 end) as $e
      | {id: $s.id, p: $p, d: ($e - $s.ratio), dir: $s.direction}
      | select((if .d < 0 then -.d else .d end) > $tol)] | first // empty
   | [.id, .p,
@@ -569,7 +583,7 @@ equalise_layout() {
   local pass layout bad id pane dir amount ec
   for pass in $(seq 1 "$LAYOUT_PASSES"); do
     layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || { log "WARN: could not read the pane layout to equalise it"; return 0; }
-    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg coder "$coder_pane" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" \
+    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --argjson workers "$workers_json" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" \
       || { log "WARN: could not parse the pane layout"; return 0; }
     if [[ -z "$bad" ]]; then
       [[ "$pass" -gt 1 ]] && log "layout: all splits are at their expected ratios now"
@@ -590,20 +604,31 @@ equalise_layout() {
     fi
   done
   layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || return 0
-  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg coder "$coder_pane" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
+  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --argjson workers "$workers_json" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
     log "WARN: layout: splits are still off their expected ratios after $LAYOUT_PASSES passes; carrying on"
   fi
 }
 
-# Step 3: the worker column, right of us: coder, then coder2 (when enabled), then reviewer, one under the
-# other. With the automater alone below us in our tab, it is parked first (so the first split can be the
-# tab's root, a full-height right split) and put back below the orchestrator right after the three splits,
+# Step 3: the worker column, right of us: coder, then coder2 and coder3 (when enabled), then reviewer, one
+# under the other. With the automater alone below us in our tab, it is parked first (so the first split can be
+# the tab's root, a full-height right split) and put back below the orchestrator right after the splits,
 # before any agent starts: the window in which it is out of our tab is a few herdr calls, and
 # restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path hint for a worker that still
-# has it (see should_run() above); pane name is what actually matters. coder2's pane starts in its
-# worktree, the others in ours.
+# has it (see should_run() above); pane name is what actually matters. coder2's and coder3's panes start in
+# their worktrees, the others in ours.
 n_workers=2
-[[ "$coder2_enabled" == "1" ]] && n_workers=3
+[[ "$coder2_enabled" == "1" ]] && n_workers=$((n_workers + 1))
+[[ "$coder3_enabled" == "1" ]] && n_workers=$((n_workers + 1))
+
+# The existing pane's share of a split that leaves $1 workers (it and the ones still to come) in the column.
+share_of_first() {
+  case "$1" in
+    2) echo 0.5 ;;
+    3) echo 0.3333 ;;
+    4) echo 0.25 ;;
+    *) die "no share for a column of $1 workers" ;;
+  esac
+}
 
 # Splits pane $3 in direction $4 at ratio $5 (the existing pane's share) for the worker $1 (log label, state
 # role $2), starting in directory $6 with MML_ROLE=$7; sets new_pane / new_terminal, records the pane.
@@ -630,15 +655,22 @@ fi
 new_worker_pane coder "$CODER_NAME" "$HERDR_PANE_ID" right 0.5 "$CWD" coder
 coder_pane="$new_pane"; coder_terminal="$new_terminal"
 below_pane="$coder_pane"
+workers=("$coder_pane")   # the panes that sit above a down split, in column order
+remaining="$n_workers"
 coder2_pane=""
+coder3_pane=""
+# each new worker splits the one above it; the pane above keeps 1 of the workers left in the column
 if [[ "$coder2_enabled" == "1" ]]; then
-  # the coder's share of the column is 1 of 3; coder2 and the reviewer then split the rest in two
-  new_worker_pane coder2 "$CODER2_NAME" "$coder_pane" down 0.3333 "$CODER2_DIR" coder
-  coder2_pane="$new_pane"
-  below_pane="$coder2_pane"
+  new_worker_pane coder2 "$CODER2_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CODER2_DIR" coder
+  coder2_pane="$new_pane"; below_pane="$coder2_pane"; workers+=("$coder2_pane"); remaining=$((remaining - 1))
 fi
-new_worker_pane reviewer "$REVIEWER_NAME" "$below_pane" down 0.5 "$CWD" reviewer
+if [[ "$coder3_enabled" == "1" ]]; then
+  new_worker_pane coder3 "$CODER3_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CODER3_DIR" coder
+  coder3_pane="$new_pane"; below_pane="$coder3_pane"; workers+=("$coder3_pane"); remaining=$((remaining - 1))
+fi
+new_worker_pane reviewer "$REVIEWER_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CWD" reviewer
 reviewer_pane="$new_pane"; reviewer_terminal="$new_terminal"
+workers_json="$(printf '%s\n' "${workers[@]}" | jq -R . | jq -sc .)"
 
 restore_automater
 equalise_layout
@@ -650,8 +682,9 @@ run_herdr herdr agent start "$CODER_NAME" --kind claude --pane "$coder_pane" --t
   || die "herdr agent start ${CODER_NAME}"
 log "${CODER_NAME} ready"
 
-# coder2 is the one worker whose failure is not fatal: the team is usable without it, so a failed start or
-# brief is a WARN (its pane is recorded in STATE_FILE, the next run closes it) and the run carries on.
+# coder2 and coder3 are the workers whose failure is not fatal: the team is usable without them, so a failed
+# start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes them) and the run
+# carries on.
 coder2_ready=0
 if [[ "$coder2_enabled" == "1" ]]; then
   log "starting $CODER2_NAME agent"
@@ -661,6 +694,17 @@ if [[ "$coder2_enabled" == "1" ]]; then
     log "$CODER2_NAME ready"
   else
     log "WARN: could not start $CODER2_NAME (non-fatal); carrying on without it"
+  fi
+fi
+coder3_ready=0
+if [[ "$coder3_enabled" == "1" ]]; then
+  log "starting $CODER3_NAME agent"
+  if run_herdr herdr agent start "$CODER3_NAME" --kind claude --pane "$coder3_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
+      --model claude-sonnet-5-5 --effort high -n "MML Coder 3" --remote-control "MML Coder 3" >/dev/null; then
+    coder3_ready=1
+    log "$CODER3_NAME ready"
+  else
+    log "WARN: could not start $CODER3_NAME (non-fatal); carrying on without it"
   fi
 fi
 
@@ -952,6 +996,17 @@ if [[ "$coder2_ready" == "1" ]]; then
   fi
 fi
 
+# coder3 the same way: its "Coder 3 brief" section has the rules that differ (worktree, branch, lane).
+if [[ "$coder3_ready" == "1" ]]; then
+  log "sending brief to $CODER3_NAME"
+  if run_herdr herdr agent prompt "$CODER3_NAME" "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder 3 brief', and follow them; reply 'ready'." \
+      --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null; then
+    log "$CODER3_NAME briefed"
+  else
+    log "WARN: could not brief $CODER3_NAME (non-fatal); carrying on"
+  fi
+fi
+
 brief_reviewer
 log "${REVIEWER_NAME} briefed"
 
@@ -976,4 +1031,4 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
-log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} reviewer=$reviewer_pane"
+log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} reviewer=$reviewer_pane"
