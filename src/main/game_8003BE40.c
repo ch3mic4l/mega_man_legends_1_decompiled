@@ -625,7 +625,17 @@ void func_8003FFA8(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FFB0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800400B8);
+s32 func_80040818(void);
+s32 func_80040710(u8 *rec);
+void func_80040B68(u8 *rec, s32 arg1);
+
+/* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
+ * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts func_80040B68(rec, 2). */
+void func_800400B8(u8 *rec) {
+    if (func_80040818() == 0 && (*(s8 *)(rec + 0x74) != 0 || rec[0xA] != 1 || func_80040710(rec) == 0) && *(s8 *)(rec + 0x112) != 2) {
+        func_80040B68(rec, 2);
+    }
+}
 
 void func_80040130(void) {
 }
