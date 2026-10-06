@@ -459,8 +459,8 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw,
     {
         s32 lo = rng() % 3 ? rnd(-0x30, 0x30) : rnd(-0x500, 0x500), hi = rng() % 3 ? rnd(-0x30, 0x30) : rnd(-0x500, 0x500);
 
-        vecw[0] = rng();
-        vecw[1] = rng();
+        vecw[0] = (u32)(u16)rnd(-2, 2) | ((u32)(u16)rnd(-2, 2) << 16); /* the box offsets S+0x124..0x12A (func_8004B3C0 copies the three words): small */
+        vecw[1] = (u32)(u16)rnd(-2, 2) | ((u32)(u16)rnd(-2, 2) << 16);
         vecw[2] = (u32)(u16)lo | ((u32)(u16)hi << 16);
     }
     switch (rng() % 8) {
@@ -491,10 +491,12 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw,
         for (b = 0; b < l->nbox; b++) {
             TsBox *x = &l->box[b];
 
-            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-5, -1));
-            x->x1 = (u16)(px - (s16)q->org[0] + rnd(1, 5));
-            x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-5, -1));
-            x->z1 = (u16)(pz - (s16)q->org[2] + rnd(1, 5)); /* a box of nonzero extent: func_8004E750 divides by it */
+            /* an extent of at least 6; the four offsets (S+0x124..0x12A, each -2..2, or all 0 without a vector) change the extent a box test divides by
+             * (func_8004E490, func_8004E750: x1 - x0 and y1 - y0 after the offsets) by at most 4, so it stays nonzero for every drawn scene */
+            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3));
+            x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8));
+            x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -3));
+            x->z1 = (u16)(pz - (s16)q->org[2] + rnd(3, 8));
             x->cnt = 1 + (int)(rng() % 2);
             for (j = 0; j < TS_MAXPART; j++) {
                 x->part[j].y0 = (u16)rnd(-50, 50);
