@@ -44,32 +44,24 @@ s32 func_8004E750(s16 *box, s32 arg1);
 #define QLEN 0x340u        /* the queue and a margin behind it */
 #define ORG 62
 
-static int spy_trap;
-
-static s32 bt_trap(s16 *box, s32 type) {
-    (void)box;
-    (void)type;
-    spy_trap++;
-    return 0;
-}
-
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
-    {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))bt_trap},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750", "bt_trap"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
+/* D_8008AA24 as the game has it: E304 twice, E490, E750, then the asm box tests (types 0x40..0x7F; not registered, so a scene that reached one would abort) */
 static void set_table(TsScene *s) {
-    int i;
-
     s->table[0] = PS1_FN_ADDR(func_8004E304);
-    s->table[1] = PS1_FN_ADDR(func_8004E490);
-    s->table[2] = PS1_FN_ADDR(func_8004E750);
-    for (i = 3; i < 8; i++)
-        s->table[i] = PS1_FN_ADDR(bt_trap);
+    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[2] = PS1_FN_ADDR(func_8004E490);
+    s->table[3] = PS1_FN_ADDR(func_8004E750);
+    s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
+    s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;
+    s->table[6] = PS1_KSEG0_BASE + 0x4EF90u;
+    s->table[7] = PS1_KSEG0_BASE + 0x4F150u;
 }
 
 static u32 rng_state = 0x2C794u;
@@ -299,14 +291,12 @@ static void run_one(int want, u32 aoff, const Args *ar, const char *what) {
 
     img_save(&pre, aoff);
     memset(&mc, 0, sizeof(mc));
-    spy_trap = 0;
-    model(aoff, ar->a1, ar->a2, ar->a3);
+        model(aoff, ar->a1, ar->a2, ar->a3);
     img_save(&mod, aoff);
     if (want)
         check_want(aoff, what, "the asm model");
     img_restore(&pre, aoff);
-    spy_trap = 0;
-    func_8002C794(ps1ram + aoff, ar->a1, ar->a2, ar->a3);
+        func_8002C794(ps1ram + aoff, ar->a1, ar->a2, ar->a3);
     img_save(&cres, aoff);
     d = img_diff(&mod, &cres);
     ok = d == NULL;
@@ -511,7 +501,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw,
                 x->part[j].y1 = (u16)rnd(-50, 50);
                 x->part[j].param = (u16)rng();
                 if (j == 0)
-                    x->part[j].type = rng() % 5 == 0 ? (u16)(0x100 + rng() % 0x300) : (u16)((rng() % 3) * 16 + rng() % 16);
+                    x->part[j].type = rng() % 5 == 0 ? (u16)(0x100 + rng() % 0x300) : (u16)((rng() % 4) * 16 + rng() % 16);
                 else
                     x->part[j].type = (u16)rng();
             }
