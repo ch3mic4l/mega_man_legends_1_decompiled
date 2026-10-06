@@ -89,9 +89,13 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3) {
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 prev, n, k, flip;
+    u32 p0, p4;
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(u32 *)pos;           /* PS1-layout, unaligned on the PS1 */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = *(u32 *)(pos + 4);
+    p0 = *(u32 *)pos; /* PS1-layout, unaligned on the PS1 */
+    p4 = *(u32 *)(pos + 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    PS1_ORDER();
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
