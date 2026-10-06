@@ -2539,9 +2539,101 @@ void func_80027678(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027678);
 #endif
 
+#ifdef NON_MATCHING
+/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (FUNCTIONAL, below). */
+extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
+PS1_LAYOUT(SVECTOR, 8);
+
+/* The mesh of one part (the word at scratchpad 0xE8 points at it): the counts of its triangles and quads, the addresses of the two record lists and of the
+ * vertex table (SVECTOR entries). A list record holds the part's primitive twice (one per buffer, selected by scratchpad byte 0) and the vertex indices
+ * of the primitive (bytes 0, 1, 2, and 3 for a quad) as a word. */
+typedef struct {
+    u8 ntri, nquad, pad[2];
+    u32 tris, quads, verts;
+} MeshHdr;
+typedef struct {
+    u32 tag, rgb0, xy0, rgb1, xy1, rgb2, xy2, pad; /* a Gouraud triangle (POLY_G3, 0x1C bytes) */
+} MeshTri;
+typedef struct {
+    MeshTri prim[2];
+    u32 idx;
+} MeshTriRec;
+typedef struct {
+    u32 tag, rgb0, xy0, rgb1, xy1, rgb2, xy2, rgb3, xy3, pad; /* a Gouraud quad (POLY_G4, 0x24 bytes) */
+} MeshQuad;
+typedef struct {
+    MeshQuad prim[2];
+    u32 idx;
+} MeshQuadRec;
+PS1_LAYOUT(MeshHdr, 0x10);
+PS1_LAYOUT(MeshTriRec, 0x44);
+PS1_LAYOUT(MeshQuadRec, 0x54);
+void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts);
+void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts);
+#endif
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002786C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (the original keeps the loop's constants in t5..t9); equivalence test: src/pc/functest/func_80027BE0.c. */
+/* the three vertices of an index word into the GTE and RTPT */
+#define MESH_RTPT3(vt, w) \
+    do { \
+        SVECTOR *a_ = (vt) + ((w) & 0xFF); \
+        SVECTOR *b_ = (vt) + (((w) >> 8) & 0xFF); \
+        SVECTOR *c_ = (vt) + (((w) >> 16) & 0xFF); \
+        gte_lwc2(0, a_, 0); \
+        gte_lwc2(1, a_, 4); \
+        gte_lwc2(2, b_, 0); \
+        gte_lwc2(3, b_, 4); \
+        gte_lwc2(4, c_, 0); \
+        gte_lwc2(5, c_, 4); \
+        gte_ld_wait(); \
+        gte_rtpt(); \
+    } while (0)
+
+/* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
+ * console, as the first record's RTPT does for an empty list: `| PS1_KSEG0_BASE` keeps that read translatable on the PC). Every record's three vertices go through
+ * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
+ * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
+ * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
+void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
+    MeshTriRec *rec = PS1_P(MeshTriRec, mesh->tris | PS1_KSEG0_BASE);
+    s32 n = mesh->ntri;
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    SVECTOR *vt = PS1_P(SVECTOR, *verts | PS1_KSEG0_BASE);
+    MeshTri *p;
+    u32 col;
+    s32 t[2];
+
+    MESH_RTPT3(vt, rec->idx);
+    col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    if (n == 0) {
+        return;
+    }
+    do {
+        p = &rec->prim[buf];
+        MESH_RTPT3(vt, rec->idx);
+        gte_nclip();
+        n--;
+        gte_swc2(24, &t[0], 0);
+        if (t[0] > 0) {
+            gte_swc2(12, &p->xy0, 0);
+            gte_swc2(13, &p->xy1, 0);
+            gte_swc2(14, &p->xy2, 0);
+            gte_avsz3();
+            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(7, &t[1], 0);
+            p->tag = ot[t[1] - D_80098550] | (7u << PSX_TAG_LEN_SHIFT);
+            ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
+            p->rgb0 = col;
+        }
+        rec++;
+    } while (n != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027BE0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027D94);
 
