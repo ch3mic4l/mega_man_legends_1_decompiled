@@ -63,32 +63,43 @@ void func_80044C58(u8 *arg0) {
 extern u8 D_80097DE4, D_80097DE8, D_80097DEC;
 
 void func_80044C94(StgFx *arg0) {
+    u8 v;
+
     arg0->f18 = 0x2E404040;
     arg0->f22 = 0x20;
     arg0->f14 = 0x3D48002E;
     arg0->f23 = 0;
     arg0->f06 |= 0x20;
     arg0->kind |= 2;
+    /* the data byte is read before the store of f3 (as the asm: the record can lie on D_80097DE4 / E8 / EC) */
     switch (arg0->f3) {
     case 1:
         arg0->f24 = 0x20;
+        v = D_80097DE8;
+        PS1_ORDER();
         arg0->f3 = 1;
-        arg0->f0B = D_80097DE8;
+        arg0->f0B = v;
         break;
     case 2:
         arg0->f24 = 0x40;
+        v = D_80097DEC;
+        PS1_ORDER();
         arg0->f3 = 2;
-        arg0->f0B = D_80097DEC;
+        arg0->f0B = v;
         break;
     case 3:
         arg0->f24 = 0x80;
+        v = D_80097DE4;
+        PS1_ORDER();
         arg0->f3 = 0;
-        arg0->f0B = D_80097DE4;
+        arg0->f0B = v;
         break;
     default:
         arg0->f24 = 0xD;
+        v = D_80097DE4;
+        PS1_ORDER();
         arg0->f3 = 0;
-        arg0->f0B = D_80097DE4;
+        arg0->f0B = v;
         break;
     }
     arg0->f0A = 0;
