@@ -13,7 +13,8 @@
  *     (the point is read again before each, from the same words);
  *   - ix = ((x1 - x0) * 0x35) >> 8 and iy = ((y1 - y0) * 0x35) >> 8; the four words are stored as halfwords and then, by a comparison of the 16-bit truncated
  *     value with the box, replaced: sp 0xF0 = xl - ix, replaced by x0 when that (as a signed halfword) is below x0; 0xF8 = xr + ix, replaced by x1 when above;
- *     0xF4 = yt - iy, replaced by y0 when below; 0xFC = yb + iy, replaced by y1 when above; the result is 1.
+ *     0xF4 = yt - iy, replaced by y0 when y0 is below it (`slt a1, v0` at 0x8004F3FC: y0 < value, the opposite sense of the x clamp, so a low value stays and a
+ *     value above y0 becomes y0); 0xFC = yb + iy, replaced by y1 when above; the result is 1.
  *
  * Two independent expectations: (1) the literal rows `fixtures` (hand-derived coordinates and results, the stored halfwords and the complete expected image:
  * boxtest.h `bt_row`); (2) `model()`, the asm's 32-bit register sequence; and a construction in 64-bit integers. For every row: literal == model ==
@@ -83,7 +84,7 @@ static BRes model(const BIn *in) {
     f = (s16)(xr + ix);
     r.out[2] = x1 < f ? (u16)x1 : (u16)(xr + ix);
     f = (s16)(yt - iy);
-    r.out[1] = f < y0 ? (u16)y0 : (u16)(yt - iy);
+    r.out[1] = y0 < f ? (u16)y0 : (u16)(yt - iy); /* slt v0, y0, f (0x8004F3FC), beqz: replace when y0 < f */
     f = (s16)(yb + iy);
     r.out[3] = y1 < f ? (u16)y1 : (u16)(yb + iy);
     return r;
@@ -125,7 +126,7 @@ static BRes construct(const BIn *in) {
     lo = x1 - cx + ix;
     r.out[2] = bt_sx16((u32)(lo & 0xFFFF)) > x1 ? (u16)x1 : (u16)(lo & 0xFFFF);
     lo = y0 + cy - iy;
-    r.out[1] = bt_sx16((u32)(lo & 0xFFFF)) < y0 ? (u16)y0 : (u16)(lo & 0xFFFF);
+    r.out[1] = y0 < bt_sx16((u32)(lo & 0xFFFF)) ? (u16)y0 : (u16)(lo & 0xFFFF);
     lo = y1 - cy + iy;
     r.out[3] = bt_sx16((u32)(lo & 0xFFFF)) > y1 ? (u16)y1 : (u16)(lo & 0xFFFF);
     return r;
@@ -143,54 +144,55 @@ static const BTest T = {"func_8004F150", call_c, model, construct, {-1, -1, -1, 
      {(u16)(f0), (u16)(f4), (u16)(f8), (u16)(fc)}}
 
 static const BFix fixtures[] = {
-    /* box x 0..10, y 0..10 (dx = dy = 10: ix = iy = 10 * 53 >> 8 = 2), no offsets. P (5, 5): both cuts 0, every output is clamped to the box */
-    ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 5, 1, 0, 10, 0, 10, 1, 0, 0, 10, 10),
-    /* P (5, 2): d = 3, q = 3, cx = 3 * 5793 >> 12 = 4; cy = 0: xl = 4, xr = 6, the outputs 4 - 2 = 2 and 6 + 2 = 8 stay, y clamped */
-    ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 2, 1, 0, 10, 0, 10, 1, 2, 0, 8, 10),
+    /* box x 0..10, y 0..10 (dx = dy = 10: ix = iy = 10 * 53 >> 8 = 2), no offsets. P (5, 5): both cuts 0; x is clamped to the box on both sides, y high likewise, but
+     * y low is 0 - 2 = -2 and the asm replaces it only when y0 < -2 (0 < -2 is false): -2 stays */
+    ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 5, 1, 0, 10, 0, 10, 1, 0, -2, 10, 10),
+    /* P (5, 2): d = 3, q = 3, cx = 3 * 5793 >> 12 = 4; cy = 0: xl = 4, xr = 6, the outputs 4 - 2 = 2 and 6 + 2 = 8 stay, y high clamped, y low 0 - 2 = -2 stays */
+    ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 2, 1, 0, 10, 0, 10, 1, 2, -2, 8, 10),
     /* P (5, 1): d = 4, cx = 4 * 5793 >> 12 = 5: xl = 5 is not below px = 5 */
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 1, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
     /* P (3, 5): cx = 0, cy = 2 * 5793 >> 12 = 2: yt = 2, yb = 8, the outputs 2 - 2 = 0 and 8 + 2 = 10 */
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 3, 5, 1, 0, 10, 0, 10, 1, 0, 0, 10, 10),
     /* P (3, 2): cx = 4: xl = 4 is not below px = 3 */
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 3, 2, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
-    /* P (4, 4): cx = cy = 1 (5793 >> 12): the outputs 1 - 2 = -1, 9 + 2 = 11 are clamped to the box */
-    ROW(0, 10, 0, 10, 0, 0, 0, 0, 4, 4, 1, 0, 10, 0, 10, 1, 0, 0, 10, 10),
+    /* P (4, 4): cx = cy = 1 (5793 >> 12): the outputs 1 - 2 = -1 (x: below x0, clamped to 0; y: not above y0 = 0, stays -1) and 9 + 2 = 11 (clamped to 10) */
+    ROW(0, 10, 0, 10, 0, 0, 0, 0, 4, 4, 1, 0, 10, 0, 10, 1, 0, -1, 10, 10),
     /* P on the box's edges: not strictly inside */
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 0, 5, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 10, 5, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 0, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
     ROW(0, 10, 0, 10, 0, 0, 0, 0, 5, 10, 0, 0, 10, 0, 10, 0, 0, 0, 0, 0),
-    /* box 0..100 square (ix = iy = 100 * 53 >> 8 = 20). P (50, 35): d = 15, cx = 15 * 5793 >> 12 = 21, cy = 0: xl = 21, xr = 79: outputs 1 and 99, y clamped */
-    ROW(0, 100, 0, 100, 0, 0, 0, 0, 50, 35, 1, 0, 100, 0, 100, 1, 1, 0, 99, 100),
-    /* P (35, 50): the same in y: yt = 21, yb = 79: outputs 1 and 99 */
-    ROW(0, 100, 0, 100, 0, 0, 0, 0, 35, 50, 1, 0, 100, 0, 100, 1, 0, 1, 100, 99),
-    /* P (35, 35): both */
-    ROW(0, 100, 0, 100, 0, 0, 0, 0, 35, 35, 1, 0, 100, 0, 100, 1, 1, 1, 99, 99),
-    /* P (29, 35): cy = 21 * 5793 >> 12 = 29: yt = 29, yb = 71: outputs 29 - 20 = 9 and 71 + 20 = 91 */
-    ROW(0, 100, 0, 100, 0, 0, 0, 0, 29, 35, 1, 0, 100, 0, 100, 1, 1, 9, 99, 91),
+    /* box 0..100 square (ix = iy = 100 * 53 >> 8 = 20). P (50, 35): d = 15, cx = 15 * 5793 >> 12 = 21, cy = 0: xl = 21, xr = 79: outputs 21 - 20 = 1 and 79 + 20 = 99; y: yt - iy = 0 - 20 = -20 stays (0 < -20 is false), yb + iy = 120 clamps to 100 */
+    ROW(0, 100, 0, 100, 0, 0, 0, 0, 50, 35, 1, 0, 100, 0, 100, 1, 1, -20, 99, 100),
+    /* P (35, 50): the same in y: cy = 21, yt = 21, yb = 79: yt - iy = 1 is above y0 = 0 and is replaced by it (0 < 1): 0; yb + iy = 99 stays; x: xl - ix = -20 clamps to 0, xr + ix = 120 to 100 */
+    ROW(0, 100, 0, 100, 0, 0, 0, 0, 35, 50, 1, 0, 100, 0, 100, 1, 0, 0, 100, 99),
+    /* P (35, 35): both cuts 21 (d = 15, q = 15, 15 * 5793 >> 12 = 21): x outputs 1 and 99; y low 1 is replaced by 0 (0 < 1), y high 99 stays */
+    ROW(0, 100, 0, 100, 0, 0, 0, 0, 35, 35, 1, 0, 100, 0, 100, 1, 1, 0, 99, 99),
+    /* P (29, 35): cy = 21 * 5793 >> 12 = 29: yt = 29, yb = 71: outputs 29 - 20 = 9 and 71 + 20 = 91; y low 9 is above y0 = 0 and is replaced by it (0 < 9): 0; x: cx = 21, outputs 1 and 99 */
+    ROW(0, 100, 0, 100, 0, 0, 0, 0, 29, 35, 1, 0, 100, 0, 100, 1, 1, 0, 99, 91),
     /* P (21, 35): d = 29, cy = 29 * 5793 >> 12 = 41; xl = 21 is not below px = 21 */
     ROW(0, 100, 0, 100, 0, 0, 0, 0, 21, 35, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0),
     /* P (22, 35): cy = 28 * 5793 >> 12 = 39: yt = 39 is not below py = 35 */
     ROW(0, 100, 0, 100, 0, 0, 0, 0, 22, 35, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0),
     /* a wide box 0..20 by 0..10 (ix = 20 * 53 >> 8 = 4, iy = 2), P (8, 3): cx: d = 2, q = 2 * 20 / 10 = 4, 4 * 5793 >> 12 = 5; cy: d = 2, q = 2 * 10 / 20 = 1,
-     * cy = 1: xl = 5, xr = 15, yt = 1, yb = 9: outputs 1, 19, and -1 -> 0, 11 -> 10 */
-    ROW(0, 20, 0, 10, 0, 0, 0, 0, 8, 3, 1, 0, 20, 0, 10, 1, 1, 0, 19, 10),
+     * cy = 1: xl = 5, xr = 15, yt = 1, yb = 9: outputs 5 - 4 = 1 and 15 + 4 = 19; y low 1 - 2 = -1 stays (0 < -1 is false), y high 9 + 2 = 11 -> 10 */
+    ROW(0, 20, 0, 10, 0, 0, 0, 0, 8, 3, 1, 0, 20, 0, 10, 1, 1, -1, 19, 10),
     /* odd extents x 0..7 (dx 7, ix = 7 * 53 >> 8 = 1), y 0..5 (dy 5, iy = 1), P (5, 3): cx: d = |2 - 3| = 1, q = 7 / 5 = 1, cx = 1; cy: d = |3 - 5| = 2,
      * q = 2 * 5 / 7 = 1, cy = 1: xl = 1, xr = 6, yt = 1, yb = 4: outputs 1 - 1 = 0, 6 + 1 = 7, 0, 5 */
     ROW(0, 7, 0, 5, 0, 0, 0, 0, 5, 3, 1, 0, 7, 0, 5, 1, 0, 0, 7, 5),
-    /* the negative quadrant x -100..0, y -100..0, P (-50, -65): d = |-50 + 65| = 15, cx = 21: xl = -79, xr = -21: outputs -99 (above x0), -1; y: cy = 0, yt = -100
-     * minus 20 clamps to -100, yb 0 + 20 clamps to 0 */
-    ROW(-100, 0, -100, 0, 0, 0, 0, 0, -50, -65, 1, -100, 0, -100, 0, 1, -99, -100, -1, 0),
+    /* the negative quadrant x -100..0, y -100..0, P (-50, -65): m = -100 + 50 = -50, d = |-50 + 65| = 15, cx = 21 (cy = 0): xl = -79, xr = -21: outputs -79 - 20 = -99 (above x0), -21 + 20 = -1;
+     * y: cy = 0, yt = -100, iy = 20: -100 - 20 = -120 stays (-100 < -120 is false), yb 0 + 20 clamps to 0 */
+    ROW(-100, 0, -100, 0, 0, 0, 0, 0, -50, -65, 1, -100, 0, -100, 0, 1, -99, -120, -1, 0),
     /* y -5..0 (dy 5, iy = 1), x 0..4 (dx 4, ix = 4 * 53 >> 8 = 0), P (2, -1): m = -5 + 2 = -3, d = 2, q = 2 * 4 / 5 = 1, cx = 1; cy = 0: xl = 1, xr = 3: outputs 1,
-     * 3; yt = -5 - 1 clamps to -5, yb = 0 + 1 clamps to 0 */
-    ROW(0, 4, -5, 0, 0, 0, 0, 0, 2, -1, 1, 0, 4, -5, 0, 1, 1, -5, 3, 0),
+     * 3; yt = -5 - 1 = -6 stays (-5 < -6 is false), yb = 0 + 1 clamps to 0 */
+    ROW(0, 4, -5, 0, 0, 0, 0, 0, 2, -1, 1, 0, 4, -5, 0, 1, 1, -6, 3, 0),
     /* the offsets, each different: the stored box 3, 14, 2, 11 minus 3 (sp 0x126), 4 (0x124), 2 (0x12A), 1 (0x128) is the box 0..10, 0..10 of the second row, which
-     * the function stores back */
-    ROW(3, 14, 2, 11, 3, 4, 2, 1, 5, 2, 1, 0, 10, 0, 10, 1, 2, 0, 8, 10),
+     * the function stores back (its outputs 2, -2, 8, 10 included) */
+    ROW(3, 14, 2, 11, 3, 4, 2, 1, 5, 2, 1, 0, 10, 0, 10, 1, 2, -2, 8, 10),
     /* the offset 0x8000 wraps the stored halfword: 0 - 0x8000 stores 0x8000 (x0 = -32768); x1 = 100, y 0..100: dx 32868, dy 100, ix = 32868 * 53 >> 8 = 6804, iy = 20. P (-20000, 50):
      * cx = 0 (the row 50 is the middle), cy: m = -32768 + 16434 = -16334, d = 3666, q = 3666 * 100 / 32868 = 11, cy = 11 * 5793 >> 12 = 15: xl = -32768, xr = 100, yt = 15, yb = 85.
-     * xl - ix = -39572 wraps to 25964 as a halfword, which is not below x0: stored as is; 100 + 6804 clamps to 100; 15 - 20 clamps to 0; 85 + 20 clamps to 100 */
-    ROW(0, 100, 0, 100, 0x8000, 0, 0, 0, -20000, 50, 1, 0x8000, 100, 0, 100, 1, 25964, 0, 100, 100),
+     * xl - ix = -39572 wraps to 25964 as a halfword, which is not below x0: stored as is; 100 + 6804 clamps to 100; y low 15 - 20 = -5 stays (0 < -5 is false); 85 + 20 clamps to 100 */
+    ROW(0, 100, 0, 100, 0x8000, 0, 0, 0, -20000, 50, 1, 0x8000, 100, 0, 100, 1, 25964, -5, 100, 100),
 };
 
 void functest_func_8004F150(void) {
