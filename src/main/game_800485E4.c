@@ -1408,9 +1408,158 @@ s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FBE8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FF14.c); no match attempt (division by a sum of products: a shape of its own). A callee
+ * of func_8004F44C.
+ * Moves the position arg0 (halfwords x y z) by the contact distances to the scratchpad's edges, for the mode arg1 (0..3; another mode returns 0): dx = S+0xF8 (modes 0, 2)
+ * or S+0xF0 (1, 3) minus (x - 4 for 0 and 2, x + 4 for 1 and 3), dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus (z + 4 for 0 and 1, z - 4 for 2 and 3) (32-bit); t = dx * dz,
+ * den = dx * dx + dz * dz (a zero den traps in the asm), e[0] = (t * dz) / den and e[2] = (t * dx) / den (the products wrap in 32 bits, each quotient is kept in 16 bits),
+ * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
+ * made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case arg0[0] += e[0], arg0[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
+ * func_80050B74(e), func_80050BB4(e), result 0. */
+s32 func_8004FF14(s16 *arg0, s32 arg1) {
+    s16 e[3];
+    s32 dx, dz, t, den, ax, ay;
 
+    switch (arg1) {
+    case 0:
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        break;
+    case 1:
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        break;
+    case 2:
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        break;
+    case 3:
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        break;
+    default:
+        return 0;
+    }
+    t = dx * dz;
+    den = dx * dx + dz * dz;
+    e[0] = (t * dz) / den;
+    e[2] = (t * dx) / den;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    } else {
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    }
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        ax = e[0];
+        if (ax < 0) {
+            ax = -ax;
+        }
+        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+            ay = e[2];
+            if (ay < 0) {
+                ay = -ay;
+            }
+            if (!(e[1] >= 0 ? ay < e[1] : ay < -e[1])) {
+                arg0[1] += e[1];
+                *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+                return 1;
+            }
+        }
+    }
+    arg0[0] += e[0];
+    arg0[2] += e[2];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
+    func_80050B74(e);
+    func_80050BB4(e);
+    return 0;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); no match attempt (the shape of func_8004FF14 without the division). A callee of
+ * func_8004F44C.
+ * For the mode arg1 (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
+ * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at arg0 +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
+ * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
+ * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
+ * every other case arg0[0] += e[0], arg0[2] += e[2], func_80050B74(e), func_80050BB4(e), result 0. */
+s32 func_800501E8(s16 *arg0, s32 arg1) {
+    s16 e[3];
+    s32 fx, fz, dx, dz, ax, az;
+
+    switch (arg1) {
+    case 0:
+        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        dx = arg0[0];
+        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        break;
+    case 1:
+        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        dx = arg0[0];
+        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        break;
+    case 2:
+        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        dx = arg0[0];
+        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        break;
+    case 3:
+        fx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        dx = arg0[0];
+        fz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        break;
+    default:
+        return 0;
+    }
+    dz = arg0[2];
+    dx = fx - dx;
+    dz = fz - dz;
+    ax = dx;
+    if (ax < 0) {
+        ax = -ax;
+    }
+    az = dz;
+    if (az < 0) {
+        az = -az;
+    }
+    if (az < ax) {
+        e[0] = dx > 0 ? az : -az;
+        e[2] = dz;
+    } else {
+        e[0] = dx;
+        e[2] = dz > 0 ? ax : -ax;
+    }
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    } else {
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    }
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        ax = e[0];
+        if (ax < 0) {
+            ax = -ax;
+        }
+        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+            arg0[1] += e[1];
+            *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+            return 1;
+        }
+    }
+    arg0[0] += e[0];
+    arg0[2] += e[2];
+    func_80050B74(e);
+    func_80050BB4(e);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
 
