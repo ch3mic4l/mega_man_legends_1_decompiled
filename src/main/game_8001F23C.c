@@ -3639,7 +3639,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; it reads the block's pointer B once, the asm re-reads it after the first loop, which differs only when the block lies inside array A, docs/pc-port.md, "FUNCTIONAL equivalence tests").
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; the block's pointer B is read after the first loop, as in the asm, so a block lying inside array A (loop A's store on that word) is followed, and the arrays are translated only when their count is not 0; docs/pc-port.md, "FUNCTIONAL equivalence tests").
  * Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
@@ -3647,32 +3647,40 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D004);
  * n1 * 0x44 + n2 * 0x54 bytes after the array they belong to. */
 void func_8002D0D0(u8 *block, u32 offset) {
     u32 hdr = ((u32 *)block)[0]; /* PS1-layout */
-    u32 *pa = PS1_P(u32, ((u32 *)block)[1]);
-    u32 *pb = PS1_P(u32, ((u32 *)block)[2]);
+    u32 aw = ((u32 *)block)[1];
     u32 n1 = hdr & 0xFF;
     u32 n2 = (hdr >> 8) & 0xFF;
-    u32 *sa = (u32 *)((u8 *)pa + n1 * 0x44 + n2 * 0x54);
-    u32 *sb = (u32 *)((u8 *)pb + n1 * 0x44 + n2 * 0x54);
+    u32 bw;
+    u32 *pa, *pb, *sa, *sb;
     u32 i, j;
     s32 w, base;
 
-    base = 0;
-    for (i = 0; i < n1; i++, base += 0x11) {
-        w = base;
-        for (j = 0; j < 2; j++, w += 8) {
-            pa[w + 3] = sa[w + 3] + offset;
-            pa[w + 5] = sa[w + 5] + offset;
-            pa[w + 7] = sa[w + 7] + offset;
+    if (n1 != 0) {
+        pa = PS1_P(u32, aw);
+        sa = PS1_P(u32, aw + n1 * 0x44 + n2 * 0x54);
+        base = 0;
+        for (i = 0; i < n1; i++, base += 0x11) {
+            w = base;
+            for (j = 0; j < 2; j++, w += 8) {
+                pa[w + 3] = sa[w + 3] + offset;
+                pa[w + 5] = sa[w + 5] + offset;
+                pa[w + 7] = sa[w + 7] + offset;
+            }
         }
     }
-    base = 0;
-    for (i = 0; i < n2; i++, base += 0x15) {
-        w = base;
-        for (j = 0; j < 2; j++, w += 0xA) {
-            pb[w + 3] = sb[w + 3] + offset;
-            pb[w + 5] = sb[w + 5] + offset;
-            pb[w + 7] = sb[w + 7] + offset;
-            pb[w + 9] = sb[w + 9] + offset;
+    bw = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
+    if (n2 != 0) {
+        pb = PS1_P(u32, bw);
+        sb = PS1_P(u32, bw + n1 * 0x44 + n2 * 0x54);
+        base = 0;
+        for (i = 0; i < n2; i++, base += 0x15) {
+            w = base;
+            for (j = 0; j < 2; j++, w += 0xA) {
+                pb[w + 3] = sb[w + 3] + offset;
+                pb[w + 5] = sb[w + 5] + offset;
+                pb[w + 7] = sb[w + 7] + offset;
+                pb[w + 9] = sb[w + 9] + offset;
+            }
         }
     }
 }
@@ -3705,7 +3713,7 @@ void func_8002D318(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8002D320.c (pc_functest: record indices at their edges, counts, list layouts, the wrapping sum; the load of list B before loop A is a probe, PC_FUNCTEST_PROBE_ALIAS=1); the title-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8002D320.c (pc_functest: record indices at their edges, counts, list layouts, the wrapping sum; all four list addresses are loaded before loop A, as in the asm, and a list is translated only when its count is not 0); the title-rung RAM compare (M7) is pending. Not
  * attempted for a match (stored addresses, translated at use). */
 /* Blends two keyframes of a model's vertex animation. arg0 is the model's address as a word (the callers pass a record's word, C1): the
  * table whose address is stored at +0x70 of the model has 0x14-byte records; arg1 names two of them (low half: the target, high half: the
@@ -3718,12 +3726,16 @@ void func_8002D320(u32 arg0, u32 arg1, s32 arg2) {
     u32 counts = *(u32 *)(dst + 0x14);
     u32 na = (counts & 0xFF) * 3;
     u32 nb = ((counts >> 8) & 0xFF) * 3;
+    u32 oaw = *(u32 *)(dst + 0x18); /* PS1-layout: all four list addresses are loaded before loop A, as in the asm (A's stores may land on them) */
+    u32 iaw = *(u32 *)(src + 0x18);
+    u32 obw = *(u32 *)(dst + 0x1C);
+    u32 ibw = *(u32 *)(src + 0x1C);
     u32 i;
     s32 *out, *in;
 
     if (na != 0) {
-        out = PS1_P(s32, *(u32 *)(dst + 0x18));
-        in = PS1_P(s32, *(u32 *)(src + 0x18));
+        out = PS1_P(s32, oaw);
+        in = PS1_P(s32, iaw);
         i = 0;
         do {
             i += 3;
@@ -3734,8 +3746,8 @@ void func_8002D320(u32 arg0, u32 arg1, s32 arg2) {
         } while (i < na);
     }
     if (nb != 0) {
-        out = PS1_P(s32, *(u32 *)(dst + 0x1C));
-        in = PS1_P(s32, *(u32 *)(src + 0x1C));
+        out = PS1_P(s32, obw);
+        in = PS1_P(s32, ibw);
         i = 0;
         do {
             i += 3;

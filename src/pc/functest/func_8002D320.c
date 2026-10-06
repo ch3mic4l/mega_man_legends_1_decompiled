@@ -22,9 +22,9 @@
  * four list areas in `ps1ram` filled with random words; record indices up to 0xFFFF are placed at their real offsets (the table's three words are
  * restored afterwards). A zero count with a list address that is not a RAM address: the asm only loads it, so the C must not translate it.
  *
- * A REAL DIFFERENCE, kept out of the default run: the asm loads list B's two addresses before loop A, the C after it. They differ when loop A's
- * stores hit the destination's +0x1C or the source's +0x1C word (output list A lying on the table's own words). `probe_alias()` shows it and is run only
- * with PC_FUNCTEST_PROBE_ALIAS=1. The callers (a script over the asm tree: 132 `jal` sites, all in stage overlays) pass in a1 a constant of the form
+ * The asm loads list B's two addresses before loop A; they matter when loop A's stores hit the destination's +0x1C or the source's +0x1C word (output
+ * list A lying on the table's own words). The C loads all four addresses before loop A too (fixed by task aliasorder; before, it loaded list B's after
+ * loop A and this case was a probe run only with PC_FUNCTEST_PROBE_ALIAS=1, now removed): the case at the end runs in every default run. The callers (a script over the asm tree: 132 `jal` sites, all in stage overlays) pass in a1 a constant of the form
  * (source << 16) | destination with nine distinct values (0x4..0x13) at 122 of them; the other 10 sites were not audited, and nothing was audited about
  * the model data, so no bound on the inputs is claimed. */
 #include "functest.h"
@@ -37,7 +37,6 @@
 #define SIGN_BIT (1u << 31)
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
@@ -478,27 +477,28 @@ void functest_func_8002D320(void) {
     FT_CHECK(ncases > 7000 && nbyconstruct > ncases / 2);
     full_compare("final");
 
-    /* the difference, off by default: output list A lying on the destination's list-B address word */
-    if (getenv("PC_FUNCTEST_PROBE_ALIAS") != NULL) {
-        u32 dst, new_ob = list_ptr(OB, 8, PS1_KSEG0_BASE), off = 0x100u, bad = 0;
+    /* output list A lying on the destination's list-B address word (v 0) or on the source's (v 1): the asm loaded both addresses before loop A */
+    for (k = 0; k < 2; k++) {
+        u32 dst, srcr, new_w = list_ptr(k ? IB : OB, 8, PS1_KSEG0_BASE), off = 0x100u, bad = 0;
         int ok;
 
         c = base_case();
         c.d = 2;
         c.s = 5;
         dst = TAB + c.d * 0x14u;
+        srcr = TAB + c.s * 0x14u;
         c.counts = 1u | (2u << 8);
-        c.oa = PS1_KSEG0_BASE + dst + 0x1Cu; /* entry 0 of A: its word 0 is the destination's B address, word 1 the next word */
+        c.oa = PS1_KSEG0_BASE + (k ? srcr : dst) + 0x1Cu; /* entry 0 of A: its word 0 is that record's B address, word 1 the next word */
         c.off = off;
         fill_random(LISTS, LISTS_LEN);
         fill_random(TAB, TAB_WIN);
         wr32(ps1ram, MODEL + 0x70, PS1_KSEG0_BASE + TAB);
         wr32(ps1ram, dst + 0x14u, c.counts);
         wr32(ps1ram, dst + 0x18u, c.oa);
-        wr32(ps1ram, dst + 0x1Cu, c.ob); /* the original B address, which the asm loaded before loop A */
-        wr32(ps1ram, TAB + c.s * 0x14u + 0x18u, c.ia);
-        wr32(ps1ram, TAB + c.s * 0x14u + 0x1Cu, c.ib);
-        wr32(ps1ram, strip(c.ia), new_ob - off); /* A's input word 0: loop A will store new_ob here... the C then reads it as B's address */
+        wr32(ps1ram, dst + 0x1Cu, c.ob); /* the original B addresses, which the asm loaded before loop A */
+        wr32(ps1ram, srcr + 0x18u, c.ia);
+        wr32(ps1ram, srcr + 0x1Cu, c.ib);
+        wr32(ps1ram, strip(c.ia), new_w - off); /* A's input word 0: loop A will store new_w on the address word, where a late read would find it */
         memcpy(sh, ps1ram, PS1_RAM_SIZE);
         asm_model(sh, PS1_KSEG0_BASE + MODEL, (c.s << 16) | c.d, off);
         func_8002D320(PS1_KSEG0_BASE + MODEL, (c.s << 16) | c.d, (s32)off);
@@ -507,8 +507,8 @@ void functest_func_8002D320(void) {
             for (bad = 0; bad < PS1_RAM_SIZE; bad++)
                 if (ps1ram[bad] != sh[bad])
                     break;
-            fprintf(stderr, "func_8002D320: A's output on the destination's B address word: first difference at 0x%X (got 0x%02X want 0x%02X): the C read B's addresses after loop A\n",
-                    bad, ps1ram[bad], sh[bad]);
+            fprintf(stderr, "func_8002D320: A's output on the %s's B address word: first difference at 0x%X (got 0x%02X want 0x%02X): the C read B's addresses after loop A\n",
+                    k ? "source" : "destination", bad, ps1ram[bad], sh[bad]);
         }
         FT_CHECK(ok);
     }
