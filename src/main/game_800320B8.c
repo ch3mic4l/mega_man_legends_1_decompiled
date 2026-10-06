@@ -1291,12 +1291,18 @@ s32 func_80036D40(u8 *blk) {
     }
     if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_P(u32, *(u32 *)(blk + 0x10));
+            u32 *w = PS1_P(u32, PS1_KSEG0_BASE + *(u32 *)(blk + 0x10)); /* func_80036C50 stored the address masked with 0x7FFFFF */
+            s32 cnt;
+            u32 flags;
 
             blk[7] = 0;
             blk[6] = 0;
-            D_80098560--;
-            w[1] |= 1;
+            cnt = D_80098560;
+            flags = w[1]; /* both loads come before the counter's store (w + 4 can be the counter) */
+            PS1_ORDER();  /* the host compiler would move the load of w[1] below the store: it takes w for no alias of the named counter */
+            D_80098560 = cnt - 1;
+            PS1_ORDER();
+            w[1] = flags | 1;
             return 1;
         }
     }
