@@ -18,6 +18,7 @@ void func_800319F4(u8 *arg0);
 extern u8 D_800A2D08[];
 extern u32 D_80098818[], D_800987EC[], D_80098A4C[], D_800989CC[];
 
+#define TOP (1u << 31)
 #define POOL_LEN (16u * 0x24u)
 
 typedef struct {
@@ -47,7 +48,7 @@ static int model_broken; /* control: the model sets the next slot's bit; the fix
 static void model(int n, u8 *arg0) {
     u32 v1, v0, a1;
 
-    v1 = 0x80000000u >> ((n + model_broken) & 31);
+    v1 = TOP >> ((n + model_broken) & 31);
     v0 = D_80098818[0];
     a1 = D_800987EC[0];
     v0 |= v1;
@@ -90,12 +91,12 @@ typedef struct {
 } Fx;
 
 static const Fx fixtures[] = {
-    {0, 0x00000000u, 0xFFFFFFFFu, 0x55, 0x80000000u},
+    {0, 0x00000000u, 0xFFFFFFFFu, 0x55, TOP},
     {1, 0x00000000u, 0xFFFFFFFFu, 0x01, 0x40000000u},
     {15, 0x00000000u, 0xFFFFFFFFu, 0xFF, 0x00010000u},
     {3, 0x00000001u, 0xFFFFFFFFu, 0x07, 0x10000001u},
     {3, 0x10000000u, 0xFFFFFFFFu, 0x07, 0x10000000u},
-    {2, 0x80000000u, 0x00000000u, 0x09, 0x00000000u},
+    {2, TOP, 0x00000000u, 0x09, 0x00000000u},
     {2, 0xFFFFFFFFu, 0xF0F0F0F0u, 0x09, 0xF0F0F0F0u},
     {4, 0x00000000u, 0xF7FFFFFFu, 0x01, 0x00000000u},
     {7, 0xF0F0F0F0u, 0xFFFFFFFFu, 0x01, 0xF1F0F0F0u},
@@ -158,7 +159,7 @@ void functest_func_800319F4(void) {
     for (k = 0; k < 20000; k++) {
         int n = (int)(rng() % 16u);
         u32 fm = rng(), am = rng();
-        u32 bit = 0x80000000u >> n;
+        u32 bit = TOP >> n;
 
         for (i = 0; i < (int)POOL_LEN; i++)
             st.pool[i] = (u8)rng();
