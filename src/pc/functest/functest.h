@@ -104,5 +104,7 @@ void functest_func_80050400(void);
 void functest_func_8004F44C(void);
 void functest_func_8004BDC8(void);
 void functest_func_800341BC(void);
+void functest_func_800318D8(void);
+void functest_func_80031930(void);
 
 #endif
