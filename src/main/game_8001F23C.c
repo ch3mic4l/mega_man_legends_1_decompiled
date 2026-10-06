@@ -3558,6 +3558,7 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     if (n < 0x40) {
         QueueRec *q = &D_800ACE00[n];
         s32 h;
+        u32 w56, w16, cnt;
 
         q->f0 = *(u16 *)(arg0 + 0x14);
         if (*(s8 *)(arg0 + 0x76) != 0) {
@@ -3572,10 +3573,15 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
         }
         q->f2 = h;
         q->f4 = *(u16 *)(arg0 + 0x18);
+        /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +0x56 before the store of +8, the
+         * count read again before the store of +6, +0x16 read after it and before the count's store (as func_8002C794) */
+        w56 = *(u16 *)(arg0 + 0x56);
         q->f8 = arg1 | (arg3 << 14);
-        q->f6 = (*(u16 *)(arg0 + 0x56) & 0xFFF) | ((arg2 >> 6) << 12);
-        D_800987D8[0] = n + 1;
-        q->fA = h - *(u16 *)(arg0 + 0x16);
+        cnt = D_800987D8[0];
+        q->f6 = (w56 & 0xFFF) | ((arg2 >> 6) << 12);
+        w16 = *(u16 *)(arg0 + 0x16);
+        D_800987D8[0] = cnt + 1;
+        q->fA = h - w16;
     }
 }
 #else
