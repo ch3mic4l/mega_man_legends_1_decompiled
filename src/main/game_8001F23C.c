@@ -1338,6 +1338,7 @@ void func_80022FD4(u32 *arg0) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(arg0);
     for (i = 0; i < 11; i++, rec++) {
         u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
+        u16 h30;
 
         if (src == NULL) {
             continue;
@@ -1353,8 +1354,9 @@ void func_80022FD4(u32 *arg0) {
         rec->h1E = src[7];
         rec->h2C = src[8];
         rec->h2E = src[9];
+        h30 = src[10]; /* read before the store of p34, as the asm (the source can be the record: src + 0x14 is +0x34) */
         rec->p34 = PS1_A(src + 0x10);
-        rec->h30 = src[10];
+        rec->h30 = h30;
         if ((rec->h0 >> 8) != 0) {
             rec->h18 = rec->h1C;
             rec->h1A = rec->h1E;

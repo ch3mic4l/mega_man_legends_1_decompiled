@@ -448,4 +448,18 @@ void functest_func_80022FD4(void) {
         /* the records start from a pattern whose high bytes make the flag non-zero for some */
         run_case(&c, tag++, 0);
     }
+
+    /* the source is the record itself: src + 0x14 is the word p34 (+0x34), the halfword s10 the asm reads BEFORE it stores p34 (offset 0x20: the low half of p34 is s10;
+     * 0x22: the high half): one record at a time, then all eleven (model only; the pre-fix C read s10 after the store of p34) */
+    for (j = 0; j < 2; j++) {
+        u32 off = j ? 0x22u : 0x20u;
+        for (k = 0; k <= NREC; k++) {
+            base_case(&c);
+            c.own_src = 0;
+            for (i = 0; i < NREC; i++)
+                c.entry[i] = (k == NREC || i == k) ? PS1_KSEG0_BASE + local_rec(i) + off : 0;
+            c.table_arg = PS1_KSEG0_BASE + TABLE;
+            run_case(&c, tag++, 0);
+        }
+    }
 }
