@@ -784,7 +784,7 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void func_80034EB8(void) {
     u8 *rec = D_800B51B0;
     u8 *fl = D_800B51B0 + 0x174;
-    u32 n = D_800988E0[0];
+    u32 n;
     s32 mode = 0;
     s32 zbase, zcur, bestA, bestB, a3, s2;
     u32 j, cls;
@@ -792,6 +792,7 @@ void func_80034EB8(void) {
     SVECTOR cur, keepA, keepB;
 
     func_80035508();
+    n = D_800988E0[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
         mode = D_800B56E8[0];
     }
