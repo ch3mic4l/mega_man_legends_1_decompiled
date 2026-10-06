@@ -2635,7 +2635,55 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027BE0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (as func_80027BE0); equivalence test: src/pc/functest/func_80027D94.c. */
+/* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
+ * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
+ * or'ed in (the quad code). */
+void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
+    MeshQuadRec *rec = PS1_P(MeshQuadRec, mesh->quads | PS1_KSEG0_BASE);
+    s32 n = mesh->nquad;
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    SVECTOR *vt = PS1_P(SVECTOR, *verts | PS1_KSEG0_BASE);
+    MeshQuad *p;
+    SVECTOR *d_;
+    u32 col;
+    s32 t[2];
+
+    MESH_RTPT3(vt, rec->idx);
+    col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
+    if (n == 0) {
+        return;
+    }
+    do {
+        p = &rec->prim[buf];
+        MESH_RTPT3(vt, rec->idx);
+        gte_nclip();
+        n--;
+        gte_swc2(24, &t[0], 0);
+        if (t[0] > 0) {
+            gte_swc2(12, &p->xy0, 0);
+            gte_swc2(13, &p->xy1, 0);
+            gte_swc2(14, &p->xy2, 0);
+            d_ = vt + (rec->idx >> 24);
+            gte_lwc2(0, d_, 0);
+            gte_lwc2(1, d_, 4);
+            gte_ld_wait();
+            gte_rtps();
+            gte_swc2(14, &p->xy3, 0);
+            gte_avsz4();
+            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(7, &t[1], 0);
+            p->tag = ot[t[1] - D_80098550] | (9u << PSX_TAG_LEN_SHIFT);
+            ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
+            p->rgb0 = col;
+        }
+        rec++;
+    } while (n != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027D94);
+#endif
 
 #ifdef NON_MATCHING
 extern s32 D_80098550, D_80098554;
