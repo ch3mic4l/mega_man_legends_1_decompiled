@@ -2688,6 +2688,7 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
             p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
             gte_swc2(7, &t[1], 0);
             p->tag = ot[t[1] - D_80098550] | (7u << PSX_TAG_LEN_SHIFT);
+            PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
             ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
             p->rgb0 = col;
         }
@@ -2738,6 +2739,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
             p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
             gte_swc2(7, &t[1], 0);
             p->tag = ot[t[1] - D_80098550] | (9u << PSX_TAG_LEN_SHIFT);
+            PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
             ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
             p->rgb0 = col;
         }
