@@ -550,6 +550,9 @@ static void bd_on_fpe(int sig) {
     signal(SIGFPE, SIG_DFL);
 }
 
+/* control only: raise a division trap in the production phase, after a model run that did not trap */
+static int bd_inject_prod_fpe;
+
 static void bd_case(const BIn *in, u32 res) {
     u8 snap[BD_LEN], want[BD_LEN], got[BD_LEN];
     int trap = 0;
@@ -565,11 +568,22 @@ static void bd_case(const BIn *in, u32 res) {
     }
     bd_armed = 1;
     mr = bd_model(want, in->type, &trap);
+    bd_armed = 0;
     if (trap) {
-        bd_armed = 0;
         bd_ntrap++;
         return;
     }
+    /* the production call has its own region: the model did not trap, so a trap in the C is a failed check, never a skipped input */
+    if (sigsetjmp(bd_jmp, 1) != 0) {
+        bd_armed = 0;
+        if (!bd_quiet)
+            fprintf(stderr, "func_8004BDC8: type 0x%X: the C trapped where the model did not\n", in->type);
+        BD_OK(0);
+        return;
+    }
+    bd_armed = 1;
+    if (bd_inject_prod_fpe)
+        raise(SIGFPE);
     cr = bd_call(snap, in->type, got);
     bd_armed = 0;
     bd_ncalls++;
@@ -577,6 +591,23 @@ static void bd_case(const BIn *in, u32 res) {
         fprintf(stderr, "func_8004BDC8: type 0x%X box (%d %d %d %d %d %d) C (%d %d %d): got %d want %d (image %s)\n", in->type, in->box[0], in->box[1], in->box[2],
                 in->box[3], in->box[4], in->box[5], (s16)in->c0, (s16)in->c2, (s16)in->c4, (int)cr, (int)mr, memcmp(got, want, BD_LEN) == 0 ? "same" : "differs");
     BD_OK(cr == mr && memcmp(got, want, BD_LEN) == 0);
+}
+
+/* the production-phase trap control: a trap raised in the C after a non-trapping model run must fail the case (not count as a skipped input), the model and the
+ * expectation untouched; a case whose model traps stays a skip */
+static void bd_trap_control(void) {
+    BIn in = fixtures[20].in; /* a literal row: its model does not trap */
+    unsigned before = bd_fails;
+    int q = bd_quiet, nt = bd_ntrap, nc = bd_ncalls;
+
+    bd_quiet = 1;
+    bd_inject_prod_fpe = 1;
+    bd_case(&in, 0);
+    bd_inject_prod_fpe = 0;
+    bd_quiet = q;
+    FT_CHECK(bd_fails == before + 1); /* a model trap on this input would be a skip and leave it unchanged: the input must not be one */
+    FT_CHECK(bd_ntrap == nt && bd_ncalls == nc);
+    bd_fails = before;
 }
 
 /* the paths the random sweeps do not have to reach: the asm's unreachable code after the type-14 selection (D044, D060: a1 outside 0..3) */
@@ -598,6 +629,7 @@ void functest_func_8004BDC8(void) {
         bd_row(&fixtures2[i]);
     bd_range_rows();
     FT_CHECK(bd_nrows == nrows + nrows2 + 2 * (int)sizeof(wall_types));
+    bd_trap_control();
     bd_control(&fixtures[20]); /* the type-1 fast row ends in the shared tail (S+0x106..0x10A cleared) */
     fprintf(stderr, "func_8004BDC8: %d rows\n", bd_nrows);
     if (getenv("BDC8_ROWPATHS"))

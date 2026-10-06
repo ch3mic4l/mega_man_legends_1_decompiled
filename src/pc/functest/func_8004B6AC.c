@@ -30,11 +30,14 @@
  *
  * func_8004BDC8 (9,532 bytes, FUNCTIONAL C with its own test func_8004BDC8.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
  * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
- * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the asm functions
- * EA10, ECD0, EF90, F150 there, which this test does not reach: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and returns 0, so a wrong index
- * shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's whole jump table is reachable.
+ * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
+ * callees func_8004EA10, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
+ * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's
+ * whole jump table is reachable.
  * Covered: BDC8's arguments, its nonzero result (the walk goes to the adjustment at once), the adjustment's additions of S+0x106/0x108/0x10A and the shifts S+0x100.. -> S+0x106.. and
- * S+0x10C.. -> S+0x112.. of nonzero corrections (the rows below and the sweeps; deleting an addition or a shift from the C fails the test), and the result's x and z axes (through
+ * S+0x10C.. -> S+0x112.. of nonzero corrections (the rows below and the sweeps; deleting an addition or a shift from the C fails the test, with one exception: the S+0x10E -> S+0x114
+ * shift survives its deletion, because the walk clears S+0x10E at entry and no reachable callee writes it, so the shifted value is always 0 either way: an unreachable, equivalent
+ * survivor), and the result's x and z axes (through
  * F44C's x and z moves). The asm model of the walk calls BDC8 through the independent asm model of its own test (bdmodel.h) on the scratchpad image the walk has at that point.
  * Two literal rows give a result with two axes (x then z: 0x501, y then x: 0x1101, each over three passes with one F44C probe per pass); the other combinations (ties between the
  * probes, mixed signs, the remaining BDC8 bodies) are checked against the model in the sweeps only: with the production callee a position change is whatever BDC8 and its callees do,
