@@ -1,9 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B6AC` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
  * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, func_80048CEC and func_80048BEC run for real; the box tests of the
- * table D_8008AA24 are the real func_8004E304 behind a recording wrapper (indices 0 and 1) and a scripted stand-in (index 2, below); the asm callee
- * func_8004BDC8 (9,532 bytes) is NOT run: a test cannot stand in for an asm function the closure links as a stub, and a call to the stub aborts, so every scene
- * of this test keeps the walk away from it (below). The expectation comes from the original asm, read instruction by instruction (func_8004B6AC.s of the
+ * table D_8008AA24 are the real func_8004E304 behind a recording wrapper (indices 0 and 1) and a scripted stand-in (index 2, below: not the production callee); the asm callee
+ * func_8004BDC8 (9,532 bytes, unlisted) is NOT run: a call to the closure's stub aborts, so every scene of this test keeps the walk away from it (below). The expectation comes from the original asm, read instruction by instruction (func_8004B6AC.s of the
  * matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
@@ -30,15 +29,18 @@
  *     (|dz| < |dx|: |dy| < |dx| ? (dx > 0 ? 1 : 2) : (dy > 0 ? 5 : 6); else |dy| < |dz| ? (dz > 0 ? 3 : 4) : (dy > 0 ? 5 : 6)), OR 0x100/0x200 for dx > 0/< 0,
  *     0x400/0x800 for dz, 0x1000/0x2000 for dy.
  *
- * What the asm callee BDC8 would have to be for the walk to enter it is not reachable here: a sub-part whose parameter bit 15 is set while bit 15 of `flag` is
- * clear is skipped; every scene is built so that each sub-part examined is skipped that way, or its box test returns 0 (the real func_8004E304 outside the box),
- * or its first part's type is >= 0x100. `model()` reports a scene that would reach BDC8 and the random generator drops it (counted). Not covered, therefore:
- * BDC8's arguments, the exit of the sub-part loop through a nonzero BDC8 result, and the adjustment's additions of S+0x106/0x108/0x10A (they are zero whenever
- * the adjustment runs: only a clamp reaches it, and it clears them first); the shifts S+0x100.. -> S+0x106.. and S+0x10C.. -> S+0x112.. are covered, with
- * values the scripted box test writes. The scripted box test (the table's index 2, `bt_script`) is a stand-in for what BDC8 does to the scratchpad: it writes
- * S+0x100/0x102/0x104/0x10C/0x10E/0x110 and adds to the working x, y, z, from a per-call script of the case (call n uses script entry n & 3), and returns the
- * script's result (0, 1, 2): the model plays the same script. It makes the result's x and z axes reachable (the clamps alone change only y). Table indices
- * 3..7 are a trap (`bt_trap` counts and returns 0: a wrong index shows as a failed check, not as a call to address 0); the scenes use type nibbles 0, 1, 2 only.
+ * What is NOT covered (the asm callee BDC8, 9,532 bytes, is neither run nor imitated by anything but the stand-in below): a sub-part whose parameter bit 15 is set
+ * while bit 15 of `flag` is clear is skipped; every scene is built so that each sub-part examined is skipped that way, or its box test returns 0 (the real
+ * func_8004E304 outside the box), or its first part's type is >= 0x100. `model()` reports a scene that would reach BDC8 and the random generator drops it (counted).
+ * Not covered, therefore: BDC8's arguments, the exit of the sub-part loop through a nonzero BDC8 result, and the adjustment's additions of S+0x106/0x108/0x10A:
+ * they are zero whenever the adjustment runs without a BDC8 correction (a clamp clears them first, and none of the box tests writes S+0x100..0x116), so deleting the
+ * x, y or z addition from the C passes this test (measured, m7-stage20 r2). The real chain reaches only the clamps, so the result's x and z axes cannot change.
+ * THE STAND-IN IS NOT A PRODUCTION CALLEE: the table's index 2 is a scripted box test (`bt_script`; the game has func_8004E490 there, and func_8004E750 at 3, the asm
+ * func_8004EA10, ECD0, EF90, F150 at 4..7: only indices 0 and 1, the real func_8004E304 behind a recording wrapper, match the game's table). It stands in for what
+ * BDC8 does to the scratchpad: it writes S+0x100/0x102/0x104/0x10C/0x10E/0x110 and adds to the working x, y, z, from a per-call script of the case (call n uses
+ * script entry n & 3), and returns the script's result (0, 1, 2): the model plays the same script. With it the shifts S+0x100.. -> S+0x106.. and S+0x10C.. ->
+ * S+0x112.. are covered (deleting either shift fails the test), and the result's x and z axes are reachable; nothing it covers is evidence about BDC8 itself. Table
+ * indices 3..7 are a trap (`bt_trap` counts and returns 0: a wrong index shows as a failed check, not as a call to address 0); the scenes use type nibbles 0, 1, 2 only.
  *
  * Two independent expectations: (1) the truth table `fixtures` below (46 predetermined rows: literal positions, tiles, boxes, scripts and every expected
  * result and scratchpad halfword, written from the description above, not from the model or the C), run first; (2) `model()`, the asm's walk over the bytes in
