@@ -1511,7 +1511,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B40);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B68);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BAC);
+/* Queues the record (a pointer-sized word at *D_80098898, which then advances) when its flag byte has bit 0 or 1, and clears its halfword +0x7C. */
+void func_80051BAC(u8 *rec) {
+    u32 new_var;
+    int new_var2;
+    u32 *new_var3;
+
+    new_var3 = D_80098898;
+    if ((rec[0] & 3) != 0U) {
+        u32 q = new_var3[0];
+
+        new_var2 = PS1_A(rec);
+        new_var3 = PS1_P(u32, q);
+        *new_var3 = new_var2;
+        new_var = q;
+        new_var2 = 4;
+        D_80098898[0] = new_var2 + new_var;
+    }
+    *((u16 *)(rec + 0x7C)) = 0;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
