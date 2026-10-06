@@ -1235,9 +1235,178 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F8BC);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F8BC.c). Match attempt 2026-10-06 (~17 min, five C shapes, best 80 differing lines):
+ * the compiler pools the 0x1F8000C2 address across the branches, the original loads it per use. A callee of func_8004F44C. */
+s32 func_80050A90(s16 *arg0);
+s32 func_80050AFC(s16 *arg0);
+void func_80050BB4(s16 *arg0);
+s32 func_80050BF4(s16 *arg0);
+s32 func_80050A24(s16 *arg0);
+void func_80050B74(s16 *arg0);
 
+/* Moves a position (halfwords x y z at arg0; arg1 a second record of the same layout, moved alike when no wall is touched) along z or y against the contact edges the
+ * scratchpad holds. The distances: e[2] = the edge S+0xF4 (arg2 == 0) or S+0xFC minus the working z S+0xC4, e[1] = S+0xF2 (S+0xD2 not negative) or S+0xFA minus the
+ * working y S+0xC2 (16 bits); the wall probes func_80050A90 (z) and func_80050AFC (y) get e. When either reports a wall: with the y probe set and |e[1]| < |e[2]|,
+ * arg0[1] += e[1], S+0x102 = -e[1] and func_80050BF4(e) is the result; else arg0[2] += e[2], S+0x104 = -e[2], func_80050BB4(e), 0. With neither, each distance is
+ * redone from the nearer of its two edges (S+0xF2 against S+0xFA for y, S+0xF4 against S+0xFC for z: the first when its distance from the working point is
+ * less than the signed distance to the second) and the same choice of axis moves both records arg0 and arg1 (y: func_80050BF4's result; z: func_80050BB4, 0). */
+s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
+    s16 e[3];
+    s32 a, b, ax, d1, d2;
+    u16 v;
+
+    if (arg2 == 0) {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+    } else {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+    }
+    e[2] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0) {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+    } else {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+    }
+    e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    a = func_80050A90(e);
+    b = func_80050AFC(e);
+    if (a != 0 || b != 0) {
+        if (b != 0) {
+            ax = e[1];
+            if (ax < 0) {
+                ax = -ax;
+            }
+            if (e[2] >= 0 ? ax < e[2] : ax < -e[2]) {
+                arg0[1] += e[1];
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+                return func_80050BF4(e);
+            }
+        }
+        arg0[2] += e[2];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)e[2];
+    } else {
+        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        if (d1 < 0) {
+            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        }
+        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))) {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        } else {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+        }
+        e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        if (d1 < 0) {
+            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        }
+        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC))) {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        } else {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        }
+        e[2] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        ax = e[1];
+        if (ax < 0) {
+            ax = -ax;
+        }
+        if (e[2] >= 0 ? ax < e[2] : ax < -e[2]) {
+            arg0[1] += e[1];
+            arg1[1] += e[1];
+            return func_80050BF4(e);
+        }
+        arg0[2] += e[2];
+        arg1[2] += e[2];
+    }
+    func_80050BB4(e);
+    return 0;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F8BC);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FBE8.c); no match attempt of its own (func_8004F8BC's shape on x and y). A callee of
+ * func_8004F44C.
+ * func_8004F8BC for the x axis: e[0] = the edge S+0xF8 (arg2 == 0) or S+0xF0 minus the working x S+0xC0, e[1] as there; the probes are func_80050A24 (x) and
+ * func_80050AFC (y); a wall with the y probe set and |e[1]| < |e[0]| gives arg0[1] += e[1], S+0x102 = -e[1], func_80050BF4(e); else arg0[0] += e[0], S+0x100 = -e[0],
+ * func_80050B74(e), 0. With no wall the distances are redone from the nearer edge, x first (S+0xF0 against S+0xF8 from S+0xC0), then y (S+0xF2 against S+0xFA from
+ * S+0xC2), and the choice of axis moves both records arg0 and arg1. */
+s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2) {
+    s16 e[3];
+    s32 a, b, ax, d1, d2;
+    u16 v;
+
+    if (arg2 != 0) {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+    } else {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+    }
+    e[0] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0) {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+    } else {
+        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+    }
+    e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+    a = func_80050A24(e);
+    b = func_80050AFC(e);
+    if (a != 0 || b != 0) {
+        if (b != 0) {
+            ax = e[1];
+            if (ax < 0) {
+                ax = -ax;
+            }
+            if (e[0] >= 0 ? ax < e[0] : ax < -e[0]) {
+                arg0[1] += e[1];
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+                return func_80050BF4(e);
+            }
+        }
+        arg0[0] += e[0];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)e[0];
+    } else {
+        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        if (d1 < 0) {
+            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        }
+        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8))) {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        } else {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        }
+        e[0] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        if (d1 < 0) {
+            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        }
+        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))) {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        } else {
+            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+        }
+        e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        ax = e[1];
+        if (ax < 0) {
+            ax = -ax;
+        }
+        if (e[0] >= 0 ? ax < e[0] : ax < -e[0]) {
+            arg0[1] += e[1];
+            arg1[1] += e[1];
+            return func_80050BF4(e);
+        }
+        arg0[0] += e[0];
+        arg1[0] += e[0];
+    }
+    func_80050B74(e);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FBE8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
 
