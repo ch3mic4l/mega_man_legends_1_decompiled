@@ -3010,6 +3010,7 @@ u8 *func_80031734(void);
  * words to +0x38 and +0x3C. The actor's address goes to the slot a of the table D_800C4C6C. Returns the actor (0 if the pool is full). */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act;
+    u16 h4;
 
     switch (c) {
     case 0x20:
@@ -3038,9 +3039,10 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
         *(s32 *)(act + 0x3C) = *(s32 *)(d + 4);
     } else {
         *(s32 *)(act + 0x14) = *(s32 *)d;
+        h4 = *(u16 *)(d + 4); /* read before the zero stores, as the asm (d can be act + 0x50 / + 0x54) */
         *(s16 *)(act + 0x54) = 0;
         *(s16 *)(act + 0x58) = 0;
-        *(u16 *)(act + 0x18) = *(u16 *)(d + 4);
+        *(u16 *)(act + 0x18) = h4;
         *(u16 *)(act + 0x56) = *(u16 *)(d + 6);
         *(s32 *)(act + 0x1C) = *(s16 *)d << 16;
         *(s32 *)(act + 0x20) = *(s16 *)(d + 2) << 16;
