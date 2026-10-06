@@ -39,14 +39,21 @@ void func_80034EB8(void);
 #define LINKED 0x000E1000u  /* the object word of the record's link */
 
 static int calls;
-static SVECTOR *last_cur;
+static int have_cur;       /* the vector was live (found path) when the stand-in ran */
+static s16 snap_vx, snap_vy, snap_vz; /* its components, copied while `cur` is still in the caller's frame */
 static s32 last_found, last_index, last_side;
 static u8 *last_rec;
 
 /* stand-in (not the production callee): records the call */
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     calls++;
-    last_cur = vec;
+    have_cur = 0;
+    if (found) {
+        have_cur = 1;
+        snap_vx = vec->vx;
+        snap_vy = vec->vy;
+        snap_vz = vec->vz;
+    }
     last_found = found;
     last_rec = rec;
     last_index = index;
@@ -102,7 +109,8 @@ static void scene(u32 obj, u32 count) {
     gte_ctc2(25, 0x78u << 16);         /* OFY */
     gte_ctc2(26, 0x100);               /* H */
     calls = 0;
-    last_cur = NULL;
+    have_cur = 0;
+    snap_vx = snap_vy = snap_vz = 0;
     last_found = last_index = last_side = 99;
     last_rec = NULL;
 }
@@ -129,7 +137,7 @@ void functest_func_80034EB8(void) {
     memcpy(&cnt, ps1ram + CNT, 4);
     FT_CHECK(cnt == 1);
     FT_CHECK(calls == 1 && last_found == 1 && last_index == 0 && last_side == 0 && last_rec == ps1ram + PLAYER);
-    FT_CHECK(last_cur != NULL && last_cur->vx == 0 && last_cur->vy == 0 && last_cur->vz == 0x300);
+    FT_CHECK(have_cur && snap_vx == 0 && snap_vy == 0 && snap_vz == 0x300);
     {
         u32 w;
         memcpy(&w, ps1ram + OBJ_B + 0xBC, 4);
