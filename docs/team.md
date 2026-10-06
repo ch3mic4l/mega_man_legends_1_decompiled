@@ -179,7 +179,10 @@ registration still holds `mml-reviewer` on the very pane this run created. For t
 first checks `herdr agent list`: the name must have exactly one holder, with `pane_id` *and* `terminal_id`
 equal to the reviewer pane it created, and only then frees it with `herdr agent rename <pane_id> --clear`
 (addressed by pane id; the narrowest mechanism, as `pane release-agent` releases the whole pane's agent
-authority). A name held by any other pane, a failed lookup, or any other error, from either the start itself
+authority). If that clear answers `agent_not_found` (the dead registration was dropped between the check and the
+clear, seen on 2026-10-06), a fresh strictly parsed `herdr agent list` decides: nobody holds the name means it is
+already free and the next attempt starts; still held by our own pane means the clear is retried on the next
+attempt (bounded); held by another pane, or an unusable list, dies. A name held by any other pane, a failed lookup, or any other error, from either the start itself
 or a restart triggered during `/rename` recovery, still dies immediately.
 
 The reviewer brief (step 6) is retried the same way, because Codex can exit *after* `/rename` (seen on

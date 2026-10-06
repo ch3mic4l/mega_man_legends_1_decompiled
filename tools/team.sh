@@ -706,14 +706,58 @@ reviewer_name_held_by_our_pane() {
   [[ "$holders" == "ours" ]]
 }
 
+# Prints who holds mml-reviewer right now: "free" (nobody), "ours" (exactly our reviewer pane and
+# terminal) or "other" (anything else, incl. several holders). Fails on a failed lookup or any malformed
+# entry (the validation of reviewer_pane_is_vacant), so ambiguity is never read as "free".
+reviewer_name_holder_state() {
+  local list
+  list="$(herdr agent list 2>/dev/null)" || return 1
+  printf '%s' "$list" | jq -er --arg p "$reviewer_pane" --arg t "$reviewer_terminal" --arg n "$REVIEWER_NAME" '
+    .result.agents
+    | if type == "array"
+          and all(.[]; type == "object"
+                       and (.pane_id | type) == "string" and .pane_id != ""
+                       and (if has("name") then (.name | type) == "string" else true end))
+      then [.[] | select(.name == $n)]
+           | if length == 0 then "free"
+             elif length == 1 and .[0].pane_id == $p and .[0].terminal_id == $t then "ours"
+             else "other" end
+      else error("malformed agents") end' 2>/dev/null
+}
+
 # Frees the stale name with `herdr agent rename <pane_id> --clear`, addressed by our own pane id (not
 # by name, which could resolve to someone else). Narrowest mechanism herdr offers: it touches only
 # this pane's registration, leaving the pane, its terminal and its shell alone. Ruled out:
 # `pane release-agent` (needs hook --source/--agent lifecycle labels and releases authority over the
 # whole pane's agent state, far wider than a name) and closing/recreating the pane (would change the
 # terminal id the state file and cleanup trap rely on).
+#
+# The registration can vanish between the "held by our pane" check and the clear (the dead Codex's
+# record is dropped on its own; incident of 2026-10-06 02:22), which herdr answers with agent_not_found
+# ("agent target does not currently host an agent"). That is "already free" only when a fresh, strictly
+# parsed `herdr agent list` positively says so; see reviewer_name_holder_state.
 clear_stale_reviewer_name() {
-  herdr agent rename "$reviewer_pane" --clear >/dev/null
+  local err state
+  if err="$(herdr agent rename "$reviewer_pane" --clear 2>&1 >/dev/null)"; then
+    return 0
+  fi
+  is_agent_not_found_error "$err" || { log "agent rename $reviewer_pane --clear failed: $err"; return 1; }
+  state="$(reviewer_name_holder_state)" || {
+    log "agent rename $reviewer_pane --clear: agent_not_found and the agent list is unusable; not continuing"
+    return 1
+  }
+  case "$state" in
+    free)
+      log "agent rename $reviewer_pane --clear: agent_not_found and nobody holds ${REVIEWER_NAME}; the stale name is already gone, continuing"
+      ;;
+    ours)
+      log "agent rename $reviewer_pane --clear: agent_not_found but ${REVIEWER_NAME} is still held by our own pane; retrying the clear on the next attempt"
+      ;;
+    *)
+      log "agent rename $reviewer_pane --clear: agent_not_found and ${REVIEWER_NAME} is now held by another pane; not continuing"
+      return 1
+      ;;
+  esac
 }
 
 # Bounded, narrow-retry wrapper around start_reviewer_agent(): retries up to

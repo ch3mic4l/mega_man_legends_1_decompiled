@@ -8,6 +8,9 @@ told to fail a given call a given number of times via a scenario file:
   * `start_failures`: list of failures for successive `agent start mml-reviewer` calls; each is
     `{"code": ..., "holder": "own"|"other"|None, "stale": bool}`. A failed start with "stale" leaves
     a dead registration for mml-reviewer on the reviewer pane (as a self-updated Codex does).
+  * `clear_failures`: failures for successive `agent rename <pane> --clear` calls; each is `{"code": ...,
+    "vanish": bool, "holder": "other"|None, "list_mode": ...}`: "vanish" drops the pane's registration as the call
+    arrives (the 2026-10-06 incident), "holder" moves the name to another pane, "list_mode" sets what `agent list` answers.
   * `prompt_failures`: same idea for `agent prompt mml-reviewer` (the /rename step).
   * `brief_failures`: same again for the brief prompt to mml-reviewer; each is `{"code": ...,
     "vanish": bool, "holder": "other"|None, "agent_on_pane": bool}`. "vanish" drops the reviewer's
@@ -177,6 +180,16 @@ STUB = textwrap.dedent(
         sys.exit(0)
     elif cmd == ["agent", "list"]:
         out({"agents": [a for a in st["agents"] if a["name"]]})
+    elif cmd == ["agent", "rename"] and "--clear" in args and st["clear_failures"]:
+        sc = st["clear_failures"].pop(0)
+        if sc.get("vanish"):  # the dead registration is dropped on its own, as the call arrives
+            st["agents"] = [a for a in st["agents"] if a["pane_id"] != args[2]]
+        if sc.get("holder") == "other":
+            st["agents"] = [a for a in st["agents"] if a["pane_id"] != args[2]]
+            st["agents"].append({"name": "mml-reviewer", "pane_id": "w9:p999", "terminal_id": "term_999"})
+        if sc.get("list_mode"):
+            st["list_mode"], st["list_pane"] = sc["list_mode"], args[2]
+        fail(sc["code"], sc.get("message", "agent target does not currently host an agent"))
     elif cmd == ["agent", "rename"]:
         a = by_target(args[2])
         if not a:
@@ -400,7 +413,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              bad_origin=False, ratio_override=None, move_fails=None, move_noop=None, third_pane=False,
              coder2=None, start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
              get_fails_after_move=(), signal_on_move=False, reuse_after_move=None, cache_files=None,
-             get_fail_n=-1):
+             get_fail_n=-1, clear_failures=()):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -445,7 +458,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "brief_fail_names": list(brief_fail_names),
         "split_fails": list(split_fails),
         "start_failures": list(start_failures), "prompt_failures": list(prompt_failures),
-        "brief_failures": list(brief_failures),
+        "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -607,6 +620,58 @@ def test_brief_agent_not_found_with_our_pane_not_confirmed_dies_without_retry(tm
 MALFORMED_LISTS = ["empty_object", "null_entry", "string_entry", "no_pane_id", "empty_pane_id", "number_pane_id",
                    "number_name", "null_name", "missing_agents", "agents_object", "agents_null", "invalid_json",
                    "fail"]
+
+
+STALE = {"code": "agent_name_taken", "holder": None, "stale": True}
+CLEAR_GONE = {"code": "agent_not_found", "vanish": True}
+
+
+def test_clear_agent_not_found_with_the_name_now_free_continues(tmp_path):
+    # 2026-10-06 02:22: start refused (name held by our dead pane), the clear finds nothing to clear
+    proc, st = run_team(tmp_path, start_failures=[STALE], clear_failures=[CLEAR_GONE])
+    assert proc.returncode == 0, proc.stderr
+    assert "nobody holds mml-reviewer; the stale name is already gone, continuing" in proc.stderr
+    assert len(starts(st)) == 2 and len(clears(st)) == 1
+
+
+def test_clear_agent_not_found_with_the_name_still_ours_retries_the_clear(tmp_path):
+    proc, st = run_team(tmp_path, start_failures=[STALE], clear_failures=[{"code": "agent_not_found"}])
+    assert proc.returncode == 0, proc.stderr
+    assert "still held by our own pane; retrying the clear" in proc.stderr
+    assert len(starts(st)) == 3 and len(clears(st)) == 2
+
+
+def test_clear_agent_not_found_with_the_name_still_ours_is_bounded(tmp_path):
+    proc, st = run_team(tmp_path, start_failures=[STALE] * 5, clear_failures=[{"code": "agent_not_found"}] * 5)
+    assert proc.returncode != 0
+    assert len(starts(st)) == 3 and len(clears(st)) == 2
+
+
+def test_clear_agent_not_found_with_the_name_now_held_by_another_pane_dies(tmp_path):
+    proc, st = run_team(tmp_path, start_failures=[STALE],
+                        clear_failures=[{"code": "agent_not_found", "holder": "other"}])
+    assert proc.returncode != 0
+    assert "now held by another pane; not continuing" in proc.stderr
+    assert "FAILED: herdr agent rename" in proc.stderr
+    assert len(starts(st)) == 1 and len(clears(st)) == 1
+    assert any(a["name"] == "mml-reviewer" and a["pane_id"] == "w9:p999" for a in st["agents"])
+
+
+@pytest.mark.parametrize("mode", MALFORMED_LISTS)
+def test_clear_agent_not_found_with_unusable_agent_list_dies(tmp_path, mode):
+    proc, st = run_team(tmp_path, start_failures=[STALE],
+                        clear_failures=[{**CLEAR_GONE, "list_mode": mode}])
+    assert proc.returncode != 0
+    assert "agent list is unusable" in proc.stderr
+    assert len(starts(st)) == 1 and len(clears(st)) == 1
+
+
+@pytest.mark.parametrize("code", ["internal_error", "permission_denied", "agent_not_running"])
+def test_clear_other_errors_die(tmp_path, code):
+    proc, st = run_team(tmp_path, start_failures=[STALE], clear_failures=[{"code": code, "vanish": True}])
+    assert proc.returncode != 0
+    assert "FAILED: herdr agent rename" in proc.stderr and code in proc.stderr
+    assert len(starts(st)) == 1 and len(clears(st)) == 1
 
 
 @pytest.mark.parametrize("mode", MALFORMED_LISTS)
