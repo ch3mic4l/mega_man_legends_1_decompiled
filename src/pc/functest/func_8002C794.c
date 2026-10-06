@@ -110,40 +110,101 @@ static void wr32(u8 *p, u32 off, u32 v) {
     memcpy(p + off, &v, 4);
 }
 
+static const char *diff_bytes(const char *what, const u8 *a, const u8 *b, u32 lo, u32 len) {
+    static char buf[64];
+    u32 k;
+
+    for (k = lo; k < lo + len; k++)
+        if (a[k] != b[k]) {
+            snprintf(buf, sizeof(buf), "%s 0x%X (0x%02X vs 0x%02X)", what, k, a[k], b[k]);
+            return buf;
+        }
+    return NULL;
+}
+
+/* every address the function touches, as one image: the queue and its margin, the count word, the actor record at `aoff`, the scratchpad window the probe
+ * works in, the grid area and the vector. The windows may overlap (the actor may lie in the queue or on the count): they are saved and restored from one
+ * consistent snapshot. */
 typedef struct {
     u8 q[QLEN];
     u32 count;
-    int skipped, direct, probed, neg_a2, hi_a1, a3;
-} Exp;
+    u8 rec[REC_LEN];
+    u8 sc[SP_LEN];
+    u8 area[TS_AREA_LEN];
+    u8 vec[16];
+} Img;
 
-/* the asm's code: the queue bytes q (in/out) and the count, the actor record `a`, the probe's result h when the byte +0x76 is zero (the real call, made by the caller) */
-static void apply(Exp *e, const u8 *a, s32 arg1, s32 arg2, s32 arg3, s32 probe) {
-    u32 n = e->count;
+static void img_save(Img *im, u32 aoff) {
+    memcpy(im->q, ps1ram + QUEUE, QLEN);
+    im->count = rd32(ps1ram + QCOUNT);
+    memcpy(im->rec, ps1ram + aoff, REC_LEN);
+    memcpy(im->sc, g_scratch + SP_LO, SP_LEN);
+    memcpy(im->area, ps1ram + TS_AREA, TS_AREA_LEN);
+    memcpy(im->vec, ps1ram + VEC, 16);
+}
+static void img_restore(const Img *im, u32 aoff) {
+    memcpy(ps1ram + QUEUE, im->q, QLEN);
+    wr32(ps1ram, QCOUNT, im->count);
+    memcpy(ps1ram + aoff, im->rec, REC_LEN);
+    memcpy(g_scratch + SP_LO, im->sc, SP_LEN);
+    memcpy(ps1ram + TS_AREA, im->area, TS_AREA_LEN);
+    memcpy(ps1ram + VEC, im->vec, 16);
+}
+static const char *img_diff(const Img *a, const Img *b) {
+    static char buf[64];
+    const char *d;
+
+    if (a->count != b->count) {
+        snprintf(buf, sizeof(buf), "count 0x%X vs 0x%X", a->count, b->count);
+        return buf;
+    }
+    if ((d = diff_bytes("queue byte", a->q, b->q, 0, QLEN)) != NULL || (d = diff_bytes("record byte", a->rec, b->rec, 0, REC_LEN)) != NULL ||
+        (d = diff_bytes("scratchpad", a->sc, b->sc, 0, SP_LEN)) != NULL || (d = diff_bytes("grid area", a->area, b->area, 0, TS_AREA_LEN)) != NULL ||
+        (d = diff_bytes("vector", a->vec, b->vec, 0, 16)) != NULL)
+        return d;
+    return NULL;
+}
+
+typedef struct {
+    int skipped, direct, probed;
+} Mc;
+static Mc mc;
+
+/* the asm's code, instruction by instruction on ps1ram itself (so every load sees the stores before it, whatever the addresses are): the actor record at
+ * `aoff`; the probe is the real callee chain, called where the asm calls it (after the store of Q+0 and the load of the byte +0x76) */
+static void model(u32 aoff, s32 arg1, s32 arg2, s32 arg3) {
+    u8 *a = ps1ram + aoff;
+    u32 n = rd32(ps1ram + QCOUNT), v0, v1, a1r;
     u8 *q;
     s32 h;
 
     if (n >= 0x40) {
-        e->skipped++;
+        mc.skipped++;
         return;
     }
-    q = e->q + n * 12;
-    wr16(q, 0, rd16u(a + 0x14));
+    q = ps1ram + QUEUE + n * 12;
+    v1 = rd16u(a + 0x14);
+    wr16(q, 0, v1);
     if ((s8)a[0x76] != 0) {
         h = rd16s(a + 0x16);
-        e->direct++;
+        mc.direct++;
     } else {
-        h = probe;
-        e->probed++;
+        h = func_80048E6C(a);
+        mc.probed++;
     }
     wr16(q, 2, (u32)h);
-    wr16(q, 4, rd16u(a + 0x18));
-    wr16(q, 8, (u32)arg1 | ((u32)arg3 << 14));
-    wr16(q, 6, ((rd16u(a + 0x56) - rd16u(a + 0x116)) & 0xFFFu) | (u32)((arg2 >> 6) << 12));
-    e->count = n + 1;
-    wr16(q, 0xA, (u32)h - rd16u(a + 0x16));
-    e->neg_a2 += arg2 < 0;
-    e->hi_a1 += (arg1 & ~0x3FFF) != 0;
-    e->a3 += arg3 != 0;
+    v0 = rd16u(a + 0x18);
+    wr16(q, 4, v0);
+    v1 = rd16u(a + 0x56);
+    a1r = rd16u(a + 0x116);
+    v0 = (u32)arg1 | ((u32)arg3 << 14);
+    wr16(q, 8, v0);
+    v1 = ((v1 - a1r) & 0xFFFu) | (u32)((arg2 >> 6) << 12);
+    v0 = rd32(ps1ram + QCOUNT);
+    wr16(q, 6, v1);
+    v1 = rd16u(a + 0x16);
+    wr32(ps1ram, QCOUNT, v0 + 1);
+    wr16(q, 0xA, (u32)h - v1);
 }
 
 typedef struct {
@@ -205,101 +266,67 @@ static void fill_scratch(void) {
         g_scratch[k] = (u8)rng();
 }
 
-static const char *diff_bytes(const char *what, const u8 *a, const u8 *b, u32 lo, u32 len) {
-    static char buf[64];
-    u32 k;
+/* the expected image of a fixture: a full copy of ps1ram taken after the set-up, with the literal patches of the row; compared on the three windows that
+ * can change (the queue, the count, the actor record) */
+static u8 want_img[PS1_RAM_SIZE];
 
-    for (k = lo; k < lo + len; k++)
-        if (a[k] != b[k]) {
-            snprintf(buf, sizeof(buf), "%s 0x%X (0x%02X vs 0x%02X)", what, k, a[k], b[k]);
-            return buf;
-        }
-    return NULL;
+static void want_start(void) {
+    memcpy(want_img, ps1ram, PS1_RAM_SIZE);
 }
 
-/* runs the model (the real callee chain with the asm's arguments, then the asm's own code) and the C on the same input; compares them (and the row `fx`) */
-static void run_one(const Fx *fx, const Args *ar, const char *what) {
-    static Exp e;
-    static u8 area_before[TS_AREA_LEN], vec_before[16];
-    u8 rec0[REC_LEN], sc0[0x200], q0[QLEN];
-    u32 count0;
+static void check_want(u32 aoff, const char *what, const char *who) {
+    const char *d = diff_bytes("queue byte", ps1ram + QUEUE, want_img + QUEUE, 0, QLEN);
+    int ok;
+
+    if (d == NULL)
+        d = diff_bytes("count byte", ps1ram + QCOUNT, want_img + QCOUNT, 0, 4);
+    if (d == NULL)
+        d = diff_bytes("record byte", ps1ram + aoff, want_img + aoff, 0, REC_LEN);
+    ok = d == NULL;
+    if (!ok) {
+        fprintf(stderr, "func_8002C794 fixture \"%s\": %s disagrees with the row: %s differs\n", what, who, d);
+        fx_fail++;
+    }
+    FT_CHECK(ok);
+}
+
+/* runs the model (on ps1ram, over the real callee chain) and the C on the same input; compares them with each other and, when `want` is set, with the
+ * fixture's expected image */
+static void run_one(int want, u32 aoff, const Args *ar, const char *what) {
+    static Img pre, mod, cres;
     const char *d;
     int ok;
-    s32 probe = 0;
 
-    memcpy(rec0, ps1ram + REC, REC_LEN);
-    memset(sc0, 0, sizeof(sc0));
-    memcpy(sc0 + SP_LO, g_scratch + SP_LO, SP_LEN);
-    memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
-    memcpy(vec_before, ps1ram + VEC, 16);
-    memcpy(q0, ps1ram + QUEUE, QLEN);
-    count0 = rd32(ps1ram + QCOUNT);
-    /* the model: the callee chain as the asm calls it (the probe only when the byte +0x76 is zero and the count is below the limit) */
-    memset(&e, 0, sizeof(e));
+    img_save(&pre, aoff);
+    memset(&mc, 0, sizeof(mc));
     spy_trap = 0;
-    memcpy(e.q, q0, QLEN);
-    e.count = count0;
-    if (count0 < 0x40 && (s8)rec0[0x76] == 0)
-        probe = func_80048E6C(ps1ram + REC);
-    {
-        static u8 sc_model[0x200];
-
-        memset(sc_model, 0, sizeof(sc_model));
-        memcpy(sc_model + SP_LO, g_scratch + SP_LO, SP_LEN);
-        apply(&e, rec0, ar->a1, ar->a2, ar->a3, probe);
-        /* the C on the same input */
-        memcpy(g_scratch + SP_LO, sc0 + SP_LO, SP_LEN);
-        memcpy(ps1ram + REC, rec0, REC_LEN);
-        memcpy(ps1ram + QUEUE, q0, QLEN);
-        wr32(ps1ram, QCOUNT, count0);
-        spy_trap = 0;
-        func_8002C794(ps1ram + REC, ar->a1, ar->a2, ar->a3);
-        d = diff_bytes("queue byte", ps1ram + QUEUE, e.q, 0, QLEN);
-        if (d == NULL)
-            d = diff_bytes("record byte", ps1ram + REC, rec0, 0, REC_LEN);
-        if (d == NULL)
-            d = diff_bytes("scratchpad", g_scratch, sc_model, SP_LO, SP_LEN);
-        ok = d == NULL && rd32(ps1ram + QCOUNT) == e.count;
-        if (!ok)
-            fprintf(stderr, "func_8002C794 %s: count 0x%X model 0x%X; %s differs\n", what, rd32(ps1ram + QCOUNT), e.count, d != NULL ? d : "nothing");
-        FT_CHECK(ok);
-        FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
-        FT_CHECK(memcmp(ps1ram + VEC, vec_before, 16) == 0);
-    }
-    if (fx != NULL) {
-        static u8 want[QLEN];
-        u32 j, slot = fx->a.n;
-
-        memcpy(want, q0, QLEN);
-        if (fx->wrote)
-            for (j = 0; j < 6; j++)
-                wr16(want + slot * 12, 2 * j, fx->e[j]);
-        d = diff_bytes("queue byte", e.q, want, 0, QLEN);
-        ok = d == NULL && e.count == count0 + (u32)(fx->wrote != 0);
-        if (!ok) {
-            fprintf(stderr, "func_8002C794 fixture \"%s\": the asm model disagrees with the row: count 0x%X want 0x%X; %s differs\n", what, e.count,
-                    count0 + (u32)(fx->wrote != 0), d != NULL ? d : "nothing");
-            fx_fail++;
-        }
-        FT_CHECK(ok);
-        d = diff_bytes("queue byte", ps1ram + QUEUE, want, 0, QLEN);
-        ok = d == NULL && rd32(ps1ram + QCOUNT) == count0 + (u32)(fx->wrote != 0);
-        if (!ok) {
-            fprintf(stderr, "func_8002C794 fixture \"%s\": count 0x%X want 0x%X; %s differs\n", what, rd32(ps1ram + QCOUNT), count0 + (u32)(fx->wrote != 0),
-                    d != NULL ? d : "nothing");
-            fx_fail++;
-        }
-        FT_CHECK(ok);
-    } else {
+    model(aoff, ar->a1, ar->a2, ar->a3);
+    img_save(&mod, aoff);
+    if (want)
+        check_want(aoff, what, "the asm model");
+    img_restore(&pre, aoff);
+    spy_trap = 0;
+    func_8002C794(ps1ram + aoff, ar->a1, ar->a2, ar->a3);
+    img_save(&cres, aoff);
+    d = img_diff(&mod, &cres);
+    ok = d == NULL;
+    if (!ok)
+        fprintf(stderr, "func_8002C794 %s: model and C differ: %s\n", what, d);
+    FT_CHECK(ok);
+    FT_CHECK(memcmp(cres.area, pre.area, TS_AREA_LEN) == 0);
+    FT_CHECK(memcmp(cres.vec, pre.vec, 16) == 0);
+    if (want)
+        check_want(aoff, what, "the C");
+    else {
         ct.n_cases++;
-        ct.n_skipped += e.skipped;
-        ct.n_direct += e.direct;
-        ct.n_probed += e.probed;
-        ct.n_neg_a2 += e.neg_a2;
-        ct.n_hi_a1 += e.hi_a1;
-        ct.n_a3 += e.a3;
-        ct.n_vec += rd32(rec0 + 0x78) != 0 && e.probed;
-        ct.n_edge += count0 == 0x3F || count0 == 0x40 || count0 == 0;
+        ct.n_skipped += mc.skipped;
+        ct.n_direct += mc.direct;
+        ct.n_probed += mc.probed;
+        ct.n_neg_a2 += mc.skipped == 0 && ar->a2 < 0;
+        ct.n_hi_a1 += mc.skipped == 0 && (ar->a1 & ~0x3FFF) != 0;
+        ct.n_a3 += mc.skipped == 0 && ar->a3 != 0;
+        ct.n_vec += rd32(pre.rec + 0x78) != 0 && mc.probed;
+        ct.n_edge += pre.count == 0x3F || pre.count == 0x40 || pre.count == 0;
     }
 }
 
@@ -341,7 +368,85 @@ static void fx_run(const Fx *x) {
     }
     put_rec(base, x->b1, x->b76, x->pos, x->w56, x->w116, x->vec ? PS1_KSEG0_BASE + VEC : 0);
     fill_queue(x->a.n);
-    run_one(x, &x->a, x->name);
+    want_start();
+    if (x->wrote) {
+        for (i = 0; i < 6; i++)
+            wr16(want_img + QUEUE + x->a.n * 12, 2 * i, x->e[i]);
+        wr32(want_img, QCOUNT, x->a.n + 1);
+    }
+    run_one(1, REC, &x->a, x->name);
+}
+
+/* Overlapping inputs: the actor record `aoff` lies on the queue or on the count word, so the order of the original's loads and stores shows. Written by
+ * hand from the asm's order (Q the slot n: Q+0 stored after +0x14 is read and before +0x76 is read; Q+8 stored after +0x56 and +0x116 are read; the count
+ * word stored after +0x16 is read for the last time). `init` is written after the actor's base pattern, the queue pattern and the count; `patch` is applied
+ * to the image taken before the run. */
+typedef struct {
+    u32 addr, val;
+    int size; /* 2 or 4 bytes */
+} Wr;
+typedef struct {
+    const char *name;
+    u32 aoff;
+    Args a;
+    Wr init[8];
+    Wr patch[10];
+} OvFx;
+
+#define SLOT(n) (QUEUE + (n) * 12u)
+
+static const OvFx overlaps[] = {
+    {.name = "Q+8 on A+0x56 (n = 10, A = 0xACE2A): the halfword +0x56 is read before the store of Q+8",
+     .aoff = SLOT(10) + 8 - 0x56,
+     .a = {0x32, 0x3C0, 2, 10},
+     /* A+0x14 0x100, +0x16 -0x80, +0x18 0x200, +0x56 0x1234, +0x116 0x111, the byte +0x76 = 1 */
+     .init = {{SLOT(10) + 8 - 0x56 + 0x14, 0x0100, 2}, {SLOT(10) + 8 - 0x56 + 0x16, 0xFF80, 2}, {SLOT(10) + 8 - 0x56 + 0x18, 0x0200, 2},
+              {SLOT(10) + 8 - 0x56 + 0x56, 0x1234, 2}, {SLOT(10) + 8 - 0x56 + 0x116, 0x0111, 2}, {SLOT(10) + 8 - 0x56 + 0x76, 0x0001, 2}},
+     /* Q+0 0x100, +2 -0x80, +4 0x200, +6 ((0x1234 - 0x111) & 0xFFF) | (0x3C0 >> 6) << 12 = 0xF123, +8 0x32 | 2 << 14, +0xA 0, count 11 */
+     .patch = {{SLOT(10) + 0, 0x0100, 2}, {SLOT(10) + 2, 0xFF80, 2}, {SLOT(10) + 4, 0x0200, 2}, {SLOT(10) + 6, 0xF123, 2}, {SLOT(10) + 8, 0x8032, 2},
+               {SLOT(10) + 0xA, 0x0000, 2}, {QCOUNT, 11, 4}}},
+    {.name = "A+0x16 on the count word (n = 5, A = 0x987C2): the halfword +0x16 is read before the count is stored",
+     .aoff = QCOUNT - 0x16,
+     .a = {0x10, 0x40, 1, 5},
+     /* A+0x14 0x100, +0x16 and +0x18 are the count word (5), +0x56 = +0x116 = 0xABC, the byte +0x76 = 1 */
+     .init = {{QCOUNT - 0x16 + 0x14, 0x0100, 2}, {QCOUNT - 0x16 + 0x56, 0x0ABC, 2}, {QCOUNT - 0x16 + 0x116, 0x0ABC, 2}, {QCOUNT - 0x16 + 0x76, 0x0001, 2}},
+     /* Q+0 0x100, +2 5, +4 0, +6 (0 & 0xFFF) | (0x40 >> 6) << 12 = 0x1000, +8 0x10 | 1 << 14, +0xA 5 - 5 = 0, count 6 */
+     .patch = {{SLOT(5) + 0, 0x0100, 2}, {SLOT(5) + 2, 0x0005, 2}, {SLOT(5) + 4, 0x0000, 2}, {SLOT(5) + 6, 0x1000, 2}, {SLOT(5) + 8, 0x4010, 2},
+               {SLOT(5) + 0xA, 0x0000, 2}, {QCOUNT, 6, 4}}},
+    {.name = "Q+0 on A+0x76 (n = 3, A = 0xACDAE): the byte +0x76 is read after the store of Q+0 (so the direct path)",
+     .aoff = SLOT(3) - 0x76,
+     .a = {0x7, 0x80, 0, 3},
+     /* A+0x14 1 (stored at Q+0: its low byte is then the byte +0x76), +0x16 -0x100, +0x18 0x300, +0x56 5, +0x116 1; Q+0 itself starts at 0 */
+     .init = {{SLOT(3) - 0x76 + 0x14, 0x0001, 2}, {SLOT(3) - 0x76 + 0x16, 0xFF00, 2}, {SLOT(3) - 0x76 + 0x18, 0x0300, 2}, {SLOT(3) - 0x76 + 0x56, 0x0005, 2},
+              {SLOT(3) - 0x76 + 0x116, 0x0001, 2}, {SLOT(3), 0x0000, 2}},
+     /* Q+0 1, +2 -0x100, +4 0x300, +6 ((5 - 1) & 0xFFF) | (0x80 >> 6) << 12 = 0x2004, +8 7, +0xA 0, count 4 */
+     .patch = {{SLOT(3) + 0, 0x0001, 2}, {SLOT(3) + 2, 0xFF00, 2}, {SLOT(3) + 4, 0x0300, 2}, {SLOT(3) + 6, 0x2004, 2}, {SLOT(3) + 8, 0x0007, 2},
+               {SLOT(3) + 0xA, 0x0000, 2}, {QCOUNT, 4, 4}}},
+};
+
+static void wr_apply(u8 *img, const Wr *w, int n) {
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (w[i].size == 4)
+            wr32(img, w[i].addr, w[i].val);
+        else if (w[i].size == 2)
+            wr16(img, w[i].addr, w[i].val);
+    }
+}
+
+static void ov_run(const OvFx *x) {
+    u32 i;
+
+    memset(g_scratch + SP_LO, 0xA6, SP_LEN);
+    fill_queue(x->a.n);
+    for (i = 0; i < REC_LEN; i++)
+        ps1ram[x->aoff + i] = BASE(i); /* over the queue pattern where they overlap */
+    wr32(ps1ram, QCOUNT, x->a.n);
+    wr_apply(ps1ram, x->init, 8);
+    want_start();
+    wr_apply(want_img, x->patch, 10);
+    run_one(1, x->aoff, &x->a, x->name);
 }
 
 static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw, Args *ar, int mode) {
@@ -436,25 +541,21 @@ static void run_case(int mode) {
     put_rec(base, b1, b76, pos, rng(), rng(), vec ? PS1_KSEG0_BASE + VEC : 0);
     fill_queue(ar.n);
     snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-    run_one(NULL, &ar, what);
+    run_one(0, REC, &ar, what);
 }
 
 void functest_func_8002C794(void) {
     int i;
-    u32 old_table[8];
-    u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_rec[REC_LEN], old_vec[16], old_q[QLEN];
-    u32 old_count;
+    static u8 ram_save[PS1_RAM_SIZE];
+    u8 old_sc[SP_LEN];
 
     pc_r4_install(&r4_t);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
-    memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
-    memcpy(old_rec, ps1ram + REC, REC_LEN);
-    memcpy(old_vec, ps1ram + VEC, 16);
-    memcpy(old_q, ps1ram + QUEUE, QLEN);
-    old_count = rd32(ps1ram + QCOUNT);
     for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
         fx_run(&fixtures[i]);
+    for (i = 0; i < (int)(sizeof(overlaps) / sizeof(overlaps[0])); i++)
+        ov_run(&overlaps[i]);
     FT_CHECK(fx_fail == 0);
     for (i = 0; i < 3000; i++)
         run_case(0);
@@ -462,12 +563,7 @@ void functest_func_8002C794(void) {
         run_case(1);
     FT_CHECK(ct.n_skipped > 300 && ct.n_direct > 300 && ct.n_probed > 1500 && ct.n_vec > 500);
     FT_CHECK(ct.n_neg_a2 > 500 && ct.n_hi_a1 > 100 && ct.n_a3 > 500 && ct.n_edge > 500);
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
-    memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
-    memcpy(ps1ram + REC, old_rec, REC_LEN);
-    memcpy(ps1ram + VEC, old_vec, 16);
-    memcpy(ps1ram + QUEUE, old_q, QLEN);
-    wr32(ps1ram, QCOUNT, old_count);
     pc_r4_install(NULL);
 }
