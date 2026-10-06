@@ -3093,11 +3093,13 @@ void func_80036A1C(void);
 #define OW(o) (*(s32 *)(obj + (o)))
 #define SCENE_W(o) (*(u32 *)(D_800C4C48 + (o)))
 /* Loads a 3-word vector command (after its head word) into the object's words at a, b and c and steps the script past it. */
-#define LOAD_VEC(a, b, c)         \
-    OW(a) = sc[1];                \
-    OW(b) = sc[2];                \
-    *(u32 *)(obj + 0xC0) += 0x10; \
-    OW(c) = sc[3]
+#define LOAD_VEC(a, b, c)             \
+    OW(a) = sc[1];                    \
+    OW(b) = sc[2];                    \
+    sc3 = sc[3]; /* before the step: the script can lie on the word +0xC0, as in the asm */ \
+    PS1_ORDER();                      \
+    *(u32 *)(obj + 0xC0) += 0x10;     \
+    OW(c) = sc3
 
 /* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
  * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 waits until the scene
@@ -3114,6 +3116,7 @@ void func_8001EC0C(void) {
         do {
             u32 *sc = PS1_P(u32, *(u32 *)(obj + 0xC0));
             u32 w = sc[0];
+            u32 sc3;
 
             switch (w >> 24) {
             case 1:
