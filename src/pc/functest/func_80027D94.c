@@ -16,8 +16,6 @@
  * `mt_model` (meshtest.h) on the same snapshotted input, then the C, memory and all 64 GTE registers compared. Random scenes with counters asserted. */
 #include "meshtest.h"
 
-void func_80027D94(void *mesh, u32 *ot, u32 *verts);
-
 #define Z4 0x400
 static const MtFx fixtures[] = {
     {.name = "one visible quad (0,0) (0x100,0) (0,0x100) (0x100,0x100) at depth 0x400: z = 0x400, buffer 0",

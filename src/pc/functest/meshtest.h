@@ -11,6 +11,7 @@
 #include "gte_state.h"
 #include "runtime.h"
 #include "psyq/libgpu.h"
+#include "meshdraw.h" /* the production prototypes and the mesh header type: one declaration for the definition and the tests */
 
 #include <stdio.h>
 #include <string.h>
@@ -380,10 +381,10 @@ static inline void mt_expect(int kind, const MtFx *x, const MtImg *before, MtImg
     (void)k;
 }
 
-typedef void (*MtFn)(void *mesh, u32 *ot, u32 *verts);
+typedef void MtFn(MeshHdr *mesh, u32 *ot, u32 *verts); /* the type of func_80027BE0 / func_80027D94 */
 
 /* run the model on the live state, restore, run the C, compare; `want` (if not NULL) is the literal expectation of the memory image */
-static inline int mt_run(int kind, MtFn fn, const char *what, const MtImg *want, MtPath *pth, MtCounts *ct) {
+static inline int mt_run(int kind, MtFn *fn, const char *what, const MtImg *want, MtPath *pth, MtCounts *ct) {
     static MtImg before, via_model, via_c;
     const char *d;
     int ok = 1;
@@ -400,7 +401,7 @@ static inline int mt_run(int kind, MtFn fn, const char *what, const MtImg *want,
         return 0;
     }
     mt_put(&before);
-    fn(ps1ram + MT_MESH, (u32 *)(ps1ram + MT_OT), (u32 *)(ps1ram + MT_MESH + 0xC));
+    fn((MeshHdr *)(ps1ram + MT_MESH), (u32 *)(ps1ram + MT_OT), (u32 *)(ps1ram + MT_MESH + 0xC));
     mt_grab(&via_c);
     d = mt_diff_img(&via_c, &via_model);
     if (d != NULL) {
@@ -441,7 +442,7 @@ static inline int mt_run(int kind, MtFn fn, const char *what, const MtImg *want,
     return ok;
 }
 
-static inline void mt_fixture(int kind, MtFn fn, const char *name, const MtFx *x) {
+static inline void mt_fixture(int kind, MtFn *fn, const char *name, const MtFx *x) {
     static MtImg before, want;
 
     mt_memory(kind, x, 0);
@@ -452,7 +453,7 @@ static inline void mt_fixture(int kind, MtFn fn, const char *name, const MtFx *x
 }
 
 /* a random scene: a rotation near the identity, a translation in front of the screen, random offsets, H and ZSF so the depths stay in the table region */
-static inline void mt_random(int kind, MtFn fn, MtCounts *ct) {
+static inline void mt_random(int kind, MtFn *fn, MtCounts *ct) {
     MtFx x;
     u32 i;
     static char what[40];

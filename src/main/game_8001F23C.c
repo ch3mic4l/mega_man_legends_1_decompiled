@@ -7,6 +7,7 @@
 #include "psyq/libetc.h"
 #include "gte.h"
 #include "playerpos.h"
+#include "meshdraw.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -2491,7 +2492,6 @@ extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 func_80027F78(u8 *pl, u32 *ot);
-void func_8002786C(u8 *pl, u32 *ot);
 void func_8002CB18(void);
 void func_8002D50C(void);
 void func_80029A38(void);
@@ -2546,32 +2546,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027678);
 extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
 PS1_LAYOUT(SVECTOR, 8);
 
-/* The mesh of one part (the word at scratchpad 0xE8 points at it): the counts of its triangles and quads, the addresses of the two record lists and of the
- * vertex table (SVECTOR entries). A list record holds the part's primitive twice (one per buffer, selected by scratchpad byte 0) and the vertex indices
- * of the primitive (bytes 0, 1, 2, and 3 for a quad) as a word. */
-typedef struct {
-    u8 ntri, nquad, pad[2];
-    u32 tris, quads, verts;
-} MeshHdr;
-typedef struct {
-    u32 tag, rgb0, xy0, rgb1, xy1, rgb2, xy2, pad; /* a Gouraud triangle (POLY_G3, 0x1C bytes) */
-} MeshTri;
-typedef struct {
-    MeshTri prim[2];
-    u32 idx;
-} MeshTriRec;
-typedef struct {
-    u32 tag, rgb0, xy0, rgb1, xy1, rgb2, xy2, rgb3, xy3, pad; /* a Gouraud quad (POLY_G4, 0x24 bytes) */
-} MeshQuad;
-typedef struct {
-    MeshQuad prim[2];
-    u32 idx;
-} MeshQuadRec;
-PS1_LAYOUT(MeshHdr, 0x10);
-PS1_LAYOUT(MeshTriRec, 0x44);
-PS1_LAYOUT(MeshQuadRec, 0x54);
-void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts);
-void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts);
 #endif
 
 #ifdef NON_MATCHING

@@ -20,10 +20,6 @@
  * everything restored and the C run on the same input, memory and all 64 GTE registers compared. Random scenes with counters asserted. */
 #include "meshtest.h"
 
-void func_80027BE0(void *mesh, u32 *ot, u32 *verts);
-void func_80027D94(void *mesh, u32 *ot, u32 *verts);
-void func_8002786C(u8 *pl, u32 *ot);
-
 #define S_PL 0x00160000u
 #define S_PL_LEN 0x400u
 #define S_TBL 0x000898ECu /* D_800898EC (15 words), D_80089928 (15 bytes), D_80089938 (18 bytes) */
@@ -159,9 +155,9 @@ static void sx_model(u8 *pl, u32 *ot, SxPath *sp) {
             j++;
             sp->parts++;
             hdr = mt_rd32(g_scratch + 0xE8);
-            func_80027BE0(ps1ram + (hdr & 0x1FFFFFu), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
+            func_80027BE0((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
             hdr = mt_rd32(g_scratch + 0xE8);
-            func_80027D94(ps1ram + (hdr & 0x1FFFFFu), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
+            func_80027D94((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
             mt_wr32(g_scratch, 0xE8, mt_rd32(g_scratch + 0xE8) + 0x10);
         }
     }

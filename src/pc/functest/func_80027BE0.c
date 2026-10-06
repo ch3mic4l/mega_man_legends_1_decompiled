@@ -19,8 +19,6 @@
  * equal the literal image. Random scenes (seeded) with counters asserted. Hand mutations of the C under test that this test fails are listed in the commit. */
 #include "meshtest.h"
 
-void func_80027BE0(void *mesh, u32 *ot, u32 *verts);
-
 #define Z4 0x400
 static const MtFx fixtures[] = {
     {.name = "one visible triangle (0,0) (0x100,0) (0,0x100) at depth 0x400: NCLIP 0x10000, z = 0x300, buffer 0",
