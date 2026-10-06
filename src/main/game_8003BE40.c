@@ -1,5 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
+#include "psyq/libgte.h"
 
 extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
 void func_8003BE6C(void *actor, s32 arg1);
@@ -461,7 +463,100 @@ void func_8003C7B0(void *rec) {
     func_800321C8(r, 0, 5, 0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003C88C.c. */
+typedef void RecFn(u8 *rec);
+extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
+s32 func_8004AF28(SVECTOR *pos);
+void func_8004174C(u8 *rec);
+void func_800426F8(u8 *rec);
+void func_80042734(u8 *rec);
+void func_80051BAC(u8 *rec);
+
+/* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
+ * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears bit 8 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
+ * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
+ * +0x449 zero and +0x110 zero: and func_8004174C runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
+ * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
+ * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
+ * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets. */
+/* PS1-layout */
+void func_8003C88C(u8 *rec) {
+    s32 r;
+    s32 res;
+    u8 t;
+    u32 a;
+
+    memcpy(rec + 0x2C, rec + 0x14, 0x18);
+    memcpy(rec + 0x5C, rec + 0x54, 8);
+    {
+        u16 h6e = *(u16 *)(rec + 0x6E);
+        u8 b74 = rec[0x74];
+        u8 b76 = rec[0x76];
+        u8 bd = rec[0xBD] & 0xF7;
+
+        rec[0xAD] = rec[0xAC];
+        *(u16 *)(rec + 0xB2) = h6e;
+        rec[0x75] = b74;
+        rec[0x77] = b76;
+        rec[0xBD] = bd;
+        res = func_8004AF28((SVECTOR *)(rec + 0x14));
+    }
+    if (res != 0) {
+        rec[9] = 0xA;
+        rec[0xA] = 0;
+        rec[0xB] = (u8)res;
+    } else if (rec[9] == 0xA && rec[0xA] == 0) {
+        rec[0xA] = 1;
+    }
+    if (*(s8 *)(rec + 0x449) == 0) {
+        r = *(s8 *)(rec + 0x110);
+        if (r == 0) {
+            rec[6] |= 3;
+            func_8004174C(rec);
+        } else if (r > 0) {
+            t = rec[0x111] - 1;
+            rec[0x111] = t;
+            if ((s8)t < 0) {
+                rec[0x71] = 0;
+                rec[0x110] = 0;
+                rec[6] |= 3;
+            } else if (t & 2) {
+                rec[6] &= 0xFD;
+            } else {
+                rec[6] |= 3;
+            }
+        } else {
+            rec[6] |= 3;
+        }
+    } else {
+        rec[6] |= 3;
+    }
+    a = *(s8 *)(rec + 0x174) & 0xC0;
+    *(s32 *)(rec + 0x188) = 0;
+    if (a != 0) {
+        if (a == 0x80) {
+            func_80042734(rec);
+        } else {
+            func_800426F8(rec);
+        }
+    }
+    if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
+        PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
+        PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
+    }
+    res = func_8004B414(rec);
+    if (*(s8 *)(rec + 0x74) == 1 && (res & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
+        func_80041DDC(rec, 0x15, 0, 1);
+        rec[0xA] = 4;
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0x4E) = 0;
+    }
+    func_80051BAC(rec);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CB20);
 
@@ -530,7 +625,17 @@ void func_8003FFA8(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FFB0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800400B8);
+s32 func_80040818(u8 *rec);
+s32 func_80040710(u8 *rec);
+void func_80040B68(u8 *rec, s32 arg1);
+
+/* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
+ * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts func_80040B68(rec, 2). func_80040818 takes the record too (a0 is still it). */
+void func_800400B8(u8 *rec) {
+    if (func_80040818(rec) == 0 && (*(s8 *)(rec + 0x74) != 0 || rec[0xA] != 1 || func_80040710(rec) == 0) && *(s8 *)(rec + 0x112) != 2) {
+        func_80040B68(rec, 2);
+    }
+}
 
 void func_80040130(void) {
 }

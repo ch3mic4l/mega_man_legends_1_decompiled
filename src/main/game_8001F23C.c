@@ -7,6 +7,7 @@
 #include "psyq/libetc.h"
 #include "gte.h"
 #include "playerpos.h"
+#include "meshdraw.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -2491,7 +2492,6 @@ extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 func_80027F78(u8 *pl, u32 *ot);
-void func_8002786C(u8 *pl, u32 *ot);
 void func_8002CB18(void);
 void func_8002D50C(void);
 void func_80029A38(void);
@@ -2541,11 +2541,214 @@ void func_80027678(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027678);
 #endif
 
+#ifdef NON_MATCHING
+/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (FUNCTIONAL, below). */
+extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
+PS1_LAYOUT(SVECTOR, 8);
+
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md): 202 differing lines, 1064 bytes against 884; the original is the Psy-Q inline matrix macros (a3-addressed word loads
+ * through t4..t6), handwritten in the sense of the other GTE functions of this file. Equivalence test: src/pc/functest/func_8002786C.c. */
+extern u32 D_800898EC[]; /* three rows of five primitive-buffer addresses */
+extern u8 D_80089928[], D_80089938[]; /* three rows of five counts (the last byte a pad); the part indices, consumed in order across the rows */
+PS1_LAYOUT(MATRIX, 32);
+
+/* Draws the parts of one player record `pl` (its 32-byte matrices from +0x1C8, its short vectors from +0x3A8) into the ordering table `ot`. The row of the
+ * three tables is 0 when the byte +0x171 is zero, else 1 when the signed byte +0x170 is nonzero, else 2. For each of the five groups k of the row, the word
+ * at scratchpad 0xE8 is set to the primitive-buffer address D_800898EC[row * 5 + k]; then for each of the D_80089928[row * 5 + k] parts, taking the next
+ * index i of D_80089938 (one counter across the groups): the matrix at scratchpad 0xC0 is the product of the matrix at scratchpad 0x08 (the parent) with
+ * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
+ * rotation and translation, then func_80027BE0 and func_80027D94 get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
+ * its +0xC), and the word advances by 0x10. */
+void func_8002786C(u8 *pl, u32 *ot) {
+    MATRIX *par = MEMMAP_PTR(SCRATCHPAD(0x08));
+    MATRIX *out = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    u32 *cur = MEMMAP_PTR(SCRATCHPAD(0xE8));
+    s32 row, k, i, n, j = 0;
+    s32 v[3];
+
+    if (pl[0x171] == 0) {
+        row = 0;
+    } else if ((s8)pl[0x170] != 0) {
+        row = 1;
+    } else {
+        row = 2;
+    }
+    for (k = 0; k < 5; k++) {
+        n = D_80089928[row * 5 + k];
+        *cur = D_800898EC[row * 5 + k];
+        for (i = 0; i < n; i++) {
+            u32 *pw = (u32 *)par;
+            u32 *ow = (u32 *)out;
+            MATRIX *pm;
+            SVECTOR *sv;
+            s32 c;
+
+            gte_ctc2(0, pw[0]);
+            gte_ctc2(1, pw[1]);
+            gte_ctc2(2, pw[2]);
+            gte_ctc2(3, pw[3]);
+            gte_ctc2(4, pw[4]);
+            for (c = 0; c < 3; c++) {
+                pm = (MATRIX *)(pl + 0x1C8) + D_80089938[j];
+                gte_mtc2(9, (u16)pm->m[0][c]);
+                gte_mtc2(10, (u16)pm->m[1][c]);
+                gte_mtc2(11, (u16)pm->m[2][c]);
+                gte_ld_wait();
+                gte_mvmva(1, 0, 3, 3, 0);
+                out->m[0][c] = gte_mfc2(9);
+                out->m[1][c] = gte_mfc2(10);
+                out->m[2][c] = gte_mfc2(11);
+            }
+            gte_ctc2(0, pw[0]);
+            gte_ctc2(1, pw[1]);
+            gte_ctc2(2, pw[2]);
+            gte_ctc2(3, pw[3]);
+            gte_ctc2(4, pw[4]);
+            sv = (SVECTOR *)(pl + 0x3A8) + D_80089938[j];
+            gte_lwc2(0, sv, 0);
+            gte_lwc2(1, sv, 4);
+            gte_ld_wait();
+            gte_mvmva(1, 0, 0, 3, 0);
+            gte_swc2(25, v, 0);
+            gte_swc2(26, v, 4);
+            gte_swc2(27, v, 8);
+            out->t[0] = par->t[0] + v[0];
+            out->t[1] = par->t[1] + v[1];
+            out->t[2] = par->t[2] + v[2];
+            gte_ctc2(0, ow[0]);
+            gte_ctc2(1, ow[1]);
+            gte_ctc2(2, ow[2]);
+            gte_ctc2(3, ow[3]);
+            gte_ctc2(4, ow[4]);
+            gte_ctc2(5, ow[5]);
+            gte_ctc2(6, ow[6]);
+            gte_ctc2(7, ow[7]);
+            j++;
+            func_80027BE0(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
+            func_80027D94(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
+            *cur += 0x10;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002786C);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (the original keeps the loop's constants in t5..t9); equivalence test: src/pc/functest/func_80027BE0.c. */
+/* the three vertices of an index word into the GTE and RTPT */
+#define MESH_RTPT3(vt, w) \
+    do { \
+        SVECTOR *a_ = (vt) + ((w) & 0xFF); \
+        SVECTOR *b_ = (vt) + (((w) >> 8) & 0xFF); \
+        SVECTOR *c_ = (vt) + (((w) >> 16) & 0xFF); \
+        gte_lwc2(0, a_, 0); \
+        gte_lwc2(1, a_, 4); \
+        gte_lwc2(2, b_, 0); \
+        gte_lwc2(3, b_, 4); \
+        gte_lwc2(4, c_, 0); \
+        gte_lwc2(5, c_, 4); \
+        gte_ld_wait(); \
+        gte_rtpt(); \
+    } while (0)
+
+/* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
+ * console, as the first record's RTPT does for an empty list: `| PS1_KSEG0_BASE` keeps that read translatable on the PC). Every record's three vertices go through
+ * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
+ * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
+ * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
+void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
+    MeshTriRec *rec = PS1_P(MeshTriRec, mesh->tris | PS1_KSEG0_BASE);
+    s32 n = mesh->ntri;
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    SVECTOR *vt = PS1_P(SVECTOR, *verts | PS1_KSEG0_BASE);
+    MeshTri *p;
+    u32 col;
+    s32 t[2];
+
+    MESH_RTPT3(vt, rec->idx);
+    col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    if (n == 0) {
+        return;
+    }
+    do {
+        p = &rec->prim[buf];
+        MESH_RTPT3(vt, rec->idx);
+        gte_nclip();
+        n--;
+        gte_swc2(24, &t[0], 0);
+        if (t[0] > 0) {
+            gte_swc2(12, &p->xy0, 0);
+            gte_swc2(13, &p->xy1, 0);
+            gte_swc2(14, &p->xy2, 0);
+            gte_avsz3();
+            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(7, &t[1], 0);
+            p->tag = ot[t[1] - D_80098550] | (7u << PSX_TAG_LEN_SHIFT);
+            PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
+            p->rgb0 = col;
+        }
+        rec++;
+    } while (n != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027BE0);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (as func_80027BE0); equivalence test: src/pc/functest/func_80027D94.c. */
+/* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
+ * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
+ * or'ed in (the quad code). */
+void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
+    MeshQuadRec *rec = PS1_P(MeshQuadRec, mesh->quads | PS1_KSEG0_BASE);
+    s32 n = mesh->nquad;
+    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    SVECTOR *vt = PS1_P(SVECTOR, *verts | PS1_KSEG0_BASE);
+    MeshQuad *p;
+    SVECTOR *d_;
+    u32 col;
+    s32 t[2];
+
+    MESH_RTPT3(vt, rec->idx);
+    col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
+    if (n == 0) {
+        return;
+    }
+    do {
+        p = &rec->prim[buf];
+        MESH_RTPT3(vt, rec->idx);
+        gte_nclip();
+        n--;
+        gte_swc2(24, &t[0], 0);
+        if (t[0] > 0) {
+            gte_swc2(12, &p->xy0, 0);
+            gte_swc2(13, &p->xy1, 0);
+            gte_swc2(14, &p->xy2, 0);
+            d_ = vt + (rec->idx >> 24);
+            gte_lwc2(0, d_, 0);
+            gte_lwc2(1, d_, 4);
+            gte_ld_wait();
+            gte_rtps();
+            gte_swc2(14, &p->xy3, 0);
+            gte_avsz4();
+            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            gte_swc2(7, &t[1], 0);
+            p->tag = ot[t[1] - D_80098550] | (9u << PSX_TAG_LEN_SHIFT);
+            PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            ot[t[1] - D_80098550] = PS1_A(p) & PSX_TAG_ADDR_MASK;
+            p->rgb0 = col;
+        }
+        rec++;
+    } while (n != 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027D94);
+#endif
 
 #ifdef NON_MATCHING
 extern s32 D_80098550, D_80098554;
@@ -5013,9 +5216,35 @@ void func_80031988(u8 *arg0) {
     *arg0 = 0;
 }
 
+
+/* FUNCTIONAL: the two pool-free functions below, by the native tests src/pc/functest/func_800319F4.c and func_80031A4C.c (literal rows, each also through a model of the asm on the same input, and random sweeps). Match attempt (stopped, see docs/hard.md): the asm addresses the mask words absolutely and reloads the address at each access (lui/lw, lui at/sw), which this -G32 file only gets from sized/unsized extern arrays whose address cc1 then shares in a register (84 bytes, 14 differing lines at best; volatile 92). */
+#ifdef NON_MATCHING
+/* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte. */
+void func_800319F4(u8 *arg0) {
+    extern u32 D_80098818, D_800987EC;
+    u32 v;
+
+    v = D_80098818 | ((1U << 31) >> ((u32)(arg0 - D_800A2D08) / 36));
+    D_80098818 = v;
+    D_80098818 = v & D_800987EC;
+    *arg0 = 0;
+}
+
+/* The same for the 0x50-byte pool at D_800BF118 with the masks D_80098A4C and D_800989CC. */
+void func_80031A4C(u8 *arg0) {
+    extern u32 D_80098A4C, D_800989CC;
+    u32 v;
+
+    v = D_80098A4C | ((1U << 31) >> ((u32)(arg0 - D_800BF118) / 80));
+    D_80098A4C = v;
+    D_80098A4C = v & D_800989CC;
+    *arg0 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800319F4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031A4C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
