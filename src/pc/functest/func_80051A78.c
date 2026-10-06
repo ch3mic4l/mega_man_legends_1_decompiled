@@ -10,8 +10,9 @@
  * Data is synthetic, in `ps1ram`: random flag bytes, random record bytes, the entry with any kind in {-1, 0, 1, 2, 3, 4, 0x101} and random other fields. Compared:
  * the result, the 0x100 flag bytes, the 0x100 bytes of D_800C4C48, and the entry's 0x18 bytes (only read). Every named case is counted and asserted to have
  * happened: each kind with its flag set and clear, kind 1 with a nonzero D_800C1B62, the negative D_800B521E, the default kinds. The by-construction model is
- * this description, written separately from the C; no callee is replaced. A second, independent expectation is the truth table of `fixtures` (26 predetermined
- * rows with literal results, flag bytes and scene bytes: `run_fixtures`), run first.
+ * this description, written separately from the C; no callee is replaced. A second, independent expectation is the truth table of `fixtures` (27 predetermined
+ * rows with literal results, flag bytes and scene bytes: `run_fixtures`), run first; each row is also run through the model on the same input, which must equal the
+ * literal row and the C.
  * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
  * 0x1B, 0x18, 0x27 each off by one; kind 2's flag set as 0x29 and kind 3's test as flag 0x28 and its set as 0x28; the switch on `(s8)ent->kind` (0x101 taken for 1);
  * the result 0 after a start. */
@@ -63,12 +64,79 @@ static void zero32(u8 *b, u32 off) {
 enum { C_K1_START, C_K1_FLAG_CLEAR, C_K1_B62, C_K2_START, C_K2_FLAG_SET, C_K3_START, C_K3_FLAG_SET, C_DEFAULT_0, C_DEFAULT_4, C_DEFAULT_M1, C_DEFAULT_101, C_NEG_521E, C_N };
 static unsigned cnt[C_N];
 
+/* The asm model (the description at the top, written separately from the C): the expected result, flag bytes and scene record for one input. `fl` and `scn`
+ * are the flag bytes and the scene record before; returns the named case reached (C_*), the started scene (-1: none) in *scene. */
+static int model(s16 kind, u8 b62, s16 h521e, const u8 *fl, const u8 *scn, s32 *want, u8 *fl_want, u8 *scn_want, s32 *scene) {
+    int cs;
+    s32 k;
+
+    *want = 0;
+    *scene = -1;
+    memcpy(fl_want, fl, 0x100);
+    memcpy(scn_want, scn, 0x100);
+    switch (kind) {
+    case 1:
+        if (b62 == 0 && flagset(fl, 0x2C)) {
+            *scene = 0x1B;
+            *want = 1;
+            cs = C_K1_START;
+        } else {
+            cs = b62 != 0 ? C_K1_B62 : C_K1_FLAG_CLEAR;
+        }
+        break;
+    case 2:
+        if (!flagset(fl, 0x28)) {
+            fl_want[0x28 >> 3] |= (u8)(0x80u >> (0x28 & 7));
+            *scene = 0x18;
+            *want = 1;
+            cs = C_K2_START;
+        } else {
+            cs = C_K2_FLAG_SET;
+        }
+        break;
+    case 3:
+        if (!flagset(fl, 0x29)) {
+            fl_want[0x29 >> 3] |= (u8)(0x80u >> (0x29 & 7));
+            *scene = 0x27;
+            *want = 1;
+            cs = C_K3_START;
+        } else {
+            cs = C_K3_FLAG_SET;
+        }
+        break;
+    default:
+        cs = kind == 0 ? C_DEFAULT_0 : kind == 4 ? C_DEFAULT_4 : kind == -1 ? C_DEFAULT_M1 : C_DEFAULT_101;
+        break;
+    }
+    if (*scene >= 0) {
+        if (h521e >= 0) {
+            scn_want[0] = 1;
+            scn_want[1] = (u8)*scene;
+            for (k = 8; k < 0xC; k++)
+                scn_want[k] = 0;
+            zero32(scn_want, 4);
+            zero32(scn_want, 0xC);
+            zero32(scn_want, 0x10);
+            zero32(scn_want, 0x14);
+            zero32(scn_want, 0x18);
+            zero32(scn_want, 0x1C);
+            zero32(scn_want, 0xA4);
+            for (k = 0x24; k <= 0x60; k += 4)
+                zero32(scn_want, (u32)k);
+        } else {
+            cs = C_NEG_521E;
+        }
+    }
+    return cs;
+}
+
 static void run_case(void) {
     u8 *ent = ps1ram + ENT_OFF;
     u8 fl[0x100], scn[0x100], ent_before[0x18], fl_want[0x100], scn_want[0x100];
     static const s16 kinds[] = {-1, 0, 1, 2, 3, 4, 0x101, 1, 2, 3};
     s16 kind = kinds[rng() % (sizeof(kinds) / sizeof(kinds[0]))];
-    s32 want = 0, got, scene = -1, k;
+    s32 want, got, scene, k;
+    int cs;
     s16 h521e = (s16)(rng() % 4 == 0 ? -(s32)(1 + rng() % 9) : (s32)(rng() % 100));
     u8 b62 = rng() % 2 ? 0 : (u8)(1 + rng() % 5);
 
@@ -85,61 +153,11 @@ static void run_case(void) {
     memcpy(fl, D_800BE378, sizeof(fl));
     memcpy(scn, D_800C4C48, sizeof(scn));
     memcpy(ent_before, ent, sizeof(ent_before));
-    memcpy(fl_want, fl, sizeof(fl));
-    memcpy(scn_want, scn, sizeof(scn));
-    switch (kind) {
-    case 1:
-        if (b62 == 0 && flagset(fl, 0x2C)) {
-            scene = 0x1B;
-            want = 1;
-            cnt[C_K1_START]++;
-        } else {
-            cnt[b62 != 0 ? C_K1_B62 : C_K1_FLAG_CLEAR]++;
-        }
-        break;
-    case 2:
-        if (!flagset(fl, 0x28)) {
-            fl_want[0x28 >> 3] |= (u8)(0x80u >> (0x28 & 7));
-            scene = 0x18;
-            want = 1;
-            cnt[C_K2_START]++;
-        } else {
-            cnt[C_K2_FLAG_SET]++;
-        }
-        break;
-    case 3:
-        if (!flagset(fl, 0x29)) {
-            fl_want[0x29 >> 3] |= (u8)(0x80u >> (0x29 & 7));
-            scene = 0x27;
-            want = 1;
-            cnt[C_K3_START]++;
-        } else {
-            cnt[C_K3_FLAG_SET]++;
-        }
-        break;
-    default:
-        cnt[kind == 0 ? C_DEFAULT_0 : kind == 4 ? C_DEFAULT_4 : kind == -1 ? C_DEFAULT_M1 : C_DEFAULT_101]++;
-        break;
-    }
-    if (scene >= 0) {
-        if (h521e >= 0) {
-            scn_want[0] = 1;
-            scn_want[1] = (u8)scene;
-            for (k = 8; k < 0xC; k++)
-                scn_want[k] = 0;
-            zero32(scn_want, 4);
-            zero32(scn_want, 0xC);
-            zero32(scn_want, 0x10);
-            zero32(scn_want, 0x14);
-            zero32(scn_want, 0x18);
-            zero32(scn_want, 0x1C);
-            zero32(scn_want, 0xA4);
-            for (k = 0x24; k <= 0x60; k += 4)
-                zero32(scn_want, (u32)k);
-        } else {
-            cnt[C_NEG_521E]++;
-        }
-    }
+    cs = model(kind, b62, h521e, fl, scn, &want, fl_want, scn_want, &scene);
+    cnt[cs]++;
+    /* a start with a negative D_800B521E is also a start of its kind */
+    if (cs == C_NEG_521E)
+        cnt[kind == 1 ? C_K1_START : kind == 2 ? C_K2_START : C_K3_START]++;
     got = func_80051A78((Stg_ent *)ent);
     if (got != want)
         fprintf(stderr, "func_80051A78: kind %d: result %d want %d\n", kind, got, want);
@@ -204,7 +222,8 @@ static void run_fixtures(void) {
     for (f = 0; f < sizeof(fixtures) / sizeof(fixtures[0]); f++) {
         const Fx *x = &fixtures[f];
         u8 fl_want[0x100], scn_want[0x100], ent_before[0x18], fl[0x100], scn[0x100];
-        s32 got;
+        u8 fl_init[0x100], scn_init[0x100], fl_model[0x100], scn_model[0x100];
+        s32 got, want_model, scene_model;
         u32 k;
 
         memset(fl_want, 0x5A, sizeof(fl_want));
@@ -226,6 +245,18 @@ static void run_fixtures(void) {
         D_800C1B62[0] = x->b62;
         memcpy(D_800B521E, &x->h521e, 2);
         memcpy(ent_before, ent, sizeof(ent_before));
+        /* the asm model on this same input: it must give the literal row (result, flag bytes, scene record), and so must the C */
+        memcpy(fl_init, D_800BE378, sizeof(fl_init));
+        memcpy(scn_init, D_800C4C48, sizeof(scn_init));
+        model(x->kind, x->b62, x->h521e, fl_init, scn_init, &want_model, fl_model, scn_model, &scene_model);
+        if (want_model != x->ret || memcmp(fl_model, fl_want, sizeof(fl_model)) != 0 || memcmp(scn_model, scn_want, sizeof(scn_model)) != 0 ||
+            scene_model != (x->scene != 0 ? (s32)x->scene : -1))
+            fprintf(stderr, "func_80051A78 fixture \"%s\": the asm model disagrees with the row: result %d want %d, flags %s, scene %s\n", x->name,
+                    want_model, x->ret, memcmp(fl_model, fl_want, sizeof(fl_model)) ? "differ" : "ok", memcmp(scn_model, scn_want, sizeof(scn_model)) ? "differ" : "ok");
+        FT_CHECK(want_model == x->ret);
+        FT_CHECK(memcmp(fl_model, fl_want, sizeof(fl_model)) == 0);
+        FT_CHECK(memcmp(scn_model, scn_want, sizeof(scn_model)) == 0);
+        FT_CHECK(scene_model == (x->scene != 0 ? (s32)x->scene : -1));
         got = func_80051A78((Stg_ent *)ent);
         memcpy(fl, D_800BE378, sizeof(fl));
         memcpy(scn, D_800C4C48, sizeof(scn));
@@ -235,6 +266,8 @@ static void run_fixtures(void) {
         FT_CHECK(got == x->ret);
         FT_CHECK(memcmp(fl, fl_want, sizeof(fl)) == 0);
         FT_CHECK(memcmp(scn, scn_want, sizeof(scn)) == 0);
+        FT_CHECK(memcmp(fl, fl_model, sizeof(fl)) == 0);
+        FT_CHECK(memcmp(scn, scn_model, sizeof(scn)) == 0);
         FT_CHECK(memcmp(ent, ent_before, sizeof(ent_before)) == 0);
     }
 }
