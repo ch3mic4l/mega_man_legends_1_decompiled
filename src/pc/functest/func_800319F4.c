@@ -5,7 +5,8 @@
  * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098818: written from the description above, not from the C); (2) `model()`, the asm's
  * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
  * both compute for an offset that is a multiple of the slot size); for each row the model, the literal and the C must agree on the whole snapshot (the pool's
- * bytes, the four words of the two pools' masks, the byte), then seeded random cases with coverage asserts. Only slots 0..15 are covered: a pointer outside the
+ * bytes, the four words of the two pools' masks, the byte), the literal being the complete expected image: the start snapshot with only the two changes the asm makes (a collateral
+ * store control applies the same stray store to the model's and the C's result and requires the literal image to reject both), then seeded random cases with coverage asserts. Only slots 0..15 are covered: a pointer outside the
  * pool shifts by a count of 32 or more (undefined in C, the low five bits on the PS1). Hand mutations of the C that this test fails are listed in the commit. */
 #include "functest.h"
 
@@ -106,7 +107,7 @@ static const Fx fixtures[] = {
 static unsigned fails;
 
 static void run_one(const char *what, int n, const Snap *start, const u32 *want_free) {
-    static Snap ms, cs;
+    static Snap ms, cs, want, cm, cc;
     u8 *arg = D_800A2D08 + (u32)n * 0x24u;
     const char *d;
 
@@ -121,9 +122,40 @@ static void run_one(const char *what, int n, const Snap *start, const u32 *want_
         fprintf(stderr, "func_800319F4 %s: C differs from the model in the %s\n", what, d);
         fails++;
     }
-    if (want_free != NULL && (cs.words[0] != *want_free || ms.words[0] != *want_free || cs.pool[(u32)n * 0x24u] != 0)) {
-        fprintf(stderr, "func_800319F4 %s: free word C 0x%08X model 0x%08X want 0x%08X, byte 0x%02X\n", what, cs.words[0], ms.words[0], *want_free, cs.pool[(u32)n * 0x24u]);
-        fails++;
+    if (want_free != NULL) {
+        /* the complete literal image: the initial snapshot with the two changes the asm makes (the free word, the slot's first byte), every other pool byte and mask
+         * word as it was */
+        want = *start;
+        want.words[0] = *want_free;
+        want.pool[(u32)n * 0x24u] = 0;
+        if ((d = same(&cs, &want)) != NULL) {
+            fprintf(stderr, "func_800319F4 %s: C differs from the literal image in the %s\n", what, d);
+            fails++;
+        }
+        if ((d = same(&ms, &want)) != NULL) {
+            fprintf(stderr, "func_800319F4 %s: model differs from the literal image in the %s\n", what, d);
+            fails++;
+        }
+        /* the collateral-store control: the same stray store (a byte of the next slot, a mask word) into both results: they agree with each other, the literal image must
+         * reject them */
+        if (same(&cs, &ms) == NULL) {
+            cm = ms;
+            cc = cs;
+            cm.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
+            cc.pool[((u32)(n + 1) % 16u) * 0x24u + 5] ^= 0x5A;
+            if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
+                fprintf(stderr, "func_800319F4 %s: the collateral-store control (pool byte) was not rejected\n", what);
+                fails++;
+            }
+            cm = ms;
+            cc = cs;
+            cm.words[1] ^= 0x5A;
+            cc.words[1] ^= 0x5A;
+            if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
+                fprintf(stderr, "func_800319F4 %s: the collateral-store control (mask word) was not rejected\n", what);
+                fails++;
+            }
+        }
     }
 }
 
@@ -184,15 +216,11 @@ void functest_func_800319F4(void) {
         already += (fm & bit) != 0;
         cleared += (am & bit) == 0;
         bit_in += (fm & ~am) != 0;
-        run_one("random case", n, &st, NULL);
-        /* the literal the random case is judged by besides the model: (in | bit) & and */
+        /* the literal the random case is judged by besides the model: the free word becomes (in | bit) & and, the slot's first byte 0, nothing else changes */
         {
             u32 want = (fm | bit) & am;
 
-            if (wp[0][0] != want) {
-                fprintf(stderr, "func_800319F4 random case %d: free word 0x%08X want 0x%08X\n", k, wp[0][0], want);
-                fails++;
-            }
+            run_one("random case", n, &st, &want);
         }
     }
     FT_CHECK(already > 3000 && cleared > 3000 && bit_in > 3000);
