@@ -4462,9 +4462,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void func_8002F3A8(u8 *rec, s32 flags);
-void func_80052528(u8 *rec);
+void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void func_80031824(u8 *rec);
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
@@ -4504,19 +4504,19 @@ void func_8002EE90(s32 arg0, s32 arg1) {
     }
     if (arg0 & 2) {
         POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8, {
-            func_80052528(rec);
+            func_80052528(PS1_A(rec));
             func_80031824(rec);
         });
     }
     if (arg0 & 4) {
         POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20, {
-            func_80052528(rec);
+            func_80052528(PS1_A(rec));
             func_8003187C(rec);
         });
     }
     if (arg0 & 8) {
         POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0, {
-            func_80052528(rec);
+            func_80052528(PS1_A(rec));
             func_80031930(rec);
         });
     }
@@ -4528,7 +4528,7 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
             if (((s32)(b << i) < 0) || (rec[0] & 3)) {
                 if (arg1 & 0x80) {
-                    func_80052528(rec);
+                    func_80052528(PS1_A(rec));
                     func_800318D8(rec);
                 } else {
                     func_8002F3A8(rec, arg1);
@@ -4577,7 +4577,7 @@ void func_8002EE90(s32 arg0, s32 arg1) {
     }
     if (arg0 & 0x100) {
         POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC, {
-            func_80052528(rec);
+            func_80052528(PS1_A(rec));
             func_80031A4C(rec);
         });
     }
