@@ -295,7 +295,7 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8001DA58(u32 arg0);
 s32 func_8004B414(u8 *rec);
-void func_80050C2C(u8 *rec);
+u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, s32 arg1);
 void func_8005331C(u8 *rec, s32 arg1);
 void func_800394AC(void);

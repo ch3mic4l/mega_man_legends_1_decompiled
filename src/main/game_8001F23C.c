@@ -199,7 +199,28 @@ void func_8001F5E4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F6C4);
+extern s16 D_800C1B78[]; /* the loaded sound-bank id */
+extern s16 D_800C1B7A[]; /* the second id */
+extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
+extern u8 D_800C356E[]; /* the stage index of the request record (D_800C3558's +0x16) */
+extern u8 D_800C356F[]; /* its entry index (+0x17) */
+void Cd_enqueue_7_file(s32 arg0);
+
+/* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
+ * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
+void func_8001F6C4(void) {
+    s16 *tab = PS1_P(s16, D_800893BC[D_800C356E[0]]);
+    s32 id = tab[0];
+    s32 entry = D_800C356F[0];
+
+    if (D_800C1B78[0] == id) {
+        id = tab[entry + 1];
+        if (id < 0 || D_800C1B7A[0] == id) {
+            return;
+        }
+    }
+    Cd_enqueue_7_file(id);
+}
 
 typedef void StageFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
@@ -4257,7 +4278,22 @@ void func_8002EE90(s32 arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EE90);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F3A8);
+/* Applies the hold/release flags of func_8002EE90 to a live record's flag byte at +6: bit 0 of arg1 toggles its bit 0, bit 2 toggles its bit 1, then
+ * bit 1 sets bit 0 and bit 3 sets bit 1 (in that order: a record can end with the bit a toggle just flipped set again). */
+void func_8002F3A8(u8 *rec, s32 arg1) {
+    if (arg1 & 1) {
+        rec[6] ^= 1;
+    }
+    if (arg1 & 4) {
+        rec[6] ^= 2;
+    }
+    if (arg1 & 2) {
+        rec[6] |= 1;
+    }
+    if (arg1 & 8) {
+        rec[6] |= 2;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.

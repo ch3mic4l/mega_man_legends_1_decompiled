@@ -38,7 +38,7 @@ units:
     src/main/game_800426F8.c.o: {abs-sym.bss: 16, abs-sym.data: 26}
     src/main/game_80043F34.c.o: {abs-sym.bss: 12, abs-sym.data: 18, abs-sym.sdata: 28}
     src/main/game_80047318.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
-    src/main/game_800485E4.c.o: {abs-sym.bss: 423, abs-sym.data: 76, abs-sym.sdata: 28}
+    src/main/game_800485E4.c.o: {abs-sym.bss: 425, abs-sym.data: 76, abs-sym.sdata: 28}
     src/main/game_80064060.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 20}
     src/main/game_envelope.c.o: {abs-sym.bss: 28}
   shl_02:

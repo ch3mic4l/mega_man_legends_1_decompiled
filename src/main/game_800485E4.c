@@ -679,15 +679,532 @@ s32 func_80050BF4(s16 *arg0) {
     return 1;
 }
 
+/* What func_800514FC finds for an actor record: the position and angle in the stage's coordinates, the entry's type and its parameter. */
+typedef struct {
+    s16 pos[4]; /* 0x00: x, y, z, angle */
+    u16 type;   /* 0x08, the entry's high byte of h4: what the switch below tests */
+    u16 param;  /* 0x0A */
+} Stg_hit;
+PS1_LAYOUT(Stg_hit, 0xC);
+
+/* One 0x18-byte entry of the stage's list at scratchpad 0x50 (the first halfword -1 ends it). */
+typedef struct {
+    s16 flags;  /* 0x00 */
+    s16 kind;   /* 0x02 */
+    s16 h4;     /* 0x04 */
+    u8 b6;      /* 0x06 */
+    u8 b7;      /* 0x07 */
+    s16 pos[4]; /* 0x08: x, y, z, angle of the trigger */
+    s16 dst[4]; /* 0x10: the same for where it leads */
+} Stg_ent;
+PS1_LAYOUT(Stg_ent, 0x18);
+
+/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
+typedef struct {
+    s16 pos[4]; /* 0x00 D_800C3558 */
+    s16 dst[4]; /* 0x08 D_800C3560 */
+    u16 h10;    /* 0x10 D_800C3568 */
+    u16 ang;    /* 0x12 D_800C356A */
+    s8 mode;    /* 0x14 D_800C356C */
+    s8 b15;     /* 0x15 D_800C356D */
+    u8 b16;     /* 0x16 D_800C356E */
+    u8 b17;     /* 0x17 D_800C356F */
+    u8 b18;     /* 0x18 D_800C3570 */
+    u8 b19;     /* 0x19 D_800C3571 */
+} Stg_req;
+PS1_LAYOUT(Stg_req, 0x1A);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
+extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
+extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
+extern s8 Game_stage[];
+extern u32 D_800C1C84[];
+extern u16 D_800C1C8A[];
+s32 func_8001DA58(u32 arg0);
+s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
+s32 func_80051970(u8 *rec);
+s32 func_800519E4(Stg_ent *ent);
+s32 func_80051A78(Stg_ent *ent);
+void func_8001DA8C(u32);
+void func_8001F6C4(void);
+void func_8002EE90(s32 a, s32 b);
+void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+
+/* The actor record's trigger test: func_800514FC looks the record's position up in the stage's trigger data and fills the hit (type and parameter in
+ * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
+ * the request record at D_800C3558 (modes -1 and 2, or the transfer of case 3 with its sound and file request), 0x10 nudges the record, and the
+ * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
+ * here) and passed to func_80051970 (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
+ * are the actor record's PS1 layout. */
+u16 func_80050C2C(u8 *rec) {
+    Stg_hit h;
+    u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
+    Stg_ent *ent;
+    u16 type;
+    u16 par;
+    s32 a1;
+    s32 a3;
+
+    if (func_800514FC(rec, *(u32 *)(rec + 0x78), &h) == 0) {
+        return 0;
+    }
+    gate = NULL;
+    if ((rec[1] & 0xF0) == 0) {
+        gate = rec;
+        if (*(s8 *)(gate + 0xBD) != 0) {
+            return 0;
+        }
+    }
+    type = h.type;
+    par = h.param;
+    switch (type) {
+    case 1:
+        if (gate == NULL) {
+            return type;
+        }
+        ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)));
+        for (; ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
+                D_800C3558[0].mode = -1;
+                D_800C3558[0].dst[0] = ent->dst[0] + *(u16 *)(rec + 0x14) - ent->pos[0];
+                D_800C3558[0].dst[1] = *(u16 *)(rec + 0x16);
+                D_800C3558[0].dst[2] = ent->dst[2] + *(u16 *)(rec + 0x18) - ent->pos[2];
+                D_800C3558[0].ang = *(u16 *)(rec + 0x56);
+                D_800C3558[0].b16 = ent->b6;
+                D_800C3558[0].b15 = 0;
+                D_800C3558[0].b17 = ent->b7;
+                return type;
+            }
+        }
+        return type;
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2] &&
+                (((h.pos[3] - ent->pos[3]) + 0x200) & 0xFFF) < 0x401) {
+                if (func_800519E4(ent) != 0 || func_80051A78(ent) != 0) {
+                    return type;
+                }
+                goto request;
+            }
+        }
+        return type;
+    case 8:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
+                if (func_800519E4(ent) != 0) {
+                    return type;
+                }
+                goto request;
+            }
+        }
+        return type;
+    case 3:
+        if (func_80051970(gate) == 0) {
+            return type;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            s32 q;
+
+            if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+                continue;
+            }
+            if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
+                continue;
+            }
+            q = (((h.pos[3] + 0x200) / 1024)) & 3;
+            if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) {
+                continue;
+            }
+            if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) {
+                continue;
+            }
+            if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) {
+                continue;
+            }
+            if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) {
+                continue;
+            }
+            if (func_800519E4(ent) != 0) {
+                return type;
+            }
+            if ((ent->flags & 0x8000) == 0) {
+                func_8001DA8C(0x7B1);
+                return type;
+            }
+            D_800C3558[0].pos[0] = h.pos[0];
+            D_800C3558[0].pos[1] = h.pos[1];
+            D_800C3558[0].pos[2] = h.pos[2];
+            D_800C3558[0].pos[3] = h.pos[3];
+            D_800C3558[0].dst[0] = ent->dst[0];
+            D_800C3558[0].dst[1] = ent->dst[1];
+            D_800C3558[0].dst[2] = ent->dst[2];
+            D_800C3558[0].dst[3] = ent->dst[3];
+            D_800C3558[0].h10 = ent->pos[3];
+            D_800C3558[0].ang = ent->dst[3];
+            D_800C3558[0].b16 = ent->b6;
+            D_800C3558[0].b19 = 0xA;
+            D_800C3558[0].b15 = 0;
+            D_800C3558[0].b18 = 2;
+            D_800C3558[0].b17 = ent->b7;
+            func_8002EE90(0x56, 5);
+            func_8001DA8C(0x7B0);
+            func_8001F6C4();
+            return type;
+        }
+        return type;
+    case 0x10:
+        if (*(s8 *)(rec + 0x74) == 0 && func_8001DA58(0x60F) != 0) {
+            *(u16 *)(rec + 0x14) += 8;
+            *(s32 *)(rec + 0x1C) += 0x80000;
+        }
+        return type;
+    case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x2A: case 0x2B:
+    case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x39: case 0x3A:
+    case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
+    case 0x47: case 0x48: case 0x49: case 0x55:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA58[type] + (par & 0xF);
+            goto call;
+        }
+        return type;
+    case 0x61: case 0x62: case 0x63: case 0x64:
+        if (func_80051970(gate) != 0) {
+            a1 = 0x10;
+            a3 = D_8008AA58[type] + (par & 0xF);
+            goto call;
+        }
+        return type;
+    case 0x2C:
+    case 0x2D:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA6C[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x2F:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA44[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x38:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA60[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x3B:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA68[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x44:
+        if (func_80051970(gate) != 0) {
+            a1 = 0;
+            a3 = D_8008AA50[par & 0xF];
+            goto call;
+        }
+        return type;
+    case 0x50:
+        if (func_80051970(gate) != 0) {
+            if ((par & 0xFF) == 0) {
+                a1 = 0;
+                a3 = 6;
+                goto call;
+            } else if (Game_stage[0] == 0xE) {
+                if (func_8001DA58(0x1E) == 0) {
+                    func_8001DA8C(0x608);
+                }
+            } else if (func_8001DA58(0x27) == 0) {
+                func_8001DA8C(0x605);
+            }
+        }
+        return type;
+    case 0x52:
+        if (func_80051970(gate) != 0) {
+            if ((par & 0xFF) == 0) {
+                if (func_8001DA58(0x44) == 0) {
+                    a1 = 0;
+                    a3 = 0xC;
+                    goto call;
+                }
+            } else if (func_8001DA58(0x49) == 0) {
+                a1 = 0;
+                a3 = 0x11;
+                goto call;
+            }
+        }
+        return type;
+    case 0x53:
+        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+            if (func_8001DA58(0x56) == 0) {
+                D_800C1C8A[0] |= 0x40;
+            } else {
+                a1 = 0;
+                a3 = 1;
+                goto call;
+            }
+        }
+        return type;
+    case 0x54:
+        if (func_80051970(gate) != 0) {
+            D_800C1C84[0] |= 1 << (par & 0x1F);
+        }
+        return type;
+    case 0x56:
+        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+            a1 = 0;
+            a3 = 0x1C;
+            goto call;
+        }
+        return type;
+    case 0x60:
+        if (func_80051970(gate) != 0) {
+            a1 = 0x10;
+            a3 = D_8008AA70[par & 0xF];
+            goto call;
+        }
+        return type;
+    default:
+        return type;
+    }
+call:
+    func_80063BC8(0, a1, 0, a3);
+    return type;
+request:
+    D_800C3558[0].mode = 2;
+    D_800C3558[0].dst[0] = ent->dst[0];
+    D_800C3558[0].dst[1] = ent->dst[1];
+    D_800C3558[0].dst[2] = ent->dst[2];
+    D_800C3558[0].dst[3] = ent->dst[3];
+    D_800C3558[0].ang = ent->dst[3];
+    D_800C3558[0].b16 = ent->b6;
+    D_800C3558[0].b15 = 0;
+    D_800C3558[0].b19 = 0x15;
+    D_800C3558[0].b18 = 2;
+    D_800C3558[0].b17 = ent->b7;
+    func_8001F6C4();
+    return type;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800514FC.c. */
+/* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
+ * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
+ * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
+ * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
+ * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by func_8004A060, enclose the probe height (scratchpad
+ * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
+ * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
+ * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
+s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
+    SVECTOR pos; /* the record's position as it is */
+    SVECTOR mov; /* the same moved along the heading */
+    SVECTOR fwd;
+    SVECTOR rot;
+    MATRIX m;
+    s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights */
+    u16 org[3];  /* the cell record's position */
+    s32 n;
+
+    pos = *(SVECTOR *)(rec + 0x14);
+    mov = pos;
+    n = func_8004B1E0(&pos, 0);
+    m.m[0][0] = 0x1000;
+    m.m[0][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][0] = 0;
+    m.m[1][1] = 0x1000;
+    m.m[1][2] = 0;
+    m.m[2][0] = 0;
+    m.m[2][1] = 0;
+    m.m[2][2] = 0x1000;
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixY(*(s16 *)(rec + 0x56), &m);
+    fwd.vx = 0;
+    fwd.vy = 0;
+    fwd.vz = -0x40;
+    ApplyMatrixSV(&m, &fwd, &rot);
+    mov.vx = mov.vx + rot.vx;
+    mov.vz = mov.vz + rot.vz;
+    func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    while (n != 0) {
+        s16 tile;
+        u8 *cell, *ent;
+
+        n--;
+        tile = func_80048CEC(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
+        if (tile <= 0) {
+            continue;
+        }
+        cell = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
+        ent = PS1_P(u8, (*(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+        if (*(u16 *)(cell + 6) & 0xFFF) {
+            ent = PS1_P(u8, *(u32 *)(ent + 4));
+        } else {
+            ent = PS1_P(u8, *(u32 *)(ent + 8));
+        }
+        org[0] = *(u16 *)(cell + 0);
+        org[1] = *(u16 *)(cell + 2);
+        org[2] = *(u16 *)(cell + 4);
+        if (*(u32 *)(ent + 8) == 0) {
+            continue;
+        }
+        do {
+            u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+            u8 *q;
+            s32 cnt;
+
+            box[0] = org[0] + *(u16 *)(ent + 0);
+            box[1] = org[0] + *(u16 *)(ent + 2);
+            box[2] = org[2] + *(u16 *)(ent + 4);
+            box[3] = org[2] + *(u16 *)(ent + 6);
+            if (*(u16 *)(part + 4) >= 0x100) {
+                SVECTOR *probe = (*(u16 *)(part + 6) & 0x8000) ? &mov : &pos;
+
+                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *probe;
+                if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) {
+                    q = part + 4;
+                    cnt = *(s32 *)(ent + 0xC);
+                    do {
+                        s16 floor;
+
+                        box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                        box[5] = org[1] + *(u16 *)(q - 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                        func_8004A060(box, *(u8 *)q);
+                        floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+                        if (box[4] < floor && floor < box[5]) {
+                            out->pos[0] = org[0] + (*(s16 *)(ent + 0) + *(s16 *)(ent + 2)) / 2;
+                            out->pos[1] = org[1] + (*(s16 *)(part + 0) + *(s16 *)(part + 2)) / 2;
+                            out->pos[2] = org[2] + (*(s16 *)(ent + 4) + *(s16 *)(ent + 6)) / 2;
+                            out->pos[3] = *(u16 *)(rec + 0x56);
+                            out->type = *(u16 *)(part + 4) >> 8;
+                            out->param = *(u16 *)(part + 6);
+                            return 1;
+                        }
+                        q += 8;
+                        part += 8;
+                    } while (--cnt != 0);
+                }
+            }
+            ent += 0x10;
+        } while (*(u32 *)(ent + 8) != 0);
+    }
+    out->type = 0;
+    out->param = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800514FC);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051970);
+s32 func_8004324C(s8 *arg0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800519E4);
+/* The gate of an actor record's trigger: 1 when the record exists, its word at +0x184 is clear, its state byte at +9 is 0, 1 or 4, its halfword at
+ * +0x11E shares a bit with the one at +0x136 and func_8004324C (the busy test) says no; else 0 (PS1-layout offsets). */
+s32 func_80051970(u8 *arg0) {
+    if (arg0 != NULL) {
+        u32 state = arg0[9];
+        u16 mask = *(u16 *)(arg0 + 0x11E);
 
+        if (*(s32 *)(arg0 + 0x184) == 0) {
+            if (state < 2 || state == 4) {
+                if ((*(u16 *)(arg0 + 0x136) & mask) != 0) {
+                    if (func_8004324C((s8 *)arg0) == 0) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
+s32 func_8001DA58(u32 arg0);
+
+/* The check of a trigger entry: 1 unless neither flag 0x7E0 nor the one 0x7E0 plus the entry's low five bits is set (then 0); with neither of
+ * 0x7C0 and 0x7C0 plus those bits set, it also posts the entry's halfword at +4 through func_80063BC8. */
+s32 func_800519E4(Stg_ent *ent) {
+    if (func_8001DA58(0x7E0) == 0) {
+        if (func_8001DA58((ent->flags & 0x1F) | 0x7E0) == 0) {
+            return 0;
+        }
+    }
+    if (func_8001DA58(0x7C0) != 0) {
+        return 1;
+    }
+    if (func_8001DA58((ent->flags & 0x1F) | 0x7C0) != 0) {
+        return 1;
+    }
+    func_80063BC8(0, 0, 0, ent->h4);
+    return 1;
+}
+
+extern s8 D_800C1B62[];
+void func_8001DDE4(s8 arg0);
+
+/* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
+ * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (the switch's block order differs from the original's; permuter 8 minutes, best score 830): the native test src/pc/functest/func_80051A78.c. */
+s32 func_80051A78(Stg_ent *ent) {
+    s32 scene;
+
+    switch (ent->kind) {
+    case 1:
+        if (D_800C1B62[0] == 0) {
+            if (func_8001DA58(0x2C) != 0) {
+                scene = 0x1B;
+                goto start;
+            }
+        }
+        return 0;
+    case 2:
+        if (func_8001DA58(0x28) == 0) {
+            func_8001DA8C(0x28);
+            scene = 0x18;
+            goto start;
+        }
+        return 0;
+    case 3:
+        if (func_8001DA58(0x29) == 0) {
+            func_8001DA8C(0x29);
+            scene = 0x27;
+            goto start;
+        }
+        return 0;
+    default:
+        return 0;
+    }
+start:
+    func_8001DDE4(scene);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
+#endif
 
 extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] for the NON_MATCHING link */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
@@ -2384,7 +2901,31 @@ void func_80063BA8(void) {
     D_800987B8[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063BC8);
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
+extern u8 D_800987B1[];
+extern s16 D_800987B2[];
+
+/* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is a1, bit 1 of it sets the
+ * halfword at +2 to 2 (else 0), a2 and a3 go to the bytes at +4 and +5, a0 to the word at +8 (PS1-layout). */
+void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
+    u8 *p = (u8 *)D_800987B0;
+
+    if (D_800C1B10[0] == 3) {
+        /* the byte at D_800987B0, written absolute as the original does: written as D_800987B0[0] cc1 reuses the register p holds (a different object
+         * code); the object's relocation names D_800987B1-1 for it (tools/diff.py: 2 lines, relocation names only), the linked bytes are the original's */
+        D_800987B1[-1] = 1;
+        D_800987B1[0] = a1;
+        if (a1 & 2) {
+            D_800987B2[0] = 2;
+        } else {
+            D_800987B2[0] = 0;
+        }
+        p[4] = a2;
+        p[5] = a3;
+        *(s16 *)(p + 6) = 0;
+        *(s32 *)(p + 8) = a0;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
