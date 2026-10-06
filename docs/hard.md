@@ -631,3 +631,10 @@ The triangle queue of a player part's mesh (436 bytes, `src/main/game_8001F23C.c
 
 ### func_80027D94 (stage rung, m7-stage21 r1)
 The quad queue of a player part's mesh (484 bytes, `src/main/game_8001F23C.c`, called by `func_8002786C`, sibling of `func_80027BE0`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_80027D94.c` (shared model and driver: `meshtest.h`; the fourth vertex goes through RTPS and the depth is AVSZ4). Match attempt: 460 bytes against 484 (67 differing lines), the same cause as `func_80027BE0` (loop constants in `$t5..$t9`, three pointers bumped by the stride); not run through the permuter for the same reason. A record's vertex-index word holds a fourth index in byte 3 only for quads.
+
+### func_8002786C (stage rung, m7-stage21 r1)
+The player parts drawer (884 bytes, `src/main/game_8001F23C.c`; it calls `func_80027BE0` and `func_80027D94`, both C since the two commits before). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_8002786C.c` (the real callees run, shared model and driver `meshtest.h`).
+- `func_8002786C`: two structures tried for a match, 1,064 bytes against 884 (202 differing lines) with the matrix words and the halfwords addressed by raw offsets; the cleaner form that is committed is 832 bytes
+  (210 differing lines). The original is the Psy-Q matrix macros expanded inline: every word and halfword load goes through `$a3` and the temporaries `$t4..$t6`, the scratchpad bases are rebuilt with `lui/ori` before
+  each group of loads, and the part index is loaded again from the table before each of the three columns and the vector. The project's `gte.h` macros are single instructions with their operands in C variables, so
+  the register choices cannot be steered; no permuter run (it does not take the GTE macros).
