@@ -2545,7 +2545,94 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027BE0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027D94);
 
+#ifdef NON_MATCHING
+extern s32 D_80098550, D_80098554;
+extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
+extern u8 D_800C4C48[], D_800C0DC0[];
+extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+s16 func_8005EBC4(void);
+s16 func_8005EBD4(void);
+
+/* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
+ * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters func_8005EBC4 / func_8005EBD4 may
+ * replace it: not when both are below 0x5A and the scratchpad halfword +2 is odd, else a grey from the sine table by the halfword +2 & 0x1F when the
+ * first is nonzero, the 0x02000000 bit when the second is) and runs it through DPCS; the fog word at 0xE0 is D_800C0DC0[(z / 128) & 0x1F] << 16.
+ * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
+ * the current buffer of the big table (scratchpad byte 0): for every second big slot from t1 = ((z - 0x100) & ~1) + 2 up to t2 = ((z + 0xFF) & ~1)
+ * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
+ * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 174 differing lines, 896 bytes
+ * against 932; the original is handwritten (named temporaries, the scratchpad base held across the whole body). */
+s32 func_80027F78(u8 *pl, u32 *ot) {
+    u16 v[4];
+    u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
+    u32 *big;
+    s32 z, t0, t1, t2, t6, j, r0, r1, c;
+
+    v[0] = *(u16 *)(pl + 0x3A8);
+    v[1] = *(u16 *)(pl + 0x3AA);
+    v[2] = *(u16 *)(pl + 0x3AC);
+    v[3] = 0;
+    D_80098554 = 0;
+    gte_ctc2(0, m[0]);
+    gte_ctc2(1, m[1]);
+    gte_ctc2(2, m[2]);
+    gte_ctc2(3, m[3]);
+    gte_ctc2(4, m[4]);
+    gte_ctc2(5, m[5]);
+    gte_ctc2(6, m[6]);
+    gte_ctc2(7, m[7]);
+    gte_lwc2(0, v, 0);
+    gte_lwc2(1, v, 4);
+    gte_ld_wait();
+    gte_rtps();
+    z = (s32)gte_mfc2(19) >> 2;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
+    if (D_800C4C48[0] == 0) {
+        r0 = func_8005EBC4();
+        r1 = func_8005EBD4();
+        if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
+            if (r0 != 0) {
+                c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = (c << 8) | 0x24000000 | c | (c << 16);
+            }
+            if (r1 != 0) {
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) |= 0x02000000;
+            }
+        }
+    }
+    gte_lwc2(6, MEMMAP_PTR(SCRATCHPAD(0xE4)), 0);
+    gte_ld_wait();
+    gte_dpcs();
+    gte_swc2(22, MEMMAP_PTR(SCRATCHPAD(0xE4)), 0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = (u32)D_800C0DC0[(z / 128) & 0x1F] << 16;
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) < z) {
+        return 0;
+    }
+    t0 = z - 0x100;
+    t1 = ((t0 >> 1) << 1) + 2;
+    t2 = ((z + 0xFF) >> 1) << 1;
+    t6 = t2 + 2;
+    D_80098550 = t0;
+    big = D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12);
+    if (t1 >= 0) {
+        setaddr(ot, getaddr(&big[t1 >> 1]));
+        catPrim(&big[t1 >> 1], &ot[t1 - t0 - 1]);
+    }
+    for (j = t1; j < t2; j += 2) {
+        if (j >= 0) {
+            setaddr(&ot[j - t0], getaddr(&big[j >> 1]));
+            catPrim(&big[j >> 1], &ot[j - t0 + 1]);
+        }
+    }
+    if (t6 >= 0) {
+        setaddr(&ot[t2 - t0], getaddr(&big[t6 >> 1]));
+        catPrim(&big[t6 >> 1], &ot[0x1FF]);
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80027F78);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002831C);
 
