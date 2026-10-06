@@ -17,14 +17,19 @@
  * the other 9 of the before table (0..4, 6, 11, 13, 14) and ALL 21 of the after table are still asm and are not run by the PC build. Two table modes:
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
- *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected. The
- *     asm helpers func_800400B8 reaches (func_80040818, func_80040710, func_80040B68) are the closure's stubs too (below): its calls are seen as a set, its effect on the
- *     record (none, the stubs return 0 without effect) and the branches on their answers (0) are what the rows pin.
+ *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
+ *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
+ *     func_80037440, func_80041DDC) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
+ *     images (func_80040710's two answers 1 and its 0; func_80040B68's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
+ *     func_80037440 through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
+ *     (a vector block for func_80040818 behind R+0x78, the fields func_80040B68 reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
+ *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
+ *     src/pc/functest/func_80040818.c pins it), so a func_800400B8 that skipped func_80040818 or ignored its answer 1 is not caught by this test.
  *   RECORDER (the older rows, labelled `supplemental dispatch coverage`): all 42 words point at two pairs of recorders of the test (even / odd action), the before one
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
  *     nothing about them.
- * The three direct asm callees (func_8004174C, func_800426F8, func_80042734) and the three of func_800400B8 are the closure's stubs, which the test reaches in a child
+ * The three direct asm callees (func_8004174C, func_800426F8, func_80042734) are the closure's stubs, which the test reaches in a child
  * process with MML_PC_MISSING=log (they print their name once on stderr and return): the child's stderr file must name exactly those the rows have reached so far, in
  * the row where each is first reached (the stubs have no effect to compare, so the effects of the asm callees are not covered; their calls are only seen as a set).
  *
@@ -79,6 +84,15 @@ extern u32 D_80089FF8[21];
 extern u32 D_80098898[1];
 
 #define REC 0x00124000u
+#define T_ROWS 0x00089A88u /* D_80089A88 in ps1ram: the 12-byte rows func_80040B68 reads (first byte) by the signed bytes R+0x170 / R+0x171 */
+#define T_GATE 0x000899E0u /* D_800899E0 (first byte): func_80037440's limit for the mode 0 */
+#define T_CNT 0x0009856Cu  /* D_8009856C in ps1ram: the 16 per-class counters func_80037440 zeroes and counts into */
+#define T_POOL 0x000BFB20u /* D_800BFB20: the 16-slot actor pool (0x10C bytes a slot; flag byte +0 bit 0 = live, class byte +2 minus 0x80) */
+#define T_MODE 0x000B5320u /* D_800B5320: the current mode (signed byte) */
+#define T_SEL 0x000B56A7u  /* D_800B56A7: the selector bytes, mode * 8 (D_800B56D8 for the mode 6) */
+#define CNT_LO (T_CNT - 0x20u) /* the counter window of the snapshots: the 16 counters and 0x20 bytes either side (a negative class writes in front of them) */
+#define CNT_LEN 0x50u
+#define VEC 0x00127000u    /* a vector block of six halfwords for func_80040818 (R+0x78 holds its PS1 address) */
 #define REC_LEN 0x600u
 #define QBUF 0x00126000u
 #define QLEN 0x40u
@@ -289,11 +303,7 @@ static void diag(const char *fmt, ...) {
 #define CALL_4174C 1u
 #define CALL_426F8 2u
 #define CALL_42734 4u
-#define CALL_40818 8u
-#define CALL_40710 0x10u
-#define CALL_40B68 0x20u
 #define CALL_DIRECT (CALL_4174C | CALL_426F8 | CALL_42734)
-#define CALL_ALL (CALL_DIRECT | CALL_40818 | CALL_40710 | CALL_40B68)
 
 typedef struct {
     unsigned calls; /* the stub calls the model made */
@@ -424,6 +434,7 @@ after_flag:
 typedef struct {
     u8 rec[REC_LEN];
     u8 sp[SP_LEN];
+    u8 cnt[CNT_LEN]; /* the counter window around D_8009856C */
     u32 qptr;
     u8 qbuf[QLEN];
     LogEnt log[64];
@@ -433,6 +444,7 @@ typedef struct {
 static void take(Snap *s) {
     memcpy(s->rec, ps1ram + REC, REC_LEN);
     memcpy(s->sp, g_scratch + SP_LO, SP_LEN);
+    memcpy(s->cnt, ps1ram + CNT_LO, CNT_LEN);
     s->qptr = D_80098898[0];
     memcpy(s->qbuf, ps1ram + QBUF, QLEN);
     memcpy(s->log, hlog, sizeof(hlog));
@@ -441,6 +453,7 @@ static void take(Snap *s) {
 static void put(const Snap *s) {
     memcpy(ps1ram + REC, s->rec, REC_LEN);
     memcpy(g_scratch + SP_LO, s->sp, SP_LEN);
+    memcpy(ps1ram + CNT_LO, s->cnt, CNT_LEN);
     D_80098898[0] = s->qptr;
     memcpy(ps1ram + QBUF, s->qbuf, QLEN);
     hlog_n = 0;
@@ -458,6 +471,11 @@ static const char *diff_snap(const Snap *a, const Snap *b) {
     for (k = 0; k < SP_LEN; k++)
         if (a->sp[k] != b->sp[k]) {
             snprintf(buf, sizeof(buf), "scratchpad 0x%X (0x%02X vs 0x%02X)", SP_LO + k, a->sp[k], b->sp[k]);
+            return buf;
+        }
+    for (k = 0; k < CNT_LEN; k++)
+        if (a->cnt[k] != b->cnt[k]) {
+            snprintf(buf, sizeof(buf), "counter window 0x%X (0x%02X vs 0x%02X)", CNT_LO + k, a->cnt[k], b->cnt[k]);
             return buf;
         }
     if (a->qptr != b->qptr)
@@ -491,8 +509,7 @@ static unsigned stub_mask(void) {
     const char *t = stub_text();
 
     return (strstr(t, "func_8004174C") != NULL ? CALL_4174C : 0u) | (strstr(t, "func_800426F8") != NULL ? CALL_426F8 : 0u) |
-           (strstr(t, "func_80042734") != NULL ? CALL_42734 : 0u) | (strstr(t, "func_80040818") != NULL ? CALL_40818 : 0u) |
-           (strstr(t, "func_80040710") != NULL ? CALL_40710 : 0u) | (strstr(t, "func_80040B68") != NULL ? CALL_40B68 : 0u);
+           (strstr(t, "func_80042734") != NULL ? CALL_42734 : 0u);
 }
 static unsigned seen_calls; /* the union of what the model called so far (the three direct stubs) */
 
@@ -537,6 +554,9 @@ typedef struct {
     const char *log; /* the handler log, "B<R+9> A<R+9>" */
     unsigned calls;  /* the stubs that this row reaches (all of the row, by name) */
     int queued;
+    u8 gate;  /* D_800899E0[0]: func_80037440's limit for the mode 0 (selector 0): 1 makes it answer 1 with no live slot, 0 makes it answer 0 */
+    u8 cnt0;  /* the row reaches func_80037440: the 16 stale counters at D_8009856C are zeroed (and the live slots counted into counter 0) */
+    u8 live;  /* live slots of the class 0x80 (counted into counter 0) the row's pool holds, first slots first */
     int prod; /* 1: the production tables (labelled stand-ins for the asm handlers); 0: the recorders (supplemental dispatch coverage) */
 } Fx;
 
@@ -613,19 +633,59 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 11: func_80040140 is asm (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7: func_800400B8 runs, func_80040818 answers 0, R+0x74 = 1 skips func_80040710, R+0x112 = 2 skips func_80040B68", .prod = 1, .scene = S_EMPTY,
-     .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x112, 1, 2}}, .expect = {{6, 1, 3}, Z}, .log = "y7", .calls = CALL_DIRECT | CALL_40818},
-    {.name = "PRODUCTION action 7: R+0x74 = 1, R+0x112 = 0: func_80040B68(R, 2) is reached", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x74, 1, 1}},
-     .expect = {{6, 1, 3}, Z}, .log = "y7", .calls = CALL_DIRECT | CALL_40818 | CALL_40B68},
-    {.name = "PRODUCTION action 8: R+0x74 = 0, R+0xA = 1: func_80040710 is consulted (answers 0), then func_80040B68", .prod = 1, .scene = S_EMPTY,
-     .init = {B1, {9, 1, 8}, {0xA, 1, 1}}, .expect = {{6, 1, 3}, Z}, .log = "y8", .calls = CALL_ALL},
-    {.name = "PRODUCTION sound: action 7 through the production func_800400B8, then the floor raise starts func_80041DDC(0x15)", .prod = 1, .scene = S_FLOOR,
-     .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x1111}, {0x4E, 2, 0x2222}},
-     .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y7", .calls = CALL_ALL},
-    {.name = "PRODUCTION sound: action 8", .prod = 1, .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 8}, {0xA, 1, 0}, {0x46, 2, 0x1111}, {0x4E, 2, 0x2222}},
-     .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y8", .calls = CALL_ALL},
+    /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, func_80040B68, the last through the real func_80040E00 /
+     * func_80040E9C / func_80037440): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
+     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and func_80040E00 gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: func_80037440
+     * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: func_80040B68 clears it whenever it is reached, so the byte shows whether it
+     * ran. The request argument of func_800400B8's call is the constant 2, so func_80040E00 only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
+     * test pins it), so its two early answers 0 are the only ones used here. */
+    {.name = "PRODUCTION action 7: +0x74 = 1 and +0x46 negative: func_80040818 answers 0; +0x112 = 2 skips func_80040B68 (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x46, 2, 0x8000}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7: +0x74 = 0 (func_80040818 answers 0 at once), +0xA = 0: func_80040710 not consulted, func_80040B68 runs and clears +0x176", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 7}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7: +0x74 = 1, +0x46 = 0: func_80040818 answers 0, func_80040B68 runs", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 7}, {0x74, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 8: +0x74 = 0, +0xA = 1: func_80040710 answers 1 (a = b = m = 0: +9 = 9, +0xA = 0), func_80040B68 skipped; the after table reads 9", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {9, 1, 9}, {0xA, 2, 0}, Z}, .log = "y9", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 8: func_80040710's second answer (a = 1, b = 4, +0x11C = 6: m = 4 = b): +9 = 9, +0xA = 0x100", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 4}, {0x11C, 2, 6}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {9, 1, 9}, {0xA, 2, 0x100}, Z}, .log = "y9", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 8: func_80040710 answers 0 (a = 1, b = 2, +0x11C = 4: m = 0): +9 kept, func_80040B68 runs (+0x176 & 3 = 1, +0x4FA not above 0: only the clear)", .prod = 1,
+     .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 8: func_80040710 answers 0 and +0x112 = 2: func_80040B68 skipped (+0x176 stays)", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 8}, {0xA, 1, 1}, {0x128, 2, 1}, {0x12A, 2, 2}, {0x11C, 2, 4}, {0x112, 1, 2}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, Z}, .log = "y8", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, func_80040E00(R, 0, 2, 1) -> func_80040E9C(R, 0): +0x174 = 0x86; accept", .prod = 1,
+     .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x57}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x174, 1, 0x86}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, func_80037440 answers 1, func_80040E9C(R, 2): +0x174 = 0x45; accept", .prod = 1,
+     .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (b), two live slots of the class 0x80 and the limit 3: counter 0 = 2 < 3, func_80037440 answers 1: accept (+0x174 = 0x45)", .prod = 1,
+     .scene = S_EMPTY, .gate = 3, .cnt0 = 1, .live = 2, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (b), two live slots and the limit 2: counter 0 = 2 is not below 2, func_80037440 answers 0: no accept, only +0x176 cleared (the (d) test fails the same way)", .prod = 1,
+     .scene = S_EMPTY, .gate = 2, .cnt0 = 1, .live = 2, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (b) with func_80037440 answering 0: no accept; (d) fails the same test: only +0x176 cleared", .prod = 1,
+     .scene = S_EMPTY, .gate = 0, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 8 through func_80040B68 (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, func_80040E00(R, 4, 2, 1) -> func_80040E9C(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
+     .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0x112, 1, 3}, {0x13A, 2, 8}, {0x11C, 2, 8}, {0x4FA, 2, 0x100}, {0x175, 1, 7}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
+     .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x86}, {0x104, 1, 0x62}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68 (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, func_80037440 answers 1, func_80040E00(R, 6, 2, 1) -> func_80040E9C(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
+     .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x112, 1, 1}, {0x13C, 2, 2}, {0x11C, 2, 2}, {0x4FA, 2, 0x100}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
+     .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x45}, {0x104, 1, 0x40}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68, row 1 of D_80089A88 is 0: func_80040E00 refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
+     .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x171, 1, 1}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x502, 2, 0x100}, {0x175, 1, 5}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
+     .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 7 through func_80040B68, +0x174 = 0x40: nothing is tested, +0x176 cleared (and func_800426F8 runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
+     .init = {B1, {9, 1, 7}, {0x174, 1, 0x40}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION sound: action 7 through the production func_800400B8 (+0x46 negative: func_80040818 answers 0), then the floor raise starts func_80041DDC(0x15)", .prod = 1, .scene = S_FLOOR,
+     .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
+     .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y7", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION sound: action 8", .prod = 1, .scene = S_FLOOR, .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 8}, {0xA, 1, 0}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
+     .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "y8", .calls = CALL_DIRECT},
     {.name = "PRODUCTION probe hit: action 0xA (the odd entry 10: func_80040138, then asm y10)", .prod = 1, .scene = S_HIT, .init = {{1, 1, 0x20}, {9, 1, 3}, {0xA, 1, 9}},
-     .expect = {{6, 1, 3}, {9, 1, 0xA}, {0xA, 1, 0}, {0xB, 1, 4}}, .log = "y10", .calls = CALL_ALL},
+     .expect = {{6, 1, 3}, {9, 1, 0xA}, {0xA, 1, 0}, {0xB, 1, 4}}, .log = "y10", .calls = CALL_DIRECT},
 };
 
 static void apply_init(u8 *r, const Patch *p, int n) {
@@ -661,6 +721,21 @@ static void common_setup(int scene, int prod) {
     }
     D_80098898[0] = PS1_KSEG0_BASE + QBUF;
     memset(ps1ram + QBUF, 0xEE, QLEN);
+    for (k = 0; k < 17; k++)
+        ps1ram[T_ROWS + (s32)(k - 8) * 12] = 0;
+    ps1ram[T_ROWS] = 1;
+    ps1ram[T_GATE] = 0;
+    /* func_80037440's inputs, built here and not left to what the memory held: an empty pool (every flag byte clear, the class byte 0x80 = counter 0), the mode 0 with the
+     * selector byte 0 (so the limit is D_800899E0[0 * 16 + 0], the row's `gate`), and STALE counters (0xA0 + k) in a sentinel (0xC3) window, so that its zeroing is observable */
+    for (k = 0; k < 16; k++) {
+        ps1ram[T_POOL + k * 0x10Cu + 0] = 0;
+        ps1ram[T_POOL + k * 0x10Cu + 2] = 0x80;
+    }
+    ps1ram[T_MODE] = 0;
+    ps1ram[T_SEL] = 0;
+    memset(ps1ram + CNT_LO, 0xC3, CNT_LEN);
+    for (k = 0; k < 16; k++)
+        ps1ram[T_CNT + k] = (u8)(0xA0u + k);
 }
 
 static void run_pair(const char *what, Snap *ms, Snap *cs, Stat *st, const Snap *start) {
@@ -734,16 +809,20 @@ static void lit_scratch(const Fx *x, const u8 *r0, const u8 *sp0, u8 *w) {
 static void fx_run(const Fx *x) {
     static Snap start, ms, cs;
     static Stat st;
-    static u8 want[REC_LEN], want_sp[SP_LEN], want_q[QLEN];
+    static u8 want[REC_LEN], want_sp[SP_LEN], want_q[QLEN], want_cnt[CNT_LEN];
     char lg[200];
     int i;
     u32 k;
     unsigned before_fail = fx_fail;
 
     common_setup(x->scene, x->prod);
+    ps1ram[T_GATE] = x->gate;
+    for (k = 0; k < x->live; k++)
+        ps1ram[T_POOL + k * 0x10Cu] = 1;
     memset(start.rec, 0, REC_LEN);
     apply_init(start.rec, x->init, 18);
     memcpy(start.sp, g_scratch + SP_LO, SP_LEN);
+    memcpy(start.cnt, ps1ram + CNT_LO, CNT_LEN);
     start.qptr = D_80098898[0];
     memcpy(start.qbuf, ps1ram + QBUF, QLEN);
     run_pair(x->name, &ms, &cs, &st, &start);
@@ -779,6 +858,16 @@ static void fx_run(const Fx *x) {
         fx_fail++;
     if (fi_cmp(x->name, "model scratchpad window", want_sp, ms.sp, SP_LO, SP_LEN))
         fx_fail++;
+    /* the literal counter window: the stale seed unchanged, or after func_80037440 the 16 counters zero plus one per live slot in counter 0 (the class byte 0x80), every other byte as it was */
+    memcpy(want_cnt, start.cnt, CNT_LEN);
+    if (x->cnt0) {
+        memset(want_cnt + (T_CNT - CNT_LO), 0, 16);
+        want_cnt[T_CNT - CNT_LO] = x->live;
+    }
+    if (fi_cmp(x->name, "C counter window", want_cnt, cs.cnt, CNT_LO, CNT_LEN))
+        fx_fail++;
+    if (fi_cmp(x->name, "model counter window", want_cnt, ms.cnt, CNT_LO, CNT_LEN))
+        fx_fail++;
     if (fi_cmp(x->name, "C list buffer", want_q, cs.qbuf, QBUF, QLEN))
         fx_fail++;
     if (fi_cmp(x->name, "model list buffer", want_q, ms.qbuf, QBUF, QLEN))
@@ -807,7 +896,8 @@ static void fx_run(const Fx *x) {
     /* the collateral-store control: a row that matched everywhere; one stray store applied to both results (the record, the scratchpad window, the list buffer) keeps them
      * equal to each other, and the literal images must reject it */
     if (fx_fail == before_fail) {
-        if (!fi_control(want, cs.rec, ms.rec, REC_LEN) || !fi_control(want_sp, cs.sp, ms.sp, SP_LEN) || !fi_control(want_q, cs.qbuf, ms.qbuf, QLEN)) {
+        if (!fi_control(want, cs.rec, ms.rec, REC_LEN) || !fi_control(want_sp, cs.sp, ms.sp, SP_LEN) || !fi_control(want_q, cs.qbuf, ms.qbuf, QLEN) ||
+            !fi_control(want_cnt, cs.cnt, ms.cnt, CNT_LEN)) {
             diag("func_8003C88C fixture \"%s\": a collateral-store control was not rejected\n", x->name);
             fx_fail++;
         }
@@ -816,7 +906,7 @@ static void fx_run(const Fx *x) {
 
 /* ---- random records and scenes ---- */
 typedef struct {
-    unsigned n, hit, phase1, reread, skipped, snd, queued, cdz, cdpos, cdset, cdclr, nonzero_res;
+    unsigned n, hit, phase1, reread, skipped, snd, queued, cdz, cdpos, cdset, cdclr, nonzero_res, b68_reached, b68_accept, m40710, step40818;
 } Counts;
 static Counts ct;
 
@@ -908,7 +998,44 @@ static void run_case(void) {
     start.rec[0x174] = rng() % 2 ? (u8)((rng() % 4) * 0x40 + rng() % 0x40) : (u8)rng();
     start.rec[0xBD] = (u8)rng();
     start.rec[0x5F0] = (u8)rng();
+    if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
+        /* func_800400B8 runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields func_80040B68 reads set so that its
+         * branches, func_80040E00 / func_80040E9C / func_80037440 behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
+        u32 q, nlive;
+
+        wr32(start.rec, 0x78, PS1_KSEG0_BASE + VEC);
+        for (q = 0; q < 6; q++)
+            wr16(ps1ram + VEC, q * 2, q == 5 ? (rng() % 3 == 0 ? (u32)rng() : (u32)rnd(-0x40, 0x40)) : (u32)rnd(-1, 1)); /* the windows -1..1 keep every box extent above 0 */
+        if (rng() % 4 != 0) {
+            start.rec[0x174] &= 0x3F;
+            start.rec[0xBD] &= 0x7F; /* the handlers are not skipped */
+            start.rec[0x177] = (u8)(rng() % 4 == 0 ? 0 : 1 + rng() % 2);
+            start.rec[0x175] = rng() % 2 ? 7 : (u8)(rng() % 8);
+            if (rng() % 2)
+                start.rec[0x74] = 0; /* func_80040818 answers 0 at once, func_80040710 can be consulted */
+            if (rng() % 2)
+                start.rec[0xA] = 1;
+            wr16(start.rec, 0x128, rng() % 4);
+            wr16(start.rec, 0x12A, rng() % 4);
+            wr16(start.rec, 0x13A, rng() % 3 ? (rng() & 0xFF) : 0);
+            wr16(start.rec, 0x13C, rng() % 3 ? (rng() & 0xFF) : 0);
+            wr16(start.rec, 0x11C, rng() & 0xFF);
+            start.rec[0x170] = (u8)rnd(-1, 2);
+            start.rec[0x171] = (u8)rnd(-1, 2);
+            start.rec[0x176] = (u8)rng();
+            start.rec[0x112] = (u8)(rng() % 4);
+            for (q = 0; q < 4; q++) {
+                wr16(start.rec, 0x4FA + (s32)(q - 1) * 8, (u32)rnd(-2, 3));
+                ps1ram[T_ROWS + (s32)(q - 1) * 12] = (u8)(rng() % 3);
+            }
+            ps1ram[T_GATE] = (u8)(rng() % 3);
+            nlive = rng() % 3;
+            for (q = 0; q < nlive; q++)
+                ps1ram[T_POOL + q * 0x10Cu] = 1; /* 0..2 live slots of the class 0x80: counter 0 = n against the limit */
+        }
+    }
     memcpy(start.sp, g_scratch + SP_LO, SP_LEN);
+    memcpy(start.cnt, ps1ram + CNT_LO, CNT_LEN);
     start.qptr = D_80098898[0];
     memcpy(start.qbuf, ps1ram + QBUF, QLEN);
     snprintf(what, sizeof(what), "random case %u%s", ct.n, prod ? " prod" : "");
@@ -924,6 +1051,12 @@ static void run_case(void) {
     ct.cdpos += st.cd_pos;
     ct.cdset += st.cd_set;
     ct.cdclr += st.cd_clr;
+    if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
+        ct.b68_reached += start.rec[0x176] != 0 && ms.rec[0x176] == 0;                              /* func_80040B68 clears +0x176 whenever it runs */
+        ct.b68_accept += start.rec[0x177] != 0 && ms.rec[0x177] == 0 && ms.rec[0x178] == 1;        /* its accept */
+        ct.m40710 += start.rec[9] == 8 && ms.rec[9] == 9 && start.rec[0xA] == 1;                    /* func_80040710's answer 1 */
+        ct.step40818 += ms.rec[9] == 0xD;                                                            /* func_80040818's success stores 0xD */
+    }
 }
 
 static int body(void) {
@@ -935,13 +1068,15 @@ static int body(void) {
     for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
         fx_run(&fixtures[i]);
     CHK(fx_fail == 0);
-    for (i = 0; i < 3000; i++)
+    for (i = 0; i < 5000; i++)
         run_case();
     diag("counts: n %u hit %u phase1 %u reread %u skipped %u snd %u queued %u cdz %u cdpos %u cdset %u cdclr %u\n", ct.n, ct.hit, ct.phase1, ct.reread, ct.skipped, ct.snd, ct.queued, ct.cdz, ct.cdpos, ct.cdset, ct.cdclr);
     CHK(ct.hit > 100 && ct.phase1 > 100 && ct.reread > 100 && ct.skipped > 500);
     CHK(ct.snd > 20 && ct.queued > 500 && ct.cdz > 500 && ct.cdpos > 50 && ct.cdset > 50 && ct.cdclr > 50);
+    diag("helpers: func_80040B68 reached %u, accepted %u, func_80040710 answered 1 %u, func_80040818 stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
+    CHK(ct.b68_reached > 100 && ct.b68_accept > 20 && ct.m40710 > 20);
     CHK(seen_calls == CALL_DIRECT);
-    CHK(stub_mask() == CALL_ALL);
+    CHK(stub_mask() == CALL_DIRECT);
     return child_fail;
 }
 
@@ -979,10 +1114,11 @@ void functest_func_8003C88C(void) {
     rewind(tmp);
     n = fread(text, 1, sizeof(text) - 1, tmp);
     text[n] = 0;
+    if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
+        fprintf(stderr, "func_8003C88C: the child ended with status 0x%X; its stderr:\n%s\n", status, text);
     for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:"))
         stubs++;
-    FT_CHECK(stubs == 6);
+    FT_CHECK(stubs == 3);
     FT_CHECK(strstr(text, "func_8004174C") != NULL && strstr(text, "func_800426F8") != NULL && strstr(text, "func_80042734") != NULL);
-    FT_CHECK(strstr(text, "func_80040818") != NULL && strstr(text, "func_80040710") != NULL && strstr(text, "func_80040B68") != NULL);
     fclose(tmp);
 }

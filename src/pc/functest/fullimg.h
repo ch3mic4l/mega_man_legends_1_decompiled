@@ -30,7 +30,7 @@ static int fi_differs(const u8 *want, const u8 *got, u32 len) {
 /* the collateral-store control: a copy of the C result and of the model result (equal to each other) get the same stray byte store in the middle of the
  * window; they still equal each other (a shared wrong change), and the literal comparison must reject both. Returns 1 when it does, else 0 */
 static int fi_control(const u8 *want, const u8 *got_c, const u8 *got_m, u32 len) {
-    u8 c[0x800], m[0x800];
+    u8 c[0x4000], m[0x4000];
 
     if (len > sizeof(c) || len == 0 || memcmp(got_c, got_m, len) != 0)
         return 0;
