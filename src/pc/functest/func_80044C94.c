@@ -11,7 +11,12 @@
  *
  * Two independent expectations per call: (1) by construction: a table row per kind value (the row's three values) applied to a snapshot field by
  * field; (2) `asm_model()`, the asm's branches in its own order on a shadow image. Neither calls the C. The data is synthetic, in `ps1ram` (the
- * record at an arbitrary offset with guard bytes around it, the three data bytes at their symbols' offsets, distinct and different per case). */
+ * record at an arbitrary offset with guard bytes around it, the three data bytes at their symbols' offsets, distinct and different per case).
+ *
+ * Alignment invariant (no aliasing case, deliberately): the function stores whole words at rec+0x18 and rec+0x14, so a record is word-aligned (StgFx;
+ * the PS1 would fault otherwise). D_80097DE4/E8/EC are word-aligned globals, so an aligned record's +3 byte (or +7, +0xB) cannot lie on any of them: no
+ * valid input distinguishes "read D_80097DE4 before the store of f3" from the other order. The order in the C (the read first, pinned by PS1_ORDER()) is
+ * therefore a guarantee of the asm's sequence, not a repair a test can show; the mutation control of this fix is absent for that reason. */
 #include "functest.h"
 
 #include "common.h"
@@ -170,34 +175,6 @@ static void run_case(u8 kind, int fill) {
     FT_CHECK(memcmp(model, built, sizeof(img)) == 0);
 }
 
-/* the record lies on the data bytes: rec = D_80097DE4 - 3, so f3 (rec+3) IS D_80097DE4; the asm reads D_80097DE4 before it stores f3 = 0 (kinds 0, 3 and 4..255),
- * so f0B (rec+0xB, which is D_80097DEC) gets the kind byte; the pre-fix C stored f3 first and copied 0. D_80097DE8 (rec+7) is untouched by the function. Expected by
- * construction with the by_construction() table fed the bytes as they are before the call (e4 = the kind, e8 = rec+7, ec = rec+0xB). */
-static void alias_case(u8 kind, int fill) {
-    u8 img[GUARD + SZ + GUARD], built[GUARD + SZ + GUARD];
-    u32 off = DATA_E4 - 3;
-    u8 *a = ps1ram + off - GUARD;
-    u32 k;
-    int ok;
-
-    for (k = 0; k < sizeof(img); k++)
-        img[k] = fill ? (u8)(rng() | 1u) : 0x00;
-    img[GUARD + 3] = kind;
-    memcpy(built, img, sizeof(img));
-    by_construction(built, kind, img[GUARD + 7], img[GUARD + 0xB]);
-    memcpy(a, img, sizeof(img));
-    func_80044C94(ps1ram + off);
-    ok = memcmp(a, built, sizeof(img)) == 0;
-    if (!ok)
-        for (k = 0; k < sizeof(img); k++)
-            if (a[k] != built[k]) {
-                fprintf(stderr, "func_80044C94(on D_80097DE4, kind %u, fill %d): byte %u of the image: got 0x%02X, want 0x%02X\n", kind, fill, k, a[k], built[k]);
-                break;
-            }
-    FT_CHECK(ok);
-    memset(a, 0, sizeof(img));
-}
-
 void functest_func_80044C94(void) {
     unsigned kind, rep;
 
@@ -207,11 +184,6 @@ void functest_func_80044C94(void) {
         run_case((u8)kind, 1);
         for (rep = 0; rep < 6; rep++)
             run_case((u8)kind, 2);
-    }
-    memset(ps1ram + REC_OFF - GUARD, 0, GUARD + SZ + GUARD);
-    for (kind = 0; kind < 256; kind++) {
-        alias_case((u8)kind, 0);
-        alias_case((u8)kind, 1);
     }
     ps1ram[DATA_E4] = ps1ram[DATA_E8] = ps1ram[DATA_EC] = 0;
 }
