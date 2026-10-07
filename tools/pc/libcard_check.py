@@ -36,6 +36,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import cd_check  # noqa: E402
 import mcd_inspect  # noqa: E402
 import redux_libcard as rc  # noqa: E402
@@ -47,6 +48,8 @@ TIMEOUT = 120
 READY = 0x4000
 SW_CLASS, HW_CLASS = 0xF4000001, 0xF0000011
 UNDELIVER_FN = 32
+NEV = 8
+SET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 SETUP_STEPS = ("ResetCallback", "InitPAD", "StartPAD", "r_setup_events")
 PASS_STEPS = ("VSync", "ChangeClearPAD")
@@ -105,10 +108,13 @@ def wait_mask_arg(p):
     return p["args"][2] if len(p["args"]) > 2 else 0xFF
 
 
-def replay_input(plan, logs, slots):
+def replay_input(plan, logs, slots, resync_end=True):
     """The program's input text: the slots (`none`, `fresh` or `file PATH`, index 0 = slot 1), then one `op` line per step. A step's start
     mask is given (`s=`) where the judge's check is exact, so the model resumes from the logged vector there; inside an asynchronous unit
-    it is `-` and the model keeps its own state."""
+    it is `-` and the model keeps its own state. The end mask (`e=`) is the logged end vector of every step the judge compares it on (a card
+    call, a wait): a difference is reported by that step once, and the model goes on from the logged vector (an asynchronous call's own end
+    and the pass-through steps keep the model's); `resync_end=False` gives no `e=` at all: the design's carried-state replay, which the changed
+    HLEs run on (a wrong end vector then shows again in the steps after it, so their failing-step counts are the design's)."""
     strings = string_table(plan)
     lines = ["libcard-replay 1"]
     for n, s in enumerate(slots, 1):
@@ -163,7 +169,8 @@ def replay_input(plan, logs, slots):
             body = f"first {strings[p['args'][0]]}"
         else:
             body = "next"
-        lines.append(f"op {k} s={s} e=- {body}{opts}")
+        e = f"{ready_mask(lg.evs_idle)}" if resync_end and cls in ("card", "wait") else "-"
+        lines.append(f"op {k} s={s} e={e} {body}{opts}")
         if cls == "async":
             unit = True
         elif cls in ("wait", "card"):
@@ -223,6 +230,21 @@ def fnv1a(data):
     return rc.fnv1a(data)
 
 
+def wait_list_problems(who, seen, mask, hits, allowed):
+    """What is wrong with one wait's own record (the log's or the replay's): an event index out of 0-7 or taken twice, a mask that is not the
+    set of the events taken, an event outside the wait's mask, a hit count that is not the number of events taken."""
+    out = []
+    if any(not 0 <= i < NEV for i in seen) or len(set(seen)) != len(seen):
+        return [f"{who}: events taken {seen} are not distinct event indices"]
+    if sum(1 << i for i in seen) != mask:
+        out.append(f"{who}: the mask {mask:X} is not the set of the events taken {seen}")
+    if sum(1 << i for i in seen) & ~allowed:
+        out.append(f"{who}: an event outside the wait's mask {allowed:X} was taken")
+    if len(seen) != hits:
+        out.append(f"{who}: the hit count {hits} is not the number of events taken ({len(seen)})")
+    return out
+
+
 def judge(plan, logs, outs, data=False):
     """[Result] for every step of a capture: `plan` and `logs` as `redux_libcard` gives them, `outs` the parsed replay. `data`: also compare
     what a read brought back and the directory entries (beyond the design's C1-C5: `--data`)."""
@@ -277,7 +299,7 @@ def judge(plan, logs, outs, data=False):
                 r.problems.append(f"end vector: model {o['end']:02X}, log {lend:02X}")
             if data:
                 for tag, (_addr, n, h) in lg.hashes.items():
-                    if tag == "dst" and f != "read" and o["dst"] != h:
+                    if tag == "dst" and o["dst"] != h:
                         r.problems.append("the data read back differs")
                 if "dirent" in lg.mem and o["dent"] != fnv1a(lg.mem["dirent"][1]):
                     r.problems.append("the directory entry differs")
@@ -288,22 +310,27 @@ def judge(plan, logs, outs, data=False):
             lm, mm = w["mask"], o["mask"]
             if ret is not None and ret != lm:
                 r.problems.append(f"the log's return {ret:X} is not its mask {lm:X}")
+            # both waits are validated before any acknowledgement applies: the events taken are distinct indices of the wait's mask, the mask is
+            # their set, the hit count their number (and the replay's return is its mask)
+            bad = wait_list_problems("log", w["seen"], lm, w["hits"], wait_mask_arg(p))
+            bad += wait_list_problems("replay", o["seen"], mm, o["hits"], wait_mask_arg(p))
+            if o["ret"] != mm:
+                bad.append(f"replay: the return {o['ret']:X} is not its mask {mm:X}")
+            r.problems += bad
+            ext = mm & ~lm
             if lm == mm:
-                if w["seen"] != o["seen"]:
-                    if sorted(w["seen"]) == sorted(o["seen"]):
-                        r.acks.append("hit-order")
-                    else:
-                        r.problems.append(f"events taken: model {o['seen']}, log {w['seen']}")
-            elif lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_load" and (lm, mm) == (0x10, 0x11):
-                r.acks.append("load-incomplete")
-            elif lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_load" and (lm, mm) == (0x01, 0x11):
+                if sorted(w["seen"]) != sorted(o["seen"]):
+                    r.problems.append(f"events taken: model {o['seen']}, log {w['seen']}")
+                elif w["seen"] != o["seen"] and not bad:
+                    r.acks.append("hit-order")
+            elif not bad and lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_load" and (lm, mm) == (0x10, 0x11):
+                r.acks.append("load-incomplete")                 # the model has taken bit 0 too: exactly that one event more
+            elif not bad and lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_load" and (lm, mm) == (0x01, 0x11):
                 r.acks.append("load-hw-ioe-reset")
-            elif lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_info" and unit["refused"] and (lm, mm) == (0x10, 0x11):
+            elif not bad and lm & ~mm == 0 and unit is not None and unit["fname"] == "_card_info" and unit["refused"] and (lm, mm) == (0x10, 0x11):
                 r.acks.append("info-refused-wait")
             else:
                 r.problems.append(f"wait mask: model {mm:02X}, log {lm:02X}")
-            if len(w["seen"]) != w["hits"]:
-                r.problems.append("the log's hit count is not its list")
             if o["end"] != lend:
                 r.problems.append(f"end vector: model {o['end']:02X}, log {lend:02X}")
             if data:
@@ -358,6 +385,8 @@ def load_acknowledged(path):
         bad("expected a mapping with the keys `sets`, `acknowledged` and `steps`")
     sets = {}
     for name, e in doc["sets"].items():
+        if not isinstance(name, str) or not SET_NAME.fullmatch(name):
+            bad(f"set name {name!r}: one path component of letters, digits, `_` and `-` (it names a directory under the output directory)")
         if not isinstance(e, dict) or set(e) != {"dir", "bios", "variants"} or not isinstance(e["dir"], str) \
                 or not (e["bios"] is None or isinstance(e["bios"], str)) or not isinstance(e["variants"], list) or not e["variants"] \
                 or not all(isinstance(v, str) and v in rc.VARIANT_CASES for v in e["variants"]) or len(set(e["variants"])) != len(e["variants"]):
@@ -425,6 +454,11 @@ def count_problems(setname, per_variant, classes):
 
 # --- running ------------------------------------------------------------------------------------------------------------------------
 
+def publish(path, data, what):
+    """`data` as the plain file `path` under build/, through the confined writer (no link followed, one hard link, all or nothing)."""
+    buildpath.publish_confined(path, data, what, build=ROOT / "build", error=SetupError)
+
+
 def slots_for(variant, outdir):
     """The `slot` words of the replay input: `fresh`, `none` or `file PATH` for the image the variant starts with (as redux_libcard
     hands them to Redux): slot 1 from VARIANT_IMAGES or Redux's own fresh card, slot 2 the same unless the variant leaves it empty."""
@@ -435,7 +469,7 @@ def slots_for(variant, outdir):
             out.append("none")
         elif s in images:
             path = outdir / f"{variant}.slot{s + 1}.mcd"
-            path.write_bytes(mcd_inspect.image(images[s]))
+            publish(path, mcd_inspect.image(images[s]), "the slot image")
             out.append(f"file {path}")
         else:
             out.append("fresh")
@@ -488,10 +522,23 @@ def main(argv=None):
         return 2
 
 
+def planned_outputs(chosen, sets, variants_arg, mutants):
+    """Every file the run writes under the output directory, as (set, name): the replay input, the two slot images, the program's output and
+    each changed HLE's output, per variant; a variant not of its set is a setup error."""
+    files = []
+    for sname in chosen:
+        for v in variants_arg or sets[sname]["variants"]:
+            if v not in sets[sname]["variants"]:
+                raise SetupError(f"--variant {v}: not a variant of set {sname}")
+            names = [f"{v}.in", f"{v}.out", f"{v}.slot1.mcd", f"{v}.slot2.mcd"] + \
+                ([f"{v}.mut.in"] + [f"{v}.{m}.out" for m, _n in MUTANTS] if mutants else [])
+            files += [(sname, n) for n in names]
+    return files
+
+
 def check(args):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
-    cd_check.preflight(out, ["libcard_check.log"])
     sets, classes, steps = load_acknowledged(args.acknowledged)
     chosen = args.set or [n for n, s in sets.items() if (ROOT / s["dir"]).is_dir()]
     for n in chosen:
@@ -501,6 +548,10 @@ def check(args):
             raise SetupError(f"set {n}: {sets[n]['dir']} does not exist")
     if not chosen:
         raise SetupError("no capture set to replay: none of the list's directories exists (tools/pc/redux_libcard.py writes them)")
+    # everything the run will write is judged before anything is created, built or started: the log, each set's directory (no link on the
+    # way, its generated entries plain single-link files) and every generated file in it
+    cd_check.preflight(out, ["libcard_check.log"] + [f"{sn}/{n}" for sn, n in planned_outputs(chosen, sets, args.variant, args.mutants)],
+                       [(sn, ("*.in", "*.out", "*.mcd")) for sn in chosen])
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
         r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j3",
@@ -517,15 +568,13 @@ def check(args):
         for sname in chosen:
             s = sets[sname]
             variants = args.variant or s["variants"]
-            sd = out / sname
+            sd = cd_check.under_build(out / sname)
             sd.mkdir(parents=True, exist_ok=True)
             per_variant, set_counts, used = {}, collections.Counter(), set()
             for v in variants:
-                if v not in s["variants"]:
-                    raise SetupError(f"--variant {v}: not a variant of set {sname}")
                 plan, logs = load_capture(ROOT / s["dir"], v, s["bios"])
                 in_path, out_path = sd / f"{v}.in", sd / f"{v}.out"
-                in_path.write_text(replay_input(plan, logs, slots_for(v, sd)))
+                publish(in_path, replay_input(plan, logs, slots_for(v, sd)), "the replay input")
                 run_program(program, in_path, out_path, log)
                 res = judge(plan, logs, parse_out(out_path.read_text()), args.data)
                 if not args.data:
@@ -545,9 +594,11 @@ def check(args):
                     cls_n = collections.Counter(r.cls for r in res)
                     print(f"    {dict(cls_n)}")
                 if args.mutants:
+                    mut_in = sd / f"{v}.mut.in"
+                    publish(mut_in, replay_input(plan, logs, slots_for(v, sd), resync_end=False), "the replay input of the changed HLEs")
                     for m, _n in MUTANTS:
                         m_out = sd / f"{v}.{m}.out"
-                        run_program(program, in_path, m_out, log, m)
+                        run_program(program, mut_in, m_out, log, m)
                         mres = judge(plan, logs, parse_out(m_out.read_text()), args.data)
                         if not args.data:
                             apply_steps(sname, v, mres, steps, set())

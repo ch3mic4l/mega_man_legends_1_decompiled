@@ -132,11 +132,11 @@ acknowledged:
       from the log (the carried bits); the SW part and every return are equal'
     counts:
       scph7001:
-        newcard: 5
+        newcard: 4
         popfmt: 1
         populated: 1
         stale: 1
-        unfmt: 4
+        unfmt: 3
   late-delivery:
     reason: 'the log delivers an asynchronous call''s events later than the instant model, or not yet: a second wait of the same unit takes what the model delivered
       at the call (T1''s loads re-measured past the first wait), an unconsumed call''s events arrive after the next call''s own resets (the model''s reset B set has
@@ -145,7 +145,7 @@ acknowledged:
     counts:
       scph7001:
         gameseq: 7
-        stale: 24
+        stale: 22
         unfmt: 4
   past-end:
     reason: 'a read or write longer than the file (or the second one after it): Redux returns the requested length (0x4000 from a one-block file, T1 ''Past the end'')
@@ -155,7 +155,7 @@ acknowledged:
     counts:
       scph7001:
         dirty: 1
-        populated: 9
+        populated: 6
 steps:
 - set: scph7001
   variant: gameseq
@@ -215,13 +215,6 @@ steps:
   - 'end vector: model 80, log 00'
 - set: scph7001
   variant: newcard
-  step: 24
-  tag: r1-wait-rest
-  class: hw-decay
-  problems:
-  - 'start vector: model 80, log 00'
-- set: scph7001
-  variant: newcard
   step: 45
   tag: a1-wait-load
   class: hw-decay
@@ -279,13 +272,6 @@ steps:
   - 'end vector: model 80, log 00'
 - set: scph7001
   variant: unfmt
-  step: 165
-  tag: r1-wait-rest
-  class: hw-decay
-  problems:
-  - 'start vector: model 80, log 00'
-- set: scph7001
-  variant: unfmt
   step: 179
   tag: wait-load-direct
   class: hw-decay
@@ -315,13 +301,6 @@ steps:
   - 'end vector: model 00, log 10'
 - set: scph7001
   variant: populated
-  step: 105
-  tag: wait-read-B-big
-  class: past-end
-  problems:
-  - 'start vector: model 00, log 10'
-- set: scph7001
-  variant: populated
   step: 113
   tag: read-E-over
   class: past-end
@@ -337,13 +316,6 @@ steps:
   - 'end vector: model 10, log 00'
 - set: scph7001
   variant: populated
-  step: 116
-  tag: close-E
-  class: past-end
-  problems:
-  - 'start vector: model 10, log 00'
-- set: scph7001
-  variant: populated
   step: 118
   tag: write-W-big
   class: past-end
@@ -357,13 +329,6 @@ steps:
   problems:
   - 'return: model 80, log FFFFFFFF'
   - 'end vector: model 10, log 00'
-- set: scph7001
-  variant: populated
-  step: 121
-  tag: wait-write-W-more
-  class: past-end
-  problems:
-  - 'start vector: model 10, log 00'
 - set: scph7001
   variant: populated
   step: 131
@@ -495,13 +460,6 @@ steps:
   - 'end vector: model 10, log 40'
 - set: scph7001
   variant: stale
-  step: 303
-  tag: F30-close-c
-  class: late-delivery
-  problems:
-  - 'start vector: model 10, log 40'
-- set: scph7001
-  variant: stale
   step: 312
   tag: S31-nextfile-peek-6
   class: late-delivery
@@ -529,13 +487,6 @@ steps:
   problems:
   - 'start vector (lag): the log has 40 ready that the model lacks'
   - 'end vector: model 10, log 40'
-- set: scph7001
-  variant: stale
-  step: 316
-  tag: F31-nextfile-c
-  class: late-delivery
-  problems:
-  - 'start vector: model 10, log 40'
 - set: scph7001
   variant: stale
   step: 324

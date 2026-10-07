@@ -4,7 +4,7 @@
  * software-class `UnDeliverEvent` calls the call made through the B vector and the hardware-class resets it made internally (recorded by a
  * CardSink, the two lists apart: card_model.h), and the counterpart of the probe's `r_wait_all`. No game data, no timing: the clock is not touched.
  * tools/pc/libcard_check.py writes IN from the plan and the log and judges OUT against the log (the judge is there: this program holds no
- * expectation).
+ * expectation). OUT is confined to the repository's build/ (outpath.c: no link, one hard link, else exit 2).
  *
  * IN, one record per line (fields separated by one space; numbers decimal, masks `0x` hex):
  *     libcard-replay 1
@@ -21,6 +21,7 @@
  * OUT, one line per op: `K ret=H start=H end=H sync=N v=C:S,.. i=C:S,.. mask=H hits=N seen=I,.. dst=H dent=H` (`-` for an empty list; sync bit 0 the
  * start was set, bit 1 the end). `--mutant NAME` plays a changed HLE (the seven of the doc's list), by changing what reaches the kernel through
  * the sink or what the call leaves behind; the model and the HLE sources carry no test switch. */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,8 +31,16 @@
 
 #include "clock.h"
 #include "kernel.h"
+#include "outpath.h"
 #include "pc_card.h"
 #include "runtime.h"
+
+/* The output is derived from the user's capture and the disc-independent model, but the same rule as every PC output holds (src/pc/runtime/outpath.c,
+ * docs/pc-port.md "Output confinement"): under <repository root>/build, no symbolic link on the way, a plain file with one hard link. The root is
+ * baked in by tools/pc/configure_pc.py; a relative path is relative to it. */
+#ifndef PC_REPO_ROOT
+#error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
+#endif
 
 #define NEV 8
 #define BLOCK 0x2000
@@ -63,6 +72,33 @@ static const char *op_kind;          /* the current op's KIND, for the mutants *
 static int fail(const char *what) {
     fprintf(stderr, "pc-cardtest: libcard-replay: setup error: %s\n", what);
     return 2;
+}
+
+/* The output file, confined: the directory part through pc_out_confine_dir, the file through pc_out_open. NULL (a message on stderr) on refusal. */
+static FILE *open_confined_out(const char *path) {
+    char dir[PATH_MAX], normal[PATH_MAX], full[PATH_MAX + 8], why[512];
+    const char *slash = strrchr(path, '/');
+    FILE *f;
+
+    if (slash == NULL || slash[1] == '\0' || (size_t)(slash - path) >= sizeof dir) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output %s is not a file in a directory\n", path);
+        return NULL;
+    }
+    memcpy(dir, path, (size_t)(slash - path));
+    dir[slash - path] = '\0';
+    if (dir[0] == '\0') {
+        strcpy(dir, "/");
+    }
+    if (pc_out_confine_dir(PC_REPO_ROOT, dir, normal, sizeof normal, why, sizeof why) != 0 ||
+        pc_out_join(full, sizeof full, normal, slash + 1) != 0) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why[0] != '\0' ? why : "path too long");
+        return NULL;
+    }
+    f = pc_out_open(full, why, sizeof why);
+    if (f == NULL) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
+    }
+    return f;
 }
 
 static uint32_t fnv1a(const uint8_t *p, size_t n) {
@@ -486,10 +522,10 @@ int card_replay(const char *in_path, const char *out_path, const char *mutant_na
     if (in == NULL) {
         return fail("the input cannot be opened");
     }
-    out = fopen(out_path, "w");
+    out = open_confined_out(out_path);
     if (out == NULL) {
         fclose(in);
-        return fail("the output cannot be created");
+        return 2;
     }
     for (i = 0; i < (int)sizeof src_buf; i++) {
         src_buf[i] = (uint8_t)((7 * i + 13 * (i >> 8) + 0x5A) & 0xFF);
