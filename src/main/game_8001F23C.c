@@ -4953,13 +4953,32 @@ void func_80030150(s32 *arg0, s16 *arg1) {
     arg1[2] = (v >> 16) + ((v >> 15) & 1);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800301A8);
+/* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
+void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
+    VECTOR d;
+    VECTOR r;
+
+    d.vx = a->vx - b->vx;
+    d.vy = a->vy - b->vy;
+    d.vz = a->vz - b->vz;
+    ApplyMatrixLV(m, &d, &r);
+    a->vx = b->vx + r.vx;
+    a->vy = b->vy + r.vy;
+    a->vz = b->vz + r.vz;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030254);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800302E4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030374);
+/* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
+s32 func_80030374(s16 *a, s16 *b) {
+    VECTOR d;
+
+    d.vx = b[0] - a[0];
+    d.vz = b[2] - a[2];
+    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800303CC);
 
