@@ -142,7 +142,49 @@ void func_80064A34(void) {
     TestEvent(D_80098724);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard.md): the C is 252 bytes
+ * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
+/* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
+ * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
+ * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
+s32 func_80064A7C(s32 slot) {
+    s32 r;
+
+    VSync(0);
+    do {
+        func_800649EC();
+        _card_info(slot << 4);
+        r = func_8006491C();
+        if (r == 3) {
+            return 3;
+        }
+        if (r == 1) {
+            return 1;
+        }
+        if (r == 2) {
+            func_80064A34();
+            if (_card_clear(slot << 4) != 1) {
+                continue;
+            }
+            if (func_80064984() != 0) {
+                return 3;
+            }
+        }
+        break;
+    } while (1);
+    func_800649EC();
+    _card_load(slot << 4);
+    VSync(72);
+    r = func_8006491C();
+    if (r == 2) {
+        return 4;
+    }
+    return -(r != 0) & 3;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
+#endif
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
 s32 func_80064B60(s32 slot) {
@@ -164,7 +206,47 @@ s32 func_80064B60(s32 slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard.md): the asm copies the
+ * 7-byte pattern ("bu00:*" or "bu10:*", a word, a halfword and a byte in .sdata) to the stack with lw/lh/lb and sw/sh/sb and has a 0x60 frame; the C
+ * does the same copy with lhu/lbu loads and a 0x50 frame, 12 bytes shorter. Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the
+ * size word (+0x18) of every entry firstfile/nextfile return. */
+extern u32 D_8009808C, D_80098094;
+extern s16 D_80098090, D_80098098;
+extern s8 D_80098092, D_8009809A;
+
+typedef struct {
+    u32 w;
+    s16 h;
+    s8 b;
+} Pat7;
+
+s32 func_80064C08(s32 slot) {
+    DIRENTRY ent;
+    Pat7 pat;
+    u32 left;
+
+    left = 0x1E000;
+    if (slot == 0) {
+        pat.w = D_8009808C;
+        pat.h = D_80098090;
+        pat.b = D_80098092;
+    } else {
+        pat.w = D_80098094;
+        pat.h = D_80098098;
+        pat.b = D_8009809A;
+    }
+    if (firstfile((char *)&pat, &ent) == &ent) {
+        left -= ent.size;
+        while (nextfile(&ent) == &ent) {
+            left -= ent.size;
+        }
+    }
+    return left >> 13;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064C08);
+#endif
 
 /* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
 s32 func_80064A7C(s32 slot);
