@@ -54,6 +54,8 @@ sets:
     - nfe
     - nfp
     - nfr
+    - nfcd
+    - nfed
     - slot1ready
 acknowledged:
   times:
@@ -86,7 +88,9 @@ acknowledged:
         newfile: 16
         nfb: 7
         nfc: 6
+        nfcd: 7
         nfe: 6
+        nfed: 7
         nfp: 7
         nfr: 7
         nocard: 4
@@ -119,7 +123,9 @@ acknowledged:
         newfile: 5
         nfb: 3
         nfc: 2
+        nfcd: 4
         nfe: 2
+        nfed: 4
         nfp: 3
         nfr: 2
         nocard: 3
@@ -181,7 +187,11 @@ acknowledged:
     reason: 'the log delivers an asynchronous call''s events later than the instant model, or not yet: a second wait of the same unit takes what the model delivered
       at the call (T1''s loads re-measured past the first wait), an unconsumed call''s events arrive after the next call''s own resets (the model''s reset B set has
       already cleared them), or a lagging event shows in the start vector. Every difference is the log having an event ready that the model does not, or a wait mask
-      short of the model''s; the returns of the other calls are equal, except a _card_info the original refuses (0) while the earlier one is still outstanding'
+      short of the model''s; the returns of the other calls are equal, except a _card_info the original refuses (0) while the earlier one is still outstanding.
+      T6 r3: the `_card_info` steps after a file call that `_new_card` made the original refuse are this class only as a consequence of the stale event (the refused
+      call''s own HW IOE, ready at its end and taken by the info wait, which returns before the accepted info has finished; the second info then meets a running one).
+      The settled behaviour is not waived: nfcd and nfed run the same calls with that event taken and settled, the first info waited out and the second accepted,
+      and the replay of those steps is exact (NEW and NEW, both classes, returns 1 and 1)'
     counts:
       openbios:
         newfile: 6
@@ -190,7 +200,9 @@ acknowledged:
         newfile: 6
         nfb: 3
         nfc: 6
+        nfcd: 3
         nfe: 6
+        nfed: 3
         nfp: 3
         nfr: 3
         stale: 22
@@ -691,7 +703,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: newfile
   step: 32
@@ -733,7 +746,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfb
   step: 32
@@ -754,7 +768,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfc
   step: 32
@@ -775,7 +790,8 @@ steps:
   tag: I3-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfc
   step: 51
@@ -796,7 +812,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfe
   step: 32
@@ -817,7 +834,8 @@ steps:
   tag: I3-open-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfe
   step: 52
@@ -838,7 +856,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfp
   step: 32
@@ -859,7 +878,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: scph7001
   variant: nfr
   step: 32
@@ -880,7 +900,8 @@ steps:
   tag: I1-firstfile-wait
   class: late-delivery
   problems:
-  - 'wait mask: model 11, log 10'
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
 - set: openbios
   variant: newfile
   step: 32
@@ -916,6 +937,50 @@ steps:
   class: late-delivery
   problems:
   - 'wait mask: model 11, log 10'
+- set: scph7001
+  variant: nfcd
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfcd
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfcd
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfed
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfed
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfed
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
 
 refused:
 - set: scph7001

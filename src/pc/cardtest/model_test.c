@@ -907,7 +907,8 @@ static void test_flag_and_pending(void) {
     CHECK_EQ(format("bu00:"), 1);
     CHECK_EQ(pc_card_model()->slot[0].changed, 1);
 
-    /* flag set, `_new_card` pending: firstfile is refused with the ordinary events, the flag and the pending call stay, no search starts */
+    /* flag set, `_new_card` pending: firstfile is refused with the ordinary events and no search starts; it uses the waiver up and the flag stays,
+     * so the two `_card_info` calls after it answer NEW and NEW [M: nfcd, drained and settled] */
     s_flag_card();
     _new_card();
     nrec = 0;
@@ -916,21 +917,38 @@ static void test_flag_and_pending(void) {
     CHECK(firstfile("bu00:*", &de) == NULL);
     CHECK_EQ(de.name[0], 0x5A);                  /* the buffer is as the caller left it */
     CHECK_EQ(pc_card_model()->slot[0].changed, 1);
-    CHECK_EQ(pc_card_model()->pending, 1);
+    CHECK_EQ(pc_card_model()->pending, 0);
     refused = drain();
     CHECK_EQ(refused, ordinary);
     CHECK(nextfile(&de) == NULL);                /* no search was started */
-    CHECK_EQ(pc_card_model()->pending, 1);
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x44u);                    /* NEW, SW and HW */
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x44u);
 
-    /* the same for open of an existing file: -1, no descriptor taken (the next open gets the first one), the pending call stays */
+    /* the same for open of an existing file [M: nfed]: -1, no descriptor taken (the next open gets the first one), the waiver used up */
+    s_flag_card();
+    _new_card();
+    drain();
     CHECK_EQ(open("bu00:A", 1), -1);
     CHECK_EQ(pc_card_model()->slot[0].changed, 1);
-    CHECK_EQ(pc_card_model()->pending, 1);
-    CHECK_EQ(_card_info(0), 1);                  /* the control: the waiver is still there, so the first answer is IOE and the second NEW */
     CHECK_EQ(pc_card_model()->pending, 0);
     drain();
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x44u);
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x44u);
     CHECK_EQ(open("bu00:A", 1), 2);              /* nothing pending now: it succeeds, takes the first descriptor and drops the flag */
     CHECK_EQ(pc_card_model()->slot[0].changed, 0);
+
+    /* the control: no file call, the waiver is still there, so the first answer is IOE and the second NEW */
+    s_flag_card();
+    _new_card();
+    drain();
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x11u);
+    CHECK_EQ(_card_info(0), 1);
+    CHECK_EQ(drain(), 0x44u);
 
     /* a create is not refused (not measured): it takes the pending call and leaves the flag up */
     s_flag_card();
