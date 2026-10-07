@@ -611,7 +611,64 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F538);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F588);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F5D8);
+s32 func_80040AEC(void);
+s32 func_80040B68(u8 *rec, s32 arg1);
+s32 func_800411DC(u8 *rec);
+s32 func_800410D4(u8 *rec);
+s32 func_800406A8(u8 *rec);
+s32 func_80041044(u8 *rec);
+s32 func_80040FA8(u8 *rec);
+s32 func_80040380(u8 *rec);
+s32 func_800403D4(u8 *rec, s32 arg1);
+s32 func_80040468(u8 *rec, s32 arg1);
+s32 func_800404FC(u8 *rec, s32 arg1);
+s32 func_800402C4(u8 *rec);
+s32 func_80040630(u8 *rec, s32 arg1);
+s32 func_8004030C(u8 *rec, s32 arg1);
+s32 func_80041158(u8 *rec);
+void func_800405F4(u8 *rec);
+void func_80040574(u8 *rec);
+
+/* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
+ * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
+void func_8003F5D8(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u16 edge = *(u16 *)(rec + 0x11E);
+
+    if (func_80040AEC() != 0 || func_800411DC(rec) != 0) {
+        rec[0x44A] = 0;
+        return;
+    }
+    if (edge & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) {
+        rec[0xB] = 0;
+    }
+    if ((held & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) |
+                 (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
+        (rec[0x176] & 3) != 0) {
+        rec[0x44A] = 0;
+        if (func_800410D4(rec) == 0) {
+            func_80040B68(rec, 0);
+            if (func_800406A8(rec) != 0) {
+                return;
+            }
+            if (func_80041044(rec) != 0 || func_80040FA8(rec) == 0 || rec[0xB] != 0 ||
+                (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
+                 func_800404FC(rec, rec[0xB]) == 0)) {
+                if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
+                    if (func_800402C4(rec) != 0 || func_80040630(rec, rec[0xB]) != 0 || func_8004030C(rec, rec[0xB]) != 0) {
+                        return;
+                    }
+                }
+            } else {
+                return;
+            }
+        }
+        if (func_80041158(rec) == 0) {
+            func_800405F4(rec);
+        }
+    }
+    func_80040574(rec);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F7F0);
 
