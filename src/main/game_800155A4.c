@@ -3,6 +3,7 @@
 #include "objhdr.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
+#include "scene.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
@@ -137,7 +138,6 @@ void func_8005DBB4(s32);
 void func_80067E6C(s32);
 void func_80019FB4(void);
 void func_8006471C(void);
-void func_8001DA8C(s32);
 
 void func_80015634(GameRec *rec) {
     s32 mode;
