@@ -575,11 +575,166 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D960);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003DA34.c. */
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+void func_8003E068(u8 *rec, s16 idx);
+
+/* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one func_8003E068 sets to 8 with phase 6 when the feet leave the ground).
+ * Phase 0 clears the stick state (+0x112, +0x116, +0xB4 and, unless the mask +0x11C meets +0x148, +0x48), starts animation 0x10 (func_800423A0 keeps +0xAC/+0xA4 in +0x104/+0x100
+ * first). Phase 1, once the signed byte +0xA7 is -1: +0x74 = 1, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, animation 0x11, one stick step (E068 with index 0), sound 0x92.
+ * Phase 2 steps the stick with the index +0x112; with the mask meeting +0x138 it adds 0x30 to +0x46 and, when that is not negative, starts animation 0x12 and skips to phase 4, else
+ * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -h >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
+ * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry. */
+/* PS1-layout */
+void func_8003DA34(u8 *rec) {
+    u16 mask = *(u16 *)(rec + 0x11C);
+    s16 h;
+
+    switch (rec[0xA]) {
+    case 0:
+        rec[0x112] = 0;
+        *(s16 *)(rec + 0x116) = 0;
+        *(s16 *)(rec + 0xB4) = 0;
+        rec[0xA] = rec[0xA] + 1;
+        if (!(mask & *(u16 *)(rec + 0x148))) {
+            *(s16 *)(rec + 0x48) = 0;
+        }
+        func_800423A0(rec);
+        func_80041DDC(rec, 0x10, 0, 1);
+        break;
+    case 1:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            *(s8 *)(rec + 0x74) = 1;
+            rec[0xA] = rec[0xA] + 1;
+            rec[0xAD] = rec[0xAC];
+            if (rec[0x16B] & 1) {
+                *(s16 *)(rec + 0x46) = -0x320;
+            } else {
+                *(s16 *)(rec + 0x46) = -0x1C0;
+            }
+            func_800423C8(rec);
+            func_80041DDC(rec, 0x11, 0, 1);
+            func_8003E068(rec, 0);
+            func_8001A008(0x92, 0, 0);
+        }
+        break;
+    case 2:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        if (mask & *(u16 *)(rec + 0x138)) {
+            h = *(u16 *)(rec + 0x46) + 0x30;
+            *(s16 *)(rec + 0x46) = h;
+            if (h >= 0) {
+                func_80041DDC(rec, 0x12, 0, 1);
+                rec[0xA] = rec[0xA] + 2;
+            }
+        } else {
+            rec[0xA] = rec[0xA] + 1;
+        }
+        break;
+    case 3:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        h = *(s16 *)(rec + 0x46);
+        if (-h >= 0x241) {
+            *(s16 *)(rec + 0x46) = h + 0x240;
+        } else {
+            func_80041DDC(rec, 0x12, 0, 1);
+            *(s16 *)(rec + 0x46) = 0;
+            rec[0xA] = rec[0xA] + 2;
+        }
+        break;
+    case 4:
+        func_80041DDC(rec, 0x12, 0, 1);
+        rec[0xA] = rec[0xA] + 1;
+        /* fall through */
+    case 5:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        *(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30;
+        break;
+    default:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DC5C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E068);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_80041DDC(void *, u8, s16, u8);
+s32 func_80042044(u8 *rec, s32 a1, s32 a2);
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+
+typedef struct {
+    u16 m0, m1, m2, m3;
+} StickMask;
+
+/* One stick step of an actor record: the stick-word pair idx of the table at +0x144 (two halfwords of mask and direction, 8 bytes per entry; the second pair +0x148 + 8 * idx) moves +0x44
+ * (forward, +-0x28, clamped to +-0x280) and +0x48 (sideways, +-0x20 clamped to +-0x100, cleared when the buttons equal the word), func_80042044 steps the turn +0xB4, func_80041E90 moves the
+ * position by (+0x44, +0x46, +0x48); with +0x74 zero (off the ground) the fall starts: animation 0x13 (+9 = 7) or 0x16, sound 0x93, +9 = 8, +0xA = 6. The record is accessed at raw byte offsets. */
+/* PS1-layout */
+void func_8003E068(u8 *rec, s16 idx) {
+    u16 mask;
+    u32 m0, m1;
+    u32 v;
+    s16 h;
+
+    m0 = ((StickMask *)(rec + 0x144))[idx].m0;
+    m1 = ((StickMask *)(rec + 0x144))[idx].m1;
+    mask = *(u16 *)(rec + 0x11C);
+    v = mask & m0;
+    if (v != 0 && v != m0) {
+        if (mask & m1) {
+            h = *(u16 *)(rec + 0x44) + 0x28;
+            *(s16 *)(rec + 0x44) = h;
+            if (h > 0x280) {
+                *(s16 *)(rec + 0x44) = 0x280;
+            }
+        } else {
+            h = *(u16 *)(rec + 0x44) - 0x28;
+            *(s16 *)(rec + 0x44) = h;
+            if (h < -0x280) {
+                *(s16 *)(rec + 0x44) = -0x280;
+            }
+        }
+    }
+    m0 = *(u16 *)(rec + (idx << 3) + 0x148);
+    m1 = *(u16 *)(rec + (idx << 3) + 0x14A);
+    v = mask & m0;
+    if (v != 0) {
+        if (v != m0) {
+            if (mask & m1) {
+                h = *(u16 *)(rec + 0x48) - 0x20;
+                *(s16 *)(rec + 0x48) = h;
+                if (h < -0x100) {
+                    *(s16 *)(rec + 0x48) = -0x100;
+                }
+            } else {
+                h = *(u16 *)(rec + 0x48) + 0x20;
+                *(s16 *)(rec + 0x48) = h;
+                if (h > 0x100) {
+                    *(s16 *)(rec + 0x48) = 0x100;
+                }
+            }
+        } else {
+            *(s16 *)(rec + 0x48) = 0;
+        }
+    }
+    func_80042044(rec, 4, 0x20);
+    func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+    if (*(s8 *)(rec + 0x74) == 0) {
+        if (rec[9] == 7) {
+            func_80041DDC(rec, 0x13, 0, 1);
+        } else {
+            func_80041DDC(rec, 0x16, 0, 1);
+        }
+        func_8001A008(0x93, 0, 0);
+        rec[9] = 8;
+        rec[0xA] = 6;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
 
@@ -1024,17 +1179,78 @@ sel:
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041E90);
+void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
+
+/* Moves the record by (a1, a2, a3) turned by its angle +0x56 without the offset +0x116 (taken off for the call and put back). */
+/* PS1-layout */
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3) {
+    *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
+    func_8002FEA4(rec, a1, a2, a3);
+    *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041EF4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041F54);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042044);
+s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
+
+/* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits func_80042154 steps +0xB4 by a1 up to a2 (returns 1 or 2), else +0xB4 = 0
+ * (returns 0). */
+/* PS1-layout */
+s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
+    u32 v1 = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A);
+    u32 v0 = *(u16 *)(rec + 0x11C) & v1;
+    s32 ret = 0;
+
+    if (v0 != 0 && v0 != v1) {
+        ret = func_80042154(rec, a1, a2, *(u16 *)(rec + 0x12A));
+    } else {
+        *(s16 *)(rec + 0xB4) = 0;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042094);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042154);
+/* Steps the turn +0xB4 by a1 (clamped to +-a2): with the buttons meeting a3 it grows (cleared when it was negative), else it shrinks (cleared when it was positive); +0xB6 = the signed step; the angle +0x56
+ * then adds +0xB4 (mod 0x1000). Returns 1 (growing) or 2. */
+/* PS1-layout */
+s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
+    s32 ret;
+    s16 b4;
+
+    if (*(u16 *)(rec + 0x11C) & a3) {
+        b4 = *(s16 *)(rec + 0xB4);
+        ret = 1;
+        if (b4 >= 0) {
+            b4 += a1;
+            *(s16 *)(rec + 0xB4) = b4;
+            if (a2 < b4) {
+                *(s16 *)(rec + 0xB4) = a2;
+            }
+            *(s16 *)(rec + 0xB6) = a1;
+        } else {
+            goto clear;
+        }
+    } else {
+        b4 = *(s16 *)(rec + 0xB4);
+        ret = 2;
+        if (b4 > 0) {
+clear:
+            *(s16 *)(rec + 0xB4) = 0;
+        } else {
+            b4 -= a1;
+            *(s16 *)(rec + 0xB4) = b4;
+            if (b4 < -a2) {
+                *(s16 *)(rec + 0xB4) = -a2;
+            }
+            *(s16 *)(rec + 0xB6) = -a1;
+        }
+    }
+    *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0xB4)) & 0xFFF;
+    return ret;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
 
