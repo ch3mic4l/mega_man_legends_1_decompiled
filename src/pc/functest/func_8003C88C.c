@@ -29,7 +29,7 @@
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
  *     nothing about them.
- * The three direct asm callees (func_8004174C, func_800426F8, func_80042734) are the closure's stubs, which the test reaches in a child
+ * The two direct asm callees (func_800426F8, func_80042734; func_8004174C is production C since m7-userpath2, see run_case) are the closure's stubs, which the test reaches in a child
  * process with MML_PC_MISSING=log (they print their name once on stderr and return): the child's stderr file must name exactly those the rows have reached so far, in
  * the row where each is first reached (the stubs have no effect to compare, so the effects of the asm callees are not covered; their calls are only seen as a set).
  *
@@ -304,6 +304,8 @@ static void diag(const char *fmt, ...) {
 #define CALL_426F8 2u
 #define CALL_42734 4u
 #define CALL_DIRECT (CALL_4174C | CALL_426F8 | CALL_42734)
+/* func_8004174C is C now (m7-userpath2): the model still notes its call, but only the two asm callees are stubs the child's log can show. */
+#define CALL_STUBS (CALL_426F8 | CALL_42734)
 
 typedef struct {
     unsigned calls; /* the stub calls the model made */
@@ -508,7 +510,7 @@ static char *stub_text(void) {
 static unsigned stub_mask(void) {
     const char *t = stub_text();
 
-    return (strstr(t, "func_8004174C") != NULL ? CALL_4174C : 0u) | (strstr(t, "func_800426F8") != NULL ? CALL_426F8 : 0u) |
+    return (strstr(t, "func_800426F8") != NULL ? CALL_426F8 : 0u) |
            (strstr(t, "func_80042734") != NULL ? CALL_42734 : 0u);
 }
 static unsigned seen_calls; /* the union of what the model called so far (the three direct stubs) */
@@ -889,7 +891,7 @@ static void fx_run(const Fx *x) {
         fx_fail++;
     }
     /* the stub text names exactly what the rows so far reached */
-    if (stub_mask() != x->calls || st.calls & ~x->calls) {
+    if (stub_mask() != (x->calls & CALL_STUBS) || st.calls & ~x->calls) {
         diag("func_8003C88C fixture \"%s\": stubs reached 0x%X (model call set 0x%X) want 0x%X\n", x->name, stub_mask(), st.calls, x->calls);
         fx_fail++;
     }
@@ -982,6 +984,9 @@ static void run_case(void) {
     prod = (int)(rng() & 1);
     common_setup(S_EMPTY, prod);
     ts_write(&s);
+    /* func_8004174C is production C now (its own test: func_8004174C.c) and the model does not model it: its scene byte (physical 0xC4C48) is set, so it
+     * returns at once on the random records, whose +0x188 and +0x73 are random. The fixtures leave +0x188 and +0x73 zero (the small path: no change). */
+    ps1ram[0xC4C48] = 1;
     for (i = 0; i < REC_LEN; i++)
         start.rec[i] = (u8)rng();
     start.rec[1] = b1;
@@ -1076,7 +1081,7 @@ static int body(void) {
     diag("helpers: func_80040B68 reached %u, accepted %u, func_80040710 answered 1 %u, func_80040818 stepped %u\n", ct.b68_reached, ct.b68_accept, ct.m40710, ct.step40818);
     CHK(ct.b68_reached > 100 && ct.b68_accept > 20 && ct.m40710 > 20);
     CHK(seen_calls == CALL_DIRECT);
-    CHK(stub_mask() == CALL_DIRECT);
+    CHK(stub_mask() == CALL_STUBS);
     return child_fail;
 }
 
@@ -1118,7 +1123,7 @@ void functest_func_8003C88C(void) {
         fprintf(stderr, "func_8003C88C: the child ended with status 0x%X; its stderr:\n%s\n", status, text);
     for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:"))
         stubs++;
-    FT_CHECK(stubs == 3);
-    FT_CHECK(strstr(text, "func_8004174C") != NULL && strstr(text, "func_800426F8") != NULL && strstr(text, "func_80042734") != NULL);
+    FT_CHECK(stubs == 2);
+    FT_CHECK(strstr(text, "func_800426F8") != NULL && strstr(text, "func_80042734") != NULL);
     fclose(tmp);
 }

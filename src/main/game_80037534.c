@@ -1167,7 +1167,51 @@ void func_8003AD14(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B140.c (pc_functest). Not matched: the asm reads the word at the 24-bit address
+ * (obj+0x18 & 0xFFFFFF) with no KSEG0 bit (KUSEG, which the PC's address translation refuses), so the C ors PS1_KSEG0_BASE in, one more instruction.
+ * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
+ * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
+ * top nibble leaves the record's 2-bit choice alone unless the record's halfword (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
+ * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs func_8003BC44 first; nothing
+ * else runs when the stage's group byte D_80089F04 is negative. */
+void func_8003BC44(void);
+void func_8003B140(void) {
+    s32 grp, g, s, n, o;
+    u32 bits, w;
+    u32 *base;
+
+    func_8003BC44();
+    grp = D_80089F04[Game_stage[0]];
+    if (grp < 0) {
+        return;
+    }
+    *(u32 *)D_8015C008 = 1;
+    base = (u32 *)&D_800BD3B8[grp * 0x80];
+    for (g = 0; g < 0x800; g += 16) {
+        bits = base[g >> 4];
+        for (s = 0; s < 16; s++) {
+            n = g + s;
+            o = n * 12; /* PS1-layout */
+            if (*(u32 *)(D_8015C008 + o) == 0) {
+                return;
+            }
+            if (n != 0) {
+                w = *PS1_P(u32, (*(u32 *)(PS1_P(u8, *(u32 *)(D_8015C008 + o)) + 0x18) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                if ((w & 0xF0000000) == 0) {
+                    bits |= 3 << (s * 2);
+                } else if ((*(u16 *)(D_8015C006 + o) & 0xFFF) == 0) {
+                    bits &= ~(3 << (s * 2));
+                }
+            }
+        }
+        base[g >> 4] = bits;
+    }
+    *(u32 *)D_8015C008 = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
+#endif
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
@@ -1205,7 +1249,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B8B0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BA58);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BC44);
+extern s8 Game_stage[];
+extern s32 D_80089F7C[], D_80089F80[], D_80089F84[], D_80089F88[], D_80089F8C[], D_80089F90[]; /* six words in the stage-5 and stage-6 set-up; extents unknown */
+void func_8003BD0C(u8 *arg0, s32 arg1);
+void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2);
+
+/* Stage 5 and 6 set-up: in stage 5 passes D_80089F7C to func_8003BD0C at Game_stage - 0x1C and D_80089F80 to func_8003BDC0 at Game_stage + 0x16 (mask 0x8FFF0000);
+ * in stage 6 three words to func_8003BD0C at Game_stage - 0x28, - 0x24, - 0x20 and one to func_8003BDC0 at Game_stage + 0x17. Other stages: nothing. */
+void func_8003BC44(void) {
+    if ((u32)((u8)Game_stage[0] - 5) < 2) {
+        if (Game_stage[0] == 5) {
+            func_8003BD0C((u8 *)Game_stage - 0x1C, D_80089F7C[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x16, D_80089F80[0], 0x8FFF0000);
+        }
+        if (Game_stage[0] == 6) {
+            func_8003BD0C((u8 *)Game_stage - 0x28, D_80089F84[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x24, D_80089F88[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x20, D_80089F8C[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x17, D_80089F90[0], 0x8FFF0000);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BD0C);
 

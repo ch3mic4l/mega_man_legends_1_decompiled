@@ -4331,7 +4331,61 @@ void func_8005C9BC(u8 *obj) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 54 differing lines at 504 vs 520 bytes after a 25 minute permuter run (best score 930, never 0); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
+extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
+extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
+extern u16 D_8008D640[], D_8008D668[];
+
+/* The twin of func_8005C9BC for a second gauge of the object `obj` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
+ * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
+ * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
+ * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
+void func_8005CCF4(u8 *arg0) {
+    s32 x, y, h, v, x2;
+    s32 i, r, t, sh;
+    u8 *p;
+    u8 *pl = D_800B51B0;
+    s32 top;
+    extern u32 D_80098B18;
+
+    D_80098B18 |= 2;
+    x = 0x118;
+    if (arg0[0xE] != 0) {
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16);
+    } else {
+        y = 0xBE;
+    }
+    h = 0;
+    if (arg0[0xD] != 0) {
+        h = *(s16 *)(arg0 + 0x1A);
+    }
+    x2 = x;
+    func_8005D298(D_8008D610, x2, y, 0);
+    i = (s8)pl[0x170];
+    p = pl + i * 8;
+    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
+    t = *(s16 *)(p + 0x4FA) - 1;
+    sh = D_80089A8C[i * 12];
+    r = (t + ((1 << sh) >> 16)) << 16 >> sh;
+    if (v == 0x7FFF) {
+        func_8005D298(D_8008D674, x2, (s16)(y + h), 0);
+    } else {
+        v = (v << 16) >> sh;
+        if (r != 0) {
+            top = (y + h) - r;
+            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((r - 1) << 8)));
+            func_8005D298(D_8008D638 + 0x14, x2, (s16)top, 0);
+        }
+        func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | (v << 8)));
+    }
+    func_8005D298(D_8008D624, x, (s16)((y + h) - v), 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CEFC);
 
@@ -4417,7 +4471,14 @@ void func_8005D4E8(void) {
     D_800BBD84[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4F8);
+extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+
+void func_8005D4F8(void) {
+    if (D_800BBD85[0] == 0) {
+        D_800BBD85[0] = 2;
+        D_800BBD81[0] = 0x1C;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
 
@@ -4433,11 +4494,40 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D844);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D87C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
+extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern s16 D_800BBD90[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D938);
+s32 func_8005D8C4(s32 arg0) {
+    u8 v;
+
+    if (D_800BBD94[0] > 0) {
+        return 0;
+    }
+    do {
+        v = D_800BBD85[0];
+        if (v != 0 && v != 3) {
+            return 1;
+        }
+        if (arg0 == 0) {
+            return 0;
+        }
+    } while (0);
+    func_8005D4F8();
+    D_800BBD82[0] = 0;
+    D_800BBD83[0] = 0;
+    D_800BBD90[0] = 0;
+    return 1;
+}
 
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+s32 func_8005D938(void) {
+    if (D_800BBD94[0] > 0) {
+        return 0;
+    }
+    return D_800BBD87[0];
+}
 
 u8 func_8005D95C(void) {
     return D_800BBD87[0];
@@ -4455,7 +4545,12 @@ void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D98C);
+void func_8005D98C(void) {
+    if (D_800BBD94[0] <= 0) {
+        D_800BBD87[0] = 1;
+        func_8005D4F8();
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
 
@@ -4932,7 +5027,6 @@ void func_8005E9F8(RectU16 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EAA8);
 
-extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 void func_8005EBA4(s16 arg0) {
@@ -5205,6 +5299,33 @@ void func_80063EF0(void) {
     } while (i < 4);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063F28);
+void func_8002EE90(s32 a, s32 b);
+
+/* The 12-byte records at D_800C3528: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
+ * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
+void func_80063F28(s32 arg0) {
+    s8 *p;
+    s32 i;
+
+    if (arg0 < 0) {
+        p = (s8 *)D_800C3528;
+        i = 0;
+        do {
+            i |= p[1];
+            i++;
+            p += 12;
+        } while (i < 4);
+        if (i != 0) {
+            func_8002EE90(0x3FF, 2);
+        }
+        func_80063EF0();
+        return;
+    }
+    p = (s8 *)D_800C3528 + arg0 * 12;
+    p[0] = 0;
+    if (p[1] != 0) {
+        func_8002EE90(0x3FF, 2);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063FC0);

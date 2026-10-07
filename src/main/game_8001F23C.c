@@ -4953,13 +4953,32 @@ void func_80030150(s32 *arg0, s16 *arg1) {
     arg1[2] = (v >> 16) + ((v >> 15) & 1);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800301A8);
+/* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
+void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
+    VECTOR d;
+    VECTOR r;
+
+    d.vx = a->vx - b->vx;
+    d.vy = a->vy - b->vy;
+    d.vz = a->vz - b->vz;
+    ApplyMatrixLV(m, &d, &r);
+    a->vx = b->vx + r.vx;
+    a->vy = b->vy + r.vy;
+    a->vz = b->vz + r.vz;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030254);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800302E4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030374);
+/* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
+s32 func_80030374(s16 *a, s16 *b) {
+    VECTOR d;
+
+    d.vx = b[0] - a[0];
+    d.vz = b[2] - a[2];
+    return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800303CC);
 
@@ -4987,7 +5006,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030EE8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800310CC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031198);
+s32 func_80031198(SVECTOR *a, SVECTOR *b) {
+    s32 dz = (b->vz - a->vz) << 4;
+    s32 dx = (b->vx - a->vx) << 16;
+    s32 result;
+
+    if (dz > 0) {
+        result = catan(dx / dz) + 0x800;
+    } else if (dz < 0) {
+        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
+    } else {
+        result = (dx >= 0) ? 0xC00 : 0x400;
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031268);
 
@@ -5146,7 +5178,32 @@ u8 *func_80031734(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031734);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800317AC.c (pc_functest). Not matched: the asm addresses D_800989CC absolutely (lui/lw, lui/sw) where this -G32 file gives gp-relative accesses (4 differing lines, 112 vs 120 bytes; the array form, 5 lines, shares the address in a register). The sibling of func_80031734 for one given slot.
+ * The slot arg0 (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit is free: marks it used, clears its header fields and returns it (0 when arg0 is 0x20 or more, or the slot is in use). */
+u8 *func_800317AC(s32 arg0) {
+    extern u32 D_800989CC;
+    u8 *slot;
+
+    if (arg0 < 0x20) {
+        if ((s32)(D_800989CC << arg0) >= 0) {
+            slot = D_800BF118 + arg0 * 0x50;
+            D_800989CC |= (1u << 31) >> arg0;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            return slot;
+        }
+        return 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800317AC);
+#endif
 
 extern u32 D_8009880C;
 

@@ -115,5 +115,11 @@ void functest_func_80031930(void);
 void functest_func_8002EE90(void);
 void functest_func_8005E144(void);
 void functest_func_8003DA34(void);
+void functest_func_8004174C(void);
+void functest_func_800411DC(void);
+void functest_func_800414F0(void);
+void functest_func_8003B140(void);
+void functest_func_800317AC(void);
+void functest_func_8005CCF4(void);
 
 #endif

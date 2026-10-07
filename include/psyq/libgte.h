@@ -59,10 +59,13 @@ s32 rsin(s32 a);
 s32 rcos(s32 a);
 /* The library's other cosine, same 4.12 angle and result. Its name is the libm complex cosine's, which the host would link a call
  * to: under VERSION_PC the game calls the native name psyq_ccos (the game source keeps ccos), and tools/pc/closure.py knows that
- * name as the library function's alias (its PS1 address; a stub that stops the program until an HLE defines it). */
+ * name as the library function's alias (its PS1 address; a stub that stops the program until an HLE defines it). The same holds for
+ * the arctangent catan (libm's is the complex one): the argument is the ratio x as a 4.12 number, the result an angle (0x1000 a full turn). */
 #ifdef VERSION_PC
 #define ccos psyq_ccos
+#define catan psyq_catan
 #endif
 s32 ccos(s32 a);
+s32 catan(s32 x);
 
 #endif /* PSYQ_LIBGTE_H */

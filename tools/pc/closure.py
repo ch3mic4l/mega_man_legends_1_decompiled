@@ -26,7 +26,7 @@ is classified:
   lib-nohle  a Psy-Q library function of main with no HLE: a stub that always aborts (`pc_missing_lib`); this REPLACES the study's
              "error" rule, because the R4 table makes every game function reachable and a hard error would hold the link until
              the whole game's library calls have an HLE (docs/pc-port.md, "Closure"). It is listed apart. A library function whose
-             name the host libc/libm exports (`ccos`, `rand`) is called by a native name (`psyq_ccos`, `psyq_rand`, NATIVE_ALIASES): the
+             name the host libc/libm exports (`ccos`, `catan`, `rand`) is called by a native name (`psyq_ccos`, `psyq_catan`, `psyq_rand`, NATIVE_ALIASES): the
              stub carries that name and the function's address; a reference to the original name is an error.
 Anything else is an error, listed, exit 1 and nothing written: a data symbol that is not main's, an overlay symbol (an address in an
 overlay window, or a prefixed name `<id>__NAME` that an overlay defines: main reaches the overlays through addresses and the tables only),
@@ -84,7 +84,7 @@ ADDR_NAME = re.compile(r"^(?:func|D|jtbl)_([0-9A-F]{8})(?:$|_)")
 # call can never resolve to the host function; the closure knows the native name as the library function's alias: it takes that
 # function's PS1 identity (address, size), is never a libc name, and its stub (or HLE: a definition of the native name in libpcrt.a)
 # carries the native name.
-NATIVE_ALIASES = {"psyq_ccos": "ccos", "psyq_rand": "rand"}
+NATIVE_ALIASES = {"psyq_catan": "catan", "psyq_ccos": "ccos", "psyq_rand": "rand"}
 STOP_RE = re.compile(r"^(pc_missing_(?:func|lib): .*|ps1: .*)$", re.M)
 
 
