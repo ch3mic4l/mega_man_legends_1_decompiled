@@ -74,15 +74,17 @@ static int fail(const char *what) {
     return 2;
 }
 
-/* The output file, confined: the directory part through pc_out_confine_dir, the file through pc_out_open. NULL (a message on stderr) on refusal. */
-FILE *card_open_confined_out(const char *path) {
-    char dir[PATH_MAX], normal[PATH_MAX], full[PATH_MAX + 8], why[512];
+/* The output file's place, confined, nothing created or truncated: the directory part through pc_out_confine_dir, joined to the file name into
+ * `full`, with both spellings of it in `name` (the lexical one and the one behind realpath() of the directory). An existing file must be a
+ * plain file with a single hard link (pc_out_final_state) and the name must not be one of the reserved temporary names. 0, or -1 with a
+ * message on stderr. */
+int card_confine_out(const char *path, char *full, size_t size, PcOutName *name, PcOutState *state) {
+    char dir[PATH_MAX], normal[PATH_MAX], real[PATH_MAX], why[512];
     const char *slash = strrchr(path, '/');
-    FILE *f;
 
     if (slash == NULL || slash[1] == '\0' || (size_t)(slash - path) >= sizeof dir) {
         fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output %s is not a file in a directory\n", path);
-        return NULL;
+        return -1;
     }
     memcpy(dir, path, (size_t)(slash - path));
     dir[slash - path] = '\0';
@@ -90,8 +92,39 @@ FILE *card_open_confined_out(const char *path) {
         strcpy(dir, "/");
     }
     if (pc_out_confine_dir(PC_REPO_ROOT, dir, normal, sizeof normal, why, sizeof why) != 0 ||
-        pc_out_join(full, sizeof full, normal, slash + 1) != 0) {
+        pc_out_join(full, size, normal, slash + 1) != 0) {
         fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why[0] != '\0' ? why : "path too long");
+        return -1;
+    }
+    if (pc_out_name_reserved(slash + 1)) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output name %s is reserved for temporary files\n", slash + 1);
+        return -1;
+    }
+    if (pc_out_final_state(full, state, why, sizeof why) != 0) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
+        return -1;
+    }
+    if (realpath(normal, real) == NULL || pc_out_join(name->real, sizeof name->real, real, slash + 1) != 0 ||
+        pc_out_join(name->path, sizeof name->path, normal, slash + 1) != 0) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output %s cannot be resolved\n", path);
+        return -1;
+    }
+    return 0;
+}
+
+/* The output file, confined and opened (truncated after the no-follow, plain-file, single-link checks); `state`, when not NULL, is what
+ * card_confine_out saw: the file must still be that file. NULL (a message on stderr) on refusal. */
+FILE *card_open_confined_out_checked(const char *path, const PcOutState *state) {
+    char full[PATH_MAX + 8], why[512];
+    PcOutName name;
+    PcOutState now;
+    FILE *f;
+
+    if (card_confine_out(path, full, sizeof full, &name, &now) != 0) {
+        return NULL;
+    }
+    if (state != NULL && pc_out_final_unchanged(full, state, why, sizeof why) != 0) {
+        fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
         return NULL;
     }
     f = pc_out_open(full, why, sizeof why);
@@ -99,6 +132,10 @@ FILE *card_open_confined_out(const char *path) {
         fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
     }
     return f;
+}
+
+FILE *card_open_confined_out(const char *path) {
+    return card_open_confined_out_checked(path, NULL);
 }
 
 static uint32_t fnv1a(const uint8_t *p, size_t n) {

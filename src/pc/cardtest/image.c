@@ -32,10 +32,13 @@
 
 #include "clock.h"
 #include "kernel.h"
+#include "outpath.h"
 #include "pc_card.h"
 #include "runtime.h"
 
-FILE *card_open_confined_out(const char *path);      /* replay.c */
+/* replay.c */
+int card_confine_out(const char *path, char *full, size_t size, PcOutName *name, PcOutState *state);
+FILE *card_open_confined_out_checked(const char *path, const PcOutState *state);
 
 #define NEV 8
 #define BLOCK 0x2000
@@ -252,25 +255,60 @@ static int load_image(int slot, const char *path) {
     return 0;
 }
 
-static int save_image(int slot, const char *path) {
-    FILE *f = card_open_confined_out(path);
+/* One output's place as card_confine_out saw it, and the file as it was: the two destinations are judged together before either is touched. */
+typedef struct {
+    char full[PATH_MAX + 8];
+    PcOutName name;
+    PcOutState state;
+} OutDest;
 
-    if (f == NULL) {
+static int preflight_outputs(const char *path1, const char *path2, OutDest *d) {
+    if (card_confine_out(path1, d[0].full, sizeof d[0].full, &d[0].name, &d[0].state) != 0 ||
+        card_confine_out(path2, d[1].full, sizeof d[1].full, &d[1].name, &d[1].state) != 0) {
         return 2;
     }
-    if (fwrite(img[slot - 1], 1, MCD_SIZE, f) != MCD_SIZE || fclose(f) != 0) {
-        return fail("an image cannot be written");
+    if (pc_out_name_same(&d[0].name, &d[1].name)) {
+        return fail("the two outputs are the same file");
     }
     return 0;
 }
 
+/* Publishing: the two files are opened one after the other (each checked again against what the preflight saw: the same file, still a
+ * plain one with a single link, no link followed), and only when both are open is anything written, so a refusal at the second leaves the
+ * first as it was only up to its own open (the preflight makes that refusal a race, not a routine). */
+static int save_images(const char *path1, const char *path2, const OutDest *d) {
+    FILE *f1 = card_open_confined_out_checked(path1, &d[0].state);
+    FILE *f2;
+    int bad;
+
+    if (f1 == NULL) {
+        return 2;
+    }
+    f2 = card_open_confined_out_checked(path2, &d[1].state);
+    if (f2 == NULL) {
+        fclose(f1);
+        return 2;
+    }
+    bad = fwrite(img[0], 1, MCD_SIZE, f1) != MCD_SIZE || fwrite(img[1], 1, MCD_SIZE, f2) != MCD_SIZE;
+    bad |= fclose(f1) != 0;
+    bad |= fclose(f2) != 0;
+    return bad ? fail("an image cannot be written") : 0;
+}
+
 int card_image(int argc, char **argv) {
     int writing, rc, s, i;
+    OutDest dest[2];
 
     if (argc < 3 || (strcmp(argv[0], "read") != 0 && strcmp(argv[0], "write") != 0)) {
         return fail("usage: --card-image read IMG1 IMG2 SPEC... | write OUT1 OUT2 SPEC...");
     }
     writing = argv[0][0] == 'w';
+    if (writing) {
+        rc = preflight_outputs(argv[1], argv[2], dest);
+        if (rc != 0) {
+            return rc;
+        }
+    }
     for (i = 0; i < (int)sizeof src_buf; i++) {
         src_buf[i] = (uint8_t)((7 * i + 13 * (i >> 8) + 0x5A) & 0xFF);
     }
@@ -316,11 +354,9 @@ int card_image(int argc, char **argv) {
         for (s = 1; s <= 2; s++) {
             list_slot(s);
         }
-        for (s = 1; s <= 2; s++) {
-            rc = save_image(s, argv[s]);
-            if (rc != 0) {
-                return rc;
-            }
+        rc = save_images(argv[1], argv[2], dest);
+        if (rc != 0) {
+            return rc;
         }
     }
     printf("events error=%u\n", error_ready);

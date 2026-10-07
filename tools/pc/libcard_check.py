@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import buildpath  # noqa: E402
 import cd_check  # noqa: E402
+import group_run  # noqa: E402
 import mcd_inspect  # noqa: E402
 import redux_libcard as rc  # noqa: E402
 from cd_check import SetupError  # noqa: E402
@@ -486,14 +487,14 @@ def slots_for(variant, outdir):
     return out
 
 
-def run_refused(program, in_path, out_path, log, message):
+def run_refused(program, in_path, out_path, log, message, timeout=None):
     """The replay of a variant the model refuses on purpose (a `refused` entry): the program must stop with a signal or a non-zero exit and
-    say `message` on stderr. Returns the problems found (none: it refused as listed). A timeout is a setup error, as in `run_program`."""
+    say `message` on stderr. Returns the problems found (none: it refused as listed). A timeout is a setup error, as in `run_program`. The
+    program runs under `group_run` (its own process group, cleaned up on a timeout, an exit and a terminating signal)."""
     argv = ["nice", "-n", "10", str(program), "--libcard-replay", str(in_path), str(out_path)]
-    try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        raise SetupError(f"the replay timed out after {TIMEOUT} s")
+    r = group_run.run_captured(argv, TIMEOUT if timeout is None else timeout, cwd=ROOT)
+    if r.timed_out:
+        raise SetupError(f"the replay timed out after {TIMEOUT if timeout is None else timeout} s")
     log.write(f"== {' '.join(argv[3:])}: exit {r.returncode} (expected: refusal {message!r})\n{r.stdout}{r.stderr}")
     if r.returncode == 0:
         return ["the model did not refuse (the replay ran to the end)"]
@@ -502,12 +503,11 @@ def run_refused(program, in_path, out_path, log, message):
     return []
 
 
-def run_program(program, in_path, out_path, log, mutant=None):
+def run_program(program, in_path, out_path, log, mutant=None, timeout=None):
     argv = ["nice", "-n", "10", str(program), "--libcard-replay", str(in_path), str(out_path)] + (["--mutant", mutant] if mutant else [])
-    try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        raise SetupError(f"the replay timed out after {TIMEOUT} s")
+    r = group_run.run_captured(argv, TIMEOUT if timeout is None else timeout, cwd=ROOT)
+    if r.timed_out:
+        raise SetupError(f"the replay timed out after {TIMEOUT if timeout is None else timeout} s")
     log.write(f"== {' '.join(argv[3:])}: exit {r.returncode}\n{r.stdout}{r.stderr}")
     if r.returncode != 0:
         raise SetupError(f"the replay exits {r.returncode}: {cd_check.last_line(r.stdout) or cd_check.last_line(r.stderr)}")
@@ -546,6 +546,9 @@ def main(argv=None):
     except (SetupError, OSError, ValueError, KeyError, yaml.YAMLError) as e:
         print(f"pc-libcard: setup error: {e}")
         return 2
+    except group_run.Terminated as e:
+        print(f"pc-libcard: stopped by signal {e.signum}")
+        return 128 + e.signum
 
 
 def planned_outputs(chosen, sets, variants_arg, mutants):
