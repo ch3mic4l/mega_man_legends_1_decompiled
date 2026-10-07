@@ -91,7 +91,7 @@ static void rows(void) {
         {0x1E000, 0},                  /* exactly the 15 blocks */
         {0x20000, 524287},             /* 0xFFFFE000 >> 13: the subtraction wraps, the shift is logical (a signed shift gives -1) */
         {0x1E001, 524287},             /* 0xFFFFFFFF >> 13 */
-        {0x80000000u, 262159},        /* 0x8001E000 >> 13: the high bit of the size word (a signed shift gives a negative) */
+        {(1u << 31), 262159},        /* 0x8001E000 >> 13: the high bit of the size word (a signed shift gives a negative) */
         {0xFFFFFFFFu, 15},             /* 0x0001E001 >> 13 */
         {0xFFFFE000u, 16},             /* 0x00020000 >> 13 */
         {0, 15},
@@ -193,7 +193,7 @@ static uint32_t g_bytes[2];                      /* the sum of the size words of
 static int g_present[2];
 
 static void sc_free(const CfLayer *layer, CfObs *o, unsigned arg) {
-    static const uint32_t odd[6] = {0x20000, 0x1E001, 0x80000000u, 0xFFFFFFFFu, 0xFFFFE000u, 0x7FFFFFFFu};
+    static const uint32_t odd[6] = {0x20000, 0x1E001, (1u << 31), 0xFFFFFFFFu, 0xFFFFE000u, 0x7FFFFFFFu};
     int slot, n, budget, blocks[16];
     uint32_t firsts[16];
     uint8_t *img;
