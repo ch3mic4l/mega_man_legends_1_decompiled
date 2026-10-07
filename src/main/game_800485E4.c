@@ -4331,7 +4331,61 @@ void func_8005C9BC(u8 *obj) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 54 differing lines at 504 vs 520 bytes after a 25 minute permuter run (best score 930, never 0); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
+extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
+extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
+extern u16 D_8008D640[], D_8008D668[];
+
+/* The twin of func_8005C9BC for a second gauge of the object `obj` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
+ * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
+ * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
+ * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
+void func_8005CCF4(u8 *arg0) {
+    s32 x, y, h, v, x2;
+    s32 i, r, t, sh;
+    u8 *p;
+    u8 *pl = D_800B51B0;
+    s32 top;
+    extern u32 D_80098B18;
+
+    D_80098B18 |= 2;
+    x = 0x118;
+    if (arg0[0xE] != 0) {
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16);
+    } else {
+        y = 0xBE;
+    }
+    h = 0;
+    if (arg0[0xD] != 0) {
+        h = *(s16 *)(arg0 + 0x1A);
+    }
+    x2 = x;
+    func_8005D298(D_8008D610, x2, y, 0);
+    i = (s8)pl[0x170];
+    p = pl + i * 8;
+    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
+    t = *(s16 *)(p + 0x4FA) - 1;
+    sh = D_80089A8C[i * 12];
+    r = (t + ((1 << sh) >> 16)) << 16 >> sh;
+    if (v == 0x7FFF) {
+        func_8005D298(D_8008D674, x2, (s16)(y + h), 0);
+    } else {
+        v = (v << 16) >> sh;
+        if (r != 0) {
+            top = (y + h) - r;
+            func_8005D298(D_8008D638, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((r - 1) << 8)));
+            func_8005D298(D_8008D638 + 0x14, x2, (s16)top, 0);
+        }
+        func_8005D298(D_8008D660, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | (v << 8)));
+    }
+    func_8005D298(D_8008D624, x, (s16)((y + h) - v), 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CEFC);
 
