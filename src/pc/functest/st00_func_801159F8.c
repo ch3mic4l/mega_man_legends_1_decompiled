@@ -11,6 +11,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -19,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st00__func_801159F8(void *rec, void *ent);
+s32 st00__func_801159F8(StgRec *rec, u8 *ent);
 
 #define REC 0x001F0000u
 #define ENT 0x001F4000u
@@ -75,7 +76,7 @@ static int run(const Case *c) {
 
     put(c);
     memcpy(work, ps1ram, sizeof(work));
-    r = st00__func_801159F8(ps1ram + REC, ps1ram + ENT);
+    r = st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
     return r == model(c) && memcmp(work, ps1ram, sizeof(work)) == 0;
 }
 
@@ -198,7 +199,7 @@ void functest_st00_func_801159F8(void) {
 
         put(&ROWS[i].c);
         memcpy(work, ps1ram, sizeof(work));
-        r = st00__func_801159F8(ps1ram + REC, ps1ram + ENT);
+        r = st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
         if (r != ROWS[i].want || memcmp(work, ps1ram, sizeof(work)) != 0) {
             fprintf(stderr, "st00 func_801159F8: the row \"%s\" returned %d, want %d\n", ROWS[i].name, r, ROWS[i].want);
             bad++;
@@ -214,7 +215,7 @@ void functest_st00_func_801159F8(void) {
     /* the collateral-store control: a stray store in the image after the call must be seen by the comparison */
     put(&ROWS[0].c);
     memcpy(work, ps1ram, sizeof(work));
-    (void)st00__func_801159F8(ps1ram + REC, ps1ram + ENT);
+    (void)st00__func_801159F8((StgRec *)(ps1ram + REC), ps1ram + ENT);
     ps1ram[0x123456] ^= 0x10;
     FT_CHECK(memcmp(work, ps1ram, sizeof(work)) != 0);
 
