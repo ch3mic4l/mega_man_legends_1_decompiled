@@ -49,13 +49,18 @@ s32 pc_snd_find(const char *name) {
     return -1;
 }
 
-void pc_snd_note(PcSndFn fn, s32 a, s32 b, s32 c) {
+void pc_snd_note4(PcSndFn fn, s32 a, s32 b, s32 c, s32 d) {
     PcSndRecord *r = &records[fn];
 
     r->calls++;
     r->arg[0] = a;
     r->arg[1] = b;
     r->arg[2] = c;
+    r->arg[3] = d;
+}
+
+void pc_snd_note(PcSndFn fn, s32 a, s32 b, s32 c) {
+    pc_snd_note4(fn, a, b, c, 0);
 }
 
 /* ---- the VAB banks ---------------------------------------------------------------------------------------------------------
@@ -85,6 +90,24 @@ typedef struct {
 static Vab vabs[VAB_ID_COUNT];
 static s32 reserved_voices;
 
+/* ---- the sequence player's access numbers ---------------------------------------------------------------------------------
+ * [P] the public API: SsSetTableSize(table, s_max, t_max) sets how many SEQ/SEP data can be open at once (s_max, at most 32); SsSepOpen
+ * (or SsSeqOpen) gives each opened one an access number, which the later calls (play, stop, volume, SsIsEos, close) take. [M] the
+ * game's one SsSepOpen in the recorded scripted run returned 0 on a table of 4 (the game's four 8-byte slots at D_80098AF8, each holding
+ * the access number it got, -1 = none); that the library hands out the lowest free number, and that a close frees it for reuse, is [A].
+ * What plays is a bit per sequence of the SEP (0..31): the sequencer is not modelled, so a sequence started stays "not at its end"
+ * until it is stopped or its access number is closed. */
+#define SEQ_ACCESS_MAX 32       /* [P] the table's upper bound */
+#define SEQ_PER_SEP_MAX 32      /* [A] sequences of one SEP the stub tracks (the game's SEP table byte is a small count) */
+
+typedef struct {
+    int open;
+    u32 playing;                /* bit n: sequence n of this SEP was started and not stopped */
+} SeqAccess;
+
+static SeqAccess seqs[SEQ_ACCESS_MAX];
+static s32 seq_table_max;
+
 static u32 le16(const u8 *p) {
     return (u32)p[0] | (u32)p[1] << 8;
 }
@@ -102,7 +125,21 @@ static void need_ram(const u8 *p, u32 n, const char *call) {
 void pc_snd_reset(void) {
     memset(records, 0, sizeof(records));
     memset(vabs, 0, sizeof(vabs));
+    memset(seqs, 0, sizeof(seqs));
     reserved_voices = 0;
+    seq_table_max = 0;
+}
+
+s32 pc_snd_seq_table_max(void) {
+    return seq_table_max;
+}
+
+int pc_snd_seq_open(s32 acc) {
+    return acc >= 0 && acc < SEQ_ACCESS_MAX && seqs[acc].open;
+}
+
+int pc_snd_seq_playing(s32 acc, s32 seq) {
+    return pc_snd_seq_open(acc) && seq >= 0 && seq < SEQ_PER_SEP_MAX && (seqs[acc].playing >> seq & 1);
 }
 
 s32 pc_snd_reserved_voices(void) {
@@ -259,9 +296,13 @@ void SsInit(void) {
     pc_snd_note(PC_SND_SsInit, 0, 0, 0);
 }
 
+/* [R] void and ignored (func_80019DE0 passes its table buffer and (4, 4)). [P] `s_max` is the number of access numbers the sequence calls
+ * below hand out (kept here, clamped to 0..32); the table buffer is not used. [A] a second call changes the limit only: sequences that
+ * are open stay open. */
 void SsSetTableSize(void *addr, s16 s_max, s16 t_max) {
     (void)addr;
     pc_snd_note(PC_SND_SsSetTableSize, s_max, t_max, 0);
+    seq_table_max = s_max < 0 ? 0 : s_max > SEQ_ACCESS_MAX ? SEQ_ACCESS_MAX : s_max;
 }
 
 void SsSetTickMode(s32 tick_mode) {
@@ -286,4 +327,112 @@ void SsSetMVol(s16 l_vol, s16 r_vol) {
 
 void SsSetStereo(void) {
     pc_snd_note(PC_SND_SsSetStereo, 0, 0, 0);
+}
+
+/* ---- the sequence player (SEP / SEQ), task m7-sndsep ---------------------------------------------------------------------------
+ * Callers: func_8001AC58 (SEP: stop and close the slot's old one, open, play), func_8001AA8C (the SEQ twin, still asm: SsSeqOpen and
+ * SsSeqPlay are not stubbed until a C caller reaches them), func_8001B33C and func_8001AEF0 (stop all four slots; per-frame volumes),
+ * func_8001A0A8 (per-frame end-of-sequence poll). Names: SsSepOpen/SsSepPlay/SsSepClose/SsSeqClose/SsIsEos/SsSetMono are the library's
+ * own (docs/psyq.md); func_80070114, _SsSndPlay_8007013c, func_80070634 and func_80070694 keep the names of their addresses. */
+
+/* [M] the access number: SsSepOpen(0x8013B000, 4, 2) returned 0 (the one call of the recorded scripted run, the first sound command of
+ * the first stage; bank 4 was open, the table 4 wide). [R] the game keeps the result in its slot and treats -1 as "none": the later
+ * calls are made only for a slot that holds another number. [A] the lowest free access number below the table size; -1 when there is
+ * none (the table is full or SsSetTableSize was never called) and for a bank id outside 0..15; the SEP at `addr` is not read, the
+ * bank need not be open, `seq_num` (the SEP's count of sequences) is recorded and unused. */
+s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num) {
+    s32 i;
+
+    pc_snd_note(PC_SND_SsSepOpen, (s32)addr, vab_id, seq_num);
+    if (vab_id < 0 || vab_id >= VAB_ID_COUNT) {
+        return -1;
+    }
+    for (i = 0; i < seq_table_max; i++) {
+        if (!seqs[i].open) {
+            seqs[i].open = 1;
+            seqs[i].playing = 0;
+            return (s16)i;
+        }
+    }
+    return -1;
+}
+
+/* [R] void and ignored (func_8001AC58: `SsSepPlay(acc, seq, 1, l_count)` with l_count 0 for a looped sound command (bit 7 of the record's
+ * second byte), 1 otherwise). [M] the one recorded call was (0, 0, 1, 1). [A] play_mode 1 starts the sequence, 0 pauses it (the public
+ * SSPLAY_PLAY / SSPLAY_PAUSE), any other value changes nothing; a call for an access number that is not open, or a sequence number
+ * outside 0..31, is ignored; `l_count` is recorded and has no effect (nothing ends). */
+void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count) {
+    pc_snd_note4(PC_SND_SsSepPlay, access_num, seq_num, play_mode, l_count);
+    if (pc_snd_seq_open(access_num) && seq_num >= 0 && seq_num < SEQ_PER_SEP_MAX) {
+        if (play_mode == 1) {
+            seqs[access_num].playing |= 1u << seq_num;
+        } else if (play_mode == 0) {
+            seqs[access_num].playing &= ~(1u << seq_num);
+        }
+    }
+}
+
+static void seq_close(s16 access_num) {
+    if (access_num >= 0 && access_num < SEQ_ACCESS_MAX) {
+        seqs[access_num].open = 0;
+        seqs[access_num].playing = 0;
+    }
+}
+
+/* [R] void and ignored: func_8001AC58 closes the slot's old SEP before it opens the new one, func_8001AA8C the SEQ. [A] one table serves
+ * SEP and SEQ (SsSetTableSize's s_max counts both), so both closes free the access number the same way and stop what plays on it;
+ * closing a number that is not open is ignored. No close was seen in the recorded runs (one sound command only). */
+void SsSepClose(s16 access_num) {
+    pc_snd_note(PC_SND_SsSepClose, access_num, 0, 0);
+    seq_close(access_num);
+}
+
+void SsSeqClose(s16 access_num) {
+    pc_snd_note(PC_SND_SsSeqClose, access_num, 0, 0);
+    seq_close(access_num);
+}
+
+/* [R] void and ignored. The game calls this one for a slot of the SEQ kind and _SsSndPlay_8007013c (below) for a SEP slot, in the same
+ * places: func_8001AC58 right before it closes the slot, func_8001B33C when a stage starts or the title begins (next to
+ * func_8001B314's key-off of the voices and before the CD request that loads the stage's music). [A] they stop: all sequences of the
+ * access number, and one sequence of it (the second argument); not measured (no call in the recorded runs). */
+void func_80070114(s32 voice) {
+    pc_snd_note(PC_SND_func_80070114, voice, 0, 0);
+    if (pc_snd_seq_open(voice)) {
+        seqs[voice].playing = 0;
+    }
+}
+
+void _SsSndPlay_8007013c(s32 voice, s32 seq) {
+    pc_snd_note(PC_SND__SsSndPlay_8007013c, voice, seq, 0);
+    if (pc_snd_seq_open(voice) && seq >= 0 && seq < SEQ_PER_SEP_MAX) {
+        seqs[voice].playing &= ~(1u << seq);
+    }
+}
+
+/* [M] 1 on all 299 recorded calls (a sequence started and not at its end); the game stores the result in the slot's "played" byte
+ * (D_80098AFD) every frame and func_8001AC58 reads it to tell a repeated command from a new one. [A] 1 while the sequence was started
+ * and not stopped or closed since, 0 otherwise (also for an access number that is not open): there is no sequencer, so a sequence
+ * never reaches its end by itself; the value after a stop is not measured. Retired by the sequencer (D9) or a probe that stops one. */
+s16 SsIsEos(s16 access_num, s16 seq_num) {
+    pc_snd_note(PC_SND_SsIsEos, access_num, seq_num, 0);
+    return pc_snd_seq_playing(access_num, seq_num) ? 1 : 0;
+}
+
+/* [R] void and ignored (func_8001AEF0, when the mono option D_800C1B68 is set; the stereo twin SsSetStereo is recorded the same way).
+ * No measurement (the option was not set in the recorded runs). No audio: nothing happens. */
+void SsSetMono(void) {
+    pc_snd_note(PC_SND_SsSetMono, 0, 0, 0);
+}
+
+/* [R] void and ignored: func_8001AEF0 sets the volume of each running slot every frame, the SEQ kind through this (access number, left,
+ * right) and the SEP kind through func_80070694 (access number, sequence, left, right). [M] func_80070694 was called 299 times, always
+ * (0, 0, 0x64, 0x64), the v0 left 0 (ignored). func_80070634 was not called in the recorded runs ([A] the same shape). Volumes are
+ * recorded and have no effect: no audio. */
+void func_80070634(s32 voice, s32 l, s32 r) {
+    pc_snd_note(PC_SND_func_80070634, voice, l, r);
+}
+
+void func_80070694(s32 voice, s32 x, s32 l, s32 r) {
+    pc_snd_note4(PC_SND_func_80070694, voice, x, l, r);
 }

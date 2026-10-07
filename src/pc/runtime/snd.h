@@ -6,12 +6,15 @@
 /* What the sound-library stubs keep and the tests and the contract check see (src/pc/psyq/libsnd.c, libspu.c; docs/pc-port.md,
  * "libsnd/libspu stubs"). Game code goes through include/psyq/libsnd.h and libspu.h only. */
 
-/* the 24 library calls the stubs answer, in the order of the study's list (.team/m7-design-r1-report.md C.4 and the closure report) */
+/* the library calls the stubs answer: the 24 of the first task in the order of the study's list (.team/m7-design-r1-report.md C.4 and the
+ * closure report), then the ten of the sequence player and the sound set-up the user path reached (task m7-sndsep) */
 #define PC_SND_FUNCTIONS(X) \
     X(SsInit) X(SsSetTableSize) X(SsSetTickMode) X(SsSetSerialAttr) X(SsSetSerialVol) X(SpuSetEnv) X(SsStart) X(SsSetMVol) \
     X(SsSetStereo) X(SsSetReservedVoice) X(SsUtSetReverbType) X(SsUtReverbOn) X(SpuSetKey) X(SsUtKeyOffV) X(func_80070974) \
     X(SsVabOpenHeadSticky) X(SsVabTransBodyPartly) X(SsVabTransCompleted) X(SpuGetKeyStatus) X(SpuSetKeyOnWithAttr) \
-    X(SsUtGetVagAddr) X(SsVabClose) X(SsSetRVol) X(SsUtSetReverbDepth)
+    X(SsUtGetVagAddr) X(SsVabClose) X(SsSetRVol) X(SsUtSetReverbDepth) \
+    X(SsSepOpen) X(SsSepPlay) X(SsSepClose) X(SsSeqClose) X(func_80070114) X(_SsSndPlay_8007013c) X(SsIsEos) X(SsSetMono) \
+    X(func_80070634) X(func_80070694)
 
 typedef enum {
 #define PC_SND_ENUM(name) PC_SND_##name,
@@ -21,25 +24,33 @@ typedef enum {
 } PcSndFn;
 
 /* One call's record: how often the stub was called since the last reset and the scalar arguments of the latest call (a pointer
- * argument is not recorded; unused slots are 0). */
+ * argument is not recorded; unused slots are 0; four slots: SsSepPlay and func_80070694 take four). */
 typedef struct {
     u32 calls;
-    s32 arg[3];
+    s32 arg[4];
 } PcSndRecord;
 
 const PcSndRecord *pc_snd_record(PcSndFn fn);
 const char *pc_snd_name(PcSndFn fn);
-/* the call count of a stub, by the name the game uses; -1 for a name that is not one of the 24 */
+/* the call count of a stub, by the name the game uses; -1 for a name that is not one of the stubs */
 s32 pc_snd_find(const char *name);
 
 /* the recording, shared by libsnd.c and libspu.c */
 void pc_snd_note(PcSndFn fn, s32 a, s32 b, s32 c);
+void pc_snd_note4(PcSndFn fn, s32 a, s32 b, s32 c, s32 d);
 
-/* back to the state of a fresh program: nothing recorded, no bank open, no voice reserved */
+/* back to the state of a fresh program: nothing recorded, no bank open, no voice reserved, no sequence table */
 void pc_snd_reset(void);
 
 /* the voices SsSetReservedVoice last set */
 s32 pc_snd_reserved_voices(void);
+
+/* the sequence tables as SsSetTableSize last set them (the number of access numbers) */
+s32 pc_snd_seq_table_max(void);
+/* the sequence access numbers: 1 while `acc` is open (SsSepOpen returned it and no SsSepClose/SsSeqClose followed), and the sequence
+ * `seq` (0..31) of it is playing */
+int pc_snd_seq_open(s32 acc);
+int pc_snd_seq_playing(s32 acc, s32 seq);
 
 /* the open banks' transfer state, for the tests: 1 while bank `id` is open, with the bytes the transfer still expects */
 int pc_snd_vab_open(s32 id);

@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 #include "actoranim.h"
+#include "stgqueue.h"
 
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
@@ -2688,15 +2689,80 @@ void func_80114460(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114504);
+extern u32 D_8011CC9C[], D_8011CB24[];
+typedef void StgOpFn(StgRec *, u8 *);
+
+void func_80114504(StgRec *arg0) {
+    u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    u8 op;
+    u8 *cur;
+
+    arg0->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
+    arg0->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    op = *p;
+    if (*(s8 *)p != -1) {
+        do {
+            cur = p;
+            p += 0x10;
+            PS1_FN(StgOpFn, D_8011CB24[(s8)op])(arg0, cur);
+            op = *p;
+            cur = p;
+        } while (*(s8 *)p != -1);
+    }
+}
 
 void func_801145D4(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801145F4);
+s32 func_801159F8(StgRec *, u8 *);
+void func_8001D648(u32);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011466C);
+void func_801145F4(StgRec *arg0, u8 *arg1) {
+    s8 st;
+
+    if (func_8001DA58(0x610) == 0) {
+        st = arg1[8];
+        if (st < 2) {
+            if (st >= 0) {
+                if (func_801159F8(arg0, arg1) != 0) {
+                    arg1[8] = 1;
+                    func_8001D648(0);
+                }
+            }
+        }
+    }
+}
+
+void func_80053A08(s32, s32);
+void func_8002EE90(s32, s32);
+extern u32 D_80098A58;
+extern u8 D_800B526D;
+
+void func_8011466C(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x610) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                func_80053A08(0, (s8)arg1[1]);
+                D_800B526D |= 0x40;
+                func_8002EE90(0x27E, 1);
+                arg0->f00 |= 1;
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001D648(5);
+                func_8001DA8C(0x610);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                arg0->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114774);
 
@@ -2730,7 +2796,32 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801156C8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115848);
 
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
+ * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * and seven bytes nothing here reads. */
+typedef struct {
+    u8 f0, f1;
+    s8 ox, oy;
+    u16 w, h;
+    s8 state;
+    u8 pad9[7];
+} StgBoxEnt;
+PS1_LAYOUT(StgBoxEnt, 0x10);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
+ * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard.md). */
+s32 func_801159F8(StgRec *arg0, u8 *arg1) {
+    StgBoxEnt *e = (StgBoxEnt *)arg1;
+
+    if ((u16)(arg0->f38.x - e->ox) < e->w) {
+        return (u16)(arg0->f38.y - e->oy) < e->h;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801159F8);
+#endif
 
 extern u32 D_8011CCE4[];
 
@@ -2768,7 +2859,24 @@ void func_80115A88(StgRec *arg0) {
     func_8001DCD0(0x607);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
+ * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
+ * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard.md). */
+void func_80115B64(StgRec *arg0) {
+    /* PS1-layout: the words at 0x30 and 0x44 of the record */
+    s32 *w;
+    if (func_8001DA58(0x607U) != 0) {
+        arg0->f0B = 8;
+        arg0->f08++;
+        func_8001A050(0x119, &arg0->f38);
+        w = (s32 *)arg0;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115B64);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115BD8);
 
@@ -2776,7 +2884,24 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115C4C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115CA4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
+ * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
+ * lines, 4 bytes short (docs/hard.md). */
+void func_80115D38(StgRec *arg0) {
+    u32 lim = 0x78;
+    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||
+        (u32)(D_800B51C6[0] - arg0->f38.y + 0xA) > 0xAA) {
+        return;
+    }
+    func_8001DA8C(0x607);
+    func_8001A050(0x11E, &arg0->f38);
+    arg0->f0B = 0x10;
+    arg0->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115D38);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115DF4);
 

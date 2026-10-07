@@ -50,8 +50,9 @@ def test_signed_takes_the_low_bits_as_two_complement():
     assert lc.signed(0xFFFFFF0F, 8) == 15 and lc.signed(0x80, 8) == -128 and lc.signed(0xFFFFFFFF, 32) == -1
 
 
-def test_the_function_tables_cover_the_24_stubs_once():
-    assert len(lc.RETURN_BITS) + len(lc.VOID) == 24 and not set(lc.RETURN_BITS) & set(lc.VOID)
+def test_the_function_tables_cover_the_34_stubs_once():
+    assert len(lc.RETURN_BITS) + len(lc.VOID) == 34 and not set(lc.RETURN_BITS) & set(lc.VOID)
+    assert lc.RETURN_BITS["SsSepOpen"] == 16 and lc.RETURN_BITS["SsIsEos"] == 16
 
 
 def test_game_calls_keeps_the_games_own_calls_only_and_refuses_a_foreign_name():
@@ -162,7 +163,7 @@ def test_nonzero_permits_any_reference_value_but_zero_and_only_the_listed_stub_v
 def test_the_shipped_acknowledged_list_loads():
     acks = lc.load_acknowledged(lc.ACK_FILE)
     assert set(acks) <= set(lc.RETURN_BITS) and all(a["count"] >= 1 and a["reason"] for a in acks.values())
-    assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1]
+    assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1, 3]
     assert acks["SsUtGetVagAddr"]["ours"] == 0 and acks["SsUtGetVagAddr"]["redux"] == "nonzero"
 
 
@@ -242,11 +243,51 @@ def run_check(tmp_path, document, *extra):
     return r.returncode, r.stdout
 
 
+SEP = [c(1, "SsSetTableSize", (0x80090000, 4, 4, 0)),
+       c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0),
+       c(3, "SsSepPlay", (0, 0, 1, 1), v0=0),
+       c(4, "SsIsEos", (0, 0, 0, 0), v0=1),
+       c(5, "func_80070694", (0, 0, 0x64, 0x64), v0=0),
+       c(6, "SsSepClose", (0, 0, 0, 0)),
+       c(7, "SsIsEos", (0, 0, 0, 0), v0=0)]
+
+
+def run_two(tmp_path, first, second):
+    work = ROOT / "build" / "pc" / "libsnd-pytest"
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "libsnd.json").write_text(json.dumps(first))
+    (work / "libsnd-sep.json").write_text(json.dumps(second))
+    ack = tmp_path / "ack.yaml"
+    ack.write_text(yaml.safe_dump({"functions": {}}))
+    r = subprocess.run([sys.executable, str(ROOT / "tools/pc/libsnd_check.py"), "--no-build", "--json", str(work / "libsnd.json"),
+                        "--json", str(work / "libsnd-sep.json"), "--out", str(work), "--acknowledged", str(ack)],
+                       capture_output=True, text=True)
+    return r.returncode, r.stdout
+
+
+@needs_program
+def test_two_recordings_are_replayed_each_on_fresh_stubs(tmp_path):
+    # the second recording opens access number 0 again: it only gets 0 if the first one's state was reset
+    first = doc([c(1, "SsSetTableSize", (0x80090000, 1, 1, 0)), c(2, "SsSepOpen", (0x8013B000, 4, 2, 0), v0=0)], vabs=[])
+    rc, out = run_two(tmp_path, first, doc(SEP, vabs=[]))
+    assert rc == 0, out
+    assert out.splitlines()[-1].startswith("pc-libsnd: PASS (2 recording(s), 9 game calls replayed, 4 returns compared")
+    assert (ROOT / "build/pc/libsnd-pytest/replay-libsnd-sep.out").is_file()
+
+
+@needs_program
+def test_a_difference_in_the_second_recording_is_named_with_its_file(tmp_path):
+    bad = [dict(x) for x in SEP]
+    bad[3]["v0"] = 0                         # SsIsEos while playing: Redux says 0, the stub 1
+    rc, out = run_two(tmp_path, doc(), doc(bad, vabs=[]))
+    assert rc == 1 and "call #4 [libsnd-sep] SsIsEos: ours 1 Redux 0" in out
+
+
 @needs_program
 def test_the_whole_check_passes_on_a_recording_the_stubs_reproduce(tmp_path):
     rc, out = run_check(tmp_path, doc())
     assert rc == 0, out
-    assert out.splitlines()[-1].startswith("pc-libsnd: PASS (12 game calls replayed, 10 returns compared")
+    assert out.splitlines()[-1].startswith("pc-libsnd: PASS (1 recording(s), 12 game calls replayed, 10 returns compared")
     assert out.splitlines()[-1].endswith("Redux's recording: BIOS unknown (not recorded in the JSON))")      # doc() has no `bios` field
 
 
