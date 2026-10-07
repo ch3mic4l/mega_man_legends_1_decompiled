@@ -2721,12 +2721,12 @@ no cause below is proven for a moment that differs:
 7. **Buffer phase: the New Game menu, the load and the door scene** (M7 task m7-bufphase; the moments `menu-new-game` to `door-end` of the shipped list, with the `press:` list: START at `cd:9+400` and `cd:9+700`).
    The finding of 2026-10-05 (the PC shows the other display buffer at the door scene, `cd:12+940..1010`) is a **phase slip that starts at the 12th `Cd_request_finish`** and is a model difference
    the port keeps on purpose (case b of the task; no runtime code changed).
-   *Bisect* (Redux with `redux/frame_probe.lua`'s pass trace, `tools/pc/redux_frametrace.py`, one boot to `cd:12+30`, ~170 s; the PC with `tools/pc/frametrace_gdb.py`, ~85 s for 4,400 passes). The pass at which the N-th
+   *Bisect* (Redux with `redux/frame_probe.lua`'s pass trace, `tools/pc/redux_frametrace.py`, one boot to `cd:12+30`, ~170 s; the PC with `tools/pc/frametrace_pc.py` (gdb with `tools/pc/frametrace_gdb.py`), ~85 s for 4,400 passes). The pass at which the N-th
    `Cd_request_finish` is entered, Redux / PC (the offset): CD 2 43/44 (+1), 3 132/133, 4 175/176, 5 186/187, 6 195/196 (+1), 7 203/205 (+2), 8 3,329/3,331, 9 3,418/3,420, 10 4,229/4,231,
    11 4,253/4,255 (+2), **12 4,258/4,261 (+3)**. The loop flips the buffer every pass (`buf = *sp0 ^ 1`), so equal `cd:N+K` moments show the same buffer exactly while the offset is even:
    `load-last-agree` (`cd:11+5`, Redux pass 4,257 / PC 4,259, buf 0 both) agrees, `load-first-slip` (`cd:12+1`, Redux 4,258 buf 1 / PC 4,261 buf 0; db `0x800c0cd8`/`0x800c0c48`, sy 256/0) is the first moment that differs, and every later
    moment keeps the other buffer (door scene: `cd:12+940` Redux pass 5,197 buf 0 / PC 5,200 buf 1; `+954`, `+955`, `+1010` the same). Pictures: black on both sides at `cd:12+1`; `door-pre` and `door-end` are the same scene (70 and 52 px of animation phase);
-   `door-a`/`door-b` are the two halves of the scene's every-pass alternation (corridor shot / dark frame), so the PC's `door-a` is the picture of Redux's `door-b` (6,195 px) and the other way (11,086 px): every pixel differs at one name, 76,800 px.
+   `door-a`/`door-b` are the two halves of the scene's every-pass alternation (corridor shot / dark frame), so the PC's `door-a` is the picture of Redux's `door-b` (6,195 px) and the other way (11,086 px): at one name every pixel differs, 76,800 px.
    *Event between the last agreeing and the first differing moment*: the four commands of the XA stream read (`CdControlB` Setmode 14, Setfilter 13, Setloc 2, ReadS 27) issued by the loader state machine, and then its wait for status bit 0x20.
    Redux issues the four in pass 4,257 and enters `Cd_request_finish` in the same pass (status 0x22 read at once). The PC issues them in the same pass, then runs one more pass (`CdControlB` GetStat 1, GetlocP 17) and enters `Cd_request_finish` a pass
    later (status 0x42, the Seek bit, then 0x22).
@@ -2737,16 +2737,29 @@ no cause below is proven for a moment that differs:
    "Measured record", kept on the user's hybrid ruling of 2026-10-02: psx-spx wins where Redux contradicts it). The loader (`func_8001B89C`, state 3) polls the status for 0x20, so on the PC it finds it one pass later than on Redux. Tried and
    reverted: giving the first response Redux's status; the offset is then +1 at `cd:2..12` throughout (odd), so all buffer phases would flip, the title-logo included (it agrees today by the +2 of the offset at CD 9). The pass counts
    per CD event are thus a model property, not a bug of one pass: the PC's pass is not the Redux pass, and the state words that differ at these moments are the buffer index, its address and the display start (buf, db, sy) only.
-   *Acknowledged* (`config/pc_frame_acknowledged.yaml`, class `timing`): `load-first-slip` (0 px), `door-pre` (70), `door-a`, `door-b` (76,800 each) and `door-end` (52); the entry's new optional `state: [buf, db, sy]` lists the state words the
-   moment may differ in (never the stage, the window word, the display mode or the pass counter; the pixel count is judged as before, and a listed word that now agrees is a note). `menu-new-game` (`cd:9+500`, 320 px, row 201)
+   *Acknowledged* (`config/pc_frame_acknowledged.yaml`, class `timing`): `load-first-slip` (0 px), `door-pre` (70), `door-a`, `door-b` and `door-end` (52); the entry's optional `state: [buf, db, sy]` lists the state words the
+   moment may differ in (never the stage, the window word, the display mode or the pass counter; the pixel count is judged as before, and a listed word that now agrees is a note). **`door-a` and `door-b`** are judged by an
+   explicit alternate-image reference, `alt:`: the PC's `door-a` is compared with the Redux picture of `door-b` (pinned 6,195 px) and the PC's `door-b` with Redux's `door-a` (pinned 11,086 px); the same-moment state words are still compared
+   (and the same-moment pixel count is printed, 76,800, not pinned), so a solid, unrelated or merely same-moment frame is a DIFF (tests: `tests/test_pc_frame.py`, `test_a_solid_or_unrelated_frame_fails_an_alt_moment`). `alt` belongs to class `timing` with `state`;
+   its target must be another moment of the list, whose Redux picture is loaded even when `--only` leaves that moment out. `menu-new-game` (`cd:9+500`, 320 px, row 201)
    is class `gpu`, R9, by the geometry of item 5 (not replayed). The other new moments match.
+   *Kept on purpose.* The Seek bit stays as psx-spx has it (the user's hybrid rule of 2026-10-02; orchestrator ruling on the bufphase question, 2026-10-07): no runtime change, the phase slip is acknowledged, not fixed.
 
 Result (`make pc-frame`): `pc-frame: 13 moments, 6 match, 7 acknowledged, 0 unexpected, 0 pending (Redux 6a5223a1 -interpreter -softgpu)`; the Redux side (`REDUX=1 make pc-frame`: two boots, 249 s and 202 s, ~8 min with the PC run) now runs
 `MML_SMOKE_LIVE_FRAMES=1000000` (the smoke's own 450-frame end of a run would cut off the door scene); ~30 s with `redux.json` kept. The pictures are game output under `build/` and are not committed.
 
 **Buffer phase: rerun.** `tools/pc/redux_frametrace.py --until cd:12+30 --moments FILE` (a moments file with the `press:` list; `MML_SMOKE_LIVE_FRAMES` is set by it) writes `build/pc/bufphase/redux.trace`; the PC's is
-`TRACE_OUT=build/pc/bufphase/pc.trace gdb -batch -x tools/pc/frametrace_gdb.py --args build/pc/pc_game --cue ... --exe-sha1 ... --card1 build/pc/cards/NAME.mcd --card1-scratch --press cd:9+400 START,6 --press cd:9+700 START,6 --frames 4400`.
-Both print `T <pass> cd=.. since=.. buf=.. counter=.. stage=.. window=.. ..` at each loop top and `C ..` at each `Cd_request_finish`; the files are game-derived measurements (counts and state words only) and stay under `build/`.
+`tools/pc/frametrace_pc.py --frames 4400 --moments FILE` (`build/pc/bufphase/pc.trace`, gdb's output beside it as `pc.trace.log`; `--name`, `--out`, `--timeout`, default 600 s). Both print `T <pass> cd=.. since=.. buf=.. counter=.. ..` at each loop top
+and `C ..` at each `Cd_request_finish`; the files are game-derived measurements (counts and state words only) and stay under `build/`.
+*Evidence rules.* Each trace ends with a completion marker `E lines=L tops=T cds=C pass=P` (the counters of every line before it); `redux_frame.validate_trace` judges a file: the marker is the last line and its counters are the file's own, the `T` lines are the
+passes 1, 2, ... in order, each `cd=` is the number of `C` lines before it, and for a Redux trace the stopping moment's pass carries the moment's own `cd` and `since`. `redux_frametrace.py` also parses and validates the probe's log
+(`validate_log`: the `end` line, no probe error, every press down once, the moment reached) and exits 1 on a missing, empty, cut-off, error-bearing or short trace, a failed trace write, flush or close in the probe (noted as a probe error, so `end errors=N`),
+or a run that wrote no trace. `frametrace_pc.py` runs `gdb -batch -nx` and its program as a process group with a timeout and the project's signal handling (`smoke.kill_group`: SIGTERM, SIGKILL after `--grace`): a stalled run, an interruption (exit 128 + signal)
+or a bad exit keeps the partial trace and the log and fails; a pass needs gdb's exit 0 after the program's `pc_game: frames N reached` and a whole trace through pass N.
+*Output safety.* Both entry points check their outputs before anything starts (`under_build`, `checked_destination`: under `build/` by spelling, no link on the way or as the final file, an existing file a plain file with one hard link) and publish all or nothing
+(`publish_bytes`); an unsafe path is exit 2 with nothing created. `frametrace_gdb.py` has no path of its own: the runner creates the trace as an exclusive file in a private scratch directory and hands gdb the open descriptor (`TRACE_FD`), which the script
+`fstat`-checks (regular file, one link) and refuses to start without. Tests: `tests/test_frametrace.py` (the validator, the Redux wrapper with `run_once` mocked, the probe's trace under libluajit incl. a failing write on `/dev/full`, the runner with a fake debugger:
+confinement refusals, a stalled inferior, an interruption, the gdb script's refusals under the real gdb).
 
 **Other moments.** `make pc-frame` takes the list from `config/pc_frame_moments.yaml`; `.venv/bin/python tools/pc/redux_frame.py --moments FILE` and `frame_run.py --moments FILE --only NAME`
 take another list (the same format) for a sweep; add a moment to the shipped list only when it matches or the difference is explained as above. The airship's 1-6 pixel differences (item 3)
