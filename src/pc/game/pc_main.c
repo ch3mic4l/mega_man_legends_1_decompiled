@@ -236,13 +236,33 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, char *err,
     return pc_cardhost_plan(slot, path, o->scratch, err, err_size);
 }
 
+/* The cards' file names (as the cards' directories are now) joined to the RAM writer's results in `avoid`, and every output of the run checked
+ * against them: no output may be a file of a memory card, and the picture destinations are checked together with them. Returns the count of
+ * names in `avoid`, or -1 after reporting a setup error. */
+static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, PcOutName *avoid, char *err,
+                         size_t err_size) {
+    int navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES), k;
+
+    for (k = 0; k < nram_names; k++) {
+        if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
+            setup_error("--ramhash/--ramlines", "an output of the run is a file of a memory card (its image, temporary file or lock)");
+            return -1;
+        }
+    }
+    if (pc_frontend_check(fe_opts, PC_REPO_ROOT, avoid, navoid, err, err_size) != 0) {
+        setup_error("the picture", err);
+        return -1;
+    }
+    return navoid;
+}
+
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
     PcOutName ram_names[PC_RAMHASH_NAMES];
     PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
-    int nram_names = 0, navoid, k;
+    int nram_names = 0, navoid;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
 
@@ -389,17 +409,17 @@ int main(int argc, char **argv) {
         return setup_error("--card2", err);
     }
     memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
-    navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES);
-    for (k = 0; k < nram_names; k++) {
-        if (pc_out_name_listed(avoid[k].path, avoid[k].real, avoid + nram_names, navoid - nram_names)) {
-            return setup_error("--ramhash/--ramlines", "an output of the run is a file of a memory card (its image, temporary file or lock)");
-        }
-    }
-    if (pc_frontend_check(&fe_opts, PC_REPO_ROOT, avoid, navoid, err, sizeof(err)) != 0) {
-        return setup_error("the picture", err);
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    if (navoid < 0) {
+        return 2;
     }
     if (pc_cardhost_commit(err, sizeof(err)) != 0) {
         return setup_error("the memory cards", err);
+    }
+    /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    if (navoid < 0) {
+        return 2;
     }
     pc_cardhost_install();
     if (ramhash_file != NULL) {

@@ -178,6 +178,23 @@ def test_a_rejected_card_leaves_no_sidecar_and_no_new_default_card(home):
     assert not (home / "xdg").exists() and not (home / "new").exists()
 
 
+# ---- fix round r3: a name of one card on the way to the other's ---------------------------------------------------------------------------------
+
+WAY = [("card.mcd", "card.mcd.tmp/other.mcd"), ("card.mcd", "card.mcd.lock/other.mcd"), ("card.mcd", "card.mcd/other.mcd")]
+
+
+@needs_game
+@pytest.mark.parametrize("first,second", WAY + [(b, a) for a, b in WAY], ids=[f"{a} {b}" for a, b in WAY + [(b, a) for a, b in WAY]])
+def test_a_card_name_on_the_way_to_the_other_is_refused_in_the_plan(home, first, second):
+    d = home / "d"
+    d.mkdir()
+    before = snapshot(home)
+    p = run(home, "--card1", str(d / first), "--card2", str(d / second), "--frames", "1")
+    assert p.returncode == 2 and "setup error" in p.stderr and "directory on the way" in p.stderr, (p.returncode, p.stderr)
+    assert snapshot(home) == before                      # no lock, no directory, no card; the default card 1 is not made either
+    assert not (home / "xdg").exists()
+
+
 def test_a_card_notice_before_the_stop_line_is_still_a_stop():
     import signal
     out = ("pc_game: card 1: NOT SAVED, x (the card keeps its changes in memory and is written again at the next card call and at exit)\n"

@@ -238,6 +238,7 @@ static void fresh_model(void) {
     pc_card_set_sink(&test_sink);
     on_deliver = NULL;
     pc_cardhost_set_step_hook(NULL);
+    pc_cardhost_set_point_hook(NULL);
 }
 
 static char err[1024];
@@ -1201,6 +1202,258 @@ static void test_stale_temporary(void) {
     fresh_model();
 }
 
+/* ---- a name of one card on the way to the other's; the pinned directories; every check again under the locks ------------------------------ */
+
+static int count_entries(const char *dir) {
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int n = 0;
+
+    while (d != NULL && (e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0) {
+            n++;
+        }
+    }
+    if (d != NULL) {
+        closedir(d);
+    }
+    return n;
+}
+
+/* a card 1 file whose reserved name (image, temporary, lock) is a directory of card 2's names, and the other way round, in both slot orders:
+ * refused in the read-only plan, before any directory or lock is made */
+static void test_names_on_the_way(void) {
+    static const char *const sfx[] = {"", ".tmp", ".lock"};
+    char under[PATH_MAX];
+    const char *a = at("way/card.mcd");
+    int i, first, slot;
+
+    for (i = 0; i < 3; i++) {
+        snprintf(under, sizeof(under), "%s%s/other.mcd", a, sfx[i]);
+        for (first = 0; first < 2; first++) {
+            for (slot = 0; slot < 2; slot++) {
+                const char *p1 = first == 0 ? a : under, *p2 = first == 0 ? under : a;
+
+                clean("way");
+                fresh_model();
+                CHECK_EQ(pc_cardhost_plan((uint32_t)slot, p1, 0, err, sizeof(err)), 0);
+                CHECK_EQ(pc_cardhost_plan((uint32_t)(1 - slot), p2, 0, err, sizeof(err)), -1);
+                CHECK(HAS(err, "directory on the way") && HAS(err, "card.mcd"));
+                CHECK_EQ(count_entries(at("way")), 0);              /* no directory, no lock, no file */
+                CHECK(!pc_cardhost_is_open(0) && !pc_cardhost_is_open(1));
+                fresh_model();
+                CHECK_EQ(count_entries(at("way")), 0);
+            }
+        }
+    }
+    /* a name that only starts like another's is not on the way ("a.mcd.tmp2/x" against "a.mcd.tmp") */
+    clean("way");
+    fresh_model();
+    snprintf(under, sizeof(under), "%s.tmp2/other.mcd", a);
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, under, 0, err, sizeof(err)), 0);
+    CHECK_EQ(count_entries(at("way")), 0);
+    fresh_model();
+}
+
+static const char *swap_point, *swap_from, *swap_to, *swap_target;
+static int swap_done;
+
+/* at the commit's point `swap_point`: the directory `swap_from` is moved to `swap_to` and a symbolic link to `swap_target` takes its name */
+static void swap_hook(const char *point) {
+    if (!swap_done && strcmp(point, swap_point) == 0) {
+        swap_done = 1;
+        CHECK_EQ(rename(swap_from, swap_to), 0);
+        CHECK_EQ(symlink(swap_target, swap_from), 0);
+    }
+}
+
+static void arm_swap(const char *point, const char *from, const char *to, const char *target) {
+    swap_point = point;
+    swap_from = from;
+    swap_to = to;
+    swap_target = target;
+    swap_done = 0;
+    pc_cardhost_set_point_hook(swap_hook);
+}
+
+/* the card's directory is pinned at the plan: a change of a directory's name later cannot send a write to another card's file */
+static void test_pinned_directories(void) {
+    static uint8_t other[MCD_SIZE], blank[MCD_SIZE], old[MCD_SIZE], want[MCD_SIZE];
+    PcOutName names[PC_CARDHOST_NAMES];
+    const char *left = at("pin/left"), *right = at("pin/right"), *moved = at("pin/left.old");
+
+    pattern(other, 9, MCD_SIZE);
+    mcd_make_fresh(blank);
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+
+    /* card 1 missing at left/a.mcd, card 2 existing at right/a.mcd.tmp (card 1's temporary name, were left right); between the plan and the
+     * commit `left` is replaced by a symbolic link to `right`: refused, and card 2 is as it was */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(rmdir(left), 0);
+    CHECK_EQ(symlink(right, left), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "changed while the program started") && HAS(err, "a.mcd"));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && count_entries(right) == 1);
+    CHECK(!pc_cardhost_is_open(0) && !pc_cardhost_is_open(1) && pc_card_model()->slot[0].img == NULL);
+    fresh_model();
+
+    /* the same with the directory moved away and a link in its place: also refused */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(rename(left, moved), 0);
+    CHECK_EQ(symlink(right, left), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "changed while the program started"));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && count_entries(right) == 1 && count_entries(moved) == 0);
+    fresh_model();
+
+    /* the change comes after the directories were found unchanged (the point "revalidated"): everything is still done through the pinned
+     * directory, which is now `left.old`; the missing card is made there, nothing is made in `right` */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(swap_done && file_is(at("pin/left.old/a.mcd"), blank) && exists(at("pin/left.old/a.mcd.lock")));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && !exists(at("pin/right/a.mcd")) && count_entries(right) == 2);
+    /* the reservations follow the pinned directory (where it is now) as well as the planned name */
+    CHECK_EQ(pc_cardhost_reserved(names, PC_CARDHOST_NAMES), 6);
+    CHECK(strcmp(names[0].path, at("pin/left/a.mcd")) == 0 && strcmp(names[0].real, at("pin/left.old/a.mcd")) == 0);
+    CHECK(strcmp(names[1].real, at("pin/left.old/a.mcd.tmp")) == 0 && strcmp(names[2].real, at("pin/left.old/a.mcd.lock")) == 0);
+    fresh_model();
+
+    /* directories still to be made are made below the pinned ancestor, not below whatever its name leads to now */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/sub/deep/a.mcd"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(swap_done && file_is(at("pin/left.old/sub/deep/a.mcd"), blank) && count_entries(right) == 0);
+    fresh_model();
+
+    /* a write-back of an existing card goes through the pinned directory: its temporary name is unlinked and renamed there, and card 2's file
+     * (named like the temporary file of the card, were the directories one) is never touched */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/left/a.mcd"), old, MCD_SIZE);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    pc_cardhost_set_point_hook(NULL);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(at("pin/left.old/a.mcd"), want) && !exists(at("pin/left.old/a.mcd.tmp")));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && !exists(at("pin/right/a.mcd")) && count_entries(right) == 2);
+    fresh_model();
+}
+
+static const char *locked_path;
+static int locked_mode;                 /* 0: make a directory of the path, else chmod it to this mode */
+
+/* when the commit has taken every lock: the second card's temporary name becomes a directory, or its directory stops being writable */
+static void locked_hook(const char *point) {
+    if (strcmp(point, "locked") == 0 && locked_path != NULL) {
+        if (locked_mode == 0) {
+            make_dirs(locked_path);
+        } else {
+            CHECK_EQ(chmod(locked_path, (mode_t)locked_mode), 0);
+        }
+        locked_path = NULL;
+    }
+}
+
+/* a directory or a lock that stops the second card appears between the plan and the commit: no card file is created, the first card's included */
+static void test_commit_checks_every_card(void) {
+    const char *a = at("again/a.mcd"), *b = at("again/b.mcd");
+
+    clean("again");
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/b.mcd.tmp"));                    /* the temporary file of card 2 becomes a directory */
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "is a directory") && HAS(err, "b.mcd"));
+    CHECK(!exists(a) && !exists(b) && !pc_cardhost_is_open(0) && !pc_cardhost_is_open(1));
+    fresh_model();
+    /* ... and the first card's */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/a.mcd.tmp"));
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "is a directory") && HAS(err, "a.mcd") && !exists(a) && !exists(b));
+    fresh_model();
+    /* the second card's directory stops being writable */
+    if (geteuid() != 0) {
+        clean("again");
+        make_dirs(at("again/d1"));
+        make_dirs(at("again/d2"));
+        CHECK_EQ(pc_cardhost_plan(0, at("again/d1/a.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(pc_cardhost_plan(1, at("again/d2/b.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(chmod(at("again/d2"), 0555), 0);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(HAS(err, "b.mcd") && HAS(err, "--card2-scratch"));     /* (the lock file of card 2 cannot be made: the second look is not reached) */
+        CHECK(!exists(at("again/d1/a.mcd")) && !exists(at("again/d2/b.mcd")));
+        CHECK_EQ(chmod(at("again/d2"), 0755), 0);
+        fresh_model();
+    }
+    /* the same after the locks are taken (the second look under the locks is what finds it) */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    locked_path = at("again/b.mcd.tmp");
+    locked_mode = 0;
+    pc_cardhost_set_point_hook(locked_hook);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(locked_path == NULL && HAS(err, "is a directory") && HAS(err, "b.mcd") && !exists(a) && !exists(b));
+    pc_cardhost_set_point_hook(NULL);
+    fresh_model();
+    if (geteuid() != 0) {
+        clean("again");
+        make_dirs(at("again/d1"));
+        make_dirs(at("again/d2"));
+        CHECK_EQ(pc_cardhost_plan(0, at("again/d1/a.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(pc_cardhost_plan(1, at("again/d2/b.mcd"), 0, err, sizeof(err)), 0);
+        locked_path = at("again/d2");
+        locked_mode = 0555;
+        pc_cardhost_set_point_hook(locked_hook);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(locked_path == NULL && HAS(err, "not writable") && HAS(err, "--card2-scratch"));
+        CHECK(!exists(at("again/d1/a.mcd")) && !exists(at("again/d2/b.mcd")));
+        pc_cardhost_set_point_hook(NULL);
+        CHECK_EQ(chmod(at("again/d2"), 0755), 0);
+        fresh_model();
+    }
+    /* the second card's lock name becomes something that is not a plain file (a directory) */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/b.mcd.lock"));
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(!exists(a) && !exists(b));
+    fresh_model();
+}
+
 /* ---- signals at the points of a call ------------------------------------------------------------------------------------------------------- */
 
 static const char *sig_point;
@@ -1430,6 +1683,9 @@ void card_host_tests(int *checks_out, int *failures_out) {
     test_plan_and_commit();
     test_card_names_overlap();
     test_stale_temporary();
+    test_names_on_the_way();
+    test_pinned_directories();
+    test_commit_checks_every_card();
     test_signal_points();
     test_missing_stub_path();
     test_kill_during_write_back();

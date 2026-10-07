@@ -15,7 +15,15 @@
  *     lock or temporary is made, a lock that exists is only probed), `pc_cardhost_reserved` lists the file names the cards will create, truncate or
  *     rename over (so the program can refuse an output of its own on one of them), `pc_cardhost_commit` then makes the directories, takes the locks
  *     of every planned card, looks at the files again under them and only then creates the missing card files. Two cards must not share a file
- *     (image, `.tmp`, `.lock`, by name or, for the images, by inode): the names of one card are reserved against the other's;
+ *     (image, `.tmp`, `.lock`, by name, by directory identity and name, or, for the images, by inode), and no name of one card may be a
+ *     directory on the way to a name of the other (a whole path component: `a.mcd.tmp` against `a.mcd.tmp/b.mcd`): the names of one card are
+ *     reserved against the other's, in the read-only plan;
+ *   - the card's directory is pinned: the plan opens it (or the deepest existing ancestor, with the components still to be made kept apart) one
+ *     component at a time without following a link, and records its device and inode; the commit checks that its name still leads to that very
+ *     directory, makes what is missing through the descriptor and does every later lock, creation, unlink, rename and fsync through it
+ *     (openat, unlinkat, renameat, fsync of the descriptor), so a change of a directory's name after the plan cannot send a write elsewhere.
+ *     Under the locks the commit repeats every check of the plan for all cards (names, writability, the temporary and the lock name, the image)
+ *     before it creates any card file;
  *   - write-back: at the end of each BIOS card call that changed the image (CardSlot.generation, polled from the call hook of libcard.c, so a
  *     `write` of any length is one write-back, not one per sector): a temporary file `<card>.tmp` in the same directory, fsync, rename over the
  *     card, fsync of the directory. A reader (or a crash, or kill -9) sees the old image or the new one, never a mixture. A failed write-back
@@ -90,8 +98,10 @@ uint32_t pc_cardhost_discarded(uint32_t slot);      /* scratch: calls whose chan
 void pc_cardhost_set_step_hook(void (*hook)(int step));
 
 /* Test hook: called by name at "call-end" (the end hook of a card call, before the poll), "poll-generation" (the poll saw a changed card, before
- * it marks the card dirty), "polled" (after the poll, before the write-back) and "flush" (a flush of normal control flow, before the write). A
- * test raises a signal in it. NULL removes it. */
+ * it marks the card dirty), "polled" (after the poll, before the write-back) and "flush" (a flush of normal control flow, before the write); in
+ * the commit at "commit-start" (before anything is looked at again), "revalidated" (the directories were found unchanged, before any is made),
+ * "dirs-made" (after each card's directories, before its lock) and "locked" (every lock taken, before the second look). A test raises a signal
+ * or changes the file system in it. NULL removes it. */
 void pc_cardhost_set_point_hook(void (*hook)(const char *point));
 
 /* 1 while the signal handler is writing back (a test's replacement of strerror checks it: nothing that is not async-signal-safe may run then) */
