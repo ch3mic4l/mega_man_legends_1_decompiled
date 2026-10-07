@@ -2796,13 +2796,17 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801156C8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115848);
 
-/* A box entry of a stage object's table (PS1-layout, 0x10 bytes; the dispatch of func_80114504 passes it): the offsets from the record's position, then the
- * extents. */
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
+ * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * and seven bytes nothing here reads. */
 typedef struct {
     u8 f0, f1;
     s8 ox, oy;
     u16 w, h;
+    s8 state;
+    u8 pad9[7];
 } StgBoxEnt;
+PS1_LAYOUT(StgBoxEnt, 0x10);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
