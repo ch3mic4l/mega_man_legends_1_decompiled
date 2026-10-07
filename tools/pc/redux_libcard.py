@@ -854,12 +854,247 @@ def case_stale_err():
             + stale_trials(c, prod, 1, BADFD_KINDS, 30, (3, 7)) + stale_trial(c, prod, 1, "format", 20, (3, 7)))
 
 
+# --- T6: images across, and the [A] rows T5 left (docs/pc-card.md, "T6: images across") ------------------------------------------------
+
+# The save traffic of `xout` / the files of `xin` (name, blocks, bytes written/read), per slot, in the order the directory lists them. One list,
+# three readers: the plan (what Redux writes or reads), tools/pc/card_image_check.py (what the HLE must list and return) and the HLE-side
+# writer of the images `xin` starts from. Data is `pattern(n)`, the prefix of the formula every write of this tool uses.
+XOUT_FILES = {0: [("DASH00", 1, 0x1F00), ("DASH01", 1, 0x1F00), ("DASH02", 1, 0x1F00), ("DASH03", 1, 0x1F00), ("DASH04", 1, 0x1F00),
+                  ("STL00", 2, 0x4000)],
+              1: [("DASH02", 1, 0x1F00)]}
+XIN_FILES = {0: [("DASH00", 1, 0x1F00), ("DASH01", 1, 0x1F00), ("STL00", 2, 0x4000), ("DASH04", 1, 0x1F00)],
+             1: [("DASH02", 1, 0x1F00)]}
+TITLE = "BASLUS-00603-"
+
+
+def xname(slot, nm):
+    return sv(f"bu{slot}0:{TITLE}{nm}")
+
+
+def save_steps(c, slot, nm, blocks, n, tag):
+    """The game's save (func_80064D74) on an empty name: open for write (a miss), create with the block count, close, open for write,
+    write `n` bytes of the pattern, close."""
+    a = xname(slot, nm)
+    return [step(c, f"{tag}-open-miss", "open", a, 2, opens=True),
+            step(c, f"{tag}-create", "open", a, (blocks << 16) | 0x200, opens=True),
+            step(c, f"{tag}-close-create", "close", 0, fd=1),
+            step(c, f"{tag}-open-w", "open", a, 2, opens=True),
+            step(c, f"{tag}-write", "write", 0, SRC, n, fd=1, hashes=[("src", SRC, n)]),
+            wait_step(c, f"{tag}-wait-write"),
+            step(c, f"{tag}-close-w", "close", 0, fd=1)]
+
+
+def read_steps(c, slot, nm, n, tag):
+    """The game's load (func_80064EA4) of `n` bytes: open for read, read, wait, close; the bytes read are hashed."""
+    return [step(c, f"{tag}-open-r", "open", xname(slot, nm), 1, opens=True),
+            step(c, f"{tag}-read", "read", 0, DST, n, fd=1, fill=[(DST, 2 * BLOCK)], hashes=[("dst", DST, n)]),
+            wait_step(c, f"{tag}-wait-read", hashes=[("dst", DST, n)]),
+            step(c, f"{tag}-close-r", "close", 0, fd=1)]
+
+
+def list_steps(c, slot, count, tag):
+    """`firstfile` on `*` and `nextfile` until the end: `count` files, so one `firstfile` and `count` `nextfile` (the last finds nothing)."""
+    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
+    return ([step(c, f"{tag}-first", "firstfile", pat(slot, "*"), DIR, **d)]
+            + [step(c, f"{tag}-next-{i + 1}", "nextfile", DIR, look=dir_look("dirent")) for i in range(count)])
+
+
+def read_all_steps(c, slot, files, tag):
+    st = []
+    for i, (nm, _blocks, n) in enumerate(files):
+        st += read_steps(c, slot, nm, n, f"{tag}-f{i}")
+    return st
+
+
+def case_xout():
+    """Cross-image direction 1: Redux's BIOS writes the cards. Slot 1 (Redux's own fresh card): the game's ready, the five saves and a
+    two-block file written the game's way, the listing, every file read back; slot 2 (the `populated` image): the game's format flow
+    (ready, `format`, ready) and one save. The card file of each slot is copied at the start and at the end; the end copies are what the HLE
+    loads (`make pc-card-image`)."""
+    c = "xout"
+    st = [card_snap(c, "snap-start-1", 0), card_snap(c, "snap-start-2", 1)]
+    st += ready_steps(c, 0, "r1-")
+    for i, (nm, blocks, n) in enumerate(XOUT_FILES[0]):
+        st += save_steps(c, 0, nm, blocks, n, f"s1-{i}")
+    st += [aflush(c, "flush-saves-1")]
+    st += list_steps(c, 0, len(XOUT_FILES[0]) + 1, "l1") + read_all_steps(c, 0, XOUT_FILES[0], "g1")
+    st += [aflush(c, "flush-end-1"), card_snap(c, "snap-end-1", 0)]
+    st += ready_steps(c, 1, "r2-")
+    st += [step(c, "format", "format", STR_FMT[1]), wait_step(c, "wait-format")]
+    st += ready_steps(c, 1, "r3-")
+    for i, (nm, blocks, n) in enumerate(XOUT_FILES[1]):
+        st += save_steps(c, 1, nm, blocks, n, f"s2-{i}")
+    st += [aflush(c, "flush-saves-2")]
+    st += list_steps(c, 1, len(XOUT_FILES[1]) + 1, "l2") + read_all_steps(c, 1, XOUT_FILES[1], "g2")
+    st += [aflush(c, "flush-end-2"), card_snap(c, "snap-end-2", 1)]
+    return st
+
+
+def case_xin():
+    """Cross-image direction 2: cards the HLE wrote (`tools/pc/card_image_check.py` writes them; `VARIANT_IMAGES` names the files) are
+    read by Redux's BIOS: the game's ready on each slot (`_card_info`, `_card_load`), the listing, every file read back and hashed. Read
+    only: the card is copied at the start and at the end and the two must be the same. The events must show no ERROR."""
+    c = "xin"
+    st = [card_snap(c, "snap-start-1", 0), card_snap(c, "snap-start-2", 1)]
+    for slot in (0, 1):
+        files = XIN_FILES[slot]
+        st += ready_steps(c, slot, f"r{slot + 1}-")
+        st += list_steps(c, slot, len(files) + 1, f"l{slot + 1}") + read_all_steps(c, slot, files, f"g{slot + 1}")
+    st += [aflush(c, "flush-end"), card_snap(c, "snap-end-1", 0), card_snap(c, "snap-end-2", 1)]
+    return st
+
+
+def nocard_steps(c, slot, p=""):
+    """The calls the game makes on a slot that holds no card, as `case_nocard` makes them on slot 2: info twice, load, the file calls."""
+    ch = chan(slot)
+    return [wait_step(c, f"{p}flush", rounds=1, quiet=0),
+            step(c, f"{p}_card_info-1", "_card_info", ch), wait_step(c, f"{p}wait-info-1"),
+            step(c, f"{p}_card_info-2", "_card_info", ch), wait_step(c, f"{p}wait-info-2"),
+            step(c, f"{p}_card_load", "_card_load", ch), step(c, f"{p}VSync-72", "VSync", 72), wait_step(c, f"{p}wait-load"),
+            step(c, f"{p}firstfile", "firstfile", STR_SCAN[slot], DIR, fill=[(DIR, 0x28)], look=dir_look("dirent")),
+            step(c, f"{p}open-read", "open", FILE_NAMES[(slot, 0)], 1),
+            step(c, f"{p}open-create", "open", FILE_NAMES[(slot, 0)], (1 << 16) | 0x200),
+            step(c, f"{p}format", "format", STR_FMT[slot]), wait_step(c, f"{p}wait-format")]
+
+
+def case_emptywr():
+    """[A] `emptywr`: `_card_write` and `_card_clear` on a slot that holds no card (slot 2 here), each followed by a wait and an info on
+    the empty slot (does anything stay?); slot 1 (a card) is the control. The sector is 5 (not the header) and 63 (what `_card_clear`
+    writes)."""
+    c = "emptywr"
+    e, p = chan(1), chan(0)
+    return [wait_step(c, "flush", rounds=1, quiet=0),
+            step(c, "_card_info-empty", "_card_info", e), wait_step(c, "wait-info-empty"),
+            step(c, "_card_write-5", "_card_write", e, 5, CARD_BUF), wait_step(c, "wait-write-5"),
+            step(c, "_card_write-63", "_card_write", e, 63, CARD_BUF), wait_step(c, "wait-write-63"),
+            step(c, "_card_clear", "_card_clear", e), wait_step(c, "wait-clear"),
+            step(c, "_card_info-after", "_card_info", e), wait_step(c, "wait-info-after"),
+            step(c, "_new_card", "_new_card"), wait_step(c, "wait-new-card", rounds=1, quiet=0),
+            step(c, "_card_write-new", "_card_write", e, 5, CARD_BUF), wait_step(c, "wait-write-new"),
+            step(c, "_card_info-present", "_card_info", p), wait_step(c, "wait-info-present")]
+
+
+def case_slot1none():
+    """[A] `slot1none` (`Mcd1Inserted` false, slot 2 present): the empty slot is slot 1 now. First what the game does on the card in slot 2
+    with slot 1 empty (info, load, scan, open for read, read, close: does an empty slot 1 change anything on slot 2?), then the calls the game
+    makes on an empty slot, on slot 1 (`nocard_steps`), then the scan on slot 2 again."""
+    c = "slot1none"
+    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
+    a0 = save_name(1, 0)
+    first = [wait_step(c, "flush", rounds=1, quiet=0),
+             step(c, "_card_info-2", "_card_info", chan(1)), wait_step(c, "wait-info-2"),
+             step(c, "_card_load-2", "_card_load", chan(1)), step(c, "VSync-72-2", "VSync", 72), wait_step(c, "wait-load-2"),
+             step(c, "firstfile-2", "firstfile", STR_SCAN[1], DIR, **d),
+             step(c, "nextfile-2", "nextfile", DIR, look=dir_look("dirent")),
+             step(c, "open-r-2", "open", a0, 1, opens=True),
+             step(c, "read-2", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)]),
+             wait_step(c, "wait-read-2", hashes=[("dst", DST, 0x80)]),
+             step(c, "close-r-2", "close", 0, fd=1)]
+    return (first + nocard_steps(c, 0, "e-")
+            + [step(c, "firstfile-2b", "firstfile", STR_SCAN[1], DIR, **d), step(c, "nextfile-2b", "nextfile", DIR, look=dir_look("dirent"))])
+
+
+def case_openasync():
+    """[A] `openasync`: `open` with the asynchronous flag 0x8000 (the plans never set it). On the populated card: open for read, a read, close; a
+    create; open for write, a write, close; a miss. Each open is followed by a wait, so the events it delivers late show."""
+    c = "openasync"
+    a0, miss = save_name(0, 0), sv("bu00:NOSUCH-FILE")
+    return [card_snap(c, "snap-start", 0), aflush(c, "flush"),
+            step(c, "open-r", "open", a0, 0x8001, opens=True), wait_step(c, "wait-open-r"),
+            step(c, "read", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)]),
+            wait_step(c, "wait-read", hashes=[("dst", DST, 0x80)]),
+            step(c, "close-r", "close", 0, fd=1), wait_step(c, "wait-close-r"),
+            step(c, "open-miss", "open", miss, 0x8001, opens=True), wait_step(c, "wait-open-miss"),
+            step(c, "create", "open", stale_name(0, 0), 0x8000 | (1 << 16) | 0x200, opens=True), wait_step(c, "wait-create"),
+            step(c, "close-create", "close", 0, fd=1), wait_step(c, "wait-close-create"),
+            step(c, "open-w", "open", a0, 0x8002, opens=True), wait_step(c, "wait-open-w"),
+            step(c, "write", "write", 0, SRC, 0x80, fd=1), wait_step(c, "wait-write"),
+            step(c, "close-w", "close", 0, fd=1), wait_step(c, "wait-close-w"),
+            step(c, "firstfile", "firstfile", STR_SCAN[0], DIR, fill=[(DIR, 0x28)], look=dir_look("dirent")),
+            aflush(c, "flush-end"), card_snap(c, "snap-end", 0)]
+
+
+def case_modes():
+    """[A] `modes`: a read on a descriptor opened for writing and a write on one opened for reading (the game never does either), then the
+    right ones as controls; the card is copied before and after, so a write that landed shows as changed frames."""
+    c = "modes"
+    a0 = save_name(0, 0)
+    return [card_snap(c, "snap-start", 0), aflush(c, "flush"),
+            step(c, "open-W", "open", a0, 2, opens="W"),
+            step(c, "read-on-W", "read", 0, DST, 0x80, fd=(1, "W"), fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)]),
+            wait_step(c, "wait-read-on-W", hashes=[("dst", DST, 0x80)]),
+            step(c, "close-W", "close", 0, fd=(1, "W")),
+            step(c, "open-R", "open", a0, 1, opens="R"),
+            step(c, "write-on-R", "write", 0, SRC, 0x80, fd=(1, "R")), wait_step(c, "wait-write-on-R"),
+            card_snap(c, "snap-write-on-R", 0),
+            step(c, "read-on-R", "read", 0, DST, 0x80, fd=(1, "R"), fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)]),
+            wait_step(c, "wait-read-on-R", hashes=[("dst", DST, 0x80)]),
+            step(c, "close-R", "close", 0, fd=(1, "R")),
+            step(c, "open-W2", "open", a0, 2, opens="W2"),
+            step(c, "write-on-W2", "write", 0, SRC, 0x80, fd=(1, "W2")), wait_step(c, "wait-write-on-W2"),
+            step(c, "close-W2", "close", 0, fd=(1, "W2")),
+            aflush(c, "flush-end"), card_snap(c, "snap-end", 0)]
+
+
+NEWFILE_KINDS = ("control", "firstfile", "control2", "nextfile", "open", "read", "close", "write", "format")
+
+
+def case_newfile():
+    """[A] `newfile`: does a file call count as a card call for the `_new_card` the game makes? The control (T1): after `_new_card` the first
+    `_card_info` says IOE and the second NEW. Per trial: a rest, `_new_card`, the call under test, then `_card_info` twice: IOE, NEW = the call
+    did not count (the control's answers), IOE, IOE = it cleared the pending NEW, NEW first = it was the first call. The calls that need a
+    descriptor or a search have it set up before the `_new_card`. The card is not mounted (no `_bu_init`): the first file call, the
+    `firstfile` trial, fails and mounts it (`slot1none`), so `control2` after it says whether the flag is still set for the trials that follow."""
+    c = "newfile"
+    ch = chan(0)
+    a0 = save_name(0, 0)
+    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
+    st = [step(c, "VSync-0", "VSync", 0), card_snap(c, "snap-start", 0), aflush(c, "flush-0")]
+    for k, kind in enumerate(NEWFILE_KINDS):
+        t = f"{k}-{kind}"
+        prep, call, after = [], None, []
+        if kind.startswith("control"):
+            pass
+        elif kind == "firstfile":
+            call = step(c, f"X{t}", "firstfile", STR_SCAN[0], DIR, **d)
+        elif kind == "nextfile":
+            prep = [step(c, f"P{t}-first", "firstfile", STR_SCAN[0], DIR, **d)]
+            call = step(c, f"X{t}", "nextfile", DIR, look=dir_look("dirent"))
+        elif kind == "open":
+            call = step(c, f"X{t}", "open", a0, 1, opens=True)
+            after = [step(c, f"Z{t}-close", "close", 0, fd=1)]
+        elif kind == "read":
+            prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
+            call = step(c, f"X{t}", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)])
+            after = [wait_step(c, f"Z{t}-wait", hashes=[("dst", DST, 0x80)]), step(c, f"Z{t}-close", "close", 0, fd=1)]
+        elif kind == "close":
+            prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
+            call = step(c, f"X{t}", "close", 0, fd=1)
+        elif kind == "write":
+            prep = [step(c, f"P{t}-open", "open", a0, 2, opens=True)]
+            call = step(c, f"X{t}", "write", 0, SRC, 0x80, fd=1)
+            after = [wait_step(c, f"Z{t}-wait"), step(c, f"Z{t}-close", "close", 0, fd=1)]
+        elif kind == "format":
+            call = step(c, f"X{t}", "format", STR_FMT[0])
+            after = [wait_step(c, f"Z{t}-wait")]
+        st += [step(c, f"R{t}-sync", "VSync", 0), step(c, f"R{t}-rest", "VSync", REST), aflush(c, f"F{t}-a")] + prep
+        st += [aflush(c, f"F{t}-b"), step(c, f"N{t}", "_new_card")]
+        if call is not None:
+            st += [call] + after
+        st += [step(c, f"I{t}", "_card_info", ch), wait_step(c, f"I{t}-wait"),
+               step(c, f"I{t}-again", "_card_info", ch), wait_step(c, f"I{t}-again-wait")]
+    st += [aflush(c, "flush-end"), card_snap(c, "snap-end", 0)]
+    return st
+
+
 CASES = dict(init=case_init, idle=case_idle, status1=lambda: case_status(0), infoq=case_infoq, loadq=case_loadq, status2=lambda: case_status(1),
              files1=lambda: case_files(0), files2=lambda: case_files(1), nocard=case_nocard,
              initn=case_initn, ready1=case_ready1, ready2=case_ready2, newbr1=case_newbr1, loadc=case_loadc, newc1=case_newc1, newc2=case_newc2,
              fresh1=case_fresh1, bad1=case_bad1, unf1=case_unf1, pop1=case_pop1, game1=case_game1, desc1=case_desc1, popfmt=case_popfmt,
              full1=case_full1, dirty1=case_dirty1, stale_i=case_stale_i, stale_ii=case_stale_ii, stale_iii=case_stale_iii, stale_z=case_stale_z,
-             stale_err=case_stale_err)
+             stale_err=case_stale_err,
+             xout=case_xout, xin=case_xin, emptywr=case_emptywr, slot1none=case_slot1none, openasync=case_openasync, modes=case_modes,
+             newfile=case_newfile)
 VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "files2"),
                  "infoq": ("init", "idle", "infoq"),
                  "loadq": ("init", "idle", "loadq"),
@@ -876,11 +1111,53 @@ VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "fi
                  "populated": ("init", "idle", "pop1", "game1", "desc1"),
                  "popfmt": ("init", "idle", "popfmt"),
                  "dirty": ("init", "idle", "dirty1"),
-                 "stale": ("init", "idle", "stale_i", "stale_ii", "stale_iii", "stale_z")}
+                 "stale": ("init", "idle", "stale_i", "stale_ii", "stale_iii", "stale_z"),
+                 # T6: the cards Redux writes and reads (the cross-image check), and the [A] rows T5 left
+                 "xout": ("init", "idle", "xout"),
+                 "xin": ("init", "idle", "xin"), "xinbadsum": ("init", "idle", "xin"), "xinbadsize": ("init", "idle", "xin"),
+                 "emptywr": ("init", "idle", "emptywr"),
+                 "slot1none": ("init", "idle", "slot1none"),
+                 "openasync": ("init", "idle", "openasync"),
+                 "modes": ("init", "idle", "modes"),
+                 "newfile": ("initn", "idle", "newfile")}
 # the card image of each slot a variant starts with (`mcd_inspect.IMAGES`; slot -> name); a slot without one gets no file, so Redux makes its own
 VARIANT_IMAGES = {"unfmt": {0: "unformatted", 1: "populated"}, "badhdr": {0: "badhdr"}, "baddir": {0: "baddir"}, "full": {0: "full"},
-                  "populated": {0: "populated"}, "popfmt": {0: "populated"}, "dirty": {0: "dirty"}, "stale": {0: "populated"}}
-SLOT2_EMPTY = ("nocard", "stale")        # the variants whose second slot holds no card
+                  "populated": {0: "populated"}, "popfmt": {0: "populated"}, "dirty": {0: "dirty"}, "stale": {0: "populated"},
+                  # T6: `xout` writes on Redux's own card in slot 1 and on `populated` in slot 2; `xin*` read the cards the HLE wrote
+                  # ("file:" names a file under build/, written by tools/pc/card_image_check.py: `variant_image`); the `[A]` rows
+                  # need files to open (`populated`) or none at all
+                  "xout": {1: "populated"},
+                  "xin": {0: "file:build/pc/card-image/hle1.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
+                  "xinbadsum": {0: "file:build/pc/card-image/hle1.badsum.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
+                  "xinbadsize": {0: "file:build/pc/card-image/hle1.badsize.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
+                  "openasync": {0: "populated"}, "modes": {0: "populated"}, "newfile": {0: "populated"}, "slot1none": {1: "populated"}}
+SLOT1_EMPTY = ("slot1none",)             # the variants whose first slot holds no card
+SLOT2_EMPTY = ("nocard", "stale", "emptywr")        # the variants whose second slot holds no card
+# the card copies a variant keeps as files beside its log (`<variant>.slot1.mcd`): slot -> the tag of the copy (the plan's `card_snap`).
+# They are what Redux's BIOS wrote, the input of the cross-image check (`make pc-card-image`); formula data only, under build/
+KEEP_IMAGES = {"xout": {0: "xout:snap-end-1", 1: "xout:snap-end-2"}}
+
+
+def write_image_file(path, data):
+    """A kept card copy, published as a plain file under build/ (no link followed, one hard link, all or nothing)."""
+    buildpath.publish_confined(path, data, "the kept card copy", build=ROOT / "build", error=SetupError)
+
+
+def variant_image(spec, root=None):
+    """The bytes of a variant's starting image: a name of `mcd_inspect.IMAGES`, or `file:PATH` (PATH relative to the repository, a plain
+    file under build/ of exactly 131,072 bytes, no link on the way)."""
+    if not spec.startswith("file:"):
+        return mcd_inspect.image(spec)
+    root = ROOT if root is None else Path(root)
+    path = buildpath.under_build(root / spec[5:], "the starting image", build=root / "build", error=SetupError)
+    if path.is_symlink() or not path.is_file():
+        raise SetupError(f"the starting image {spec[5:]} is missing or not a plain file (tools/pc/card_image_check.py writes it)")
+    data = path.read_bytes()
+    if len(data) != mcd_inspect.SIZE:
+        raise SetupError(f"the starting image {spec[5:]} is {len(data)} bytes, not {mcd_inspect.SIZE}")
+    return data
+
+
 ALWAYS = ("init", "initn", "idle")
 
 
@@ -916,6 +1193,7 @@ class StepLog:
         self.sio = None
         self.mem, self.hashes = {}, {}
         self.cards = {}            # tag -> (slot, length, fnv): the card files the step copied
+        self.card_data = {}        # tag -> the copy itself (set by the tool after a run, only for the copies a variant keeps: KEEP_IMAGES)
         self.card_desc = {}        # tag -> the structural lines of that copy (`mcd_inspect.describe`), filled in by the tool after a run
         self.evcbtab = None
         self.evcb = []
@@ -1125,7 +1403,7 @@ def plan_lua(flat, syms, hook, kernel, log_path, steps, cardfiles=("", ""), snap
 
 def settings_json(variant):
     """The settings file of the run's own working directory (Redux reads `pcsx.json` from there): which slots hold a card."""
-    return json.dumps({"emulator": {"Mcd1Inserted": True, "Mcd2Inserted": variant not in SLOT2_EMPTY}}, indent=2) + "\n"
+    return json.dumps({"emulator": {"Mcd1Inserted": variant not in SLOT1_EMPTY, "Mcd2Inserted": variant not in SLOT2_EMPTY}}, indent=2) + "\n"
 
 
 def resolve_plan(steps, addr_of):
@@ -1174,7 +1452,7 @@ def _run_plan(redux, variant, cue, steps, work, timeout, log, bios_file=None):
     probe_log = work / "probe.log"
     kernel = {k: symbols[v] for k, v in KERNEL_NAMES.items()}
     for slot, name in VARIANT_IMAGES.get(variant, {}).items():
-        (work / f"mc{slot + 1}.mcd").write_bytes(mcd_inspect.image(name))
+        (work / f"mc{slot + 1}.mcd").write_bytes(variant_image(name))
     snapdir = work / "snap"
     snapdir.mkdir()
     (work / "plan.lua").write_text(plan_lua(flat, syms, symbols[HOOK], kernel, probe_log, resolved,
@@ -1305,6 +1583,11 @@ def ready_at(start, trans, i, t):
     return status == READY
 
 
+# The cases in which the BIOS itself delivers to events the stub did not open (the asynchronous `open`, flag 0x8000, delivers class 0x2
+# spec 0x4 through the B vector, measured in T6): such a call is a result of the case, listed in the record, not missing evidence.
+FOREIGN_B_CASES = ("openasync",)
+
+
 def event_problems(plan, logs):
     """The kernel's event state replayed in log order, step by step.
 
@@ -1331,7 +1614,7 @@ def event_problems(plan, logs):
                 problems.append(f"{who}: the probe counted {st.kbn[0]} DeliverEvent and {st.kbn[1]} UnDeliverEvent calls through the B vector, "
                                 f"the log has {nd} and {nu}")
         for f, a0, a1, _a2, _t in st.kb:
-            if (a0, a1) not in EVENTS:
+            if (a0, a1) not in EVENTS and st.case not in FOREIGN_B_CASES:
                 problems.append(f"{who}: a B-vector call for class {a0:#x} spec {a1:#x}, which is no event the stub opened")
                 break
         # --- the status words
@@ -1410,6 +1693,8 @@ def event_problems(plan, logs):
         sw = [(t, (a0, a1)) for f, a0, a1, _a2, t in st.kb if f == 7]
         for t, key in sw:
             idxs = [i for i, e in enumerate(EVENTS) if e == key]
+            if not idxs and st.case in FOREIGN_B_CASES:
+                continue             # a delivery to an event nobody opened reaches no one
             if not any(ready_at(start, trans, i, t) or any(x[0] >= t and x[0] - t <= DELIVER_WINDOW and x[2] == READY for x in trans.get(i, []))
                        for i in idxs):
                 problems.append(f"{who}: DeliverEvent({key[0]:#x}, {key[1]:#x}) at t={t} caused no ready store of a matching event")
@@ -1607,6 +1892,7 @@ def attach_cards(logs, snaps):
             lines.append("changed since " + (f"{prev[0]}: " + mcd_inspect.frames_text(mcd_inspect.changed_frames(prev[1], data)) if prev
                                              else "nothing earlier: -"))
             st.card_desc[tag] = lines
+            st.card_data[tag] = data
             last[slot] = (tag, data)
 
 
@@ -1757,7 +2043,7 @@ def bvector_summary(logs):
         for i, status, _pc, _t in st.evw:
             if status == READY and 0 <= i < 8:
                 ready[EVENTS[i][0]] += 1
-    cls = lambda d: ", ".join(f"{CLASS_NAMES[c]} {n}" for c, n in d.items())  # noqa: E731
+    cls = lambda d: ", ".join(f"{CLASS_NAMES.get(c, f'{c:X} (not opened)')} {n}" for c, n in d.items())  # noqa: E731
     return f"B vector: DeliverEvent {cls(deliver)}; UnDeliverEvent {undeliver}; ready stores {cls(ready)}"
 
 
@@ -1878,6 +2164,8 @@ def main(argv=None):
         pre = buildpath.Preflight(rc.under_build, SetupError)
         out = pre.dir(args.out, "--out")
         for v in variants:
+            for slot in KEEP_IMAGES.get(v, {}):
+                pre.file(out / f"{v}.slot{slot + 1}.mcd", "the kept card copy")
             pre.file(out / f"{v}.log", "the final log")
             pre.file(out / f"{v}.bios", "the BIOS record")
             pre.file(out / f"{v}.cards.txt", "the card record")
@@ -1904,6 +2192,11 @@ def main(argv=None):
                 ctext = cards_text(logs) if ok else None
                 if ctext:
                     rc.write_output_file(out / f"{v}.cards.txt", ctext, "the card record")
+                if ok:
+                    for slot, tag in KEEP_IMAGES.get(v, {}).items():
+                        data = next((st.card_data[tag] for st in logs if tag in st.card_data), None)
+                        if data is not None:
+                            write_image_file(out / f"{v}.slot{slot + 1}.mcd", data)
             finally:
                 shutil.rmtree(work, ignore_errors=True)
             if ok:

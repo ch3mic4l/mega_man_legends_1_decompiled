@@ -75,7 +75,7 @@ static int fail(const char *what) {
 }
 
 /* The output file, confined: the directory part through pc_out_confine_dir, the file through pc_out_open. NULL (a message on stderr) on refusal. */
-static FILE *open_confined_out(const char *path) {
+FILE *card_open_confined_out(const char *path) {
     char dir[PATH_MAX], normal[PATH_MAX], full[PATH_MAX + 8], why[512];
     const char *slash = strrchr(path, '/');
     FILE *f;
@@ -522,7 +522,7 @@ int card_replay(const char *in_path, const char *out_path, const char *mutant_na
     if (in == NULL) {
         return fail("the input cannot be opened");
     }
-    out = open_confined_out(out_path);
+    out = card_open_confined_out(out_path);
     if (out == NULL) {
         fclose(in);
         return 2;

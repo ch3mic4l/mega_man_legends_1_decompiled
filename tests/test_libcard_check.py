@@ -341,7 +341,7 @@ def load(tmp_path, d):
 
 
 def test_the_shipped_list_loads_and_every_class_has_a_reason(tmp_path):
-    sets, classes, steps = lc.load_acknowledged(ROOT / "config/pc_libcard_acknowledged.yaml")
+    sets, classes, steps, _refused = lc.load_acknowledged(ROOT / "config/pc_libcard_acknowledged.yaml")
     assert set(classes) == set(lc.ALL_CLASSES) and all(len(c["reason"]) > 40 for c in classes.values())
     assert set(sets) == {"openbios", "scph7001"} and steps
     assert {e["class"] for e in steps.values()} <= set(lc.STEP_CLASSES)
@@ -366,11 +366,53 @@ def test_a_malformed_or_unknown_entry_is_a_setup_error(tmp_path, edit):
 
 
 def test_a_changed_count_is_a_finding():
-    sets, classes, _steps = lc.load_acknowledged(ROOT / "config/pc_libcard_acknowledged.yaml")
+    sets, classes, _steps, _refused = lc.load_acknowledged(ROOT / "config/pc_libcard_acknowledged.yaml")
     import collections
     per = {"present": collections.Counter({"hit-order": 99})}
     problems = lc.count_problems("openbios", per, classes)
     assert any("hit-order" in p and "99" in p for p in problems)
+
+
+@pytest.mark.parametrize("edit", [
+    lambda d: d["refused"].append(dict(d["refused"][0])),
+    lambda d: d["refused"][0].update({"set": "nosuchset"}),
+    lambda d: d["refused"][0].update({"variant": "present"}) if False else d["refused"][0].update({"variant": "nosuchvariant"}),
+    lambda d: d["refused"][0].update({"message": ""}),
+    lambda d: d["refused"][0].pop("reason"),
+    lambda d: d.update({"refused": "x"}),
+])
+def test_a_malformed_refused_entry_is_a_setup_error(tmp_path, edit):
+    d = doc()
+    edit(d)
+    with pytest.raises(lc.SetupError):
+        load(tmp_path, d)
+
+
+def test_the_shipped_list_names_the_refused_variants():
+    _s, _c, _st, refused = lc.load_acknowledged(ROOT / "config/pc_libcard_acknowledged.yaml")
+    assert set(refused) == {("scph7001", "openasync"), ("openbios", "openasync")}
+
+
+def fake_program(tmp_path, code, stderr):
+    p = tmp_path / "fake.sh"
+    p.write_text(f"#!/bin/sh\necho '{stderr}' >&2\nexit {code}\n")
+    p.chmod(0o755)
+    return p
+
+
+@pytest.mark.parametrize("code, stderr, ok", [(134, "ps1: card: not modelled", True), (0, "ps1: card: not modelled", False),
+                                               (134, "something else", False), (2, "", False)])
+def test_run_refused_requires_a_stop_with_the_listed_message(tmp_path, code, stderr, ok):
+    import io
+    log = io.StringIO()
+    problems = lc.run_refused(fake_program(tmp_path, code, stderr), tmp_path / "in", tmp_path / "out", log, "not modelled")
+    assert (problems == []) == ok
+
+
+@needs_scph
+def test_the_real_openasync_capture_is_refused_by_the_model_as_listed(work):
+    code, text = tool("--set", "scph7001", "--variant", "openasync", "--out", str((work / "out").relative_to(ROOT)))
+    assert code == 0 and "refuses it as listed" in text and "1 refused as listed" in text
 
 
 # ---- every generated file is confined before anything is created (review finding 1) ---------------------------------------------------------------
@@ -514,9 +556,12 @@ def tool(*args):
     return r.returncode, r.stdout + r.stderr
 
 
+FIVE = [a for v in ("present", "swapped", "nocard", "infoq", "loadq") for a in ("--variant", v)]       # the design's five OpenBIOS captures; T6 added more
+
+
 @needs_captures
 def test_the_real_tool_reproduces_the_designs_table():
-    rc_, text = tool("--set", "openbios")
+    rc_, text = tool("--set", "openbios", *FIVE)
     assert rc_ == 0, text
     # design 2.4: 343 steps, 236 pass, 87 acknowledged, 0 failing, 20 setup
     assert "openbios: 343 steps: 236 pass, 87 acknowledged, 0 failing, 20 setup" in text
@@ -525,7 +570,7 @@ def test_the_real_tool_reproduces_the_designs_table():
 
 @needs_captures
 def test_the_seven_changed_hles_each_fail_steps_on_the_retained_logs():
-    rc_, text = tool("--set", "openbios", "--mutants")
+    rc_, text = tool("--set", "openbios", "--mutants", *FIVE)
     assert rc_ == 0, text
     got = {}
     for ln in text.splitlines():

@@ -1102,11 +1102,11 @@ def test_the_variants_start_from_images_the_formula_builds_and_slot_two_is_empty
     for v, imgs in rl.VARIANT_IMAGES.items():
         assert v in rl.VARIANT_CASES
         for slot, name in imgs.items():
-            assert slot in (0, 1) and name in rl.mcd_inspect.IMAGES
+            assert slot in (0, 1) and (name in rl.mcd_inspect.IMAGES or name.startswith("file:build/pc/card-image/"))
     for v in rl.VARIANT_CASES:
         has2 = json.loads(rl.settings_json(v))["emulator"]["Mcd2Inserted"]
         assert has2 == (v not in rl.SLOT2_EMPTY), v
-    assert set(rl.SLOT2_EMPTY) == {"nocard", "stale"}
+    assert set(rl.SLOT2_EMPTY) == {"nocard", "stale", "emptywr"}
 
 
 def test_the_variants_images_are_written_where_redux_reads_them_and_the_card_steps_pass(world, capsys):

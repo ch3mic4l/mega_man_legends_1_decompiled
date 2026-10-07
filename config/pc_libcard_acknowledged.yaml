@@ -19,6 +19,11 @@ sets:
     - nocard
     - infoq
     - loadq
+    - emptywr
+    - slot1none
+    - openasync
+    - modes
+    - newfile
   scph7001:
     dir: build/pc/libcard
     bios: SCPH-7001
@@ -39,6 +44,11 @@ sets:
     - popfmt
     - dirty
     - stale
+    - emptywr
+    - slot1none
+    - openasync
+    - modes
+    - newfile
 acknowledged:
   times:
     reason: 'instant by decision (docs/pc-card.md, ''Memory card'', the timing rule): event and call times, the sio counts, the vertical blanks and the per-sector
@@ -48,25 +58,31 @@ acknowledged:
       the instant model has delivered. Judged at the unit''s wait. One per asynchronous call, so none is skipped silently'
     counts:
       openbios:
+        emptywr: 7
         infoq: 11
         loadq: 7
+        newfile: 16
         nocard: 4
         present: 16
+        slot1none: 4
         swapped: 16
       scph7001:
         baddir: 3
         badhdr: 3
         dirty: 1
+        emptywr: 7
         fresh: 2
         full: 2
         gameseq: 25
         infoq: 11
         loadq: 7
         newcard: 15
+        newfile: 16
         nocard: 4
         popfmt: 2
         populated: 2
         present: 16
+        slot1none: 4
         stale: 49
         swapped: 16
         unfmt: 21
@@ -76,17 +92,22 @@ acknowledged:
       is not observable by the game's one-class waiters (the design note, 2.4)
     counts:
       openbios:
+        emptywr: 1
         infoq: 4
         loadq: 4
+        newfile: 3
         nocard: 1
         present: 4
         swapped: 6
       scph7001:
+        emptywr: 2
         gameseq: 3
         infoq: 5
         newcard: 4
+        newfile: 3
         nocard: 3
         present: 1
+        slot1none: 1
         swapped: 2
         unfmt: 1
   load-incomplete:
@@ -96,11 +117,13 @@ acknowledged:
       openbios:
         infoq: 2
         present: 2
+        slot1none: 1
         swapped: 2
       scph7001:
         gameseq: 4
         infoq: 2
         present: 2
+        slot1none: 1
         swapped: 2
   load-hw-ioe-reset:
     reason: 'loadq wait-load-2c and wait-load-1c: the kernel had reset the HW IOE during the VSync(72) (logged mask 0x01), the model keeps it (0x11): HW-flag decay
@@ -141,10 +164,13 @@ acknowledged:
     reason: 'the log delivers an asynchronous call''s events later than the instant model, or not yet: a second wait of the same unit takes what the model delivered
       at the call (T1''s loads re-measured past the first wait), an unconsumed call''s events arrive after the next call''s own resets (the model''s reset B set has
       already cleared them), or a lagging event shows in the start vector. Every difference is the log having an event ready that the model does not, or a wait mask
-      short of the model''s; the returns of the other calls are equal'
+      short of the model''s; the returns of the other calls are equal, except a _card_info the original refuses (0) while the earlier one is still outstanding'
     counts:
+      openbios:
+        newfile: 6
       scph7001:
         gameseq: 7
+        newfile: 6
         stale: 22
         unfmt: 4
   past-end:
@@ -156,6 +182,29 @@ acknowledged:
       scph7001:
         dirty: 1
         populated: 6
+  unmounted:
+    reason: 'the BIOS mounts a slot''s file system when it sweeps the cards (_bu_init, and the first failing file call) and a card it did not see then is not mounted: with
+      slot 1 empty at _bu_init (slot1none) or with no _bu_init at all (newfile) the first file calls on the card return 0 / -1 with no card access, the mount runs on in the
+      background and its HW IOE deliveries trail through the next several steps (a later wait takes them; a _card_load of the empty slot 1 meanwhile returns 0). The model''s
+      files are always mounted. Unreachable in the PC game: pc_game gives slot 1 a card and the boot calls _bu_init (docs/pc-card.md, "T6: images across"); with --no-card1
+      the PC lists slot 2 at once where the original needs a sweep first'
+    counts:
+      openbios:
+        newfile: 1
+        slot1none: 7
+      scph7001:
+        newfile: 1
+        slot1none: 7
+  file-clears-flag:
+    reason: 'with the change flag set (no _bu_init) the original drops it at the first successful file call (the control after the failing firstfile still gives IOE then NEW;
+      after a successful firstfile/nextfile every _card_info gives IOE, IOE); the model keeps the flag and answers NEW to the _card_info after a file call that consumed the
+      waiver, or to the second. One-shot per boot, so the call kinds cannot be told apart (the trials of one boot all come after the first successful call). Unreachable in the
+      PC game: _bu_init at boot clears the flag, and nothing sets it again (T1, "The change flag")'
+    counts:
+      openbios:
+        newfile: 8
+      scph7001:
+        newfile: 8
 steps:
 - set: scph7001
   variant: gameseq
@@ -515,3 +564,338 @@ steps:
   class: late-delivery
   problems:
   - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: slot1none
+  step: 19
+  tag: firstfile-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: slot1none
+  step: 20
+  tag: nextfile-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: slot1none
+  step: 21
+  tag: open-r-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 2, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: slot1none
+  step: 23
+  tag: wait-read-2
+  class: unmounted
+  problems:
+  - 'wait mask: model 00, log 10'
+- set: scph7001
+  variant: slot1none
+  step: 29
+  tag: e-wait-info-2
+  class: unmounted
+  problems:
+  - 'wait mask: model 44, log 10'
+- set: scph7001
+  variant: slot1none
+  step: 30
+  tag: e-_card_load
+  class: unmounted
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: slot1none
+  step: 32
+  tag: e-wait-load
+  class: unmounted
+  problems:
+  - 'start vector (lag): the log has 01 ready that the model lacks'
+  - 'wait mask: model 04, log 01'
+- set: scph7001
+  variant: newfile
+  step: 29
+  tag: X1-firstfile
+  class: unmounted
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: newfile
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: newfile
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: newfile
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: newfile
+  step: 53
+  tag: I3-nextfile-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 62
+  tag: I4-open-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: newfile
+  step: 63
+  tag: I4-open-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: newfile
+  step: 64
+  tag: I4-open-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: newfile
+  step: 75
+  tag: I5-read-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 77
+  tag: I5-read-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 88
+  tag: I6-close-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 99
+  tag: I7-write-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 101
+  tag: I7-write-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 110
+  tag: I8-format-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: newfile
+  step: 112
+  tag: I8-format-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: slot1none
+  step: 19
+  tag: firstfile-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+  - 'end vector: model 10, log 00'
+- set: openbios
+  variant: slot1none
+  step: 20
+  tag: nextfile-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: slot1none
+  step: 21
+  tag: open-r-2
+  class: unmounted
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 2, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: openbios
+  variant: slot1none
+  step: 23
+  tag: wait-read-2
+  class: unmounted
+  problems:
+  - 'wait mask: model 00, log 10'
+- set: openbios
+  variant: slot1none
+  step: 29
+  tag: e-wait-info-2
+  class: unmounted
+  problems:
+  - 'wait mask: model 44, log 10'
+- set: openbios
+  variant: slot1none
+  step: 30
+  tag: e-_card_load
+  class: unmounted
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: slot1none
+  step: 32
+  tag: e-wait-load
+  class: unmounted
+  problems:
+  - 'start vector (lag): the log has 01 ready that the model lacks'
+  - 'wait mask: model 04, log 01'
+- set: openbios
+  variant: newfile
+  step: 29
+  tag: X1-firstfile
+  class: unmounted
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: newfile
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: openbios
+  variant: newfile
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: newfile
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: openbios
+  variant: newfile
+  step: 53
+  tag: I3-nextfile-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 62
+  tag: I4-open-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: openbios
+  variant: newfile
+  step: 63
+  tag: I4-open-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: newfile
+  step: 64
+  tag: I4-open-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 10'
+- set: openbios
+  variant: newfile
+  step: 75
+  tag: I5-read-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 77
+  tag: I5-read-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 88
+  tag: I6-close-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 99
+  tag: I7-write-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 101
+  tag: I7-write-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 110
+  tag: I8-format-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: newfile
+  step: 112
+  tag: I8-format-again-wait
+  class: file-clears-flag
+  problems:
+  - 'wait mask: model 88, log 11'
+refused:
+- set: scph7001
+  variant: openasync
+  message: 'open with the asynchronous flag (0x8000) is not modelled'
+  reason: 'measured in T6 (docs/pc-card.md): open with 0x8000 returns a descriptor (2 here, not 1) and no event for thousands of poll rounds, a later read delivers and fills
+    the buffer after a delay, the closes answer -1 or 2: the original behaves differently from the synchronous calls in ways the game never meets. The model keeps its
+    loud refusal (the T3 row) and this entry requires it: the replay must stop at the open with the message'
+- set: openbios
+  variant: openasync
+  message: 'open with the asynchronous flag (0x8000) is not modelled'
+  reason: 'the same measurement on OpenBIOS (T6): see the scph7001 entry'
