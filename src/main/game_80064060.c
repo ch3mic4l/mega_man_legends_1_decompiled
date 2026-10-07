@@ -526,7 +526,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
+extern u8 D_80098A04;
+extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
+extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
+extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
+
+void func_80067D10(void) {
+    u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
+
+    D_8008FA84[0] = D_80098126[D_80098A04];
+    D_8008FA96[0] = D_80098124[D_80098805[0]];
+    D_8008FA94[0] = D_80098124[D_80098804[0]];
+    D_8008FA90[0] = D_80098124[D_80098803[0]];
+    D_8008FA8E[0] = D_80098124[D_80098802[0]];
+    D_8008FA8A[0] = D_80098124[D_80098801[0]];
+    D_8008FA88[0] = D_80098124[D_80098800[0]];
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
