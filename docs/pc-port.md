@@ -56,7 +56,7 @@ it closes at gate D4′ (the user's decision) after the user's two checks (the h
 | 5 | The pad read through `pad.c` into the PS1-layout buffer | `make pc-test`: `pc-padtest: PASS (351 checks; synthetic image of 60 sectors)`, `pc-padinput: PASS (410 checks; SDL 3, dummy video driver, virtual gamepad)`, 0, with the rest of `make pc-test` | Every pad bit, the measured buffer bytes, buffer lengths, vblank timing, SDL key events and a virtual gamepad into port 1's four bytes, chords, dead zone, unplug, multi-pad OR | The buffers the tests pass to `InitPAD` are the test's own host arrays, **not `ps1ram` objects** (a game `D_` buffer is a host address through `syms.ld`, so the call is the same, but this is not exercised). The pad bytes are 4-byte data, with no pointers, so "PS1 layout" is the byte values only. **A real keyboard/controller is open (user check 2).** Analog and DualShock modes are out of scope |
 | 6 | One stage archive's chunks loaded verbatim; the C walk with `PS1_P` over IDX/EBD visits the same nodes as the Python reference | `make pc-data`: `pc-data: PASS (2 image(s), ST02.BIN, 157 archives / 173 walks with --all (all-fnv1a32 0x5F5FB992) and all 205 archives / 388 walks with all seven walks ...)`, 0, 9 s | `ST02.BIN` (IDX, EBD, HED, STG, MDT) and all 205 archives, from both images through the CD HLE; all 568 type-0 chunks across the 205 archives equal the extracted archive (kind, address, size, SHA-1) and sit in `ps1ram` at their load addresses (the other chunk types are stepped over: their loading and dispatch, e.g. to the GPU or SPU, are outside this test's evidence; "The loader" below); the C walks (seven formats, every pointer followed with `PS1_P` over `include/stagedata.h` records) equal `datawalk.py` line for line (counts and checksums); planted bad pointers, a wrong translation and a wrong checksum are caught | The Python and the C walks are one author's reading of the formats: equal node sets are a reproduction contract, not proof that a visited word is a pointer ("The walk tool and the checksum"). No game function consumes the data through `PS1_P` yet; R4 (callbacks in disc data) is open; the formats beyond the seven walks are not walked ("Open (not blocking)") |
 | 7 | `make pc-check` green on all `src/main`; `make check` still green | `make pc-check`: `pc-check: 58 files compile clean, lint: 9 sites acknowledged` (historical, M6; m7-a110: `lint: 3 sites acknowledged`), 0, 4 s; `make check`: `make check: shift census: 5,829 main-range reference site(s) in 90 object(s) all acknowledged (abs-sym 5,009, word 810, lui 9, jump 1)` after `all 251 files byte-identical`, the `-G` tripwire and the disc check, 0, 12 s | Every PC-built source compiles on the host as 64-bit with `-Werror` on pointer/int casts; the lint holds; the PS1 side is byte-identical | `pc-check` is `-fsyntax-only` (the real compile is `make pc`'s `libgame.a`, whose game objects are the 165 of main's 1,147 functions that are C so far); *historical (M6):* 9 acknowledged sites incl. 7 pointer-bearing `extern`s. **Now (m7-a110): 3 acknowledged sites** (`addr` 1, `otmask` 1, `extern-ptr` 1: only `D_80098A80` is left under `extern-ptr`). Six of the seven were not objects needing native definitions but PS1-layout address words (`Cd_cur_request`, `Cd_request_tail`, `D_80087670` (a code-address table), `D_800987A4`, `D_80098938`, `D_800AD15C`): an 8-byte host pointer over a 4-byte PS1 slot corrupted the neighbouring word (the cause of the phantom sound command that stopped the PC at `func_8001AC58`). They are now `u32` fields followed with `PS1_P` / `PS1_FN` and written with `PS1_A` / `PS1_FN_ADDR` (C1), byte-identical on the PS1 (`make check`); `config/pc_native_data.yaml` is still empty |
-| 8 | The test programs clean under ASan+UBSan | `make pc-san-test`: `pc-san: PASS (14 programs, 11 negative controls, ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1, disc checks ran, 28 s)`, 0, 33 s | 11 negative controls each stop with their report; every `make pc-test` program, the GTE replay (output equal to the normal build's) and `pc-cd`/`pc-xa`/`pc-data` on the sanitized programs are clean | Only the test and check programs run under the sanitizers (no game code yet); SDL3 is not instrumented; `ps1ram` is one array, so an overrun from one disc chunk into a neighbour inside it is not an ASan finding |
+| 8 | The test programs and the game on the scripted path clean under ASan+UBSan | `make pc-san-test`: `pc-san: PASS (22 programs, 12 negative controls, ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1, disc checks ran, 107 s)`, 0, 110 s (m7-sangame r2; the M6 run was 14 programs, 11 controls, 28 s) | 12 controls (`pc_santest`): 11 each stop with their report, `none` must pass; every `make pc-test` program, the GTE replay (output equal to the normal build's), `pc-cd`/`pc-xa`/`pc-data`/`pc-gtelib` on the sanitized programs and `pc_game` through `game_run.py` (scratch card) on the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`: stop at `st00:func_80112568`, both presses down, no sanitizer text in output or log) are clean: 22 programs in all | Game code is checked only where the scripted path runs it: the user path (`... START` at `pass:4400`, 3 s more, same code up to the stage load) was run by hand, not in the test, and nothing past the first `pc_missing_*` stop runs, so every function behind it is unchecked until the stop moves. SDL3 is not instrumented; `ps1ram` is one array, so an overrun from one disc chunk into a neighbour inside it is not an ASan finding; UBSan `object-size` sees only the declared extent of a symbol ("Sanitizers") |
 
 Also run: **`make smoke`** (the PS1 side, boot to the first stage on the rebuilt disc): `smoke: PASS build/us/MML.cue (title @f1805, menu @f2316, stage @f2368, live 450 frames, longest gap between game frames 14)`, 0, 54 s.
 **`tools/ci_local.sh --pc`** on `429e228` (clean worktree: setup, tools, extract, make, check, hygiene, `pc-check`, `pc-test`, `pc-san-test`, `pc-cd`, `pc-xa`, `pc-data`, clean tree): `ci_local: 429e228: PASS (setup, tools, extract, build, check, hygiene, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, clean tree) in 269s, worktree removed`, 0 (the last PASS before this was on `7460e0d`)..
@@ -540,7 +540,7 @@ a game data symbol (it is not an input of `gen_syms.py`).
 ## Sanitizers
 
 M6 exit criterion: every test and check program is clean under ASan+UBSan (r3 section D (4)). `make pc-san` builds them in their own tree,
-`make pc-san-test` runs them (`tools/pc/san_test.py`; ~30 s after the build, the build ~6 s from scratch with SDL3 present).
+`make pc-san-test` runs them (`tools/pc/san_test.py`; ~100-120 s after the build: the longest are `pc_functest` ~46 s, `pc_libgtetest` ~10 s, the GTE replay stream ~15 s; the build ~6 s from scratch with SDL3 present, ~45 s with the game).
 
 **Flags** (`configure_pc.py --sanitize`, default build dir `build/pc-san`; the unit's flags are otherwise those of `build/pc`):
 compile `-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -U_FORTIFY_SOURCE`, link
@@ -554,13 +554,16 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
   instrument a common symbol, and `g_scratch` is a tentative definition; without it an overrun of the scratchpad is not reported.
 - **`-U_FORTIFY_SOURCE`**: Ubuntu's default fortify answers a `memset` overrun with `__memset_chk` before ASan's interceptors see it (a heap overrun
   went unreported); the two do not combine.
-- **Alignment is checked** (`-fno-sanitize=alignment` of r3 is not used): no program fires it today. r3 expected m2c-style type-punning, which is
-  game code, and no test program runs game code yet (`pc_selftest` links `libgame.a`, nothing is pulled from the archive). When the game runs
-  and a PS1-layout access trips the check, that is a finding to look at (an unaligned access is an x86-only accident, a bug on nothing else);
+- **Alignment is checked** (`-fno-sanitize=alignment` of r3 is not used): no program fires it today, game code included (`pc_game`, step 5). r3 expected m2c-style type-punning. When a PS1-layout access trips the check, that is a finding to look at (an unaligned access is an x86-only accident, a bug on nothing else);
   decide per finding, then, whether a layout fix or a narrow exemption is right.
 - **`ps1ram` is not instrumented** (it has an explicit section attribute; measured: an overrun past its end is a plain SEGV, or lands in `.psxprim`, never an ASan
   report). An overrun inside the arena is caught only by `ps1_to_host`'s range checks, the walkers' own checks and the loader's.
-- **The game objects are compiled instrumented but nothing runs them yet**: the first test that runs game code extends this section.
+- **The game objects are compiled instrumented and `pc_game` runs under them** (M7 task `m7-sangame`; step 5 below): game C is now checked at run time. The
+  UBSan `object-size` check compares every access with the extent of the *declared* object, so a game file that declares a one-byte symbol and then
+  reads or writes a record through a cast (m2c-style, `*(s32 *)&D_800C1B10`, `(FadeCtl *)&D_80098A68`) is reported even though the storage is `ps1ram` and
+  fine. That is not an artefact to suppress but a declaration that is too small: the fix is to declare the record (`extern GameRec D_800C1B10;`) or, where
+  the extent is unknown, an incomplete array (`extern u8 X[];`, which the codebase already uses so that a symbol keeps absolute addressing). It changes
+  no PS1 code: `make check` is the proof. `-fno-sanitize=object-size` is deliberately **not** set.
 
 **What `san_test.py` runs** (one line per program, last line `pc-san: PASS (...)` / `pc-san: FAIL (...)`; exit 0 / 1 / 2 a tree not built):
 
@@ -575,6 +578,13 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    The check programs' stderr goes to the wrappers' logs (`cdcheck.log`, `xacheck.log`, `datacheck.log`, `gtelib.log`), not to their own output, so `san_test.py` scans those
    logs for sanitizer reports (a CD negative run can end with a leak report and still exit with the code the wrapper expects: the verdict would be a PASS).
    `cd_check.py` takes the `syms.ld` and `build.ninja` beside the selected `--program`, so the sanitizer tree needs no `build/pc` output.
+5. **The game** (`pc_game`, the sanitized build of `make pc-game`) on the scripted path, through `game_run.py --program build/pc-san/pc_game --log
+   build/pc-san/game/pc_game.log --press cd:9+400 START --press cd:9+700 CROSS --frames 9000` (scratch card, own process group, the run's `--timeout` is
+   the step's): `game_run.py` must exit 0 (a `pc_missing_*` stop line, as the normal build ends today, or a return with the frame bound), both presses must go
+   down, and neither its output nor the log may hold sanitizer text (a leak report at exit is only text, so the log is scanned as for the wrappers). Needs the
+   disc image like step 4 and is skipped with it. ~6 s, deterministic (the virtual clock; no wall-clock input), so it stays in `make pc-san-test`. The user path
+   (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) was run by hand and reaches the same stop; it is not repeated in the
+   test (same code up to the stage load, 3 s more).
 
 **Run discipline.** Before anything runs, every output directory (`gte`, `cdtest-work`, `xatest-work`, `padtest-work`, and `cd`, `xa`, `data` for the wrappers) under
 the build directory is checked and emptied: a symbolic link among its components or inside it, a file with another hard link, or a path outside `build/` is a
@@ -584,10 +594,30 @@ group, which reaches the runner, and the runner forwards it. `ci_local.sh` follo
 so after a signal the group's SIGKILL deadline is 0.75 s (`SIGNAL_GRACE`, `stop_group`), also when the signal arrives during a timeout's longer grace and when a child
 ignores SIGINT: the detached group is gone before ci_local's KILL can end the runner. `tests/test_san_test.py` replays that sequence (TERM, 2 s, KILL, production timing,
 an INT-ignoring child). A SIGKILL of the runner itself cannot be forwarded.
+The game step nests a second group: the runner starts `game_run.py` (group 1), which starts the game in a session of its own (group 2). The runner's SIGINT reaches
+`game_run.py`'s guard only, so `game_run.py` stops group 2 itself, before it exits, with its own signal-aware deadline (`game_run.stop_group`, `SIGNAL_GRACE` 0.3 s
+from the signal, also when it arrives during the cleanup of `game_run.py`'s own timeout, whose normal grace is 2 s): about 0.4 s in all, inside the runner's 0.75 s, so
+the runner never has to kill a supervisor whose child it cannot reach. Chosen over a shorter caller-supplied grace (a signal during the 2 s cleanup would still
+wait it out) and over the runner supervising the game's group directly (it would have to know the game's pid and `game_run.py`'s argument rules).
+`tests/test_san_test.py` runs the real `run()` around the real `game_run.run()` around a game and a child that ignore SIGTERM, SIGINT and SIGHUP, the signal at the
+start, in the middle and during a timeout cleanup: no survivor 1.5 s later, the runner ended by itself (143); it fails with the old `game_run.py`.
 
 **Result (M6 task 12): no finding in any program.** The one thing the sanitizer tree changed was the compiler's `-Wclobbered` analysis of
 `src/pc/cdcheck/cdcheck.c` (setjmp/longjmp): the setjmp part now lives in a helper with `volatile` locals. `-Wextra` already contains `-Wclobbered`
 and the runtime and the programs build with `-Wall -Wextra -Werror`, so the normal build needs nothing added; the sanitizer tree is the stricter detector.
+
+**Result (M7 `m7-sangame`): the game under the sanitizers, two findings in two files, one defect class.** `build/pc-san/pc_game` stopped at once on UBSan's
+`object-size` check at `game_800155A4.c:121`; after that one was fixed a scratch tree with `-fsanitize-recover=undefined` (one run lists every site on
+the path) showed the rest: 23 sites, all in one function, `func_80017ED0`. Nothing from ASan, nothing else on either path.
+- `src/main/game_800155A4.c:121` `func_800155A4`: `*(s32 *)state = 0;` with `state = &D_800C1B10` declared `s8` ("store to address ... with insufficient space for an
+  object of type 's8'"). Cause: the file declared Game_work's first byte only while a `GameRec` of 0x210 bytes is
+  its own type (a declaration too small; class (c)). Fix: `extern GameRec D_800C1B10;`, `state->state`; `func_800155A4` and `func_80016BF4` (which reads the byte as `D_800C1B10.state`) still MATCH.
+- `src/main/game_80017618.c:409-437` `func_80017ED0` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&D_80098A68` with `D_80098A68` declared `s8`, and the same
+  bytes also reached as `D_80098A69` (+1), `D_80098A72` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
+  (`extern FadeCtl D_80098A68;`, its first byte `kind`), the fade task uses `c->mode`/`c->hA`/`c->hE` for those (one object instead of overlapping
+  declarations); `func_80017E94` (matching) reads `D_80098A68.kind` and still MATCHes.
+After both, the sanitized game ends where the normal one does on both paths (`st00:func_80112568` today), with no report. Findings of this kind will
+recur whenever a new function casts a small declaration to a record; `make pc-san-test` now catches it.
 
 ## Ordering tables
 
