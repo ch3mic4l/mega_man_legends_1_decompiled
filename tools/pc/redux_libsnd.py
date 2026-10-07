@@ -3,6 +3,7 @@
 
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
+                                              [--press MOMENT BUTTON[+BUTTON...][,HOLD] ...  --until-pass P]
 
 Runs the boot smoke (redux/boot_smoke.lua: title -> New Game menu -> first stage -> --frames live frames, headless, interpreter)
 with redux/libsnd_probe.lua loaded through MML_SMOKE_PROBE. The probe is passive. It puts an Exec breakpoint on each of the 24
@@ -17,6 +18,11 @@ This tool prints, per smoke state, the calls per function and the distinct retur
 the header numbers, the in-place change and the number of SsVabTransBodyPartly calls until it returned the id (against the two
 counts the header implies); the head reads per phase (offset runs and counts). The raw log goes to --out/libsnd.log; --out/libsnd.json
 holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: the contract check of src/pc/psyq/libsnd.c).
+
+With --press the boot smoke runs without its own pad taps (MML_SMOKE_NO_INPUT=1) and redux/frame_probe.lua, loaded by the libsnd
+probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port.md "Scripted input"), so
+the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
+ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded.
 
 The disc image is the one `make disc` builds, the ELF its main. A run only counts if the smoke itself passes (the log of a failed run
 is kept). Everything the tool writes stays under build/ (an outside --out is a setup error); Redux runs under `nice -n 10` in a
@@ -44,23 +50,30 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_fncov  # noqa: E402
 import buildpath  # noqa: E402
+import redux_frame  # noqa: E402
 import redux_libcd  # noqa: E402
 import smoke  # noqa: E402
 
 REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
 SCRIPT = ROOT / "redux" / "boot_smoke.lua"
 PROBE = ROOT / "redux" / "libsnd_probe.lua"
+FRAME_PROBE = ROOT / "redux" / "frame_probe.lua"
 BUILD = ROOT / "build"
 DEFAULT_OUT = BUILD / "pc" / "libsnd"
 SCRATCH_PARENT = BUILD / "pc" / "libsnd-work"
 SCHEMA = 1
 
-# The 24 library calls without an HLE in the boot, title and stage rungs (`closure.py --report --names`, the M7 study C.4).
+# The 24 library calls without an HLE in the boot, title and stage rungs (`closure.py --report --names`, the M7 study C.4) and the
+# 10 more the user path reached later (`closure.py`'s `stubs_lib`: the sequence player and the sound set-up calls).
 WATCHED = (
     "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SsSetSerialVol", "SpuSetEnv", "SsStart", "SsSetMVol",
     "SsSetStereo", "SsSetReservedVoice", "SsUtSetReverbType", "SsUtReverbOn", "SpuSetKey", "SsUtKeyOffV", "func_80070974",
     "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted", "SpuGetKeyStatus", "SpuSetKeyOnWithAttr",
     "SsUtGetVagAddr", "SsVabClose", "SsSetRVol", "SsUtSetReverbDepth",
+    # the sequence calls of func_8001AC58 / func_8001AA8C / func_8001B33C (task m7-sndsep) and the sound-set-up calls func_8001AEF0 and
+    # func_8001A0A8 make that the first probe did not watch
+    "SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
+    "SsIsEos", "SsSetMono", "func_80070634", "func_80070694",
 )
 VAB_OPEN, VAB_TRANS, VAB_CLOSE = "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabClose"
 RESERVED = "SsSetReservedVoice"
@@ -202,8 +215,9 @@ def parse_log(text):
     return out
 
 
-def validate_log(log):
-    """[problem, ...]: why a parsed log cannot be a finished, clean measurement (empty = fine)."""
+def validate_log(log, need_live=True):
+    """[problem, ...]: why a parsed log cannot be a finished, clean measurement (empty = fine). `need_live`: the smoke's first stage
+    must have been observed (not demanded of a scripted-input run, which ends at a game pass)."""
     out = []
     end = log["end"]
     if end is None:
@@ -219,7 +233,7 @@ def validate_log(log):
             out.append(f"the `end` line counts {end['calls']} call(s) and {end['rets']} return(s), the log holds "
                        f"{len(log['calls'])} and {rets}")
     live = sum(n for ph, n in log["frames"].items() if ph.startswith("LIVE/"))
-    if live == 0:
+    if live == 0 and need_live:
         out.append("no LIVE frame: the smoke's first stage was never observed")
     if not log["calls"]:
         out.append("no call was logged (no game code called a watched function while gp was ROCK_NEO's)")
@@ -438,11 +452,12 @@ def redux_command(redux, cue, script, memcards):
     return smoke.redux_command(redux, cue, script, memcards)
 
 
-def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
-    """Returns (ok, message, log text, the BIOS Redux says it loaded)."""
+def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None):
+    """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
+    (the game pass at which the run ends) is the scripted-input mode."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
-                    ("boot script", SCRIPT), ("probe script", PROBE)):
+                    ("boot script", SCRIPT), ("probe script", PROBE), *((("frame probe script", FRAME_PROBE),) if presses else ())):
         if not p.is_file():
             raise SetupError(f"no {what}: {p}")
     # every path this run writes is judged here, before the first directory is created, file written or subprocess started (the
@@ -476,8 +491,22 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
                    MML_SMOKE_PROBE=str(PROBE), MML_LIBSND_LOG=str(probe_log), MML_LIBSND_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
         env.pop("MML_SMOKE_MENU_DWELL", None)
-        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py plays without input
+        env.pop("MML_SMOKE_NO_INPUT", None)       # only redux_frame.py and --press play without the smoke's taps
+        if presses:
+            raw_dir = work / "raw"
+            raw_dir.mkdir()
+            frame_syms = work / "frame_syms.lua"
+            frame_syms.write_text(smoke.syms_lua(redux_frame.probe_syms(symbols, exe)))
+            # the smoke's own end (LIVE_FRAMES live frames after the stage) must not come before the pass the run is to end at
+            env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(work / "frame.log"),
+                       MML_FRAME_SYMS=str(frame_syms), MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=f"pass:{until_pass}",
+                       MML_FRAME_PRESS=redux_frame.press_env(presses))
+        else:
+            for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
+                env.pop(k, None)
         cmd = redux_command(redux, cue, SCRIPT, (work / "mc1.mcd", work / "mc2.mcd"))
+        if presses:
+            cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")      # as redux_frame.py: the frame probe reads the GPU
         # Redux's stdout goes to a file in the private scratch directory, never to a name the caller chose (smoke.run_group opens
         # its log with a plain open("wb"), which follows links); --log is published by publish() through write_output().
         def publish():
@@ -508,9 +537,30 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0):
         return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, r.bios
     if r.timed_out:
         return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, r.bios
+    if presses and "frame-probe" not in text:
+        return False, f"the run did not end at pass {until_pass}: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
         return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
     return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, r.bios
+
+
+def parse_presses(pairs):
+    """redux_frame's press dicts from the command line's (MOMENT, BUTTON[,HOLD]) pairs: the spelling and limits of `pc_game --press`
+    (the hold is a count of passes, at least redux_frame.MIN_REDUX_HOLD: the Redux pad is never shown a shorter tap)."""
+    out = []
+    for spec, what in pairs:
+        button, _, hold = what.partition(",")
+        names = button.split("+")
+        if not redux_frame.valid_spec(spec) or not all(b in redux_frame.BUTTONS for b in names):
+            raise SetupError(f"--press {spec} {what}: not MOMENT (pass:P or cd:N+K) and BUTTON[+BUTTON...][,HOLD]")
+        try:
+            h = int(hold) if hold else redux_frame.DEFAULT_HOLD
+        except ValueError:
+            raise SetupError(f"--press {spec} {what}: the hold is not a number") from None
+        if not redux_frame.MIN_REDUX_HOLD <= h <= redux_frame.MAX_HOLD:
+            raise SetupError(f"--press {spec} {what}: the hold must be {redux_frame.MIN_REDUX_HOLD}..{redux_frame.MAX_HOLD} passes")
+        out.append({"spec": spec, "button": "+".join(b for b in redux_frame.BUTTONS if b in set(names)), "hold": h})
+    return out
 
 
 def write_json(path, log, bios="?"):
@@ -528,10 +578,18 @@ def main(argv=None):
     ap.add_argument("--redux", default=str(REDUX))
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
     ap.add_argument("--grace", type=float, default=5.0)
+    ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
+                    help="scripted pad input at a game event, as pc_game --press (repeatable; needs --until-pass; the smoke's own taps are off)")
+    ap.add_argument("--until-pass", type=int, metavar="P", help="with --press: end the run at the P-th pass of the game's frame loop")
+    ap.add_argument("--exe", default=str(ROOT / "build/us/ROCK_NEO.EXE"), help="the EXE the frame-loop check reads (--press)")
     args = ap.parse_args(argv)
     try:
+        presses = parse_presses(args.press)
+        if bool(presses) != (args.until_pass is not None):
+            raise SetupError("--press and --until-pass go together")
         with smoke.terminate_guard() as guard:
-            ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace)
+            ok, msg, text, bios = run(args.cue, args.elf, args.frames, args.timeout, args.out, args.redux, args.log, args.grace,
+                                      presses, args.until_pass, args.exe)
             guard.check()
         print(f"== libsnd: {msg}")
         raw = Path(args.out) / "libsnd.log"
@@ -544,7 +602,7 @@ def main(argv=None):
         if not ok:
             print(f"redux_libsnd: FAILED: {msg}", file=sys.stderr)
             return 1
-        problems = validate_log(log)
+        problems = validate_log(log, need_live=not presses)
         if problems:
             for pr in problems:
                 print(f"redux_libsnd: FAILED: probe log: {pr} (raw log: {raw})", file=sys.stderr)

@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
+import redux_frame  # noqa: E402
 import redux_libsnd as rl  # noqa: E402
 import smoke  # noqa: E402
 
@@ -190,7 +191,10 @@ def elf_world(skip=()):
 
 def test_probe_symbols_has_every_watched_function_the_return_sites_and_the_library_ranges():
     syms = rl.probe_symbols(*elf_world())
-    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 24
+    assert set(syms["Funcs"]) == set(rl.WATCHED) and len(rl.WATCHED) == 34
+    # the 24 of the first task, then the sequence calls and the sound set-up calls of the SEP path (task m7-sndsep)
+    assert rl.WATCHED[24:] == ("SsSepOpen", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c",
+                               "SsIsEos", "SsSetMono", "func_80070634", "func_80070694")
     assert syms["Game_stage"] == 0x800B0000 and syms["Main_gp"] == 0x80097864
     assert (0x80011D00 + 8, "SsInit") in syms["Sites"] and (0x80011D10 + 8, "SpuSetKey") in syms["Sites"]
     # the library range holds the non-C functions (the 24 watched ones too) and touching ones are one range
@@ -614,3 +618,75 @@ def test_an_ambient_no_input_switch_is_not_passed_on(world, capsys, monkeypatch)
     fake = Fake()
     rc, out, err = run_main(world, capsys, fake)
     assert rc == 0 and all("MML_SMOKE_NO_INPUT" not in c[1] for c in fake.calls)
+
+
+# --- scripted input (--press / --until-pass) -------------------------------------------------------------------------------------
+
+def test_parse_presses_takes_the_spelling_of_pc_game_press():
+    assert rl.parse_presses([("cd:9+400", "START"), ("pass:4400", "CROSS+START,9")]) == [
+        {"spec": "cd:9+400", "button": "START", "hold": redux_frame.DEFAULT_HOLD},
+        {"spec": "pass:4400", "button": "START+CROSS", "hold": 9}]
+    assert rl.parse_presses([]) == []
+
+
+@pytest.mark.parametrize("pair", [("cd:9", "START"), ("pass:0", "START"), ("pass:5", "NOPE"), ("pass:5", "START,x"), ("pass:5", "START,3"),
+                                  ("frame:5", "START")])
+def test_parse_presses_refuses_what_pc_game_or_the_redux_pad_would_not_take(pair):
+    with pytest.raises(rl.SetupError):
+        rl.parse_presses([pair])
+
+
+def test_press_and_until_pass_go_together(world, capsys):
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake, "--press", "cd:9+400", "START")
+    assert rc == 2 and "go together" in err and fake.calls == []
+    rc, out, err = run_main(world, capsys, fake, "--until-pass", "7000")
+    assert rc == 2 and "go together" in err and fake.calls == []
+
+
+@pytest.fixture
+def press_world(world, monkeypatch):
+    exe = world["build"] / "us" / "ROCK_NEO.EXE"
+    exe.write_bytes(b"x")
+    monkeypatch.setattr(redux_frame, "probe_syms", lambda symbols, exe_: {"Game_stage": 0x800B0000, "Main_gp": 0x80097864, "Main_entry": 0x80011C90,
+                                                                          "Loop_top": 0x80011CE8, "Cd_request_finish": 0x8001D000, "Frame_buf": 0x80098934})
+    monkeypatch.setattr(rl, "FRAME_PROBE", ROOT / "redux" / "frame_probe.lua")
+    world["args"] = [*world["args"], "--exe", str(exe)]
+    return world
+
+
+def test_a_scripted_run_turns_the_smokes_taps_off_loads_the_frame_probe_and_ends_at_the_pass(press_world, capsys):
+    fake = Fake(result="PASS frame-probe moments=1", log_text=BODY.replace("phase LIVE/win=0x13/gs=0 frames=450\n", "")
+                + "end errors=0 calls=9 rets=9\n")
+    rc, out, err = run_main(press_world, capsys, fake, "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS,8", "--until-pass", "7700")
+    assert rc == 0 and err == "" and "== libsnd: smoke PASS" in out
+    (cmd, env, timeout), = fake.calls
+    assert env["MML_SMOKE_NO_INPUT"] == "1" and env["MML_LIBSND_FRAME_PROBE"] == str(ROOT / "redux" / "frame_probe.lua")
+    assert env["MML_FRAME_PRESS"] == "cd:9+400|START|6;cd:9+700|CROSS|8" and env["MML_FRAME_MOMENTS"] == "pass:7700"
+    assert int(env["MML_SMOKE_LIVE_FRAMES"]) >= 4 * 7700 and env["MML_SMOKE_PROBE"] == str(rl.PROBE)
+    assert "-softgpu" in cmd and cmd.index("-softgpu") == cmd.index("-interpreter") + 1
+
+
+def test_a_scripted_run_that_the_smoke_ended_before_the_pass_is_exit_1(press_world, capsys):
+    fake = Fake(result="PASS state=LIVE frames=450")
+    rc, out, err = run_main(press_world, capsys, fake, "--press", "cd:9+400", "START", "--until-pass", "7700")
+    assert rc == 1 and "did not end at pass 7700" in err
+
+
+def test_a_plain_run_has_no_frame_probe_environment(world, capsys, monkeypatch):
+    for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"):
+        monkeypatch.setenv(k, "x")
+    fake = Fake()
+    rc, out, err = run_main(world, capsys, fake)
+    assert rc == 0 and all(k not in fake.calls[0][1] for k in ("MML_FRAME_PRESS", "MML_FRAME_MOMENTS", "MML_LIBSND_FRAME_PROBE"))
+
+
+def test_a_scripted_run_may_end_without_a_live_frame():
+    log = rl.parse_log(BODY.replace("phase LIVE/win=0x13/gs=0 frames=450\n", "") + "end errors=0 calls=9 rets=9\n")
+    assert rl.validate_log(log, need_live=False) == [] and any("LIVE" in p for p in rl.validate_log(log))
+
+
+def test_the_probe_chains_the_frame_probes_final_dump_after_its_own():
+    code = lua_code(LUA)
+    assert "MML_LIBSND_FRAME_PROBE" in code and re.search(r"dofile\(FRAME_PROBE\)", code) and "frame_finish" in code
+    assert code.index("dofile(FRAME_PROBE)") < code.index("SMOKE.on_finish =")

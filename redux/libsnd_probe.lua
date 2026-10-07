@@ -39,6 +39,15 @@ local ffi = require("ffi")
 local LOG_PATH = assert(os.getenv("MML_LIBSND_LOG"), "MML_LIBSND_LOG not set")
 local SYMS = assert(dofile(assert(os.getenv("MML_LIBSND_SYMS"), "MML_LIBSND_SYMS not set")), "MML_LIBSND_SYMS returned nothing")
 local SMOKE = assert(MML_SMOKE, "libsnd_probe.lua is loaded by boot_smoke.lua (MML_SMOKE_PROBE)")
+-- Optional scripted input (tools/pc/redux_libsnd.py --press): MML_LIBSND_FRAME_PROBE names redux/frame_probe.lua, which this file loads
+-- first so that its game-event presses (MML_FRAME_PRESS) drive the pad and its last moment ends the run; the boot smoke then runs with
+-- MML_SMOKE_NO_INPUT=1. Its final dump is chained from ours below.
+local FRAME_PROBE = os.getenv("MML_LIBSND_FRAME_PROBE")
+local frame_finish
+if FRAME_PROBE then
+    dofile(FRAME_PROBE)
+    frame_finish = SMOKE.on_finish
+end
 
 MML_LIBSND = { handles = {}, errors = {}, nerrors = 0, seq = 0, rets = 0, pending = {}, heads = {}, reads = {}, read_order = {},
                frames = {}, frame_order = {} }
@@ -251,6 +260,7 @@ SMOKE.on_finish = function()
         if not c1 then error("cannot close the log: " .. tostring(why), 0) end
     end)
     if not ok then print("libsnd_probe: final dump failed: " .. tostring(err)) end
+    if frame_finish then pcall(frame_finish) end
 end
 
 w("libsnd 1\n")
