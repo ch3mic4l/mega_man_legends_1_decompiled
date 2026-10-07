@@ -971,7 +971,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8004174C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041A44);
+void func_80041A44(u8 *rec, u32 flags) {
+    s32 v;
+
+    if (*(s8 *)(rec + 0x74) != 0 || (flags & 0x41000000) != 0) {
+        v = 0xC;
+    } else if (*(s16 *)(rec + 0x6E) <= 0) {
+        v = 0xC;
+    } else {
+        if (rec[9] == 0xB && rec[0xA] < 2) {
+            return;
+        }
+        v = 0xB;
+    }
+    rec[9] = v;
+    rec[0xA] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041AB0);
 
