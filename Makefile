@@ -283,6 +283,7 @@ pc-test: pc
 	build/pc/pc_sndtest
 	build/pc/pc_videotest
 	build/pc/pc_functest
+	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
 # make check or tools/ci_local.sh's default run (its --pc step runs pc-san-test)
