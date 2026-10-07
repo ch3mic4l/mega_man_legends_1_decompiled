@@ -1338,7 +1338,7 @@ void func_8003BD0C(u8 *arg0, s32 arg1) {
     n = 1;
     mask = 0xFFFF0000;
     for (p = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; n < 0x800; n++, p += 6) {
-        u32 node = *(u32 *)(p + 1);
+        u32 node = ((IdxRecord *)(p - 3))->node;
 
         if (node == 0) {
             break;
@@ -1363,7 +1363,7 @@ void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2) {
     n = 1;
     mask = 0xFFFF0000;
     for (p = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; n < 0x800; n++, p += 6) {
-        u32 node = *(u32 *)(p + 1);
+        u32 node = ((IdxRecord *)(p - 3))->node;
         u32 hi;
 
         if (node == 0) {
