@@ -611,7 +611,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F538);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F588);
 
-s32 func_80040AEC(void);
+s32 func_80040AEC(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
 s32 func_800411DC(u8 *rec);
 s32 func_800410D4(u8 *rec);
@@ -635,7 +635,7 @@ void func_8003F5D8(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
     u16 edge = *(u16 *)(rec + 0x11E);
 
-    if (func_80040AEC() != 0 || func_800411DC(rec) != 0) {
+    if (func_80040AEC(rec) != 0 || func_800411DC(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
@@ -884,7 +884,20 @@ s32 func_80040818(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040AEC);
+extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
+
+/* Whether the actor record stops here (mode 0xE): the byte Game_work+0x83 is 1, or the pad words +0x140 and +0x11C share a bit; it then sets the mode
+ * byte +9 to 0xE and the halfword +0xA to 0. */
+s32 func_80040AEC(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if (D_800C1B93[0] == 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
+        rec[9] = 0xE;
+        *(s16 *)(rec + 0xA) = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040B34);
 
@@ -1224,7 +1237,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042154);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
 
-extern u8 D_800C1B93[]; /* inside Game_work: a flag byte (outside the gp window) */
 s32 func_8004324C(void *rec);
 s16 func_8001B2F0(s32 voice);
 
