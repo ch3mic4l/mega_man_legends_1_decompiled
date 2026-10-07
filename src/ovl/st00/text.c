@@ -2768,7 +2768,28 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801156C8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115848);
 
+/* A box entry of a stage object's table (PS1-layout, 0x10 bytes; the dispatch of func_80114504 passes it): the offsets from the record's position, then the
+ * extents. */
+typedef struct {
+    u8 f0, f1;
+    s8 ox, oy;
+    u16 w, h;
+} StgBoxEnt;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
+ * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard.md). */
+s32 func_801159F8(StgRec *arg0, u8 *arg1) {
+    StgBoxEnt *e = (StgBoxEnt *)arg1;
+
+    if ((u16)(arg0->f38.x - e->ox) < e->w) {
+        return (u16)(arg0->f38.y - e->oy) < e->h;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801159F8);
+#endif
 
 extern u32 D_8011CCE4[];
 
