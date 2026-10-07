@@ -31,6 +31,10 @@
 --   wait mask=<hex> hits=<n> rounds=<n> seen=<i,i,..>   (a `wait` step) what r_wait_all returned and left in the mailbox
 --   sio txw=<n> rxr=<n> ctlw=<n>         (before `idle`) the CPU stores to the serial port's data register 0x1F801040, the loads from it,
 --                                        and the stores to its control register 0x1F80104A, in the step; counts only
+--   card <tag> slot=<n> len=<n> fnv=<hex>  (a step that asks for it, before `evs idle`) the card file of slot n (0 or 1) as Redux has it on
+--                                        disk at the end of the step (Redux writes the whole file back after every sector it changes):
+--                                        its length and 32-bit FNV-1a; the bytes are copied to <snapdir>/<tag>.mcd for the tool to read
+--                                        back (the tool prints structure, never bytes, and removes the copies with the scratch directory)
 --   mem <tag> <addr> <hex bytes>         memory the step asked to see, at the end of the step
 --   hash <tag> <addr> <len> <hex>        a 32-bit FNV-1a of a memory range at the end of the step
 --   idle t=<cyc>                         the step is over (its call, its delay)
@@ -42,8 +46,11 @@
 --
 -- Environment: MML_LIBCARD_PLAN (a Lua chunk returning {stub=<flat stub image>, load=<its address>, start=, mailbox=, sync_point=,
 -- call_point=, ret_point=, idle_point=, finished_spin=, setup_done=, poll_hit=, hook=<the EXE's main>, log=<output file>,
--- kernel={open=,enable=,test=,enter=,exit=}, steps={{case=,tag=,fn=,args={..},delay=,setup=,wait=,open=,fd=,pre={{addr=,hex=}..},
--- fill={{addr=,len=}..}, look={{tag=,addr=,len=}..}, hash={{tag=,addr=,len=}..}}..}});
+-- kernel={open=,enable=,test=,enter=,exit=}, cardfiles={<slot 0 file>, <slot 1 file>}, snapdir=<directory for the card copies>,
+-- steps={{case=,tag=,fn=,args={..},delay=,setup=,wait=,open=,openkey=,fd=,fdkey=,pre={{addr=,hex=}..}, fill={{addr=,len=}..},
+-- look={{tag=,addr=,len=}..}, hash={{tag=,addr=,len=}..}, cards={{tag=,slot=}..}}..}});
+-- (`open`: the step is an `open`, its return is remembered as the last descriptor and under `openkey` if there is one; `fd` is the position
+-- of an argument that takes the descriptor the last `open` returned, or the one `fdkey` names.)
 -- MML_LIBCARD_RESULT (a file for the final line `PASS steps=N` or `FAIL <reason>`).
 --
 -- Redux rules this file follows (docs/emulator.md, "Boot smoke"): every listener lives in a global; every handler runs under pcall;
@@ -54,7 +61,7 @@ local ffi = require("ffi")
 local PLAN = assert(dofile(assert(os.getenv("MML_LIBCARD_PLAN"), "MML_LIBCARD_PLAN not set")))
 local RESULT_PATH = assert(os.getenv("MML_LIBCARD_RESULT"), "MML_LIBCARD_RESULT not set")
 
-MML_LIBCARD = { handles = {}, step = 0, done = false, in_step = false, case = nil, calls = 0, rets = 0, call_t = 0, ev = {}, txw = 0,
+MML_LIBCARD = { opened = {}, handles = {}, step = 0, done = false, in_step = false, case = nil, calls = 0, rets = 0, call_t = 0, ev = {}, txw = 0,
                 rxr = 0, ctlw = 0, listeners = {} }
 local S = MML_LIBCARD
 
@@ -164,7 +171,9 @@ local function prepare_step(st)
     ram_u32(mb + 0x08)[0] = st.fn
     local args = {}
     for i = 1, 4 do args[i] = (st.args or {})[i] or 0 end
-    if st.fd then args[st.fd] = S.last_open or 0xFFFFFFFF end    -- a file descriptor argument is what the last `open` returned
+    if st.fd then    -- a file descriptor argument is what the last `open` (or the one `fdkey` names) returned
+        args[st.fd] = (st.fdkey and S.opened[st.fdkey]) or (not st.fdkey and S.last_open) or 0xFFFFFFFF
+    end
     for i = 1, 4 do ram_u32(mb + 0x0C + 4 * (i - 1))[0] = args[i] end
     S.cur_args = args
     ram_u32(mb + 0x20)[0] = st.delay or 0
@@ -235,7 +244,10 @@ local function on_ret()
     S.rets = S.rets + 1
     emit(string.format("ret %d %s cycles=%d at=%d", S.calls, hex32(R.GPR.n.v0), now - S.call_t, now))
     local st = PLAN.steps[S.step]
-    if st and st.open then S.last_open = bit.band(R.GPR.n.v0, 0xFFFFFFFF) end
+    if st and st.open then
+        S.last_open = bit.band(R.GPR.n.v0, 0xFFFFFFFF)
+        if st.openkey then S.opened[st.openkey] = S.last_open end
+    end
 end
 
 -- the kernel's copy of the 8 events: its table base and size words (0x120, 0x124), each entry's class / status / spec / mode, and a
@@ -245,8 +257,9 @@ local function on_setup_done()
     local mb = PLAN.mailbox
     local base, size = ram_u32(0x120)[0], ram_u32(0x124)[0]
     emit(string.format("evcbtab base=%s size=%s", hex32(base), hex32(size)))
-    if base < 0x200000 then base = base + 0x80000000 end    -- the word may hold the address in its KUSEG form
-    if base < 0x80000000 or base >= 0x80200000 then return end
+    -- the word holds the table's address in whatever segment the BIOS wrote it (KUSEG, KSEG0 or, in the retail BIOS, KSEG1: 0xA000E028)
+    if bit.band(base, 0x1FFFFFFF) >= 0x200000 or bit.rshift(base, 29) == 3 or bit.rshift(base, 29) == 7 then return end
+    base = 0x80000000 + bit.band(base, 0x1FFFFFFF)
     for i = 0, 7 do
         local h = ram_u32(mb + 0x50 + 4 * i)[0]
         local idx = bit.band(h, 0xFFFF)
@@ -298,6 +311,26 @@ local function on_idle()
     end
     for _, l in ipairs(st.hash or {}) do
         emit(string.format("hash %s %s %d %s", l.tag, hex32(l.addr), l.len, hex32(fnv1a(l.addr, l.len))))
+    end
+    for _, c in ipairs(st.cards or {}) do
+        local f = io.open(PLAN.cardfiles[c.slot + 1], "rb")
+        local data = f and f:read("*a")
+        if f then f:close() end
+        if not data then
+            return finish(false, string.format("FAIL case %s step %s: card file of slot %d unreadable", st.case, st.tag, c.slot))
+        end
+        local h = 0x811C9DC5
+        for i = 1, #data do
+            h = bit.bxor(h, data:byte(i)) % 4294967296
+            h = ((bit.lshift(h, 24) % 4294967296) + h * 0x193) % 4294967296
+        end
+        local o = io.open(PLAN.snapdir .. "/" .. c.tag .. ".mcd", "wb")
+        if not o then
+            return finish(false, string.format("FAIL case %s step %s: cannot write the copy of %s", st.case, st.tag, c.tag))
+        end
+        o:write(data)
+        o:close()
+        emit(string.format("card %s slot=%d len=%d fnv=%s", c.tag, c.slot, #data, hex32(h)))
     end
     local snap = ev_snapshot()
     if snap then
