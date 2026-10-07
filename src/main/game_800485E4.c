@@ -5,6 +5,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "playerpos.h"
+#include "scene.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
@@ -2630,7 +2631,6 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
 s32 func_80051970(u8 *rec);
 s32 func_800519E4(Stg_ent *ent);
 s32 func_80051A78(Stg_ent *ent);
-void func_8001DA8C(u32);
 void func_8001F6C4(void);
 void func_8002EE90(s32 a, s32 b);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
@@ -3067,7 +3067,6 @@ s32 func_800519E4(Stg_ent *ent) {
 }
 
 extern s8 D_800C1B62[];
-void func_8001DDE4(s8 arg0);
 
 /* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
  * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */

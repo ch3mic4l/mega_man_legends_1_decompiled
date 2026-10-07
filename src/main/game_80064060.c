@@ -1,8 +1,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libapi.h"
+#include "scene.h"
 
-void func_8001DA8C(s32 arg0);
 
 /* Four 12-byte records: an active byte at +0 and a handler index byte at +2 (PS1-layout). */
 typedef struct {

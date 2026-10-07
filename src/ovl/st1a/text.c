@@ -1,13 +1,14 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "stgspawn.h"
+#include "actoranim.h"
+#include "scene.h"
 
 extern u8 D_80130610[];
 
 s32 func_8003648C(void *, void *);
 
 s32 func_8001DA58(u32 arg0);
-void func_8001DDE4(s32);
 
 s16 func_8010BE58(StgRec *, s32);
 
@@ -21,7 +22,6 @@ s32 func_80107110(s32 arg0);
 
 void func_801022DC(s32 arg0, s32 arg1);
 
-void func_80032488(void *arg0);
 
 void func_800319F4(u8 *arg0);
 

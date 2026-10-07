@@ -6,6 +6,8 @@
 
 #include "ps1ptr.h"
 #include "psyq/libc.h"
+#include "actoranim.h"
+#include "scene.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -15,7 +17,6 @@ extern u32 D_80108C10;
 extern s16 D_80108C14;
 
 void func_800322A8(StgRec *, s32, s32);
-void func_80032488(StgRec *);
 
 void func_80031988(u8 *arg0);
 
@@ -98,7 +99,6 @@ void func_8010021C(void) {
 }
 
 extern s8 D_800C1B92[];
-void func_8001DDE4(s32);
 
 /* A title controller handler: when bit 7 of D_800C1B92 is set and the state is 0, play sound 0xA and move to state 1. */
 void func_80100270(TitleCtl *c) {

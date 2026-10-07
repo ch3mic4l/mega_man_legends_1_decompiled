@@ -3,6 +3,7 @@
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "stgspawn.h"
+#include "actoranim.h"
 
 extern u8 D_80122060[];
 
@@ -13,7 +14,6 @@ extern u8 D_80121AA8[];
 void func_800334C4(u8 *arg0);
 void func_80032538(u8 *arg0);
 
-void func_80032488(u8 *arg0);
 void func_8010B7A4(u8 *arg0);
 
 void func_8010534C(StgRec *);

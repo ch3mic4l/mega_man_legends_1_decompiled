@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 
 #include "ps1ptr.h"
+#include "scene.h"
 
 extern u32 D_80113E9C;
 extern s16 D_80113EA0;
@@ -45,7 +46,6 @@ void func_80053A30(void);
 void func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_8001DA8C(s32 arg0);
 
 void func_800318D8(u8 *arg0);
 

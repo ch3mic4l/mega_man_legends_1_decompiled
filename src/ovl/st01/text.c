@@ -6,6 +6,7 @@
 #include "objhdr.h"
 #include "stgspawn.h"
 #include "ovl/titlectl.h"
+#include "scene.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence checked against the asm by
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
@@ -40,7 +41,6 @@ extern u32 D_80098934[];
 void func_80013420(void);
 void func_80012F78(void (*)(void));
 void func_80017C30(s32);
-void func_8001DDE4(s32);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);

@@ -1,13 +1,13 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "scene.h"
 
 s32 func_8003648C(void *, void *);
 
 void func_80109E1C(u8 *);
 
 s32 func_8001DA58(u32 arg0);
-void func_8001DDE4(s32);
 
 void func_8010F888(void *arg0);
 

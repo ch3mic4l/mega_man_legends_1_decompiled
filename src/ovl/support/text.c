@@ -1,8 +1,8 @@
 #include "common.h"
+#include "actoranim.h"
 
 void func_801D9C74(void);
 
-void func_80032488(void *arg0);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8130);
 

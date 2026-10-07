@@ -1,11 +1,11 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "scene.h"
 
 void func_8010D718(u8 *);
 
 s32 func_8001DA58(u32 arg0);
-void func_8001DDE4(s32);
 
 void func_80031988(u8 *arg0);
 
@@ -17,7 +17,6 @@ extern s8 D_800C1B10;
 
 void func_80101B84(void *arg0);
 
-void func_8001DA8C(s32 arg0);
 
 void func_800319F4(u8 *arg0);
 

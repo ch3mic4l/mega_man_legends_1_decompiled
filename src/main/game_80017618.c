@@ -8,6 +8,7 @@
 #include "stgqueue.h"
 #include "stgspawn.h"
 #include "stgscroll.h"
+#include "scene.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -2661,7 +2662,6 @@ void func_8001D974(void) {
 }
 
 typedef void RecFn(u8 *rec);
-void func_8001DA8C(u32 n);
 extern s8 D_800C356C;    /* nonzero: skip the stage hook below */
 extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
 extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */

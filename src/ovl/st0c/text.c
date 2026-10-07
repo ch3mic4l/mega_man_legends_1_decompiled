@@ -2,6 +2,7 @@
 #include "ovl/stgrec.h"
 
 #include "psyq/libc.h"
+#include "scene.h"
 
 void func_8001DEE4(void);
 void func_8001E4C4(void *, void *);
@@ -18,7 +19,6 @@ void func_80053A30(void);
 void func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_8001DA8C(s32 arg0);
 
 void func_80031988(u8 *arg0);
 

@@ -3,6 +3,8 @@
 #include "stgqueue.h"
 
 #include "psyq/libc.h"
+#include "actoranim.h"
+#include "scene.h"
 
 void func_800322A8(StgRec *, s32, s32);
 
@@ -16,11 +18,9 @@ void func_80053A30(void);
 void func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_8001DA8C(s32 arg0);
 
 void func_8011C060(void *arg0);
 
-void func_80032488(void *arg0);
 
 void func_8001F158(void);
 

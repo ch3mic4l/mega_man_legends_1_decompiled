@@ -2,9 +2,9 @@
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "stgqueue.h"
+#include "scene.h"
 
 extern u16 Game_stage;
-void func_8001DA8C(s32 arg0);
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);

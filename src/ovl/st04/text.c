@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "scene.h"
 
 void func_80101E68(s32);
 
@@ -12,7 +13,6 @@ void func_80053A30(void);
 void func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_8001DA8C(s32 arg0);
 
 void func_800318D8(u8 *arg0);
 

@@ -5,6 +5,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
 #include "psyq/libc.h"
+#include "actoranim.h"
 
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
@@ -267,7 +268,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
  * understood). */
 /* Animation tick: counts the record's delay (byte +0xA5) down; at 0 reads the current entry's control byte (+3): negative with the low 7 bits
  * selecting another entry (jump) or -1 (restart this entry's delay from its byte +1), otherwise the next entry (8 bytes on). Then reloads the pose. */
-void func_80032488(u8 *arg0) {
+void func_80032488(void *rec) {
+    u8 *arg0 = rec;
     u8 *entry = PS1_P(u8, *(u32 *)(arg0 + 0x98)); /* PS1-layout */
     s32 op;
     u32 next;

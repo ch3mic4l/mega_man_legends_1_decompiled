@@ -3,9 +3,9 @@
 #include "ps1ptr.h"
 
 #include "psyq/libc.h"
+#include "scene.h"
 
 extern u16 Game_stage;
-void func_8001DA8C(s32 arg0);
 
 void func_80052528(s32 arg0);
 

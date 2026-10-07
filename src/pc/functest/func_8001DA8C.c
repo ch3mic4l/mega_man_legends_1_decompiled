@@ -33,8 +33,7 @@
 
 #include <stdio.h>
 #include <string.h>
-
-void func_8001DA8C(u32 n);
+#include "scene.h"
 
 #define FLAG_OFF 0x000BE378u  /* D_800BE378 */
 #define LIST3_OFF 0x000B5600u /* D_800B5600: 3 bytes */

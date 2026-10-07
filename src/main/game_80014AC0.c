@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "objhdr.h"
+#include "actoranim.h"
 
 extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
@@ -203,7 +204,6 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 void func_80014BCC(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(u8 *arg0);
 
 /* One step of a stage object's motion record (rec, with its flag group sub at +0x348): copies the previous values (the angle byte +0xAC to +0xAD,
  * sub +0x13 to +0x14, the 8-byte groups at +0x14 and +0x54 and the vector at +0x1C), runs the script step func_80014BCC when the countdown
