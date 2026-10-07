@@ -1,7 +1,7 @@
 #ifndef PC_GPUSOFT_SCENES_H
 #define PC_GPUSOFT_SCENES_H
 
-/* The scenes exported for the comparison with PCSX-Redux (tools/pc/redux_vram.py; docs/pc-port.md, "Comparing with
+/* The scenes exported for the comparison with PCSX-Redux (tools/pc/redux_vram.py; docs/pc-redux.md, "Comparing with
  * PCSX-Redux"). A scene is a program for the GPU: the exact GP0/GP1 words it receives, starting with a GPU reset and a
  * clear of the whole VRAM. The recorder here taps gpu_soft's ports, so whatever drives gpu_soft (direct GP0 calls, the
  * libgpu HLE, DrawOTag through the sink) is recorded as the hardware would see it; at the end of the scene the VRAM

@@ -293,7 +293,7 @@ pc-san:
 pc-san-test: pc-san
 	$(PYTHON) tools/pc/san_test.py
 
-# the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-port.md, "Comparing with PCSX-Redux"): needs make redux;
+# the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
 pc-vram:
 	$(PYTHON) tools/pc/configure_pc.py

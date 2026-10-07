@@ -1,6 +1,6 @@
 # The differences between the PC's and Redux's display area at one game moment that `make pc-frame` (tools/pc/frame_run.py) accepts,
 # moment by moment (names of config/pc_frame_moments.yaml). `class`: gpu (the software GPU departs from Redux's: `items` are the R items of
-# docs/pc-port.md "Comparing with PCSX-Redux", the same ones config/pc_vram_acknowledged.yaml lists), timing (the two sides are a pass or
+# docs/pc-redux.md "What Redux does", the same ones config/pc_vram_acknowledged.yaml lists), timing (the two sides are a pass or
 # a CD event apart: the game's own state differs) or functional (a FUNCTIONAL body of the game differs from the original's behaviour).
 # `note` a one-line reason, `px` the number of differing pixels (required: a moment that differs by another number is reported and
 # fails, so a change is looked at, not absorbed). A listed moment that now matches is printed as a note: remove its entry.

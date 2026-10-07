@@ -287,7 +287,7 @@ lives in main and does, hence `smoke_syms.lua`.
 
 ## VRAM comparison (`make pc-vram`)
 
-`tools/pc/redux_vram.py` runs the software GPU's synthetic scenes through PCSX-Redux and compares VRAM (`docs/pc-port.md`,
+`tools/pc/redux_vram.py` runs the software GPU's synthetic scenes through PCSX-Redux and compares VRAM (`docs/pc-redux.md`,
 "Comparing with PCSX-Redux"). Same launch discipline as the boot smoke: one headless process (`nice -n 10 pcsx-redux -no-ui
 -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -exe <player> -run -dofile redux/gpu_vram.lua`) in its
 own process group, a scratch directory, a wall-clock timeout, SIGINT to the group on timeout, never `pkill`. It differs from
@@ -303,11 +303,11 @@ are told apart in the guest's error word: bit 32 (bit 26 never came: nothing of 
 was sent but no read data came: Redux, for a transfer left waiting, which it does not signal in bit 26), then GP1(00h), a new
 wait for bit 26 and a second readback; when that fails too, bits 64 and 8 (no image for the scene). The player does not infer
 a pending upload from either symptom. The exporter's own guards (a primitive before E3h/E4h, a scene whose primitives change
-nothing) are in `docs/pc-port.md`. Everything
+nothing) are in `docs/pc-redux.md`, "Comparing with PCSX-Redux" ("How it runs", step 1). Everything
 the runner writes (`--out`, `--log`, the scratch `build/pc/vram-work`) must be under the repo's `build/`, unlike the smoke's
 temp-directory allowance. The scene blob, the symbol addresses and the result path reach the script through the environment variables
 `MML_VRAM_PLAN`, `MML_VRAM_SYMS` and `MML_VRAM_RESULT`. The differences are judged against `config/pc_vram_acknowledged.yaml`
-(`docs/pc-port.md`, "Comparing with PCSX-Redux"): exit 0 when every one is listed. About 70 s; not part of `make`, `make check` or `tools/ci_local.sh`.
+(`docs/pc-redux.md`, "Comparing with PCSX-Redux"): exit 0 when every one is listed. About 70 s; not part of `make`, `make check` or `tools/ci_local.sh`.
 
 ## libgpu probe (`tools/pc/redux_libgpu.py`)
 

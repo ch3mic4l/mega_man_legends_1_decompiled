@@ -5,7 +5,7 @@
                                               [--redux-picture PNG] [--reuse] [--timeout 900] [--keep-redux-vram]
 
 The question it answers: at a moment where the PC's picture and Redux's in-game picture differ, does gpu_soft draw the **same** GP0/GP1
-words differently from Redux's GPU (a renderer difference: the R items of "Comparing with PCSX-Redux"), or does the game hand the two
+words differently from Redux's GPU (a renderer difference: the R items of `docs/pc-redux.md`, "What Redux does"), or does the game hand the two
 GPUs different words or VRAM (a difference above the GPU)? It needs `make disc`'s inputs (`disks/us/MML.cue`), `make pc-game`'s program
 and `pc_gpusoft`, and `make redux`.
 

@@ -1,4 +1,4 @@
-# GP0 player for the VRAM comparison with PCSX-Redux (docs/pc-port.md, "Comparing with PCSX-Redux").
+# GP0 player for the VRAM comparison with PCSX-Redux (docs/pc-redux.md, "Comparing with PCSX-Redux").
 # Our own code: no SDK, no game code; the GPU protocol is psx-spx's (GPUSTAT ready bits 26 and 27, the GP0/GP1/GPUREAD ports).
 #
 # Loaded at 0x80010000 as a PS-X EXE (tools/pc/redux_vram.py wraps the flat image). The first 0x40 bytes are the

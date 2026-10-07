@@ -1,5 +1,5 @@
 # The differences between gpu_soft and PCSX-Redux that `make pc-vram` (tools/pc/redux_vram.py) accepts, scene by scene.
-# The ruling (docs/pc-port.md, "Comparing with PCSX-Redux", "What was applied"): gpu_soft follows psx-spx; where psx-spx is silent
+# The ruling (docs/pc-redux.md, "Comparing with PCSX-Redux", "What was applied"): gpu_soft follows psx-spx; where psx-spx is silent
 # it copies Redux's measured behaviour (R4, R6, R9, R10, R14); where Redux contradicts psx-spx it keeps psx-spx and the scene is
 # listed here. `items` are the R items of that section, `note` a one-line reason, `px` the number of differing VRAM pixels
 # (optional; a scene that differs by another number is reported and fails, so a change is looked at, not absorbed).

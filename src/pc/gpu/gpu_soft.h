@@ -101,7 +101,7 @@ int gpu_soft_xfer_pending(void);
 void gpu_soft_stats(GpuSoftStats *out);
 void gpu_soft_stats_reset(void);
 
-/* ---- the tap (the comparison with another renderer: docs/pc-port.md, "Comparing with PCSX-Redux") ---------------- */
+/* ---- the tap (the comparison with another renderer: docs/pc-redux.md, "Comparing with PCSX-Redux") ---------------- */
 
 /* A recorder of what reaches the ports and what the GPU sends back, with the framing a port-level driver needs (which word
  * is a command word, which are its parameters or image data). Called as the GPU acts:

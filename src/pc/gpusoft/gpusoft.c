@@ -1405,7 +1405,7 @@ static void test_tex_dither(void) {
     CHECK(ok);
 }
 
-/* The rules copied from PCSX-Redux where psx-spx is silent (docs/pc-port.md, "Comparing with PCSX-Redux", the R items). Each
+/* The rules copied from PCSX-Redux where psx-spx is silent (docs/pc-redux.md, "Comparing with PCSX-Redux", the R items). Each
  * expectation is worked out by hand from the rule's formula; a comment says which R item a check pins. */
 static void test_measured_rules(void) {
     u16 flat[256];

@@ -1,4 +1,4 @@
-/* The sweep scenes of the comparison with PCSX-Redux (scenes.h; docs/pc-port.md, "Comparing with PCSX-Redux"): one
+/* The sweep scenes of the comparison with PCSX-Redux (scenes.h; docs/pc-redux.md, "Comparing with PCSX-Redux"): one
  * scene per rule gpu_soft.c had to choose. Each draws a grid of independent shapes from a fixed seed (so a differing
  * pixel can be traced to its cell), or a handful of hand-placed cases. The words are synthetic; no game data. */
 #include "scenes.h"
@@ -116,7 +116,7 @@ static void polyline(u32 cmd, u32 n, const s32 *x, const s32 *y, const u32 *c) {
     u32 k = 0, i;
     u32 first = c[0] & RGBM;
 
-    /* PCSX-Redux (measured, docs/pc-port.md "Comparing with PCSX-Redux") also tests the command word against the terminator
+    /* PCSX-Redux (measured, docs/pc-redux.md "Comparing with PCSX-Redux") also tests the command word against the terminator
      * pattern: a shaded polyline whose command word is 58xx5xxxh (the G colour's high nibble 5) never starts there and the
      * stream desynchronises. psx-spx tests only the words after the first vertex, and gpu_soft follows it; the scenes keep
      * clear of the ambiguity so that one scene measures one thing. */

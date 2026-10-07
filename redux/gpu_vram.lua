@@ -1,5 +1,5 @@
 -- redux/gpu_vram.lua
--- Driver of the VRAM comparison (docs/pc-port.md, "Comparing with PCSX-Redux"; tools/pc/redux_vram.py runs it). The guest is
+-- Driver of the VRAM comparison (docs/pc-redux.md, "Comparing with PCSX-Redux"; tools/pc/redux_vram.py runs it). The guest is
 -- tools/pc/redux/gpu_player.S: it plays one scene's GP0/GP1 words into Redux's GPU, reads all of VRAM back with GP0(C0h)
 -- into VRAM_BUF and arrives at `sync_point`. This script owns the other side of that handshake:
 --   * Exec breakpoint on sync_point: if the guest's mailbox marker says VRAM_BUF holds a finished scene, write the 1 MiB to

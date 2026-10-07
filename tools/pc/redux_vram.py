@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the software GPU's VRAM with PCSX-Redux's, scene by scene (docs/pc-port.md, "Comparing with PCSX-Redux").
+"""Compare the software GPU's VRAM with PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux").
 
     .venv/bin/python tools/pc/redux_vram.py [--out build/pc/vram] [--only SUBSTRING ...] [--timeout 900] [--keep-all]
                                             [--exporter build/pc/pc_gpusoft] [--redux PATH] [--no-export]
@@ -18,7 +18,7 @@
                 [, GPUREAD K of N words differ (first at word i: ours 0x.., Redux 0x..)][, guest: <what stalled>]
      and for a differing scene OUT/diff/NNNN-<name>-{ours,redux,diff}.png plus OUT/redux/NNNN.vram (never tracked: build/ only).
   5. the differences are judged against config/pc_vram_acknowledged.yaml (`--acknowledged FILE`): the scenes where gpu_soft keeps
-     psx-spx against a measured Redux behaviour (docs/pc-port.md, the R items), each with its R item(s), a one-line reason and,
+     psx-spx against a measured Redux behaviour (docs/pc-redux.md, "What Redux does", the R items), each with its R item(s), a one-line reason and,
      optionally, the number of differing pixels. A differing scene that is listed prints as `ACK    <name>: ... [R1: reason]`;
      an unlisted one stays `DIFF   <name>: ...` and fails; a listed one whose pixel count is not the recorded one prints
      `DIFF   <name>: ... [acknowledged, but the count changed: listed N, now M]` and fails; a listed scene that now matches is
@@ -357,7 +357,7 @@ def describe(name, outcome):
 # --- the acknowledged differences --------------------------------------------------------------------------------
 
 class Ack:
-    """One entry of the acknowledged list: the R items (docs/pc-port.md) a scene's difference comes from, a one-line reason and
+    """One entry of the acknowledged list: the R items (docs/pc-redux.md, "What Redux does") a scene's difference comes from, a one-line reason and
     the number of differing VRAM pixels (None: not recorded)."""
 
     def __init__(self, items, note, px):
