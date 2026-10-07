@@ -82,7 +82,7 @@ void func_80015EE8(ActorRec *, SpawnRec *, s32);
 void func_80016D64(void);
 void func_80038648(void);
 void func_8001F3C8(void);
-extern s8 D_800C1B10;
+extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70, D_80098AA8;
 void func_80053A30(void);
@@ -115,12 +115,12 @@ void func_80015DB4(void);
 void func_8001B314(void);
 
 void func_800155A4(void) {
-    s8 *state = &D_800C1B10;
+    GameRec *state = &D_800C1B10;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     *(s32 *)state = 0; /* the state byte is the low byte of a word */
     while (1) {
-        PS1_FN(StateCall, D_80082114[*state])((GameRec *)state);
+        PS1_FN(StateCall, D_80082114[state->state])(state);
         func_80031AA4();
         func_80016BC0();
         func_80016BF4();
@@ -535,7 +535,7 @@ void func_80016BC0(void) {
 }
 
 void func_80016BF4(void) {
-    if (D_800C1B10 >= 3 && D_800C1B10 != 6 && D_80098910 == 0) {
+    if (D_800C1B10.state >= 3 && D_800C1B10.state != 6 && D_80098910 == 0) {
         if ((D_800C0C26 & 9) == 9) {
             s16 held = D_800C1B1A;
 

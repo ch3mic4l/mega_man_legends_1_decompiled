@@ -290,10 +290,26 @@ void func_80017B24(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
 #endif
 
+/* The head of the block at D_80098A68 (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
+ * single-symbol names D_80098A69 .. D_80098A76 below; the record is the declared object so that an access through it has its extent. */
+typedef struct {
+    s8 kind; /* +0, the routine the task runs (D_80082140) / the request's mode */
+    s8 mode; /* +1, the phase */
+    u8 pad2[2];
+    u8 b4;
+    u8 pad5[3];
+    s16 h8;
+    s16 hA;
+    u16 hC;
+    u16 hE;
+} FadeCtl;
+PS1_LAYOUT(FadeCtl, 0x10);
+extern FadeCtl D_80098A68;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
  * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
-extern s8 D_80098A68, D_80098A6A, D_80098A6B;
+extern s8 D_80098A6A, D_80098A6B;
 extern u8 D_80098A69;
 extern s32 D_80098A6C;
 extern s16 D_80098A72;
@@ -317,17 +333,17 @@ void func_80017C30(u32 arg0) {
     }
     switch (arg0) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
-        D_80098A68 = 0;
+        D_80098A68.kind = 0;
         D_80098A72 = D_80097A44[arg0 >> 3];
         D_80098A74 = D_80097A48[arg0 & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
-        D_80098A68 = 1;
+        D_80098A68.kind = 1;
         D_80098A72 = D_80097A44[arg0 >> 3];
         D_80098A74 = D_80097A48[arg0 & 3];
         break;
     case 16: case 17: case 18:
-        D_80098A68 = 2;
+        D_80098A68.kind = 2;
         D_80098A6B = arg0 - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
@@ -335,7 +351,7 @@ void func_80017C30(u32 arg0) {
         D_80098A72 = -1;
         break;
     case 19: case 20: case 21: case 22: case 23:
-        D_80098A68 = 2;
+        D_80098A68.kind = 2;
         D_80098A69 = arg0 - 18;
         D_80098A6A = 0;
         D_80098A6B = 0;
@@ -343,7 +359,7 @@ void func_80017C30(u32 arg0) {
         D_80098A72 = -1;
         break;
     default:
-        D_80098A68 = 2;
+        D_80098A68.kind = 2;
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
@@ -358,7 +374,7 @@ void func_80017C30(u32 arg0) {
         D_80098A28[i].x0 = 0;
         D_80098A28[i].y0 = 0;
         D_80098A28[i].h = 0xF0;
-        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2 - (D_80098A68 & 1), 0, 0) & 0xFFFF, NULL);
+        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0) & 0xFFFF, NULL);
     }
     func_80012E10(2, func_80017E94);
 }
@@ -367,11 +383,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
 #endif
 
 extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
-extern s8 D_80098A68;
 typedef void ModeFn(void);
 
 void func_80017E94(void) {
-    PS1_FN(ModeFn, D_80082140[D_80098A68])();
+    PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
 }
 
 #ifdef NON_MATCHING
@@ -381,30 +396,19 @@ extern u8 D_80098A69;
 void func_80012E98(s32 arg0);
 void func_80012ECC(void);
 
-typedef struct {
-    u8 b0;
-    s8 mode; /* +1, also D_80098A69 */
-    u8 pad2[2];
-    u8 b4;
-    u8 pad5[3];
-    s16 h8;
-    s16 hA;
-    u16 hC;
-    u16 hE;
-} FadeCtl; /* the head of the block at D_80098A68 (PS1-layout) */
 
 /* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
  * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
  * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls func_80012ECC. */
 void func_80017ED0(void) {
-    FadeCtl *c = (FadeCtl *)&D_80098A68;
+    FadeCtl *c = &D_80098A68;
 
-    if (D_80098A72 > 0) {
-        D_80098A69 = 0;
-        D_80098A76 = 0xFF;
+    if (c->hA > 0) {
+        c->mode = 0;
+        c->hE = 0xFF;
     } else {
-        D_80098A69 = 1;
-        D_80098A76 = 0;
+        c->mode = 1;
+        c->hE = 0;
     }
     c->b4 = 0;
     c->h8 = 1;
@@ -662,7 +666,7 @@ void func_80018BB8(void) {
         k = left * 4;
         if (left == 0) {
             D_80098A70 = 1;
-            D_80098A68 = 0;
+            D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A = (u8)D_80098A6A + 1;
@@ -735,7 +739,7 @@ void func_800194C4(void) {
         *(u8 *)&D_80098A6C = left;
         if (left == 0) {
             D_80098A70 = 1;
-            D_80098A68 = 0;
+            D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
             D_80098A6A += 1;
