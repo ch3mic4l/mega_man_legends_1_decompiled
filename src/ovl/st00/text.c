@@ -2794,7 +2794,24 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115C4C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115CA4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
+ * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
+ * lines, 4 bytes short (docs/hard.md). */
+void func_80115D38(StgRec *arg0) {
+    u32 lim = 0x78;
+    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||
+        (u32)(D_800B51C6[0] - arg0->f38.y + 0xA) > 0xAA) {
+        return;
+    }
+    func_8001DA8C(0x607);
+    func_8001A050(0x11E, &arg0->f38);
+    arg0->f0B = 0x10;
+    arg0->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115D38);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115DF4);
 
