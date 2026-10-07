@@ -311,6 +311,19 @@ SET = [
     ("setTPage", "void", "POLY_FT4 *p, s32 tp, s32 abr, s32 x, s32 y", "setTPage(p, tp, abr, x, y);",
      "p->tpage = ((tp & 3) << 7) | ((abr & 3) << 5) | ((y & 0x100) >> 4) | ((x & 0x3FF) >> 6) | ((y & 0x200) << 2);"),
     ("setClut", "void", "POLY_FT4 *p, s32 x, s32 y", "setClut(p, x, y);", "p->clut = (y << 6) | ((x >> 4) & 0x3F);"),
+    # the whole-word link forms (pattern T, commit 3939ad3): the tag word is the length in the top byte OR'ed with the slot's old
+    # word, then the slot becomes the link alone; the hand-written spelling is the word stores the asm has
+    ("PSX_LINK", "u32", "void *p", "return PSX_LINK(p);", "return (u32)p & 0xFFFFFF;"),
+    ("PSX_TAG_WORD", "u32", "void *p", "return PSX_TAG_WORD(p);", "return *(u32 *)p;"),
+    ("PSX_TAG_WORD_store", "void", "void *p, u32 w", "PSX_TAG_WORD(p) = w;", "*(u32 *)p = w;"),
+    ("addPrimLen", "void", "void *ot, void *p, u32 n", "addPrimLen(ot, p, n);",
+     "*(u32 *)p = (n << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p & 0xFFFFFF;"),
+    ("addPrimLen_const", "void", "void *ot, void *p", "addPrimLen(ot, p, 9);",
+     "*(u32 *)p = (9 << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p & 0xFFFFFF;"),
+    ("addPrimsLen", "void", "void *ot, void *p0, void *p1, u32 n", "addPrimsLen(ot, p0, p1, n);",
+     "*(u32 *)p1 = (n << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p0 & 0xFFFFFF;"),
+    ("addPrimsLen_const", "void", "void *ot, void *p0, void *p1", "addPrimsLen(ot, p0, p1, 12);",
+     "*(u32 *)p1 = (12 << 24) | *(u32 *)ot; *(u32 *)ot = (u32)p0 & 0xFFFFFF;"),
 ]
 
 # the m2c mask form of the length store: the tag word read-modified-written, then the command byte

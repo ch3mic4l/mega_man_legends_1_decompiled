@@ -50,6 +50,11 @@ def vblanks(t0, t1):
     return out
 
 
+CARD = rl.mcd_inspect.image("populated")       # what the synthetic probe "copied" at every card step
+CARD_FNV = rl.fnv1a(CARD)
+EV_SPEC = {i: spec for i, (_cls, spec) in enumerate(rl.EVENTS)}
+
+
 def step_events(p, t, state):
     """The timed lines of one planned step after setup, [(t, line)], and the new event state: a blocking call leaves the hardware event
     (4) ready after three deliveries the kernel took itself, and the software event (0) ready after a DeliverEvent through the B vector;
@@ -73,28 +78,52 @@ def step_events(p, t, state):
             state[0] = rl.READY
     elif p.get("wait"):
         c = t + 10
-        if not any(s == rl.READY for s in state.values()):
-            ev.append((c, f"kb 7 a0={hx(0xF4000001)} a1={hx(0x0004)} a2={hx(0)} t={c}"))
-            for i in (0, 4):
+        mask = p["args"][2] if len(p["args"]) > 2 and p["args"][2] else 0xFF        # the events this wait takes (r_wait_all's mask; 0 = all)
+        if not any(state[i] == rl.READY for i in range(8) if (mask >> i) & 1):
+            # the lowest tested event of each class becomes ready (a software one by a DeliverEvent through the B vector)
+            todo = [i for i in (0, 4) if any((mask >> j) & 1 for j in range(i, i + 4))]
+            todo = [next(j for j in range(i, i + 4) if (mask >> j) & 1) for i in todo]
+            if todo[0] < 4:
+                ev.append((c, f"kb 7 a0={hx(0xF4000001)} a1={hx(EV_SPEC[todo[0]])} a2={hx(0)} t={c}"))
+            for i in todo:
                 c += 5
                 ev.append((c, f"evw {i} status={hx(rl.READY)} pc={hx(0x259C)} t={c}"))
                 state[i] = rl.READY
         for i in range(8):
-            if state[i] == rl.READY:
+            if state[i] == rl.READY and (mask >> i) & 1:
                 c += 20
                 ev.append((c, f"evw {i} status={hx(rl.BUSY)} pc={hx(0xBFC0577C)} t={c}"))
                 ev.append((c + 13, f"pollhit {i} t={c + 13}"))
                 state[i] = rl.BUSY
                 c += 13
+    elif p["fname"] == "r_peek":
+        mask = p["args"][1]
+        i = next(j for j in range(8) if (mask >> j) & 1)
+        if state[i] != rl.READY:
+            c = t + 10
+            if i < 4:
+                ev.append((c, f"kb 7 a0={hx(0xF4000001)} a1={hx(EV_SPEC[i])} a2={hx(0)} t={c}"))
+            ev.append((c + 5, f"evw {i} status={hx(rl.READY)} pc={hx(0x259C)} t={c + 5}"))
+            state[i] = rl.READY
     return ev, state
 
 
-def step_text(p, t, last_open, state, setup_done):
-    """The log of one planned step from time `t`; returns (text, next t, last open's return, new event state, setup done)."""
+def step_text(p, t, last_open, state, setup_done, named=None):
+    """The log of one planned step from time `t`; returns (text, next t, last open's return, new event state, setup done). `named`: the
+    returns of the named opens (updated here); every open returns a different descriptor."""
+    named = {} if named is None else named
     args = list(p["args"]) + [0] * (4 - len(p["args"]))
     if p.get("fd"):
-        args[p["fd"] - 1] = last_open
-    ret = 0x2 if p.get("opens") else 0x10 if p.get("wait") else 1
+        pos, key = rl.fd_spec(p["fd"])
+        args[pos - 1] = named[key] if key else last_open
+    if p.get("opens"):
+        ret = 0x2 if p["opens"] is True else 3 + len(named)
+    elif p["fname"] == "r_peek":
+        ret = 1 + next(j for j in range(8) if (p["args"][1] >> j) & 1)
+    else:
+        ret = 0x10 if p.get("wait") else 1
+    if isinstance(p.get("opens"), str):
+        named[p["opens"]] = ret
     out = [f"step {p['tag']} fn={hx(p['fn'])} args={','.join(hx(a) for a in args)} delay={p.get('delay', 0)}"]
     cycles = 2 * VB if p.get("wait") or p["fname"] == "VSync" else 100
     live = setup_done and not p.get("setup")
@@ -130,6 +159,8 @@ def step_text(p, t, last_open, state, setup_done):
     out.append(f"kbn d={sum(1 for ln in kinds if ln.startswith('kb 7'))} u={sum(1 for ln in kinds if ln.startswith('kb 32'))}")
     out.append(f"vsn n={sum(1 for ln in kinds if ln.startswith('vs '))}")
     out.append("sio txw=1 rxr=2 ctlw=3")
+    for tag, slot in p.get("cards", ()):
+        out.append(f"card {tag} slot={slot} len={rl.mcd_inspect.SIZE} fnv={CARD_FNV:08x}")
     for tag, addr, n in p.get("look", ()):
         out.append(f"mem {tag} {hx(addr)} {'a5' * n}")
     for tag, addr, n in p.get("hashes", ()):
@@ -140,12 +171,12 @@ def step_text(p, t, last_open, state, setup_done):
 
 def good_log(pl):
     out, t, lo, case = [], 1000, 0xFFFFFFFF, None
-    state, setup_done = {i: rl.BUSY for i in range(8)}, False
+    state, setup_done, named = {i: rl.BUSY for i in range(8)}, False, {}
     for p in pl:
         if p["case"] != case:
             case = p["case"]
             out.append(f"case {case}\n")
-        txt, t, lo, state, setup_done = step_text(p, t, lo, state, setup_done)
+        txt, t, lo, state, setup_done = step_text(p, t, lo, state, setup_done, named)
         out.append(txt)
     out.append("done\n")
     return "".join(out)
@@ -279,7 +310,7 @@ def line_kind(line):
 
 STRUCTURE = {"case", "step", "done"}
 KINDS = ["call", "ret", "vs", "vsn", "evcbtab", "evcb", "evs-call", "evs-idle", "evn", "evw", "pollhit", "wait", "kb", "kbn", "sio", "mem",
-         "hash", "idle"]
+         "hash", "card", "idle"]
 # observations `validate` can do without, each with its reason: none (every kind of line a log has is evidence for a claim)
 NOT_REQUIRED = {}
 
@@ -363,9 +394,9 @@ def survivors_of_blanking(pl, text):
 
 
 def test_every_line_kind_the_parser_knows_is_swept_or_listed():
-    pl = plan("present")
-    log = good_log(pl)
-    kinds = {line_kind(line) for line in log.splitlines()} - STRUCTURE
+    kinds = set()
+    for v in rl.VARIANT_CASES:
+        kinds |= {line_kind(line) for line in good_log(plan(v)).splitlines()} - STRUCTURE
     assert kinds - set(KINDS) - set(NOT_REQUIRED) == set()
     assert set(KINDS) <= kinds, set(KINDS) - kinds
 
@@ -668,6 +699,9 @@ class Fake:
         text = self.log_text if self.log_text is not None else good_log(pl)
         result = self.result if self.result is not None else f"PASS steps={len(pl)}"
         Path(env["MML_LIBCARD_PLAN"]).with_name("probe.log").write_text(text)
+        for p in pl:
+            for tag, _slot in p.get("cards", ()):
+                (Path(env["MML_LIBCARD_PLAN"]).with_name("snap") / f"{tag}.mcd").write_bytes(CARD)
         if result != "none":
             Path(env["MML_LIBCARD_RESULT"]).write_text(result + "\n")
         run = smoke.Run()
@@ -950,3 +984,530 @@ def test_a_link_put_where_the_bios_record_goes_after_the_check_is_not_followed(w
     code, out, err = run_main(world, capsys, swapping)
     assert code == 2 and "symbolic link" in err and "Traceback" not in err, err
     assert sentinel.read_text() == "keep me\n"
+
+
+# --- T1: the peek, the masked waits, the card copies, the images, the BIOS option ------------------------------------------------------
+
+def replace_in_step(text, pl, case, tag, old, new):
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, case, tag)]
+    out = [ln.replace(old, new) if lo <= k < hi else ln for k, ln in enumerate(lines)]
+    return "\n".join(out) + "\n"
+
+
+def test_a_peek_must_find_a_ready_event_that_is_still_ready():
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    assert check(pl, text) == []
+    k = next(p for p in pl if p["fname"] == "r_peek")
+    ret_hex = f"{1 + next(j for j in range(8) if (k['args'][1] >> j) & 1):08x}"
+    assert ret_hex in text
+    bad = replace_in_step(text, pl, k["case"], k["tag"], f"ret 1 {ret_hex}", "ret 1 00000000")
+    assert any("peek found no ready event" in p for p in check(pl, bad))
+    # an event outside the mask: the returned index must be one of the peeked ones
+    other = 1 + next(j for j in range(8) if not (k["args"][1] >> j) & 1)
+    bad = replace_in_step(text, pl, k["case"], k["tag"], f"ret 1 {ret_hex}", f"ret 1 {other:08x}")
+    assert any("peek found no ready event" in p for p in check(pl, bad))
+    # an event that is not ready at the end of the step
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, k["case"], k["tag"])]
+    idle = next(i for i in range(lo, hi) if lines[i].startswith("evs idle"))
+    cells = lines[idle].split(" ")[2].split(",")
+    cells[int(ret_hex, 16) - 1] = hx(rl.BUSY)
+    lines[idle] = "evs idle " + ",".join(cells)
+    assert check(pl, "\n".join(lines) + "\n")                           # the end state no longer matches the replay either
+
+
+def test_a_peek_step_may_not_show_wait_observations():
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    k = next(p for p in pl if p["fname"] == "r_peek")
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, k["case"], k["tag"])]
+    lines.insert(hi - 1, "wait mask=00000010 hits=1 rounds=3 seen=4")
+    assert any("wait observations" in p for p in check(pl, "\n".join(lines) + "\n"))
+
+
+def test_the_stale_variant_peeks_after_each_producer_and_the_trials_are_numbered_apart():
+    steps = rl.make_steps("stale")
+    peeks = [s for s in steps if s["fn"] == "r_peek"]
+    assert len(peeks) >= 40 and all(s["args"][0] == rl.PEEK_ROUNDS for s in peeks)
+    for s in peeks:
+        i = steps.index(s)
+        assert steps[i + 1]["fn"] in ("r_peek", "firstfile", "nextfile", "open", "read", "write", "close", "format", "_card_info",
+                                         "_card_load")                    # the call follows at once: nothing between the peek and it
+    tags = [(s["case"], s["tag"]) for s in steps]
+    assert len(tags) == len(set(tags))
+
+
+def test_a_wait_with_a_mask_takes_only_the_events_of_its_mask():
+    pl = plan("gameseq")
+    text = good_log(pl)
+    waits = [(k, p) for k, p in enumerate(pl) if p.get("wait") and len(p["args"]) > 2 and p["args"][2]]
+    assert waits and check(pl, text) == []
+    k, p = waits[0]
+    out_of_mask = next(j for j in range(8) if not (p["args"][2] >> j) & 1)
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[k]
+    hit = next(i for i in range(lo, hi) if lines[i].startswith("pollhit"))
+    lines[hit] = f"pollhit {out_of_mask} t={lines[hit].split('t=')[1]}"
+    assert any("outside the wait's mask" in x for x in check(pl, "\n".join(lines) + "\n"))
+
+
+def test_the_card_copies_are_asked_for_by_the_plan_and_checked():
+    pl = plan("fresh")
+    text = good_log(pl)
+    ask = [(p["case"], p["tag"], c) for p in pl for c in p.get("cards", ())]
+    assert ask and check(pl, text) == []
+    case, tag, (ctag, slot) = ask[0]
+    wrong_slot = replace_in_step(text, pl, case, tag, f"card {ctag} slot={slot}", f"card {ctag} slot={1 - slot}")
+    assert any("is slot" in x for x in check(pl, wrong_slot))
+    short = replace_in_step(text, pl, case, tag, f"len={rl.mcd_inspect.SIZE}", "len=131071")
+    assert any("131071 bytes" in x for x in check(pl, short))
+    extra = replace_in_step(text, pl, case, tag, f"card {ctag} ", "card extra-copy ")
+    got = check(pl, extra)
+    assert any("did not ask for" in x for x in got) and any("is missing" in x for x in got)
+
+
+def test_a_live_run_compares_each_card_line_with_the_copy_the_probe_wrote():
+    pl = plan("fresh")
+    logs = rl.parse_log(good_log(pl))
+    tags = [c[0] for p in pl for c in p.get("cards", ())]
+    snaps = {t: CARD for t in tags}
+    assert rl.validate(pl, logs, good_log(pl), f"PASS steps={len(pl)}", snaps) == []
+    assert any("not there" in x for x in rl.validate(pl, logs, good_log(pl), f"PASS steps={len(pl)}", {k: v for k, v in snaps.items() if k != tags[0]}))
+    assert any("hash" in x for x in rl.validate(pl, logs, good_log(pl), f"PASS steps={len(pl)}", {**snaps, tags[0]: b"\x01" + CARD[1:]}))
+    assert any("bytes" in x for x in rl.validate(pl, logs, good_log(pl), f"PASS steps={len(pl)}", {**snaps, tags[0]: CARD[:100]}))
+
+
+def test_the_card_record_of_a_retained_capture_is_tied_to_its_log():
+    pl = plan("fresh")
+    logs = rl.parse_log(good_log(pl))
+    rl.attach_cards(logs, {c[0]: CARD for p in pl for c in p.get("cards", ())})
+    text = rl.cards_text(logs)
+    assert sum(1 for ln in text.splitlines() if ln.startswith("== ")) == sum(len(p.get("cards", ())) for p in pl)
+    assert "header: magic=MC" in text and "changed since nothing earlier" in text and "changed since fresh1:snap-boot-1: none" in text
+    assert rl.cards_problems(pl, logs, text) == []
+    assert rl.cards_problems(pl, logs, None) == ["the card record (<variant>.cards.txt) is missing"]
+    assert rl.cards_problems(pl, logs, text.replace("fnv=", "fnv=0", 1))
+    lines = text.splitlines()
+    last = max(k for k, ln in enumerate(lines) if ln.startswith("== "))
+    assert rl.cards_problems(pl, logs, "\n".join(lines[:last]))                 # the last copy's header is gone
+    assert rl.cards_problems(plan("present"), rl.parse_log(good_log(plan("present"))), None) == []      # no card step: no record needed
+    assert "\\x" not in text
+
+
+def test_the_variants_start_from_images_the_formula_builds_and_slot_two_is_empty_only_where_stated(world):
+    import json
+    for v, imgs in rl.VARIANT_IMAGES.items():
+        assert v in rl.VARIANT_CASES
+        for slot, name in imgs.items():
+            assert slot in (0, 1) and name in rl.mcd_inspect.IMAGES
+    for v in rl.VARIANT_CASES:
+        has2 = json.loads(rl.settings_json(v))["emulator"]["Mcd2Inserted"]
+        assert has2 == (v not in rl.SLOT2_EMPTY), v
+    assert set(rl.SLOT2_EMPTY) == {"nocard", "stale"}
+
+
+def test_the_variants_images_are_written_where_redux_reads_them_and_the_card_steps_pass(world, capsys):
+    seen = {}
+
+    class F(Fake):
+        def __call__(self, cmd, cwd, env, timeout, log=None, **kw):
+            seen["cmd"] = cmd
+            seen["mc1"] = (Path(cwd) / "mc1.mcd").exists() and (Path(cwd) / "mc1.mcd").read_bytes()
+            return super().__call__(cmd, cwd, env, timeout, log=log, **kw)
+
+    code, out, err = run_main(world, capsys, F("populated"), "--variant", "populated")
+    assert code == 0, err
+    assert seen["mc1"] == rl.mcd_inspect.image("populated")
+    assert "card " in out and "-bios" not in seen["cmd"]
+    cards = (world["build"] / "pc" / "libcard" / "populated.cards.txt").read_text()
+    assert cards.startswith("== ") and "BASLUS-00603-DASH00" in cards
+
+
+def test_the_bios_option_puts_the_file_before_the_image_and_a_missing_file_is_a_setup_error(world, capsys, tmp_path):
+    bios = tmp_path / "bios.bin"
+    bios.write_bytes(b"x")
+    seen = {}
+
+    class F(Fake):
+        def __call__(self, cmd, *a, **kw):
+            seen["cmd"] = cmd
+            return super().__call__(cmd, *a, **kw)
+
+    code, out, err = run_main(world, capsys, F(), "--bios", str(bios))
+    assert code == 0, err
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("-bios") + 1] == str(bios.resolve()) and cmd.index("-bios") < cmd.index("-iso")
+    code, out, err = run_main(world, capsys, Fake(), "--bios", str(tmp_path / "nope.bin"))
+    assert code == 2 and "bios" in err.lower()
+
+
+def test_the_default_bios_is_the_scph7001_beside_the_redux_binary_and_none_leaves_redux_its_fallback(world, capsys):
+    seen = {}
+
+    class F(Fake):
+        def __call__(self, cmd, *a, **kw):
+            seen["cmd"] = cmd
+            return super().__call__(cmd, *a, **kw)
+
+    code, out, err = run_main(world, capsys, F())
+    assert code == 0, err
+    assert "-bios" not in seen["cmd"]                                   # no file beside the binary: Redux's own choice
+    beside = world["redux"].parent / "Scph7001.bin"
+    beside.write_bytes(b"x")
+    code, out, err = run_main(world, capsys, F())
+    assert code == 0, err
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("-bios") + 1] == str(beside) and cmd.index("-bios") < cmd.index("-iso")
+    code, out, err = run_main(world, capsys, F(), "--bios", "none")
+    assert code == 0, err
+    assert "-bios" not in seen["cmd"]
+
+
+# --- review r1 finding 2: the BIOS input may not be, or live in, what the run writes ---------------------------------------------------
+
+@pytest.mark.parametrize("where", ["present.log", "present.bios", "present.cards.txt", "other-name.bin"])
+def test_a_bios_that_is_an_output_or_lives_in_the_output_directory_is_refused_untouched(world, capsys, where):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    bios = out / where
+    bios.write_bytes(b"the user's BIOS")
+    before = sorted(p.name for p in out.iterdir())
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(bios))
+    assert code == 2 and ("output" in err or "inside" in err), err
+    assert bios.read_bytes() == b"the user's BIOS" and sorted(p.name for p in out.iterdir()) == before
+    assert not fake.calls and not (world["build"] / "pc" / "libcard-work").exists()           # Redux never started, no scratch directory
+
+
+def test_a_bios_reached_through_a_symlink_or_a_hard_link_to_an_output_is_refused(world, capsys, tmp_path):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    (out / "present.log").write_bytes(b"old log")
+    link = tmp_path / "bios-link.bin"
+    link.symlink_to(out / "present.log")
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(link))
+    assert code == 2 and not fake.calls and (out / "present.log").read_bytes() == b"old log"
+    hard = tmp_path / "bios-hard.bin"
+    os.link(out / "present.log", hard)
+    code, o, err = run_main(world, capsys, fake, "--bios", str(hard))
+    assert code == 2 and not fake.calls and hard.read_bytes() == b"old log"          # (the output itself has two links now: refused either way)
+
+
+def test_a_bios_in_the_scratch_directory_is_refused_and_the_default_bios_beside_redux_is_not(world, capsys):
+    work = world["build"] / "pc" / "libcard-work"
+    work.mkdir(parents=True)
+    (work / "bios.bin").write_bytes(b"x")
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(work / "bios.bin"))
+    assert code == 2 and not fake.calls and (work / "bios.bin").read_bytes() == b"x"
+    (world["redux"].parent / "Scph7001.bin").write_bytes(b"x")
+    code, o, err = run_main(world, capsys, Fake())
+    assert code == 0, err
+
+
+def test_the_redux_binary_and_the_disc_image_are_protected_the_same_way(world, capsys, tmp_path):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    redux = out / "present.log"
+    redux.write_text("")
+    fake = Fake()
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(smoke, "run_group", fake)
+        code = rl.main(["--redux", str(redux)])
+    finally:
+        mp.undo()
+    assert code == 2 and not fake.calls and "output" in capsys.readouterr().err
+
+
+# --- review r1 finding 3: a retained card record must be a complete structural record, tied to the log -------------------------------------
+
+CARD_IMAGES = ("populated", "dirty", "formatted", "full")
+
+
+def cards_world(variant, images=CARD_IMAGES):
+    """(plan, logs, text): the variant's card copies, each a different image in turn (so `changed since` has real content), the log's
+    hashes those of the copies, and the record `cards_text` makes of them."""
+    pl = plan(variant)
+    logs = rl.parse_log(good_log(pl))
+    snaps, n = {}, 0
+    for st in logs:
+        for tag, (slot, size, _h) in list(st.cards.items()):
+            data = rl.mcd_inspect.image(images[n % len(images)])
+            n += 1
+            st.cards[tag] = (slot, size, rl.fnv1a(data))
+            snaps[tag] = data
+    rl.attach_cards(logs, snaps)
+    return pl, logs, rl.cards_text(logs)
+
+
+def record_lines(text):
+    """[(index in the file's lines, is a body line)]: the record's lines, headers apart."""
+    return [(i, not ln.startswith("== ")) for i, ln in enumerate(text.splitlines())]
+
+
+def record_mutations(text):
+    """[(what, mutated text)] over every body line: deleted, blanked, its last token dropped; and every kind of line deleted from the
+    whole record, and every body deleted with the headers kept."""
+    lines = text.splitlines()
+    out = []
+    for i, ln in enumerate(lines):
+        if ln.startswith("== "):
+            continue
+        out.append((f"delete line {i}", "\n".join(lines[:i] + lines[i + 1:]) + "\n"))
+        out.append((f"blank line {i}", "\n".join(lines[:i] + ["  ?"] + lines[i + 1:]) + "\n"))
+        # a directory line's trailing ` padding-nonzero` is an optional flag: the token before it (the sum) goes with it
+        short = ln.rsplit(" ", 2 if ln.endswith(" padding-nonzero") else 1)[0]
+        out.append((f"drop the last token of line {i}", "\n".join(lines[:i] + [short] + lines[i + 1:]) + "\n"))
+        if ln.lstrip().startswith("chain "):
+            # the chain's content changed against the directory it was derived from (review r2 finding 4): each block number, each state,
+            # a block appended, the termination marker toggled, the name
+            head, _, tail = ln.partition(": blocks ")
+            blocks, _, rest = tail.partition(" ")
+            seq = blocks.split("->")
+            states = ln.rsplit(" states ", 1)[1].split("/")
+            variants = []
+            for j in range(len(seq)):
+                alt = seq[:]
+                alt[j] = str(int(alt[j]) % 15 + 1)
+                variants.append((f"block {j}", f"{head}: blocks {'->'.join(alt)} {rest}"))
+            variants.append(("a block appended", f"{head}: blocks {'->'.join(seq + ['15'])} {rest}"))
+            for j in range(len(states)):
+                alt = states[:]
+                alt[j] = "0x52" if alt[j] != "0x52" else "0x53"
+                variants.append((f"state {j}", ln.rsplit(" states ", 1)[0] + " states " + "/".join(alt)))
+            variants.append(("the termination", ln.replace(" (chain does not end)", "") if "(chain does not end)" in ln
+                             else ln.replace(" states ", " (chain does not end) states ")))
+            variants.append(("the name", ln.replace(head.strip(), "chain 'ELSEWHERE'", 1)))
+            for what, new_line in variants:
+                if new_line != ln:
+                    out.append((f"chain line {i}: {what}", "\n".join(lines[:i] + [new_line] + lines[i + 1:]) + "\n"))
+    kinds = {re.match(r"\s+(\S+(?: frames| since)?)", ln).group(1) for ln in lines if not ln.startswith("== ")}
+    for kind in sorted(kinds):
+        keep = [ln for ln in lines if ln.startswith("== ") or not re.match(r"\s+" + re.escape(kind) + r"(?=\s|$)", ln)]
+        out.append((f"delete every `{kind}` line", "\n".join(keep) + "\n"))
+    out.append(("delete every body", "\n".join(ln for ln in lines if ln.startswith("== ")) + "\n"))
+    return out
+
+
+def record_survivors(pl, logs, text):
+    assert rl.cards_problems(pl, logs, text) == [], rl.cards_problems(pl, logs, text)[:2]
+    return [what for what, mutated in record_mutations(text) if not rl.cards_problems(pl, logs, mutated)]
+
+
+CARD_VARIANTS = sorted(v for v in rl.VARIANT_CASES if any(p.get("cards") for p in plan(v)))
+
+
+@pytest.mark.parametrize("variant", CARD_VARIANTS)
+def test_the_card_record_sweeps_catch_every_deleted_blanked_or_truncated_line(variant):
+    pl, logs, text = cards_world(variant)
+    assert record_survivors(pl, logs, text) == []
+
+
+def test_all_bodies_deleted_with_the_headers_kept_fails_where_the_old_check_passed():
+    pl, logs, text = cards_world("fresh")
+    headers = "\n".join(ln for ln in text.splitlines() if ln.startswith("== ")) + "\n"
+    got = rl.cards_problems(pl, logs, headers)
+    assert got and "not a complete structural record" in got[0]
+
+
+@pytest.mark.skipif(not REAL, reason="set MML_LIBCARD_REAL_LOGS to the directory of retained captures (build/pc/libcard)")
+@pytest.mark.parametrize("variant", CARD_VARIANTS)
+def test_the_card_record_sweeps_on_a_retained_capture(variant):
+    log, rec = Path(REAL) / f"{variant}.log", Path(REAL) / f"{variant}.cards.txt"
+    if not log.is_file():
+        pytest.skip(f"{log} not captured")
+    pl = rl.capture_plan(variant)
+    logs = rl.parse_log(log.read_text())
+    assert rec.is_file(), "the retained capture has no card record"
+    assert record_survivors(pl, logs, rec.read_text()) == []
+
+
+def test_each_description_names_the_copy_before_it_and_says_none_only_for_equal_hashes():
+    pl, logs, text = cards_world("populated")
+    parts = rl.split_cards_text(text)
+    # two bodies swapped: each now names a copy that is not the one before it in the log, or disagrees with the hashes
+    a, b = 2, 5
+    swapped = [(h, body) for h, body in parts]
+    swapped[a], swapped[b] = (parts[a][0], parts[b][1]), (parts[b][0], parts[a][1])
+    out = "\n".join(h + "\n" + "\n".join("  " + x for x in body) for h, body in swapped) + "\n"
+    assert rl.cards_problems(pl, logs, out)
+    # the same images in a row: `none` is right, and a listed change is wrong
+    same = cards_world("populated", ("populated",))
+    assert rl.cards_problems(*same) == []
+    flipped = same[2].replace("none", "1 frames: 1 (block 0)", 1)
+    assert any("`changed since` lists" in x for x in rl.cards_problems(same[0], same[1], flipped))
+    # different images in a row: `none` is wrong
+    pl2, logs2, text2 = cards_world("populated", ("populated", "dirty"))
+    assert rl.cards_problems(pl2, logs2, text2) == []
+    first_change = next(ln for ln in text2.splitlines() if "changed since" in ln and "frames:" in ln)
+    assert any("`changed since` lists" in x for x in rl.cards_problems(pl2, logs2, text2.replace(first_change, first_change.split(": ")[0] + ": none", 1)))
+
+
+def test_a_description_that_is_not_a_card_record_is_not_accepted_as_a_body():
+    pl, logs, text = cards_world("fresh")
+    first = next(i for i, ln in enumerate(text.splitlines()) if ln.startswith("== "))
+    lines = text.splitlines()
+    lines[first + 1:first + 2] = ["  size 100: not a card image"]
+    assert any("complete structural record" in x for x in rl.cards_problems(pl, logs, "\n".join(lines) + "\n"))
+    assert rl.cards_problems(pl, logs, "stray line\n" + text)
+
+
+def test_a_live_run_whose_own_description_fails_the_record_check_is_not_a_pass(world, capsys, monkeypatch):
+    monkeypatch.setattr(rl.mcd_inspect, "describe", lambda data: ["size 1: not a card image"])
+    code, out, err = run_main(world, capsys, Fake("fresh"), "--variant", "fresh")
+    assert code == 1 and "complete structural record" in out
+
+
+# --- review r1 finding 4: the stale-NEW file trials run on real files; finding 5: the combined stale start ---------------------------------
+
+def stale_calls(steps, case):
+    """The call steps of a case's trials (the `X...` tags) and the `P...` set-up steps."""
+    return ([s for s in steps if s["case"] == case and s["tag"].startswith("X")], [s for s in steps if s["case"] == case and s["tag"].startswith("P")])
+
+
+def test_unfmt_gives_slot_two_the_populated_image_so_the_file_trials_open_real_files():
+    assert rl.VARIANT_IMAGES["unfmt"] == {0: "unformatted", 1: "populated"}
+    assert rl.settings_json("unfmt") and "unfmt" not in rl.SLOT2_EMPTY
+    steps = rl.make_steps("unfmt")
+    calls, preps = stale_calls(steps, "stale_err")
+    opens = [s for s in preps if s["fn"] == "open"]
+    assert {s["tag"].split("-")[1] for s in opens} == {"read", "write", "close"}
+    assert all(s["expect"] == {"ret": "fd"} for s in opens)                   # the set-up must have returned a descriptor
+    assert all(s["expect"] == {"ret": "nonzero"} for s in preps if s["fn"] == "firstfile")
+    # the file the trials open is on slot 2 (index 1) and the image the variant gives that slot has it
+    assert all(s["args"][0] == rl.save_name(1, 0) for s in opens)
+    assert b"BASLUS-00603-DASH00" in rl.mcd_inspect.image(rl.VARIANT_IMAGES["unfmt"][1])
+
+
+def test_every_stale_err_trial_that_is_not_a_set_up_failure_on_purpose_starts_with_the_new_flags_ready():
+    steps = rl.make_steps("unfmt")
+    calls, _ = stale_calls(steps, "stale_err")
+    plain = [s for s in calls if "badfd" not in s["tag"]]
+    assert len(plain) >= 11 and all(s["expect"].get("start_ready") == [3, 7] for s in plain)
+    bad = [s for s in calls if "badfd" in s["tag"]]
+    assert {s["fn"] for s in bad} == {"read", "write", "close"} and all(s["args"][0] == rl.BAD_FD for s in bad)
+    assert all(s["expect"].get("start_ready") == [3, 7] for s in bad) and not any(s["expect"].get("ret") for s in bad)
+
+
+def test_a_set_up_that_failed_or_a_start_without_the_flags_fails_the_run():
+    pl = plan("unfmt", ["stale_err"])
+    text = good_log(pl)
+    assert check(pl, text) == []
+    k = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("P") and p["fname"] == "open")
+    # the set-up open returned -1 (the descriptor argument of the call after it is then -1 too: the log says the same)
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, k["case"], k["tag"])]
+    ret = next(i for i in range(lo, hi) if lines[i].startswith("ret "))
+    lines[ret] = re.sub(r"ret 1 [0-9a-f]{8}", "ret 1 ffffffff", lines[ret])
+    got = [x for x in check(pl, "\n".join(lines) + "\n") if "invalid descriptor" in x]
+    assert got and k["tag"] in got[0]
+    # a call that started with a flag not ready
+    x = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("X") and p["expect"].get("start_ready"))
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, x["case"], x["tag"])]
+    evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+    cells = lines[evs].split(" ")[2].split(",")
+    cells[x["expect"]["start_ready"][0]] = hx(rl.BUSY)
+    lines[evs] = "evs call " + ",".join(cells)
+    assert any("was not ready at the step's start" in y for y in check(pl, "\n".join(lines) + "\n"))
+    # a firstfile set-up that found nothing
+    nx = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("P") and p["fname"] == "firstfile")
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, nx["case"], nx["tag"])]
+    ret = next(i for i in range(lo, hi) if lines[i].startswith("ret "))
+    lines[ret] = re.sub(r"ret 1 [0-9a-f]{8}", "ret 1 00000000", lines[ret])
+    assert any("returned 0" in y for y in check(pl, "\n".join(lines) + "\n"))
+
+
+def test_an_expectation_the_tool_does_not_know_is_a_problem():
+    pl = plan("unfmt", ["stale_err"])
+    pl[3] = dict(pl[3], expect={"nonsense": 1})
+    assert any("does not know" in x for x in check(pl, good_log(pl)))
+
+
+def test_stale_iii_prepares_each_target_first_and_starts_it_in_one_of_the_two_combined_states():
+    steps = [s for s in rl.make_steps("stale") if s["case"] == "stale_iii"]
+    targets = [k for k, s in enumerate(steps) if s["tag"].startswith("X")]
+    assert [steps[k]["fn"] for k in targets] == ["close", "nextfile", "firstfile"] * 2
+    # no four-flag overlap was observed (an unproven exclusion: two sampled gaps): two states of three
+    assert {n: (st["ready"], st["peeks"], st["gap"]) for n, st in rl.STALE_III_STATES.items()} == {
+        "A": ((0, 2, 6), (6, 0, 2), 0), "B": ((0, 2, 4), (4, 0, 2), 120000)}
+    for n, k in enumerate(targets):
+        state = list(rl.STALE_III_STATES.values())[n // 3]
+        call = steps[k]
+        assert call["expect"]["start_ready"] == list(state["ready"]) and call["tag"].startswith(f"X{state['base'] + n % 3}-")
+        # nothing between the last peek and the call; the peeks are the state's events in its order; the producers before them; the prep before
+        peeks = steps[k - 3:k]
+        assert [s["fn"] for s in peeks] == ["r_peek"] * 3 and [s["args"][1] for s in peeks] == [1 << e for e in state["peeks"]]
+        before = steps[:k - 3]
+        info = [i for i, s in enumerate(before) if s["fn"] == "_card_info"][-2:]
+        assert [before[i]["args"] for i in info] == [[rl.chan(1)], [rl.chan(0)]]
+        assert before[info[0]]["delay"] == state["gap"]
+        preps = [i for i, s in enumerate(before) if s["tag"].startswith("P")]
+        assert all(i < info[0] for i in preps)                        # the set-up (open, firstfile) is done before either producer runs
+    assert [s["tag"] for s in steps if s["fn"] == "_card_info"][:2] == ["S30-close-info-2", "S30-close-info-1"]
+
+
+def test_a_stale_iii_call_that_lost_one_of_its_flags_fails():
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    assert check(pl, text) == []
+    for x in (p for p in pl if p["case"] == "stale_iii" and p["tag"].startswith("X")):
+        lines = text.splitlines()
+        lo, hi = step_ranges(lines)[step_number(pl, x["case"], x["tag"])]
+        evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+        for event in x["expect"]["start_ready"]:
+            cells = lines[evs].split(" ")[2].split(",")
+            cells[event] = hx(rl.BUSY)
+            mutated = lines[:evs] + ["evs call " + ",".join(cells)] + lines[evs + 1:]
+            assert any(f"event {event} " in y and "not ready at the step's start" in y for y in check(pl, "\n".join(mutated) + "\n")), (x["tag"], event)
+
+
+def _start_vector_mutations(pl, case, text):
+    """Every call of `case` that names a start set, with each one of the eight events turned to the other state in turn, in the log's own
+    `evs call` line: (step, event, expected to be ready, the problems the full validation finds)."""
+    lines = text.splitlines()
+    ranges = step_ranges(lines)
+    out = []
+    for x in (p for p in pl if p["case"] == case and p["expect"].get("start_ready")):
+        lo, hi = ranges[step_number(pl, x["case"], x["tag"])]
+        evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+        for event in range(8):
+            cells = lines[evs].split(" ")[2].split(",")
+            wanted = event in x["expect"]["start_ready"]
+            cells[event] = hx(rl.BUSY if wanted else rl.READY)
+            mutated = lines[:evs] + ["evs call " + ",".join(cells)] + lines[evs + 1:]
+            out.append((x, event, wanted, check(pl, "\n".join(mutated) + "\n")))
+    return out
+
+
+def test_a_call_that_started_with_an_extra_ready_flag_fails_for_every_unexpected_event():
+    # the stale_iii states (A: 0, 2, 6; B: 0, 2, 4) and the NEW trials (3, 7), and the plain stale trials: each of the 8 events in turn
+    for variant, case in (("stale", "stale_iii"), ("stale", "stale_i"), ("stale", "stale_ii"), ("unfmt", "stale_err")):
+        pl = plan(variant, [case])
+        text = good_log(pl)
+        assert check(pl, text) == []
+        seen_extra = seen_missing = 0
+        for x, event, wanted, problems in _start_vector_mutations(pl, case, text):
+            if wanted:
+                seen_missing += 1
+                assert any(f"event {event} " in y and "not ready at the step's start" in y for y in problems), (x["tag"], event)
+            else:
+                seen_extra += 1
+                assert any(f"event {event} " in y and "was ready at the step's start" in y for y in problems), (x["tag"], event)
+        assert seen_extra and seen_missing, case
+
+
+def test_the_stale_iii_flag_that_would_make_four_ready_is_refused():
+    # the review's case: a hardware IOE delivery during the peeks makes a state-A call start with 0, 2, 4, 6: not the planned 0, 2, 6
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    x = next(p for p in pl if p["case"] == "stale_iii" and p["tag"] == "X30-close")
+    assert x["expect"]["start_ready"] == [0, 2, 6]
+    got = [y for e, ev, w, probs in _start_vector_mutations(pl, "stale_iii", text) if e is x and ev == 4 for y in probs]
+    assert any("event 4 " in y and "was ready" in y for y in got)

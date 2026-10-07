@@ -19,9 +19,12 @@
 # The routines of ours:
 #   r_setup_events   EnterCriticalSection, 8 x OpenEvent(class, spec, 0x2000, 0), ExitCriticalSection, 8 x EnableEvent, the way
 #                    func_8006479C does; the handles go to mailbox.handles. Returns the first handle.
-#   r_wait_all       a0 = budget (rounds), a1 = quiet (rounds to go on after the first event is seen): each round calls TestEvent on
-#                    all 8 handles in index order; a hit sets the bit in mailbox.mask and is appended to mailbox.seen. Returns the mask.
-#                    r_wait_all(1, 0) is the flush (one round).
+#   r_wait_all       a0 = budget (rounds), a1 = quiet (rounds to go on after the first event is seen), a2 = the events to test (bit i =
+#                    event i; 0 = all 8, the earlier steps' form): each round calls TestEvent on those handles in index order; a hit
+#                    sets the bit in mailbox.mask and is appended to mailbox.seen. Returns the mask. r_wait_all(1, 0) is the flush
+#                    (one round); a2 = 0x0F / 0xF0 is the game's software / hardware wait or flush (func_8006491C / func_80064984
+#                    and func_800649EC / func_80064A34 test one class only; they return on the first hit, this one tests the whole
+#                    round first).
 #   r_spin           a0 = iterations of a counting loop (a pause with no library call).
 
         .set    noreorder
@@ -175,10 +178,11 @@ setup_done:
 
 # --- r_wait_all -------------------------------------------------------------------------------------------------------------------
 # s0 = mailbox, s1 = rounds left, s2 = quiet rounds left once something was seen, s3 = mask, s4 = seen count, s5 = round count,
-# s6 = event index, s7 = 1 once something was seen
+# s6 = event index, s7 = 1 once something was seen, fp = the events to test
         .globl  r_wait_all
 r_wait_all:
         addiu   $sp, $sp, -0x30
+        sw      $fp, 0x08($sp)
         sw      $ra, 0x2C($sp)
         sw      $s0, 0x28($sp)
         sw      $s1, 0x24($sp)
@@ -191,14 +195,22 @@ r_wait_all:
         lui     $s0, 0x801E
         move    $s1, $a0
         move    $s2, $a1
-        move    $s3, $zero
+        move    $fp, $a2
+        bnez    $fp, 8f
+        nop
+        li      $fp, 0xFF
+8:      move    $s3, $zero
         move    $s4, $zero
         move    $s5, $zero
         move    $s7, $zero
 round:
         addiu   $s5, $s5, 1
         move    $s6, $zero
-3:      sll     $t0, $s6, 2
+3:      srlv    $t0, $fp, $s6
+        andi    $t0, $t0, 1
+        beqz    $t0, 4f
+        nop
+        sll     $t0, $s6, 2
         addu    $t0, $s0, $t0
         lw      $a0, 0x50($t0)
         lw      $t9, 0x38($s0)          # TestEvent
@@ -248,6 +260,7 @@ wait_out:
         lw      $s1, 0x24($sp)
         lw      $s0, 0x28($sp)
         lw      $ra, 0x2C($sp)
+        lw      $fp, 0x08($sp)
         addiu   $sp, $sp, 0x30
         jr      $ra
         nop
@@ -262,3 +275,43 @@ r_spin:
         addiu   $t0, $t0, -1            # (delay slot)
 7:      jr      $ra
         move    $v0, $zero
+
+# --- r_peek -----------------------------------------------------------------------------------------------------------------------
+#   r_peek           a0 = budget (rounds), a1 = the events to look at (bit i = event i): reads the status words of those events (the
+#                    kernel's table: base in the word at 0x120, entry = base + (handle & 0xFFFF) * 0x1C, status at +4) without
+#                    TestEvent, so nothing is taken, and returns i + 1 for the first one found ready (0x4000), 0 when the budget runs out.
+#                    The call that follows starts ~34 cycles later: a stale start without the kernel's own reset in between.
+        .globl  r_peek
+r_peek:
+        lui     $t8, 0x801E
+        lw      $t7, 0x120($zero)       # the event table's base (a KSEG1 address, as the BIOS wrote it)
+        move    $t6, $a0
+1:      move    $t5, $zero              # event index
+2:      srlv    $t0, $a1, $t5
+        andi    $t0, $t0, 1
+        beqz    $t0, 3f
+        nop
+        sll     $t0, $t5, 2
+        addu    $t0, $t8, $t0
+        lw      $t1, 0x50($t0)          # the handle
+        nop
+        andi    $t1, $t1, 0xFFFF
+        sll     $t2, $t1, 3
+        subu    $t2, $t2, $t1
+        sll     $t2, $t2, 2             # * 28
+        addu    $t2, $t2, $t7
+        lw      $t3, 4($t2)             # the status word
+        nop
+        li      $t4, 0x4000
+        beq     $t3, $t4, 9f
+        addiu   $v0, $t5, 1             # (delay slot) the answer if it is ready
+3:      addiu   $t5, $t5, 1
+        slti    $t0, $t5, 8
+        bnez    $t0, 2b
+        nop
+        addiu   $t6, $t6, -1
+        bgtz    $t6, 1b
+        nop
+        move    $v0, $zero
+9:      jr      $ra
+        nop
