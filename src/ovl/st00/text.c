@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "stgscroll.h"
 #include "actoranim.h"
+#include "stgqueue.h"
 
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
@@ -2768,7 +2769,24 @@ void func_80115A88(StgRec *arg0) {
     func_8001DCD0(0x607);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
+ * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
+ * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard.md). */
+void func_80115B64(StgRec *arg0) {
+    /* PS1-layout: the words at 0x30 and 0x44 of the record */
+    s32 *w;
+    if (func_8001DA58(0x607U) != 0) {
+        arg0->f0B = 8;
+        arg0->f08++;
+        func_8001A050(0x119, &arg0->f38);
+        w = (s32 *)arg0;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115B64);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115BD8);
 
