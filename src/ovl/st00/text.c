@@ -2510,7 +2510,23 @@ void func_80113768(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA8C[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801137A4);
+void func_801137A4(StgRec *arg0) {
+    if (arg0->f0C != 0) {
+        /* PS1-layout: the identity matrix words at 0x18..0x34 and the colour word at 0x40 of the record */
+        s32 *w = (s32 *)arg0;
+        w[6] = 0x1000;
+        w[7] = 0;
+        w[8] = 0x1000;
+        w[9] = 0;
+        w[10] = 0x1000;
+        w[11] = 0;
+        w[12] = 0;
+        w[13] = 0;
+        arg0->f40 = 0x808080;
+        arg0->f0C = 0;
+        arg0->f00 |= 6;
+    }
+}
 
 void func_801137FC(StgRec *arg0) {
 }
