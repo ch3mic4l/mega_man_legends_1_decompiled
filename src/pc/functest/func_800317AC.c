@@ -58,7 +58,8 @@ static u32 get32(const u8 *img, u32 off) {
     return v;
 }
 
-/* the model-only controls: 1 the +0x10 word is not cleared, 2 the range test is `<= 0x20`, 3 the stride is 0x48 */
+/* the model-only controls: 1 the +0x10 word is not cleared, 2 the range test is `<= 0x20`, 3 the stride is 0x48, 4 a stray byte store in the in-use window, 5 one in the
+ * pool window's margin (each on every path, the refusals too) */
 static int flaw;
 static unsigned flaw_hits;
 
@@ -66,6 +67,10 @@ static unsigned flaw_hits;
 static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
     u32 a1, slot;
 
+    if (flaw == 4)
+        lo[0x20] ^= 1;
+    if (flaw == 5)
+        hi[0x10] ^= 1;
     if (!(flaw == 2 ? arg0 <= 0x20 : arg0 < 0x20))
         return 0;
     a1 = get32(lo, INUSE_OFF - AREA_LO);
@@ -165,6 +170,34 @@ static void run_case(u32 in_use, s32 arg, u32 tag) {
             }
     }
     FT_CHECK(ok);
+
+    /* the collateral-store control: copies of both results (the model's shadow images, the C's windows of ps1ram) with one byte flipped that this function never writes,
+     * in the in-use window (+0x20, below the word) and in the pool window (+0x10, before the first record; and +AREA_HI_LEN - 8, after the last): the two copies still
+     * agree with each other and each differs from the independent expected image, so a stray store of the C or the model could not pass the full-image compares above */
+    {
+        static u8 cm_lo[AREA_LO_LEN], cm_hi[AREA_HI_LEN], cc_lo[AREA_LO_LEN], cc_hi[AREA_HI_LEN];
+        static const u32 lo_at = 0x20u, hi_at[2] = {0x10u, AREA_HI_LEN - 8u};
+        unsigned w;
+
+        for (w = 0; w < 3; w++) {
+            memcpy(cm_lo, shadow_lo, sizeof(cm_lo));
+            memcpy(cm_hi, shadow_hi, sizeof(cm_hi));
+            memcpy(cc_lo, ps1ram + AREA_LO, sizeof(cc_lo));
+            memcpy(cc_hi, ps1ram + AREA_HI, sizeof(cc_hi));
+            if (w == 0) {
+                cm_lo[lo_at] ^= 0x5A;
+                cc_lo[lo_at] ^= 0x5A;
+            } else {
+                cm_hi[hi_at[w - 1]] ^= 0x5A;
+                cc_hi[hi_at[w - 1]] ^= 0x5A;
+            }
+            FT_CHECK(memcmp(cm_lo, cc_lo, sizeof(cm_lo)) == 0 && memcmp(cm_hi, cc_hi, sizeof(cm_hi)) == 0);
+            FT_CHECK(memcmp(cm_lo, want_lo, sizeof(cm_lo)) != 0 || memcmp(cm_hi, want_hi, sizeof(cm_hi)) != 0);
+            FT_CHECK(memcmp(cc_lo, want_lo, sizeof(cc_lo)) != 0 || memcmp(cc_hi, want_hi, sizeof(cc_hi)) != 0);
+            FT_CHECK(w == 0 ? memcmp(cc_lo, want_lo, sizeof(cc_lo)) != 0 : memcmp(cc_hi, want_hi, sizeof(cc_hi)) != 0);
+            FT_CHECK(w == 0 ? memcmp(cm_lo, want_lo, sizeof(cm_lo)) != 0 : memcmp(cm_hi, want_hi, sizeof(cm_hi)) != 0);
+        }
+    }
 }
 
 
@@ -208,7 +241,7 @@ void functest_func_800317AC(void) {
     }
     FT_CHECK(c_free > 400 && c_used > 400 && c_out >= 60);
     /* the flawed models must disagree with the construction */
-    for (flaw = 1; flaw <= 3; flaw++) {
+    for (flaw = 1; flaw <= 5; flaw++) {
         flaw_hits = 0;
         for (arg = 0; arg < 0x24; arg++)
             for (i = 0; i < sizeof(EDGE) / sizeof(EDGE[0]); i++)
