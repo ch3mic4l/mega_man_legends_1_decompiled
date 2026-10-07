@@ -6,8 +6,22 @@
 # name: lower-case letters, digits and '-' (file names under build/pc/frame/); what: one line.
 # Only moments whose frames are known to match, or whose difference is acknowledged with a reason (config/pc_frame_acknowledged.yaml), are
 # listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
+# `press:` is the scripted pad input both sides get (the probe on Redux, `--press` on the PC; docs/pc-port.md, "Scripted input"): START on
+# the title screen opens the New Game menu, START on the menu chooses New Game. Every moment from cd:9+400 on is taken with it.
 moments:
   - {name: intro-start,       spec: "cd:7+3",   what: "the story scene's first frames, before the first text line"}
   - {name: intro-airship,     spec: "cd:7+300", what: "the first story text lines over the sea, the airship at the right edge"}
   - {name: intro-story-late,  spec: "cd:7+900", what: "a later story paragraph, the airship over the water"}
   - {name: title-logo,        spec: "cd:9+300", what: "the title logo with PRESS START BUTTON (the PC reaches it since the decomp merge)"}
+  - {name: menu-new-game,     spec: "cd:9+500", what: "the New Game / Continue / Option menu after the first START, the cursor on New Game"}
+  - {name: menu-fade-out,     spec: "cd:9+720", what: "the menu fading out after the second START (New Game chosen at cd:9+700; the stage's chunk id is in the window)"}
+  - {name: load-black,        spec: "cd:11+3",  what: "the black frame while the stage's data loads (CD requests 10 and 11)"}
+  - {name: load-last-agree,   spec: "cd:11+5",  what: "the last moment before the two sides' display buffers part: the four commands of the XA read (Setmode, Setfilter, Setloc, ReadS) are issued in this pass"}
+  - {name: load-first-slip,   spec: "cd:12+1",  what: "the first moment after the 12th Cd_request_finish: on Redux the read was reported as running in the same pass, on the PC one pass later (docs/pc-port.md, \"Buffer phase\")"}
+  - {name: door-pre,          spec: "cd:12+940", what: "the door scene (window 0x13), the top-down shot of the closed door"}
+  - {name: door-a,            spec: "cd:12+954", what: "the door scene after the door opens: the corridor shot (the game alternates it with a dark frame every pass)"}
+  - {name: door-b,            spec: "cd:12+955", what: "the next pass: the dark frame of the alternation"}
+  - {name: door-end,          spec: "cd:12+1010", what: "the end of the door scene's flicker span"}
+press:
+  - {spec: "cd:9+400", button: START}
+  - {spec: "cd:9+700", button: START}

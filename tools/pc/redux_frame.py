@@ -73,6 +73,11 @@ PROBE_SYMBOLS = {
     "Cd_request_finish": "Cd_request_finish",
     "Frame_buf": "D_80098934",
 }
+TRACE_SYMBOLS = ("VSync", "DrawSync", "PutDispEnv", "DrawOTag", "CdControl", "CdControlB", "Cd_ready_cb_ring", "Cd_ready_cb_buffer",
+                 "Cd_sync_cb", "func_8001BB4C",
+                 "Cd_state", "D_80098828", "D_80098A98", "D_80098AB8")    # the calls and the loader's words the pass trace counts (redux/frame_probe.lua, TRACE_CALLS)
+LIVE_FRAMES = 1_000_000           # the smoke's own end of a run (450 live frames by default) is out of the way: the probe ends the run, a moment as late as the
+                                  # door scene (about 2,200 vsyncs after the stage's chunk is in) would otherwise never come
 LOOP_TOP_OFFSET = 0x58            # .L80011CE8 - func_80011C90: the frame loop's first instruction, where PC_HOOK(frame) stands
 LBU_V1_0_S2 = 0x92430000          # lbu $v1, 0($s2): the loop top's instruction
 ADDIU_S1_S1 = 0x26310000          # addiu $s1, $s1, imm: the instruction before it (upper 16 bits)
@@ -506,9 +511,10 @@ def probe_syms(symbols, exe):
     return out
 
 
-def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=()):
+def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace=5.0, presses=(), trace=None):
     """One boot with the probe. Returns (ok, message, log text, [raw bytes per moment or None], the BIOS Redux says it loaded); the probe's raw log is kept as
-    <out>/run<index>.log whatever happens (state words only)."""
+    <out>/run<index>.log whatever happens (state words only). `trace`: a file under build/ that gets the probe's pass trace (MML_FRAME_TRACE,
+    tools/pc/redux_frametrace.py), kept for a failed run too."""
     cue, elf, redux = Path(cue).resolve(), Path(elf).resolve(), Path(redux).resolve()
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf),
                     ("EXE (make)", Path(exe)), ("boot script", SCRIPT), ("probe script", PROBE)):
@@ -516,6 +522,7 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
             raise SetupError(f"no {what}: {p}")
     out = under_build(out, "--out")
     final_log = checked_destination(out / f"run{index}.log", "the run log")
+    final_trace = checked_destination(trace, "the pass trace") if trace else None
     if log:
         log = checked_destination(log, "--log")
     try:
@@ -530,13 +537,26 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         smoke_syms = work / "smoke_syms.lua"
         smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
         probe_syms_path = work / "frame_syms.lua"
-        probe_syms_path.write_text(smoke.syms_lua(probe_syms(symbols, exe)))
+        psyms = probe_syms(symbols, exe)
+        if trace:
+            by_name = {n: a for n, a, _, _ in symbols}
+            for name in TRACE_SYMBOLS:
+                if name not in by_name:
+                    raise SetupError(f"symbol not in the ELF: {name}")
+                psyms[name] = by_name[name]
+        probe_syms_path.write_text(smoke.syms_lua(psyms))
         raw_dir = work / "raw"
         raw_dir.mkdir()
         result, probe_log = work / "result.txt", work / "frame.log"
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
+                   MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES),
                    MML_SMOKE_PROBE=str(PROBE), MML_FRAME_LOG=str(probe_log), MML_FRAME_SYMS=str(probe_syms_path),
                    MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=",".join(m["spec"] for m in moments))
+        trace_log = work / "trace.log"
+        if trace:
+            env["MML_FRAME_TRACE"] = str(trace_log)
+        else:
+            env.pop("MML_FRAME_TRACE", None)
         if presses:
             env["MML_FRAME_PRESS"] = press_env(presses)
         else:
@@ -552,6 +572,8 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         for k in range(1, len(moments) + 1):
             p = raw_dir / f"{k}.raw"
             raws.append(p.read_bytes() if p.is_file() else None)
+        if trace:
+            publish_bytes(final_trace, trace_log.read_bytes() if trace_log.is_file() else b"", "the pass trace")
         publish_bytes(final_log, log_text.encode(), "the run log")          # kept for a failed run too: it is the diagnostic
     finally:
         shutil.rmtree(work, ignore_errors=True)

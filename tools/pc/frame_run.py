@@ -178,9 +178,12 @@ def describe_diff(name, d, spec):
 
 # --- the acknowledged list ----------------------------------------------------------------------------------------------
 
+ACK_STATE_KEYS = ("buf", "db", "sx", "sy")      # the state words a `timing` acknowledgement may list: what the display buffer's phase decides
+
+
 class Ack:
-    def __init__(self, cls, items, note, px):
-        self.cls, self.items, self.note, self.px = cls, items, note, px
+    def __init__(self, cls, items, note, px, state=()):
+        self.cls, self.items, self.note, self.px, self.state = cls, items, note, px, tuple(state)
 
     def label(self):
         return f"{self.cls}{'/' + '+'.join(self.items) if self.items else ''}: {self.note}"
@@ -188,8 +191,9 @@ class Ack:
 
 def load_acknowledged(path, known):
     """{moment name: Ack} from the YAML list at `path` (`moments:` name -> {class: gpu|timing|functional, items: [R..] (gpu only,
-    required there), note: one line, px: N}); a missing or malformed file, an unknown moment, a repeated key (yaml here is read by the
-    same strict loader as pc_vram_acknowledged.yaml) is a SetupError."""
+    required there), note: one line, px: N, state: [buf|db|sx|sy, ...] (timing only, optional: the state words the moment may differ in,
+    see `judge`)}); a missing or malformed file, an unknown moment, a repeated key (yaml here is read by the same strict loader as
+    pc_vram_acknowledged.yaml) is a SetupError."""
     import redux_vram
     path = Path(path)
     try:
@@ -203,7 +207,7 @@ def load_acknowledged(path, known):
         where = f"acknowledged list {path}: moment {name!r}"
         if not isinstance(name, str) or name not in known:
             raise SetupError(f"{where}: no such moment")
-        if not isinstance(e, dict) or not set(e) <= {"class", "items", "note", "px"} or not {"class", "note", "px"} <= set(e):
+        if not isinstance(e, dict) or not set(e) <= {"class", "items", "note", "px", "state"} or not {"class", "note", "px"} <= set(e):
             raise SetupError(f"{where}: expected a mapping with `class`, `note`, `px` and, for a gpu difference, `items`")
         if e["class"] not in CLASSES:
             raise SetupError(f"{where}: `class` must be one of {', '.join(CLASSES)}")
@@ -214,18 +218,39 @@ def load_acknowledged(path, known):
                 raise SetupError(f"{where}: a gpu difference needs `items`, a list of distinct R item names such as R1")
         elif "items" in e:
             raise SetupError(f"{where}: `items` belongs to class gpu only")
+        state = e.get("state", [])
+        if "state" in e:
+            if e["class"] != "timing":
+                raise SetupError(f"{where}: `state` belongs to class timing only (a state difference is never a gpu or functional one)")
+            if (not isinstance(state, list) or not state or not all(isinstance(k, str) and k in ACK_STATE_KEYS for k in state)
+                    or len(set(state)) != len(state)):
+                raise SetupError(f"{where}: `state` must be a list of distinct names from {', '.join(ACK_STATE_KEYS)}")
         if not isinstance(e["note"], str) or not e["note"].strip() or "\n" in e["note"].strip():
             raise SetupError(f"{where}: `note` must be a one-line, non-empty string")
         if not isinstance(e["px"], int) or isinstance(e["px"], bool) or e["px"] < 0:
             raise SetupError(f"{where}: `px` must be a non-negative integer")
-        acks[name] = Ack(e["class"], list(items), e["note"].strip(), e["px"])
+        acks[name] = Ack(e["class"], list(items), e["note"].strip(), e["px"], state)
     return acks
 
 
+def split_state(state, ack):
+    """([problem, ...] the acknowledgement lists, [problem, ...] it does not): a state problem is `<word> PC .. Redux ..`, covered when
+    `<word>` is one of the entry's `state` words (class timing; the window word, the pass counter, the stage and the display mode are
+    never coverable: they say the sides are not at the same game moment)."""
+    listed = ack.state if ack is not None else ()
+    covered = [t for t in state if t.split(" ", 1)[0] in listed]
+    return covered, [t for t in state if t not in covered]
+
+
 def judge(name, spec, d, state, acks, off=False):
-    """(status, [line, ...]): `match`, `ack`, `unexpected`. `d` is a Diff or None; `state` the list of state problems."""
+    """(status, [line, ...]): `match`, `ack`, `unexpected`. `d` is a Diff or None; `state` the list of state problems. An entry with `state`
+    words (class timing) accepts a difference in exactly those words, whose cause is one pass of phase (the display buffer index and what
+    follows from it); its `px` then also counts the pixels (0: the picture is the same) and a listed word that agrees now is a note."""
     ack = acks.get(name)
-    if d is None and not state:
+    covered, state = split_state(state, ack)
+    stale = [k for k in (ack.state if ack is not None else ()) if not any(t.startswith(k + " PC ") for t in covered)]
+    notes = [f"note:   {name}: the acknowledged state word {k} now agrees: remove it from `state`" for k in stale]
+    if d is None and not state and not covered:
         lines = [f"MATCH   {name} ({spec})" + (": display off on both sides" if off else "")]
         if ack is not None:
             lines.append(f"note:   {name} is in the acknowledged list ({ack.label()}) but now matches: remove the entry")
@@ -233,17 +258,18 @@ def judge(name, spec, d, state, acks, off=False):
     head = []
     if state:
         head.append(f"DIFF    {name} ({spec}): the game states differ, not the same moment: " + "; ".join(state))
-    if d is not None:
-        line = describe_diff(name, d, spec)
+    if d is not None or covered:
+        px = 0 if d is None else d.count
+        line = describe_diff(name, d, spec) if d is not None else f"{name} ({spec}): the display area is the same"
         if ack is None:
             head.append("DIFF    " + line)
-        elif d.count != ack.px:
-            head.append(f"DIFF    {line} [acknowledged ({ack.label()}), but the count changed: listed {ack.px} px, now {d.count}]")
-        elif not state:
-            return "ack", [f"ACK     {line} [{ack.label()}]"]
-        else:
+        elif px != ack.px:
+            head.append(f"DIFF    {line} [acknowledged ({ack.label()}), but the count changed: listed {ack.px} px, now {px}]")
+        elif state:
             head.append(f"DIFF    {line}")
-    return "unexpected", head
+        else:
+            return "ack", [f"ACK     {line}{'; state: ' + '; '.join(covered) if covered else ''} [{ack.label()}]", *notes]
+    return "unexpected", [*head, *notes]
 
 
 # --- running ------------------------------------------------------------------------------------------------------------

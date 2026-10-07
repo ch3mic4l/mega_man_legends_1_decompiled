@@ -371,6 +371,8 @@ def test_the_environment_and_command_handed_to_redux(world, capsys):
     cmd, env, timeout = fake.calls[0]
     assert timeout == 77.0 and env["MML_SMOKE_NO_INPUT"] == "1" and env["MML_SMOKE_PROBE"] == str(rf.PROBE)
     assert env["MML_FRAME_MOMENTS"] == "pass:100,cd:7+5"
+    assert env["MML_SMOKE_LIVE_FRAMES"] == str(rf.LIVE_FRAMES) and rf.LIVE_FRAMES > 100_000     # the smoke's 450-frame end is out of the way
+    assert "MML_FRAME_TRACE" not in env
     assert "-softgpu" in cmd and cmd.index("-softgpu") == cmd.index("-interpreter") + 1 and "-no-ui" in cmd and "nice" in cmd
     assert "MML_SMOKE_SHOTS" not in env and "MML_SMOKE_MENU_DWELL" not in env
 
@@ -636,6 +638,55 @@ def test_judge_match_ack_diff_and_the_notes():
     st, lines = fr.judge("a", "pass:5", None, ["stage PC 1 Redux 0"], {})
     assert st == "unexpected" and len(lines) == 1
     assert fr.judge("a", "pass:5", None, [], {}, off=True)[1] == ["MATCH   a (pass:5): display off on both sides"]
+
+
+PHASE = ["buf PC 0 Redux 1", "db PC 0x800c0c48 Redux 0x800c0cd8", "sy PC 0 Redux 256"]
+
+
+def test_a_timing_entry_may_list_the_state_words_a_buffer_phase_slip_changes():
+    d = fr.Diff(70, (1, 2, 30, 40), 99)
+    ack = fr.Ack("timing", [], "a pass apart", 70, ("buf", "db", "sy"))
+    # the three words differ (the display buffer is the other one) and the picture count is the listed one: acknowledged
+    st, lines = fr.judge("a", "cd:12+940", d, PHASE, {"a": ack})
+    assert st == "ack" and lines == ["ACK     a (cd:12+940): 70 px differ, bbox 1,2-30,40, max channel difference 99; state: "
+                                      + "; ".join(PHASE) + " [timing: a pass apart]"]
+    # the same picture on both sides (px 0) with the state words differing is acknowledged too
+    st, lines = fr.judge("a", "cd:12+1", None, PHASE, {"a": fr.Ack("timing", [], "a pass apart", 0, ("buf", "db", "sy"))})
+    assert st == "ack" and lines[0].startswith("ACK     a (cd:12+1): the display area is the same; state: buf PC 0 Redux 1")
+    # a word that is not listed, the window word and the pass counter are never covered
+    st, lines = fr.judge("a", "cd:12+940", d, PHASE + ["stage PC 1 Redux 0"], {"a": ack})
+    assert st == "unexpected" and lines[0].endswith("not the same moment: stage PC 1 Redux 0") and lines[1].startswith("DIFF    a (cd:12+940): 70 px")
+    st, lines = fr.judge("a", "cd:12+940", d, PHASE[:2], {"a": fr.Ack("timing", [], "x", 70, ("buf",))})
+    assert st == "unexpected" and "db PC 0x800c0c48" in lines[0]
+    # a changed pixel count stays a difference, with or without the state words
+    st, lines = fr.judge("a", "cd:12+940", d, PHASE, {"a": fr.Ack("timing", [], "x", 71, ("buf", "db", "sy"))})
+    assert st == "unexpected" and "listed 71 px, now 70" in lines[0]
+    st, lines = fr.judge("a", "cd:12+1", None, PHASE, {"a": fr.Ack("timing", [], "x", 5, ("buf", "db", "sy"))})
+    assert st == "unexpected" and "listed 5 px, now 0" in lines[0]
+    # no entry, no cover: a state difference alone is the plain DIFF, as before
+    st, lines = fr.judge("a", "cd:12+1", None, PHASE, {})
+    assert st == "unexpected" and len(lines) == 1 and "not the same moment" in lines[0]
+    # a listed word that agrees now is a note, the moment is still acknowledged for the others
+    st, lines = fr.judge("a", "cd:12+940", d, PHASE[:2], {"a": ack})
+    assert st == "ack" and lines[-1] == "note:   a: the acknowledged state word sy now agrees: remove it from `state`"
+    # all words agree and the picture matches: the usual note to remove the entry
+    st, lines = fr.judge("a", "cd:12+940", None, [], {"a": ack})
+    assert st == "match" and "but now matches" in lines[1]
+
+
+def test_the_state_words_of_an_acknowledgement_are_checked(tmp_path):
+    ok = "moments: {a: {class: timing, note: x, px: 1, state: [buf, db, sx, sy]}}\n"
+    assert fr.load_acknowledged(ack_file(tmp_path, ok), KNOWN)["a"].state == ("buf", "db", "sx", "sy")
+    assert fr.load_acknowledged(ack_file(tmp_path, "moments: {a: {class: timing, note: x, px: 1}}\n"), KNOWN)["a"].state == ()
+    for body, why in (("moments: {a: {class: gpu, items: [R9], note: x, px: 1, state: [buf]}}\n", "belongs to class timing only"),
+                      ("moments: {a: {class: functional, note: x, px: 1, state: [buf]}}\n", "belongs to class timing only"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [stage]}}\n", "distinct names from"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [window]}}\n", "distinct names from"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [buf, buf]}}\n", "distinct names from"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: []}}\n", "distinct names from"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: buf}}\n", "distinct names from")):
+        with pytest.raises(fr.SetupError, match=why):
+            fr.load_acknowledged(ack_file(tmp_path, body), KNOWN)
 
 
 # --- frame_run.main with pc_game and Redux's result mocked ------------------------------------------------------------------
@@ -1514,3 +1565,20 @@ def test_make_pc_game_hands_frames_on():
     mk = (ROOT / "Makefile").read_text()
     rule = mk[mk.index("\npc-game:"):mk.index("\npc-ramhash:")]
     assert "--frames $(FRAMES)" in rule and "--press $(PRESS)" in rule and "--trace-state" in rule
+
+
+def test_the_trace_is_off_without_its_variable_and_the_probe_names_what_it_traces():
+    assert 'os.getenv("MML_FRAME_TRACE")' in PROBE
+    for sym in rf.TRACE_SYMBOLS:
+        assert f'"{sym}"' in PROBE or f"{sym}" in PROBE, sym
+    assert "TRACE_PATH" in PROBE and "trace_flush" in PROBE
+    # the trace symbols are asked of the ELF only when a trace is wanted, never in `make pc-frame`'s own run
+    assert "TRACE_SYMBOLS" in (ROOT / "tools" / "pc" / "redux_frame.py").read_text()
+
+
+def test_redux_frametrace_cli_refuses_a_bad_moment_and_an_outside_output(tmp_path, capsys):
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import redux_frametrace as rt
+    assert rt.main(["--until", "cd:0+1"]) == 2 and "is not pass:P or cd:N+K" in capsys.readouterr().err
+    assert rt.main(["--until", "cd:12+30", "--out", str(tmp_path / "x")]) == 2 and "setup error" in capsys.readouterr().err
+    assert not (tmp_path / "x").exists()

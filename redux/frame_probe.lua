@@ -24,6 +24,14 @@
 -- press never fires if its moment is passed over; the log lists each as `press <k> <spec> <buttons> down pass=.. cd=.. since=..
 -- frame=.. stage=.. window=..` and `up`.
 --
+-- Pass trace (optional, MML_FRAME_TRACE = a file; diagnostic, `tools/pc/redux_frametrace.py`): one line per event, for the buffer-phase
+-- comparison with the PC (docs/pc-port.md, "Buffer phase"): `T <pass> cd=<N> since=<K> frame=<smoke frame> buf=<scratchpad 0> counter=<u16
+-- at 2> stage=<Game_stage> window=0x<word> cdstate=<Cd_state> wait=<D_80098828> res=<D_80098A98> st=<D_80098AB8 byte 0>` at every loop top, `C frame=..` at an entry of Cd_request_finish, `V a0=<mode> frame=..` /
+-- `D a0=<mode> frame=..` / `P frame=..` / `O frame=..` at an entry of VSync / DrawSync / PutDispEnv / DrawOTag and `<name> a0=<n> frame=..` at an
+-- entry of the libcd calls and the CD loader's functions (TRACE_CALLS below; addresses by those names in MML_FRAME_SYMS, required when the trace is on) while
+-- ROCK_NEO's gp is in use and `main` has been entered. The file is appended to at every dump and closed by the final one; the moments,
+-- the presses and everything else are as without it.
+--
 -- Environment: MML_FRAME_LOG (the log), MML_FRAME_OUT (the directory for the raw files, existing), MML_FRAME_SYMS (a Lua chunk returning
 -- { Game_stage, Main_gp, Main_entry, Loop_top, Cd_request_finish, Frame_buf }, written by the runner from the ELF; Frame_buf = the word
 -- holding the current display buffer, D_80098934), MML_FRAME_MOMENTS (comma-separated moments, each pass:P or cd:N+K).
@@ -57,6 +65,8 @@ local LOOP_TOP = assert(SYMS.Loop_top, "MML_FRAME_SYMS has no Loop_top")
 local CD_FINISH = assert(SYMS.Cd_request_finish, "MML_FRAME_SYMS has no Cd_request_finish")
 local FRAME_BUF = assert(SYMS.Frame_buf, "MML_FRAME_SYMS has no Frame_buf")
 
+local TRACE_PATH = os.getenv("MML_FRAME_TRACE")
+local TRACE_FILE, TRACE_BUF = nil, {}
 local WINDOW_ADDR = 0x80100000
 local DUMP_EVERY = 300
 local MIN_HOLD = 4              -- passes; redux_frame.py's MIN_REDUX_HOLD
@@ -74,6 +84,25 @@ local R = PCSX.getRegisters()
 local function note_error(text)
     P.nerrors = P.nerrors + 1
     if #P.errors < 5 then P.errors[#P.errors + 1] = text end
+end
+
+local function trace(line)
+    if TRACE_FILE then TRACE_BUF[#TRACE_BUF + 1] = line end
+end
+
+local function trace_flush(final)
+    if not TRACE_FILE then return end
+    TRACE_FILE:write(table.concat(TRACE_BUF, "\n"), #TRACE_BUF > 0 and "\n" or "")
+    TRACE_BUF = {}
+    TRACE_FILE:flush()
+    if final then
+        TRACE_FILE:close()
+        TRACE_FILE = nil
+    end
+end
+
+if TRACE_PATH and TRACE_PATH ~= "" then
+    TRACE_FILE = assert(io.open(TRACE_PATH, "w"))
 end
 
 -- "pass:P" / "cd:N+K" -> { spec, after_cd, pass, cd, since }; digits only, each >= 1
@@ -229,6 +258,14 @@ local function on_top()
     if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
     P.pass = P.pass + 1
     P.since = P.since + 1
+    if TRACE_FILE then
+        local gs = mem[bit.band(GAME_STAGE, 0x1FFFFF)]
+        if gs >= 128 then gs = gs - 256 end
+        trace(string.format("T %d cd=%d since=%d frame=%d buf=%d counter=%d stage=%d window=0x%08x cdstate=%d wait=%d res=%d st=%d", P.pass,
+                            P.cd, P.since, SMOKE.frame, scratch[0], scratch[2] + 256 * scratch[3], gs, u32(WINDOW_ADDR),
+                            bit.tobit(u32(SYMS.Cd_state)), bit.tobit(u32(SYMS.D_80098828)), mem[bit.band(SYMS.D_80098A98, 0x1FFFFF)],
+                            mem[bit.band(SYMS.D_80098AB8, 0x1FFFFF)]))
+    end
     press_tops()
     for k, m in ipairs(P.moments) do
         if not P.taken[k] then
@@ -248,6 +285,19 @@ local function on_finish_request()
     if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
     P.cd = P.cd + 1
     P.since = 0
+    trace(string.format("C frame=%d", SMOKE.frame))
+end
+
+-- the traced library calls (MML_FRAME_TRACE): entry of VSync / DrawSync (with the mode), PutDispEnv, DrawOTag
+local function on_call(tag, with_arg)
+    return function()
+        if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
+        if with_arg then
+            trace(string.format("%s a0=%d frame=%d", tag, bit.tobit(R.GPR.n.a0), SMOKE.frame))      -- the mode, as a signed 32-bit number
+        else
+            trace(string.format("%s frame=%d", tag, SMOKE.frame))
+        end
+    end
 end
 
 local function make(f)
@@ -258,8 +308,23 @@ local function make(f)
     end
 end
 
-for _, spec in ipairs({ { MAIN_ENTRY, on_main, "Exec" }, { LOOP_TOP, on_top, "Exec" }, { CD_FINISH, on_finish_request, "Exec" },
-                        { 0x1F801814, on_gp1, "Write" } }) do
+local BREAKPOINTS = { { MAIN_ENTRY, on_main, "Exec" }, { LOOP_TOP, on_top, "Exec" }, { CD_FINISH, on_finish_request, "Exec" },
+                      { 0x1F801814, on_gp1, "Write" } }
+if TRACE_FILE then
+    for _, name in ipairs({ "Cd_state", "D_80098828", "D_80098A98", "D_80098AB8" }) do
+        assert(SYMS[name], "MML_FRAME_SYMS has no " .. name .. " (MML_FRAME_TRACE is on)")
+    end
+    -- { symbol, tag, whether the line carries a0 }; the PC's trace (tools/pc/frametrace_gdb.py) uses the same tags
+    local TRACE_CALLS = { { "VSync", "V", true }, { "DrawSync", "D", true }, { "PutDispEnv", "P", false }, { "DrawOTag", "O", false },
+                          { "CdControl", "CdControl", true }, { "CdControlB", "CdControlB", true },
+                          { "Cd_ready_cb_ring", "Cd_ready_cb_ring", true }, { "Cd_ready_cb_buffer", "Cd_ready_cb_buffer", true },
+                          { "Cd_sync_cb", "Cd_sync_cb", true }, { "func_8001BB4C", "func_8001BB4C", false } }
+    for _, c in ipairs(TRACE_CALLS) do
+        BREAKPOINTS[#BREAKPOINTS + 1] = { assert(SYMS[c[1]], "MML_FRAME_SYMS has no " .. c[1] .. " (MML_FRAME_TRACE is on)"),
+                                           on_call(c[2], c[3]), "Exec" }
+    end
+end
+for _, spec in ipairs(BREAKPOINTS) do
     local ok, h = pcall(PCSX.addBreakpoint, spec[1], spec[3], 4, "frame", make(spec[2]))
     if ok and h then
         P.handles[#P.handles + 1] = h
@@ -270,6 +335,7 @@ end
 
 -- Returns true when the file was written and closed.
 local function dump(final)
+    pcall(trace_flush, final)
     local f, why = io.open(LOG_PATH, "w")
     if not f then
         note_error("cannot open the log: " .. tostring(why))

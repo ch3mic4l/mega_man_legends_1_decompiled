@@ -3,7 +3,8 @@
 # docs/pc-redux.md "What Redux does", the same ones config/pc_vram_acknowledged.yaml lists), timing (the two sides are a pass or
 # a CD event apart: the game's own state differs) or functional (a FUNCTIONAL body of the game differs from the original's behaviour).
 # `note` a one-line reason, `px` the number of differing pixels (required: a moment that differs by another number is reported and
-# fails, so a change is looked at, not absorbed). A listed moment that now matches is printed as a note: remove its entry.
+# fails, so a change is looked at, not absorbed). `state` (class timing only, optional): the state words (buf, db, sx, sy) the moment may differ in,
+# the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). A listed moment that now matches is printed as a note: remove its entry.
 # No game data: moment names and counts only. Plain YAML (a repeated key, a merge key, an anchor or an alias is a setup error).
 moments:
   title-logo:
@@ -11,3 +12,33 @@ moments:
     items: [R9]
     note: "two exact ties of the 16.16 fit: the 0x38 background gradient's green at row 201 is 255/2 (127 against 128 crosses a 5-bit step; the tie rows 175 and 227 do not), and the 0x2C text quad's u at x=160 is 255/2 (the only tie column; Redux takes texel 159, ours 161)"
     px: 322
+  menu-new-game:
+    class: gpu
+    items: [R9]
+    note: "one row, y=201, the middle of the full-width 0x38 background quad (y 162-240): the same interpolation tie as title-logo; attributed by geometry and by the 320-px count of the GPU capture at cd:9+450 (renderer difference on the PC's own words), not replayed primitive by primitive"
+    px: 320
+  load-first-slip:
+    class: timing
+    state: [buf, db, sy]
+    note: "the display buffer's phase: at the 12th Cd_request_finish the PC is 3 passes behind Redux (2 before), because the ReadS first response carries the Seek bit on the PC (psx-spx) and the loader polls for 0x20 one pass longer; both frames are the same black picture"
+    px: 0
+  door-pre:
+    class: timing
+    state: [buf, db, sy]
+    note: "the other display buffer, pass 5200 against 5197 (3 passes apart at the same CD event; the picture is the same scene, 70 px of animation phase)"
+    px: 70
+  door-a:
+    class: timing
+    state: [buf, db, sy]
+    note: "opposite phase of the corridor/dark alternation (every pass): PC door-a against Redux door-b is 6,195 px, door-b against door-a 11,086 px, the residue the 3-pass offset's animation advance"
+    px: 76800
+  door-b:
+    class: timing
+    state: [buf, db, sy]
+    note: "opposite phase of the corridor/dark alternation, see door-a"
+    px: 76800
+  door-end:
+    class: timing
+    state: [buf, db, sy]
+    note: "the other display buffer, 3 passes apart; 52 px of animation phase"
+    px: 52
