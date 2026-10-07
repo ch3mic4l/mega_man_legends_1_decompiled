@@ -216,7 +216,9 @@ def parse_hle(text):
             elif w[2] == "file":
                 out["listed"].setdefault(s, []).append((w[3], int(w[5])))
             elif w[2] == "read":
-                out["reads"][(s, w[3])] = (int(w[4].split("=")[1]), int(w[5].split("=")[1]), int(w[6].split("=")[1], 16))
+                ret = w[6].split("=")[1]
+                out["reads"][(s, w[3])] = (int(w[4].split("=")[1]), int(w[5].split("=")[1]), None if ret == "skipped" else int(ret),
+                                           int(w[7].split("=")[1], 16))
             elif w[2] == "write":
                 out["writes"][(s, w[3])] = (int(w[5].split("=")[1]), int(w[6].split("=")[1]))
             elif w[2] == "format":
@@ -247,10 +249,22 @@ def hle_read_problems(res, want, tag, d=None):
             r = res["reads"].get((s, short))
             mode = file_mode(s, i, d)
             if mode == "gone":
-                if r is None or r[1] >= 0:
-                    problems.append(f"{tag}: slot {s} read of {short}: {r}, expected a failed read")
-            elif mode == "good" and (r is None or r[0] != n or r[1] != n or r[2] != h):
-                problems.append(f"{tag}: slot {s} read of {short}: {r}, expected n={n} ret={n} fnv={h:08X}")
+                # the damaged entry is not listed: its open must fail, and then no read is made (a successful open that then fails to read
+                # is the wrong defect: the entry was found)
+                if r is None:
+                    problems.append(f"{tag}: slot {s} read of {short}: no record, expected a failed open")
+                elif r[1] >= 0:
+                    problems.append(f"{tag}: slot {s} open of {short} returned {r[1]}, expected a failure (the entry is damaged)"
+                                    + (f"; its read returned {r[2]}" if r[2] is not None else ""))
+                elif r[2] is not None:
+                    problems.append(f"{tag}: slot {s} read of {short} was made after a failed open ({r[2]})")
+            elif mode == "good":
+                if r is None:
+                    problems.append(f"{tag}: slot {s} read of {short}: no record, expected open, read n={n}, fnv={h:08X}")
+                elif r[1] < 0:
+                    problems.append(f"{tag}: slot {s} open of {short} returned {r[1]}, expected a descriptor")
+                elif r[0] != n or r[2] != n or r[3] != h:
+                    problems.append(f"{tag}: slot {s} read of {short}: n={r[0]} ret={r[2]} fnv={r[3]:08X}, expected n={n} ret={n} fnv={h:08X}")
     return problems
 
 

@@ -105,8 +105,8 @@ slot 1 ready ret=1
 slot 1 listed 2
 slot 1 file BASLUS-00603-DASH00 size 8192
 slot 1 file BASLUS-00603-STL00 size 16384
-slot 1 read DASH00 n=7936 ret=7936 fnv=0000ABCD
-slot 1 read STL00 n=16384 ret=16384 fnv=00001234
+slot 1 read DASH00 n=7936 open=2 ret=7936 fnv=0000ABCD
+slot 1 read STL00 n=16384 open=2 ret=16384 fnv=00001234
 events error=0
 done
 """
@@ -116,7 +116,8 @@ def test_parse_hle():
     r = ci.parse_hle(HLE_TEXT)
     assert r["slots"] == {1: "present", 2: "none"} and r["done"] and r["error"] == 0 and r["ready"] == {1: 1}
     assert r["listed"][1] == [("BASLUS-00603-DASH00", 8192), ("BASLUS-00603-STL00", 16384)]
-    assert r["reads"][(1, "STL00")] == (16384, 16384, 0x1234)
+    assert r["reads"][(1, "STL00")] == (16384, 2, 16384, 0x1234)
+    assert ci.parse_hle("slot 1 read X n=5 open=-1 ret=skipped fnv=00000000\n")["reads"][(1, "X")] == (5, -1, None, 0)
     w = ci.parse_hle("slot 1 write DASH00 blocks=1 n=7936 ret=7936\nslot 2 format ret=1\n")
     assert w["writes"][(1, "DASH00")] == (7936, 7936) and w["formats"] == {2: 1}
 
@@ -223,19 +224,22 @@ WANT2 = {1: ci.expected(FILES2)}
 GOOD_IMG = None
 
 
-def hle_text(files, want, drop=None, resize=None, error=0, ready=1, done=True, failed_read=None):
-    """The HLE's output for a card holding `want[1]`, as text; `drop` removes an entry from the listing and fails its read, `resize` changes
-    its listed size, `failed_read` fails one read only."""
+def hle_text(files, want, drop=None, resize=None, error=0, ready=1, done=True, failed_read=None, open_damaged=False):
+    """The HLE's output for a card holding `want[1]`, as text; `drop` removes an entry from the listing and fails its open (no read is made;
+    `open_damaged`: the open succeeds and the read fails, the wrong defect), `resize` changes its listed size, `failed_read` fails one read
+    only (open fine, read -1)."""
     lines = ["card-image read", "slot 1 present", "slot 2 none", f"slot 1 ready ret={ready}"]
     listing = [(w[0], BADSIZE_SIZE if i == resize else w[1]) for i, w in enumerate(want[1]) if i != drop]
     lines.append(f"slot 1 listed {len(listing)}")
     lines += [f"slot 1 file {nm} size {sz}" for nm, sz in listing]
     for i, (nm, _s, n, h) in enumerate(want[1]):
         short = nm[len(ci.TITLE):]
-        if i == drop or i == failed_read:
-            lines.append(f"slot 1 read {short} n={n} ret=-2 fnv=00000000")
+        if i == drop and not open_damaged:
+            lines.append(f"slot 1 read {short} n={n} open=-1 ret=skipped fnv=00000000")
+        elif i == drop or i == failed_read:
+            lines.append(f"slot 1 read {short} n={n} open=2 ret=-1 fnv=00000000")
         else:
-            lines.append(f"slot 1 read {short} n={n} ret={n} fnv={h:08X}")
+            lines.append(f"slot 1 read {short} n={n} open=2 ret={n} fnv={h:08X}")
     lines += [f"events error={error}"] + (["done"] if done else [])
     return "\n".join(lines) + "\n"
 
@@ -274,6 +278,19 @@ def test_an_unrelated_failure_does_not_pass_a_control(kw):
     d = ci.Defect("sum", 1, 1) if "drop" in kw else ci.Defect("size", 1, 1)
     ok, _ = verdict(hle_text(FILES2, WANT2, **kw), d)
     assert not ok
+
+
+def test_a_successful_open_with_a_failed_read_does_not_pass_the_checksum_control():
+    # the entry is missing from the listing, its open SUCCEEDS and only the read fails: the damaged entry was found, not refused
+    d = ci.Defect("sum", 1, 1)
+    ok, text = verdict(hle_text(FILES2, WANT2, drop=1, open_damaged=True), d)
+    assert not ok and "does not show the expected defect" in text and "expected a failure (the entry is damaged)" in text
+    # a read made after a failed open is as wrong as an open that succeeds
+    res = ci.parse_hle(hle_text(FILES2, WANT2, drop=1).replace("open=-1 ret=skipped", "open=-1 ret=-1"))
+    assert any("was made after a failed open" in p for p in ci.hle_read_problems(res, WANT2, "t", d))
+    # an unaffected entry whose open fails is not a good read
+    res = ci.parse_hle(hle_text(FILES2, WANT2, drop=1).replace("open=2 ret=", "open=-1 ret=", 1))
+    assert any("expected a descriptor" in p for p in ci.hle_read_problems(res, WANT2, "t", d))
 
 
 def test_the_wrong_defect_does_not_pass_a_control():

@@ -16,7 +16,7 @@
  *     card-image read|write
  *     slot S none|present
  *     slot S listed K                 then, per file:   slot S file NAME size N
- *     slot S read NAME n=N ret=R fnv=HHHHHHHH
+ *     slot S read NAME n=N open=D ret=R|skipped fnv=HHHHHHHH      (`ret=skipped`: the open failed, no read was made)
  *     slot S write NAME blocks=B n=N ret=R | slot S format ret=R
  *     events error=E                  how many times an ERROR event (index 1 or 5) was found ready by the program's takes (must be 0)
  *     done
@@ -175,20 +175,22 @@ static int do_read(char **spec, int nspec) {
             return fail("a read SPEC is SLOT:NAME:N");
         }
         if (!have[slot - 1]) {
-            printf("slot %d read %s n=%ld ret=-1 fnv=00000000\n", slot, name, n);
+            printf("slot %d read %s n=%ld open=-1 ret=skipped fnv=00000000\n", slot, name, n);
             continue;
         }
         dev_name(full, sizeof full, slot, name);
         memset(dst_buf, 0xA5, sizeof dst_buf);
         fd = open(full, 1);
         take();
-        ret = fd >= 0 ? read(fd, dst_buf, (s32)n) : -2;
-        take();
         if (fd >= 0) {
+            ret = read(fd, dst_buf, (s32)n);
+            take();
             close(fd);
             take();
+            printf("slot %d read %s n=%ld open=%d ret=%d fnv=%08X\n", slot, name, n, fd, ret, (unsigned)fnv1a(dst_buf, (size_t)n));
+        } else {
+            printf("slot %d read %s n=%ld open=%d ret=skipped fnv=%08X\n", slot, name, n, fd, (unsigned)fnv1a(dst_buf, (size_t)n));
         }
-        printf("slot %d read %s n=%ld ret=%d fnv=%08X\n", slot, name, n, ret, (unsigned)fnv1a(dst_buf, (size_t)n));
     }
     return 0;
 }
