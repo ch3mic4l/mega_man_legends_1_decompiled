@@ -4633,7 +4633,266 @@ void func_8005DF3C(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DF4C);
 
+extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+extern s16 D_800B5206[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005E144.c (pc_functest: the early return, the cursor quad's corners, every cell test (the row and column bounds, the unsigned compares, the visited bit), all 20 tile cases and the default, the three draw areas and the OT links, the advanced primitive pointer; its KSEG1 form comes back as KSEG0; nine rows with a rect on a primitive or a primitive on D_80098034 / D_80098934 / D_800B51C4, whose words are the original asm's, check the order of the loads).
+ * Not matched: see docs/hard.md (the 20-way jump table, and D_800B51C4/C8 and the stage table's halfwords are lui-addressed, the [] ruling). */
+/* Draws the map overlay: `a` is the cursor's screen position, `b` the size in cells of the window of the map (x wide, y high), `c` its first cell
+ * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `d` the frame's draw area (x, y, w, h;
+ * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
+ * order: a gouraud quad (0x24 bytes, code 0x38) at the player's position in the map, turned by the angle -D_800B5206 about the cursor
+ * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from D_80098050[scratchpad byte 0]; one
+ * textured quad (0x28 bytes, code 0x2E) of D_80098034 pixels for every cell of the window that lies in the map and whose visited bit in the
+ * bitmap D_8009882C is clear (bitmap and tile map D_8009878C: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
+ * last the draw area `d` with its y moved down by 0x100 times the scratchpad byte 0. */
+void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
+    u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 mapw, maph;
+    POLY_G4 *g;
+    POLY_FT4 *q;
+    DR_AREA *area;
+    RECT r;
+    s32 scale, ang, ox, oy, i, j, idx, sp0, y3, p4, p8, a4, a6, ax, ay, cx0, cy0;
+    u32 half, dbp;
+
+    /* Every load below is made where the asm makes it, relative to the stores to the primitives (func_8005E144.s: 8005E17C d, 8005E1A0..1C8 the table row
+     * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the nine loads after the gouraud quad's five words, 8005E3A8..3B8 the
+     * display buffer and the byte 0 before the last corner is stored, 8005E3F8 the pointer, 8005E448 b.y, per cell 8005E46C..4D8, 8005E4F4, 8005E510
+     * the scale after the tag, 8005E540 a, 8005E58C..5B8 the cell's coordinates after the four coordinate words, 8005E8C0 the display buffer, 8005E930
+     * the pointer, 8005E940..96C d and the byte 0). PS1_ORDER keeps the host compiler from moving a load of a named global across a store through a
+     * PS1_P pointer (a pointer-based load, of a, b, c, d, cannot move: the PC build has no strict aliasing); on the PS1 it is nothing. */
+    if ((s16)d->x + (s16)d->w < 0) {
+        return;
+    }
+    mapw = D_8008D19E[D_80098794 * 12];
+    maph = D_8008D19F[D_80098794 * 12];
+    g = PS1_P(POLY_G4, *spp);
+    *spp = PS1_A(g + 1);
+    *(u32 *)g = 0x08000000;
+    PS1_ORDER();
+    idx = D_80098794;
+    PS1_ORDER();
+    *(u32 *)&g->r0 = 0x3800FFFF;
+    *(u32 *)&g->r1 = 0xFFFF;
+    *(u32 *)&g->r2 = 0xFF;
+    *(u32 *)&g->r3 = 0xFF;
+    PS1_ORDER();
+    p4 = D_800B51C4[0];
+    a4 = D_8008D1A4[idx * 6];
+    scale = D_80098034;
+    cx0 = (s16)c->x;
+    p8 = D_800B51C8[0];
+    a6 = D_8008D1A6[idx * 6];
+    cy0 = (s16)c->y;
+    ang = -D_800B5206[0];
+    ax = (s16)a->x;
+    ay = (s16)a->y;
+    half = (u32)scale >> 1;
+    ox = ax + (s32)((u32)(((p4 - a4) >> 9) - cx0) * (u32)scale) + (s32)half;
+    oy = ay - (s32)((u32)(((p8 - a6) >> 9) - cy0) * (u32)scale) - (s32)half;
+    g->x0 = ox + ((rsin(ang - 0x40) * 6 + 0x800) >> 12);
+    g->y0 = oy + ((rcos(ang - 0x40) * 6 + 0x800) >> 12);
+    g->x1 = ox + ((rsin(ang + 0x40) * 6 + 0x800) >> 12);
+    g->y1 = oy + ((rcos(ang + 0x40) * 6 + 0x800) >> 12);
+    g->x2 = ox + ((rsin(ang + 0x600) * 4 + 0x800) >> 12);
+    g->y2 = oy + ((rcos(ang + 0x600) * 4 + 0x800) >> 12);
+    g->x3 = ox + ((rsin(ang - 0x600) * 4 + 0x800) >> 12);
+    y3 = oy + ((rcos(ang - 0x600) * 4 + 0x800) >> 12);
+    dbp = D_80098934[0];
+    sp0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    PS1_ORDER();
+    g->y3 = y3;
+    PS1_ORDER();
+    addPrim(&PS1_P(DispBuf, dbp)->ot, g);
+
+    PS1_ORDER();
+    area = PS1_P(DR_AREA, *spp);
+    *spp = PS1_A(area + 1);
+    SetDrawArea(area, &D_80098050[sp0]);
+    PS1_ORDER();
+    addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, area);
+
+    PS1_ORDER();
+    for (j = 0; j < (s16)b->y; j++) {
+        if ((u32)((s16)c->y + j) >= maph) {
+            continue;
+        }
+        for (i = 0; i < (s16)b->x; i++) {
+            u32 cx;
+            s32 cell, tile;
+            u32 x0, x1, y0, y1;
+
+            PS1_ORDER();
+            cx = (s16)c->x + i;
+            if (cx >= mapw) {
+                continue;
+            }
+            cell = (s32)mapw * ((s16)c->y + j) + (s32)cx;
+            if ((PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) & 0x80) {
+                continue;
+            }
+            q = PS1_P(POLY_FT4, *spp);
+            *spp = PS1_A(q + 1);
+            *(u32 *)q = 0x09000000;
+            PS1_ORDER();
+            scale = D_80098034;
+            *(u32 *)&q->r0 = 0x2EC0C0C0;
+            x0 = (u32)(s16)a->x + (u32)i * (u32)scale;
+            x1 = x0 + (u32)scale;
+            y1 = (u32)(s16)a->y - (u32)j * (u32)scale;
+            y0 = y1 - (u32)scale;
+            *(u32 *)&q->x0 = (y0 << 16) | (x0 & 0xFFFF);
+            *(u32 *)&q->x1 = (y0 << 16) | (x1 & 0xFFFF);
+            *(u32 *)&q->x2 = (y1 << 16) | (x0 & 0xFFFF);
+            *(u32 *)&q->x3 = (y1 << 16) | (x1 & 0xFFFF);
+            PS1_ORDER();
+            tile = PS1_P(u8, D_8009878C)[(s32)mapw * ((s16)c->y + j) + (s32)((s16)c->x + i)];
+            switch (tile) {
+            default:
+                *(u32 *)&q->u0 = 0x3E748109;
+                *(u32 *)&q->u1 = 0xD810F;
+                *(u32 *)&q->u2 = 0x8709;
+                *(u32 *)&q->u3 = 0x870F;
+                break;
+            case 1:
+                *(u32 *)&q->u0 = 0x3E748101;
+                *(u32 *)&q->u1 = 0xD8107;
+                *(u32 *)&q->u2 = 0x8701;
+                *(u32 *)&q->u3 = 0x8707;
+                break;
+            case 2:
+                *(u32 *)&q->u0 = 0x3E748111;
+                *(u32 *)&q->u1 = 0xD8117;
+                *(u32 *)&q->u2 = 0x8711;
+                *(u32 *)&q->u3 = 0x8717;
+                break;
+            case 3:
+                *(u32 *)&q->u0 = 0x3E748119;
+                *(u32 *)&q->u1 = 0xD811F;
+                *(u32 *)&q->u2 = 0x8719;
+                *(u32 *)&q->u3 = 0x871F;
+                break;
+            case 4:
+                *(u32 *)&q->u0 = 0x3E748121;
+                *(u32 *)&q->u1 = 0xD8127;
+                *(u32 *)&q->u2 = 0x8721;
+                *(u32 *)&q->u3 = 0x8727;
+                break;
+            case 5:
+                *(u32 *)&q->u0 = 0x3E748129;
+                *(u32 *)&q->u1 = 0xD812F;
+                *(u32 *)&q->u2 = 0x8729;
+                *(u32 *)&q->u3 = 0x872F;
+                break;
+            case 6:
+                *(u32 *)&q->u0 = 0x3E748131;
+                *(u32 *)&q->u1 = 0xD8137;
+                *(u32 *)&q->u2 = 0x8731;
+                *(u32 *)&q->u3 = 0x8737;
+                break;
+            case 7:
+                *(u32 *)&q->u0 = 0x3E748139;
+                *(u32 *)&q->u1 = 0xD813F;
+                *(u32 *)&q->u2 = 0x8739;
+                *(u32 *)&q->u3 = 0x873F;
+                break;
+            case 8:
+                *(u32 *)&q->u0 = 0x3E748141;
+                *(u32 *)&q->u1 = 0xD8147;
+                *(u32 *)&q->u2 = 0x8741;
+                *(u32 *)&q->u3 = 0x8747;
+                break;
+            case 9:
+                *(u32 *)&q->u0 = 0x3E748149;
+                *(u32 *)&q->u1 = 0xD814F;
+                *(u32 *)&q->u2 = 0x8749;
+                *(u32 *)&q->u3 = 0x874F;
+                break;
+            case 10:
+                *(u32 *)&q->u0 = 0x3E748909;
+                *(u32 *)&q->u1 = 0xD890F;
+                *(u32 *)&q->u2 = 0x8F09;
+                *(u32 *)&q->u3 = 0x8F0F;
+                break;
+            case 11:
+                *(u32 *)&q->u0 = 0x3E748901;
+                *(u32 *)&q->u1 = 0xD8907;
+                *(u32 *)&q->u2 = 0x8F01;
+                *(u32 *)&q->u3 = 0x8F07;
+                break;
+            case 12:
+                *(u32 *)&q->u0 = 0x3E748911;
+                *(u32 *)&q->u1 = 0xD8917;
+                *(u32 *)&q->u2 = 0x8F11;
+                *(u32 *)&q->u3 = 0x8F17;
+                break;
+            case 13:
+                *(u32 *)&q->u0 = 0x3E748919;
+                *(u32 *)&q->u1 = 0xD891F;
+                *(u32 *)&q->u2 = 0x8F19;
+                *(u32 *)&q->u3 = 0x8F1F;
+                break;
+            case 14:
+                *(u32 *)&q->u0 = 0x3E748921;
+                *(u32 *)&q->u1 = 0xD8927;
+                *(u32 *)&q->u2 = 0x8F21;
+                *(u32 *)&q->u3 = 0x8F27;
+                break;
+            case 15:
+                *(u32 *)&q->u0 = 0x3E748929;
+                *(u32 *)&q->u1 = 0xD892F;
+                *(u32 *)&q->u2 = 0x8F29;
+                *(u32 *)&q->u3 = 0x8F2F;
+                break;
+            case 16:
+                *(u32 *)&q->u0 = 0x3E748931;
+                *(u32 *)&q->u1 = 0xD8937;
+                *(u32 *)&q->u2 = 0x8F31;
+                *(u32 *)&q->u3 = 0x8F37;
+                break;
+            case 17:
+                *(u32 *)&q->u0 = 0x3E748939;
+                *(u32 *)&q->u1 = 0xD893F;
+                *(u32 *)&q->u2 = 0x8F39;
+                *(u32 *)&q->u3 = 0x8F3F;
+                break;
+            case 18:
+                *(u32 *)&q->u0 = 0x3E748941;
+                *(u32 *)&q->u1 = 0xD8947;
+                *(u32 *)&q->u2 = 0x8F41;
+                *(u32 *)&q->u3 = 0x8F47;
+                break;
+            case 19:
+                *(u32 *)&q->u0 = 0x3E748949;
+                *(u32 *)&q->u1 = 0xD894F;
+                *(u32 *)&q->u2 = 0x8F49;
+                *(u32 *)&q->u3 = 0x8F4F;
+                break;
+            }
+            PS1_ORDER();
+            addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, q);
+        }
+    }
+
+    PS1_ORDER();
+    area = PS1_P(DR_AREA, *spp);
+    *spp = PS1_A(area + 1);
+    PS1_ORDER();
+    r.x = d->x;
+    sp0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    r.y = d->y + (sp0 << 8);
+    r.w = d->w;
+    r.h = d->h;
+    SetDrawArea(area, &r);
+    PS1_ORDER();
+    addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, area);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005E144);
+#endif
 
 /* a flat four-point polygon (Psy-Q POLY_F4): 0x18 bytes, tag + colour/code word + four (x, y) */
 typedef struct {

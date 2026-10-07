@@ -1,12 +1,13 @@
 #include "common.h"
 #include "ovl/stgrec.h"
+#include "ps1ptr.h"
 
 #include "psyq/libc.h"
 
 extern u16 Game_stage;
 void func_8001DA8C(s32 arg0);
 
-void func_80052528(u8 *arg0);
+void func_80052528(s32 arg0);
 
 void func_80105C18(s32);
 
@@ -1358,7 +1359,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125724);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125880);
 
 void func_80125C54(u8 *arg0) {
-    func_80052528(arg0);
+    func_80052528(PS1_A(arg0));
     func_800318D8(arg0);
 }
 
