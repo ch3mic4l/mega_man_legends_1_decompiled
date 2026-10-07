@@ -5178,7 +5178,32 @@ u8 *func_80031734(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031734);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800317AC.c (pc_functest). Not matched: the asm addresses D_800989CC absolutely (lui/lw, lui/sw) where this -G32 file gives gp-relative accesses (4 differing lines, 112 vs 120 bytes; the array form, 5 lines, shares the address in a register). The sibling of func_80031734 for one given slot.
+ * The slot arg0 (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit is free: marks it used, clears its header fields and returns it (0 when arg0 is 0x20 or more, or the slot is in use). */
+u8 *func_800317AC(s32 arg0) {
+    extern u32 D_800989CC;
+    u8 *slot;
+
+    if (arg0 < 0x20) {
+        if ((s32)(D_800989CC << arg0) >= 0) {
+            slot = D_800BF118 + arg0 * 0x50;
+            D_800989CC |= (1u << 31) >> arg0;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            return slot;
+        }
+        return 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800317AC);
+#endif
 
 extern u32 D_8009880C;
 
