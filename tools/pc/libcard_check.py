@@ -64,7 +64,7 @@ KIND_OF = {"InitCARD": "init_card", "StartCARD": "start_card", "_bu_init": "bu_i
 CLASSES = ("times", "async-own-vector", "hit-order", "load-incomplete", "load-hw-ioe-reset", "info-refused")
 # the classes of the step list (`steps:` of the acknowledged list): differences of the T1 captures that the design's rules do not cover, each
 # listed by its set, variant, step index and tag with the problems the judge finds there (the list is data: a changed step fails)
-STEP_CLASSES = ("hw-decay", "late-delivery", "past-end", "unmounted", "file-clears-flag")
+STEP_CLASSES = ("hw-decay", "late-delivery", "past-end", "ready-incomplete")
 ALL_CLASSES = CLASSES + STEP_CLASSES
 COUNTED = ALL_CLASSES[1:]
 # the seven changed HLEs of the design (2.4) and the failing steps it recorded for them on the five OpenBIOS captures

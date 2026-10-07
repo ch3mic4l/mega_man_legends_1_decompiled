@@ -52,7 +52,7 @@ typedef struct {
 
 typedef struct {
     uint8_t *img;                  /* the caller's MCD_SIZE bytes; NULL = no card in the slot */
-    int changed;                   /* the card-change flag: set when a card is attached, cleared by _bu_init and by a _card_write that follows _new_card */
+    int changed;                   /* the card-change flag: set when a card is attached, cleared by _bu_init, by a _card_write that follows _new_card and by the first successful firstfile or open of an existing file (T6 r2) */
     uint32_t generation;           /* counts the calls that changed the image (the host write-back, T4, polls it) */
     int frame0_written;            /* a `_card_write` of sector 0 completed since the card was attached: `_card_info` then no longer calls a header
                                     * without "MC" a new card [M: T5 replay, `present` after the format's header-write step: FF FF + zeros gives IOE] */

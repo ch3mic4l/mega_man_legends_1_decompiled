@@ -866,6 +866,103 @@ static void test_file_contents(void) {
 #define XSTR(x) STR(x)
 #define STR(x) #x
 
+/* T6 r2: the change flag and a pending `_new_card` under the file calls (the nfb/nfc/nfe/nfp/nfr captures, docs/pc-card.md "T6: images across"):
+ * with the flag set and nothing pending the first successful `firstfile` / `open` of an existing file drops it; with the flag set and a `_new_card`
+ * pending those two calls are refused (0 / -1, the ordinary events, the pending `_new_card` stays); everything else follows the ordinary rule. */
+static void s_flag_card(void) {                  /* a card the BIOS has not seen: flag set, no `_bu_init`, one file "A" */
+    uint32_t first;
+
+    with_cards(1, 0);
+    CHECK_EQ(mcd_create(img0, "A", 1, &first), MCD_OK);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+    CHECK_EQ(pc_card_model()->pending, 0);
+}
+
+static void test_flag_and_pending(void) {
+    unsigned ordinary, refused;
+    int fd;
+
+    /* nothing pending: a found firstfile drops the flag, the events are the ordinary ones */
+    s_flag_card();
+    nrec = 0;
+    drain();
+    CHECK(firstfile("bu00:*", &de) == &de);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 0);
+    ordinary = drain();
+    CHECK(ordinary != 0);
+
+    /* nothing pending: a successful open of an existing file drops it */
+    s_flag_card();
+    CHECK_EQ(open("bu00:A", 1), 2);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 0);
+
+    /* misses, nextfile, the descriptor calls, a create and a format drop nothing [A: not measured] */
+    s_flag_card();
+    CHECK(firstfile("bu00:Z*", &de) == NULL);
+    CHECK_EQ(open("bu00:Z", 1), -1);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+    CHECK_EQ(open("bu00:B", 0x00010200), 2);
+    CHECK_EQ(write(2, probe, 0x80), 0x80);
+    CHECK_EQ(close(2), 2);
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+
+    /* flag set, `_new_card` pending: firstfile is refused with the ordinary events, the flag and the pending call stay, no search starts */
+    s_flag_card();
+    _new_card();
+    nrec = 0;
+    drain();
+    memset(&de, 0x5A, sizeof de);
+    CHECK(firstfile("bu00:*", &de) == NULL);
+    CHECK_EQ(de.name[0], 0x5A);                  /* the buffer is as the caller left it */
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+    CHECK_EQ(pc_card_model()->pending, 1);
+    refused = drain();
+    CHECK_EQ(refused, ordinary);
+    CHECK(nextfile(&de) == NULL);                /* no search was started */
+    CHECK_EQ(pc_card_model()->pending, 1);
+
+    /* the same for open of an existing file: -1, no descriptor taken (the next open gets the first one), the pending call stays */
+    CHECK_EQ(open("bu00:A", 1), -1);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+    CHECK_EQ(pc_card_model()->pending, 1);
+    CHECK_EQ(_card_info(0), 1);                  /* the control: the waiver is still there, so the first answer is IOE and the second NEW */
+    CHECK_EQ(pc_card_model()->pending, 0);
+    drain();
+    CHECK_EQ(open("bu00:A", 1), 2);              /* nothing pending now: it succeeds, takes the first descriptor and drops the flag */
+    CHECK_EQ(pc_card_model()->slot[0].changed, 0);
+
+    /* a create is not refused (not measured): it takes the pending call and leaves the flag up */
+    s_flag_card();
+    _new_card();
+    fd = open("bu00:B", 0x00010200);
+    CHECK_EQ(fd, 2);
+    CHECK_EQ(pc_card_model()->pending, 0);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 1);
+
+    /* flag clear, `_new_card` pending: the open of an existing file goes through [M: newfile trial 4] and takes the pending call; firstfile
+     * follows the ordinary rule too [A] */
+    ready_cards(1, 0);
+    {
+        uint32_t first;
+
+        CHECK_EQ(mcd_create(img0, "A", 1, &first), MCD_OK);
+    }
+    _new_card();
+    CHECK_EQ(open("bu00:A", 1), 2);
+    CHECK_EQ(pc_card_model()->pending, 0);
+    CHECK_EQ(pc_card_model()->slot[0].changed, 0);
+    _new_card();
+    CHECK(firstfile("bu00:*", &de) == &de);
+    CHECK_EQ(pc_card_model()->pending, 0);
+
+    /* an empty slot: the ordinary refusal of the absent card, the change flag does not exist */
+    with_cards(0, 0);
+    _new_card();
+    CHECK(firstfile("bu00:*", &de) == NULL);
+    CHECK_EQ(open("bu00:A", 1), -1);
+}
+
 static void test_aliases(void) {
     CHECK_EQ(strcmp(XSTR(open), "psyq_open"), 0);
     CHECK_EQ(strcmp(XSTR(read), "psyq_read"), 0);
@@ -1339,6 +1436,7 @@ void card_model_tests(int *checks_out, int *failures_out) {
     test_reset_order();
     test_descriptors();
     test_iterator();
+    test_flag_and_pending();
     test_file_contents();
     test_aliases();
     test_game_ready();
