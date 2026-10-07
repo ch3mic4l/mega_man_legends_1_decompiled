@@ -54,7 +54,7 @@ Host `gcc -m64` compiles
     data in `ps1ram`, no game data; linked like `pc_game` with `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one group,
     `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3; docs/pc-port.md, "FUNCTIONAL equivalence tests");
   * the memory-card test program `src/pc/cardtest/` (`pc_cardtest`: the image core `src/pc/card/mcd.c`, which lives in `libpcrt.a`, on formula images;
-    its `--replay` mode is `tests/test_mcd_ref.py`'s C side), linked with `libpcrt.a` alone (no `arena.ld`: the core never touches `ps1ram`): no SDL3, no game code, no game data;
+    its `--replay` mode is `tests/test_mcd_ref.py`'s C side), linked with `libpcrt.a` and `arena.ld` (the card HLE, `src/pc/psyq/libcard.c`, reads `ps1ram` for `_card_clear` and drives the kernel's event table): no SDL3, no game code, no game data;
   * the video test program `src/pc/videotest/` (the display area as RGB, the PNG writer and the confined frame output on synthetic
     VRAM, then the window on SDL's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3, no game data).
 
@@ -404,7 +404,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
     if cardtest:
-        progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkplain", crt_objs, implicit=[libpcrt],
+        progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkrt", crt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(crt_objs), "libs": libpcrt}))
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]

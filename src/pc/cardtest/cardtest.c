@@ -14,6 +14,8 @@
 
 static int checks, failures;
 
+void card_model_tests(int *checks_out, int *failures_out);   /* model_test.c: part 2, the operation model and the BIOS-call HLE */
+
 #define CHECK(cond)                                                                                          \
     do {                                                                                                     \
         checks++;                                                                                            \
@@ -1153,6 +1155,8 @@ static int replay(const char *image_path, const char *ops_path, const char *out_
 }
 
 int main(int argc, char **argv) {
+    int part1;
+
     if (argc == 5 && strcmp(argv[1], "--replay") == 0)
         return replay(argv[2], argv[3], argv[4]);
     if (argc != 1) {
@@ -1177,10 +1181,12 @@ int main(int argc, char **argv) {
     test_checksum_boundary();
     test_loaded_images();
     test_sectors();
+    part1 = checks;
+    card_model_tests(&checks, &failures);
     if (failures) {
         printf("pc-cardtest: FAIL (%d of %d checks)\n", failures, checks);
         return 1;
     }
-    printf("pc-cardtest: PASS (%d checks)\n", checks);
+    printf("pc-cardtest: PASS (%d checks: %d image core, %d operation model and HLE)\n", checks, part1, checks - part1);
     return 0;
 }

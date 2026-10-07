@@ -1142,6 +1142,59 @@ def test_a_direct_rand_reference_is_an_error_because_the_host_generator_would_be
     assert any(e.startswith("rand: referenced by") and "native name psyq_rand" in e for e in c.errors), c.errors
 
 
+# the BIOS file calls on the memory card: open/read/write/close are host libc names, so include/psyq/libcard.h maps the game's calls to
+# psyq_open ... under VERSION_PC and libcard.c defines those (docs/pc-port.md, "Memory card", "T3: operation model and HLE")
+CARD_CALLER = """
+int psyq_open(const char *, unsigned);
+int psyq_read(int, void *, int);
+int psyq_write(int, void *, int);
+int psyq_close(int);
+int c_save(void) { char b[8]; int fd = psyq_open("bu00:X", 2); psyq_write(fd, b, 8); psyq_read(fd, b, 8); return psyq_close(fd); }
+"""
+CARD_FUNCS = {"c_save": (0x80010600, 96), "open": (0x8007FD00, 16), "read": (0x8007FD10, 16), "write": (0x8007FD20, 16), "close": (0x8007FD30, 16)}
+CARD_NAMES = ("open", "read", "write", "close")
+
+
+def card_analyse(tmp, source, **over):
+    funcs = {**GAME, **LIBRARY, **CARD_FUNCS}
+    kw = dict(rt_defs={"hle_call", "pc_missing_func"}, funcs=funcs, addrs={**{n: a for n, (a, _) in funcs.items()}, "entry_marker": 0x80010000},
+              tiers={**TIERS, "c_save": "functional"}, hle={"hle_call"}, libc={"memcpy", *CARD_NAMES}, data_names={"D_80001000"}, entry="entry_marker")
+    kw.update(over)
+    objs = [compile_obj(tmp, "main_a", MAIN_A), compile_obj(tmp, "main_b", MAIN_B), compile_obj(tmp, "card_caller", source)]
+    members = members_from(make_archive(tmp, objs, "card.a"), ["main", "main", "main"])
+    return closure.analyse(members, kw.pop("rt_defs"), kw.pop("funcs"), kw.pop("addrs"), kw.pop("tiers"), kw.pop("hle"), kw.pop("libc"),
+                           kw.pop("data_names"), **kw)
+
+
+def test_the_four_file_calls_are_native_aliases_and_libcard_defines_them_as_the_hle(tmp_path):
+    for n in CARD_NAMES:
+        assert closure.NATIVE_ALIASES["psyq_" + n] == n
+    c = card_analyse(tmp_path, CARD_CALLER, rt_defs={"hle_call", "pc_missing_func", *("psyq_" + n for n in CARD_NAMES)})
+    assert c.errors == [], c.errors
+    assert all("psyq_" + n in c.externals["runtime"] and n in c.library["hle"] and n not in c.library["libc"] for n in CARD_NAMES)
+    assert all((CARD_FUNCS[n][0], "psyq_" + n) in c.r4 for n in CARD_NAMES)
+
+
+def test_a_direct_open_read_write_close_reference_is_an_error_because_the_host_function_would_be_linked(tmp_path):
+    for n in CARD_NAMES:
+        c = card_analyse(tmp_path, CARD_CALLER.replace("psyq_" + n, n))
+        assert any(e.startswith(n + ": referenced by") and f"native name psyq_{n}" in e for e in c.errors), (n, c.errors)
+
+
+def test_the_built_closure_has_the_card_calls_as_hle_definitions_of_libcard():
+    """On a built tree: open/read/write/close (and the other card calls) are HLE-defined, never host libc, and psyq_open ... are libpcrt's
+    definitions from src/pc/psyq/libcard.c (skipped without `make pc`'s build/pc/closure/closure.json)."""
+    path = ROOT / "build" / "pc" / "closure" / "closure.json"
+    if not path.is_file():
+        pytest.skip("no build/pc/closure/closure.json (make pc first)")
+    data = json.loads(path.read_text())
+    lib = data["library"]
+    names = ("open", "read", "write", "close", "InitCARD", "StartCARD", "_bu_init", "_card_info", "_card_load", "_card_write", "_card_clear",
+             "_new_card", "format", "firstfile", "nextfile")
+    assert all(n in lib["hle"] and n not in lib["libc"] and n not in lib["nohle"] for n in names)
+    assert not any(e["name"] in names for e in data["stubs_lib"])
+
+
 def test_game_run_dump_options(tmp_path):
     # --dump N ... becomes the program's own --dump-frame N build/pc/frames/vblank<N>.png, each once, in order
     assert game_run.dump_args([300, 600, 300]) == ["--dump-frame", "300", "build/pc/frames/vblank300.png",

@@ -262,6 +262,28 @@ void DeliverEvent(u32 desc, u32 spec) {
     }
 }
 
+/* B(20h) UnDeliverEvent (psx-spx, "BIOS Event Functions": "undelivers all events that are enabled/ready, and that have mode=2000h, and that
+ * have the specified class and spec values. Undeliver means that the events are marked as enabled/busy"; no return value is documented). Every
+ * ready flag-mode event of that class and spec becomes busy again; a busy one stays busy, a disabled or closed one and a callback-mode one
+ * are left as they are. The memory-card BIOS makes these calls itself (libcard.c): through the vector for the software class, internally
+ * for the hardware class (docs/pc-port.md, "T3: operation model and HLE"); the internal one is pc_kernel_undeliver_internal, the same
+ * routine for a caller that is not the game. */
+void pc_kernel_undeliver_internal(u32 desc, u32 spec) {
+    u32 i;
+
+    for (i = 0; i < PC_KERNEL_EVENTS; i++) {
+        Event *e = &events[i];
+
+        if (e->state == EV_READY && e->desc == desc && e->spec == spec && e->mode == EVENT_MODE_FLAG) {
+            e->state = EV_BUSY;
+        }
+    }
+}
+
+void UnDeliverEvent(u32 desc, u32 spec) {
+    pc_kernel_undeliver_internal(desc, spec);
+}
+
 /* [M] The BIOS random generator (docs/pc-port.md, "BIOS random generator"). psx-spx ("BIOS Misc Functions"): rand advances the generator as
  * x = x * 41C64E6Dh + 3039h and returns the 15 bit value (x / 10000h) AND 7FFFh; srand changes the current 32 bit value. Measured against PCSX-Redux
  * running this checkout's Scph7001.bin (SCPH-7001 US; tools/pc/redux_rand.py, black box: the results of the calls only): 14 cases, 64 + 11 x 40

@@ -30,10 +30,11 @@ void FlushCache(void);
 void __main(void);
 
 /* Memory card BIOS calls (A0 calls; psx-spx, "BIOS Memory Card Functions": InitCard(pad_enable), StartCard, _bu_init): the
- * game's start-up opens its events first, then initialises the card driver and starts it. */
-void InitCARD(s32 pad_enable);
-void StartCARD(void);
-void _bu_init(void);
+ * game's start-up opens its events first, then initialises the card driver and starts it. The game ignores the returns; the PC build's HLE
+ * (src/pc/psyq/libcard.c) gives the measured ones (include/psyq/libcard.h has the rest of the card calls). */
+s32 InitCARD(s32 pad_enable);
+s32 StartCARD(void);
+s32 _bu_init(void);
 
 /* Kernel events (A0/B0 calls; psx-spx, "BIOS Event Functions") and critical sections (syscalls, not A0/B0 calls;
  * psx-spx, "Interrupt/Exception Handling"). The game's one use is an OpenEvent on class 0xF0000010 with a callback,
@@ -44,6 +45,7 @@ s32 DisableEvent(s32 event);
 s32 CloseEvent(s32 event);
 s32 TestEvent(s32 event);
 void DeliverEvent(u32 desc, u32 spec);
+void UnDeliverEvent(u32 desc, u32 spec);
 s32 EnterCriticalSection(void);
 void ExitCriticalSection(void);
 
