@@ -22,6 +22,10 @@ int pc_out_join(char *dst, size_t size, const char *dir, const char *name);
  * truncated after those checks. NULL with a message in err. */
 FILE *pc_out_open(const char *path, char *err, size_t err_size);
 
+/* The same checks and the same descriptor, nothing truncated: the file is created if absent (empty) and an existing one keeps its bytes
+ * until the caller truncates it (ftruncate(fileno(f), 0)), so a writer with two destinations can open both before it changes either. */
+FILE *pc_out_open_keep(const char *path, char *err, size_t err_size);
+
 /* ---- publishing a file through a unique temporary (used by the PNG frame dumps and the RAM hash writers) ---- */
 
 /* Temporary files are named PC_OUT_TMP_PREFIX + 6 random characters and made with O_EXCL, so one can never be an existing file, a

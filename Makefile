@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -91,6 +91,8 @@ help:
 	@echo "make pc-libcard  the memory-card HLE's returns, end vectors and waits against the retained Redux captures of tools/pc/redux_libcard.py, step by step,"
 	@echo "               with the acknowledged differences of config/pc_libcard_acknowledged.yaml (tools/pc/libcard_check.py; needs make and the captures in"
 	@echo "               build/pc/libcard and build/pc/libcard-old; builds only pc_cardtest; not part of make, make check, make pc-test)"
+	@echo "make pc-card-image  the memory-card images across Redux's BIOS and the HLE, both directions, with six negative controls (tools/pc/card_image_check.py;"
+	@echo "               needs make and the captures xout/xin/xinbadsum/xinbadsize in build/pc/libcard; never runs Redux; not part of make, make check, make pc-test)"
 	@echo "make pc-gtemat  the libgte matrix and light HLEs against the original library in Redux, per function (tools/pc/gtemat_check.py; needs make, make extract,"
 	@echo "               make redux; not part of make, make check, make pc-test)"
 	@echo "make pc-san   the PC build with ASan+UBSan in build/pc-san/ (configure_pc.py --sanitize; every test and check program, SDL3 shared with build/pc and not"
@@ -349,6 +351,13 @@ pc-libsnd:
 pc-libcard:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/libcard_check.py
+
+# the memory-card images across Redux's BIOS and the HLE, both directions, with negative controls (docs/pc-card.md, "T6: images across"): the cards of
+# the retained Redux captures xout/xin/xinbadsum/xinbadsize through pc_cardtest --card-image and tools/pc/mcd_ref.py; never runs Redux; never part of make,
+# make check, make pc-test
+pc-card-image:
+	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/card_image_check.py
 
 pc-gtemat:
 	$(PYTHON) tools/pc/configure_pc.py

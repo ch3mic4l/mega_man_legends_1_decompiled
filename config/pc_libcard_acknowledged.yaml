@@ -19,6 +19,11 @@ sets:
     - nocard
     - infoq
     - loadq
+    - emptywr
+    - slot1none
+    - openasync
+    - modes
+    - newfile
   scph7001:
     dir: build/pc/libcard
     bios: SCPH-7001
@@ -39,6 +44,19 @@ sets:
     - popfmt
     - dirty
     - stale
+    - emptywr
+    - slot1none
+    - openasync
+    - modes
+    - newfile
+    - nfb
+    - nfc
+    - nfe
+    - nfp
+    - nfr
+    - nfcd
+    - nfed
+    - slot1ready
 acknowledged:
   times:
     reason: 'instant by decision (docs/pc-card.md, ''Memory card'', the timing rule): event and call times, the sio counts, the vertical blanks and the per-sector
@@ -48,25 +66,39 @@ acknowledged:
       the instant model has delivered. Judged at the unit''s wait. One per asynchronous call, so none is skipped silently'
     counts:
       openbios:
+        emptywr: 7
         infoq: 11
         loadq: 7
+        newfile: 16
         nocard: 4
         present: 16
+        slot1none: 4
         swapped: 16
       scph7001:
         baddir: 3
         badhdr: 3
         dirty: 1
+        emptywr: 7
         fresh: 2
         full: 2
         gameseq: 25
         infoq: 11
         loadq: 7
         newcard: 15
+        newfile: 16
+        nfb: 7
+        nfc: 6
+        nfcd: 7
+        nfe: 6
+        nfed: 7
+        nfp: 7
+        nfr: 7
         nocard: 4
         popfmt: 2
         populated: 2
         present: 16
+        slot1none: 4
+        slot1ready: 5
         stale: 49
         swapped: 16
         unfmt: 21
@@ -76,17 +108,29 @@ acknowledged:
       is not observable by the game's one-class waiters (the design note, 2.4)
     counts:
       openbios:
+        emptywr: 1
         infoq: 4
         loadq: 4
+        newfile: 7
         nocard: 1
         present: 4
         swapped: 6
       scph7001:
+        emptywr: 2
         gameseq: 3
         infoq: 5
         newcard: 4
+        newfile: 5
+        nfb: 3
+        nfc: 2
+        nfcd: 4
+        nfe: 2
+        nfed: 4
+        nfp: 3
+        nfr: 2
         nocard: 3
         present: 1
+        slot1none: 1
         swapped: 2
         unfmt: 1
   load-incomplete:
@@ -96,11 +140,13 @@ acknowledged:
       openbios:
         infoq: 2
         present: 2
+        slot1none: 1
         swapped: 2
       scph7001:
         gameseq: 4
         infoq: 2
         present: 2
+        slot1none: 1
         swapped: 2
   load-hw-ioe-reset:
     reason: 'loadq wait-load-2c and wait-load-1c: the kernel had reset the HW IOE during the VSync(72) (logged mask 0x01), the model keeps it (0x11): HW-flag decay
@@ -141,10 +187,24 @@ acknowledged:
     reason: 'the log delivers an asynchronous call''s events later than the instant model, or not yet: a second wait of the same unit takes what the model delivered
       at the call (T1''s loads re-measured past the first wait), an unconsumed call''s events arrive after the next call''s own resets (the model''s reset B set has
       already cleared them), or a lagging event shows in the start vector. Every difference is the log having an event ready that the model does not, or a wait mask
-      short of the model''s; the returns of the other calls are equal'
+      short of the model''s; the returns of the other calls are equal, except a _card_info the original refuses (0) while the earlier one is still outstanding.
+      T6 r3: the `_card_info` steps after a file call that `_new_card` made the original refuse are this class only as a consequence of the stale event (the refused
+      call''s own HW IOE, ready at its end and taken by the info wait, which returns before the accepted info has finished; the second info then meets a running one).
+      The settled behaviour is not waived: nfcd and nfed run the same calls with that event taken and settled, the first info waited out and the second accepted,
+      and the replay of those steps is exact (NEW and NEW, both classes, returns 1 and 1)'
     counts:
+      openbios:
+        newfile: 6
       scph7001:
         gameseq: 7
+        newfile: 6
+        nfb: 3
+        nfc: 6
+        nfcd: 3
+        nfe: 6
+        nfed: 3
+        nfp: 3
+        nfr: 3
         stale: 22
         unfmt: 4
   past-end:
@@ -156,6 +216,18 @@ acknowledged:
       scph7001:
         dirty: 1
         populated: 6
+  ready-incomplete:
+    reason: 'slot1none (slot 1 empty at _bu_init, slot 2 present) runs slot 2''s calls right after a _card_load whose wait took only the HW IOE: the game''s ready flow (the SW
+      waits for the info and for the load, then the long wait) has not completed. The original then refuses slot 2''s firstfile, nextfile and open (0 / 0 / -1, no card access,
+      none of the UnDeliverEvent traffic of a served call), a wait delivers late, and a _card_load of the empty slot 1 returns 0 (the first calls on the card return 0 / -1 with
+      no card access until the flow has completed). The instant model has completed the load. Scoped by the slot1ready capture (T6 r2): the same sequence run after the complete
+      ready flow (ready_steps on slot 2: the SW-only waits, the long wait) matches the model step for step, 0 differences beyond the timing rules, so this class is the
+      incomplete flow and not a missing mount of the file system. The PC game completes its flow before any file call (the game''s own ready flow, docs/pc-card.md "T6: images across")'
+    counts:
+      openbios:
+        slot1none: 7
+      scph7001:
+        slot1none: 7
 steps:
 - set: scph7001
   variant: gameseq
@@ -515,3 +587,409 @@ steps:
   class: late-delivery
   problems:
   - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: slot1none
+  step: 19
+  tag: firstfile-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: slot1none
+  step: 20
+  tag: nextfile-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: slot1none
+  step: 21
+  tag: open-r-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 2, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: slot1none
+  step: 23
+  tag: wait-read-2
+  class: ready-incomplete
+  problems:
+  - 'wait mask: model 00, log 10'
+- set: scph7001
+  variant: slot1none
+  step: 29
+  tag: e-wait-info-2
+  class: ready-incomplete
+  problems:
+  - 'wait mask: model 44, log 10'
+- set: scph7001
+  variant: slot1none
+  step: 30
+  tag: e-_card_load
+  class: ready-incomplete
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: slot1none
+  step: 32
+  tag: e-wait-load
+  class: ready-incomplete
+  problems:
+  - 'start vector (lag): the log has 01 ready that the model lacks'
+  - 'wait mask: model 04, log 01'
+- set: openbios
+  variant: slot1none
+  step: 19
+  tag: firstfile-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+  - 'end vector: model 10, log 00'
+- set: openbios
+  variant: slot1none
+  step: 20
+  tag: nextfile-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: slot1none
+  step: 21
+  tag: open-r-2
+  class: ready-incomplete
+  problems:
+  - 'vector-visible UnDeliverEvent pairs: model 4, log 0'
+  - 'return: model 2, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: openbios
+  variant: slot1none
+  step: 23
+  tag: wait-read-2
+  class: ready-incomplete
+  problems:
+  - 'wait mask: model 00, log 10'
+- set: openbios
+  variant: slot1none
+  step: 29
+  tag: e-wait-info-2
+  class: ready-incomplete
+  problems:
+  - 'wait mask: model 44, log 10'
+- set: openbios
+  variant: slot1none
+  step: 30
+  tag: e-_card_load
+  class: ready-incomplete
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: slot1none
+  step: 32
+  tag: e-wait-load
+  class: ready-incomplete
+  problems:
+  - 'start vector (lag): the log has 01 ready that the model lacks'
+  - 'wait mask: model 04, log 01'
+- set: scph7001
+  variant: newfile
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: newfile
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: newfile
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: newfile
+  step: 62
+  tag: I4-open-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 11, log 10'
+- set: scph7001
+  variant: newfile
+  step: 63
+  tag: I4-open-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: newfile
+  step: 64
+  tag: I4-open-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 11, log 10'
+- set: scph7001
+  variant: nfb
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfb
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfb
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfc
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfc
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfc
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfc
+  step: 50
+  tag: I3-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfc
+  step: 51
+  tag: I3-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfc
+  step: 52
+  tag: I3-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfe
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfe
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfe
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfe
+  step: 51
+  tag: I3-open-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfe
+  step: 52
+  tag: I3-open-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfe
+  step: 53
+  tag: I3-open-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfp
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfp
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfp
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfr
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfr
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfr
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: openbios
+  variant: newfile
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: openbios
+  variant: newfile
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: newfile
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: openbios
+  variant: newfile
+  step: 62
+  tag: I4-open-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 11, log 10'
+- set: openbios
+  variant: newfile
+  step: 63
+  tag: I4-open-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: openbios
+  variant: newfile
+  step: 64
+  tag: I4-open-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 11, log 10'
+- set: scph7001
+  variant: nfcd
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfcd
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfcd
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+- set: scph7001
+  variant: nfed
+  step: 31
+  tag: I1-firstfile-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 88, log 10'
+- set: scph7001
+  variant: nfed
+  step: 32
+  tag: I1-firstfile-again
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: nfed
+  step: 33
+  tag: I1-firstfile-again-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 88, log 80'
+
+refused:
+- set: scph7001
+  variant: openasync
+  message: 'open with the asynchronous flag (0x8000) is not modelled'
+  reason: 'measured in T6 (docs/pc-card.md): open with 0x8000 returns a descriptor (2 here, not 1) and no event for thousands of poll rounds, a later read delivers and fills
+    the buffer after a delay, the closes answer -1 or 2: the original behaves differently from the synchronous calls in ways the game never meets. The model keeps its
+    loud refusal (the T3 row) and this entry requires it: the replay must stop at the open with the message'
+- set: openbios
+  variant: openasync
+  message: 'open with the asynchronous flag (0x8000) is not modelled'
+  reason: 'the same measurement on OpenBIOS (T6): see the scph7001 entry'

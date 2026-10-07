@@ -1102,11 +1102,11 @@ def test_the_variants_start_from_images_the_formula_builds_and_slot_two_is_empty
     for v, imgs in rl.VARIANT_IMAGES.items():
         assert v in rl.VARIANT_CASES
         for slot, name in imgs.items():
-            assert slot in (0, 1) and name in rl.mcd_inspect.IMAGES
+            assert slot in (0, 1) and (name in rl.mcd_inspect.IMAGES or name.startswith("file:build/pc/card-image/"))
     for v in rl.VARIANT_CASES:
         has2 = json.loads(rl.settings_json(v))["emulator"]["Mcd2Inserted"]
         assert has2 == (v not in rl.SLOT2_EMPTY), v
-    assert set(rl.SLOT2_EMPTY) == {"nocard", "stale"}
+    assert set(rl.SLOT2_EMPTY) == {"nocard", "stale", "emptywr"}
 
 
 def test_the_variants_images_are_written_where_redux_reads_them_and_the_card_steps_pass(world, capsys):
@@ -1511,3 +1511,21 @@ def test_the_stale_iii_flag_that_would_make_four_ready_is_refused():
     assert x["expect"]["start_ready"] == [0, 2, 6]
     got = [y for e, ev, w, probs in _start_vector_mutations(pl, "stale_iii", text) if e is x and ev == 4 for y in probs]
     assert any("event 4 " in y and "was ready" in y for y in got)
+
+
+# --- T6 r3: the drained trials -------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("variant, stem", [("nfcd", "dfirst"), ("nfed", "dopen")])
+def test_a_drained_trial_takes_the_calls_completion_before_the_info_pair(variant, stem):
+    steps = plan(variant)
+    tags = [p["tag"] for p in steps if p["case"] == variant]
+    names = tags[tags.index(f"X3-{stem}"):]
+    # the call, (the close of an open), the drain, the rest, the flush that must find nothing, then the pair, each info waited out
+    want = [f"Z3-{stem}-drain", f"Z3-{stem}-settle", f"Z3-{stem}-flush", f"I3-{stem}", f"I3-{stem}-wait", f"I3-{stem}-again", f"I3-{stem}-again-wait"]
+    assert [n for n in names if n in want] == want
+    by = {p["tag"]: p for p in steps if p["case"] == variant}
+    for tag in (f"I3-{stem}", f"I3-{stem}-again"):
+        # both infos must start with no event ready and be accepted (a nonzero return): the pair is the pending state's, not a stale one
+        assert by[tag]["expect"] == {"ret": "nonzero", "start_ready": []}
+    # the undrained kinds keep their plan (no expectations on the pair)
+    assert "expect" not in by["I1-firstfile"] or by["I1-firstfile"]["expect"] == {}

@@ -148,7 +148,7 @@ int pc_out_confine_dir(const char *root, const char *dir, char *normal, size_t s
     return 0;
 }
 
-FILE *pc_out_open(const char *path, char *err, size_t err_size) {
+FILE *pc_out_open_keep(const char *path, char *err, size_t err_size) {
     struct stat st;
     int fd = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
     FILE *f;
@@ -157,7 +157,7 @@ FILE *pc_out_open(const char *path, char *err, size_t err_size) {
         set_err(err, err_size, "cannot write (%s): %s", strerror(errno), path);
         return NULL;
     }
-    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1 || ftruncate(fd, 0) != 0) {
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_nlink != 1) {
         set_err(err, err_size, "not a plain file with a single link: %s", path);
         close(fd);
         return NULL;
@@ -166,6 +166,17 @@ FILE *pc_out_open(const char *path, char *err, size_t err_size) {
     if (f == NULL) {
         set_err(err, err_size, "cannot write (%s): %s", strerror(errno), path);
         close(fd);
+    }
+    return f;
+}
+
+FILE *pc_out_open(const char *path, char *err, size_t err_size) {
+    FILE *f = pc_out_open_keep(path, err, err_size);
+
+    if (f != NULL && ftruncate(fileno(f), 0) != 0) {
+        set_err(err, err_size, "cannot truncate (%s): %s", strerror(errno), path);
+        fclose(f);
+        return NULL;
     }
     return f;
 }

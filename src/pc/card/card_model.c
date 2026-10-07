@@ -111,6 +111,17 @@ static int take_pending(CardModel *m) {
     return was;
 }
 
+/* [M: T6 r2 nfc/nfe and the first trial of newfile; T6 r3 nfcd/nfed] With the change flag set and a `_new_card` still pending, a `firstfile`
+ * or an `open` of an existing file is refused: 0 / -1, no descriptor, no search, the ordinary events of a file call. The refused call does
+ * card-port traffic (146 transmits in the log) and consumes the pending `_new_card`: the two `_card_info` calls after it, each accepted and
+ * waited out (nfcd, nfed: a drained control), answer NEW and NEW, where the control without a file call answers IOE and NEW; so the flag
+ * stays set and the pending call is gone. The same calls with the flag set and nothing pending succeed [M: nfb, nfp, nfr], and with the
+ * flag already clear a pending `_new_card` does not matter for an open [M: newfile, trial 4]; a `firstfile` with the flag clear and a
+ * pending `_new_card`, a create and every other call are not measured [A]: they follow the ordinary rule. */
+static int refused_by_pending(const CardModel *m, const CardSlot *c) {
+    return c->img != NULL && c->changed && m->pending;
+}
+
 /* ---- the card-driver calls ---------------------------------------------------------------------------------------------------------- */
 
 int cm_init_card(CardModel *m, int pad_enable) {
@@ -189,7 +200,7 @@ int cm_card_load(CardModel *m, int chan) {
 
 /* One 128-byte sector. Returns 1 [M]; 0 for a sector above 0x400 [psx-spx: "returns 1=okay, or 0=failed (on invalid sector numbers)"; the range is
  * 0..3FFh and the function "also accepts sector 400h", which is a loud failure here [A]: the game never writes it and the image has no sector 400h].
- * Present, flag clear or waived by _new_card: the sector is written, HW IOE; a waived write clears the flag (the only thing that does [M]).
+ * Present, flag clear or waived by _new_card: the sector is written, HW IOE; a waived write clears the flag (of the calls T1 measured the only one; the first successful firstfile/open also drops it, T6 r2).
  * Present, flag set and not waived: nothing is written, HW NEW only, the flag stays [M]. Absent [A]: nothing written, HW TIMEOUT (the same
  * answer every operation on an empty slot gets). */
 int cm_card_write(CardModel *m, int chan, int sector, const uint8_t *buf) {
@@ -281,6 +292,11 @@ int cm_open(CardModel *m, const char *name, uint32_t flags) {
     }
     c = &m->slot[slot];
     s = file_op(c);
+    if (!(flags & 0x200u) && refused_by_pending(m, c)) {
+        take_pending(m);                         /* [M: nfed] the refused call used the waiver up */
+        apply(m, s);
+        return -1;                               /* [M] refused, the flag stays */
+    }
     take_pending(m);
     if (c->img != NULL) {
         fd = alloc_fd(m);
@@ -299,6 +315,7 @@ int cm_open(CardModel *m, const char *name, uint32_t flags) {
             if (mcd_find(c->img, rest, &e) == MCD_OK) {
                 m->fd[fd] = (CardFd){1, slot, e.block, 0, flags & 3u};
                 ret = fd;
+                c->changed = 0;                  /* [M: nfp, nfr] the first successful open of an existing file drops the change flag */
             }
         }
     }
@@ -402,12 +419,18 @@ int cm_firstfile(CardModel *m, const char *pattern, uint8_t *entry) {
     }
     c = &m->slot[slot];
     s = file_op(c);
+    if (refused_by_pending(m, c)) {
+        take_pending(m);                         /* [M: nfcd] the refused call used the waiver up */
+        apply(m, s);
+        return 0;                                /* [M] refused, the flag stays */
+    }
     take_pending(m);
     if (c->img != NULL && mcd_first(c->img, rest, &m->iter, &e) == MCD_OK) {
         mcd_direntry(entry, &e);
         m->iter_slot = slot;
         m->iter_active = 1;
         found = 1;
+        c->changed = 0;                          /* [M: nfb] the first successful firstfile drops the change flag */
     }
     apply(m, s);
     return found;

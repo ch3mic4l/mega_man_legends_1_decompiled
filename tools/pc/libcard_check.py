@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import buildpath  # noqa: E402
 import cd_check  # noqa: E402
+import group_run  # noqa: E402
 import mcd_inspect  # noqa: E402
 import redux_libcard as rc  # noqa: E402
 from cd_check import SetupError  # noqa: E402
@@ -63,10 +64,11 @@ KIND_OF = {"InitCARD": "init_card", "StartCARD": "start_card", "_bu_init": "bu_i
 CLASSES = ("times", "async-own-vector", "hit-order", "load-incomplete", "load-hw-ioe-reset", "info-refused")
 # the classes of the step list (`steps:` of the acknowledged list): differences of the T1 captures that the design's rules do not cover, each
 # listed by its set, variant, step index and tag with the problems the judge finds there (the list is data: a changed step fails)
-STEP_CLASSES = ("hw-decay", "late-delivery", "past-end")
+STEP_CLASSES = ("hw-decay", "late-delivery", "past-end", "ready-incomplete")
 ALL_CLASSES = CLASSES + STEP_CLASSES
 COUNTED = ALL_CLASSES[1:]
 # the seven changed HLEs of the design (2.4) and the failing steps it recorded for them on the five OpenBIOS captures
+DESIGN_FIVE = ("present", "swapped", "nocard", "infoq", "loadq")       # the OpenBIOS captures behind the design note's mutant counts
 MUTANTS = (("info-sw-only", 29), ("clear-sw", 10), ("write-sw-left", 16), ("closenext-hw-clear", 36), ("closenext-no-vector", 36),
            ("first-no-vector", 17), ("internal-via-vector", 2))
 
@@ -380,9 +382,10 @@ def load_acknowledged(path):
     def bad(msg):
         raise SetupError(f"acknowledged list {path}: {msg}")
 
-    if not isinstance(doc, dict) or set(doc) != {"sets", "acknowledged", "steps"} or not isinstance(doc["sets"], dict) \
-            or not isinstance(doc["acknowledged"], dict) or not doc["sets"] or not isinstance(doc["steps"], list):
-        bad("expected a mapping with the keys `sets`, `acknowledged` and `steps`")
+    if not isinstance(doc, dict) or not {"sets", "acknowledged", "steps"} <= set(doc) <= {"sets", "acknowledged", "steps", "refused"} \
+            or not isinstance(doc["sets"], dict) or not isinstance(doc["acknowledged"], dict) or not doc["sets"] \
+            or not isinstance(doc["steps"], list) or not isinstance(doc.get("refused", []), list):
+        bad("expected a mapping with the keys `sets`, `acknowledged`, `steps` and optionally `refused`")
     sets = {}
     for name, e in doc["sets"].items():
         if not isinstance(name, str) or not SET_NAME.fullmatch(name):
@@ -428,7 +431,15 @@ def load_acknowledged(path):
         if key in steps:
             bad(f"step {key} is listed twice")
         steps[key] = e
-    return sets, classes, steps
+    refused = {}
+    for e in doc.get("refused", []):
+        if not isinstance(e, dict) or set(e) != {"set", "variant", "message", "reason"} or e["set"] not in sets \
+                or e["variant"] not in sets[e["set"]]["variants"] or not all(isinstance(e[k], str) and e[k].strip() for k in ("message", "reason")):
+            bad(f"a `refused` entry needs `set`, `variant` (of the set), `message` and `reason`: {e!r}")
+        if (e["set"], e["variant"]) in refused:
+            bad(f"{e['set']}/{e['variant']} is listed twice under `refused`")
+        refused[(e["set"], e["variant"])] = e
+    return sets, classes, steps, refused
 
 
 def count_key(a):
@@ -465,23 +476,38 @@ def slots_for(variant, outdir):
     images = rc.VARIANT_IMAGES.get(variant, {})
     out = []
     for s in (0, 1):
-        if s == 1 and variant in rc.SLOT2_EMPTY:
+        if (s == 1 and variant in rc.SLOT2_EMPTY) or (s == 0 and variant in rc.SLOT1_EMPTY):
             out.append("none")
         elif s in images:
             path = outdir / f"{variant}.slot{s + 1}.mcd"
-            publish(path, mcd_inspect.image(images[s]), "the slot image")
+            publish(path, rc.variant_image(images[s]), "the slot image")
             out.append(f"file {path}")
         else:
             out.append("fresh")
     return out
 
 
-def run_program(program, in_path, out_path, log, mutant=None):
+def run_refused(program, in_path, out_path, log, message, timeout=None):
+    """The replay of a variant the model refuses on purpose (a `refused` entry): the program must stop with a signal or a non-zero exit and
+    say `message` on stderr. Returns the problems found (none: it refused as listed). A timeout is a setup error, as in `run_program`. The
+    program runs under `group_run` (its own process group, cleaned up on a timeout, an exit and a terminating signal)."""
+    argv = ["nice", "-n", "10", str(program), "--libcard-replay", str(in_path), str(out_path)]
+    r = group_run.run_captured(argv, TIMEOUT if timeout is None else timeout, cwd=ROOT)
+    if r.timed_out:
+        raise SetupError(f"the replay timed out after {TIMEOUT if timeout is None else timeout} s")
+    log.write(f"== {' '.join(argv[3:])}: exit {r.returncode} (expected: refusal {message!r})\n{r.stdout}{r.stderr}")
+    if r.returncode == 0:
+        return ["the model did not refuse (the replay ran to the end)"]
+    if message not in r.stderr:
+        return [f"the replay stopped (exit {r.returncode}) without the listed message {message!r}"]
+    return []
+
+
+def run_program(program, in_path, out_path, log, mutant=None, timeout=None):
     argv = ["nice", "-n", "10", str(program), "--libcard-replay", str(in_path), str(out_path)] + (["--mutant", mutant] if mutant else [])
-    try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        raise SetupError(f"the replay timed out after {TIMEOUT} s")
+    r = group_run.run_captured(argv, TIMEOUT if timeout is None else timeout, cwd=ROOT)
+    if r.timed_out:
+        raise SetupError(f"the replay timed out after {TIMEOUT if timeout is None else timeout} s")
     log.write(f"== {' '.join(argv[3:])}: exit {r.returncode}\n{r.stdout}{r.stderr}")
     if r.returncode != 0:
         raise SetupError(f"the replay exits {r.returncode}: {cd_check.last_line(r.stdout) or cd_check.last_line(r.stderr)}")
@@ -520,6 +546,9 @@ def main(argv=None):
     except (SetupError, OSError, ValueError, KeyError, yaml.YAMLError) as e:
         print(f"pc-libcard: setup error: {e}")
         return 2
+    except group_run.Terminated as e:
+        print(f"pc-libcard: stopped by signal {e.signum}")
+        return 128 + e.signum
 
 
 def planned_outputs(chosen, sets, variants_arg, mutants):
@@ -539,7 +568,7 @@ def planned_outputs(chosen, sets, variants_arg, mutants):
 def check(args):
     out = cd_check.under_build(args.out)
     program = cd_check.under_build(args.program)
-    sets, classes, steps = load_acknowledged(args.acknowledged)
+    sets, classes, steps, refused = load_acknowledged(args.acknowledged)
     chosen = args.set or [n for n, s in sets.items() if (ROOT / s["dir"]).is_dir()]
     for n in chosen:
         if n not in sets:
@@ -561,6 +590,7 @@ def check(args):
     if not program.is_file():
         raise SetupError(f"{cd_check.label_of(program)}: not built")
     failures = 0
+    n_refused = 0
     totals = collections.Counter()
     suggest = {c: {} for c in COUNTED}
     mutant_rows = {m: collections.defaultdict(int) for m, _n in MUTANTS}
@@ -575,6 +605,15 @@ def check(args):
                 plan, logs = load_capture(ROOT / s["dir"], v, s["bios"])
                 in_path, out_path = sd / f"{v}.in", sd / f"{v}.out"
                 publish(in_path, replay_input(plan, logs, slots_for(v, sd)), "the replay input")
+                if (sname, v) in refused:
+                    for pr in run_refused(program, in_path, out_path, log, refused[(sname, v)]["message"]):
+                        line = f"FAIL {sname}/{v}: {pr}"
+                        print(line)
+                        log.write(line + "\n")
+                        failures += 1
+                    n_refused += 1
+                    print(f"{sname}/{v}: {len(plan)} steps captured and valid; the model refuses it as listed ({refused[(sname, v)]['message']})")
+                    continue
                 run_program(program, in_path, out_path, log)
                 res = judge(plan, logs, parse_out(out_path.read_text()), args.data)
                 if not args.data:
@@ -627,10 +666,14 @@ def check(args):
         if args.mutants:
             for m, design in MUTANTS:
                 by_set = collections.defaultdict(int)
-                for (sname, _v), n in mutant_rows[m].items():
+                five = 0
+                for (sname, v), n in mutant_rows[m].items():
                     by_set[sname] += n
+                    if sname == "openbios" and v in DESIGN_FIVE:
+                        five += n
                 total = sum(by_set.values())
-                print(f"mutant {m}: " + ", ".join(f"{sname} {n}" for sname, n in sorted(by_set.items())) + f" failing steps (design: {design} on the five OpenBIOS captures)")
+                print(f"mutant {m}: " + ", ".join(f"{sname} {n}" for sname, n in sorted(by_set.items()))
+                      + f" failing steps (the design's five OpenBIOS captures: {five}, design note: {design})")
                 if total == 0:
                     print(f"FAIL mutant {m}: no step fails, the check would not see it")
                     failures += 1
@@ -642,7 +685,7 @@ def check(args):
         print(f"pc-libcard: FAIL ({failures} finding(s) in {n} steps of {len(chosen)} set(s); log {cd_check.label_of(out / 'libcard_check.log')})")
         return 1
     print(f"pc-libcard: PASS ({n} steps in {len(chosen)} set(s): {totals['pass']} pass, {totals['ack']} acknowledged, 0 failing, "
-          f"{totals['setup']} setup; sets {', '.join(chosen)})")
+          f"{totals['setup']} setup" + (f"; {n_refused} refused as listed" if n_refused else "") + f"; sets {', '.join(chosen)})")
     return 0
 
 

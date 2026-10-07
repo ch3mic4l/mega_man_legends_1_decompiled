@@ -5,7 +5,8 @@
  *     pc_cardtest --replay IMAGE OPS OUT
  *
  * plays an operation file (the format of mcd_ref.py's docstring) on an image and writes the result lines the reference writes
- * (tests/test_mcd_ref.py compares them); `pc_cardtest --libcard-replay IN OUT [--mutant NAME]` is the C side of `make pc-libcard` (replay.c).
+ * (tests/test_mcd_ref.py compares them); `pc_cardtest --libcard-replay IN OUT [--mutant NAME]` is the C side of `make pc-libcard` (replay.c), and
+ * `pc_cardtest --card-image read IMG1|- IMG2|- SPEC... | write OUT1 OUT2 SPEC...` the C side of `make pc-card-image` (image.c).
  * Without arguments it runs the self tests and prints one line, `pc-cardtest: PASS (...)`. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@ static int checks, failures;
 void card_model_tests(int *checks_out, int *failures_out);   /* model_test.c: part 2, the operation model and the BIOS-call HLE */
 void card_host_tests(int *checks_out, int *failures_out);    /* host_test.c: part 3, the host side (files, lock, write-back, kill -9) */
 int card_replay(const char *in_path, const char *out_path, const char *mutant_name);   /* replay.c: `make pc-libcard`'s C side */
+int card_image(int argc, char **argv);                                                  /* image.c: `make pc-card-image`'s C side */
 
 #define CHECK(cond)                                                                                          \
     do {                                                                                                     \
@@ -1162,10 +1164,12 @@ int main(int argc, char **argv) {
 
     if (argc == 5 && strcmp(argv[1], "--replay") == 0)
         return replay(argv[2], argv[3], argv[4]);
+    if (argc >= 3 && strcmp(argv[1], "--card-image") == 0)
+        return card_image(argc - 2, argv + 2);
     if ((argc == 4 || argc == 6) && strcmp(argv[1], "--libcard-replay") == 0 && (argc == 4 || strcmp(argv[4], "--mutant") == 0))
         return card_replay(argv[2], argv[3], argc == 6 ? argv[5] : NULL);
     if (argc != 1) {
-        fprintf(stderr, "usage: pc_cardtest [--replay IMAGE OPS OUT | --libcard-replay IN OUT [--mutant NAME]]\n");
+        fprintf(stderr, "usage: pc_cardtest [--replay IMAGE OPS OUT | --libcard-replay IN OUT [--mutant NAME] | --card-image read|write ...]\n");
         return 2;
     }
     test_checksum_and_size();
