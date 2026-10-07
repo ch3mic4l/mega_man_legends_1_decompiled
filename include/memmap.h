@@ -22,6 +22,14 @@
 #define PS1_KSEG0_BASE 0x80000000
 #define PS1_KSEG1_BASE 0xA0000000
 
+/* A pointer from a KUSEG (physical) address: code that masks a stored address to its low bits (the ordering-table link mask, PSX_TAG_ADDR_MASK) reads
+ * through KUSEG on the PS1; the native port's ps1_to_host does not take KUSEG, so it reads the KSEG0 alias of the same word. */
+#ifdef VERSION_PC
+#define PS1_KUSEG_P(T, v) ((T *)ps1_to_host((u32)(v) | PS1_KSEG0_BASE))
+#else
+#define PS1_KUSEG_P(T, v) ((T *)(v))
+#endif
+
 /* the 1 KB data cache used as scratchpad RAM; the game also uses offsets above 0x400 (up to 0x1D80), so the native
  * port backs PS1_SCRATCH_SIZE bytes */
 #define PS1_SCRATCH_BASE 0x1F800000

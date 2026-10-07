@@ -1774,7 +1774,29 @@ done:
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011216C);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801124B0);
+s32 func_8003AC24(s32);
+s32 func_80048C60(s16 *);
+
+/* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
+ * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
+ * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
+ * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
+void func_801124B0(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w = (s32 *)arg0;
+    arg0->f00 |= 6;
+    func_8002F9C4(arg0, &arg0->f03);
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    RotMatrixY(arg0->f0C << 10, (MATRIX *)&w[6]);
+    w[17] = func_80048C60((s16 *)&arg0->f38);
+    arg0->f08 += 1;
+    w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
+    w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112568);
 
@@ -2504,9 +2526,6 @@ extern u32 D_8011CCE4[];
 void func_80115A4C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CCE4[arg0->f08])(arg0);
 }
-
-s32 func_8003AC24();
-s32 func_80048C60(s16 *);
 
 void func_80115A88(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
