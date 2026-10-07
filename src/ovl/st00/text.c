@@ -42,7 +42,7 @@ extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
 void func_8002D320(s32, s32, s32);
 s32 func_8002D404(s32, s32, s32, s32);
 s32 func_8001DA58(u32);
-/* Not scene.h: its s8 parameter would make the call below truncate and sign-extend p->val, which the original does not do. */
+/* Not scene.h: its s8 parameter would make the call below load the unsigned byte p->val signed, which the original does not do. */
 void func_8001DDE4(s32);
 void func_8002C8CC(StgRec *, s32, s32, s32);
 void func_80030150(void *, void *);
@@ -114,7 +114,7 @@ extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[],
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_8001DA8C(s32);
+void func_8001DA8C(u32);
 void func_80022FD4(void *);
 void func_8002EA50(void *, s32);
 void func_800371A0(void *, void *);
