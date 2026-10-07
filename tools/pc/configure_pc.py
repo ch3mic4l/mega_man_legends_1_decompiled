@@ -332,7 +332,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
     fnt_objs = objects(functest, lambda rel: rt_flags)
-    crt_objs = objects(cardtest, lambda rel: rt_flags)
+    crt_objs = objects(cardtest, lambda rel: rt_flags + [root_define])     # the host-side part works in build/pc/cardtest-work
     vdt_objs = objects(videotest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
 

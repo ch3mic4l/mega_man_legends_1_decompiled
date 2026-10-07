@@ -42,6 +42,14 @@ are headless-only (`--press` is refused with `--window`). A run with presses and
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
+Memory cards (docs/pc-port.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
+option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
+(`card_args`; the tools that start the program themselves do the same with their own file name): card 1 is played from memory, a blank
+formatted card unless that file exists, nothing is created, locked or written, so every run starts from the same card and the file the
+user's play creates under `${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/` is never read or written. `--card1 PATH`, `--card2 PATH`,
+`--no-card1`, `--no-card2`, `--card1-scratch`, `--card2-scratch` are the program's own options, passed on (a `--card1 PATH` alone is a real,
+persistent card: the program creates, locks and saves it).
+
 Result, one line:
   `pc-game: stopped at <stop line>`          SIGABRT after exactly one pc_missing_* line and nothing but that stub's own
                                              `thread:`/`from:` lines: exit 0
@@ -118,6 +126,18 @@ def disc_args(cue, extra, root=ROOT):
     if not path.is_file():
         raise SetupError(f"skipped: the disc image {cue} does not exist (`make extract` writes it)")
     return ["--cue", str(path), *(["--exe-sha1", sha] if "--exe-sha1" not in extra else [])]
+
+
+CARD_DIR = "build/pc/cards"
+CARD_OPTIONS = ("--card1", "--no-card1", "--card1-scratch")
+
+
+def card_args(extra, name, root=ROOT):
+    """[--card1 <root>/build/pc/cards/<name>.mcd --card1-scratch] for an automated run: card 1 from memory (the file only if it exists, never
+    created or written), so the run does not depend on an earlier one and never touches the user's card. [] when `extra` already names card 1."""
+    if any(o in extra for o in CARD_OPTIONS):
+        return []
+    return ["--card1", str(Path(root) / CARD_DIR / f"{name}.mcd"), "--card1-scratch"]
 
 
 def frames_args(frames, extra):
@@ -290,6 +310,13 @@ def main(argv=None):
                     help="the program's own --press MOMENT BUTTON[+BUTTON...][,HOLD] (scripted pad input at a game moment), repeatable")
     ap.add_argument("--trace-state", action="store_true",
                     help="the program's own --trace-state (a line at every change of Game_stage / window word)")
+    ap.add_argument("--card1", metavar="PATH", help="the program's own --card1 PATH: card 1 is that file, a real card that is created and saved "
+                    "(default: build/pc/cards/game_run.mcd from memory, --card1-scratch)")
+    ap.add_argument("--card2", metavar="PATH", help="the program's own --card2 PATH (card 2 is empty without it)")
+    ap.add_argument("--no-card1", action="store_true", help="the program's own --no-card1")
+    ap.add_argument("--no-card2", action="store_true", help="the program's own --no-card2")
+    ap.add_argument("--card1-scratch", action="store_true", help="the program's own --card1-scratch (the default for an automated run)")
+    ap.add_argument("--card2-scratch", action="store_true", help="the program's own --card2-scratch")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -309,7 +336,11 @@ def main(argv=None):
         scripted = press_list(a.press, a.args)
         frames, more = resolve_frames(a.frames, asked, a.args, scripted)
         presses = [w for pair in a.press for w in ("--press", *pair)] + (["--trace-state"] if a.trace_state else [])
-        extra = [*a.args, *dumps, *presses, *more, *disc_args(a.cue, a.args), *frames_args(frames, a.args)]
+        cards = [*(["--card1", a.card1] if a.card1 else []), *(["--card2", a.card2] if a.card2 else []),
+                 *(["--no-card1"] if a.no_card1 else []), *(["--no-card2"] if a.no_card2 else []),
+                 *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
+        extra = [*a.args, *dumps, *presses, *more, *disc_args(a.cue, a.args), *cards, *card_args([*a.args, *cards], "game_run"),
+                 *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)

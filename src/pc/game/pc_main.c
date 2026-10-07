@@ -4,6 +4,7 @@
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
+ *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -46,10 +47,21 @@
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu).
  *
+ * The memory cards (src/pc/card/card_host.h; docs/pc-port.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
+ * Card 1 is the file of --card1 PATH, by default ${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/card1.mcd, none with --no-card1; card 2
+ * is empty unless --card2 PATH. A missing file is created as a formatted blank card; a call that changes the card is written back to its file
+ * (temporary file, fsync, rename), also at exit and on SIGINT/SIGTERM/SIGHUP; a second instance on the same card, an unwritable file or
+ * directory, a wrong size and the .gme/.vmp/.psv formats are setup errors. --cardN-scratch plays the card from memory (a copy of its file if it
+ * exists, else a blank card), writes nothing, creates nothing and says at exit that the changes were discarded. Automated runs
+ * (tools/pc/game_run.py and the tools that start this program) always pass --card1 build/pc/cards/<name>.mcd --card1-scratch: they never
+ * touch the user's card. Both cards are planned (looked at, nothing made) and checked against each other and against every output of the
+ * run before anything is created; then the directories, locks and missing files are made (pc_cardhost_plan/commit).
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
  * cannot be written) is an abort. */
+#include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
 #include "clock.h"
@@ -96,7 +108,8 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n");
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
+                    "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n");
     return 2;
 }
 
@@ -195,16 +208,65 @@ static void on_input_pass(const PcPassEvent *ev) {
     }
 }
 
-static uint8_t fresh_card[MCD_SIZE];     /* slot 1's card until T4: a fresh in-memory image (see the attach in main) */
+/* the --card* options of one slot */
+typedef struct {
+    const char *path;                    /* --cardN PATH */
+    int none;                            /* --no-cardN */
+    int scratch;                         /* --cardN-scratch */
+} CardOpt;
+
+/* the slot's card, looked at only (nothing is created or locked): 0, or -1 with a message */
+static int plan_card(uint32_t slot, const CardOpt *o, int is_default, char *err, size_t err_size) {
+    char dflt[PATH_MAX];
+    const char *path = o->path;
+
+    if (o->none || (path == NULL && !is_default)) {
+        return 0;
+    }
+    if (path == NULL) {
+        /* card 1's default file; a scratch card with no home to look in is a blank one */
+        if (pc_cardhost_default_path(dflt, sizeof(dflt), err, err_size) != 0) {
+            if (!o->scratch) {
+                return -1;
+            }
+        } else {
+            path = dflt;
+        }
+    }
+    return pc_cardhost_plan(slot, path, o->scratch, err, err_size);
+}
+
+/* The cards' file names (as the cards' directories are now) joined to the RAM writer's results in `avoid`, and every output of the run checked
+ * against them: no output may be a file of a memory card, and the picture destinations are checked together with them. Returns the count of
+ * names in `avoid`, or -1 after reporting a setup error. */
+static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, PcOutName *avoid, char *err,
+                         size_t err_size) {
+    int navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES), k;
+
+    for (k = 0; k < nram_names; k++) {
+        if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
+            setup_error("--ramhash/--ramlines", "an output of the run is a file of a memory card (its image, temporary file or lock)");
+            return -1;
+        }
+    }
+    if (pc_frontend_check(fe_opts, PC_REPO_ROOT, avoid, navoid, err, err_size) != 0) {
+        setup_error("the picture", err);
+        return -1;
+    }
+    return navoid;
+}
 
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
     PcOutName ram_names[PC_RAMHASH_NAMES];
-    int nram_names = 0;
+    PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
+    int nram_names = 0, navoid;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
+
+    CardOpt card[2] = {{NULL, 0, 0}, {NULL, 0, 0}};
 
     pc_frontend_options_init(&fe_opts);
 
@@ -266,6 +328,18 @@ int main(int argc, char **argv) {
             i += 2;
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+        } else if (strcmp(argv[i], "--card1") == 0 && i + 1 < argc) {
+            card[0].path = argv[++i];
+        } else if (strcmp(argv[i], "--card2") == 0 && i + 1 < argc) {
+            card[1].path = argv[++i];
+        } else if (strcmp(argv[i], "--no-card1") == 0) {
+            card[0].none = 1;
+        } else if (strcmp(argv[i], "--no-card2") == 0) {
+            card[1].none = 1;
+        } else if (strcmp(argv[i], "--card1-scratch") == 0) {
+            card[0].scratch = 1;
+        } else if (strcmp(argv[i], "--card2-scratch") == 0) {
+            card[1].scratch = 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -273,6 +347,14 @@ int main(int argc, char **argv) {
         } else {
             return usage("unknown or incomplete argument");
         }
+    }
+    for (i = 0; i < 2; i++) {
+        if (card[i].none && (card[i].path != NULL || card[i].scratch)) {
+            return usage(i == 0 ? "--no-card1 excludes --card1 and --card1-scratch" : "--no-card2 excludes --card2 and --card2-scratch");
+        }
+    }
+    if (card[1].scratch && card[1].path == NULL) {
+        return usage("--card2-scratch needs --card2 PATH (card 2 is empty by default)");
     }
     if (ramhash_file == NULL && (checkpoints != 0 || margin != 1)) {
         return usage("--checkpoints and --margin need --ramhash");
@@ -312,14 +394,34 @@ int main(int argc, char **argv) {
                          sizeof(err)) != 0) {
         return setup_error(EXE_NAME, err);
     }
-    /* every output of the run is looked at, and compared with every other, before anything is created, opened, truncated or removed:
-     * the RAM writer's results first, then each dump destination against them and against each other */
+    /* every output of the run is looked at, and compared with every other, before anything is created, opened, truncated or removed: the RAM
+     * writer's results, the cards' files (image, temporary and lock of each; a scratch card's file too: it is never written but it is the
+     * user's), then each dump destination against all of them and against each other. The cards are only looked at here (no directory, file
+     * or lock is made before every input of the run is accepted). */
     if (ramhash_file != NULL && pc_ramhash_names(PC_REPO_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }
-    if (pc_frontend_check(&fe_opts, PC_REPO_ROOT, ram_names, nram_names, err, sizeof(err)) != 0) {
-        return setup_error("the picture", err);
+    pc_card_reset();
+    if (plan_card(0, &card[0], 1, err, sizeof(err)) != 0) {
+        return setup_error("--card1", err);
     }
+    if (plan_card(1, &card[1], 0, err, sizeof(err)) != 0) {
+        return setup_error("--card2", err);
+    }
+    memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    if (navoid < 0) {
+        return 2;
+    }
+    if (pc_cardhost_commit(err, sizeof(err)) != 0) {
+        return setup_error("the memory cards", err);
+    }
+    /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
+    navoid = check_outputs(&fe_opts, ram_names, nram_names, avoid, err, sizeof(err));
+    if (navoid < 0) {
+        return 2;
+    }
+    pc_cardhost_install();
     if (ramhash_file != NULL) {
         ramhash = pc_ramhash_open(PC_REPO_ROOT, ramhash_file, ramlines_file, checkpoints, margin, exe.sha1, err, sizeof(err));
         if (ramhash == NULL) {
@@ -334,7 +436,7 @@ int main(int argc, char **argv) {
         pc_hooks_set_checkpoint(on_cd_finish);
     }
     if (pc_frontend_wanted(&fe_opts)) {
-        frontend = pc_frontend_start(&fe_opts, PC_REPO_ROOT, ram_names, nram_names, err, sizeof(err));
+        frontend = pc_frontend_start(&fe_opts, PC_REPO_ROOT, avoid, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
@@ -347,12 +449,6 @@ int main(int argc, char **argv) {
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_kernel_init();
     pc_clock_reset();
-    /* Until the host layer (docs/pc-port.md, "Memory card", "T4") the cards are not files: slot 1 holds a fresh card kept in this program's own
-     * memory (formatted, empty, never written to disk, gone at exit), slot 2 is empty. Nothing under $HOME or the working directory is read
-     * or written. */
-    pc_card_reset();
-    mcd_make_fresh(fresh_card);
-    pc_card_attach(0, fresh_card);
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */
         if (take_checkpoint(PC_RAMHASH_MAIN, err, sizeof(err)) != 0) {

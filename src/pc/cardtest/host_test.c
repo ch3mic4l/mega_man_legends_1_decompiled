@@ -1,0 +1,1699 @@
+/* pc_cardtest, part 3: the memory cards' host side (M7 task 19, T4; docs/pc-port.md, "Memory card", "T4: host side"; src/pc/card/card_host.c).
+ * No game data, no SDL3. Everything happens under <repository root>/build/pc/cardtest-work/host (every path goes through `at()`, which checks the
+ * prefix): the files of the cards, their directories, their locks and temporary files. The kill -9 trials fork a child and kill it between the
+ * steps of a write-back; the file must then be exactly the old image or exactly the new one. Expected images are made by the image core's own
+ * functions (part 1 tests those against hand-derived frames), expected returns by the table of the doc. */
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "card_host.h"
+#include "mcd.h"
+#include "missing.h"
+#include "outpath.h"
+#include "pc_card.h"
+
+#ifndef PC_REPO_ROOT
+#error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
+#endif
+
+/* the BIOS calls (include/psyq/libcard.h maps open/read/write/close to these names; that header is not included here: this file uses the
+ * host's own open/write/close) */
+typedef struct {
+    char name[20];
+    uint32_t attr;
+    int32_t size;
+    uint32_t next, head, system;
+} Dir;
+int32_t _card_info(int32_t chan);
+int32_t psyq_open(const char *name, uint32_t flags);
+int32_t psyq_write(int32_t fd, void *buf, int32_t n);
+int32_t psyq_read(int32_t fd, void *buf, int32_t n);
+int32_t psyq_close(int32_t fd);
+int32_t format(const char *dev);
+Dir *firstfile(const char *pattern, Dir *entry);
+
+static int checks, failures;
+
+#define CHECK(cond)                                                                                          \
+    do {                                                                                                     \
+        checks++;                                                                                            \
+        if (!(cond)) {                                                                                       \
+            failures++;                                                                                      \
+            fprintf(stderr, "pc-cardtest: FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                     \
+        }                                                                                                    \
+    } while (0)
+
+#define CHECK_EQ(a, b)                                                                                       \
+    do {                                                                                                     \
+        long long va_ = (long long)(a), vb_ = (long long)(b);                                                \
+        checks++;                                                                                            \
+        if (va_ != vb_) {                                                                                    \
+            failures++;                                                                                      \
+            fprintf(stderr, "pc-cardtest: FAIL %s:%d: %s = %lld, expected %s = %lld\n", __FILE__, __LINE__, #a, va_, #b, vb_); \
+        }                                                                                                    \
+    } while (0)
+
+#define HAS(msg, text) (strstr((msg), (text)) != NULL)
+
+#define WORK PC_REPO_ROOT "/build/pc/cardtest-work/host"
+
+/* ---- files and directories under WORK ------------------------------------------------------------------------------------------------ */
+
+/* WORK/rel, after checking that nothing in `rel` leaves WORK */
+static const char *at(const char *rel) {
+    static char bufs[512][PATH_MAX];            /* a ring: a path stays valid for the next 511 calls */
+    static int next;
+    char *b = bufs[next++ & 511];
+
+    CHECK(strstr(rel, "..") == NULL && rel[0] != '/');
+    snprintf(b, PATH_MAX, "%s/%s", WORK, rel);
+    return b;
+}
+
+static void make_dirs(const char *path) {
+    char buf[PATH_MAX];
+    size_t i, len = strlen(path);
+
+    snprintf(buf, sizeof(buf), "%s", path);
+    for (i = 1; i <= len; i++) {
+        if (buf[i] == '/' || buf[i] == 0) {
+            char c = buf[i];
+
+            buf[i] = 0;
+            mkdir(buf, 0755);
+            buf[i] = c;
+        }
+    }
+}
+
+/* removes `path` and everything under it; only below WORK */
+static void rm_tree(const char *path) {
+    struct stat st;
+
+    if (strncmp(path, WORK, sizeof(WORK) - 1) != 0 || (path[sizeof(WORK) - 1] != 0 && path[sizeof(WORK) - 1] != '/')) {
+        fprintf(stderr, "pc-cardtest: FAIL host_test.c: rm_tree outside the work directory: %s\n", path);
+        failures++;                      /* not a check: the count must not depend on what a former run left */
+        return;
+    }
+    if (lstat(path, &st) != 0) {
+        return;
+    }
+    if (S_ISDIR(st.st_mode)) {
+        DIR *d;
+        struct dirent *e;
+
+        chmod(path, 0755);
+        d = opendir(path);
+        while (d != NULL && (e = readdir(d)) != NULL) {
+            char sub[PATH_MAX];
+
+            if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) {
+                continue;
+            }
+            snprintf(sub, sizeof(sub), "%s/%s", path, e->d_name);
+            rm_tree(sub);
+        }
+        if (d != NULL) {
+            closedir(d);
+        }
+        rmdir(path);
+    } else {
+        unlink(path);
+    }
+}
+
+/* a clean directory WORK/name */
+static const char *clean(const char *name) {
+    const char *p = at(name);
+
+    rm_tree(p);
+    make_dirs(p);
+    return p;
+}
+
+static long file_size(const char *path) {
+    struct stat st;
+
+    return stat(path, &st) == 0 ? (long)st.st_size : -1;
+}
+
+static int exists(const char *path) {
+    struct stat st;
+
+    return lstat(path, &st) == 0;
+}
+
+static int read_file(const char *path, uint8_t *buf, size_t n) {
+    int fd = open(path, O_RDONLY);
+    size_t got = 0;
+
+    if (fd < 0) {
+        return -1;
+    }
+    while (got < n) {
+        ssize_t r = read(fd, buf + got, n - got);
+
+        if (r <= 0) {
+            break;
+        }
+        got += (size_t)r;
+    }
+    close(fd);
+    return got == n ? 0 : -1;
+}
+
+static void write_file(const char *path, const uint8_t *buf, size_t n) {
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+
+    CHECK(fd >= 0);
+    if (fd >= 0) {
+        CHECK(write(fd, buf, n) == (ssize_t)n);
+        close(fd);
+    }
+}
+
+/* 1 if the file is exactly `img` (MCD_SIZE bytes) */
+static int file_is(const char *path, const uint8_t *img) {
+    static uint8_t buf[MCD_SIZE + 1];
+
+    return file_size(path) == (long)MCD_SIZE && read_file(path, buf, MCD_SIZE) == 0 && memcmp(buf, img, MCD_SIZE) == 0;
+}
+
+static void pattern(uint8_t *p, uint32_t seed, uint32_t n) {
+    uint32_t i;
+
+    for (i = 0; i < n; i++) {
+        p[i] = (uint8_t)(seed * 31 + i * 7 + (i >> 8));
+    }
+}
+
+/* a card with one file of 2 blocks, "OLDSAVE" */
+static void populated(uint8_t *img) {
+    static uint8_t data[2 * MCD_BLOCK];
+    uint32_t first;
+
+    mcd_make_fresh(img);
+    CHECK_EQ(mcd_create(img, "OLDSAVE", 2, &first), MCD_OK);
+    pattern(data, 3, sizeof(data));
+    CHECK_EQ(mcd_file_write(img, first, 0, data, sizeof(data)), MCD_OK);
+}
+
+/* ---- the model under the host layer --------------------------------------------------------------------------------------------------- */
+
+static void nop_event(uint32_t cls, uint32_t spec) {
+    (void)cls;
+    (void)spec;
+}
+
+static void (*on_deliver)(void);
+
+static void sink_deliver(uint32_t cls, uint32_t spec) {
+    (void)cls;
+    (void)spec;
+    if (on_deliver != NULL) {
+        void (*f)(void) = on_deliver;
+
+        on_deliver = NULL;
+        f();
+    }
+}
+
+static const CardSink test_sink = {sink_deliver, nop_event, nop_event};
+
+/* an empty model with a sink that touches no kernel; the host layer from nothing */
+static void fresh_model(void) {
+    pc_cardhost_close_all();
+    pc_card_reset();
+    pc_card_set_sink(&test_sink);
+    on_deliver = NULL;
+    pc_cardhost_set_step_hook(NULL);
+    pc_cardhost_set_point_hook(NULL);
+}
+
+static char err[1024];
+
+/* The closure's tables, which libpcrt's missing.c needs and only a program with generated stubs has: two entries for the tests of the aborting path. */
+const PcMissing pc_missing_funcs[] = {{"test_missing_func", 0x12345u, 64}};
+const u32 pc_missing_func_count = 1;
+const PcMissing pc_missing_libs[] = {{"test_missing_lib", 0x67890u, 0}};
+const u32 pc_missing_lib_count = 1;
+
+/* strerror, as the C library has it, except that it ends the process (status 99) when the card host's signal handler calls it: strerror is not
+ * async-signal-safe, and the handler's path must not reach it. (This replaces the library's function for the whole test program.) */
+char *strerror(int e) {
+    static __thread char buf[256];
+
+    if (pc_cardhost_in_signal_handler()) {
+        static const char msg[] = "pc-cardtest: strerror called from the signal handler\n";
+
+        (void)!write(2, msg, sizeof(msg) - 1);
+        _exit(99);
+    }
+    if (strerror_r(e, buf, sizeof(buf)) != 0) {
+        snprintf(buf, sizeof(buf), "error %d", e);
+    }
+    return buf;
+}
+
+static int open_card(uint32_t slot, const char *path, int scratch) {
+    err[0] = 0;
+    return pc_cardhost_open(slot, path, scratch, err, sizeof(err));
+}
+
+/* ---- running something in a child, its stderr in `out` -------------------------------------------------------------------------------- */
+
+static int run_child(int (*fn)(void *), void *arg, char *out, size_t out_size, int *status) {
+    int fds[2];
+    pid_t pid;
+    size_t got = 0;
+
+    CHECK(pipe(fds) == 0);
+    fflush(stdout);
+    fflush(stderr);
+    pid = fork();
+    if (pid == 0) {
+        close(fds[0]);
+        dup2(fds[1], 2);
+        close(fds[1]);
+        exit(fn(arg));
+    }
+    close(fds[1]);
+    while (got + 1 < out_size) {
+        ssize_t r = read(fds[0], out + got, out_size - 1 - got);
+
+        if (r <= 0) {
+            break;
+        }
+        got += (size_t)r;
+    }
+    out[got] = 0;
+    close(fds[0]);
+    waitpid(pid, status, 0);
+    return 0;
+}
+
+/* ---- tests ---------------------------------------------------------------------------------------------------------------------------- */
+
+static void test_default_path(void) {
+    char path[PATH_MAX];
+    char *xdg = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
+    char xdg_save[PATH_MAX] = "", home_save[PATH_MAX] = "";
+    int had_xdg = xdg != NULL, had_home = home != NULL;
+
+    if (had_xdg) {
+        snprintf(xdg_save, sizeof(xdg_save), "%s", xdg);
+    }
+    if (had_home) {
+        snprintf(home_save, sizeof(home_save), "%s", home);
+    }
+    setenv("XDG_DATA_HOME", "/xdg/data", 1);
+    setenv("HOME", "/home/u", 1);
+    CHECK_EQ(pc_cardhost_default_path(path, sizeof(path), err, sizeof(err)), 0);
+    CHECK(strcmp(path, "/xdg/data/mml-port/cards/card1.mcd") == 0);
+    setenv("XDG_DATA_HOME", "relative/dir", 1);          /* not absolute: ignored, as the XDG rules say */
+    CHECK_EQ(pc_cardhost_default_path(path, sizeof(path), err, sizeof(err)), 0);
+    CHECK(strcmp(path, "/home/u/.local/share/mml-port/cards/card1.mcd") == 0);
+    unsetenv("XDG_DATA_HOME");
+    CHECK_EQ(pc_cardhost_default_path(path, sizeof(path), err, sizeof(err)), 0);
+    CHECK(strcmp(path, "/home/u/.local/share/mml-port/cards/card1.mcd") == 0);
+    CHECK_EQ(pc_cardhost_default_path(path, 20, err, sizeof(err)), -1);              /* does not fit */
+    CHECK(HAS(err, "too long"));
+    setenv("HOME", "not/absolute", 1);
+    CHECK_EQ(pc_cardhost_default_path(path, sizeof(path), err, sizeof(err)), -1);
+    CHECK(HAS(err, "--card1") && HAS(err, "--no-card1"));
+    unsetenv("HOME");
+    CHECK_EQ(pc_cardhost_default_path(path, sizeof(path), err, sizeof(err)), -1);
+    if (had_xdg) {
+        setenv("XDG_DATA_HOME", xdg_save, 1);
+    }
+    if (had_home) {
+        setenv("HOME", home_save, 1);
+    }
+}
+
+static void test_create_and_load(void) {
+    static uint8_t want[MCD_SIZE], old[MCD_SIZE], zero[MCD_SIZE];
+    const char *dir = clean("create");
+    const char *card = at("create/a/b/card1.mcd");
+    struct stat st1, st2;
+    Dir d;
+
+    (void)dir;
+    /* a missing file: created, with its directories, as a formatted blank card */
+    fresh_model();
+    CHECK_EQ(open_card(0, card, 0), 0);
+    mcd_make_fresh(want);
+    CHECK(file_is(card, want));
+    CHECK(pc_cardhost_is_open(0) && !pc_cardhost_is_open(1) && !pc_cardhost_is_scratch(0));
+    CHECK(memcmp(pc_cardhost_image(0), want, MCD_SIZE) == 0);
+    CHECK(pc_card_model()->slot[0].img == pc_cardhost_image(0) && pc_card_model()->slot[1].img == NULL);
+    CHECK(mcd_formatted(pc_cardhost_image(0)));
+    CHECK(exists(at("create/a/b/card1.mcd.lock")) && !exists(at("create/a/b/card1.mcd.tmp")));
+    CHECK_EQ(pc_cardhost_writes(0), 1);
+    CHECK(firstfile("bu00:*", &d) == NULL);                      /* blank: no file */
+    CHECK_EQ(pc_cardhost_writes(0), 1);                          /* a call that changed nothing writes nothing */
+    CHECK(strstr(pc_cardhost_path(0), "/create/a/b/card1.mcd") != NULL);
+
+    /* an existing card: loaded as it is, the file untouched */
+    fresh_model();
+    populated(old);
+    write_file(at("create/old.mcd"), old, MCD_SIZE);
+    CHECK_EQ(stat(at("create/old.mcd"), &st1), 0);
+    CHECK_EQ(open_card(0, at("create/old.mcd"), 0), 0);
+    CHECK(memcmp(pc_cardhost_image(0), old, MCD_SIZE) == 0);
+    CHECK_EQ(pc_cardhost_writes(0), 0);
+    CHECK(firstfile("bu00:*", &d) == &d && strcmp(d.name, "OLDSAVE") == 0 && d.size == 2 * (int)MCD_BLOCK);
+    CHECK_EQ(stat(at("create/old.mcd"), &st2), 0);
+    CHECK(st1.st_mtime == st2.st_mtime && st1.st_ino == st2.st_ino);
+    CHECK(file_is(at("create/old.mcd"), old));
+
+    /* an unformatted image (all zero): loaded as it is, not formatted, not rewritten */
+    fresh_model();
+    memset(zero, 0, sizeof(zero));
+    write_file(at("create/zero.mcd"), zero, MCD_SIZE);
+    CHECK_EQ(open_card(0, at("create/zero.mcd"), 0), 0);
+    CHECK(!mcd_formatted(pc_cardhost_image(0)) && file_is(at("create/zero.mcd"), zero) && pc_cardhost_writes(0) == 0);
+
+    /* card 2 on its own file, card 1 not open */
+    fresh_model();
+    CHECK_EQ(open_card(1, at("create/second.mcd"), 0), 0);
+    CHECK(!pc_cardhost_is_open(0) && pc_cardhost_is_open(1) && pc_card_model()->slot[0].img == NULL && pc_card_model()->slot[1].img != NULL);
+    mcd_make_fresh(want);
+    CHECK(file_is(at("create/second.mcd"), want));
+    fresh_model();
+}
+
+static void test_refusals(void) {
+    static uint8_t buf[0x50000], want[MCD_SIZE];
+    static const size_t sizes[] = {0, 1, MCD_SIZE - 1, MCD_SIZE + 1, 2 * MCD_SIZE};
+    size_t i;
+    const char *exts[] = {".gme", ".vmp", ".psv", ".GME"};
+    const char *kinds[] = {"DexDrive", "Vita", "PS3", "DexDrive"};
+
+    clean("refuse");
+    memset(buf, 0x5A, sizeof(buf));
+    /* a wrong size: the message names the size and the right one, the file is not touched, no card is open */
+    for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++) {
+        char name[64];
+        const char *p;
+
+        snprintf(name, sizeof(name), "refuse/size%zu.mcd", sizes[i]);
+        p = at(name);
+        write_file(p, buf, sizes[i]);
+        fresh_model();
+        CHECK_EQ(open_card(0, p, 0), -1);
+        CHECK(HAS(err, "131072") && HAS(err, name + 7));
+        CHECK(!pc_cardhost_is_open(0) && file_size(p) == (long)sizes[i] && pc_card_model()->slot[0].img == NULL);
+        CHECK(!HAS(err, "not supported"));
+        snprintf(name, sizeof(name), "refuse/size%zu.mcd.lock", sizes[i]);
+        CHECK(!exists(at(name)));                                /* refused by looking: no lock, no temporary */
+        snprintf(name, sizeof(name), "refuse/size%zu.mcd.tmp", sizes[i]);
+        CHECK(!exists(at(name)));
+        CHECK_EQ(open_card(0, p, 1), -1);                        /* scratch refuses a wrong size too */
+    }
+    /* the three foreign formats, by name: refused before anything is created (not even the directory) */
+    for (i = 0; i < 4; i++) {
+        char rel[64];
+
+        snprintf(rel, sizeof(rel), "refuse/newdir%zu/card%s", i, exts[i]);
+        fresh_model();
+        CHECK_EQ(open_card(0, at(rel), 0), -1);
+        CHECK(HAS(err, kinds[i]) && HAS(err, "not supported"));
+        CHECK(!exists(at(rel)));
+        snprintf(rel, sizeof(rel), "refuse/newdir%zu", i);
+        CHECK(!exists(at(rel)));
+        CHECK_EQ(open_card(0, at("refuse/x.psv"), 1), -1);        /* also as a scratch card */
+    }
+    /* the same formats under a card's name: recognised by their first bytes */
+    {
+        static const struct {
+            const char *magic;
+            size_t magic_len, size;
+            const char *kind;
+        } foreign[] = {{"123-456-STD", 11, 0x20F40, "DexDrive"}, {"\0PMV", 4, 0x20080, "Vita"}, {"\0VSP", 4, 0x2080, "PS3"}};
+
+        for (i = 0; i < 3; i++) {
+            const char *p = at("refuse/magic.mcd");
+
+            memset(buf, 0, sizeof(buf));
+            memcpy(buf, foreign[i].magic, foreign[i].magic_len);
+            write_file(p, buf, foreign[i].size);
+            fresh_model();
+            CHECK_EQ(open_card(0, p, 0), -1);
+            CHECK(HAS(err, foreign[i].kind) && HAS(err, "131072"));
+            CHECK_EQ(file_size(p), (long)foreign[i].size);
+            CHECK(!exists(at("refuse/magic.mcd.lock")));
+        }
+    }
+    /* a directory, a dangling link */
+    fresh_model();
+    make_dirs(at("refuse/adir"));
+    CHECK_EQ(open_card(0, at("refuse/adir"), 0), -1);
+    CHECK(HAS(err, "not a regular file"));
+    CHECK(!exists(at("refuse/adir.lock")));
+    CHECK_EQ(symlink("nowhere.mcd", at("refuse/dangling.mcd")), 0);
+    CHECK_EQ(open_card(0, at("refuse/dangling.mcd"), 0), -1);
+    CHECK(HAS(err, "dangling"));
+    /* a directory that cannot be made (a file in the way) */
+    write_file(at("refuse/afile"), buf, 10);
+    CHECK_EQ(open_card(0, at("refuse/afile/sub/card.mcd"), 0), -1);
+    CHECK(HAS(err, "Not a directory") && HAS(err, "--card1-scratch"));
+    CHECK_EQ(open_card(1, at("refuse/afile/sub/card.mcd"), 0), -1);
+    CHECK(HAS(err, "--card2-scratch"));
+    /* no file and no scratch */
+    CHECK_EQ(pc_cardhost_open(0, NULL, 0, err, sizeof(err)), -1);
+    /* a bad slot */
+    CHECK_EQ(pc_cardhost_open(2, at("refuse/s.mcd"), 0, err, sizeof(err)), -1);
+    /* a card opened twice */
+    fresh_model();
+    CHECK_EQ(open_card(0, at("refuse/twice.mcd"), 0), 0);
+    CHECK_EQ(open_card(0, at("refuse/twice2.mcd"), 0), -1);
+    CHECK(HAS(err, "already open"));
+    /* two slots on one file, also through a link to it */
+    mcd_make_fresh(want);
+    CHECK_EQ(symlink("twice.mcd", at("refuse/alias.mcd")), 0);
+    CHECK_EQ(open_card(1, at("refuse/twice.mcd"), 0), -1);
+    CHECK(HAS(err, "same card file"));
+    CHECK_EQ(open_card(1, at("refuse/alias.mcd"), 0), -1);
+    CHECK(HAS(err, "same card file"));
+    CHECK(!pc_cardhost_is_open(1));
+    fresh_model();
+}
+
+static void test_read_only(void) {
+    static uint8_t img[MCD_SIZE];
+    const char *p;
+
+    clean("ro");
+    if (geteuid() == 0) {
+        fprintf(stderr, "pc-cardtest: note: running as root, the read-only cases are skipped (access(2) lets root write)\n");
+        return;
+    }
+    populated(img);
+    /* a read-only file */
+    p = at("ro/file.mcd");
+    write_file(p, img, MCD_SIZE);
+    CHECK_EQ(chmod(p, 0444), 0);
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), -1);
+    CHECK(HAS(err, "not readable and writable") && HAS(err, "--card1-scratch") && HAS(err, "file.mcd"));
+    CHECK(!pc_cardhost_is_open(0) && !exists(at("ro/file.mcd.lock")) && file_is(p, img));
+    CHECK_EQ(open_card(1, p, 0), -1);
+    CHECK(HAS(err, "--card2-scratch"));
+    /* the same file as a scratch card plays */
+    CHECK_EQ(open_card(0, p, 1), 0);
+    CHECK(pc_cardhost_is_scratch(0) && memcmp(pc_cardhost_image(0), img, MCD_SIZE) == 0);
+    fresh_model();
+    CHECK_EQ(chmod(p, 0644), 0);
+    /* a read-only directory: an existing card in it cannot be saved, a missing one cannot be created */
+    make_dirs(at("ro/dir"));
+    write_file(at("ro/dir/card.mcd"), img, MCD_SIZE);
+    CHECK_EQ(chmod(at("ro/dir"), 0555), 0);
+    CHECK_EQ(open_card(0, at("ro/dir/card.mcd"), 0), -1);
+    CHECK(HAS(err, "not writable") && HAS(err, "--card1-scratch"));
+    CHECK_EQ(open_card(0, at("ro/dir/new.mcd"), 0), -1);
+    CHECK(HAS(err, "not writable") && HAS(err, "--card1-scratch") && !exists(at("ro/dir/new.mcd")));
+    CHECK(!exists(at("ro/dir/card.mcd.lock")) && !exists(at("ro/dir/new.mcd.lock")));
+    CHECK_EQ(open_card(0, at("ro/dir/sub/new.mcd"), 0), -1);       /* a directory that cannot be made */
+    CHECK(HAS(err, "not writable") && HAS(err, "--card1-scratch") && !exists(at("ro/dir/sub")));
+    CHECK_EQ(open_card(0, at("ro/dir/card.mcd"), 1), 0);          /* scratch: plays, creates nothing */
+    CHECK(!exists(at("ro/dir/card.mcd.lock")));
+    fresh_model();
+    CHECK_EQ(chmod(at("ro/dir"), 0755), 0);
+}
+
+static int child_try_scratch(void *arg) {
+    char msg[1024];
+
+    pc_cardhost_close_all();
+    return pc_cardhost_open(0, arg, 1, msg, sizeof(msg)) == 0 ? 0 : 2;
+}
+
+static void test_scratch(void) {
+    static uint8_t old[MCD_SIZE], blank[MCD_SIZE];
+    const char *p;
+    Dir d;
+
+    clean("scratch");
+    populated(old);
+    mcd_make_fresh(blank);
+    /* an existing file: a copy in memory, the file never touched, no lock, no temporary file */
+    p = at("scratch/card.mcd");
+    write_file(p, old, MCD_SIZE);
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 1), 0);
+    pc_cardhost_install();
+    CHECK(pc_cardhost_is_scratch(0) && memcmp(pc_cardhost_image(0), old, MCD_SIZE) == 0);
+    CHECK_EQ(format("bu00:"), 1);                                     /* changes the card in memory */
+    CHECK(memcmp(pc_cardhost_image(0), old, MCD_SIZE) != 0);
+    CHECK(firstfile("bu00:*", &d) == NULL);
+    CHECK_EQ(pc_cardhost_discarded(0), 1);
+    CHECK_EQ(pc_cardhost_writes(0), 0);
+    CHECK(!pc_cardhost_is_dirty(0));
+    CHECK(file_is(p, old) && !exists(at("scratch/card.mcd.lock")) && !exists(at("scratch/card.mcd.tmp")));
+    CHECK_EQ(_card_info(0), 1);                                       /* a call that changes nothing is not counted */
+    CHECK_EQ(pc_cardhost_discarded(0), 1);
+    pc_cardhost_flush();                                              /* nothing to write */
+    CHECK(file_is(p, old));
+    /* it plays while the file is locked by a real instance (another process), and not in the same process */
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), 0);
+    CHECK_EQ(open_card(1, p, 1), -1);
+    CHECK(HAS(err, "same card file"));
+    {
+        char out[512];
+        int status = 0;
+
+        run_child(child_try_scratch, (void *)p, out, sizeof(out), &status);
+        CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    }
+    fresh_model();
+    /* a missing file: a blank card in memory, nothing is created (not the file, not its directory) */
+    fresh_model();
+    CHECK_EQ(open_card(0, at("scratch/nodir/new.mcd"), 1), 0);
+    pc_cardhost_install();
+    CHECK(memcmp(pc_cardhost_image(0), blank, MCD_SIZE) == 0 && !exists(at("scratch/nodir")));
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK_EQ(pc_cardhost_discarded(0), 1);
+    CHECK(!exists(at("scratch/nodir")) && !exists(at("scratch/nodir/new.mcd")));
+    /* no path at all */
+    fresh_model();
+    CHECK_EQ(pc_cardhost_open(0, NULL, 1, err, sizeof(err)), 0);
+    CHECK(memcmp(pc_cardhost_image(0), blank, MCD_SIZE) == 0 && strcmp(pc_cardhost_path(0), "") == 0);
+    fresh_model();
+}
+
+static int child_scratch_exit(void *arg) {
+    const char *p = arg;
+
+    fresh_model();
+    if (open_card(0, p, 1) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    format("bu00:");
+    format("bu00:");
+    return 0;                                                         /* exit(): the exit function says what happened */
+}
+
+static void test_scratch_notice(void) {
+    static uint8_t old[MCD_SIZE];
+    char out[2048];
+    int status = 0;
+    const char *p = at("scratch/notice.mcd");
+
+    clean("scratch");
+    populated(old);
+    write_file(p, old, MCD_SIZE);
+    run_child(child_scratch_exit, (void *)p, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    CHECK(HAS(out, "card 1 was a scratch card") && HAS(out, "2 card call(s)") && HAS(out, "NOT saved"));
+    CHECK(file_is(p, old) && !exists(at("scratch/notice.mcd.lock")));
+}
+
+static int child_try_open(void *arg) {
+    char msg[1024];
+
+    pc_cardhost_close_all();                                          /* the parent's lock lives on: close(2) of a shared description */
+    if (pc_cardhost_open(0, arg, 0, msg, sizeof(msg)) != 0) {
+        fprintf(stderr, "%s\n", msg);
+        return 2;
+    }
+    return 0;
+}
+
+static void test_lock(void) {
+    char out[1024];
+    int status = 0;
+    const char *p;
+
+    clean("lock");
+    p = at("lock/card.mcd");
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), 0);
+    run_child(child_try_open, (void *)p, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 2);
+    CHECK(HAS(out, "lock/card.mcd") && HAS(out, "in use by another instance"));
+    pc_cardhost_close_all();                                          /* the lock goes with the descriptor */
+    run_child(child_try_open, (void *)p, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    /* the same card through a link: the same lock */
+    CHECK_EQ(symlink("card.mcd", at("lock/link.mcd")), 0);
+    fresh_model();
+    CHECK_EQ(open_card(0, at("lock/link.mcd"), 0), 0);
+    run_child(child_try_open, (void *)p, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 2);
+    fresh_model();
+}
+
+static void test_write_back(void) {
+    static uint8_t want[MCD_SIZE], data[MCD_BLOCK], back[MCD_BLOCK];
+    const char *p;
+    struct stat st;
+    Dir d;
+    int32_t fd;
+    uint32_t first;
+
+    clean("wb");
+    p = at("wb/card.mcd");
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(pc_cardhost_writes(0), 1);                                /* the creation */
+    CHECK_EQ(chmod(p, 0600), 0);
+    /* a create is one write-back, a write of 8192 bytes (64 sectors in the original) is one, close, read and the listing are none */
+    fd = psyq_open("bu00:HELLO", (1u << 16) | 0x200);
+    CHECK(fd >= 2);
+    CHECK_EQ(pc_cardhost_writes(0), 2);
+    CHECK(file_is(p, pc_cardhost_image(0)));
+    pattern(data, 9, sizeof(data));
+    CHECK_EQ(psyq_write(fd, data, (int32_t)sizeof(data)), (int32_t)sizeof(data));
+    CHECK_EQ(pc_cardhost_writes(0), 3);
+    CHECK(file_is(p, pc_cardhost_image(0)));
+    CHECK_EQ(psyq_close(fd), fd);
+    CHECK(firstfile("bu00:*", &d) == &d && strcmp(d.name, "HELLO") == 0);
+    CHECK_EQ(_card_info(0), 1);
+    fd = psyq_open("bu00:HELLO", 1);
+    CHECK(fd >= 2 && psyq_read(fd, back, (int32_t)sizeof(back)) == (int32_t)sizeof(back) && memcmp(back, data, sizeof(data)) == 0);
+    CHECK_EQ(psyq_close(fd), fd);
+    CHECK_EQ(psyq_open("bu00:MISSING", 1), -1);
+    CHECK_EQ(pc_cardhost_writes(0), 3);
+    CHECK(!exists(at("wb/card.mcd.tmp")));
+    CHECK(stat(p, &st) == 0 && (st.st_mode & 07777) == 0600);          /* the file's own mode is kept */
+    /* the same expectation made with the image core alone */
+    mcd_make_fresh(want);
+    CHECK_EQ(mcd_create(want, "HELLO", 1, &first), MCD_OK);
+    CHECK_EQ(mcd_file_write(want, first, 0, data, sizeof(data)), MCD_OK);
+    CHECK(file_is(p, want));
+    /* and a new run reads it back */
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), 0);
+    CHECK(firstfile("bu00:*", &d) == &d && strcmp(d.name, "HELLO") == 0 && d.size == (int)MCD_BLOCK);
+    CHECK_EQ(pc_cardhost_writes(0), 0);
+    /* a card behind a link: the link stays, its target changes */
+    fresh_model();
+    CHECK_EQ(symlink("card.mcd", at("wb/link.mcd")), 0);
+    CHECK_EQ(open_card(0, at("wb/link.mcd"), 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    {
+        struct stat l;
+
+        CHECK(lstat(at("wb/link.mcd"), &l) == 0 && S_ISLNK(l.st_mode));
+    }
+    CHECK(file_is(p, pc_cardhost_image(0)));
+    mcd_make_fresh(want);
+    CHECK(memcmp(pc_cardhost_image(0), want, 128) == 0);               /* formatted: the header frame is back */
+    fresh_model();
+}
+
+/* stderr into a file under WORK until cap_end, which returns the text */
+static int cap_saved = -1;
+
+static void cap_begin(const char *path) {
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+
+    fflush(stderr);
+    cap_saved = dup(2);
+    dup2(fd, 2);
+    close(fd);
+}
+
+static void cap_end(const char *path, char *text, size_t size) {
+    int fd;
+    ssize_t n;
+
+    fflush(stderr);
+    dup2(cap_saved, 2);
+    close(cap_saved);
+    fd = open(path, O_RDONLY);
+    n = fd >= 0 ? read(fd, text, size - 1) : 0;
+    text[n > 0 ? n : 0] = 0;
+    if (fd >= 0) {
+        close(fd);
+    }
+}
+
+static void test_failed_write_back(void) {
+    static uint8_t old[MCD_SIZE];
+    char text[4096];
+    const char *p, *first;
+
+    clean("fail");
+    if (geteuid() == 0) {
+        return;
+    }
+    populated(old);
+    p = at("fail/dir/card.mcd");
+    make_dirs(at("fail/dir"));
+    write_file(p, old, MCD_SIZE);
+    fresh_model();
+    CHECK_EQ(open_card(0, p, 0), 0);
+    pc_cardhost_install();
+    /* the directory turns read-only after the open: the call's write-back fails, loudly, once per outage; the card stays dirty */
+    CHECK_EQ(chmod(at("fail/dir"), 0555), 0);
+    cap_begin(at("fail/stderr.txt"));
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(pc_cardhost_is_dirty(0) && pc_cardhost_writes(0) == 0);
+    CHECK_EQ(_card_info(0), 1);                                        /* the retry fails again: no second message */
+    cap_end(at("fail/stderr.txt"), text, sizeof(text));
+    CHECK(file_is(p, old));
+    CHECK(HAS(text, "card 1: NOT SAVED") && HAS(text, "card.mcd") && HAS(text, "Permission denied"));
+    first = strstr(text, "NOT SAVED");
+    CHECK(first != NULL && strstr(first + 1, "NOT SAVED") == NULL);
+    /* the directory is back: the next card call writes the card, with the changes of the failed one */
+    CHECK_EQ(chmod(at("fail/dir"), 0755), 0);
+    CHECK_EQ(_card_info(0), 1);
+    CHECK(!pc_cardhost_is_dirty(0) && pc_cardhost_writes(0) == 1 && file_is(p, pc_cardhost_image(0)));
+    CHECK(!file_is(p, old));
+    /* a failure that lasts until the explicit flush, which then writes */
+    CHECK_EQ(chmod(at("fail/dir"), 0555), 0);
+    cap_begin(at("fail/stderr2.txt"));
+    CHECK_EQ(format("bu00:"), 1);
+    pc_cardhost_flush();
+    cap_end(at("fail/stderr2.txt"), text, sizeof(text));
+    CHECK(pc_cardhost_is_dirty(0) && HAS(text, "NOT SAVED"));
+    CHECK_EQ(chmod(at("fail/dir"), 0755), 0);
+    pc_cardhost_flush();
+    CHECK(!pc_cardhost_is_dirty(0) && file_is(p, pc_cardhost_image(0)));
+    fresh_model();
+}
+
+/* ---- exit, signals, kill -9 ----------------------------------------------------------------------------------------------------------- */
+
+static char g_card[PATH_MAX];
+
+/* the child's card has a change the file does not have (a write-back that failed), then ... */
+static void dirty_the_card(const char *dir) {
+    if (chmod(dir, 0555) != 0) {
+        _exit(4);
+    }
+    format("bu00:");
+    if (chmod(dir, 0755) != 0) {
+        _exit(4);
+    }
+}
+
+static int child_exit_dirty(void *arg) {
+    (void)arg;
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    dirty_the_card(at("sig/dir"));
+    return 0;                                                          /* exit(0): the exit function writes it */
+}
+
+static int child_signal_dirty(void *arg) {
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    dirty_the_card(at("sig/dir"));
+    raise(*(int *)arg);                                                /* the handler writes it and dies of the signal */
+    return 5;
+}
+
+static void raise_term(void) {
+    raise(SIGTERM);
+}
+
+static int child_signal_in_call(void *arg) {
+    (void)arg;
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    on_deliver = raise_term;                                           /* the signal arrives while `format` delivers its events */
+    format("bu00:");
+    return 5;                                                          /* not reached: the end of the call writes back and dies */
+}
+
+static int child_signal_ignored(void *arg) {
+    (void)arg;
+    signal(SIGTERM, SIG_IGN);
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    raise(SIGTERM);                                                    /* started with it ignored: it stays ignored */
+    return 0;
+}
+
+static void test_exit_and_signals(void) {
+    static uint8_t old[MCD_SIZE], want[MCD_SIZE];
+    char out[2048];
+    int status = 0, sig;
+
+    if (geteuid() == 0) {
+        return;
+    }
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+    snprintf(g_card, sizeof(g_card), "%s", at("sig/dir/card.mcd"));
+
+    /* exit with a change the file does not have */
+    clean("sig");
+    make_dirs(at("sig/dir"));
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_exit_dirty, NULL, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    CHECK(HAS(out, "NOT SAVED"));                                      /* the call's own write-back failed, said so */
+    CHECK(file_is(g_card, want));                                      /* the exit function wrote it */
+    CHECK(!exists(at("sig/dir/card.mcd.tmp")));
+
+    /* SIGINT and SIGTERM and SIGHUP with a change the file does not have: written, then the process dies of the signal */
+    {
+        static const int sigs[] = {SIGINT, SIGTERM, SIGHUP};
+        size_t i;
+
+        for (i = 0; i < 3; i++) {
+            sig = sigs[i];
+            write_file(g_card, old, MCD_SIZE);
+            run_child(child_signal_dirty, &sig, out, sizeof(out), &status);
+            CHECK(WIFSIGNALED(status) && WTERMSIG(status) == sig);
+            CHECK(file_is(g_card, want));
+        }
+    }
+    /* a signal during a card call waits for the call's end: the call's whole change is written, then the process dies */
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_signal_in_call, NULL, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK(file_is(g_card, want));
+    /* a signal the process was started ignoring stays ignored */
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_signal_ignored, NULL, out, sizeof(out), &status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    fresh_model();
+}
+
+/* one operation of the kill trials: the states the card passes through and the calls that make them */
+#define KILL_MAX_STATES 3
+static uint8_t states[KILL_MAX_STATES][MCD_SIZE];
+static int kill_op;
+static int kill_flush, kill_step, flushes_seen;
+
+static void kill_hook(int step) {
+    if (step == 0) {
+        flushes_seen++;
+    }
+    if (flushes_seen == kill_flush && step == kill_step) {
+        kill(getpid(), SIGKILL);
+    }
+}
+
+/* kill_op 0: `format` (one write-back); kill_op 1: a create and a write of 8192 bytes (two) */
+static int child_kill_trial(void *arg) {
+    static uint8_t data[MCD_BLOCK];
+
+    (void)arg;
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    flushes_seen = 0;
+    pc_cardhost_set_step_hook(kill_hook);
+    if (kill_op == 0) {
+        format("bu00:");
+    } else {
+        int32_t fd = psyq_open("bu00:HELLO", (1u << 16) | 0x200);
+
+        pattern(data, 9, sizeof(data));
+        psyq_write(fd, data, (int32_t)sizeof(data));
+    }
+    return 7;                                                          /* not reached: the trial kills the process */
+}
+
+static void test_kill_during_write_back(void) {
+    static uint8_t data[MCD_BLOCK];
+    char out[1024];
+    int status = 0, trials = 0, op, alias;
+    uint32_t first;
+
+    snprintf(g_card, sizeof(g_card), "%s", at("kill/card.mcd"));
+    /* alias 1: the temporary name is a hard link to the card (a stale one), and another name (the observer) holds the same inode: whatever the
+     * write-back does, the original inode keeps its content (the observer) and the card is the old image or the new one */
+    for (alias = 0; alias < 2; alias++)
+    for (op = 0; op < 2; op++) {
+        int nflush = op == 0 ? 1 : 2, f, step;
+
+        for (f = 1; f <= nflush; f++) {
+            for (step = 0; step < PC_CARDHOST_STEPS; step++) {
+                const uint8_t *old_img, *new_img;
+                int32_t fd;
+
+                /* the states: 0 = before, 1 = after the first write-back, 2 = after the second */
+                populated(states[0]);
+                memcpy(states[1], states[0], MCD_SIZE);
+                if (op == 0) {
+                    mcd_format(states[1]);
+                } else {
+                    CHECK_EQ(mcd_create(states[1], "HELLO", 1, &first), MCD_OK);
+                    memcpy(states[2], states[1], MCD_SIZE);
+                    pattern(data, 9, sizeof(data));
+                    CHECK_EQ(mcd_file_write(states[2], first, 0, data, sizeof(data)), MCD_OK);
+                }
+                old_img = states[f - 1];
+                new_img = states[f];
+                clean("kill");
+                write_file(g_card, states[0], MCD_SIZE);
+                if (alias) {
+                    CHECK_EQ(link(g_card, at("kill/card.mcd.tmp")), 0);
+                    CHECK_EQ(link(g_card, at("kill/observer.mcd")), 0);
+                }
+                kill_op = op;
+                kill_flush = f;
+                kill_step = step;
+                run_child(child_kill_trial, NULL, out, sizeof(out), &status);
+                trials++;
+                CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
+                /* exactly one of the two images: the old one up to the fsync (steps 0-3), the new one from the rename on (4, 5) */
+                CHECK(file_is(g_card, old_img) || file_is(g_card, new_img));
+                CHECK(step <= 3 ? file_is(g_card, old_img) : file_is(g_card, new_img));
+                CHECK(file_size(g_card) == (long)MCD_SIZE);
+                if (alias) {
+                    CHECK(file_is(at("kill/observer.mcd"), states[0]));
+                }
+                /* what a temporary file the kill left is, a following run copes: it opens (the lock died with the process), loads what the
+                 * file holds and its next write-back replaces the stale temporary file */
+                fresh_model();
+                CHECK_EQ(open_card(0, g_card, 0), 0);
+                CHECK(memcmp(pc_cardhost_image(0), step <= 3 ? old_img : new_img, MCD_SIZE) == 0);
+                pc_cardhost_install();
+                fd = psyq_open("bu00:AFTER", (1u << 16) | 0x200);
+                CHECK(fd >= 2);
+                CHECK(pc_cardhost_writes(0) >= 1 && !pc_cardhost_is_dirty(0));
+                CHECK(file_is(g_card, pc_cardhost_image(0)));
+                CHECK(!exists(at("kill/card.mcd.tmp")));
+                fresh_model();
+            }
+        }
+    }
+    CHECK_EQ(trials, 36);
+}
+
+
+/* ---- plan and commit: nothing is made before everything is known; the names of the two cards ------------------------------------------------ */
+
+static void test_plan_and_commit(void) {
+    static uint8_t buf[MCD_SIZE], want[MCD_SIZE];
+    PcOutName names[PC_CARDHOST_NAMES];
+    const char *a = at("plan/a/b/card.mcd"), *b = at("plan/c/card2.mcd");
+    int fd, n;
+
+    clean("plan");
+    /* planning looks and makes nothing: not the directories, the file, the lock or the temporary file */
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK(!exists(at("plan/a")) && !pc_cardhost_is_open(0) && pc_card_model()->slot[0].img == NULL);
+    n = pc_cardhost_reserved(names, PC_CARDHOST_NAMES);
+    CHECK_EQ(n, 3);
+    CHECK(strcmp(names[0].path, a) == 0 && strcmp(names[1].path, at("plan/a/b/card.mcd.tmp")) == 0 &&
+          strcmp(names[2].path, at("plan/a/b/card.mcd.lock")) == 0 && strcmp(names[0].real, names[0].path) == 0);
+    /* a card 2 that is refused: the first card's directories and lock are still not made */
+    CHECK_EQ(pc_cardhost_plan(1, at("plan/x.vmp"), 0, err, sizeof(err)), -1);
+    CHECK(!exists(at("plan/a")) && !exists(at("plan/x.vmp")) && pc_cardhost_reserved(names, PC_CARDHOST_NAMES) == 3);
+    memset(buf, 7, 100);
+    write_file(at("plan/short.mcd"), buf, 100);
+    CHECK_EQ(pc_cardhost_plan(1, at("plan/short.mcd"), 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "131072") && !exists(at("plan/short.mcd.lock")) && !exists(at("plan/a")));
+    /* the first card, still planned, is committed: now the directories, the lock and the blank card appear */
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    mcd_make_fresh(want);
+    CHECK(file_is(a, want) && exists(at("plan/a/b/card.mcd.lock")) && pc_cardhost_is_open(0) && pc_card_model()->slot[0].img != NULL);
+    fresh_model();
+
+    /* both cards planned, the lock of the second taken by someone else between the plan and the commit: nothing is attached, no card file is
+     * made, and the plan is gone (the slot can be planned again) */
+    clean("plan");
+    make_dirs(at("plan/c"));
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    fd = open(at("plan/c/card2.mcd.lock"), O_RDWR | O_CREAT, 0644);
+    CHECK(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "in use by another instance") && HAS(err, "card2.mcd"));
+    CHECK(!exists(a) && !exists(b) && !pc_cardhost_is_open(0) && !pc_cardhost_is_open(1) && pc_card_model()->slot[0].img == NULL);
+    CHECK_EQ(pc_cardhost_reserved(names, PC_CARDHOST_NAMES), 0);
+    close(fd);
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);          /* card 1's lock was released with the failed commit */
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(pc_cardhost_is_open(0) && pc_cardhost_is_open(1) && file_is(a, want) && file_is(b, want));
+    fresh_model();
+
+    /* a card file that changes between the plan and the commit is not trusted */
+    clean("plan");
+    populated(buf);
+    write_file(at("plan/chg.mcd"), buf, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("plan/chg.mcd"), 0, err, sizeof(err)), 0);
+    write_file(at("plan/chg2.mcd"), want, MCD_SIZE);
+    CHECK_EQ(rename(at("plan/chg2.mcd"), at("plan/chg.mcd")), 0);      /* another file (made while the first lived: another inode) under the name */
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "replaced while the program started") && file_is(at("plan/chg.mcd"), want) && !pc_cardhost_is_open(0));
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, at("plan/new.mcd"), 0, err, sizeof(err)), 0);
+    write_file(at("plan/new.mcd"), buf, MCD_SIZE);                     /* a file appears where a blank one was to be made */
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "appeared while the program started") && file_is(at("plan/new.mcd"), buf));
+    fresh_model();
+}
+
+static void test_card_names_overlap(void) {
+    static uint8_t buf[MCD_SIZE];
+    const char *a = at("names/card.mcd");
+    PcOutName names[PC_CARDHOST_NAMES];
+    static const char *const sfx[] = {".tmp", ".lock", ""};
+    char other[PATH_MAX];
+    size_t i;
+
+    clean("names");
+    populated(buf);
+    /* card 2 on a name card 1 will write: its temporary file, its lock, its own file; and the other way round */
+    for (i = 0; i < 3; i++) {
+        fresh_model();
+        CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+        snprintf(other, sizeof(other), "%s%s", a, sfx[i]);
+        CHECK_EQ(pc_cardhost_plan(1, other, 0, err, sizeof(err)), -1);
+        CHECK(HAS(err, "card.mcd") && (i == 2 ? HAS(err, "same card file") : HAS(err, "temporary file or lock")));
+        CHECK(pc_cardhost_reserved(names, PC_CARDHOST_NAMES) == 3 && !exists(other));
+        fresh_model();
+        CHECK_EQ(pc_cardhost_plan(1, other, 0, err, sizeof(err)), 0);
+        CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), -1);
+        CHECK(HAS(err, "card.mcd") && !pc_cardhost_is_open(0) && pc_cardhost_reserved(names, PC_CARDHOST_NAMES) == 3);
+    }
+    /* a scratch card reserves the file it reads (an output must not replace it) and not the temporary and lock it never makes */
+    write_file(a, buf, MCD_SIZE);
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, a, 1, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_reserved(names, PC_CARDHOST_NAMES), 1);
+    CHECK(strstr(names[0].path, "/names/card.mcd") != NULL);
+    snprintf(other, sizeof(other), "%s.tmp", a);
+    CHECK_EQ(pc_cardhost_plan(1, other, 0, err, sizeof(err)), 0);       /* nothing of the scratch card lives there */
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, a, 1, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, a, 0, err, sizeof(err)), -1);          /* but its file is its file */
+    CHECK(HAS(err, "same card file"));
+    /* a scratch card of a file that does not exist reserves the name too, and creates nothing */
+    fresh_model();
+    snprintf(other, sizeof(other), "%s", at("names/dir/none.mcd"));
+    CHECK_EQ(pc_cardhost_plan(0, other, 1, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_reserved(names, PC_CARDHOST_NAMES), 1);
+    CHECK_EQ(pc_cardhost_plan(1, other, 0, err, sizeof(err)), -1);
+    CHECK(!exists(at("names/dir")) && strcmp(pc_cardhost_path(0), "") == 0);
+    /* two names for one inode: a hard link is the same card file */
+    fresh_model();
+    write_file(at("names/b.mcd"), buf, MCD_SIZE);
+    CHECK_EQ(link(at("names/b.mcd"), at("names/c.mcd")), 0);
+    CHECK_EQ(pc_cardhost_plan(0, at("names/b.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("names/c.mcd"), 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "same card file") && HAS(err, "link"));
+    fresh_model();
+    /* a name that is a directory (the temporary or the lock) or a link (the lock) cannot be one */
+    make_dirs(at("names/d.mcd.tmp"));
+    CHECK_EQ(pc_cardhost_plan(0, at("names/d.mcd"), 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "is a directory") && !exists(at("names/d.mcd")));
+    fresh_model();
+    CHECK_EQ(symlink("elsewhere", at("names/e.mcd.lock")), 0);
+    CHECK_EQ(pc_cardhost_plan(0, at("names/e.mcd"), 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "lock") && !exists(at("names/elsewhere")));
+    fresh_model();
+}
+
+/* a stale or planted temporary name is taken away, never opened: the inode it names stays what it was */
+static void test_stale_temporary(void) {
+    static uint8_t old[MCD_SIZE], want[MCD_SIZE], other[MCD_SIZE], junk[MCD_SIZE];
+    const char *a = at("stale/card.mcd"), *tmp = at("stale/card.mcd.tmp");
+    struct stat st;
+
+    clean("stale");
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+    pattern(other, 5, MCD_SIZE);
+    memset(junk, 0x5A, MCD_SIZE);
+
+    /* the temporary name is a hard link to the card: the write-back must not truncate the card through it */
+    write_file(a, old, MCD_SIZE);
+    CHECK_EQ(link(a, tmp), 0);
+    CHECK_EQ(link(a, at("stale/observer.mcd")), 0);
+    fresh_model();
+    CHECK_EQ(open_card(0, a, 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(a, want) && file_is(at("stale/observer.mcd"), old) && !exists(tmp));
+    CHECK(stat(a, &st) == 0 && st.st_nlink == 1);
+    fresh_model();
+
+    /* ... a symbolic link (not followed: its target is untouched) */
+    write_file(a, old, MCD_SIZE);
+    write_file(at("stale/target.mcd"), other, MCD_SIZE);
+    CHECK_EQ(symlink("target.mcd", tmp), 0);
+    CHECK_EQ(open_card(0, a, 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(a, want) && file_is(at("stale/target.mcd"), other) && !exists(tmp));
+    fresh_model();
+
+    /* ... another card's file (a hard link to the card in slot 2): card 2's content is not touched by card 1's saves */
+    write_file(a, old, MCD_SIZE);
+    write_file(at("stale/two.mcd"), other, MCD_SIZE);
+    CHECK_EQ(link(at("stale/two.mcd"), tmp), 0);
+    CHECK_EQ(open_card(0, a, 0), 0);
+    CHECK_EQ(open_card(1, at("stale/two.mcd"), 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(a, want) && file_is(at("stale/two.mcd"), other) && !exists(tmp));
+    CHECK(stat(at("stale/two.mcd"), &st) == 0 && st.st_nlink == 1);
+    fresh_model();
+
+    /* a leftover of a kill (plain junk of the right size, or a short one) is replaced */
+    write_file(a, old, MCD_SIZE);
+    write_file(tmp, junk, 1000);
+    CHECK_EQ(open_card(0, a, 0), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(a, want) && !exists(tmp));
+    fresh_model();
+
+    /* card 2 cannot be card 1's temporary: its content is never read as the temporary and never lost by opening */
+    write_file(a, old, MCD_SIZE);
+    write_file(tmp, other, MCD_SIZE);
+    CHECK_EQ(open_card(0, a, 0), 0);
+    CHECK_EQ(open_card(1, tmp, 0), -1);
+    CHECK(file_is(tmp, other) && !pc_cardhost_is_open(1));
+    fresh_model();
+}
+
+/* ---- a name of one card on the way to the other's; the pinned directories; every check again under the locks ------------------------------ */
+
+static int count_entries(const char *dir) {
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int n = 0;
+
+    while (d != NULL && (e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0) {
+            n++;
+        }
+    }
+    if (d != NULL) {
+        closedir(d);
+    }
+    return n;
+}
+
+/* a card 1 file whose reserved name (image, temporary, lock) is a directory of card 2's names, and the other way round, in both slot orders:
+ * refused in the read-only plan, before any directory or lock is made */
+static void test_names_on_the_way(void) {
+    static const char *const sfx[] = {"", ".tmp", ".lock"};
+    char under[PATH_MAX];
+    const char *a = at("way/card.mcd");
+    int i, first, slot;
+
+    for (i = 0; i < 3; i++) {
+        snprintf(under, sizeof(under), "%s%s/other.mcd", a, sfx[i]);
+        for (first = 0; first < 2; first++) {
+            for (slot = 0; slot < 2; slot++) {
+                const char *p1 = first == 0 ? a : under, *p2 = first == 0 ? under : a;
+
+                clean("way");
+                fresh_model();
+                CHECK_EQ(pc_cardhost_plan((uint32_t)slot, p1, 0, err, sizeof(err)), 0);
+                CHECK_EQ(pc_cardhost_plan((uint32_t)(1 - slot), p2, 0, err, sizeof(err)), -1);
+                CHECK(HAS(err, "directory on the way") && HAS(err, "card.mcd"));
+                CHECK_EQ(count_entries(at("way")), 0);              /* no directory, no lock, no file */
+                CHECK(!pc_cardhost_is_open(0) && !pc_cardhost_is_open(1));
+                fresh_model();
+                CHECK_EQ(count_entries(at("way")), 0);
+            }
+        }
+    }
+    /* a name that only starts like another's is not on the way ("a.mcd.tmp2/x" against "a.mcd.tmp") */
+    clean("way");
+    fresh_model();
+    snprintf(under, sizeof(under), "%s.tmp2/other.mcd", a);
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, under, 0, err, sizeof(err)), 0);
+    CHECK_EQ(count_entries(at("way")), 0);
+    fresh_model();
+}
+
+static const char *swap_point, *swap_from, *swap_to, *swap_target;
+static int swap_done;
+
+/* at the commit's point `swap_point`: the directory `swap_from` is moved to `swap_to` and a symbolic link to `swap_target` takes its name */
+static void swap_hook(const char *point) {
+    if (!swap_done && strcmp(point, swap_point) == 0) {
+        swap_done = 1;
+        CHECK_EQ(rename(swap_from, swap_to), 0);
+        CHECK_EQ(symlink(swap_target, swap_from), 0);
+    }
+}
+
+static void arm_swap(const char *point, const char *from, const char *to, const char *target) {
+    swap_point = point;
+    swap_from = from;
+    swap_to = to;
+    swap_target = target;
+    swap_done = 0;
+    pc_cardhost_set_point_hook(swap_hook);
+}
+
+/* the card's directory is pinned at the plan: a change of a directory's name later cannot send a write to another card's file */
+static void test_pinned_directories(void) {
+    static uint8_t other[MCD_SIZE], blank[MCD_SIZE], old[MCD_SIZE], want[MCD_SIZE];
+    PcOutName names[PC_CARDHOST_NAMES];
+    const char *left = at("pin/left"), *right = at("pin/right"), *moved = at("pin/left.old");
+
+    pattern(other, 9, MCD_SIZE);
+    mcd_make_fresh(blank);
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+
+    /* card 1 missing at left/a.mcd, card 2 existing at right/a.mcd.tmp (card 1's temporary name, were left right); between the plan and the
+     * commit `left` is replaced by a symbolic link to `right`: refused, and card 2 is as it was */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(rmdir(left), 0);
+    CHECK_EQ(symlink(right, left), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "changed while the program started") && HAS(err, "a.mcd"));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && count_entries(right) == 1);
+    CHECK(!pc_cardhost_is_open(0) && !pc_cardhost_is_open(1) && pc_card_model()->slot[0].img == NULL);
+    fresh_model();
+
+    /* the same with the directory moved away and a link in its place: also refused */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(rename(left, moved), 0);
+    CHECK_EQ(symlink(right, left), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "changed while the program started"));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && count_entries(right) == 1 && count_entries(moved) == 0);
+    fresh_model();
+
+    /* the change comes after the directories were found unchanged (the point "revalidated"): everything is still done through the pinned
+     * directory, which is now `left.old`; the missing card is made there, nothing is made in `right` */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(swap_done && file_is(at("pin/left.old/a.mcd"), blank) && exists(at("pin/left.old/a.mcd.lock")));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && !exists(at("pin/right/a.mcd")) && count_entries(right) == 2);
+    /* the reservations follow the pinned directory (where it is now) as well as the planned name */
+    CHECK_EQ(pc_cardhost_reserved(names, PC_CARDHOST_NAMES), 6);
+    CHECK(strcmp(names[0].path, at("pin/left/a.mcd")) == 0 && strcmp(names[0].real, at("pin/left.old/a.mcd")) == 0);
+    CHECK(strcmp(names[1].real, at("pin/left.old/a.mcd.tmp")) == 0 && strcmp(names[2].real, at("pin/left.old/a.mcd.lock")) == 0);
+    fresh_model();
+
+    /* directories still to be made are made below the pinned ancestor, not below whatever its name leads to now */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/sub/deep/a.mcd"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(swap_done && file_is(at("pin/left.old/sub/deep/a.mcd"), blank) && count_entries(right) == 0);
+    fresh_model();
+
+    /* a write-back of an existing card goes through the pinned directory: its temporary name is unlinked and renamed there, and card 2's file
+     * (named like the temporary file of the card, were the directories one) is never touched */
+    clean("pin");
+    make_dirs(left);
+    make_dirs(right);
+    write_file(at("pin/left/a.mcd"), old, MCD_SIZE);
+    write_file(at("pin/right/a.mcd.tmp"), other, MCD_SIZE);
+    CHECK_EQ(pc_cardhost_plan(0, at("pin/left/a.mcd"), 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, at("pin/right/a.mcd.tmp"), 0, err, sizeof(err)), 0);
+    arm_swap("revalidated", left, moved, right);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    pc_cardhost_set_point_hook(NULL);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(at("pin/left.old/a.mcd"), want) && !exists(at("pin/left.old/a.mcd.tmp")));
+    CHECK(file_is(at("pin/right/a.mcd.tmp"), other) && !exists(at("pin/right/a.mcd")) && count_entries(right) == 2);
+    fresh_model();
+}
+
+static const char *locked_path;
+static int locked_mode;                 /* 0: make a directory of the path, else chmod it to this mode */
+
+/* when the commit has taken every lock: the second card's temporary name becomes a directory, or its directory stops being writable */
+static void locked_hook(const char *point) {
+    if (strcmp(point, "locked") == 0 && locked_path != NULL) {
+        if (locked_mode == 0) {
+            make_dirs(locked_path);
+        } else {
+            CHECK_EQ(chmod(locked_path, (mode_t)locked_mode), 0);
+        }
+        locked_path = NULL;
+    }
+}
+
+/* a directory or a lock that stops the second card appears between the plan and the commit: no card file is created, the first card's included */
+static void test_commit_checks_every_card(void) {
+    const char *a = at("again/a.mcd"), *b = at("again/b.mcd");
+
+    clean("again");
+    fresh_model();
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/b.mcd.tmp"));                    /* the temporary file of card 2 becomes a directory */
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "is a directory") && HAS(err, "b.mcd"));
+    CHECK(!exists(a) && !exists(b) && !pc_cardhost_is_open(0) && !pc_cardhost_is_open(1));
+    fresh_model();
+    /* ... and the first card's */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/a.mcd.tmp"));
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(HAS(err, "is a directory") && HAS(err, "a.mcd") && !exists(a) && !exists(b));
+    fresh_model();
+    /* the second card's directory stops being writable */
+    if (geteuid() != 0) {
+        clean("again");
+        make_dirs(at("again/d1"));
+        make_dirs(at("again/d2"));
+        CHECK_EQ(pc_cardhost_plan(0, at("again/d1/a.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(pc_cardhost_plan(1, at("again/d2/b.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(chmod(at("again/d2"), 0555), 0);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(HAS(err, "b.mcd") && HAS(err, "--card2-scratch"));     /* (the lock file of card 2 cannot be made: the second look is not reached) */
+        CHECK(!exists(at("again/d1/a.mcd")) && !exists(at("again/d2/b.mcd")));
+        CHECK_EQ(chmod(at("again/d2"), 0755), 0);
+        fresh_model();
+    }
+    /* the same after the locks are taken (the second look under the locks is what finds it) */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    locked_path = at("again/b.mcd.tmp");
+    locked_mode = 0;
+    pc_cardhost_set_point_hook(locked_hook);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(locked_path == NULL && HAS(err, "is a directory") && HAS(err, "b.mcd") && !exists(a) && !exists(b));
+    pc_cardhost_set_point_hook(NULL);
+    fresh_model();
+    if (geteuid() != 0) {
+        clean("again");
+        make_dirs(at("again/d1"));
+        make_dirs(at("again/d2"));
+        CHECK_EQ(pc_cardhost_plan(0, at("again/d1/a.mcd"), 0, err, sizeof(err)), 0);
+        CHECK_EQ(pc_cardhost_plan(1, at("again/d2/b.mcd"), 0, err, sizeof(err)), 0);
+        locked_path = at("again/d2");
+        locked_mode = 0555;
+        pc_cardhost_set_point_hook(locked_hook);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(locked_path == NULL && HAS(err, "not writable") && HAS(err, "--card2-scratch"));
+        CHECK(!exists(at("again/d1/a.mcd")) && !exists(at("again/d2/b.mcd")));
+        pc_cardhost_set_point_hook(NULL);
+        CHECK_EQ(chmod(at("again/d2"), 0755), 0);
+        fresh_model();
+    }
+    /* the second card's lock name becomes something that is not a plain file (a directory) */
+    clean("again");
+    CHECK_EQ(pc_cardhost_plan(0, a, 0, err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, b, 0, err, sizeof(err)), 0);
+    make_dirs(at("again/b.mcd.lock"));
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+    CHECK(!exists(a) && !exists(b));
+    fresh_model();
+}
+
+/* ---- signals at the points of a call ------------------------------------------------------------------------------------------------------- */
+
+static const char *sig_point;
+static int sig_step = -1;
+
+static void sig_point_hook(const char *point) {
+    if (sig_point != NULL && strcmp(point, sig_point) == 0) {
+        sig_point = NULL;
+        raise(SIGTERM);
+    }
+}
+
+static void sig_step_hook(int s) {
+    if (s == sig_step) {
+        sig_step = -1;
+        raise(SIGTERM);
+    }
+}
+
+/* arg: {point name or NULL, step or -1}; the child formats the card, with a SIGTERM raised at that point of the call's end or step of its write-back */
+typedef struct {
+    const char *point;
+    int step;
+} SigCase;
+
+static int child_signal_at(void *arg) {
+    const SigCase *c = arg;
+
+    alarm(20);
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    sig_point = c->point;
+    sig_step = c->step;
+    pc_cardhost_set_point_hook(sig_point_hook);
+    pc_cardhost_set_step_hook(sig_step_hook);
+    format("bu00:");
+    return 5;                                                          /* not reached: the end of the call handles the signal */
+}
+
+/* a failed write-back first (the directory is read-only for the call), the directory back, then a flush with the signal in it */
+static int child_signal_in_flush(void *arg) {
+    (void)arg;
+    alarm(20);
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    dirty_the_card(at("sigpt/dir"));
+    sig_point = "flush";
+    pc_cardhost_set_point_hook(sig_point_hook);
+    pc_cardhost_flush();
+    return 5;
+}
+
+/* the directory stays unwritable: the handler's own write-back fails; it must neither hang nor leave the process alive */
+static int child_signal_failing_flush(void *arg) {
+    (void)arg;
+    alarm(20);
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    if (chmod(at("sigpt/dir"), 0555) != 0) {
+        return 4;
+    }
+    format("bu00:");                                                   /* the call's write-back fails: dirty */
+    if (!pc_cardhost_is_dirty(0)) {
+        return 6;
+    }
+    raise(SIGTERM);                                                    /* the handler tries to write: fails */
+    return 5;
+}
+
+static void test_signal_points(void) {
+    static uint8_t old[MCD_SIZE], want[MCD_SIZE];
+    static const char *const points[] = {"call-end", "poll-generation", "polled"};
+    char out[2048];
+    SigCase c;
+    int status = 0, s;
+    size_t i;
+
+    if (geteuid() == 0) {
+        return;
+    }
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+    clean("sigpt");
+    make_dirs(at("sigpt/dir"));
+    snprintf(g_card, sizeof(g_card), "%s", at("sigpt/dir/card.mcd"));
+
+    /* a SIGTERM at the end hook of a call (before the poll), between the poll's two updates and between the poll and the write-back: the
+     * call's change is saved, then the process dies of the signal */
+    for (i = 0; i < 3; i++) {
+        write_file(g_card, old, MCD_SIZE);
+        c.point = points[i];
+        c.step = -1;
+        run_child(child_signal_at, &c, out, sizeof(out), &status);
+        CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+        CHECK(file_is(g_card, want));
+        CHECK(!exists(at("sigpt/dir/card.mcd.tmp")));
+    }
+    /* ... at every step of the write-back: the write-back is finished first */
+    for (s = 0; s < PC_CARDHOST_STEPS; s++) {
+        write_file(g_card, old, MCD_SIZE);
+        c.point = NULL;
+        c.step = s;
+        run_child(child_signal_at, &c, out, sizeof(out), &status);
+        CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+        CHECK(file_is(g_card, want));
+        CHECK(!exists(at("sigpt/dir/card.mcd.tmp")));
+    }
+    /* ... in a flush of normal control flow */
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_signal_in_flush, NULL, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK(file_is(g_card, want));
+    /* a handler whose write-back fails: no strerror (the replacement above ends the process with 99), no hang, the signal's death, the old file */
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_signal_failing_flush, NULL, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK(HAS(out, "could not be saved while the program was ended by a signal") && !HAS(out, "from the signal handler"));
+    CHECK_EQ(chmod(at("sigpt/dir"), 0755), 0);
+    CHECK(file_is(g_card, old) && !exists(at("sigpt/dir/card.mcd.tmp")));
+    fresh_model();
+}
+
+/* ---- the deliberate aborts of the closure's stubs -------------------------------------------------------------------------------------------- */
+
+static int child_missing(void *arg) {
+    int lib = *(int *)arg;
+
+    alarm(20);
+    fresh_model();
+    if (open_card(0, g_card, 0) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    dirty_the_card(at("stub/dir"));                                    /* the call's own write-back fails: dirty, said once */
+    if (lib == 1) {
+        (void)chmod(at("stub/dir"), 0555);                             /* ... and keeps failing up to the abort */
+    }
+    if (lib == 0) {
+        pc_missing_func(0);
+    } else {
+        pc_missing_lib(0);
+    }
+    return 5;
+}
+
+static int child_missing_scratch(void *arg) {
+    (void)arg;
+    alarm(20);
+    fresh_model();
+    if (open_card(0, g_card, 1) != 0) {
+        return 3;
+    }
+    pc_cardhost_install();
+    format("bu00:");                                                   /* changed, discarded */
+    pc_missing_lib(0);
+    return 5;
+}
+
+static void test_missing_stub_path(void) {
+    static uint8_t old[MCD_SIZE], want[MCD_SIZE];
+    char out[4096];
+    const char *notice;
+    int status = 0, which;
+
+    if (geteuid() == 0) {
+        return;
+    }
+    populated(old);
+    memcpy(want, old, MCD_SIZE);
+    mcd_format(want);
+    clean("stub");
+    make_dirs(at("stub/dir"));
+    snprintf(g_card, sizeof(g_card), "%s", at("stub/dir/card.mcd"));
+
+    /* a card that could not be saved earlier is written by the retry before the abort of a missing game function; the stop line follows */
+    write_file(g_card, old, MCD_SIZE);
+    which = 0;
+    run_child(child_missing, &which, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    CHECK(file_is(g_card, want) && !exists(at("stub/dir/card.mcd.tmp")));
+    CHECK(HAS(out, "card 1: NOT SAVED") && HAS(out, "pc_missing_func: test_missing_func (0x00012345, 64 bytes asm)"));
+    CHECK(!HAS(out, "the last changes are NOT saved"));
+    /* ... and one that still cannot be saved says so, before the stop line (the runner's classification wants nothing after it) */
+    write_file(g_card, old, MCD_SIZE);
+    which = 1;
+    run_child(child_missing, &which, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    CHECK_EQ(chmod(at("stub/dir"), 0755), 0);
+    CHECK(file_is(g_card, old));
+    notice = strstr(out, "the last changes are NOT saved");
+    CHECK(notice != NULL && strstr(out, "pc_missing_lib: test_missing_lib") != NULL && notice < strstr(out, "pc_missing_lib: test_missing_lib"));
+    /* a scratch card's discarded changes are reported the same way */
+    write_file(g_card, old, MCD_SIZE);
+    run_child(child_missing_scratch, NULL, out, sizeof(out), &status);
+    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    notice = strstr(out, "was a scratch card: 1 card call(s) changed it");
+    CHECK(notice != NULL && strstr(out, "pc_missing_lib: test_missing_lib") != NULL && notice < strstr(out, "pc_missing_lib: test_missing_lib"));
+    CHECK(file_is(g_card, old));
+    fresh_model();
+}
+
+/* ---- all of it ------------------------------------------------------------------------------------------------------------------------ */
+
+void card_host_tests(int *checks_out, int *failures_out) {
+    make_dirs(WORK);
+    CHECK(strncmp(at("x"), PC_REPO_ROOT "/build/", sizeof(PC_REPO_ROOT "/build/") - 1) == 0);
+    test_default_path();
+    test_create_and_load();
+    test_refusals();
+    test_read_only();
+    test_scratch();
+    test_scratch_notice();
+    test_lock();
+    test_write_back();
+    test_failed_write_back();
+    test_exit_and_signals();
+    test_plan_and_commit();
+    test_card_names_overlap();
+    test_stale_temporary();
+    test_names_on_the_way();
+    test_pinned_directories();
+    test_commit_checks_every_card();
+    test_signal_points();
+    test_missing_stub_path();
+    test_kill_during_write_back();
+    fresh_model();
+    pc_card_reset();                    /* no card, no hooks, the default sink: nothing of this part is left behind */
+    if (failures == 0) {
+        rm_tree(WORK);                  /* a failed run keeps its files for a look */
+    }
+    *checks_out += checks;
+    *failures_out += failures;
+}

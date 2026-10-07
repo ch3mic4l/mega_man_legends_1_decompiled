@@ -348,7 +348,7 @@ def main(argv=None):
         for m in moments:
             extra += ["--dump-at", m["spec"], str(pc_png[m["name"]])]
         extra += rf.press_args(presses)
-        extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, [])]
+        extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *game_run.card_args([], "pc_frame")]
         ok, msg = game_run.run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-frame: error: {e}", file=sys.stderr)

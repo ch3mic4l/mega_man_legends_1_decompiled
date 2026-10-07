@@ -611,7 +611,7 @@ def cprog(built, ovl_built, tmp_path_factory):
     exe = tmp / "prog"
     cmd = ["gcc", "-m64", "-O2", "-g", "-no-pie", "-fcommon", "-DVERSION_PC", "-Wall", "-Wextra", "-Werror", "-fno-builtin", "-foptimize-sibling-calls",
            "-I" + str(ROOT / "include"), "-I" + str(rt), "-o", str(exe), str(tmp / "driver.c"), str(tmp / "stubs.c"), str(tmp / "r4_main.c"),
-           str(tmp / "r4_ovl.c"), str(rt / "r4.c"), str(rt / "missing.c"), str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
+           str(tmp / "r4_ovl.c"), str(rt / "r4.c"), str(rt / "missing.c"), str(rt / "finalizer.c"), str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
     # the generated r4_main.c declares c_one etc. as void(void); the driver defines them with other types: a separate translation unit
     r = subprocess.run(cmd, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -1096,7 +1096,7 @@ def test_an_integer_ccos_call_reaches_the_missing_lib_handler_not_libm(tmp_path)
     rt = ROOT / "src" / "pc" / "runtime"
     exe = tmp_path / "prog"
     cmd = ["gcc", "-m64", "-O2", "-no-pie", "-fcommon", "-DVERSION_PC", "-I" + str(ROOT / "include"), "-I" + str(rt), "-o", str(exe),
-           str(tmp_path / "driver.c"), str(tmp_path / "ccos_caller.c"), str(tmp_path / "stubs.c"), str(rt / "missing.c"), str(rt / "r4.c"),
+           str(tmp_path / "driver.c"), str(tmp_path / "ccos_caller.c"), str(tmp_path / "stubs.c"), str(rt / "missing.c"), str(rt / "finalizer.c"), str(rt / "r4.c"),
            str(rt / "ps1ram.c"), "-T", str(rt / "arena.ld"), "-lm"]
     # the stubs of the other classes (asm_two ...) are not reached by this driver; they are defined by stubs.c as well
     r = subprocess.run(cmd, capture_output=True, text=True)

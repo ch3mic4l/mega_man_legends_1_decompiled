@@ -97,7 +97,7 @@ int pc_frametargets_check(PcFrameTarget *t, int n, const char *root, const char 
             return -1;
         }
         if (pc_out_name_listed(t[i].path, t[i].real, avoid, navoid)) {
-            set_err(err, err_size, "the destination is one of the files the RAM hash output writes (a result or its temporary file): %s", t[i].path);
+            set_err(err, err_size, "the destination is one of the files the RAM hash output writes (a result or its temporary file), or a memory card's file (image, temporary file or lock): %s", t[i].path);
             return -1;
         }
         for (j = 0; j < i; j++) {
