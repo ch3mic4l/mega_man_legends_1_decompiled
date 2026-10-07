@@ -44,4 +44,18 @@ s16 SsUtKeyOffV(s16 vc);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
 void func_80070974(s32 arg0);
 
+/* The sequence player as func_8001AC58 (a SEP sound command), func_8001B33C and func_8001AEF0 call it: open a SEP at an address on a
+ * bank (the result is the access number the later calls take, -1 = none), play one of its sequences, stop, close. Types are the game's
+ * own declarations (src/main/game_80017618.c): the SEP address is a u32 read from a table, the numbers halfwords, the mode a byte.
+ * func_80070114 / _SsSndPlay_8007013c (stop a sequence player of the SEQ / SEP kind) and func_80070634 / func_80070694 (their volumes)
+ * keep the names of their addresses (docs/pc-port.md, "libsnd/libspu stubs"). */
+s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
+void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
+void SsSepClose(s16 access_num);
+void SsSeqClose(s16 access_num);
+void func_80070114(s32 voice);
+void _SsSndPlay_8007013c(s32 voice, s32 seq);
+void func_80070634(s32 voice, s32 l, s32 r);
+void func_80070694(s32 voice, s32 x, s32 l, s32 r);
+
 #endif /* PSYQ_LIBSND_H */
