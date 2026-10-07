@@ -15,12 +15,15 @@
  *       the original; the C stores 0 and the model follows the C there (no game code reads that half: func_8002D50C loads the word into VZ0, whose upper half is
  *       unused).
  *
- * (1) Hand-derived rows: each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and of
- * the scratchpad after the real C ran (the callees are the production C: func_8001DA58, func_8001DA8C, func_8001A050, func_80048C60). (2) `model()`, the asm's
- * steps over copies of ps1ram and the scratchpad, for 8,000 seeded cases (every gate on both sides, the tile inside and outside the map, queue slots on the bytes
- * +3, +8, +9, +0xB and +0xD of the record, the list store on the count word and on the record's word +8, the effect record on the record's bytes and on the
- * count word, the table on byte +9), the paths counted; the model-only controls (`g_wrong` 1..24: a store left out, a wrong value, id, offset or flag, a wrong
- * order or an early load) are each rejected by the rows or the first 400 sweep cases, and a stray store in the expectation is rejected by the comparison.
+ * (1) Hand-derived rows (14): each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and
+ * of the scratchpad after the real C ran (the callees are the production C: func_8001DA58, func_8001DA8C, func_8001A050, func_80048C60); they include the record
+ * whose +9 is byte 1 of the count word (the count store changes the byte that is loaded next) and the counts 0x7FFF and 0x50649 (the last list word of ps1ram).
+ * (2) `model()`, the asm's steps over copies of ps1ram and the scratchpad, for 8,000 seeded cases (every gate on both sides, the tile inside and outside the map,
+ * queue slots on the bytes +3, +8, +9, +0xB and +0xD of the record, the list store on the count word and on the record's word +8, the effect record on the
+ * record's bytes and on the count word, the table on byte +9, the record's +9 on the count word, counts up to the last list word of ps1ram), the paths counted;
+ * the model-only controls (`g_wrong` 1..25: a store left out, a wrong value, id, offset or flag, a wrong order or an early load, 25 = byte +9 loaded before the
+ * count store) are each rejected by the rows or the first 400 sweep cases (25 and 21 also by the overlap row itself), and a stray store in the expectation is
+ * rejected by the comparison. Assertions (FT_CHECK) are not cases: the literal rows are one assertion, the sweep's 8,000 cases one, the controls one each.
  * Synthetic data only. */
 #include "functest.h"
 
@@ -148,7 +151,7 @@ static void setup(u8 *ram, u8 *sp, const Case *c) {
 
 static struct {
     unsigned f1clear, tile_ne, tile_zero, blocked, p1, p1_sent, f0d_ne4, f03_zero, f7e1_clear, p2, wrap, f0dneg, q_on_f0d, q_on_f03, list_on_count,
-        list_on_rec, p_on_f09, p_on_count, tbl_on_f09, both;
+        list_on_rec, p_on_f09, p_on_count, tbl_on_f09, both, cnt_on_f09, n7fff, ntop, hi_count;
 } pth;
 static int counting;
 
@@ -242,6 +245,7 @@ static void model(u8 *img, u8 *sp, const Case *c) {
         u32 f09, tb;
         u32 x_early = 0;
         u32 f09_early = img[rec + 9];
+        u32 f09_mid;
 
         if (counting) {
             pth.p2++;
@@ -262,12 +266,22 @@ static void model(u8 *img, u8 *sp, const Case *c) {
             x_early = img[TABLE + img[rec + 9]];
         if (g_wrong != 12)
             wr32(img + loff, a);
+        f09_mid = img[rec + 9]; /* after the list store, before the count store */
         if (g_wrong == 11)
             n = rd32(img + COUNT_OFF); /* the count loaded after the list store */
         wr32(sp + 0x70, g_wrong == 13 ? a + 0x24 : a + 0x28);
         if (g_wrong != 14)
             wr32(img + COUNT_OFF, n + 1);
-        f09 = g_wrong == 21 ? f09_early : img[rec + 9];
+        /* 21: byte +9 loaded before the list store; 25: after it but before the count store (the order the host compiler picks without PS1_ORDER()) */
+        f09 = g_wrong == 21 ? f09_early : g_wrong == 25 ? f09_mid : img[rec + 9];
+        if (counting && img[rec + 9] != f09_mid)
+            pth.cnt_on_f09++;
+        if (counting && (s32)n == 0x7FFF)
+            pth.n7fff++;
+        if (counting && (s32)n == 0x50649)
+            pth.ntop++;
+        if (counting && (s32)n >= 0x7000)
+            pth.hi_count++;
         if (counting && f09 == 0xF)
             pth.wrap++;
         tb = g_wrong == 19 ? x_early : img[TABLE + (g_wrong == 15 ? f09 + 1 : f09)];
@@ -390,7 +404,37 @@ static const Row ROWS[] = {
       {SCRW, 0x70, KSEG0(PBASE + 0x28), 4}, {RAMW, COUNT_OFF, 4, 4}, {RAMW, REC_A + 9, 6, 1}, {RAMW, PBASE + 4, 0x2E000012, 4}, {RAMW, PBASE + 8, 0xFDEA4F80, 4},
       {RAMW, PBASE + 0xC, 0x3EC0E0E0, 4}, {RAMW, PBASE + 0x10, 0x2BF0, 4}, {RAMW, PBASE + 0x14, 0x25E0FF, 4}, {RAMW, PBASE + 0x18, 0x20, 4},
       {RAMW, PBASE + 0x1C, 0xFFE0, 4}, {RAMW, PBASE + 0x20, 0, 4}, {RAMW, PBASE + 0x24, 0xFFFF, 4}}},
+    /* the record's +9 on the count word (rec = COUNT_OFF - 8: +8 is the count's low byte, +9 its byte 1), count 255, flag 0x7B1 clear: the list word 255 = the pointer,
+     * the pointer + 0x28, the count store 256 turns +9 from 0 into 1, which is then loaded: table byte 1 (0x56), +9 = 2, so the count word ends as 0x200 (a +9 loaded
+     * before the count store would be 0: table byte 0, +9 = 1, the count word 0x100). The record's word +0x44 is the queue pointer D_80098938 (the tile word is written
+     * over it; part (1) does not run) */
+    {"part 2, +9 on the count word",
+     {.rec = COUNT_OFF - 8, .f0d = 4, .f03 = 1, .f08 = 7, .f09 = 0, .f0b = 9, .tile_eq = 1, .f7e1 = 1, .wptr = KSEG0(QBASE), .cnt = 255, .sp70 = KSEG0(PBASE), TILE_ROW},
+     12,
+     {{RAMW, QSENT + 4 * 255, KSEG0(PBASE), 4}, {SCRW, 0x70, KSEG0(PBASE + 0x28), 4}, {RAMW, COUNT_OFF, 0x200, 4},
+      {RAMW, PBASE + 4, 0x2E000056, 4}, {RAMW, PBASE + 8, 0xFDEA4F80, 4}, {RAMW, PBASE + 0xC, 0x3EC0E0E0, 4}, {RAMW, PBASE + 0x10, 0x2BF0, 4},
+      {RAMW, PBASE + 0x14, 0x25E0FF, 4}, {RAMW, PBASE + 0x18, 0x20, 4}, {RAMW, PBASE + 0x1C, 0xFFE0, 4}, {RAMW, PBASE + 0x20, 0, 4},
+      {RAMW, PBASE + 0x24, 0xFFFF, 4}}},
+    /* a high count: 0x7FFF puts the list word at QSENT + 0x1FFFC = 0xDE6D4 (inside ps1ram); +9 = 5 (table byte 0x12) -> 6 */
+    {"part 2, count 0x7FFF",
+     {.rec = REC_A, .f0d = 4, .f03 = 1, .f08 = 7, .f09 = 5, .f0b = 9, .tile_eq = 1, .f7e1 = 1, .wptr = KSEG0(QBASE), .cnt = 0x7FFF, .sp70 = KSEG0(PBASE), TILE_ROW},
+     13,
+     {{RAMW, 0xDE6D4, KSEG0(PBASE), 4}, {SCRW, 0x70, KSEG0(PBASE + 0x28), 4}, {RAMW, COUNT_OFF, 0x8000, 4}, {RAMW, REC_A + 9, 6, 1},
+      {RAMW, PBASE + 4, 0x2E000012, 4}, {RAMW, PBASE + 8, 0xFDEA4F80, 4}, {RAMW, PBASE + 0xC, 0x3EC0E0E0, 4}, {RAMW, PBASE + 0x10, 0x2BF0, 4},
+      {RAMW, PBASE + 0x14, 0x25E0FF, 4}, {RAMW, PBASE + 0x18, 0x20, 4}, {RAMW, PBASE + 0x1C, 0xFFE0, 4}, {RAMW, PBASE + 0x20, 0, 4},
+      {RAMW, PBASE + 0x24, 0xFFFF, 4}}},
+    /* the largest count whose list word is still inside ps1ram: 0x50649 puts it at QSENT + 0x141924 = 0x1FFFFC, the last word */
+    {"part 2, last list word of ps1ram",
+     {.rec = REC_A, .f0d = 4, .f03 = 1, .f08 = 7, .f09 = 5, .f0b = 9, .tile_eq = 1, .f7e1 = 1, .wptr = KSEG0(QBASE), .cnt = 0x50649, .sp70 = KSEG0(PBASE), TILE_ROW},
+     13,
+     {{RAMW, 0x1FFFFC, KSEG0(PBASE), 4}, {SCRW, 0x70, KSEG0(PBASE + 0x28), 4}, {RAMW, COUNT_OFF, 0x5064A, 4}, {RAMW, REC_A + 9, 6, 1},
+      {RAMW, PBASE + 4, 0x2E000012, 4}, {RAMW, PBASE + 8, 0xFDEA4F80, 4}, {RAMW, PBASE + 0xC, 0x3EC0E0E0, 4}, {RAMW, PBASE + 0x10, 0x2BF0, 4},
+      {RAMW, PBASE + 0x14, 0x25E0FF, 4}, {RAMW, PBASE + 0x18, 0x20, 4}, {RAMW, PBASE + 0x1C, 0xFFE0, 4}, {RAMW, PBASE + 0x20, 0, 4},
+      {RAMW, PBASE + 0x24, 0xFFFF, 4}}},
 };
+#define ROW_CNT_ON_F09 11 /* "part 2, +9 on the count word" */
+#define ROW_HI_7FFF 12
+#define ROW_HI_TOP 13
 
 static void apply_store(u8 *ram, u8 *sp, int space, u32 off, u32 val, int len) {
     u8 *img = space == SCRW ? sp : ram;
@@ -526,6 +570,21 @@ static void gen_case(Case *c) {
     }
     case 5: c->sp70 = KSEG0(c->rec + 0x24 - 4 * (rnd() % 10u)); break;        /* its field k on the record's word +0x24.. */
     case 6: c->f09 = (u8)(rnd() % 16u); c->cnt = (s32)((TABLE + (c->f09 & ~3u) - QSENT) / 4); break; /* the list store on the table byte +9 indexes */
+    case 7: /* the record's +9 on the count word: the count store (255, 511, 767 -> a carry into byte 1) changes byte +9; part (2) is reached */
+        c->rec = COUNT_OFF - 8;
+        c->cnt = (s32)(0xFFu + 0x100u * (rnd() % 3u));
+        c->f0d = 4;
+        c->f03 |= 1;
+        c->f7b1 = 0;
+        c->f7e1 = 1;
+        break;
+    case 8: { /* high counts: the list word far up in ps1ram, 0x7FFF and the last word of ps1ram among them */
+        static const s32 hi[] = {0x7FFF, 0x8000, 0xFFFF, 0x10000, 0x50649};
+
+        c->cnt = (rnd() % 3) ? hi[rnd() % 5u] : (s32)(0x300u + rnd() % (0x50649u - 0x300u + 1u));
+        break;
+    }
+    case 9: c->f09 = 0xF; break; /* the counter at its wrap */
     default: break;
     }
     if (c->rec + 0x48 > PS1_RAM_SIZE || c->rec < 0x1000)
@@ -561,6 +620,7 @@ void functest_st00_func_80112568(void) {
         sbase[i] = (u8)(rnd() >> 9);
     /* the tile 0x0123 of the rows' cell (1, 1) of the 4 x 4 map; the table byte 0x12 of index 5 */
     wr16(base + TBASE + 10, 0x0123);
+    base[TABLE + 1] = 0x56; /* the overlap row: +9 = 1 after the count store */
     base[TABLE + 5] = 0x12;
     base[TABLE + 0xF] = 0x34;
     /* the rows start with every flag the rows do not set clear, the queue and the effect list free of the rows' stores */
@@ -598,7 +658,7 @@ void functest_st00_func_80112568(void) {
         gen_case(&cases[i]);
 
     /* the model-only controls: each wrong model must be rejected by a row or one of the first sweep cases */
-    for (w = 1; w <= 24; w++) {
+    for (w = 1; w <= 25; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++)
@@ -619,6 +679,10 @@ void functest_st00_func_80112568(void) {
             fprintf(stderr, "st00 func_80112568: the wrong model %u is not rejected by any row or sweep case\n", w);
         FT_CHECK(rejected > 0);
     }
+
+    /* the early-load control of the count store: loading +9 before the count store is rejected by the overlap row itself (not only by the sweep) */
+    FT_CHECK(!row_result(&ROWS[ROW_CNT_ON_F09], 25));
+    FT_CHECK(!row_result(&ROWS[ROW_CNT_ON_F09], 21));
 
     memset(&pth, 0, sizeof(pth));
     for (i = 0; i < NCASE; i++) {
@@ -641,12 +705,12 @@ void functest_st00_func_80112568(void) {
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr,
                 "st00 func_80112568: f1clear %u tile_ne %u tile_zero %u blocked %u p1 %u p1_sent %u f0d_ne4 %u f03_zero %u f7e1_clear %u p2 %u both %u wrap %u f0dneg %u "
-                "q_on_f0d %u q_on_f03 %u list_on_count %u list_on_rec %u p_on_f09 %u p_on_count %u tbl_on_f09 %u\n",
+                "q_on_f0d %u q_on_f03 %u list_on_count %u list_on_rec %u p_on_f09 %u p_on_count %u tbl_on_f09 %u cnt_on_f09 %u n7fff %u ntop %u hi_count %u\n",
                 pth.f1clear, pth.tile_ne, pth.tile_zero, pth.blocked, pth.p1, pth.p1_sent, pth.f0d_ne4, pth.f03_zero, pth.f7e1_clear, pth.p2, pth.both, pth.wrap,
-                pth.f0dneg, pth.q_on_f0d, pth.q_on_f03, pth.list_on_count, pth.list_on_rec, pth.p_on_f09, pth.p_on_count, pth.tbl_on_f09);
+                pth.f0dneg, pth.q_on_f0d, pth.q_on_f03, pth.list_on_count, pth.list_on_rec, pth.p_on_f09, pth.p_on_count, pth.tbl_on_f09, pth.cnt_on_f09, pth.n7fff, pth.ntop, pth.hi_count);
     FT_CHECK(pth.f1clear > 100 && pth.tile_ne > 100 && pth.tile_zero > 100 && pth.blocked > 100 && pth.p1 > 100 && pth.p1_sent > 100 && pth.f0d_ne4 > 100 &&
              pth.f03_zero > 100 && pth.f7e1_clear > 100 && pth.p2 > 100 && pth.both > 100 && pth.wrap > 100 && pth.f0dneg > 100 && pth.q_on_f0d > 50 &&
-             pth.q_on_f03 > 50 && pth.list_on_count > 50 && pth.list_on_rec > 50 && pth.p_on_f09 > 50 && pth.p_on_count > 50 && pth.tbl_on_f09 > 50);
+             pth.q_on_f03 > 50 && pth.list_on_count > 50 && pth.list_on_rec > 50 && pth.p_on_f09 > 50 && pth.p_on_count > 50 && pth.tbl_on_f09 > 50 && pth.cnt_on_f09 > 50 && pth.n7fff > 5 && pth.ntop > 5 && pth.hi_count > 50);
 
     memcpy(ps1ram, saved, sizeof(saved));
     memcpy(g_scratch, ssaved, sizeof(ssaved));
