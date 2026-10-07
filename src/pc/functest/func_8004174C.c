@@ -21,8 +21,10 @@
  * for the record); `take`/`put` copy it, the model and the C run on the same start snapshot, with rand seeded the same way (psyq_srand). Two record places: A
  * (an area of its own) and B (REC_B, chosen so that the callees' globals D_800BBD81..D_800BBD94 lie INSIDE the record: D_800BBD85 is rec[0x71], D_800BBD87 is
  * rec[0x73], D_800BBD82/83 are rec[0x6E]/[0x6F] (the health halfword), D_800BBD90 and D_800BBD94 are rec[0x7C] and rec[0x80]): the callees' stores then change what the
- * function loads afterwards, which fixes the order of its loads against its calls (rec[0x71], rec[0x73] and the health halfword loaded after the calls).
- * REC_B is word aligned like every record the game has.
+ * function loads afterwards, which fixes the order of its loads against its calls (rec[0x73] and the health halfword loaded after the calls). Place B does not
+ * fix the final rec[0x71] load: its alias D_800BBD85 is only changed from 0 to 2 by the helpers, and the angle block has made a zero byte nonzero before them.
+ * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: func_8005D4F8 sets D_800BBD81 = 0x1C on a record whose byte was 1, so
+ * only a rec[0x71] load AFTER the state-helper calls gives the right rec[0xB]. REC_B and REC_C are word aligned like every record the game has.
  *
  * Expectations: (1) the literal rows `rows` (the initial fields, the callees' globals and the complete expected changes, derived by hand from the description
  * above and the callees' definitions (func_8005D4F8 sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; func_8005D8C4(a) returns 0 when
@@ -35,8 +37,9 @@
  * callee chain: the production func_8005D8C4, func_8005D938, func_8005D98C, func_80041A44, func_80031198, ratan2 and rand; the library arctangent catan has no
  * HLE, so `psyq_catan` below is the test's own stand-in, 0 for 0); on seeded random scenes the C and the model must agree on the image; path counters assert that the
  * scenes reach every path of the function and of its callee inputs (the model counts them); the record place B is a share of the scenes. The collateral-store control
- * applies a stray store to both results of every row, and four flawed models (the multiplier byte loaded unsigned, the final rec[0x71] load hoisted, the rec[0x73] load hoisted before
- * the calls, ratan2's arguments swapped) must each make the literal rows fail. Hand mutations of the C under test that this test fails are listed in the commit.
+ * applies a stray store to both results of every row, and four flawed models (the multiplier byte loaded unsigned, the final rec[0x71] byte read after the
+ * angle/switch block but before the state-helper calls (only the place-C row fails it), the rec[0x73] load hoisted before the calls, ratan2's arguments swapped)
+ * must each make the literal rows fail. Hand mutations of the C under test that this test fails are listed in the commit.
  * What no scene can show: a record that is not word aligned (the asm's lw would fault), and the scratchpad as a record place. */
 #include "functest.h"
 
@@ -73,6 +76,7 @@ typedef unsigned long long U64;
 #define G94 0x000BBD94u /* a halfword */
 #define REC_A 0x00150100u
 #define REC_B (G85 - 0x71u)
+#define REC_C (G81 - 0x71u) /* D_800BBD81 is rec[0x71]: the callee's store changes the byte the function reads last */
 
 enum { S_SC, S_B, S_A, NSEG };
 static const struct {
@@ -200,7 +204,7 @@ static const char *const cov_name[NCOV] = {
     "tTrue", "tFalse", "41c74", "41flags", "41hneg", "41ret", "41b", "rbit1", "rbit0", "b1", "b0", "layoutB", "calleeTouchRec", "d94pos",
 };
 static unsigned cov[NCOV];
-static int flaw; /* the model-only controls: 1 the multiplier loaded unsigned, 2 the final rec[0x71] load hoisted, 3 the rec[0x73] load hoisted, 4 ratan2's arguments swapped */
+static int flaw; /* the model-only controls: 1 the multiplier loaded unsigned, 2 the final rec[0x71] byte read before the state-helper calls, 3 the rec[0x73] load hoisted, 4 ratan2's arguments swapped */
 
 /* the bytes rec[0x6D..0x74] and the callees' D_800BBD90/94 as the callees see them: a signature to count the callee stores that land in the record */
 static u32 rec_sig(u32 s0) {
@@ -243,7 +247,6 @@ static void model(u32 s0) {
         cov[C_DMG_NEG]++;
 L800417C4:
     v0 = ld8s(s0 + 0x71);
-    early71 = v0;
     early73 = ld8(s0 + 0x73);
     v1 = v0;
     if ((s32)v0 > 0) {
@@ -314,6 +317,7 @@ L800418A8:
     st16(s0 + 0x116, v1);
 L800418B0:
 L800418B4:
+    early71 = ld8(s0 + 0x71); /* flaw 2: the byte as it is after the angle/switch block, before the state-helper calls */
     v0 = s2 & (1u << 24);
     st8(s0 + 0x174, 0);
     st8(s0 + 0x177, 0);
@@ -454,7 +458,7 @@ typedef struct {
 
 typedef struct {
     const char *name;
-    int layout; /* 0: record at REC_A, 1: record at REC_B */
+    int layout; /* 0: record at REC_A, 1: record at REC_B, 2: record at REC_C */
     int rbit;   /* rand's bit 8 (0 or 0x100) for the row's seed */
     Pt init[12];
     Pt want[16];
@@ -668,6 +672,13 @@ static const Row rows[] = {
     {"B: flag 30 sets D87 = rec[0x73] = 1 before t is loaded", 1, 0,
      {FL(0x40000005u), RF(0x71, 1, 5), RF(0x6E, 1, 100), RF(0x6F, 1, 0), RF(0x73, 1, 0x20)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), RF(0x6E, 2, 95), RF(0x73, 1, 6), RF(9, 1, 0xC), RF(0xA, 1, 0), RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
+    /* place C (D81 = rec[0x71], D82 = rec[0x72], D83 = rec[0x73], D85 = rec[0x75], D90 = rec[0x80], D94 = rec[0x84]): v = 1 skips the angle block, so rec[0x71] is
+     * still 1 when the state helpers run; func_8005D8C4(5) (D94 = 0, D85 = 0) calls func_8005D4F8, which sets D85 = 2 and D81 = rec[0x71] = 0x1C, and clears D82, D83, D90;
+     * the yes arm then reads rec[0x73] = 0 (t = 5), 41A44 takes the 0xC arm by flag 24, and the last decision loads rec[0x71] = 0x1C: rec[0xB] = 0 (a byte read before the calls gives 1) */
+    {"C: the callee rewrites rec[0x71] (1 -> 0x1C) after the angle block: rec[0xB] = 0", 2, 0,
+     {FL(0x01000005u), RF(0x71, 1, 1), RF(0x6E, 2, 100), RF(0x72, 1, 9), RF(0x73, 1, 7), RF(0x80, 2, 0x1234)},
+     {RF(0x174, 1, 0), RF(0x177, 1, 0), RF(0x71, 1, 0x1C), RF(0x72, 1, 0), RF(0x73, 1, 5), RF(0x75, 1, 2), RF(0x6E, 2, 95), RF(0x80, 2, 0), RF(9, 1, 0xC), RF(0xA, 1, 0),
+      RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
 };
 #define NROWS ((int)(sizeof(rows) / sizeof(rows[0])))
 
@@ -676,7 +687,7 @@ static int quiet; /* the flawed models' reports are expected */
 #define REPORT(...) do { if (!quiet) fprintf(stderr, __VA_ARGS__); } while (0)
 
 static u32 rec_of(int layout) {
-    return layout ? REC_B : REC_A;
+    return layout == 2 ? REC_C : layout ? REC_B : REC_A;
 }
 static u32 pt_addr(const Pt *p, u32 rec) {
     return p->rel ? rec + p->addr : p->addr;
@@ -870,7 +881,7 @@ static void gen(Img *m, int *layout, u32 *seed) {
 
 void functest_func_8004174C(void) {
     static Img start, ms, cs;
-    static const char *const flaw_name[] = {"", "multiplier loaded unsigned", "final rec[0x71] hoisted", "rec[0x73] hoisted before the calls", "ratan2 arguments swapped"};
+    static const char *const flaw_name[] = {"", "multiplier loaded unsigned", "final rec[0x71] read before the state-helper calls", "rec[0x73] hoisted before the calls", "ratan2 arguments swapped"};
     int i, k, layout;
     u32 seed;
     unsigned before, layoutB = 0;
