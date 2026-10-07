@@ -220,12 +220,11 @@ def tool(*args):
 
 
 @needs_captures
-def test_the_real_tool_reproduces_the_designs_table_but_for_four_listed_waits():
+def test_the_real_tool_reproduces_the_designs_table():
     rc_, text = tool("--set", "openbios")
     assert rc_ == 0, text
-    # design 2.4: 343 steps, 236 pass, 87 acknowledged, 0 failing, 20 setup. The four waits after the format header write (present and swapped,
-    # steps 64 and 116: the model reads a header of 0xFF 0xFF as unformatted, the original says IOE) are listed, so 232 + 91
-    assert "openbios: 343 steps: 232 pass, 91 acknowledged, 0 failing, 20 setup" in text
+    # design 2.4: 343 steps, 236 pass, 87 acknowledged, 0 failing, 20 setup
+    assert "openbios: 343 steps: 236 pass, 87 acknowledged, 0 failing, 20 setup" in text
     assert text.strip().splitlines()[-1].startswith("pc-libcard: PASS")
 
 
@@ -238,20 +237,29 @@ def test_the_seven_changed_hles_each_fail_steps_on_the_retained_logs():
         if ln.startswith("mutant "):
             name, rest = ln[len("mutant "):].split(":", 1)
             got[name] = int(rest.split("openbios")[1].split()[0])
-    assert got == {"info-sw-only": 25, "clear-sw": 6, "write-sw-left": 16, "closenext-hw-clear": 36, "closenext-no-vector": 36, "first-no-vector": 17,
+    assert got == {"info-sw-only": 29, "clear-sw": 10, "write-sw-left": 16, "closenext-hw-clear": 36, "closenext-no-vector": 36, "first-no-vector": 17,
                    "internal-via-vector": 128}
 
 
-@needs_captures
-def test_a_list_that_misses_a_step_or_a_count_fails(tmp_path):
+needs_scph = pytest.mark.skipif(not (ROOT / "build/pc/libcard/gameseq.log").is_file() or not PROGRAM.is_file(),
+                                reason="the retained SCPH-7001 captures or pc_cardtest are missing")
+
+
+@needs_scph
+def test_a_list_that_misses_a_step_fails(tmp_path):
     d = doc()
-    d["steps"] = [e for e in d["steps"] if e["set"] != "openbios"]
+    d["steps"] = [e for e in d["steps"] if not (e["set"] == "scph7001" and e["variant"] == "gameseq")]
     p = tmp_path / "ack.yaml"
     p.write_text(yaml.safe_dump(d))
-    rc_, text = tool("--set", "openbios", "--acknowledged", str(p))
-    assert rc_ == 1 and "wait mask: model 88, log 11" in text
+    rc_, text = tool("--set", "scph7001", "--variant", "gameseq", "--acknowledged", str(p))
+    assert rc_ == 1 and "FAIL scph7001/gameseq step" in text
+
+
+@needs_captures
+def test_a_list_that_misses_a_count_fails(tmp_path):
     d = doc()
     d["acknowledged"]["hit-order"]["counts"]["openbios"]["present"] += 1
+    p = tmp_path / "ack.yaml"
     p.write_text(yaml.safe_dump(d))
     rc_, text = tool("--set", "openbios", "--acknowledged", str(p))
     assert rc_ == 1 and "hit-order" in text and "the list says 5, the replay found 4" in text

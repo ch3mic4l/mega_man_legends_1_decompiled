@@ -7,7 +7,7 @@
 #                counted); `info-refused` counts the call and its wait as one observation each. A count that changed fails; so does a class
 #                found where it is not counted
 # steps:         the differences the design's rules do not cover, one entry per step: set, variant, the step's index and tag in the plan, its
-#                class (header-write, hw-decay, late-delivery, past-end) and the problems the judge finds there, word for word: a step that
+#                class (hw-decay, late-delivery, past-end) and the problems the judge finds there, word for word: a step that
 #                no longer differs, or differs otherwise, fails
 sets:
   openbios:
@@ -126,18 +126,6 @@ acknowledged:
         infoq: 4
         present: 4
         swapped: 4
-  header-write:
-    reason: 'after a format the probe writes sector 0 with a header of 0xFF 0xFF and zeros (the _new_card/_card_write step), and the _card_info after it returns IOE
-      in Redux (mask 0x11) but NEW in the model (0x88): the model''s formatted test is the two bytes ''MC'' in frame 0 (mcd_formatted), the original''s is not (an
-      all-zero frame 0 gives NEW, a header ''MC'' with a bad sum gives IOE, frame 0 starting 0xFF 0xFF gives IOE). The game never writes sector 0; T6/T7 decide whether
-      the criterion needs the measurement'
-    counts:
-      openbios:
-        present: 2
-        swapped: 2
-      scph7001:
-        present: 2
-        swapped: 2
   hw-decay:
     reason: 'the log lost a hardware-class event the model keeps: the kernel resets a delivered HW event (IOE, NEW) on its own during a VSync, the instant model has
       no such decay (T3 left it, as for load-hw-ioe-reset). Seen as a wait mask or end vector with extra HW bits in the model, or as a start vector the replay resumes
@@ -169,62 +157,6 @@ acknowledged:
         dirty: 1
         populated: 9
 steps:
-- set: openbios
-  variant: present
-  step: 64
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: openbios
-  variant: present
-  step: 116
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: openbios
-  variant: swapped
-  step: 64
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: openbios
-  variant: swapped
-  step: 116
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: scph7001
-  variant: present
-  step: 64
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: scph7001
-  variant: present
-  step: 116
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: scph7001
-  variant: swapped
-  step: 64
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
-- set: scph7001
-  variant: swapped
-  step: 116
-  tag: wait-info-after
-  class: header-write
-  problems:
-  - 'wait mask: model 88, log 11'
 - set: scph7001
   variant: gameseq
   step: 73

@@ -95,6 +95,7 @@ void cm_attach(CardModel *m, uint32_t slot, uint8_t *img) {
     m->slot[slot].img = img;
     m->slot[slot].changed = img != NULL;
     m->slot[slot].generation = 0;
+    m->slot[slot].frame0_written = 0;
     m->iter_active = 0;
     if (img == NULL) {
         close_slot_fds(m, slot);
@@ -141,7 +142,9 @@ int cm_bu_init(CardModel *m) {
 
 /* [M] returns 1 at once, always (the original's refusal while an earlier operation runs [A] is not modelled: nothing is ever outstanding).
  * Present: IOE in both classes. A card that is not formatted [M: all-zero frame 0] or whose change flag is set and not waived by _new_card
- * [M: newcard, without _bu_init]: NEW in both classes, the flag stays. Absent [M]: TIMEOUT in both classes. No B vector traffic [M]. */
+ * [M: newcard, without _bu_init]: NEW in both classes, the flag stays. The structural test (no "MC") no longer counts once a `_card_write` of
+ * sector 0 has completed on the card [M: T5, a header of FF FF + zeros written after a format gives IOE; the all-zero image of `unfmt` is NEW].
+ * Absent [M]: TIMEOUT in both classes. No B vector traffic [M]. */
 int cm_card_info(CardModel *m, int chan) {
     CardSlot *c = &m->slot[slot_of_chan(chan)];
     int waived = take_pending(m);
@@ -149,7 +152,7 @@ int cm_card_info(CardModel *m, int chan) {
 
     if (c->img == NULL) {
         s.sw_r = s.hw_r = CM_EV_TIMEOUT;
-    } else if (!mcd_formatted(c->img) || (c->changed && !waived)) {
+    } else if ((!mcd_formatted(c->img) && !c->frame0_written) || (c->changed && !waived)) {
         s.sw_r = s.hw_r = CM_EV_NEW;
     } else {
         s.sw_r = s.hw_r = CM_EV_IOE;
@@ -213,6 +216,9 @@ int cm_card_write(CardModel *m, int chan, int sector, const uint8_t *buf) {
             ps1_fatal("card: sector %d refused by the image core", sector);
         }
         c->generation++;
+        if (sector == 0) {
+            c->frame0_written = 1;
+        }
         if (waived) {
             c->changed = 0;
         }

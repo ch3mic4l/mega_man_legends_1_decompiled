@@ -616,6 +616,31 @@ static void test_t1_corrections(void) {
     _card_load(0);
     CHECK_EQ(drain(), SW(4) | HW(4));
 
+    /* [M, T5 replay] ... but once a _card_write of sector 0 has completed, a header without 'MC' no longer gives NEW: a formatted card whose frame 0
+     * was rewritten as FF FF + zeros answers IOE (present, steps 61-64); the same card written at another sector keeps its structural test, an
+     * all-zero image written at sector 0 flips from NEW to IOE, a write the change flag refused counts for nothing, and a swap resets it */
+    ready_cards(1, 0);
+    memset(img0, 0, MCD_SIZE);
+    memset(sec, 0, sizeof(sec));
+    _card_write(0, 7, sec);
+    drain();
+    _card_info(0);
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    _new_card();
+    _card_write(0, 0, sec);
+    CHECK_EQ(drain(), HW(1));
+    _card_info(0);
+    CHECK_EQ(drain(), SW(1) | HW(1));
+    _card_load(0);                               /* the load keeps the structural test (no measurement after a header write) */
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    pc_card_attach(0, img0);
+    _card_info(0);
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    pc_card_attach(0, img0);
+    _card_write(0, 0, sec);                      /* the flag is set, no waiver: refused, HW NEW only */
+    CHECK_EQ(drain(), HW(4));
+    CHECK_EQ(pc_card_model()->slot[0].frame0_written, 0);
+
     /* a bad header sum is not checked: frame 0 'MC' with a wrong checksum is still IOE; _card_load makes no checksum check either */
     ready_cards(1, 0);
     img0[127] ^= 0x55;

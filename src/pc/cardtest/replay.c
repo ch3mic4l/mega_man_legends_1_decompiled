@@ -110,7 +110,8 @@ static void s_deliver(uint32_t cls, uint32_t spec) {
     if (mutant == M_INFO_SW_ONLY && strcmp(op_kind, "info") == 0 && cls == CM_CLASS_HW && spec == CM_SPEC_IOE) {
         return;
     }
-    if (mutant == M_CLEAR_SW && strcmp(op_kind, "clear") == 0 && cls == CM_CLASS_HW && spec == CM_SPEC_IOE) {
+    /* `_card_clear` is `_new_card` + `_card_write(chan, 63, 0)` in the model, so the changed delivery of the shared write path hits both (design 2.4: 10) */
+    if (mutant == M_CLEAR_SW && (strcmp(op_kind, "clear") == 0 || strcmp(op_kind, "cwrite") == 0) && cls == CM_CLASS_HW && spec == CM_SPEC_IOE) {
         cls = CM_CLASS_SW;
     }
     DeliverEvent(cls, spec);
