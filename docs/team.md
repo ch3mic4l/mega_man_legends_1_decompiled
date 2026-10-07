@@ -17,8 +17,9 @@ Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.
 Claude sessions (orchestrator, coders, automater), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
 for the reviewer.
 
-- **mml-automater** (optional) — a Claude session the user launches by hand (`MML_ROLE=automater
-  MML_TEAM=0`). `tools/team.sh` never creates, briefs or closes it.
+- **mml-automater** (optional) — Claude Haiku 5.5, medium effort: a Claude session the user launches by hand
+  (`MML_ROLE=automater MML_TEAM=0 claude --model claude-haiku-5-5 --effort medium -n "MML Automater"`).
+  `tools/team.sh` never creates, briefs or closes it.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
 briefs the coder, coder2, coder3 and reviewer panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's

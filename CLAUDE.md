@@ -216,7 +216,7 @@ committing — see `docs/team.md` for the roles and the review loop. If your own
 names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
-**Automater role.** `mml-automater` is a Claude session that drives the orchestrator pane via `herdr`
+**Automater role.** `mml-automater` is a Claude session (Haiku 5.5, medium effort: `--model claude-haiku-5-5 --effort medium`) that drives the orchestrator pane via `herdr`
 (load the `herdr` skill; target by pane ID, since the `mml-orchestrator` agent name vanishes on `/clear`).
 It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
 1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
