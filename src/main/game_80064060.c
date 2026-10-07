@@ -367,7 +367,109 @@ s32 func_80064F8C(s32 slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065064);
+/* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (func_80064CB8), the stage
+ * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
+extern u8 Cd_sector_ring[];
+extern u8 D_8008FA64[];  /* the title of the save */
+extern u8 D_80097FD4[];  /* the glyphs of the display digits */
+extern u8 Game_stage[];
+extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
+extern u8 D_800B51B0[];  /* Player_work */
+extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
+extern u8 D_800BE378[], D_800BD3B8[], D_800BC9B8[];
+typedef struct {
+    u8 b[8];
+} Raw8;
+void func_80067D10(void);
+void func_8003B140(void);
+void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
+void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
+
+#define SV(T, o) (*(T *)(sv + (o)))
+#define GW(T, o) (*(T *)(gw + (o)))
+#define PW(T, o) (*(T *)(pw + (o)))
+
+void func_80065064(void) {
+    u8 *pw = D_800B51B0;
+    u8 *gw = D_800C1B10;
+    u8 *sv = Cd_sector_ring;
+    s8 i;
+
+    func_80067D10();
+    func_80064CB8(sv, D_8008FA64);
+    D_800B5EB0[0] = Game_stage[0];
+    for (i = 0; i < 8; i++) {
+        (sv + i)[0x101] = D_80097FD4[i];
+    }
+    func_8003B140();
+    SV(u32, 0x128) = GW(u32, 0x10);
+    SV(u32, 0x12C) = GW(u32, 0x14);
+    SV(u16, 0x130) = GW(u16, 0x18);
+    SV(u16, 0x132) = GW(u16, 0x1A);
+    SV(u32, 0x180) = GW(u32, 0xC);
+    SV(u32, 0x184) = GW(u32, 0x1C);
+    SV(u32, 0x188) = GW(u32, 0x20);
+    SV(u32, 0x18C) = GW(u32, 0x24);
+    SV(u32, 0x1D00) = GW(u32, 0x28);
+    SV(u32, 0x1D04) = GW(u32, 0x2C);
+    SV(u32, 0x1D08) = GW(u32, 0x30);
+    SV(u32, 0x1D0C) = GW(u32, 0x34);
+    SV(u32, 0x1D10) = GW(u32, 0x38);
+    SV(u32, 0x1D14) = GW(u32, 0x3C);
+    SV(u16, 0x1D18) = GW(u16, 0x40);
+    SV(u16, 0x1D1A) = GW(u16, 0x42);
+    SV(u16, 0x1D1C) = GW(u16, 0x44);
+    SV(u16, 0x1D1E) = GW(u16, 0x46);
+    SV(u16, 0x1D20) = GW(u16, 0x48);
+    SV(u16, 0x1D22) = GW(u16, 0x4A);
+    SV(u32, 0x190) = GW(u32, 0x4C);
+    SV(u8, 0x194) = GW(u8, 0x50);
+    SV(u8, 0x195) = GW(u8, 0x51);
+    SV(u8, 0x196) = GW(u8, 0x52);
+    SV(u8, 0x197) = GW(u8, 0x53);
+    SV(u16, 0x1D0) = GW(u16, 0x60);
+    SV(u8, 0x204) = GW(u8, 0x78);
+    SV(u8, 0x205) = GW(u8, 0x79);
+    SV(u8, 0x206) = GW(u8, 0x7A);
+    SV(u8, 0x207) = GW(u8, 0x7B);
+    SV(u8, 0x200) = GW(u8, 0x7C);
+    SV(u8, 0x201) = GW(u8, 0x7D);
+    SV(u16, 0x1D2) = GW(u16, 0x62);
+    SV(u32, 0x1E0) = GW(u32, 0x64);
+    SV(u8, 0x198) = GW(u8, 0x54);
+    SV(u8, 0x199) = GW(u8, 0x55);
+    SV(u8, 0x19A) = GW(u8, 0x56);
+    SV(u8, 0x19C) = GW(u8, 0x58);
+    SV(u8, 0x19D) = GW(u8, 0x59);
+    SV(u8, 0x19E) = GW(u8, 0x5A);
+    SV(u8, 0x19F) = GW(u8, 0x5B);
+    SV(Raw8, 0x1C0) = PW(Raw8, 0x14);
+    SV(u16, 0x1C8) = PW(u16, 0x56);
+    SV(u16, 0x1CC) = PW(u16, 0x6E);
+    SV(u16, 0x1CE) = PW(u16, 0xB0);
+    SV(u8, 0x1D4) = PW(u8, 0x16A);
+    SV(u8, 0x1D5) = PW(u8, 0x16B);
+    SV(u8, 0x1D6) = PW(u8, 0x16C);
+    SV(u8, 0x1D8) = PW(u8, 0x170);
+    SV(u8, 0x1D9) = PW(u8, 0x171);
+    SV(u8, 0x1DA) = PW(u8, 0x172);
+    SV(u8, 0x1DB) = PW(u8, 0x173);
+    SV(u8, 0x1DC) = PW(u8, 0x44C);
+    SV(u8, 0x1DE) = PW(u8, 0x44E);
+    SV(u8, 0x1DF) = PW(u8, 0x44F);
+    SV(u32, 0x208) = PW(u32, 0x450);
+    func_800176DC(pw + 0x454, sv + 0x20C, 1);
+    func_800176DC(pw + 0x474, sv + 0x1C80, 4);
+    func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
+    func_800176DC(D_800BE378, sv + 0x380, 8);
+    func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
+    func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
+    func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
+}
+
+#undef SV
+#undef GW
+#undef PW
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 
@@ -406,13 +508,12 @@ typedef struct {
 } ResetWork;
 PS1_LAYOUT(ResetWork, 0x210);
 
-extern ResetWork D_800C1B10; /* Game_work */
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
 /* Reset Game_work to the start state and choose the mode byte (0xFF, or 2 outside stage 0 when the flag is clear). */
 void func_800664BC(void) {
-    ResetWork *w = &D_800C1B10;
+    ResetWork *w = (ResetWork *)D_800C1B10;
     u8 mode;
 
     w->w60 = 0x80;
