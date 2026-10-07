@@ -1,6 +1,9 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libapi.h"
+#include "psyq/libcard.h"
+#include "psyq/libc.h"
+#include "psyq/libetc.h"
 #include "scene.h"
 
 
@@ -86,33 +89,387 @@ void func_8006479C(void) {
     _bu_init();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006491C);
+/* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones func_8006479C opened: the software
+ * class D_80098708 IOE, D_8009870C ERROR, D_80098710 TIMEOUT, D_80098714 NEW, the hardware class D_80098718 IOE, D_8009871C ERROR,
+ * D_80098720 TIMEOUT, D_80098724 NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
+ * 0 IOE, 1 TIMEOUT, then NEW and ERROR: the software wait 2 NEW, 3 ERROR; the hardware wait 2 ERROR, 3 NEW. */
+s32 func_8006491C(void) {
+    while (1) {
+        if (TestEvent(D_80098708) != 0) {
+            return 0;
+        }
+        if (TestEvent(D_80098710) != 0) {
+            return 1;
+        }
+        if (TestEvent(D_80098714) != 0) {
+            return 2;
+        }
+        if (TestEvent(D_8009870C) != 0) {
+            return 3;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064984);
+s32 func_80064984(void) {
+    while (1) {
+        if (TestEvent(D_80098718) != 0) {
+            return 0;
+        }
+        if (TestEvent(D_80098720) != 0) {
+            return 1;
+        }
+        if (TestEvent(D_8009871C) != 0) {
+            return 2;
+        }
+        if (TestEvent(D_80098724) != 0) {
+            return 3;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800649EC);
+/* The flushes: one TestEvent per event, which takes a ready one (software, then hardware). */
+void func_800649EC(void) {
+    TestEvent(D_80098708);
+    TestEvent(D_80098710);
+    TestEvent(D_8009870C);
+    TestEvent(D_80098714);
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A34);
+void func_80064A34(void) {
+    TestEvent(D_80098718);
+    TestEvent(D_80098720);
+    TestEvent(D_8009871C);
+    TestEvent(D_80098724);
+}
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard.md): the C is 252 bytes
+ * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
+/* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
+ * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
+ * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
+s32 func_80064A7C(s32 slot) {
+    s32 r;
+
+    VSync(0);
+    do {
+        func_800649EC();
+        _card_info(slot << 4);
+        r = func_8006491C();
+        if (r == 3) {
+            return 3;
+        }
+        if (r == 1) {
+            return 1;
+        }
+        if (r == 2) {
+            func_80064A34();
+            if (_card_clear(slot << 4) != 1) {
+                continue;
+            }
+            if (func_80064984() != 0) {
+                return 3;
+            }
+        }
+        break;
+    } while (1);
+    func_800649EC();
+    _card_load(slot << 4);
+    VSync(72);
+    r = func_8006491C();
+    if (r == 2) {
+        return 4;
+    }
+    return -(r != 0) & 3;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064B60);
+/* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
+s32 func_80064B60(s32 slot) {
+    s32 r;
+
+    _card_info(slot << 4);
+    r = func_8006491C();
+    if (r == 1) {
+        return 0;
+    }
+    if (r == 2) {
+        return 1;
+    }
+    if (r != 0) {
+        return -1;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard.md): the asm copies the
+ * 7-byte pattern ("bu00:*" or "bu10:*", a word, a halfword and a byte in .sdata) to the stack with lw/lh/lb and sw/sh/sb and has a 0x60 frame; the C
+ * does the same copy with lhu/lbu loads and a 0x50 frame, 12 bytes shorter. Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the
+ * size word (+0x18) of every entry firstfile/nextfile return. */
+extern u32 D_8009808C, D_80098094;
+extern s16 D_80098090, D_80098098;
+extern s8 D_80098092, D_8009809A;
+
+typedef struct {
+    u32 w;
+    s16 h;
+    s8 b;
+} Pat7;
+
+s32 func_80064C08(s32 slot) {
+    DIRENTRY ent;
+    Pat7 pat;
+    u32 left;
+
+    left = 0x1E000;
+    if (slot == 0) {
+        pat.w = D_8009808C;
+        pat.h = D_80098090;
+        pat.b = D_80098092;
+    } else {
+        pat.w = D_80098094;
+        pat.h = D_80098098;
+        pat.b = D_8009809A;
+    }
+    if (firstfile((char *)&pat, &ent) == &ent) {
+        left -= ent.size;
+        while (nextfile(&ent) == &ent) {
+            left -= ent.size;
+        }
+    }
+    return left >> 13;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064C08);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064CB8);
+/* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
+s32 func_80064A7C(s32 slot);
+s32 func_80064C08(s32 slot);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064D74);
+/* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
+extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
+extern u8 D_8008FA3C[]; /* 0x20 bytes: the palette */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064EA4);
+void func_80064CB8(u8 *buf, u8 *title) {
+    u8 *p;
+    u8 *q;
+    s32 i;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064F8C);
+    buf[0] = 0x53;
+    buf[1] = 0x43;
+    buf[2] = 0x11;
+    buf[3] = 1;
+    p = buf + 4;
+    q = title;
+    for (i = 0; i < 0x40; i++) {
+        *p++ = *q++;
+    }
+    p = buf + 0x44;
+    for (i = 0x1B; i >= 0; i--) {
+        *p++ = 0;
+    }
+    p = D_8008F9BC;
+    q = buf + 0x80;
+    for (i = 0; i < 0x80; i++) {
+        *q++ = *p++;
+    }
+    p = D_8008FA3C;
+    q = buf + 0x60;
+    for (i = 0; i < 0x20; i++) {
+        *q++ = *p++;
+    }
+}
+
+extern u32 D_8008FA5C[]; /* per slot: the PS1 address of "bu00:" / "bu10:" */
+
+/* Save `n` bytes from `buf` as file `name` on slot 0/1: ready (nonzero is returned), free blocks, open for write, a missing file is created
+ * with (n + 0x1FFF) >> 13 blocks (-1: 2 if fewer blocks are free, else -1), closed and opened again; write (-1 skips the close); 0. */
+s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n) {
+    char path[32];
+    s32 r, fd;
+    u32 blocks, left;
+
+    r = func_80064A7C(slot);
+    if (r != 0) {
+        return r;
+    }
+    blocks = (u32)(n + 0x1FFF) >> 13;
+    left = func_80064C08(slot);
+    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcat(path, name);
+    fd = open(path, 2);
+    if (fd == -1) {
+        fd = open(path, (blocks << 16) | 0x200);
+        if (fd == -1) {
+            if (left < blocks) {
+                return 2;
+            }
+            return -1;
+        }
+        if (close(fd) == -1) {
+            return -1;
+        }
+        fd = open(path, 2);
+        if (fd == -1) {
+            return -1;
+        }
+    }
+    if (write(fd, buf, n) == -1) {
+        return -1;
+    }
+    close(fd);
+    return 0;
+}
+
+/* Load `n` bytes of file `name` from slot 0/1 into `buf`: ready (nonzero is returned), free blocks, open for read (missing: 2 if fewer blocks
+ * are free than n needs, else -1), read (-1 is 3 and skips the close); 0. */
+s32 func_80064EA4(s32 slot, const char *name, void *buf, s32 n) {
+    char path[32];
+    s32 r, fd;
+    u32 blocks, left;
+
+    r = func_80064A7C(slot);
+    if (r != 0) {
+        return r;
+    }
+    blocks = (u32)(n + 0x1FFF) >> 13;
+    left = func_80064C08(slot);
+    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcat(path, name);
+    fd = open(path, 1);
+    if (fd == -1) {
+        if (left < blocks) {
+            return 2;
+        }
+        return -1;
+    }
+    if (read(fd, buf, n) == -1) {
+        return 3;
+    }
+    close(fd);
+    return 0;
+}
+
+/* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
+s32 func_80064F8C(s32 slot) {
+    if (func_80064A7C(slot) == 1) {
+        return -1;
+    }
+    format(PS1_P(char, D_8008FA5C[slot]));
+    return func_80064A7C(slot) == 1 ? -1 : 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065064);
+/* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (func_80064CB8), the stage
+ * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
+extern u8 Cd_sector_ring[];
+extern u8 D_8008FA64[];  /* the title of the save */
+extern u8 D_80097FD4[];  /* the glyphs of the display digits */
+extern u8 Game_stage[];
+extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
+extern u8 D_800B51B0[];  /* Player_work */
+extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
+extern u8 D_800BE378[], D_800BD3B8[], D_800BC9B8[];
+typedef struct {
+    u8 b[8];
+} Raw8;
+void func_80067D10(void);
+void func_8003B140(void);
+void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
+void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
+
+#define SV(T, o) (*(T *)(sv + (o)))
+#define GW(T, o) (*(T *)(gw + (o)))
+#define PW(T, o) (*(T *)(pw + (o)))
+
+void func_80065064(void) {
+    u8 *pw = D_800B51B0;
+    u8 *gw = D_800C1B10;
+    u8 *sv = Cd_sector_ring;
+    s8 i;
+
+    func_80067D10();
+    func_80064CB8(sv, D_8008FA64);
+    D_800B5EB0[0] = Game_stage[0];
+    for (i = 0; i < 8; i++) {
+        (sv + i)[0x101] = D_80097FD4[i];
+    }
+    func_8003B140();
+    SV(u32, 0x128) = GW(u32, 0x10);
+    SV(u32, 0x12C) = GW(u32, 0x14);
+    SV(u16, 0x130) = GW(u16, 0x18);
+    SV(u16, 0x132) = GW(u16, 0x1A);
+    SV(u32, 0x180) = GW(u32, 0xC);
+    SV(u32, 0x184) = GW(u32, 0x1C);
+    SV(u32, 0x188) = GW(u32, 0x20);
+    SV(u32, 0x18C) = GW(u32, 0x24);
+    SV(u32, 0x1D00) = GW(u32, 0x28);
+    SV(u32, 0x1D04) = GW(u32, 0x2C);
+    SV(u32, 0x1D08) = GW(u32, 0x30);
+    SV(u32, 0x1D0C) = GW(u32, 0x34);
+    SV(u32, 0x1D10) = GW(u32, 0x38);
+    SV(u32, 0x1D14) = GW(u32, 0x3C);
+    SV(u16, 0x1D18) = GW(u16, 0x40);
+    SV(u16, 0x1D1A) = GW(u16, 0x42);
+    SV(u16, 0x1D1C) = GW(u16, 0x44);
+    SV(u16, 0x1D1E) = GW(u16, 0x46);
+    SV(u16, 0x1D20) = GW(u16, 0x48);
+    SV(u16, 0x1D22) = GW(u16, 0x4A);
+    SV(u32, 0x190) = GW(u32, 0x4C);
+    SV(u8, 0x194) = GW(u8, 0x50);
+    SV(u8, 0x195) = GW(u8, 0x51);
+    SV(u8, 0x196) = GW(u8, 0x52);
+    SV(u8, 0x197) = GW(u8, 0x53);
+    SV(u16, 0x1D0) = GW(u16, 0x60);
+    SV(u8, 0x204) = GW(u8, 0x78);
+    SV(u8, 0x205) = GW(u8, 0x79);
+    SV(u8, 0x206) = GW(u8, 0x7A);
+    SV(u8, 0x207) = GW(u8, 0x7B);
+    SV(u8, 0x200) = GW(u8, 0x7C);
+    SV(u8, 0x201) = GW(u8, 0x7D);
+    SV(u16, 0x1D2) = GW(u16, 0x62);
+    SV(u32, 0x1E0) = GW(u32, 0x64);
+    SV(u8, 0x198) = GW(u8, 0x54);
+    SV(u8, 0x199) = GW(u8, 0x55);
+    SV(u8, 0x19A) = GW(u8, 0x56);
+    SV(u8, 0x19C) = GW(u8, 0x58);
+    SV(u8, 0x19D) = GW(u8, 0x59);
+    SV(u8, 0x19E) = GW(u8, 0x5A);
+    SV(u8, 0x19F) = GW(u8, 0x5B);
+    SV(Raw8, 0x1C0) = PW(Raw8, 0x14);
+    SV(u16, 0x1C8) = PW(u16, 0x56);
+    SV(u16, 0x1CC) = PW(u16, 0x6E);
+    SV(u16, 0x1CE) = PW(u16, 0xB0);
+    SV(u8, 0x1D4) = PW(u8, 0x16A);
+    SV(u8, 0x1D5) = PW(u8, 0x16B);
+    SV(u8, 0x1D6) = PW(u8, 0x16C);
+    SV(u8, 0x1D8) = PW(u8, 0x170);
+    SV(u8, 0x1D9) = PW(u8, 0x171);
+    SV(u8, 0x1DA) = PW(u8, 0x172);
+    SV(u8, 0x1DB) = PW(u8, 0x173);
+    SV(u8, 0x1DC) = PW(u8, 0x44C);
+    SV(u8, 0x1DE) = PW(u8, 0x44E);
+    SV(u8, 0x1DF) = PW(u8, 0x44F);
+    SV(u32, 0x208) = PW(u32, 0x450);
+    func_800176DC(pw + 0x454, sv + 0x20C, 1);
+    func_800176DC(pw + 0x474, sv + 0x1C80, 4);
+    func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
+    func_800176DC(D_800BE378, sv + 0x380, 8);
+    func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
+    func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
+    func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
+}
+
+#undef SV
+#undef GW
+#undef PW
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 
@@ -151,13 +508,12 @@ typedef struct {
 } ResetWork;
 PS1_LAYOUT(ResetWork, 0x210);
 
-extern ResetWork D_800C1B10; /* Game_work */
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
 /* Reset Game_work to the start state and choose the mode byte (0xFF, or 2 outside stage 0 when the flag is clear). */
 void func_800664BC(void) {
-    ResetWork *w = &D_800C1B10;
+    ResetWork *w = (ResetWork *)D_800C1B10;
     u8 mode;
 
     w->w60 = 0x80;
@@ -271,7 +627,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
+extern u8 D_80098A04;
+extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
+extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
+extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
+
+void func_80067D10(void) {
+    u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
+
+    D_8008FA84[0] = D_80098126[D_80098A04];
+    D_8008FA96[0] = D_80098124[D_80098805[0]];
+    D_8008FA94[0] = D_80098124[D_80098804[0]];
+    D_8008FA90[0] = D_80098124[D_80098803[0]];
+    D_8008FA8E[0] = D_80098124[D_80098802[0]];
+    D_8008FA8A[0] = D_80098124[D_80098801[0]];
+    D_8008FA88[0] = D_80098124[D_80098800[0]];
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */

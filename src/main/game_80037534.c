@@ -1261,7 +1261,40 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B2D4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B360);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B420);
+extern s8 Game_stage[], D_80089F04[];
+extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
+
+/* The stage's 2-bit choice for record `arg0` (the word D_800BD3B8[group * 0x80 + (arg0 >> 4)], the pair arg0 & 15 of it), returned as it is (0..3);
+ * -1 for a negative record number or a negative group byte. */
+s32 func_8003B420(s32 arg0) {
+    s32 grp;
+    u32 v;
+    u32 *q;
+    u32 w;
+
+    if (arg0 < 0) {
+        return -1;
+    }
+    grp = D_80089F04[Game_stage[0]];
+    if (grp < 0) {
+        return -1;
+    }
+    q = (u32 *)((u8 *)D_800BD3B8 + (grp << 9)); /* PS1-layout: a group is 0x200 bytes */
+    w = q[arg0 >> 4];
+    v = (w >> ((arg0 & 0xF) * 2)) & 3;
+    switch (v) {
+    case 0:
+        return 0;
+    case 1:
+        return 1;
+    case 2:
+        return 2;
+    case 3:
+        return 3;
+    default:
+        return -1;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
 
@@ -1295,9 +1328,53 @@ void func_8003BC44(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BD0C);
+/* Walks the records from 1 (the walk of func_8003B140; it stops at the first record whose address word is 0): the first record whose object's flag word
+ * (the word at the stored address) has the high half `arg1` and whose halfword (+6) is 0 and for which func_8003B420 answers positive stores 0 at `arg0` and ends. */
+void func_8003BD0C(u8 *arg0, s32 arg1) {
+    u32 n;
+    s16 *p; /* PS1-layout: the cursor sits on the record's halfword d (+6); its node word (+8) follows it */
+    u32 mask;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BDC0);
+    n = 1;
+    mask = 0xFFFF0000;
+    for (p = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; n < 0x800; n++, p += 6) {
+        u32 node = ((IdxRecord *)(p - 3))->node;
+
+        if (node == 0) {
+            break;
+        }
+        if ((*PS1_P(u32, node) & mask) == arg1 && *p == 0) {
+            if (func_8003B420(n) > 0) {
+                *(s32 *)arg0 = 0;
+                break;
+            }
+        }
+    }
+}
+
+/* Counts, at `arg0` (a byte, cleared first), the records from 1 on (up to the first whose address word is 0) whose object's flag word (the word at the stored
+ * address) has the high half `arg1` or `arg2` and whose halfword (+6) is 0. */
+void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2) {
+    u32 n;
+    s16 *p; /* PS1-layout: as in func_8003BD0C */
+    u32 mask;
+
+    *arg0 = 0;
+    n = 1;
+    mask = 0xFFFF0000;
+    for (p = (s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].d; n < 0x800; n++, p += 6) {
+        u32 node = ((IdxRecord *)(p - 3))->node;
+        u32 hi;
+
+        if (node == 0) {
+            break;
+        }
+        hi = *PS1_P(u32, node) & mask;
+        if ((hi == arg1 || hi == arg2) && *p == 0) {
+            (*arg0)++;
+        }
+    }
+}
 
 void func_8003BE38(void) {
 }
