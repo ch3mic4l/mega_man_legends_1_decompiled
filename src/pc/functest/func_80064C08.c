@@ -13,7 +13,9 @@
  * size subtracted as an unsigned 32-bit word, the result shifted logically. Every special row (the swapped symbols, the device-less pattern, the
  * tails, the size words that wrap or have the high bit set) is run through the C and the model against the same absolute expectation. Flawed
  * models are rejected: the pattern as a literal (15) and its tail as a literal (17) by those rows, the signed shift (16) by the size rows and by
- * the sweep, which patches a checksum-valid size word into some directories. */
+ * the sweep, which patches a checksum-valid size word into some directories. The byte symbol is the pattern's terminator in the real data; a
+ * non-zero one leaves the 7-byte pattern unterminated (in the asm too: `firstfile` reads on into the stack), so no row sets it and a defect of that
+ * one byte (the C's byte forced to zero, the model's taken as a literal) cannot be shown. */
 #include "functest.h"
 
 #include <stdio.h>
@@ -152,19 +154,6 @@ static void rows(void) {
     memcpy(D_8009808C + 4, ":*", 3);
     memcpy(D_80098094 + 4, ":?", 3);
     both(0, 14);
-    both(1, 15);
-
-    /* the byte symbol is the pattern's seventh character: "A?" finds the file "AB", "A" and a terminator does not */
-    cf_world(1, 1);
-    FT_CHECK(mcd_create(cf_img0, "AB", 1, &first[0]) == MCD_OK);
-    memcpy(D_8009808C + 4, ":A?", 4);
-    both(0, 14);
-    memcpy(D_8009808C + 4, ":A", 3);
-    both(0, 15);
-    FT_CHECK(mcd_create(cf_img1, "AB", 1, &first[0]) == MCD_OK);
-    memcpy(D_80098094 + 4, ":A?", 4);
-    both(1, 14);
-    memcpy(D_80098094 + 4, ":A", 3);
     both(1, 15);
 
     /* the size word as a 32-bit word: one entry of each size on slot 1 (and, for the second sum, two entries), then the other card untouched */
