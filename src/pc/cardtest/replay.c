@@ -112,9 +112,10 @@ int card_confine_out(const char *path, char *full, size_t size, PcOutName *name,
     return 0;
 }
 
-/* The output file, confined and opened (truncated after the no-follow, plain-file, single-link checks); `state`, when not NULL, is what
- * card_confine_out saw: the file must still be that file. NULL (a message on stderr) on refusal. */
-FILE *card_open_confined_out_checked(const char *path, const PcOutState *state) {
+/* The output file, confined and opened after the no-follow, plain-file, single-link checks, truncated only when `truncate` is set (a writer
+ * with two destinations opens both with it clear, and truncates once both are open); `state`, when not NULL, is what card_confine_out saw:
+ * the file must still be that file. NULL (a message on stderr) on refusal. */
+FILE *card_open_confined_out_checked(const char *path, const PcOutState *state, int truncate) {
     char full[PATH_MAX + 8], why[512];
     PcOutName name;
     PcOutState now;
@@ -127,7 +128,7 @@ FILE *card_open_confined_out_checked(const char *path, const PcOutState *state) 
         fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
         return NULL;
     }
-    f = pc_out_open(full, why, sizeof why);
+    f = truncate ? pc_out_open(full, why, sizeof why) : pc_out_open_keep(full, why, sizeof why);
     if (f == NULL) {
         fprintf(stderr, "pc-cardtest: libcard-replay: setup error: the output: %s\n", why);
     }
@@ -135,7 +136,7 @@ FILE *card_open_confined_out_checked(const char *path, const PcOutState *state) 
 }
 
 FILE *card_open_confined_out(const char *path) {
-    return card_open_confined_out_checked(path, NULL);
+    return card_open_confined_out_checked(path, NULL, 1);
 }
 
 static uint32_t fnv1a(const uint8_t *p, size_t n) {

@@ -442,3 +442,35 @@ class TestWriterPreflight:
         before = sentinel(b)
         r = run_write(tmp_path / "a.mcd", self.rel(b), self.SPEC)
         assert r.returncode == 2 and unchanged(b, before) and not (tmp_path / "a.mcd").exists()
+
+    # The destinations are opened, not truncated, before either is written (the second can be unwritable for reasons the preflight does not see).
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root can write anywhere")
+    def test_second_unwritable_file_leaves_the_first_unchanged(self, cdir):
+        a, b = cdir / "a.mcd", cdir / "b.mcd"
+        before = sentinel(a)
+        sentinel(b, b"read only")
+        b.chmod(0o444)
+        r = run_write(self.rel(a), self.rel(b), self.SPEC)
+        assert r.returncode == 2 and "Permission denied" in r.stderr
+        assert unchanged(a, before) and b.read_bytes() == b"read only"
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root can write anywhere")
+    def test_second_unwritable_directory_leaves_the_first_unchanged(self, cdir):
+        a = cdir / "a.mcd"
+        before = sentinel(a)
+        (cdir / "ro").mkdir()
+        (cdir / "ro").chmod(0o555)
+        try:
+            r = run_write(self.rel(a), self.rel(cdir / "ro" / "b.mcd"), self.SPEC)
+        finally:
+            (cdir / "ro").chmod(0o755)
+        assert r.returncode == 2 and "Permission denied" in r.stderr
+        assert unchanged(a, before) and not (cdir / "ro" / "b.mcd").exists()
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root can write anywhere")
+    def test_a_new_first_file_is_removed_when_the_second_is_refused(self, cdir):
+        b = cdir / "b.mcd"
+        sentinel(b, b"read only")
+        b.chmod(0o444)
+        r = run_write(self.rel(cdir / "a.mcd"), self.rel(b), self.SPEC)
+        assert r.returncode == 2 and not (cdir / "a.mcd").exists() and b.read_bytes() == b"read only"

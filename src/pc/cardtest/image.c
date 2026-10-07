@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "psyq/libapi.h"
 #include "psyq/libcard.h"
@@ -38,7 +39,7 @@
 
 /* replay.c */
 int card_confine_out(const char *path, char *full, size_t size, PcOutName *name, PcOutState *state);
-FILE *card_open_confined_out_checked(const char *path, const PcOutState *state);
+FILE *card_open_confined_out_checked(const char *path, const PcOutState *state, int truncate);
 
 #define NEV 8
 #define BLOCK 0x2000
@@ -273,21 +274,30 @@ static int preflight_outputs(const char *path1, const char *path2, OutDest *d) {
     return 0;
 }
 
-/* Publishing: the two files are opened one after the other (each checked again against what the preflight saw: the same file, still a
- * plain one with a single link, no link followed), and only when both are open is anything written, so a refusal at the second leaves the
- * first as it was only up to its own open (the preflight makes that refusal a race, not a routine). */
+/* Publishing: both files are opened first, one after the other, each checked again against what the preflight saw (the same file, still a
+ * plain one with a single link, no link followed) and none truncated: a file that exists keeps its bytes and one the open created is empty.
+ * A refusal at the second (an unwritable file, an unwritable directory) removes what the first open created and leaves an existing first
+ * file as it was. Only when both are open are they truncated and written. */
 static int save_images(const char *path1, const char *path2, const OutDest *d) {
-    FILE *f1 = card_open_confined_out_checked(path1, &d[0].state);
+    FILE *f1 = card_open_confined_out_checked(path1, &d[0].state, 0);
     FILE *f2;
     int bad;
 
     if (f1 == NULL) {
         return 2;
     }
-    f2 = card_open_confined_out_checked(path2, &d[1].state);
+    f2 = card_open_confined_out_checked(path2, &d[1].state, 0);
     if (f2 == NULL) {
         fclose(f1);
+        if (!d[0].state.exists) {
+            unlink(d[0].full);     /* created by the open above, still empty */
+        }
         return 2;
+    }
+    if (ftruncate(fileno(f1), 0) != 0 || ftruncate(fileno(f2), 0) != 0) {
+        fclose(f1);
+        fclose(f2);
+        return fail("an image cannot be written");
     }
     bad = fwrite(img[0], 1, MCD_SIZE, f1) != MCD_SIZE || fwrite(img[1], 1, MCD_SIZE, f2) != MCD_SIZE;
     bad |= fclose(f1) != 0;
