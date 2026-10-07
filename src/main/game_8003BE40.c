@@ -1035,9 +1035,217 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800410D4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041158);
 
+#ifdef NON_MATCHING
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
+u32 func_8003A13C(void);
+
+/* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
+ * +0x1C, +0x38 as halfword triples) and the angle triple (+0x54). */
+typedef struct {
+    u8 flag, pad1, kind, pad3;
+    u8 pad4[0xC];
+    u32 owner;
+    u16 pos[3];
+    u8 pad1A[2];
+    u16 pos_a[3];
+    u8 pad22[0x38 - 0x22];
+    u16 pos_b[3];
+    u8 pad3E[0x54 - 0x3E];
+    s16 ang[3];
+} PoolHead;
+PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
+
+/* The part of an actor record (PS1-layout) the target search reads and writes. */
+typedef struct {
+    u8 pad0[0x14];
+    s16 pos[3];
+    u8 pad1A[0x56 - 0x1A];
+    s16 yaw;
+    u8 pad58[0x74 - 0x58];
+    s8 mode;
+    u8 pad75[0x11C - 0x75];
+    u16 held;
+    u8 pad11E[0x136 - 0x11E];
+    u16 mask;
+    u8 pad138[0x174 - 0x138];
+    s8 b174;
+    u8 pad175[2];
+    s8 b177;
+    u8 pad178[0x182 - 0x178];
+    u16 dist;
+    u32 target;
+} SeekRec;
+PS1_LAYOUT(SeekRec, 0x188);
+
+u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner);
+
+
+/* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
+ * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
+ * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800411DC.c (pc_functest: literal rows with the distances hand-derived, a model of the asm as a walk of
+ * the four pools over the real callee chain, 20,000 seeded scenes with path counters, a collateral-store control, five flawed-model controls). Match attempt (about 2 h
+ * with a 25 minute permuter run): 11 differing lines at 788 against 788 bytes, all register assignment (the constant 3 and the loop counter of the third loop, the flag,
+ * its increment and the pointer of the fourth), not matched. */
+s32 func_800411DC(u8 *arg) {
+    SeekRec *rec = (SeekRec *)arg;
+    u16 sp10[3];
+    s16 sp18[3];
+    u32 best;
+    PoolHead *found;
+    u32 d;
+    PoolHead *p;
+    s32 i, j, k, l;
+    u16 held;
+
+    found = NULL;
+    if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
+        return 0;
+    }
+    held = rec->held;
+    sp18[2] = 0;
+    sp18[1] = 0;
+    sp18[0] = 0;
+    best = 0x7FFF;
+    l = rsin(rec->yaw);
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = l;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
+    if ((held & rec->mask) != 0 && rec->mode == 0) {
+        p = (PoolHead *)D_8009F108;
+        for (i = 0; i < 0x10; i++, p = (PoolHead *)((u8 *)p + 0x3C0)) {
+            if ((p->flag & 3) == 3 && p->owner != 0) {
+                d = func_800414F0(rec, p->pos, p->ang, p->owner);
+                if (d != 0 && d < best) {
+                    best = d;
+                    found = p;
+                }
+            }
+        }
+        p = (PoolHead *)D_800C3580;
+        for (j = 0; j < 4; j++, p = (PoolHead *)((u8 *)p + 0x5A4)) {
+            if ((p->flag & 3) == 3 && p->owner != 0) {
+                d = func_800414F0(rec, p->pos, p->ang, p->owner);
+                if (d != 0 && d < best) {
+                    best = d;
+                    found = p;
+                }
+            }
+        }
+        p = (PoolHead *)D_8009CF88;
+        for (k = 0; k < 0x20; k++, p = (PoolHead *)((u8 *)p + 0x10C)) {
+            i = 3;
+            if ((p->flag & 3) == i && p->kind < 0x80 && p->owner != 0) {
+                d = func_800414F0(rec, p->pos, p->ang, p->owner);
+                if (d != 0 && d < best) {
+                    best = d;
+                    found = p;
+                }
+            }
+        }
+        p = (PoolHead *)D_800BF118;
+        for (l = 0; l < 0x20; l++, p = (PoolHead *)((u8 *)p + 0x50)) {
+            u8 f = D_800BF118[l * 0x50];
+            if ((f & 3) == 3 && p->owner != 0) {
+                if (f & 4) {
+                    sp10[0] = p->pos_b[0];
+                    sp10[1] = p->pos_b[1];
+                    sp10[2] = p->pos_b[2];
+                } else {
+                    sp10[0] = p->pos_a[0];
+                    sp10[1] = p->pos_a[1];
+                    sp10[2] = p->pos_a[2];
+                }
+                d = func_800414F0(rec, sp10, sp18, p->owner);
+                if (d != 0 && d < best) {
+                    best = d;
+                    found = p;
+                }
+            }
+        }
+        if (best < 0xD0) {
+            rec->dist = best;
+            rec->target = PS1_A(found);
+            return 1;
+        }
+    }
+    rec->target = 0;
+    return 0;
+}
+
+void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+s32 func_80030374(s16 *a, s16 *b);
+
+/* The extent box of a pool record's owner (PS1-layout): the bounds along x (+0, +2), along z (+4, +6) and along y (+8, +0xA). */
+typedef struct {
+    s16 x0, x1, z0, z1, y0, y1;
+} ReachBox;
+PS1_LAYOUT(ReachBox, 0xC);
+
+/* Whether the point pos (halfword triple) rotated by the angles ang, seen from the record's position, falls inside the owner's box grown by three
+ * steps along the record's facing (the scratchpad's sine/cosine pair at +0x100/+0x102 scaled 0x50, 0x80, 0xB0); answers the horizontal distance
+ * from the record to the rotated point (func_80030374) at the first step that hits, else 0.
+ * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800414F0.c. Match attempt: 38 differing lines, 596 against 604 bytes (the order of the
+ * loop-invariant loads and the register choice of the probe point), not matched. */
+u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner) {
+    ReachBox *box = PS1_P(ReachBox, owner);
+    SVECTOR v1;
+    SVECTOR v2;
+    VECTOR a;
+    VECTOR c;
+    MATRIX m;
+    s32 cx, cz;
+    s32 s6, s5, s4, s3;
+    s32 t, t0, w;
+    s16 x, y, z;
+    s32 X, Y, Z;
+
+    c.vx = (s16)pos[0] << 16;
+    a.vx = c.vx + ((box->x0 + box->x1) << 15);
+    c.vz = (s16)pos[2] << 16;
+    a.vz = c.vz + ((box->z0 + box->z1) << 15);
+    c.vy = (s16)pos[1] << 16;
+    a.vy = c.vy;
+    cx = (box->x0 + box->x1) / 2;
+    s6 = box->x0 - cx;
+    s5 = box->x1 - cx;
+    cz = (box->z0 + box->z1) / 2;
+    s4 = box->z0 - cz;
+    s3 = box->z1 - cz;
+    RotMatrixYXZ((SVECTOR *)ang, &m);
+    func_800301A8(&m, &a, &c);
+    t = 0;
+    w = 0xC;
+    t0 = 0x50;
+    for (; t < 3; t++) {
+        x = rec->pos[0] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) * t0) / 4096;
+        z = rec->pos[2] - (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) * t0) / 4096;
+        y = rec->pos[1];
+        v1.vx = x;
+        v1.vy = y;
+        v1.vz = z;
+        X = ((s16 *)&a)[1];
+        Y = ((s16 *)&a)[3];
+        Z = ((s16 *)&a)[5];
+        v2.vy = Y;
+        v2.vz = Z;
+        v2.vx = X;
+        if (X >= x - w - s5 && x + w - s6 >= X && Z >= z - w - s3 && z + w - s4 >= Z && Y >= y - box->y1) {
+            w += 0xC;
+            if (y - box->y0 >= Y) {
+                return func_80030374(rec->pos, (s16 *)&v2);
+            }
+        } else {
+            w += 0xC;
+        }
+        t0 += 0x30;
+    }
+    return 0;
+}
+
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800411DC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8004174C.c. */
