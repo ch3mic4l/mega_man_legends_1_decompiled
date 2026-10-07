@@ -122,5 +122,6 @@ void functest_func_8003B140(void);
 void functest_func_800317AC(void);
 void functest_func_8005CCF4(void);
 void functest_func_8003AC24(void);
+void functest_st00_func_8011216C(void);
 
 #endif
