@@ -1164,3 +1164,282 @@ def test_the_default_bios_is_the_scph7001_beside_the_redux_binary_and_none_leave
     code, out, err = run_main(world, capsys, F(), "--bios", "none")
     assert code == 0, err
     assert "-bios" not in seen["cmd"]
+
+
+# --- review r1 finding 2: the BIOS input may not be, or live in, what the run writes ---------------------------------------------------
+
+@pytest.mark.parametrize("where", ["present.log", "present.bios", "present.cards.txt", "other-name.bin"])
+def test_a_bios_that_is_an_output_or_lives_in_the_output_directory_is_refused_untouched(world, capsys, where):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    bios = out / where
+    bios.write_bytes(b"the user's BIOS")
+    before = sorted(p.name for p in out.iterdir())
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(bios))
+    assert code == 2 and ("output" in err or "inside" in err), err
+    assert bios.read_bytes() == b"the user's BIOS" and sorted(p.name for p in out.iterdir()) == before
+    assert not fake.calls and not (world["build"] / "pc" / "libcard-work").exists()           # Redux never started, no scratch directory
+
+
+def test_a_bios_reached_through_a_symlink_or_a_hard_link_to_an_output_is_refused(world, capsys, tmp_path):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    (out / "present.log").write_bytes(b"old log")
+    link = tmp_path / "bios-link.bin"
+    link.symlink_to(out / "present.log")
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(link))
+    assert code == 2 and not fake.calls and (out / "present.log").read_bytes() == b"old log"
+    hard = tmp_path / "bios-hard.bin"
+    os.link(out / "present.log", hard)
+    code, o, err = run_main(world, capsys, fake, "--bios", str(hard))
+    assert code == 2 and not fake.calls and hard.read_bytes() == b"old log"          # (the output itself has two links now: refused either way)
+
+
+def test_a_bios_in_the_scratch_directory_is_refused_and_the_default_bios_beside_redux_is_not(world, capsys):
+    work = world["build"] / "pc" / "libcard-work"
+    work.mkdir(parents=True)
+    (work / "bios.bin").write_bytes(b"x")
+    fake = Fake()
+    code, o, err = run_main(world, capsys, fake, "--bios", str(work / "bios.bin"))
+    assert code == 2 and not fake.calls and (work / "bios.bin").read_bytes() == b"x"
+    (world["redux"].parent / "Scph7001.bin").write_bytes(b"x")
+    code, o, err = run_main(world, capsys, Fake())
+    assert code == 0, err
+
+
+def test_the_redux_binary_and_the_disc_image_are_protected_the_same_way(world, capsys, tmp_path):
+    out = world["build"] / "pc" / "libcard"
+    out.mkdir(parents=True)
+    redux = out / "present.log"
+    redux.write_text("")
+    fake = Fake()
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(smoke, "run_group", fake)
+        code = rl.main(["--redux", str(redux)])
+    finally:
+        mp.undo()
+    assert code == 2 and not fake.calls and "output" in capsys.readouterr().err
+
+
+# --- review r1 finding 3: a retained card record must be a complete structural record, tied to the log -------------------------------------
+
+CARD_IMAGES = ("populated", "dirty", "formatted", "full")
+
+
+def cards_world(variant, images=CARD_IMAGES):
+    """(plan, logs, text): the variant's card copies, each a different image in turn (so `changed since` has real content), the log's
+    hashes those of the copies, and the record `cards_text` makes of them."""
+    pl = plan(variant)
+    logs = rl.parse_log(good_log(pl))
+    snaps, n = {}, 0
+    for st in logs:
+        for tag, (slot, size, _h) in list(st.cards.items()):
+            data = rl.mcd_inspect.image(images[n % len(images)])
+            n += 1
+            st.cards[tag] = (slot, size, rl.fnv1a(data))
+            snaps[tag] = data
+    rl.attach_cards(logs, snaps)
+    return pl, logs, rl.cards_text(logs)
+
+
+def record_lines(text):
+    """[(index in the file's lines, is a body line)]: the record's lines, headers apart."""
+    return [(i, not ln.startswith("== ")) for i, ln in enumerate(text.splitlines())]
+
+
+def record_mutations(text):
+    """[(what, mutated text)] over every body line: deleted, blanked, its last token dropped; and every kind of line deleted from the
+    whole record, and every body deleted with the headers kept."""
+    lines = text.splitlines()
+    out = []
+    for i, ln in enumerate(lines):
+        if ln.startswith("== "):
+            continue
+        out.append((f"delete line {i}", "\n".join(lines[:i] + lines[i + 1:]) + "\n"))
+        out.append((f"blank line {i}", "\n".join(lines[:i] + ["  ?"] + lines[i + 1:]) + "\n"))
+        # a directory line's trailing ` padding-nonzero` is an optional flag: the token before it (the sum) goes with it
+        short = ln.rsplit(" ", 2 if ln.endswith(" padding-nonzero") else 1)[0]
+        out.append((f"drop the last token of line {i}", "\n".join(lines[:i] + [short] + lines[i + 1:]) + "\n"))
+    kinds = {re.match(r"\s+(\S+(?: frames| since)?)", ln).group(1) for ln in lines if not ln.startswith("== ")}
+    for kind in sorted(kinds):
+        keep = [ln for ln in lines if ln.startswith("== ") or not re.match(r"\s+" + re.escape(kind) + r"(?=\s|$)", ln)]
+        out.append((f"delete every `{kind}` line", "\n".join(keep) + "\n"))
+    out.append(("delete every body", "\n".join(ln for ln in lines if ln.startswith("== ")) + "\n"))
+    return out
+
+
+def record_survivors(pl, logs, text):
+    assert rl.cards_problems(pl, logs, text) == [], rl.cards_problems(pl, logs, text)[:2]
+    return [what for what, mutated in record_mutations(text) if not rl.cards_problems(pl, logs, mutated)]
+
+
+CARD_VARIANTS = sorted(v for v in rl.VARIANT_CASES if any(p.get("cards") for p in plan(v)))
+
+
+@pytest.mark.parametrize("variant", CARD_VARIANTS)
+def test_the_card_record_sweeps_catch_every_deleted_blanked_or_truncated_line(variant):
+    pl, logs, text = cards_world(variant)
+    assert record_survivors(pl, logs, text) == []
+
+
+def test_all_bodies_deleted_with_the_headers_kept_fails_where_the_old_check_passed():
+    pl, logs, text = cards_world("fresh")
+    headers = "\n".join(ln for ln in text.splitlines() if ln.startswith("== ")) + "\n"
+    got = rl.cards_problems(pl, logs, headers)
+    assert got and "not a complete structural record" in got[0]
+
+
+@pytest.mark.skipif(not REAL, reason="set MML_LIBCARD_REAL_LOGS to the directory of retained captures (build/pc/libcard)")
+@pytest.mark.parametrize("variant", CARD_VARIANTS)
+def test_the_card_record_sweeps_on_a_retained_capture(variant):
+    log, rec = Path(REAL) / f"{variant}.log", Path(REAL) / f"{variant}.cards.txt"
+    if not log.is_file():
+        pytest.skip(f"{log} not captured")
+    pl = rl.capture_plan(variant)
+    logs = rl.parse_log(log.read_text())
+    assert rec.is_file(), "the retained capture has no card record"
+    assert record_survivors(pl, logs, rec.read_text()) == []
+
+
+def test_each_description_names_the_copy_before_it_and_says_none_only_for_equal_hashes():
+    pl, logs, text = cards_world("populated")
+    parts = rl.split_cards_text(text)
+    # two bodies swapped: each now names a copy that is not the one before it in the log, or disagrees with the hashes
+    a, b = 2, 5
+    swapped = [(h, body) for h, body in parts]
+    swapped[a], swapped[b] = (parts[a][0], parts[b][1]), (parts[b][0], parts[a][1])
+    out = "\n".join(h + "\n" + "\n".join("  " + x for x in body) for h, body in swapped) + "\n"
+    assert rl.cards_problems(pl, logs, out)
+    # the same images in a row: `none` is right, and a listed change is wrong
+    same = cards_world("populated", ("populated",))
+    assert rl.cards_problems(*same) == []
+    flipped = same[2].replace("none", "1 frames: 1 (block 0)", 1)
+    assert any("`changed since` lists" in x for x in rl.cards_problems(same[0], same[1], flipped))
+    # different images in a row: `none` is wrong
+    pl2, logs2, text2 = cards_world("populated", ("populated", "dirty"))
+    assert rl.cards_problems(pl2, logs2, text2) == []
+    first_change = next(ln for ln in text2.splitlines() if "changed since" in ln and "frames:" in ln)
+    assert any("`changed since` lists" in x for x in rl.cards_problems(pl2, logs2, text2.replace(first_change, first_change.split(": ")[0] + ": none", 1)))
+
+
+def test_a_description_that_is_not_a_card_record_is_not_accepted_as_a_body():
+    pl, logs, text = cards_world("fresh")
+    first = next(i for i, ln in enumerate(text.splitlines()) if ln.startswith("== "))
+    lines = text.splitlines()
+    lines[first + 1:first + 2] = ["  size 100: not a card image"]
+    assert any("complete structural record" in x for x in rl.cards_problems(pl, logs, "\n".join(lines) + "\n"))
+    assert rl.cards_problems(pl, logs, "stray line\n" + text)
+
+
+def test_a_live_run_whose_own_description_fails_the_record_check_is_not_a_pass(world, capsys, monkeypatch):
+    monkeypatch.setattr(rl.mcd_inspect, "describe", lambda data: ["size 1: not a card image"])
+    code, out, err = run_main(world, capsys, Fake("fresh"), "--variant", "fresh")
+    assert code == 1 and "complete structural record" in out
+
+
+# --- review r1 finding 4: the stale-NEW file trials run on real files; finding 5: the combined stale start ---------------------------------
+
+def stale_calls(steps, case):
+    """The call steps of a case's trials (the `X...` tags) and the `P...` set-up steps."""
+    return ([s for s in steps if s["case"] == case and s["tag"].startswith("X")], [s for s in steps if s["case"] == case and s["tag"].startswith("P")])
+
+
+def test_unfmt_gives_slot_two_the_populated_image_so_the_file_trials_open_real_files():
+    assert rl.VARIANT_IMAGES["unfmt"] == {0: "unformatted", 1: "populated"}
+    assert rl.settings_json("unfmt") and "unfmt" not in rl.SLOT2_EMPTY
+    steps = rl.make_steps("unfmt")
+    calls, preps = stale_calls(steps, "stale_err")
+    opens = [s for s in preps if s["fn"] == "open"]
+    assert {s["tag"].split("-")[1] for s in opens} == {"read", "write", "close"}
+    assert all(s["expect"] == {"ret": "fd"} for s in opens)                   # the set-up must have returned a descriptor
+    assert all(s["expect"] == {"ret": "nonzero"} for s in preps if s["fn"] == "firstfile")
+    # the file the trials open is on slot 2 (index 1) and the image the variant gives that slot has it
+    assert all(s["args"][0] == rl.save_name(1, 0) for s in opens)
+    assert b"BASLUS-00603-DASH00" in rl.mcd_inspect.image(rl.VARIANT_IMAGES["unfmt"][1])
+
+
+def test_every_stale_err_trial_that_is_not_a_set_up_failure_on_purpose_starts_with_the_new_flags_ready():
+    steps = rl.make_steps("unfmt")
+    calls, _ = stale_calls(steps, "stale_err")
+    plain = [s for s in calls if "badfd" not in s["tag"]]
+    assert len(plain) >= 11 and all(s["expect"].get("start_ready") == [3, 7] for s in plain)
+    bad = [s for s in calls if "badfd" in s["tag"]]
+    assert {s["fn"] for s in bad} == {"read", "write", "close"} and all(s["args"][0] == rl.BAD_FD for s in bad)
+    assert all(s["expect"].get("start_ready") == [3, 7] for s in bad) and not any(s["expect"].get("ret") for s in bad)
+
+
+def test_a_set_up_that_failed_or_a_start_without_the_flags_fails_the_run():
+    pl = plan("unfmt", ["stale_err"])
+    text = good_log(pl)
+    assert check(pl, text) == []
+    k = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("P") and p["fname"] == "open")
+    # the set-up open returned -1 (the descriptor argument of the call after it is then -1 too: the log says the same)
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, k["case"], k["tag"])]
+    ret = next(i for i in range(lo, hi) if lines[i].startswith("ret "))
+    lines[ret] = re.sub(r"ret 1 [0-9a-f]{8}", "ret 1 ffffffff", lines[ret])
+    got = [x for x in check(pl, "\n".join(lines) + "\n") if "invalid descriptor" in x]
+    assert got and k["tag"] in got[0]
+    # a call that started with a flag not ready
+    x = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("X") and p["expect"].get("start_ready"))
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, x["case"], x["tag"])]
+    evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+    cells = lines[evs].split(" ")[2].split(",")
+    cells[x["expect"]["start_ready"][0]] = hx(rl.BUSY)
+    lines[evs] = "evs call " + ",".join(cells)
+    assert any("was not ready at the step's start" in y for y in check(pl, "\n".join(lines) + "\n"))
+    # a firstfile set-up that found nothing
+    nx = next(p for p in pl if p["case"] == "stale_err" and p["tag"].startswith("P") and p["fname"] == "firstfile")
+    lines = text.splitlines()
+    lo, hi = step_ranges(lines)[step_number(pl, nx["case"], nx["tag"])]
+    ret = next(i for i in range(lo, hi) if lines[i].startswith("ret "))
+    lines[ret] = re.sub(r"ret 1 [0-9a-f]{8}", "ret 1 00000000", lines[ret])
+    assert any("returned 0" in y for y in check(pl, "\n".join(lines) + "\n"))
+
+
+def test_an_expectation_the_tool_does_not_know_is_a_problem():
+    pl = plan("unfmt", ["stale_err"])
+    pl[3] = dict(pl[3], expect={"nonsense": 1})
+    assert any("does not know" in x for x in check(pl, good_log(pl)))
+
+
+def test_stale_iii_prepares_each_target_first_and_starts_it_in_one_of_the_two_combined_states():
+    steps = [s for s in rl.make_steps("stale") if s["case"] == "stale_iii"]
+    targets = [k for k, s in enumerate(steps) if s["tag"].startswith("X")]
+    assert [steps[k]["fn"] for k in targets] == ["close", "nextfile", "firstfile"] * 2
+    # the four flags are never ready together (the driver is serial, a hardware flag decays a blank after delivery): two states of three
+    assert {n: (st["ready"], st["peeks"], st["gap"]) for n, st in rl.STALE_III_STATES.items()} == {
+        "A": ((0, 2, 6), (6, 0, 2), 0), "B": ((0, 2, 4), (4, 0, 2), 120000)}
+    for n, k in enumerate(targets):
+        state = list(rl.STALE_III_STATES.values())[n // 3]
+        call = steps[k]
+        assert call["expect"]["start_ready"] == list(state["ready"]) and call["tag"].startswith(f"X{state['base'] + n % 3}-")
+        # nothing between the last peek and the call; the peeks are the state's events in its order; the producers before them; the prep before
+        peeks = steps[k - 3:k]
+        assert [s["fn"] for s in peeks] == ["r_peek"] * 3 and [s["args"][1] for s in peeks] == [1 << e for e in state["peeks"]]
+        before = steps[:k - 3]
+        info = [i for i, s in enumerate(before) if s["fn"] == "_card_info"][-2:]
+        assert [before[i]["args"] for i in info] == [[rl.chan(1)], [rl.chan(0)]]
+        assert before[info[0]]["delay"] == state["gap"]
+        preps = [i for i, s in enumerate(before) if s["tag"].startswith("P")]
+        assert all(i < info[0] for i in preps)                        # the set-up (open, firstfile) is done before either producer runs
+    assert [s["tag"] for s in steps if s["fn"] == "_card_info"][:2] == ["S30-close-info-2", "S30-close-info-1"]
+
+
+def test_a_stale_iii_call_that_lost_one_of_its_flags_fails():
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    assert check(pl, text) == []
+    for x in (p for p in pl if p["case"] == "stale_iii" and p["tag"].startswith("X")):
+        lines = text.splitlines()
+        lo, hi = step_ranges(lines)[step_number(pl, x["case"], x["tag"])]
+        evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+        for event in x["expect"]["start_ready"]:
+            cells = lines[evs].split(" ")[2].split(",")
+            cells[event] = hx(rl.BUSY)
+            mutated = lines[:evs] + ["evs call " + ",".join(cells)] + lines[evs + 1:]
+            assert any(f"event {event} " in y and "not ready at the step's start" in y for y in check(pl, "\n".join(mutated) + "\n")), (x["tag"], event)

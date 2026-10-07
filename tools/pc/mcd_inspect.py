@@ -295,6 +295,149 @@ def describe(data):
     return out
 
 
+# --- the description as a structured record ----------------------------------------------------------------------------------------
+
+_RANGE = r"(\d+)(?:-(\d+))?"
+_GROUP = re.compile(_RANGE + r": (all [0-9a-f]{2}|fnv [0-9a-f]{8})$")
+_DATA_GROUP = re.compile(_RANGE + r": ((?:pattern\+\d+(?:,\d+)* x\d+|no pattern), tail (?:mixed|[0-9a-f]{2}x\d+))$")
+_DIR = re.compile(_RANGE + r": state=(0x[0-9a-f]+)\(([^)]*)\) size=(\d+) next=(0x[0-9a-f]+) name=(.*) sum=(ok|BAD)( padding-nonzero)?$")
+_CHAIN = re.compile(r"chain (.*): blocks (\d+(?:->\d+)*)( \(chain does not end\))? states (0x[0-9a-f]+(?:/0x[0-9a-f]+)*)$")
+_CHANGED = re.compile(r"changed since (.*?): (-|none|\d+ frames: .+)$")
+_FRAMES = re.compile(_RANGE + r" \((block|blocks) (\d+)(?:-(\d+))?\)$")
+
+
+def _span(m, i=1):
+    lo = int(m.group(i))
+    hi = int(m.group(i + 1)) if m.group(i + 1) else lo
+    if hi < lo:
+        raise ValueError(f"a range {lo}-{hi} that runs backwards")
+    return lo, hi
+
+
+def _tiles(spans, lo, hi, what):
+    """The (lo, hi) spans, in order, cover lo..hi exactly once."""
+    at = lo
+    for a, b in spans:
+        if a != at:
+            raise ValueError(f"{what}: expected a group starting at {at}, found {a}-{b}")
+        at = b + 1
+    if at != hi + 1:
+        raise ValueError(f"{what}: the groups end at {at - 1}, not {hi}")
+
+
+def _groups(line, prefix, lo, hi, pattern=_GROUP):
+    if not line.startswith(prefix):
+        raise ValueError(f"expected a `{prefix.strip()}` line, found {line[:40]!r}")
+    spans, descs = [], []
+    for part in line[len(prefix):].split("; "):
+        m = pattern.match(part)
+        if not m:
+            raise ValueError(f"`{prefix.strip()}`: a group that is not `<range>: <description>`: {part[:40]!r}")
+        spans.append(_span(m))
+        descs.append(m.group(3))
+    _tiles(spans, lo, hi, prefix.strip())
+    return list(zip(spans, descs))
+
+
+def parse_description(lines):
+    """The structured record of `describe`'s lines, or ValueError naming what is missing, malformed or inconsistent. The lines are, in
+    order: `header`, the directory groups (`dir`, tiling blocks 1-15), `blocks`, one `chain` per first block, `broken frames 16-35`,
+    `replacement frames 36-55`, `frames 56-62`, `frame 63`, `data` (tiling blocks 1-15), `changed since` (the previous copy of the slot
+    and which frames differ from it, or `nothing earlier`). Returns a dict of the parsed fields."""
+    it = iter(lines)
+    cur = next(it, None)
+    rec = {}
+
+    def take():
+        nonlocal cur
+        out, cur = cur, next(it, None)
+        return out
+
+    if cur is None:
+        raise ValueError("no description lines")
+    m = re.match(r"header: magic=(\S+) rest=(zero|nonzero) sum=(ok|BAD)$", cur)
+    if not m:
+        raise ValueError(f"expected the `header` line, found {cur[:40]!r}")
+    rec["header"] = dict(magic=m.group(1), rest=m.group(2), sum=m.group(3))
+    take()
+    dirs = []
+    while cur is not None and cur.startswith("dir "):
+        m = _DIR.match(take()[4:])
+        if not m:
+            raise ValueError("a `dir` line that is not `<range>: state=... size=... next=... name=... sum=...`")
+        state = int(m.group(3), 16)
+        if m.group(4) != STATE_NAMES.get(state, "?"):
+            raise ValueError(f"a `dir` line whose state name {m.group(4)!r} is not the one of {state:#x}")
+        dirs.append(dict(span=_span(m), state=state, size=int(m.group(5)), nxt=int(m.group(6), 16), name=m.group(7), sum_ok=m.group(8) == "ok",
+                         padding_nonzero=bool(m.group(9))))
+    _tiles([d["span"] for d in dirs], 1, 15, "the `dir` lines")
+    rec["dirs"] = dirs
+    m = re.match(r"blocks: (\d+) used, (\d+) free, (\d+) other$", cur or "")
+    if not m:
+        raise ValueError(f"expected the `blocks` line, found {(cur or 'the end')[:40]!r}")
+    take()
+    count = lambda states: sum(d["span"][1] - d["span"][0] + 1 for d in dirs if d["state"] in states)  # noqa: E731
+    used, free = count((0x51, 0x52, 0x53)), count((0xA0, 0xA1, 0xA2, 0xA3))
+    want = (used, free, 15 - used - free)
+    if tuple(int(g) for g in m.groups()) != want:
+        raise ValueError(f"the `blocks` line {m.group(0)!r} does not match the `dir` lines ({want[0]} used, {want[1]} free, {want[2]} other)")
+    rec["blocks"] = want
+    chains = []
+    while cur is not None and cur.startswith("chain "):
+        m = _CHAIN.match(take())
+        if not m:
+            raise ValueError("a `chain` line that is not `chain <name>: blocks a->b states ...`")
+        seq = [int(x) for x in m.group(2).split("->")]
+        states = [int(x, 16) for x in m.group(4).split("/")]
+        if len(states) != len(seq) or states[0] != 0x51:
+            raise ValueError(f"a `chain` line whose states do not fit its blocks {seq}")
+        chains.append(dict(name=m.group(1), blocks=seq, ends=not m.group(3), states=states))
+    firsts = [(d["span"][0], d["name"]) for d in dirs if d["state"] == 0x51]
+    if [(c["blocks"][0], c["name"]) for c in chains] != firsts:
+        raise ValueError(f"the `chain` lines {[(c['blocks'][0], c['name']) for c in chains]} are not one per first block {firsts}")
+    rec["chains"] = chains
+    for key, prefix, lo, hi in (("broken", "broken frames 16-35: ", 16, 35), ("replacement", "replacement frames 36-55: ", 36, 55),
+                                ("unused", "frames 56-62: ", 56, 62)):
+        rec[key] = _groups(take() if cur is not None else "", prefix, lo, hi)
+    m = re.match(r"frame 63: (== frame 0|all [0-9a-f]{2}|fnv [0-9a-f]{8})$", cur or "")
+    if not m:
+        raise ValueError(f"expected the `frame 63` line, found {(cur or 'the end')[:40]!r}")
+    take()
+    rec["frame63"] = m.group(1)
+    rec["data"] = _groups(take() if cur is not None else "", "data ", 1, 15, _DATA_GROUP)
+    m = _CHANGED.match(cur or "")
+    if not m:
+        raise ValueError(f"expected the `changed since` line, found {(cur or 'the end')[:40]!r}")
+    take()
+    prev, what = m.group(1), m.group(2)
+    if prev == "nothing earlier":
+        if what != "-":
+            raise ValueError("`changed since nothing earlier` with a frame list")
+        rec["changed"] = (None, [])
+    elif what == "-":
+        raise ValueError(f"`changed since {prev}` without a frame list")
+    elif what == "none":
+        rec["changed"] = (prev, [])
+    else:
+        total, _, rest = what.partition(" frames: ")
+        spans = []
+        for part in rest.split("; "):
+            fm = _FRAMES.match(part)
+            if not fm:
+                raise ValueError(f"`changed since`: a frame range that is not `<a>-<b> (block n)`: {part[:40]!r}")
+            lo, hi = _span(fm)
+            b0, b1 = _span(fm, 4)
+            if (b0, b1) != (lo // 64, hi // 64) or (fm.group(3) == "block") != (b0 == b1) or hi >= FRAMES:
+                raise ValueError(f"`changed since`: the blocks of frames {lo}-{hi} are not what the text says")
+            spans.append((lo, hi))
+        if sum(b - a + 1 for a, b in spans) != int(total) or any(x[1] >= y[0] for x, y in zip(spans, spans[1:])):
+            raise ValueError("`changed since`: the frame total or the order of the ranges is wrong")
+        rec["changed"] = (prev, spans)
+    if cur is not None:
+        raise ValueError(f"a line after the `changed since` line: {cur[:40]!r}")
+    return rec
+
+
 def changed_frames(a, b):
     """The frames that differ between two images, as [(first, last)] ranges."""
     out = []
@@ -321,6 +464,22 @@ def frames_text(ranges):
     return f"{total} frames: " + "; ".join(parts)
 
 
+def build_image_file(name, out, build=None):
+    """Writes the image `name` to `out` under `build` (default the repository's build/): the path judged by `buildpath.under_build`, an
+    existing file must be a plain file with one hard link (preflight, before any directory is created), the directories are created, the
+    rule is judged again and the bytes are published through a temporary file and a rename by `buildpath.publish_confined` (a file
+    hard-linked or linked after the preflight is refused there, never truncated). Raises SetupError."""
+    build = ROOT / "build" if build is None else Path(build)
+    out = buildpath.under_build(out, "OUT", build=build, error=SetupError)
+    buildpath.check_output_file(out, "OUT", SetupError)
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise SetupError(f"OUT {out}: {e.strerror or e}") from e
+    buildpath.publish_confined(out, image(name), "OUT", build=build, error=SetupError)
+    return out
+
+
 def cli(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -335,12 +494,10 @@ def cli(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "build":
         try:
-            out = buildpath.under_build(a.out, "OUT", build=ROOT / "build", error=SetupError)
+            out = build_image_file(a.name, a.out)
         except SetupError as e:
             print(f"mcd_inspect: setup error: {e}", file=sys.stderr)
             return 2
-        Path(out).parent.mkdir(parents=True, exist_ok=True)
-        Path(out).write_bytes(image(a.name))
         return 0
     if a.cmd == "diff":
         print(frames_text(changed_frames(Path(a.file_a).read_bytes(), Path(a.file_b).read_bytes())))

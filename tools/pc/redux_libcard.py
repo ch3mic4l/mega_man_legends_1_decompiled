@@ -58,6 +58,7 @@ import buildpath  # noqa: E402
 import mcd_inspect  # noqa: E402
 import psxexe  # noqa: E402
 import redux_libcd as rc  # noqa: E402
+import redux_rand  # noqa: E402
 import smoke  # noqa: E402
 
 SetupError = rc.SetupError
@@ -132,13 +133,19 @@ def fname(slot, n):
 
 def step(case, tag, fn, *args, delay=0, setup=False, wait=False, pre=(), fill=(), look=(), hashes=(), expect=None, fd=None, opens=False,
          cards=()):
-    """One step: `fn` is a symbol (the game's library or the stub's), `args` ints or symbol names; `expect` a dict of the
-    observations `validate` demands beyond the common ones. `opens`: the step is an `open` whose return is a file descriptor (True: the
+    """One step: `fn` is a symbol (the game's library or the stub's), `args` ints or symbol names; `expect` a dict of what `validate`
+    demands beyond the common observations (`EXPECT_KEYS`): `ret` `"fd"` (the call returned a descriptor, not -1) or `"nonzero"` (the
+    call returned something other than 0): a trial's set-up step must have worked, or the trial measured an invalid-descriptor path;
+    `start_ready` [event indices]: those events' status words read ready at the step's start: the stale flags the trial is about.
+    `opens`: the step is an `open` whose return is a file descriptor (True: the
     last one; a string: also remembered under that name); `fd`: the 1-based position of an argument that is the descriptor the last
     `open` returned, or `(position, name)` for the one a named `open` returned (the plan cannot know it; the probe fills it in and the
     log shows the value). `cards`: [(tag, slot)], the card files to copy and describe at the end of the step (tags unique in a plan)."""
     return dict(case=case, tag=tag, fn=fn, args=list(args), delay=delay, setup=setup, wait=wait, pre=list(pre), fill=list(fill),
                 look=list(look), hashes=list(hashes), expect=expect or {}, fd=fd, opens=opens, cards=list(cards))
+
+
+EXPECT_KEYS = ("ret", "start_ready")
 
 
 def fd_spec(fd):
@@ -686,17 +693,23 @@ def case_dirty1():
 
 # --- the stale starts ----------------------------------------------------------------------------------------------------------------
 
-def stale_x(c, slot, kind, k):
+def stale_x(c, slot, kind, k, present=True):
     """(prep steps, the call step, after steps) for the call `kind` on `slot` with the card present, as they are tried after a
-    producer has left events ready. `k` numbers the trial (create names)."""
+    producer has left events ready. `k` numbers the trial (create names). `present`: the slot holds a card with the files the trial
+    needs (DASH00 for the open/read/write/close kinds): the set-up steps (an `open` that must return a descriptor, a `firstfile` that must
+    find a file) then carry `expect`, and `validate` fails a capture whose set-up did not work. The `-badfd` kinds are the labelled
+    invalid-descriptor trials: no set-up, the descriptor argument is -1 on purpose."""
     ch = chan(slot)
     scan, fmt = STR_SCAN[slot], STR_FMT[slot]
     d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
     t = f"{k}-{kind}"
+    ok_fd = {"ret": "fd"} if present else None
+    ok_file = {"ret": "nonzero"} if present else None
     if kind == "firstfile":
         return [], step(c, f"X{t}", "firstfile", scan, DIR, **d), []
     if kind == "nextfile":
-        return [step(c, f"P{t}-first", "firstfile", scan, DIR, **d)], step(c, f"X{t}", "nextfile", DIR, look=dir_look("dirent")), []
+        return ([step(c, f"P{t}-first", "firstfile", scan, DIR, expect=ok_file, **d)],
+                step(c, f"X{t}", "nextfile", DIR, look=dir_look("dirent")), [])
     if kind == "open-miss":
         return [], step(c, f"X{t}", "open", sv(f"bu{slot}0:NOSUCH-FILE"), 1, opens=True), []
     if kind == "open-exist":
@@ -704,15 +717,21 @@ def stale_x(c, slot, kind, k):
     if kind == "create":
         return [], step(c, f"X{t}", "open", stale_name(slot, k % 8), (1 << 16) | 0x200, opens=True), [step(c, f"Z{t}-close", "close", 0, fd=1)]
     if kind == "read":
-        return ([step(c, f"P{t}-open", "open", save_name(slot, 0), 1, opens=True)],
+        return ([step(c, f"P{t}-open", "open", save_name(slot, 0), 1, opens=True, expect=ok_fd)],
                 step(c, f"X{t}", "read", 0, DST, 0x100, fd=1, fill=[(DST, 0x200)], hashes=[("dst", DST, 0x100)]),
                 [wait_step(c, f"Z{t}-wait", hashes=[("dst", DST, 0x100)]), step(c, f"Z{t}-close", "close", 0, fd=1)])
     if kind == "write":
-        return ([step(c, f"P{t}-open", "open", save_name(slot, 0), 2, opens=True)],
+        return ([step(c, f"P{t}-open", "open", save_name(slot, 0), 2, opens=True, expect=ok_fd)],
                 step(c, f"X{t}", "write", 0, SRC, 0x100, fd=1),
                 [wait_step(c, f"Z{t}-wait"), step(c, f"Z{t}-close", "close", 0, fd=1)])
     if kind == "close":
-        return [step(c, f"P{t}-open", "open", save_name(slot, 0), 1, opens=True)], step(c, f"X{t}", "close", 0, fd=1), []
+        return [step(c, f"P{t}-open", "open", save_name(slot, 0), 1, opens=True, expect=ok_fd)], step(c, f"X{t}", "close", 0, fd=1), []
+    if kind == "read-badfd":
+        return [], step(c, f"X{t}", "read", BAD_FD, DST, 0x100, fill=[(DST, 0x200)], hashes=[("dst", DST, 0x100)]), [wait_step(c, f"Z{t}-wait")]
+    if kind == "write-badfd":
+        return [], step(c, f"X{t}", "write", BAD_FD, SRC, 0x100), [wait_step(c, f"Z{t}-wait")]
+    if kind == "close-badfd":
+        return [], step(c, f"X{t}", "close", BAD_FD), []
     if kind == "format":
         return [], step(c, f"X{t}", "format", fmt), [wait_step(c, f"Z{t}-wait")]
     if kind == "info":
@@ -722,18 +741,23 @@ def stale_x(c, slot, kind, k):
     raise KeyError(kind)
 
 
-def stale_trial(c, producer, slot, kind, k, peek, long_settle=False):
+BAD_FD = 0xFFFFFFFF        # the descriptor of the invalid-descriptor trials: what a failed `open` returns
+
+
+def stale_trial(c, producer, slot, kind, k, peek, long_settle=False, present=True):
     """One trial: flush; the call's own set-up (open a file...); flush; the producer (an asynchronous call left unconsumed); `peek` (the
     events whose first ready one ends the wait, read only: the call follows ~34 cycles later, the kernel has not reset anything); the call;
-    whatever it needs to finish; a flush that takes what is left. The call step's start and end vectors are the measurement.
+    whatever it needs to finish; a flush that takes what is left. The call step's start and end vectors are the measurement, and the call
+    step's `expect` names the two events the peeks found ready: `validate` requires them ready at its start (unless `long_settle`).
     `long_settle`: `VSync(0)` and `VSync(6)` instead of the peek, the way r2's trials settled (the kernel's own reset of the hardware
-    events shows)."""
-    prep, call, after = stale_x(c, slot, kind, k)
+    events shows); the start vector is then whatever is left and is not required. `present`: see `stale_x`."""
+    prep, call, after = stale_x(c, slot, kind, k, present)
     pn, pargs = producer
     if long_settle:
         wait = [step(c, f"S{k}-{kind}-sync", "VSync", 0), step(c, f"S{k}-{kind}-settle", "VSync", 6)]
     else:
         wait = [peek_step(c, f"S{k}-{kind}-peek-sw", 1 << peek[0]), peek_step(c, f"S{k}-{kind}-peek-hw", 1 << peek[1])]
+        call["expect"] = dict(call["expect"], start_ready=list(peek))
     # a rest first: `_card_info` is refused (returns 0) for a while after an earlier operation on its channel (the `infoq` record), and
     # a refused producer leaves nothing stale
     return ([step(c, f"R{k}-{kind}-sync", "VSync", 0), step(c, f"R{k}-{kind}-rest", "VSync", REST), aflush(c, f"F{k}-{kind}-a")] + prep + [aflush(c, f"F{k}-{kind}-b"), step(c, f"S{k}-{kind}", pn, *pargs)] + wait
@@ -741,13 +765,14 @@ def stale_trial(c, producer, slot, kind, k, peek, long_settle=False):
 
 
 PRESENT_KINDS = ("firstfile", "nextfile", "open-miss", "open-exist", "create", "read", "write", "close", "info", "load")
+BADFD_KINDS = ("read-badfd", "write-badfd", "close-badfd")
 ABSENT_KINDS = ("firstfile", "nextfile", "open-miss", "create", "format", "info", "load")
 
 
-def stale_trials(c, producer, slot, kinds, k0, peek):
+def stale_trials(c, producer, slot, kinds, k0, peek, present=True):
     st = []
     for i, kind in enumerate(kinds):
-        st += stale_trial(c, producer, slot, kind, k0 + i, peek)
+        st += stale_trial(c, producer, slot, kind, k0 + i, peek, present=present)
     return st
 
 
@@ -776,31 +801,54 @@ def case_stale_ii():
     c = "stale_ii"
     prod = ("_card_info", (chan(0),))
     st = [step(c, "VSync-0", "VSync", 0)] + stale_trials(c, prod, 0, PRESENT_KINDS, 0, (0, 4))
-    st += stale_trials(c, prod, 1, ABSENT_KINDS, 10, (0, 4))
+    st += stale_trials(c, prod, 1, ABSENT_KINDS, 10, (0, 4), present=False)
     return st
 
 
+# (iii) the two combined stale states the driver can produce. The four flags SW IOE (0), SW TIMEOUT (2), HW IOE (4) and HW TIMEOUT (6) are
+# never ready together (measured, T1 r2): the card driver runs one operation at a time, slot 2's no-card info delivers its TIMEOUT at the
+# third vertical blank after its call (V3) and slot 1's info delivers its IOE one blank after the driver is free, and a hardware event is
+# reset at the blank after the one that delivered it. So there are two states, each a (gap, ready events, order of the peeks) triple:
+#   A  slot 2's info, slot 1's info at once: both IOEs at V1, both TIMEOUTs at V3; the HW IOE is reset at V2, so at V3..V4 0, 2 and 6 are ready
+#   B  slot 1's info 1.75 blanks after slot 2's: it waits for the driver, so its IOEs come at V4 (the HW TIMEOUT was reset at V4, just
+#      before); at V4..V5 0, 2 and 4 are ready
+STALE_III_STATES = {"A": dict(base=30, gap=0, ready=(0, 2, 6), peeks=(6, 0, 2)),
+                    "B": dict(base=40, gap=120000, ready=(0, 2, 4), peeks=(4, 0, 2))}   # gap: spin iterations (8.2 cycles each) after slot 2's info
+
+
 def case_stale_iii():
-    """(iii) both stale producers in one: slot 1's info and slot 2's info both left unconsumed (SW and HW, IOE and TIMEOUT, ready), then
-    the calls that matter to the game: close, nextfile, firstfile."""
+    """(iii) both stale producers in one: slot 2's info and slot 1's info both left unconsumed, then the calls that matter to the game:
+    close, nextfile, firstfile, each in the two combined states of `STALE_III_STATES`. Each target is prepared first (the open, the first
+    `firstfile`), then the producers are run and peeked immediately before it, so that the call itself starts in the combined state: its
+    `expect` names the ready events, and `validate` fails a capture whose call did not start with exactly those ready. (The first version
+    of this case expected all four, and called slot 1's info 0.7 blank after slot 2's; neither the four nor the state it did reach existed.)
+    """
     c = "stale_iii"
-    # the hardware events are reset by the kernel about a vertical blank after they are delivered, so slot 2's TIMEOUT (delivered 2.8
-    # blanks after the call) and slot 1's IOE (1.1 blanks) only coincide when slot 1's call comes ~2 blanks after slot 2's
-    st = [step(c, "VSync-0", "VSync", 0), aflush(c, "flush-0"), step(c, "S-info-2", "_card_info", chan(1)),
-          step(c, "S-sync", "VSync", 0), step(c, "S-wait", "VSync", 1),
-          step(c, "S-info-1", "_card_info", chan(0)), peek_step(c, "S-peek-1", 1 << 6), peek_step(c, "S-peek-2", 1 << 4)]
-    for i, kind in enumerate(("close", "nextfile", "firstfile")):
-        prep, call, after = stale_x(c, 0, kind, 30 + i)
-        st += prep + [call] + after + [aflush(c, f"F{i}-flush")]
+    st = [step(c, "VSync-0", "VSync", 0)]
+    for name, state in STALE_III_STATES.items():
+        for i, kind in enumerate(("close", "nextfile", "firstfile")):
+            k = state["base"] + i
+            prep, call, after = stale_x(c, 0, kind, k)
+            call["expect"] = dict(call["expect"], start_ready=list(state["ready"]))
+            st += ([step(c, f"R{k}-{kind}-sync", "VSync", 0), step(c, f"R{k}-{kind}-rest", "VSync", REST), aflush(c, f"F{k}-{kind}-a")] + prep
+                   + [aflush(c, f"F{k}-{kind}-b"), step(c, f"S{k}-{kind}-align", "VSync", 0),
+                      step(c, f"S{k}-{kind}-info-2", "_card_info", chan(1), delay=state["gap"]),
+                      step(c, f"S{k}-{kind}-info-1", "_card_info", chan(0))]
+                   + [peek_step(c, f"S{k}-{kind}-peek-{e}", 1 << e) for e in state["peeks"]]
+                   + [call] + after + [aflush(c, f"F{k}-{kind}-c")])
     return st
 
 
 def case_stale_err():
     """(iv) the NEW events left ready by `_card_load` on slot 1 (the unformatted image: the load ends with NEW, no ERROR event has been seen
-    anywhere), then each call on slot 2 (a fresh, formatted card). Runs before `unf1`, which formats slot 1."""
+    anywhere), then each call on slot 2, which holds the populated image (DASH00-02 and the other title's files: the open, read, write,
+    close and nextfile trials need a file that exists, and each trial's set-up step must have worked: `stale_x`'s `expect`). The three
+    `-badfd` trials at the end are the invalid-descriptor paths (descriptor -1 on purpose), kept apart by their names. Runs before `unf1`,
+    which formats slot 1."""
     c = "stale_err"
     prod = ("_card_load", (chan(0),))
-    return ([step(c, "VSync-0", "VSync", 0)] + stale_trials(c, prod, 1, PRESENT_KINDS, 0, (3, 7)) + stale_trial(c, prod, 1, "format", 20, (3, 7)))
+    return ([step(c, "VSync-0", "VSync", 0)] + stale_trials(c, prod, 1, PRESENT_KINDS, 0, (3, 7))
+            + stale_trials(c, prod, 1, BADFD_KINDS, 30, (3, 7)) + stale_trial(c, prod, 1, "format", 20, (3, 7)))
 
 
 CASES = dict(init=case_init, idle=case_idle, status1=lambda: case_status(0), infoq=case_infoq, loadq=case_loadq, status2=lambda: case_status(1),
@@ -827,7 +875,7 @@ VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "fi
                  "dirty": ("init", "idle", "dirty1"),
                  "stale": ("init", "idle", "stale_i", "stale_ii", "stale_iii", "stale_z")}
 # the card image of each slot a variant starts with (`mcd_inspect.IMAGES`; slot -> name); a slot without one gets no file, so Redux makes its own
-VARIANT_IMAGES = {"unfmt": {0: "unformatted"}, "badhdr": {0: "badhdr"}, "baddir": {0: "baddir"}, "full": {0: "full"},
+VARIANT_IMAGES = {"unfmt": {0: "unformatted", 1: "populated"}, "badhdr": {0: "badhdr"}, "baddir": {0: "baddir"}, "full": {0: "full"},
                   "populated": {0: "populated"}, "popfmt": {0: "populated"}, "dirty": {0: "dirty"}, "stale": {0: "populated"}}
 SLOT2_EMPTY = ("nocard", "stale")        # the variants whose second slot holds no card
 ALWAYS = ("init", "initn", "idle")
@@ -1162,6 +1210,8 @@ def _run_plan(redux, variant, cue, steps, work, timeout, log, bios_file=None):
         problems = validate(resolved, logs, raw, text, snaps)
         if not problems:
             attach_cards(logs, snaps)
+            # the record this run will keep must pass the check a retained capture is held to
+            problems += cards_problems(resolved, logs, cards_text(logs))
         if problems:
             more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
             return False, f"the probe said {text} but the evidence is incomplete: " + "; ".join(problems[:3]) + more, logs, bios
@@ -1391,6 +1441,25 @@ def card_problems(who, p, st, snaps):
     return problems
 
 
+def expect_problems(who, p, st):
+    """What the plan demanded of the step beyond the common observations (`step`'s `expect`): a set-up step that must have worked (an
+    `open` that returned a descriptor, a `firstfile` that found a file), and the events that must have been ready at the step's start (the
+    stale flags the trial is about, read from the control blocks)."""
+    ex = p.get("expect") or {}
+    problems = [f"{who}: the plan expects `{k}`, which this tool does not know" for k in ex if k not in EXPECT_KEYS]
+    ret = st.ret[0] if st.ret else None
+    if ex.get("ret") == "fd" and ret in (None, 0xFFFFFFFF):
+        problems.append(f"{who}: the set-up `open` returned -1 ({ret if ret is None else hex(ret)}): the trial after it would measure an invalid descriptor")
+    elif ex.get("ret") == "nonzero" and not ret:
+        problems.append(f"{who}: the set-up call returned 0: the trial after it has nothing to continue")
+    elif ex.get("ret") not in (None, "fd", "nonzero"):
+        problems.append(f"{who}: unknown `ret` expectation {ex['ret']!r}")
+    for i in ex.get("start_ready", ()):
+        if st.evs_call is None or not 0 <= i < 8 or st.evs_call[i] != READY:
+            problems.append(f"{who}: event {i} ({ename(i)}) was not ready at the step's start, as the trial is meant to start")
+    return problems
+
+
 def validate(plan, logs, raw, text, snaps=None):
     """The evidence a PASS needs, as a list of problems (empty: the run is complete). The *values* seen are never judged here, only that
     each observation the plan asks for is there, that two observers of the same fact agree and that the event state, replayed in order,
@@ -1471,6 +1540,7 @@ def validate(plan, logs, raw, text, snaps=None):
             if tag not in st.hashes or st.hashes[tag][:2] != (addr, n):
                 problems.append(f"{who}: the hash {tag!r} is missing or of the wrong range")
         problems += card_problems(who, p, st, snaps)
+        problems += expect_problems(who, p, st)
         if p.get("setup"):
             setup_seen = True
             problems += table_problems(who, st)
@@ -1511,19 +1581,59 @@ def cards_text(logs):
     return "\n".join(out) + "\n" if out else None
 
 
+def split_cards_text(text):
+    """[(header line, [body lines without their two-space indent])] of a card record; ValueError on a line that is neither."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith("== "):
+            out.append((ln, []))
+        elif ln.startswith("  ") and out:
+            out[-1][1].append(ln[2:])
+        else:
+            raise ValueError(f"a line of the card record that is neither a header nor an indented description line: {ln[:40]!r}")
+    return out
+
+
 def cards_problems(plan, logs, text):
-    """A retained capture's card record against its log: a header per copy, in order, with the log's slot, length and hash. The description
-    under it was made from the copy itself and cannot be re-derived from the log; the headers tie the two together."""
+    """A retained capture's card record against its log. The headers must be those of the log's `card` lines, in order (slot, length and
+    hash). Each description under a header was made from the copy itself, which is gone, so it cannot be re-derived: it must be
+    **complete** (`mcd_inspect.parse_description`: every line kind of the structure, in order, the directory and data groups tiling the
+    15 blocks, the counts agreeing with the directory, one chain per first block, the frame groups tiling their ranges) and **its own**:
+    its `changed since` line names the copy of the same slot before it in the log (or nothing earlier), and says `none` exactly when
+    the two copies have the same hash."""
     want = [card_header(tag, *logs[k].cards[tag]) for k, p in enumerate(plan) if k < len(logs) for tag, _ in p.get("cards", ())
             if tag in logs[k].cards]
     if not any(p.get("cards") for p in plan):
         return []
     if text is None:
         return ["the card record (<variant>.cards.txt) is missing"]
-    got = [ln for ln in text.splitlines() if ln.startswith("== ")]
+    try:
+        parts = split_cards_text(text)
+    except ValueError as e:
+        return [str(e)]
+    got = [h for h, _ in parts]
     if got != want:
         return [f"the card record has {len(got)} headers, the log {len(want)} card copies, or they differ"]
-    return []
+    problems = []
+    last = {}
+    copies = [(tag, logs[k].cards[tag]) for k, p in enumerate(plan) if k < len(logs) for tag, _ in p.get("cards", ()) if tag in logs[k].cards]
+    for (tag, (slot, _n, h)), (_hdr, body) in zip(copies, parts):
+        try:
+            rec = mcd_inspect.parse_description(body)
+        except ValueError as e:
+            problems.append(f"card copy {tag!r}: its description is not a complete structural record: {e}")
+            last[slot] = (tag, h)
+            continue
+        prev_tag, frames = rec["changed"]
+        before = last.get(slot)
+        if prev_tag != (before[0] if before else None):
+            problems.append(f"card copy {tag!r}: `changed since` names {prev_tag!r}, the copy of slot {slot} before it in the log is "
+                            f"{before[0] if before else 'none'!r}")
+        elif before and bool(frames) == (before[1] == h):
+            problems.append(f"card copy {tag!r}: `changed since` lists {len(frames)} ranges, but its hash is "
+                            f"{'equal to' if before[1] == h else 'different from'} the earlier copy's")
+        last[slot] = (tag, h)
+    return problems
 
 
 # --- the printed record --------------------------------------------------------------------------------------------------------------
@@ -1650,6 +1760,17 @@ def revalidate(variant, path, only=None):
     return problems, logs
 
 
+def check_inputs(out, scratch, inputs):
+    """Refuses (SetupError, before any directory is created or Redux started) an input `(path, what)` that is, or resolves into, the
+    output directory `out` or the scratch parent: a BIOS image named `<out>/present.log` would be replaced by the run's own log, the disc
+    image or a binary in the scratch directory deleted with it. The rule is `redux_rand.check_inputs`: `realpath` (every symbolic link
+    followed) judged against both directories, and an existing input compared by (st_dev, st_ino) with the entries already in `out`."""
+    try:
+        redux_rand.check_inputs(out, scratch, inputs)
+    except redux_rand.SetupError as e:
+        raise SetupError(str(e)) from e
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--variant", action="append", choices=sorted(VARIANT_CASES), help="present (both slots hold a card; default), swapped (the same with slot 2 first: whether a difference between the slots is the slot or the order) nocard (slot 2 empty), infoq (when `_card_info` refuses) or loadq (what `_card_load`'s duration depends on); T1: fresh (Redux's own card files), gameseq (the game's ready and NEW-branch sequences, loads to completion), newcard (no `_bu_init`), unfmt / badhdr / baddir / full / populated / dirty (images built by tools/pc/mcd_inspect.py in slot 1), stale (stale-ready starts, slot 2 empty); repeatable")
@@ -1718,6 +1839,8 @@ def main(argv=None):
             pre.file(out / f"{v}.bios", "the BIOS record")
             pre.file(out / f"{v}.cards.txt", "the card record")
         parent = pre.scratch(SCRATCH_PARENT)
+        check_inputs(out, parent, [(redux, "the Redux binary"), (cue, "the disc image cue"), (EXE, "the game EXE"), (ELF, "the game ELF"),
+                                   *([(bios_file, "the BIOS file")] if bios_file else [])])
         try:
             out.mkdir(parents=True, exist_ok=True)
         except OSError as e:
