@@ -15,8 +15,8 @@ as `<out>/<name>.log`) whatever happens, so a stalled run leaves its partial tra
 Output safety (the rules of `redux_frame`'s): `--out` and both files are checked before anything starts (under build/ by their own
 spelling: no `..`, no symbolic link among the components, the final file not a link and, if it exists, a plain file with one hard link; an
 outside or linked path is exit 2 and nothing is created). gdb never opens a path of its own: this script creates the trace as a fresh
-exclusive file in a private scratch directory under `build/pc/frame-work` and hands gdb the open descriptor (`TRACE_FD`; the gdb script
-refuses to run without one), then publishes it to the checked destination all or nothing (fsync, rename).
+exclusive file in a private scratch directory under `build/pc/frame-work` and hands gdb the open descriptor (`TRACE_FD`) and the file's path (`TRACE_PATH`; the
+gdb script refuses to run unless the descriptor is that file, under build/ with no link), then publishes it to the checked destination all or nothing (fsync, rename).
 
 The run passes only when gdb exits 0 after the program's own `pc_game: frames N reached`, and the trace is whole
 (`redux_frame.validate_trace`: its completion marker with the counters of every line, the passes 1, 2, ... in order up to at least N,
@@ -149,7 +149,7 @@ def main(argv=None):
     fd = os.open(scratch_trace, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     code = timed_out = interrupted = publish_error = None
     try:
-        env = dict(os.environ, MML_PC_MISSING="abort", TRACE_FD=str(fd))
+        env = dict(os.environ, MML_PC_MISSING="abort", TRACE_FD=str(fd), TRACE_PATH=str(scratch_trace))
         env.pop("TRACE_OUT", None)
         try:
             code, timed_out = supervise(cmd, env, fd, scratch_log, a.timeout, a.grace)

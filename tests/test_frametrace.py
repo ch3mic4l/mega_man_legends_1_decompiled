@@ -424,6 +424,7 @@ def test_the_gdb_script_has_no_path_of_its_own_to_open():
     src = SCRIPT.read_text()
     assert "TRACE_OUT" not in src.split('"""', 2)[2] and 'open("' not in src and "open(os.environ" not in src
     assert 'os.environ["TRACE_FD"]' in src and "S_ISREG" in src and "st_nlink" in src
+    assert 'os.environ.get("TRACE_PATH"' in src and "st_ino" in src and "S_ISLNK" in src
 
 
 @pytest.mark.skipif(not __import__("shutil").which("gdb"), reason="no gdb")
@@ -443,3 +444,70 @@ def test_the_gdb_script_refuses_without_a_descriptor_or_with_a_shared_file(tmp_p
                        env=dict(env, TRACE_FD=str(fd)), cwd=tmp_path)
     os.close(fd)
     assert "not a regular file with one link" in r.stdout + r.stderr and a.read_text() == "keep"
+
+
+def run_gdb_script(tmp_path, fd, trace_path, marker):
+    """The script under gdb with an inferior that would leave `marker` if it ran (the script's own `run` comes after the checks)."""
+    env = {k: v for k, v in os.environ.items() if k not in ("TRACE_FD", "TRACE_PATH", "TRACE_OUT")}
+    env["TRACE_FD"] = str(fd)
+    if trace_path is not None:
+        env["TRACE_PATH"] = str(trace_path)
+    return subprocess.run(["gdb", "-batch", "-nx", "-x", str(SCRIPT), "--args", "/bin/sh", "-c", f"echo ran > {marker}"],
+                          capture_output=True, text=True, timeout=60, pass_fds=(fd,), env=env, cwd=tmp_path)
+
+
+@pytest.fixture
+def build_scratch():
+    parent = ROOT / "build" / "pc" / "frame-work"
+    parent.mkdir(parents=True, exist_ok=True)
+    d = Path(__import__("tempfile").mkdtemp(prefix="mml-test-frametrace-", dir=parent))
+    yield d
+    __import__("shutil").rmtree(d, ignore_errors=True)
+
+
+@pytest.mark.skipif(not __import__("shutil").which("gdb"), reason="no gdb")
+def test_the_gdb_script_refuses_a_descriptor_that_is_not_the_checked_scratch_file(tmp_path, build_scratch):
+    victim = tmp_path / "victim"
+    victim.write_text("keep me")
+    marker = tmp_path / "marker"
+    link = tmp_path / "link"
+    link.symlink_to(victim)
+    inside_link = build_scratch / "inside"
+    inside_link.symlink_to(victim)
+    scratch = build_scratch / "trace"
+    scratch.write_text("")
+    cases = [
+        ("outside file, its own path", os.open(victim, os.O_WRONLY), victim, "not under build/"),
+        ("outside file through a symlink", os.open(link, os.O_WRONLY), link, "not under build/"),
+        ("outside file, a path under build/ that is a symlink to it", os.open(inside_link, os.O_WRONLY), inside_link, "symbolic link"),
+        ("outside file, the scratch path claimed", os.open(victim, os.O_WRONLY), scratch, "device/inode differ"),
+        ("no path", os.open(victim, os.O_WRONLY), None, "normalized absolute path"),
+        ("relative path", os.open(victim, os.O_WRONLY), Path("build/pc/x"), "normalized absolute path"),
+        ("read-only descriptor of the scratch file", os.open(scratch, os.O_RDONLY), scratch, "not open for writing"),
+    ]
+    for what, fd, path, why in cases:
+        try:
+            r = run_gdb_script(tmp_path, fd, path, marker)
+        finally:
+            os.close(fd)
+        assert why in r.stdout + r.stderr, (what, r.stdout, r.stderr)
+        assert not marker.exists(), what                       # the inferior never started
+        assert victim.read_text() == "keep me", what
+    assert (scratch.read_text(), list(tmp_path.glob("marker"))) == ("", [])
+
+
+@pytest.mark.skipif(not __import__("shutil").which("gdb"), reason="no gdb")
+def test_the_gdb_script_accepts_the_checked_scratch_file(tmp_path, build_scratch):
+    """the control: the same call with the runner's own file gets past the checks (it then reaches its breakpoints, which a program without
+    pc_game's symbols cannot take: that error is not this test's business)"""
+    scratch = build_scratch / "trace"
+    fd = os.open(scratch, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    marker = tmp_path / "marker"
+    try:
+        r = run_gdb_script(tmp_path, fd, scratch, marker)
+    finally:
+        os.close(fd)
+    out = r.stdout + r.stderr
+    assert "TRACE_FD" not in out and "TRACE_PATH" not in out, out
+    assert "Breakpoint 1 (pc_hook_frame) pending" in out, out
+    assert not marker.exists()                                 # the script's own `run` was never reached either

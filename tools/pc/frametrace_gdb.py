@@ -1,10 +1,11 @@
 """The PC side of the buffer-phase trace: a gdb script (docs/pc-port.md, "Buffer phase"; M7 m7-bufphase). Run it through
 `tools/pc/frametrace_pc.py` (`.venv/bin/python tools/pc/frametrace_pc.py --frames 4400`), which checks the output paths, supervises gdb
 and its program as a process group with a wall-clock timeout, and validates the trace; the script itself writes only to a file
-descriptor the runner hands it (`TRACE_FD`, a regular file with one link, `fstat`-checked here) and refuses to start without one, so it
-cannot truncate a path of its own.
+descriptor the runner hands it (`TRACE_FD`, `fstat`-checked here against `TRACE_PATH`, the runner's scratch file: an absolute path under
+this checkout's `build/` with no link component, a regular file with one link, the same device and inode as the descriptor) and refuses to
+start, before the program runs, without one, so it cannot write to a file the runner did not create.
 
-    TRACE_FD=N gdb -batch -x tools/pc/frametrace_gdb.py --args build/pc/pc_game --cue ... --exe-sha1 ... \\
+    TRACE_FD=N TRACE_PATH=/abs/build/pc/frame-work/.../trace gdb -batch -x tools/pc/frametrace_gdb.py --args build/pc/pc_game --cue ... --exe-sha1 ... \\
         --card1 build/pc/cards/NAME.mcd --card1-scratch --press cd:9+400 START,6 --press cd:9+700 START,6 --frames 5300
 
 Prints the lines `redux/frame_probe.lua` writes with MML_FRAME_TRACE, from the PC's own counters, so the two files (`redux_frametrace.py`'s is the other) can be laid side by side, `grep '^[TC]'` per file: `T <pass> cd=<N> since=<K> vbl=<virtual vblanks> buf=<scratchpad 0> counter=<u16 at 2> cdstate=.. wait=.. res=.. st=..` at every call of
@@ -25,18 +26,57 @@ CALLS = (("VSync", "V", "rdi"), ("DrawSync", "D", "rdi"), ("PutDispEnv", "P", No
          ("Cd_ready_cb_ring", "Cd_ready_cb_ring", "name"), ("Cd_ready_cb_buffer", "Cd_ready_cb_buffer", "name"),
          ("Cd_sync_cb", "Cd_sync_cb", "name"), ("func_8001BB4C", "func_8001BB4C", None))
 
+import fcntl
 import stat
+
+BUILD = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "build")
+
+
+def refuse(why):
+    raise gdb.GdbError("frametrace_gdb.py: " + why)
+
+
+def checked_scratch_path():
+    """`TRACE_PATH`, the runner's scratch file: an absolute path under this checkout's `build/` by its own spelling (no `..`, no symbolic
+    link among the components from `build/` down), naming a regular file with one link. Returns its `lstat`."""
+    path = os.environ.get("TRACE_PATH", "")
+    if not os.path.isabs(path) or path != os.path.normpath(path):
+        refuse("TRACE_PATH is not a normalized absolute path (run tools/pc/frametrace_pc.py)")
+    rel = os.path.relpath(path, BUILD)
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or rel == os.curdir:
+        refuse("TRACE_PATH is not under build/")
+    here = BUILD
+    try:
+        if stat.S_ISLNK(os.lstat(here).st_mode):
+            refuse("build/ is a symbolic link")
+        for part in rel.split(os.sep):
+            here = os.path.join(here, part)
+            if stat.S_ISLNK(os.lstat(here).st_mode):
+                refuse("TRACE_PATH has a symbolic link in it: " + here)
+        st = os.lstat(path)
+    except OSError as e:
+        refuse("TRACE_PATH cannot be examined: %s" % e)
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        refuse("TRACE_PATH is not a regular file with one link")
+    return st
 
 
 def open_trace():
-    """The runner's file descriptor as a file object: refused unless `TRACE_FD` names a regular file with a single link."""
+    """The runner's file descriptor as a file object, refused unless `TRACE_FD` is a writable descriptor of exactly the file `TRACE_PATH`
+    names (same device and inode as its `lstat`) and that path is the runner's checked scratch file under `build/`."""
     try:
         fd = int(os.environ["TRACE_FD"])
         st = os.fstat(fd)
+        flags = fcntl.fcntl(fd, fcntl.F_GETFL)
     except (KeyError, ValueError, OSError):
-        raise gdb.GdbError("frametrace_gdb.py: TRACE_FD is not set to an open descriptor (run tools/pc/frametrace_pc.py)")
+        refuse("TRACE_FD is not set to an open descriptor (run tools/pc/frametrace_pc.py)")
     if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
-        raise gdb.GdbError("frametrace_gdb.py: TRACE_FD is not a regular file with one link")
+        refuse("TRACE_FD is not a regular file with one link")
+    if flags & os.O_ACCMODE == os.O_RDONLY:
+        refuse("TRACE_FD is not open for writing")
+    scratch = checked_scratch_path()
+    if (st.st_dev, st.st_ino) != (scratch.st_dev, scratch.st_ino):
+        refuse("TRACE_FD is not the file TRACE_PATH names (device/inode differ)")
     return os.fdopen(fd, "w", closefd=False)
 
 
