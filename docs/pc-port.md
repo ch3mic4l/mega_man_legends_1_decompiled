@@ -1747,7 +1747,7 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 | `SsVabTransCompleted(m)` | returns 1 | [M] 1 on all 634 calls; [R] a statement in `func_8001BB4C`, ignored | none |
 | `SsVabClose(id)` | closes the bank, void | [R] a statement, ignored | [A] closing a bank that is not open is ignored |
 | `SpuSetKeyOnWithAttr(&attr)` | void, records the record's first two words (voice mask, field mask) | [R] ignored; [M] the first word is the voice mask | no voice starts; the SPU model |
-| `SpuGetKeyStatus(mask)` | returns 0 | **[A] 0 = voice off**; [M] the original returned 0 three times and 1 once | see the proposal below |
+| `SpuGetKeyStatus(mask)` | returns 0 | **[A] 0 = voice off**; [M] the plain smoke: 0 three times, 1 once; the scripted recording (below): 1 on 83 of 88 calls, 0 on 4, 3 on 1 | see the proposal below; a shadow of the last key-on would give the 1s (not the 3): not built |
 | `SsUtGetVagAddr(vab, tone)` | returns 0 | **[A]**; [M] the original returned SPU memory addresses (36,192, 90,752, 36,192 and 336,512), [R] the game stores the value into a stack record whose only reader is `SpuSetKeyOnWithAttr` | no SPU memory is laid out; the SPU model (D9). Listed in `config/pc_libsnd_acknowledged.yaml` |
 
 **The VAB layout and the transfer count** (public format [P], every number confirmed by the 7 opens; sizes and counts only). The head: a 32-byte header (form word `pBAV` at 0, file size at 0x0C, programs `ps` at 0x12, tones at 0x14, VAGs at 0x16), 128 program records of 16 bytes (to 0x820), 16 tone records of 32 bytes for each program (`0x200 * ps`), then 256 halfwords, the size of each VAG in units of 8 bytes; the head ends after that table: `hsize = 0xA20 + 0x200 * ps`. The body (the VAGs) is `file size - hsize`, and on all 7 banks it equals 8 times the sum of the table. The recorded banks (ps 3 to 7, 10 to 35 VAGs, bodies of 59,296 to 337,104 bytes) took 71 (id 0), 165 (id 3), 36 (id 2), 29 (id 3 again) and 97 (id 4) calls (banks 0 and 3 are opened twice, at boot and in the menu: 7 opens in all), each ceil(body / 0x800): 234 `-2` returns plus the final `id` in the 236 calls of the boot's or the menu's two loads. The stub sums the table when the bank is opened (so the number of calls follows from the header in `ps1ram`, not from a constant) and counts the bytes of each call down. The game copies the next 0x800 bytes into its staging buffer between the calls, so an immediate `id` would change what the RAM comparison sees; this does not.
@@ -1755,6 +1755,29 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 **Decision 3, the head rewrite.** The original `SsVabOpenHeadSticky` rewrites the head in place: 534 to 584 bytes per bank, all between offsets 0x28 and 0x81B (in the 128 program records, up to bytes 8 to 15 of each 16-byte record). The probe's head-read measurement (a Read breakpoint on the head from the open to the `SsVabClose`, each load classified by the pc: library text or game): **the game's own loads of a head are 7 per sound start, 1 to 4 bytes wide, all inside one tone record** (the tone records start at 0x820 and are 32 bytes each; the loads are at bytes 2 to 0x17 of the record: 0x862-0x877, 0xCE2-0xCF7 and 0xC22-0xC37 for the records the menu and the first stage's load start) in the menu and the stage's load, and **none at all in the live frames**; the title has none. The rewritten range is below every one of them. The library's own loads (offsets 0 to 7 and the program records) are not run on the PC. **Recommendation: (a) is enough for the title, the menu and the first stage; (b) is not needed.** Two consequences for the RAM comparison (`make pc-ramhash`): the heads sit at `VAB_AREA + id * 0x1820` (0x8014B000 to 0x801528A0, five slots), and after an open the 534-584 bytes of each head differ between the PC and Redux; those pages need an exclusion (H.2 class `sound-staging` in `config/pc_ram_excluded.yaml`) unless (b) is built; I did not add one (not in the task, and the PC does not reach the opens yet). (b) becomes necessary only if a later game path reads program records (function `func_8001A744` reads tone records through a pointer, [R]; the SUPPORT overlay and other stages are not measured).
 
 **`SpuGetKeyStatus`, a proposal.** The one nonzero return (1) came in the first stage's load, for a voice the menu keyed on and nothing keyed off (`SpuSetKeyOnWithAttr`'s voice mask 0x20000 two phases earlier). The game's path after the call is the same as with 0 (it only lets a lower-priority command lose when the voice is keyed on). A 24-bit shadow, set by `SpuSetKeyOnWithAttr`'s voice mask and `SpuSetKey(1, mask)`, cleared by `SpuSetKey(0, mask)` and `SsUtKeyOffV`, reproduces all four recorded values; it is not built (the user's option (a), and the title and menu do not need it). The contract check lists the one difference (and the four `SsUtGetVagAddr` ones) in `config/pc_libsnd_acknowledged.yaml` with their reasons; a count that changes is a failure.
+
+**The sequence player (task m7-sndsep).** The plain smoke never reaches it. `redux_libsnd.py --press cd:9+400 START --press cd:9+700 CROSS --until-pass 7700`
+(scripted input through the chained `redux/frame_probe.lua`; the run fails unless the frame log shows every press at its moment, released, and the endpoint at
+that pass) writes `build/pc/libsnd/libsnd-sep.json`, which `make pc-libsnd` replays beside the plain recording (34 watched functions). [M] In the live first
+stage: `SsSetTableSize(_, 4, 4)`; one `SsSepOpen(0x8013B000, 4, 2)` returned 0; one `SsSepPlay(0, 0, 1, 1)`; `SsIsEos(0, 0)` returned 1 299 times (once a
+frame); `func_80070694(0, 0, 0x64, 0x64)` 299 times (`v0` ignored). The user path (START three times) gives the same calls with `SsIsEos` 4,516 times;
+neither run closes or stops a sequence. The game keeps the access number in its slot (-1 = none) and stores `SsIsEos`'s result each frame in the slot's
+"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. `SsSeqOpen`/`SsSeqPlay` have no stub: their only caller,
+`func_8001AA8C`, is still asm.
+
+| call | stub | source | what retires it |
+|---|---|---|---|
+| `SsSepOpen(addr, vab, n)` | the lowest free access number below `SsSetTableSize`'s s_max (at most 32); -1 when full, without a table, or for a bank outside 0..15; the SEP is not read | [M] 0 for the one call; [R] -1 = none; [A] the rest | the sequencer (D9) |
+| `SsSepPlay(acc, seq, mode, l)` | void; mode 1 sets the sequence's playing bit, 0 clears it, others nothing; an unknown access number or seq >= 32 is ignored | [M] `(0, 0, 1, 1)`; [R]; [P] SSPLAY_PLAY/PAUSE; [A] | the sequencer |
+| `SsSepClose`, `SsSeqClose` | void; frees the access number and clears its bits; unknown ignored | [R] `func_8001AC58`, `func_8001AA8C`; [A] one table for SEP and SEQ | the sequencer; a recorded close |
+| `func_80070114(acc)`, `_SsSndPlay_8007013c(acc, seq)` | void; stop all / one sequence (clear the playing bits) | [R] the call sites; [A] the meaning (never called in a recording) | a probe that stops one |
+| `SsIsEos(acc, seq)` | 1 while the sequence was started and not stopped or closed, else 0 | [M] 1 x299 (x4,516); [A] after a stop | the sequencer (a sequence never ends by itself here) |
+| `func_80070634`, `func_80070694` | void, volumes recorded, no effect | [M] `func_80070694` x299; [A] `func_80070634` the same shape | the SPU model |
+| `SsSetMono` | void | [R] `func_8001AEF0`; the option is not set in any recording | the SPU model |
+
+`make pc-libsnd` over both recordings: 26,912 game calls replayed, 3,048 returns compared, 2,871 equal, 177 acknowledged (`SpuGetKeyStatus` 85, `SsUtGetVagAddr`
+92). The `SpuGetKeyStatus` difference is behavioural: the game compares the result with 1 only to let a lower-priority command lose, so a repeated sound
+command the original drops, the stub plays.
 
 **Tests.**
 - `pc_sndtest` (`src/pc/sndtest/`, `make pc-test`, `make pc-san-test`; links `libpcrt.a`, no game data, no SDL3): every stub's return and recorded arguments on hand-derived cases; `SsVabTransBodyPartly`'s count on synthetic heads built from the layout above: a body of exactly 0x800 (1 call), 0x808 (2), 0x7F8 (1), 0x1000 (2), three VAGs adding up to 0x808 (2), the smallest (8 bytes: 1), no VAG at all (1), and two bodies that mimic the game's own sizes (71 and 165 calls); two ids interleaved (the counts and the `-2`s are per bank, the bank that finishes first is not disturbed by the other); other sizes (0x1000 twice, size 0 and negative refused); the reject cases (id out of range, wrong form word, 0 and 129 programs, 256 VAGs, a file one byte below its head, a failed open leaving an open bank alone); the head untouched by open, transfer and close (Decision 3 (a)); the reserved-voice rule; the names table; a head outside `ps1ram` aborts with a message. `pc_sndtest --replay IN OUT` is the C side of the contract check.
@@ -2617,7 +2640,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (115 functions, 6,626,762 checks in all: 113 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (118 functions, 6,626,830 checks in all: 116 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -2863,11 +2886,19 @@ assertions over the rows, controls and sweep, not the cases); 44 mutants of the 
 target pointers outside the three modelled areas. `func_80036D40`'s test now runs the real `func_80036294` (matched) and counts its two calls; 28 checks. Both paths
 now stop at `pc_missing_lib: SsSepOpen` (from `func_8001AC58`, matched).
 
-**Not yet tested** (every FUNCTIONAL function but the 113 with a test: 118 of 231). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 228 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **231 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 17 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+m7-sndsep (after the sequence-player stubs, "libsnd/libspu stubs"): three `st00` functions FUNCTIONAL, each after a short match attempt and a permuter run
+(`docs/hard.md`). `func_80115B64` (116 bytes, one line short: the assembler's operand order of `addu at,v0,at`): hand rows incl. the queue written over the
+record's index and over its node word (the model loads both after the queue write, as the asm does), 6,000 seeded cases with counters for both overlaps, 13
+flawed models (two cache the index or the node word early) and the collateral-store control; 28 checks. `func_80115D38` (188 bytes): every edge, wrap,
+sentinel and miss row a literal image built from the initial snapshot, run through the real C and the model alike, 6,000 seeded cases, 11 flawed models each
+rejected through the fixture runner; 27 checks. `func_801159F8` (84 bytes): 21 hand rows, 6,000 seeded cases, 9 flawed models; 13 checks. Mutants of the C: 9,
+11 and 10, all rejected. Both paths now stop at `st00:func_80114774` (196 bytes of asm).
+
+**Not yet tested** (every FUNCTIONAL function but the 116 with a test: 118 of 234). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 231 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **234 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 20 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 214 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 115 with a test are 113 FUNCTIONAL functions (109 of main, four of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
+`-DNON_MATCHING` in that tree). The 118 with a test are 116 FUNCTIONAL functions (109 of main, seven of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
 tests and are not subtracted below; no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
