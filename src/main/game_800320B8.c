@@ -1189,7 +1189,32 @@ void func_8003606C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003606C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036294);
+extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
+
+/* The object of a near-object id: the class func_8002FE74 gives the id selects the pool and the id's low bits the slot (the stride is the pool's
+ * record size); 0 for an id of no pool. Classes: 0x00 Player_work (0x5F4), 0x10 D_800BFB20 (0x10C), 0x20 D_8009F108 (0x3C0), 0x40 D_800C3580 (0x5A4),
+ * 0x60 D_8009CF88 (0x10C), 0x80 D_800A3B40 (0x48), 0xC0 D_800A2D08 (0x24), 0xE0 D_800BF118 (0x50). */
+u8 *func_80036294(u8 id) {
+    switch (func_8002FE74(id)) {
+    case 0:
+        return D_800B51B0 + (id & 0xF) * 0x5F4;
+    case 0x10:
+        return D_800BFB20 + (id & 0xF) * 0x10C;
+    case 0x20:
+        return D_8009F108 + (id & 0x1F) * 0x3C0;
+    case 0x40:
+        return D_800C3580 + (id & 0x1F) * 0x5A4;
+    case 0x60:
+        return D_8009CF88 + (id & 0x1F) * 0x10C;
+    case 0x80:
+        return D_800A3B40 + (id & 0x3F) * 0x48;
+    case 0xC0:
+        return D_800A2D08 + (id & 0x1F) * 0x24;
+    case 0xE0:
+        return D_800BF118 + (id & 0x1F) * 0x50;
+    }
+    return 0;
+}
 
 void func_80036470(u8 *arg0) {
     arg0[7] = 0;

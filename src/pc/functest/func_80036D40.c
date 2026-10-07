@@ -9,8 +9,8 @@
  *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
- * The callees: func_80036294, func_80033F04 and func_80049C54 are asm (stubs on the PC), called directly, so this test links its own definitions (the stubs are
- * weak): **labelled stand-ins, not the production callees**: func_80036294(id) returns the test's object for id 5 (a trap for any other id); func_80033F04 leaves the
+ * The callees: func_80036294 is C (the real one: id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 and func_80049C54 are asm (stubs on the PC),
+ * called directly, so this test links its own definitions (the stubs are weak): **labelled stand-ins, not the production callees**: func_80033F04 leaves the
  * velocity as it was (out = cur); func_80049C54 reports no collision (0) and records its two calls. VectorNormalS is the real HLE (its result is overwritten
  * by the next call). The scene is built so the asm's arithmetic arrives: position (1000, 2000, 3000), velocity (800, -1200, 1600) -> step (19, -30, 39) ->
  * (1019, 1970, 3039), the object at (1020, 1970, 3040).
@@ -32,7 +32,7 @@
 s32 func_80036D40(u8 *blk);
 
 #define BLK_OFF 0x000C8000u
-#define OBJ_OFF 0x000C9000u
+#define OBJ_OFF (0x000B51B0u + 5u * 0x5F4u) /* func_80036294(5): the class 0 pool Player_work, stride 0x5F4 */
 #define FLG_OFF 0x000CA000u
 #define CNT_OFF 0x00098560u /* D_80098560 */
 #define TAB_OFF 0x00097D18u /* D_80097D18 */
@@ -42,23 +42,13 @@ s32 func_80036D40(u8 *blk);
 #define GUARD 0x10u
 #define ID 5u
 
-static int so_calls, so_trap, hit_calls, steer_calls;
+static int hit_calls, steer_calls;
 static u8 *hit_dst[2];
 static u8 *hit_tab[2];
 static u32 hit_mask[2];
 static s16 hit_vec[2][3];
 static u8 *steer_cur;
 static s32 steer_a, steer_b;
-
-/* stand-in (not the production callee): the object of id ID */
-u8 *func_80036294(u8 id) {
-    so_calls++;
-    if (id != ID) {
-        so_trap++;
-        return NULL;
-    }
-    return ps1ram + OBJ_OFF;
-}
 
 /* stand-in: the velocity stays as it was */
 void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
@@ -160,7 +150,7 @@ static void run_case(int alias, u32 counter) {
     memcpy(obj, obj0, OBJ_LEN);
     memcpy(flg, flg0, FLG_LEN);
     put32(ps1ram + CNT_OFF, counter);
-    so_calls = so_trap = hit_calls = steer_calls = 0;
+    hit_calls = steer_calls = 0;
 
     ret = func_80036D40(blk);
 
@@ -180,8 +170,8 @@ static void run_case(int alias, u32 counter) {
             }
     }
     FT_CHECK(ok);
-    /* the callees as the asm calls them: the object once, the steering once, the collision check twice */
-    FT_CHECK(so_calls == 1 && so_trap == 0 && steer_calls == 1 && hit_calls == 2);
+    /* the callees as the asm calls them: the steering once, the collision check twice (the object comes from the real func_80036294) */
+    FT_CHECK(steer_calls == 1 && hit_calls == 2);
     FT_CHECK(steer_cur == blk + 8 && steer_a == 0x424 && steer_b == 0xF746EA4);
     FT_CHECK(hit_dst[0] == blk && hit_tab[0] == ps1ram + TAB_OFF && hit_mask[0] == 0xFFFF && hit_tab[1] == ps1ram + TAB_OFF && hit_mask[1] == 0xFFFF);
     FT_CHECK(hit_vec[0][0] == 1019 && hit_vec[0][1] == 1970 && hit_vec[0][2] == 3039);
