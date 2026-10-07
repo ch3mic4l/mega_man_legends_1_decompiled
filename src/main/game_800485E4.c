@@ -5245,6 +5245,33 @@ void func_80063EF0(void) {
     } while (i < 4);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063F28);
+void func_8002EE90(s32 a, s32 b);
+
+/* The 12-byte records at D_800C3528: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
+ * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
+void func_80063F28(s32 arg0) {
+    s8 *p;
+    s32 i;
+
+    if (arg0 < 0) {
+        p = (s8 *)D_800C3528;
+        i = 0;
+        do {
+            i |= p[1];
+            i++;
+            p += 12;
+        } while (i < 4);
+        if (i != 0) {
+            func_8002EE90(0x3FF, 2);
+        }
+        func_80063EF0();
+        return;
+    }
+    p = (s8 *)D_800C3528 + arg0 * 12;
+    p[0] = 0;
+    if (p[1] != 0) {
+        func_8002EE90(0x3FF, 2);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063FC0);
