@@ -6,7 +6,8 @@ r2: the returns across the two BIOSes"; M7 task 19).
 
 `DIR_A/<variant>.log` and `DIR_B/<variant>.log` are probe logs of `redux_libcard.py` (default variants: present swapped nocard infoq loadq,
 the five that exist in both BIOSes' captures). Both are parsed with the tool's own strict parser and must have the plan's steps (same case,
-tag and function, in the plan's order, as many as the current plan); anything else is exit 2. Each step's return value is compared, and
+tag, function address, argument registers and delay, in the plan's order, as many as the current plan, the plan being resolved on the built
+ELF and the assembled stub, so `make` first); anything else is exit 2: a different call must not be classed under the planned function's name. Each step's return value is compared, and
 a difference is put in a class by the function that returned it, never by its value:
 
     undefined   `StartPAD`, `_new_card`: the call has no defined return value (void in the SDK; the game ignores it, and the register holds
@@ -38,6 +39,11 @@ class SetupError(Exception):
     pass
 
 
+def plan_of(variant):
+    """The plan of `variant` resolved to addresses (`redux_libcard.capture_plan`: the built ELF and the assembled stub; needs `make`)."""
+    return rl.capture_plan(variant)
+
+
 def returns(path, variant):
     """[(case, tag, fn name, return)] of the capture `path` against the current plan of `variant`."""
     try:
@@ -48,16 +54,22 @@ def returns(path, variant):
         logs = rl.parse_log(text)
     except ValueError as e:
         raise SetupError(f"{path}: the log does not parse: {e}") from e
-    plan = rl.make_steps(variant)
+    try:
+        plan = plan_of(variant)
+    except rl.SetupError as e:
+        raise SetupError(str(e)) from e
     if len(logs) != len(plan):
         raise SetupError(f"{path}: {len(logs)} steps, the plan of {variant} has {len(plan)}")
+    # the class of a return is the planned function's, so the logged call must be that function: address, argument registers and delay
+    # (a descriptor argument against the open before it) are checked against the plan resolved on the built ELF and the assembled stub
+    bad = rl.identity_problems(plan, logs)
+    if bad:
+        raise SetupError(f"{path}: the log is not a record of the plan's calls: {bad[0]}" + (f" (+{len(bad) - 1} more)" if len(bad) > 1 else ""))
     out = []
     for k, (p, st) in enumerate(zip(plan, logs)):
-        if (st.case, st.tag) != (p["case"], p["tag"]):
-            raise SetupError(f"{path}: step {k + 1} is {st.case}/{st.tag}, the plan has {p['case']}/{p['tag']}")
         if st.ret is None:
             raise SetupError(f"{path}: step {k + 1} ({st.case}/{st.tag}) has no return line")
-        out.append((p["case"], p["tag"], p["fn"], st.ret[0]))
+        out.append((p["case"], p["tag"], p["fname"], st.ret[0]))
     return out
 
 

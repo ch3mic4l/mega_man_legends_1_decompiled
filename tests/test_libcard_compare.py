@@ -41,6 +41,8 @@ def plan_symbols(monkeypatch):
     t.ADDR.clear()
     names = {s["fn"] for v in lc.DEFAULT_VARIANTS for s in rl.make_steps(v)}
     t.ADDR.update({n: 0x80070000 + 4 * i for i, n in enumerate(sorted(names))})
+    # the plan resolved on the built ELF and the stub is, here, the synthetic one the logs were made from
+    monkeypatch.setattr(rl, "capture_plan", lambda variant, only=None: t.plan(variant, only))
 
 
 def test_identical_sets_have_no_difference(tmp_path, capsys):
@@ -84,3 +86,67 @@ def test_a_missing_log_a_step_list_that_is_not_the_plans_or_a_malformed_log_is_e
     (b / "present.log").write_text("nonsense line\n")
     assert lc.main([str(a), str(b), "--variant", "present"]) == 2
     assert "setup error" in capsys.readouterr().err
+
+
+def edit_step_line(path, tag, fn=None, args=None, delay=None):
+    """Rewrites the `step <tag> fn=.. args=.. delay=..` line of one step of a retained log."""
+    lines = path.read_text().splitlines()
+    k = next(i for i, ln in enumerate(lines) if ln.startswith(f"step {tag} "))
+    m = re.fullmatch(r"step (\S+) fn=([0-9a-f]+) args=([0-9a-f,]+) delay=(\d+)", lines[k])
+    assert m, lines[k]
+    lines[k] = f"step {m.group(1)} fn={fn or m.group(2)} args={args or m.group(3)} delay={m.group(4) if delay is None else delay}"
+    path.write_text("\n".join(lines) + "\n")
+
+
+def test_a_different_function_under_the_planned_name_is_a_setup_error(tmp_path, capsys):
+    # the review's case: StartPAD's call replaced by another address and an arbitrary return: it must not be exempted as `undefined`
+    a, b = capture(tmp_path, "a", ["present"]), capture(tmp_path, "b", ["present"], {("present", "StartPAD"): 0x12345678})
+    edit_step_line(b / "present.log", "StartPAD", fn="deadbeef")
+    assert lc.main([str(a), str(b), "--variant", "present"]) == 2
+    err = capsys.readouterr().err
+    assert "setup error" in err and "StartPAD" in err and "identity" in err
+    # the other side too
+    assert lc.main([str(b), str(a), "--variant", "present"]) == 2
+
+
+def test_changed_arguments_or_delay_are_a_setup_error(tmp_path, capsys):
+    pl = t.plan("present")
+    step = next(p for p in pl if p["fname"] == "_card_info")
+    args = ",".join(t.hx(x) for x in ([a for a in step["args"]] + [0] * 4)[:4])
+    other = ",".join(t.hx(x ^ 0x10) for x in ([a for a in step["args"]] + [0] * 4)[:4])
+    assert other != args
+    a = capture(tmp_path, "a", ["present"])
+    b = capture(tmp_path, "b", ["present"])
+    edit_step_line(b / "present.log", step["tag"], args=other)
+    assert lc.main([str(a), str(b), "--variant", "present"]) == 2
+    assert "setup error" in capsys.readouterr().err
+    c = capture(tmp_path, "c", ["present"])
+    edit_step_line(c / "present.log", step["tag"], delay=step.get("delay", 0) + 1)
+    assert lc.main([str(a), str(c), "--variant", "present"]) == 2
+    assert "setup error" in capsys.readouterr().err
+
+
+def test_a_descriptor_argument_that_is_not_the_last_opens_return_is_a_setup_error(tmp_path, capsys):
+    pl = t.plan("present")
+    step = next(p for p in pl if p.get("fd") and p["fname"] in ("read", "write", "close"))
+    pos, _key = rl.fd_spec(step["fd"])
+    log = capture(tmp_path, "a", ["present"]) / "present.log"
+    lines = log.read_text().splitlines()
+    k = next(i for i, ln in enumerate(lines) if ln.startswith(f"step {step['tag']} "))
+    m = re.fullmatch(r"(step \S+ fn=[0-9a-f]+ args=)([0-9a-f,]+)( delay=\d+)", lines[k])
+    cells = m.group(2).split(",")
+    cells[pos - 1] = "00000063"
+    lines[k] = m.group(1) + ",".join(cells) + m.group(3)
+    log.write_text("\n".join(lines) + "\n")
+    assert lc.main([str(log.parent), str(capture(tmp_path, "b", ["present"])), "--variant", "present"]) == 2
+    assert "descriptor" in capsys.readouterr().err
+
+
+def test_a_plan_that_cannot_be_resolved_is_a_setup_error(tmp_path, capsys, monkeypatch):
+    a, b = capture(tmp_path, "a", ["present"]), capture(tmp_path, "b", ["present"])
+
+    def no_elf(variant, only=None):
+        raise rl.SetupError("build/us/main.elf is missing: run `make` first")
+    monkeypatch.setattr(rl, "capture_plan", no_elf)
+    assert lc.main([str(a), str(b), "--variant", "present"]) == 2
+    assert "run `make` first" in capsys.readouterr().err

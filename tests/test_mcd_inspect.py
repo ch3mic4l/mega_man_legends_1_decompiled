@@ -222,3 +222,122 @@ def test_every_missing_or_inconsistent_part_is_named():
         m.parse_description(record("populated", ("a", "2 frames: 1 (block 0)")))
     with pytest.raises(ValueError, match="blocks"):
         m.parse_description(record("populated", ("a", "1 frames: 1 (block 3)")))
+
+
+# --- the chains against the directory (review r2 finding 4) ---------------------------------------------------------------------------
+
+def chain_lines(lines):
+    return [i for i, ln in enumerate(lines) if ln.startswith("chain ")]
+
+
+def _set_next(img, block, nxt, state=None):
+    """Directory entry of `block` with another next pointer (and state), the XOR sum redone: a card the way a broken game or a power cut
+    leaves it, not a healthy one."""
+    f = bytearray(m.frame(img, block))
+    f[8:10] = nxt.to_bytes(2, "little")
+    if state is not None:
+        f[0:4] = state.to_bytes(4, "little")
+    f[127] = m.xor_sum(f[:127])
+    m.set_frame(img, block, bytes(f))
+
+
+def test_a_chain_naming_blocks_the_directory_does_not_give_is_refused():
+    # the review's mutation: `blocks 2->3->4` replaced by `2->99->100`, everything else intact
+    lines = record("populated")
+    k = next(i for i in chain_lines(lines) if "2->3->4" in lines[i])
+    mutated = lines[:k] + [lines[k].replace("2->3->4", "2->99->100")] + lines[k + 1:]
+    with pytest.raises(ValueError, match="BESLES-00001OTHER.*blocks"):
+        m.parse_description(mutated)
+
+
+@pytest.mark.parametrize("name", [n for n in NAMES if n not in ("unformatted",)])
+def test_every_mutation_of_a_chain_line_is_refused(name):
+    lines = record(name)
+    ks = chain_lines(lines)
+    if not ks:
+        pytest.skip("no chain in this image")
+    for k in ks:
+        ln = lines[k]
+        prefix, blocks, rest = ln.split(": blocks ", 1)[0], ln.split(": blocks ", 1)[1].split(" ")[0], ln.split(": blocks ", 1)[1].split(" ", 1)[1]
+        seq = blocks.split("->")
+        states = ln.rsplit(" states ", 1)[1].split("/")
+        variants = []
+        # blocks: each replaced, one appended, the last dropped (when there is more than one), the first replaced
+        for j in range(len(seq)):
+            alt = seq[:]
+            alt[j] = str(int(alt[j]) % 15 + 1)
+            variants.append(("blocks", "->".join(alt), None))
+        variants.append(("blocks", "->".join(seq + ["15"]), None))
+        # states: each replaced (the first one stays 0x51 only in the first position, so a replaced first one is caught by the old check
+        # or the new one, either way refused)
+        for j in range(len(states)):
+            alt = states[:]
+            alt[j] = "0x52" if alt[j] != "0x52" else "0x53"
+            variants.append(("states", None, "/".join(alt)))
+        for blocks2, states2 in [(a, b) for _, a, b in variants if a or b]:
+            new = ln
+            if blocks2:
+                new = new.replace(": blocks " + blocks, ": blocks " + blocks2)
+            if states2:
+                new = new.rsplit(" states ", 1)[0] + " states " + states2
+            if new == ln:
+                continue
+            with pytest.raises(ValueError):
+                m.parse_description(lines[:k] + [new] + lines[k + 1:])
+        # the termination marker toggled
+        toggled = ln.replace(" (chain does not end)", "") if "(chain does not end)" in ln else ln.replace(" states ", " (chain does not end) states ")
+        with pytest.raises(ValueError, match="ends"):
+            m.parse_description(lines[:k] + [toggled] + lines[k + 1:])
+        # the name replaced
+        with pytest.raises(ValueError):
+            m.parse_description(lines[:k] + [ln.replace(prefix, "chain 'ELSEWHERE'", 1)] + lines[k + 1:])
+    # a chain line gone, or twice, or two swapped
+    with pytest.raises(ValueError):
+        m.parse_description(lines[:ks[0]] + lines[ks[0] + 1:])
+    with pytest.raises(ValueError):
+        m.parse_description(lines[:ks[0]] + [lines[ks[0]]] + lines[ks[0]:])
+    if len(ks) > 1:
+        swapped = lines[:]
+        swapped[ks[0]], swapped[ks[1]] = swapped[ks[1]], swapped[ks[0]]
+        with pytest.raises(ValueError):
+            m.parse_description(swapped)
+
+
+def _broken_cards():
+    """Cards whose directory is not healthy, each: (label, image, what `describe` must say about the chain of the first block of the
+    broken file, whether it ends)."""
+    out = []
+    img = bytearray(m.image("populated"))                         # block 2->3->4; block 3 pointing back to block 2: a cycle
+    _set_next(img, 3, 1)
+    out.append(("cycle", img, "'BESLES-00001OTHER'", False))
+    img = bytearray(m.image("populated"))                         # block 4 (the last) pointing past the card
+    _set_next(img, 4, 0x20)
+    out.append(("past-the-end", img, "'BESLES-00001OTHER'", False))
+    img = bytearray(m.image("populated"))                         # block 2's next is block 7, a free block
+    _set_next(img, 2, 6)
+    out.append(("into-a-free-block", img, "'BESLES-00001OTHER'", True))
+    img = bytearray(m.image("populated"))                         # a chain whose middle block is not a middle state
+    _set_next(img, 3, 3, state=0x51)
+    out.append(("first-state-in-the-middle", img, "'BESLES-00001OTHER'", True))
+    return out
+
+
+@pytest.mark.parametrize("label", [b[0] for b in _broken_cards()])
+def test_a_malformed_card_is_described_faithfully_not_rejected(label):
+    label, img, name, ends = next(b for b in _broken_cards() if b[0] == label)
+    lines = m.describe(img) + ["changed since nothing earlier: -"]
+    rec = m.parse_description(lines)                   # described as it is: no ValueError for an unhealthy card
+    chain = next(c for c in rec["chains"] if c["name"] == name)
+    assert chain["ends"] is ends
+    # and the description is held to the directory: the healthy-looking version of the same chain is refused
+    k = next(i for i in chain_lines(lines) if lines[i].startswith(f"chain {name}"))
+    healthy = "chain 'BESLES-00001OTHER': blocks 2->3->4 states 0x51/0x52/0x53"
+    assert lines[k] != healthy
+    with pytest.raises(ValueError):
+        m.parse_description(lines[:k] + [healthy] + lines[k + 1:])
+
+
+def test_the_cards_chain_lines_equal_the_walk_over_the_parsed_directory():
+    for name in NAMES:
+        rec = m.parse_description(record(name))
+        assert rec["chains"] == [dict(c) for c in m.dir_chains(rec["dirs"])]

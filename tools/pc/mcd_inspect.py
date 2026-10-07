@@ -339,6 +339,28 @@ def _groups(line, prefix, lo, hi, pattern=_GROUP):
     return list(zip(spans, descs))
 
 
+def dir_chains(dirs):
+    """[{name, blocks, ends, states}] from parsed `dir` records (the 15 directory entries, a group expanded to its blocks): for each
+    first block (state 0x51) the walk over the next pointers that `describe` makes: stops at 0xFFFF (`ends`), at a pointer beyond block
+    15 or at a block already in the chain (`ends` False). `name` is the entry's text as the `dir` line prints it."""
+    entries = {}
+    for d in dirs:
+        for b in range(d["span"][0], d["span"][1] + 1):
+            entries[b] = d
+    out = []
+    for b in range(1, 16):
+        e = entries[b]
+        if e["state"] != 0x51:
+            continue
+        seq, cur, seen = [b], e["nxt"], {b - 1}
+        while cur != 0xFFFF and cur < 15 and cur not in seen:
+            seen.add(cur)
+            seq.append(cur + 1)
+            cur = entries[cur + 1]["nxt"]
+        out.append(dict(name=e["name"], blocks=seq, ends=cur == 0xFFFF, states=[entries[x]["state"] for x in seq]))
+    return out
+
+
 def parse_description(lines):
     """The structured record of `describe`'s lines, or ValueError naming what is missing, malformed or inconsistent. The lines are, in
     order: `header`, the directory groups (`dir`, tiling blocks 1-15), `blocks`, one `chain` per first block, `broken frames 16-35`,
@@ -392,9 +414,17 @@ def parse_description(lines):
         if len(states) != len(seq) or states[0] != 0x51:
             raise ValueError(f"a `chain` line whose states do not fit its blocks {seq}")
         chains.append(dict(name=m.group(1), blocks=seq, ends=not m.group(3), states=states))
-    firsts = [(d["span"][0], d["name"]) for d in dirs if d["state"] == 0x51]
-    if [(c["blocks"][0], c["name"]) for c in chains] != firsts:
-        raise ValueError(f"the `chain` lines {[(c['blocks'][0], c['name']) for c in chains]} are not one per first block {firsts}")
+    # each chain is derived from the directory the record itself gives (`dir_chains`: the walk `describe` makes, over the next pointers, for
+    # every first block), and the full sequence, the states and the termination must be the retained ones. A malformed card is described
+    # as it is: what is checked is that the description matches its own directory, not that the card is healthy.
+    want = dir_chains(dirs)
+    if [(c["blocks"][0], c["name"]) for c in chains] != [(w["blocks"][0], w["name"]) for w in want]:
+        raise ValueError(f"the `chain` lines {[(c['blocks'][0], c['name']) for c in chains]} are not one per first block "
+                         f"{[(w['blocks'][0], w['name']) for w in want]}")
+    for c, w in zip(chains, want):
+        for key in ("blocks", "states", "ends"):
+            if c[key] != w[key]:
+                raise ValueError(f"the `chain` line of {c['name']} has {key} {c[key]}; the directory's next pointers give {w[key]}")
     rec["chains"] = chains
     for key, prefix, lo, hi in (("broken", "broken frames 16-35: ", 16, 35), ("replacement", "replacement frames 36-55: ", 36, 55),
                                 ("unused", "frames 56-62: ", 56, 62)):

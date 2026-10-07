@@ -1263,6 +1263,29 @@ def record_mutations(text):
         # a directory line's trailing ` padding-nonzero` is an optional flag: the token before it (the sum) goes with it
         short = ln.rsplit(" ", 2 if ln.endswith(" padding-nonzero") else 1)[0]
         out.append((f"drop the last token of line {i}", "\n".join(lines[:i] + [short] + lines[i + 1:]) + "\n"))
+        if ln.lstrip().startswith("chain "):
+            # the chain's content changed against the directory it was derived from (review r2 finding 4): each block number, each state,
+            # a block appended, the termination marker toggled, the name
+            head, _, tail = ln.partition(": blocks ")
+            blocks, _, rest = tail.partition(" ")
+            seq = blocks.split("->")
+            states = ln.rsplit(" states ", 1)[1].split("/")
+            variants = []
+            for j in range(len(seq)):
+                alt = seq[:]
+                alt[j] = str(int(alt[j]) % 15 + 1)
+                variants.append((f"block {j}", f"{head}: blocks {'->'.join(alt)} {rest}"))
+            variants.append(("a block appended", f"{head}: blocks {'->'.join(seq + ['15'])} {rest}"))
+            for j in range(len(states)):
+                alt = states[:]
+                alt[j] = "0x52" if alt[j] != "0x52" else "0x53"
+                variants.append((f"state {j}", ln.rsplit(" states ", 1)[0] + " states " + "/".join(alt)))
+            variants.append(("the termination", ln.replace(" (chain does not end)", "") if "(chain does not end)" in ln
+                             else ln.replace(" states ", " (chain does not end) states ")))
+            variants.append(("the name", ln.replace(head.strip(), "chain 'ELSEWHERE'", 1)))
+            for what, new_line in variants:
+                if new_line != ln:
+                    out.append((f"chain line {i}: {what}", "\n".join(lines[:i] + [new_line] + lines[i + 1:]) + "\n"))
     kinds = {re.match(r"\s+(\S+(?: frames| since)?)", ln).group(1) for ln in lines if not ln.startswith("== ")}
     for kind in sorted(kinds):
         keep = [ln for ln in lines if ln.startswith("== ") or not re.match(r"\s+" + re.escape(kind) + r"(?=\s|$)", ln)]
@@ -1411,7 +1434,7 @@ def test_stale_iii_prepares_each_target_first_and_starts_it_in_one_of_the_two_co
     steps = [s for s in rl.make_steps("stale") if s["case"] == "stale_iii"]
     targets = [k for k, s in enumerate(steps) if s["tag"].startswith("X")]
     assert [steps[k]["fn"] for k in targets] == ["close", "nextfile", "firstfile"] * 2
-    # the four flags are never ready together (the driver is serial, a hardware flag decays a blank after delivery): two states of three
+    # no four-flag overlap was observed (an unproven exclusion: two sampled gaps): two states of three
     assert {n: (st["ready"], st["peeks"], st["gap"]) for n, st in rl.STALE_III_STATES.items()} == {
         "A": ((0, 2, 6), (6, 0, 2), 0), "B": ((0, 2, 4), (4, 0, 2), 120000)}
     for n, k in enumerate(targets):
@@ -1443,3 +1466,48 @@ def test_a_stale_iii_call_that_lost_one_of_its_flags_fails():
             cells[event] = hx(rl.BUSY)
             mutated = lines[:evs] + ["evs call " + ",".join(cells)] + lines[evs + 1:]
             assert any(f"event {event} " in y and "not ready at the step's start" in y for y in check(pl, "\n".join(mutated) + "\n")), (x["tag"], event)
+
+
+def _start_vector_mutations(pl, case, text):
+    """Every call of `case` that names a start set, with each one of the eight events turned to the other state in turn, in the log's own
+    `evs call` line: (step, event, expected to be ready, the problems the full validation finds)."""
+    lines = text.splitlines()
+    ranges = step_ranges(lines)
+    out = []
+    for x in (p for p in pl if p["case"] == case and p["expect"].get("start_ready")):
+        lo, hi = ranges[step_number(pl, x["case"], x["tag"])]
+        evs = next(i for i in range(lo, hi) if lines[i].startswith("evs call"))
+        for event in range(8):
+            cells = lines[evs].split(" ")[2].split(",")
+            wanted = event in x["expect"]["start_ready"]
+            cells[event] = hx(rl.BUSY if wanted else rl.READY)
+            mutated = lines[:evs] + ["evs call " + ",".join(cells)] + lines[evs + 1:]
+            out.append((x, event, wanted, check(pl, "\n".join(mutated) + "\n")))
+    return out
+
+
+def test_a_call_that_started_with_an_extra_ready_flag_fails_for_every_unexpected_event():
+    # the stale_iii states (A: 0, 2, 6; B: 0, 2, 4) and the NEW trials (3, 7), and the plain stale trials: each of the 8 events in turn
+    for variant, case in (("stale", "stale_iii"), ("stale", "stale_i"), ("stale", "stale_ii"), ("unfmt", "stale_err")):
+        pl = plan(variant, [case])
+        text = good_log(pl)
+        assert check(pl, text) == []
+        seen_extra = seen_missing = 0
+        for x, event, wanted, problems in _start_vector_mutations(pl, case, text):
+            if wanted:
+                seen_missing += 1
+                assert any(f"event {event} " in y and "not ready at the step's start" in y for y in problems), (x["tag"], event)
+            else:
+                seen_extra += 1
+                assert any(f"event {event} " in y and "was ready at the step's start" in y for y in problems), (x["tag"], event)
+        assert seen_extra and seen_missing, case
+
+
+def test_the_stale_iii_flag_that_would_make_four_ready_is_refused():
+    # the review's case: a hardware IOE delivery during the peeks makes a state-A call start with 0, 2, 4, 6: not the planned 0, 2, 6
+    pl = plan("stale", ["stale_iii"])
+    text = good_log(pl)
+    x = next(p for p in pl if p["case"] == "stale_iii" and p["tag"] == "X30-close")
+    assert x["expect"]["start_ready"] == [0, 2, 6]
+    got = [y for e, ev, w, probs in _start_vector_mutations(pl, "stale_iii", text) if e is x and ev == 4 for y in probs]
+    assert any("event 4 " in y and "was ready" in y for y in got)

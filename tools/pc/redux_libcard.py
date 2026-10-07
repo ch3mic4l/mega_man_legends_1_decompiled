@@ -136,7 +136,8 @@ def step(case, tag, fn, *args, delay=0, setup=False, wait=False, pre=(), fill=()
     """One step: `fn` is a symbol (the game's library or the stub's), `args` ints or symbol names; `expect` a dict of what `validate`
     demands beyond the common observations (`EXPECT_KEYS`): `ret` `"fd"` (the call returned a descriptor, not -1) or `"nonzero"` (the
     call returned something other than 0): a trial's set-up step must have worked, or the trial measured an invalid-descriptor path;
-    `start_ready` [event indices]: those events' status words read ready at the step's start: the stale flags the trial is about.
+    `start_ready` [event indices]: exactly those events' status words read ready at the step's start (every other one is not): the stale
+    flags the trial is about.
     `opens`: the step is an `open` whose return is a file descriptor (True: the
     last one; a string: also remembered under that name); `fd`: the 1-based position of an argument that is the descriptor the last
     `open` returned, or `(position, name)` for the one a named `open` returned (the plan cannot know it; the probe fills it in and the
@@ -805,13 +806,15 @@ def case_stale_ii():
     return st
 
 
-# (iii) the two combined stale states the driver can produce. The four flags SW IOE (0), SW TIMEOUT (2), HW IOE (4) and HW TIMEOUT (6) are
-# never ready together (measured, T1 r2): the card driver runs one operation at a time, slot 2's no-card info delivers its TIMEOUT at the
-# third vertical blank after its call (V3) and slot 1's info delivers its IOE one blank after the driver is free, and a hardware event is
-# reset at the blank after the one that delivered it. So there are two states, each a (gap, ready events, order of the peeks) triple:
+# (iii) the two combined stale states reached in these trials. The four flags SW IOE (0), SW TIMEOUT (2), HW IOE (4) and HW TIMEOUT (6) were
+# never seen ready together (T1 r3: no four-flag overlap observed in these trials, two sampled gaps after `VSync(0)`; that they cannot
+# coincide is an ASSUMPTION, unproven: no phase or gap scan was made, and the explanation "the driver runs one operation at a time" is
+# contradicted by state A's own delivery order, slot 1's SW IOE before slot 2's SW TIMEOUT). Observed: slot 2's no-card info delivers its
+# TIMEOUTs at the third vertical blank after its call (V3), and a hardware event is reset at the blank after the one that delivered it.
+# The two states, each a (gap, ready events, order of the peeks) triple:
 #   A  slot 2's info, slot 1's info at once: both IOEs at V1, both TIMEOUTs at V3; the HW IOE is reset at V2, so at V3..V4 0, 2 and 6 are ready
-#   B  slot 1's info 1.75 blanks after slot 2's: it waits for the driver, so its IOEs come at V4 (the HW TIMEOUT was reset at V4, just
-#      before); at V4..V5 0, 2 and 4 are ready
+#   B  slot 1's info 1.75 blanks after slot 2's: its IOEs come at V4 (the HW TIMEOUT was reset at V4, just before); at V4..V5 0, 2 and 4
+#      are ready
 STALE_III_STATES = {"A": dict(base=30, gap=0, ready=(0, 2, 6), peeks=(6, 0, 2)),
                     "B": dict(base=40, gap=120000, ready=(0, 2, 4), peeks=(4, 0, 2))}   # gap: spin iterations (8.2 cycles each) after slot 2's info
 
@@ -821,7 +824,7 @@ def case_stale_iii():
     close, nextfile, firstfile, each in the two combined states of `STALE_III_STATES`. Each target is prepared first (the open, the first
     `firstfile`), then the producers are run and peeked immediately before it, so that the call itself starts in the combined state: its
     `expect` names the ready events, and `validate` fails a capture whose call did not start with exactly those ready. (The first version
-    of this case expected all four, and called slot 1's info 0.7 blank after slot 2's; neither the four nor the state it did reach existed.)
+    of this case expected all four, and called slot 1's info 0.7 blank after slot 2's; neither the four nor the state it did reach existed; the four were not seen in the two sampled gaps either, which does not prove they cannot coincide.)
     """
     c = "stale_iii"
     st = [step(c, "VSync-0", "VSync", 0)]
@@ -1443,7 +1446,7 @@ def card_problems(who, p, st, snaps):
 
 def expect_problems(who, p, st):
     """What the plan demanded of the step beyond the common observations (`step`'s `expect`): a set-up step that must have worked (an
-    `open` that returned a descriptor, a `firstfile` that found a file), and the events that must have been ready at the step's start (the
+    `open` that returned a descriptor, a `firstfile` that found a file), and the events that must have been ready at the step's start, and no other (the
     stale flags the trial is about, read from the control blocks)."""
     ex = p.get("expect") or {}
     problems = [f"{who}: the plan expects `{k}`, which this tool does not know" for k in ex if k not in EXPECT_KEYS]
@@ -1454,9 +1457,61 @@ def expect_problems(who, p, st):
         problems.append(f"{who}: the set-up call returned 0: the trial after it has nothing to continue")
     elif ex.get("ret") not in (None, "fd", "nonzero"):
         problems.append(f"{who}: unknown `ret` expectation {ex['ret']!r}")
-    for i in ex.get("start_ready", ()):
-        if st.evs_call is None or not 0 <= i < 8 or st.evs_call[i] != READY:
-            problems.append(f"{who}: event {i} ({ename(i)}) was not ready at the step's start, as the trial is meant to start")
+    if "start_ready" in ex:
+        want = set(ex["start_ready"])
+        if st.evs_call is None:
+            problems.append(f"{who}: the step's start vector is missing: events {sorted(want)} were meant to be ready")
+        else:
+            for i in sorted(want):
+                if not 0 <= i < 8 or st.evs_call[i] != READY:
+                    problems.append(f"{who}: event {i} ({ename(i)}) was not ready at the step's start, as the trial is meant to start")
+            for i in range(8):
+                if i not in want and st.evs_call[i] == READY:
+                    problems.append(f"{who}: event {i} ({ename(i)}) was ready at the step's start, and the trial's start is exactly "
+                                    f"{sorted(want)}")
+    return problems
+
+
+def step_identity(who, p, st, last_open, opened):
+    """(problems, matched): the logged step's identity against the plan's: case, tag, function address, the four argument registers (a
+    descriptor argument must be what the last `open`, or the named one, returned: `last_open`/`opened`) and the delay."""
+    problems = []
+    want = (p["case"], p["tag"], p["fn"], ([a & 0xFFFFFFFF for a in p.get("args", ())] + [0] * 4)[:4], p.get("delay", 0))
+    got_args = list(st.args)
+    if p.get("fd"):
+        # the descriptor argument is what the last open (or the named one) returned (the log shows the value the probe put there)
+        pos, key = fd_spec(p["fd"])
+        wanted_fd = opened.get(key, 0xFFFFFFFF) if key else last_open
+        if got_args[pos - 1] != wanted_fd:
+            whose = f"open {key}" if key else "the last open"
+            problems.append(f"{who}: the descriptor argument {got_args[pos - 1]:#x} is not the return of {whose}")
+        got_args[pos - 1] = want[3][pos - 1]
+    if (st.case, st.tag, st.fn, got_args, st.delay) != want:
+        problems.append(f"{who}: the log's identity does not match the plan's")
+        return problems, False
+    return problems, True
+
+
+def track_opens(p, st, last_open, opened):
+    """The descriptor the last `open` returned after step `st` (`opened` {name: descriptor} updated for a named one)."""
+    if p.get("opens") and st.ret is not None:
+        last_open = st.ret[0]
+        if isinstance(p["opens"], str):
+            opened[p["opens"]] = st.ret[0]
+    return last_open
+
+
+def identity_problems(plan, logs):
+    """The identity of every logged step against `plan` (the resolved one: function addresses, arguments, delays) and the step count: a
+    capture that passes is a record of the planned calls, whatever else was or was not observed. Used where only the identity matters
+    (`libcard_compare.py`: the returns are classed by the planned function, so the logged call must be that function)."""
+    problems = [] if len(logs) == len(plan) else [f"{len(logs)} steps logged, the plan has {len(plan)}"]
+    last_open, opened = 0xFFFFFFFF, {}
+    for i, (p, st) in enumerate(zip(plan, logs)):
+        ident, matched = step_identity(f"step {i + 1} ({st.case}/{st.tag})", p, st, last_open, opened)
+        problems += ident
+        if matched:
+            last_open = track_opens(p, st, last_open, opened)
     return problems
 
 
@@ -1478,23 +1533,11 @@ def validate(plan, logs, raw, text, snaps=None):
     opened = {}
     for i, (p, st) in enumerate(zip(plan, logs)):
         who = f"step {i + 1} ({st.case}/{st.tag})"
-        want = (p["case"], p["tag"], p["fn"], ([a & 0xFFFFFFFF for a in p.get("args", ())] + [0] * 4)[:4], p.get("delay", 0))
-        got_args = list(st.args)
-        if p.get("fd"):
-            # the descriptor argument is what the last open (or the named one) returned (the log shows the value the probe put there)
-            pos, key = fd_spec(p["fd"])
-            wanted_fd = opened.get(key, 0xFFFFFFFF) if key else last_open
-            if got_args[pos - 1] != wanted_fd:
-                whose = f"open {key}" if key else "the last open"
-                problems.append(f"{who}: the descriptor argument {got_args[pos - 1]:#x} is not the return of {whose}")
-            got_args[pos - 1] = want[3][pos - 1]
-        if (st.case, st.tag, st.fn, got_args, st.delay) != want:
-            problems.append(f"{who}: the log's identity does not match the plan's")
+        ident, matched = step_identity(who, p, st, last_open, opened)
+        problems += ident
+        if not matched:
             continue
-        if p.get("opens") and st.ret is not None:
-            last_open = st.ret[0]
-            if isinstance(p["opens"], str):
-                opened[p["opens"]] = st.ret[0]
+        last_open = track_opens(p, st, last_open, opened)
         if st.calls != 1 or st.call_t is None:
             problems.append(f"{who}: {st.calls} calls logged, 1 planned")
         if st.ret is None:
