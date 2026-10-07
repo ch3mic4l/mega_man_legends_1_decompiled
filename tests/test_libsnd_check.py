@@ -163,7 +163,7 @@ def test_nonzero_permits_any_reference_value_but_zero_and_only_the_listed_stub_v
 def test_the_shipped_acknowledged_list_loads():
     acks = lc.load_acknowledged(lc.ACK_FILE)
     assert set(acks) <= set(lc.RETURN_BITS) and all(a["count"] >= 1 and a["reason"] for a in acks.values())
-    assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1]
+    assert acks["SpuGetKeyStatus"]["ours"] == 0 and acks["SpuGetKeyStatus"]["redux"] == [1, 3]
     assert acks["SsUtGetVagAddr"]["ours"] == 0 and acks["SsUtGetVagAddr"]["redux"] == "nonzero"
 
 
