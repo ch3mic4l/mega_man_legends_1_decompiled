@@ -1126,6 +1126,10 @@ def rand_analyse(tmp, source, **over):
                            kw.pop("data_names"), **kw)
 
 
+def test_catan_is_a_native_alias():
+    assert closure.NATIVE_ALIASES["psyq_catan"] == "catan"      # libm exports a complex catan: the game calls psyq_catan (include/psyq/libgte.h)
+
+
 def test_rand_is_a_native_alias_and_its_definition_is_the_hle(tmp_path):
     assert closure.NATIVE_ALIASES["psyq_rand"] == "rand"
     c = rand_analyse(tmp_path, RAND_CALLER, rt_defs={"hle_call", "pc_missing_func", "psyq_rand"})

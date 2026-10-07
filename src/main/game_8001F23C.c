@@ -4987,7 +4987,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030EE8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800310CC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031198);
+s32 func_80031198(SVECTOR *a, SVECTOR *b) {
+    s32 dz = (b->vz - a->vz) << 4;
+    s32 dx = (b->vx - a->vx) << 16;
+    s32 result;
+
+    if (dz > 0) {
+        result = catan(dx / dz) + 0x800;
+    } else if (dz < 0) {
+        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
+    } else {
+        result = (dx >= 0) ? 0xC00 : 0x400;
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031268);
 
