@@ -452,6 +452,21 @@ def redux_command(redux, cue, script, memcards):
     return smoke.redux_command(redux, cue, script, memcards)
 
 
+def frame_problems(text, presses, until_pass):
+    """[problem, ...] for the chained frame probe's log of a scripted run (empty = a clean run of the requested input to the requested
+    endpoint): the log must exist and parse, hold the one endpoint moment `pass:<until_pass>` (taken at that very pass) and every press
+    at its own moment, in time, with no probe error (`redux_frame.validate_log`: the same judgement `make pc-frame`'s reference run gets)."""
+    if not text.strip():
+        return ["no frame-probe log (MML_FRAME_LOG): the input path of the run is unproven"]
+    try:
+        flog = redux_frame.parse_log(text)
+    except ValueError as e:
+        return [f"malformed frame-probe log: {e}"]
+    out = redux_frame.validate_log(flog, [{"name": "end of run", "spec": f"pass:{until_pass}"}], presses)
+    out += [f"the endpoint moment was taken at pass {m['pass']}, not at pass {until_pass}" for m in flog["moments"] if m["pass"] != until_pass]
+    return out
+
+
 def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), until_pass=None, exe=None):
     """Returns (ok, message, log text, the BIOS Redux says it loaded). `presses` (redux_frame.load_presses' dicts) with `until_pass`
     (the game pass at which the run ends) is the scripted-input mode."""
@@ -487,6 +502,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         probe_syms_path = work / "libsnd_syms.lua"
         probe_syms_path.write_text(lua_text(syms))
         result, probe_log, redux_out = work / "result.txt", work / "libsnd.log", work / "redux.log"
+        frame_log = work / "frame.log"
         env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_LIVE_FRAMES=str(frames),
                    MML_SMOKE_PROBE=str(PROBE), MML_LIBSND_LOG=str(probe_log), MML_LIBSND_SYMS=str(probe_syms_path))
         env.pop("MML_SMOKE_SHOTS", None)
@@ -498,7 +514,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
             frame_syms = work / "frame_syms.lua"
             frame_syms.write_text(smoke.syms_lua(redux_frame.probe_syms(symbols, exe)))
             # the smoke's own end (LIVE_FRAMES live frames after the stage) must not come before the pass the run is to end at
-            env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(work / "frame.log"),
+            env.update(MML_SMOKE_LIVE_FRAMES=str(max(frames, 4 * until_pass)), MML_SMOKE_NO_INPUT="1", MML_LIBSND_FRAME_PROBE=str(FRAME_PROBE), MML_FRAME_LOG=str(frame_log),
                        MML_FRAME_SYMS=str(frame_syms), MML_FRAME_OUT=str(raw_dir), MML_FRAME_MOMENTS=f"pass:{until_pass}",
                        MML_FRAME_PRESS=redux_frame.press_env(presses))
         else:
@@ -529,6 +545,7 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
                 print(f"redux_libsnd: not published: {e}", file=sys.stderr)
             raise
         text = result.read_text() if result.is_file() else ""
+        frame_text = frame_log.read_text(errors="replace") if presses and frame_log.is_file() else ""     # read before the scratch directory goes
         log_text = publish()
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -539,6 +556,10 @@ def run(cue, elf, frames, timeout, out, redux, log=None, grace=5.0, presses=(), 
         return False, f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", log_text, r.bios
     if presses and "frame-probe" not in text:
         return False, f"the run did not end at pass {until_pass}: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
+    if presses and res["kind"] == "PASS" and r.returncode == 0:
+        problems = frame_problems(frame_text, presses, until_pass)
+        if problems:
+            return False, "the scripted input was not played as requested: " + "; ".join(problems), log_text, r.bios
     if res["kind"] != "PASS" or r.returncode != 0:
         return False, f"the boot smoke did not pass: {text.strip() or 'no result'} (Redux status {r.returncode})", log_text, r.bios
     return True, f"smoke PASS ({text.strip()}) [{r.seconds:.0f} s] ({smoke.bios_text(r.bios)})", log_text, r.bios
