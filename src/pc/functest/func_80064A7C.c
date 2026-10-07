@@ -15,8 +15,12 @@
  * spec of its class: the way ERROR and the other waits' results are reached, which the HLE never produces itself), one to three calls in a row; every
  * return, every event record, the clock, the model's state, both images and all of ps1ram are compared. (3) Path counters of the model: every branch
  * the HLE can reach ran; the one it cannot (`_card_clear` returning other than 1: the HLE always returns 1) is counted as zero and said so.
- * (4) Flawed-model controls (`cf_wrong` 1..14): each is rejected by the sweep; a stray store into ps1ram and a changed event record are rejected by the
- * comparison. */
+ * (4) Flawed-model controls (`cf_wrong` 1..14): each is rejected by the sweep or by a deterministic case, except the hardware flush before
+ * `_card_clear` (2), which no supported fault can make observable (a grid search below, and the reason: `_card_clear` is a `_card_write`, and every
+ * `_card_write` begins with the four hardware resets, so the events the flush takes are gone before anything can see them); a stray store into
+ * ps1ram and a changed event record are rejected by the comparison. The software flush before `_card_load` (8) is observable: `_card_load` does
+ * not reset the software events, so a software ERROR delivered along with the NEW of `_card_info` (a duplicate delivery) is left ready by a
+ * model without that flush; the deterministic case `dup_case` has absolute expectations (return 0, ready events left: the hardware IOE only). */
 #include "functest.h"
 
 #include <stdio.h>
@@ -38,6 +42,8 @@ static int count_kind(int kind) {
     }
     return n;
 }
+
+static int dup_case(int (*ready)(int));
 
 /* ---- (1) the hand-derived rows --------------------------------------------------------------------------------------------------------- */
 
@@ -90,6 +96,10 @@ static void rows(void) {
     FT_CHECK(func_80064A7C(0) == 0);
     FT_CHECK(count_kind(2) == 8);
 
+    /* the software flush before _card_load, observable: the deterministic case on the C and on the model */
+    FT_CHECK(dup_case(func_80064A7C));
+    FT_CHECK(dup_case(cf_layer_model.ready));
+
     /* an unformatted card takes the NEW branch and the load says NEW again: 4 (card changed); the image is not formatted by ready */
     cf_world(1, 0);
     memset(cf_img0, 0, MCD_SIZE);
@@ -119,6 +129,24 @@ static void rows(void) {
             FT_CHECK(count_kind(2) == 8);        /* _card_info and _card_clear: the load never ran */
         }
     }
+}
+
+/* the software NEW of _card_info delivered along with a software ERROR (the duplicate delivery of the fault map), on a card swapped in after the
+ * boot: the wait takes the NEW (it looks at ERROR last), the hardware flush and `_card_clear` run, the hardware wait ends in IOE; then the
+ * software flush before `_card_load` takes the leftover ERROR (`_card_load` resets no software event), the load ends in IOE: ready returns 0 and
+ * the ready events left are the load's hardware IOE alone (0x10). Without that flush the software ERROR stays: 0x12. Returns whether `ready`
+ * met both expectations. */
+static int dup_case(int (*ready)(int)) {
+    int r;
+    unsigned left;
+
+    cf_world(1, 0);
+    pc_card_attach(0, cf_img0);
+    cf_fault_dup(2, 1);
+    cf_nrec = 0;
+    r = ready(0);
+    left = cf_drain();
+    return r == 0 && left == CF_HW(CM_EV_IOE);
 }
 
 /* ---- (2) the sweep ---------------------------------------------------------------------------------------------------------------------- */
@@ -192,6 +220,44 @@ static int sweep(unsigned first, unsigned count, int expect_equal) {
     return ndiff;
 }
 
+/* the search for a fault combination that shows the hardware flush before _card_clear (model 2 against the C and the faithful model): the card
+ * swapped in (and swapped unformatted), four stale ready sets (none, all software, all hardware, all eight), no fault, every single fault (a
+ * delivery of one event replaced by another of its class: 8 x 8) and every duplicate delivery (8 x 8); two calls in a row. Returns the number of
+ * cases in which the model without the flush differs from the C: none. */
+static void sc_hwflush(const CfLayer *layer, CfObs *o, unsigned arg) {
+    static const unsigned stale_of[4] = {0x00, 0x0F, 0xF0, 0xFF};
+    unsigned idx = arg >> 3;
+    int kind = (int)(idx / 64), from = (int)((idx % 64) >> 3), to = (int)(idx & 7);
+
+    cf_world(1, 0);
+    if (arg & 1) {
+        memset(cf_img0, 0, MCD_SIZE);
+    }
+    pc_card_attach(0, cf_img0);
+    cf_set_ready(stale_of[(arg >> 1) & 3]);
+    if (kind == 1) {
+        cf_fault_set(from, to);
+    } else if (kind == 2) {
+        cf_fault_dup(from, to);
+    }
+    memset(ps1ram, 0x21, 128);
+    cf_nrec = 0;
+    cf_note(o, layer->ready(0));
+    cf_note(o, layer->ready(0));
+    cf_capture(o);
+}
+
+static int hw_flush_search(void) {
+    unsigned a, diffs = 0;
+
+    cf_wrong = 2;
+    for (a = 0; a < 8 * 3 * 64; a++) {
+        diffs += cf_run_both(sc_hwflush, a, &obs_c, &obs_m) != NULL;
+    }
+    cf_wrong = 0;
+    return (int)diffs;
+}
+
 void functest_func_80064A7C(void) {
     int k;
 
@@ -211,19 +277,28 @@ void functest_func_80064A7C(void) {
            cf_cov[CF_COV_HW_NONZERO + 1], cf_cov[CF_COV_HW_NONZERO + 2], cf_cov[CF_COV_HW_NONZERO + 3], cf_cov[CF_COV_LOAD_IOE],
            cf_cov[CF_COV_LOAD_NEW], cf_cov[CF_COV_LOAD_OTHER], cf_cov[CF_COV_LOAD_OTHER + 1], cf_cov[CF_COV_RESTART]);
 
-    /* (4) the flawed models: each must be rejected within the first 600 cases, except the two flushes that precede a call whose own resets clear
-     * the same events (the hardware flush before _card_clear, the software flush before _card_load): leaving them out changes nothing the HLE can
-     * show, and the test pins that (they stay equal), so a later HLE that does show it fails here */
+    /* (4) the flawed models: each must be rejected, by the first 600 cases of the sweep or by the deterministic case, except the hardware flush
+     * before _card_clear (2): the grid search below finds no supported fault that shows it (leaving it out changes nothing the HLE can show,
+     * the clear's own hardware resets take the same events first), and the test pins that, so a later HLE that does show it fails here */
     for (k = 1; k <= CF_WRONG_MAX; k++) {
-        int unobservable = k == 2 || k == 8;
+        int unobservable = k == 2;
+        int by_case, by_sweep, rejected;
 
         cf_wrong = (unsigned)k;
-        if ((sweep(0, 600, 0) != 0) == unobservable) {
+        by_case = !dup_case(cf_layer_model.ready);
+        by_sweep = sweep(0, 600, 0) != 0;
+        rejected = by_case || by_sweep;
+        if (k == 2 || k == 8) printf("func_80064A7C: flawed model %d: deterministic case %s, sweep %s\n", k, by_case ? "rejects" : "passes", by_sweep ? "rejects" : "passes");
+        if (rejected == unobservable) {
             fprintf(stderr, "func_80064A7C: flawed model %d was %s\n", k, unobservable ? "rejected" : "not rejected");
             FT_CHECK(!"a flawed model is judged as expected");
         }
+        if (k == 8) {
+            FT_CHECK(by_case);                   /* the software flush is shown by the deterministic case, not by luck of the sweep */
+        }
     }
     cf_wrong = 0;
+    FT_CHECK(hw_flush_search() == 0);
 
     /* a stray store into ps1ram and a changed event record are found by the comparison */
     (void)cf_run_both(sc_ready, 7, &obs_c, &obs_m);
