@@ -383,11 +383,13 @@ static DIRENTRY de;
 static uint8_t probe[0x2100];
 static uint8_t snap[MCD_SIZE];
 static uint32_t gen_before;
+static uint32_t pos_before;
 
 static void pre_snapshot(void) {
     memcpy(snap, img0, MCD_SIZE);
     memset(probe, 0xC3, sizeof(probe));
     gen_before = pc_card_model()->slot[0].generation;
+    pos_before = pc_card_model()->fd[2].pos;
 }
 static void s_pop_pos_r(uint32_t pos) {
     s_pop_open_r();
@@ -412,10 +414,12 @@ static int c_read_probe_0x2080(void) { return read(2, probe, 0x2080); }
 static int c_write_probe_256(void) { return write(2, probe, 256); }
 static int c_write_probe_0x2080(void) { return write(2, probe, 0x2080); }
 
-/* a refused transfer: the image, the generation count and the buffer are as the snapshot left them */
+/* a refused transfer: the image, the generation count, the descriptor's position and the buffer are as the snapshot left them (checked
+ * directly, before any follow-up transfer) */
 static void check_untouched(void) {
     CHECK(memcmp(snap, img0, MCD_SIZE) == 0);
     CHECK_EQ(pc_card_model()->slot[0].generation, gen_before);
+    CHECK_EQ(pc_card_model()->fd[2].pos, pos_before);
     CHECK(all_equal(probe, 0xC3, sizeof(probe)));
 }
 /* ... and the position did not move: from the position the refused call started at, the next transfer sees the bytes it should */
@@ -902,11 +906,12 @@ static int g_wait_hw(void) {                     /* func_80064984: IOE, TIMEOUT,
     return g_wait(order);
 }
 
-static void g_flush(int base_idx) {
+static void g_flush(int base_idx) {              /* func_800649EC / func_80064A34: IOE, TIMEOUT, ERROR, NEW within a class */
+    static const int off[4] = {0, 3, 1, 2};
     int i;
 
     for (i = 0; i < 4; i++) {
-        TestEvent(ev[base_idx + i]);
+        TestEvent(ev[base_idx + off[i]]);
     }
 }
 static void g_flush_sw(void) { g_flush(0); }     /* func_800649EC */
