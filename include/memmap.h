@@ -75,6 +75,10 @@
 #define STAGE_CLEAR_FIRST 0x8015C000
 #define STAGE_CLEAR_LAST 0x80161FFC
 
+/* The stage archive's IDX chunk (include/stagedata.h, an array of 12-byte IdxRecord, record 0 null) at its fixed load address; the same
+ * address as STAGE_CLEAR_FIRST, which is how the stage clear reaches it. func_80115A88 reads the node word of record n. */
+#define STAGE_IDX 0x8015C000
+
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC

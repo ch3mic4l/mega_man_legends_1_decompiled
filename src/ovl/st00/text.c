@@ -7,6 +7,7 @@
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "stgspawn.h"
+#include "stagedata.h"
 #include "ovl/stganim.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -2368,7 +2369,38 @@ void func_80115A4C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CCE4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115A88);
+s32 func_8003AC24();
+s32 func_80048C60(StgPos *);
+
+void func_80115A88(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w;
+    s32 v;
+    if (func_8001DA58(0x607U) != 0) {
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    arg0->f00 |= 6;
+    func_8002F9C4(arg0, &arg0->f03);
+    w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    arg0->f40 = 0x808080;
+    if (arg0->f03 != 0) {
+        arg0->f08 = 5;
+    } else {
+        arg0->f08 = 1;
+        *(s16 *)&w[8] = 0;
+        v = func_80048C60(&arg0->f38);
+        w[17] = v;
+        w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
+        w[12] = func_8003AC24(0x40500);
+    }
+    func_8001DCD0(0x607);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115B64);
 
