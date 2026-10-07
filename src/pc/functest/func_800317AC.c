@@ -79,7 +79,7 @@ static u32 asm_model(u8 *lo, u8 *hi, s32 arg0) {
     slot = POOL_OFF + (u32)arg0 * (flaw == 3 ? 0x48u : STRIDE);
     {
         u8 *s = hi + (slot - AREA_HI);
-        u32 v = a1 | ((1u << 31) >> arg0);
+        u32 v = a1 | ((1u << 31) >> ((u32)arg0 & 31)); /* srlv takes the amount mod 32 (flawed model 2 reaches 0x20) */
 
         put32(lo, INUSE_OFF - AREA_LO, v);
         memset(s + 2, 0, 2);

@@ -542,7 +542,13 @@ static void par_of(const Row *x, Par *p) {
     p->fill = 0;
 }
 static void layout_of(const Par *p) {
-    layout(p->obj != 0 ? p->obj : OBJ, p->prim != 0 ? p->prim : PRIM, p->tab);
+    u32 obj = p->obj != 0 ? p->obj : OBJ, prim = p->prim != 0 ? p->prim : PRIM;
+
+    /* no scene may make the function (or func_8005D298) do an access the PS1 would fault on: the object and the table's s16 array halfword aligned, the primitives word aligned */
+    FT_CHECK((obj & 1u) == 0);
+    FT_CHECK((p->tab & 1u) == 0);
+    FT_CHECK((prim & 3u) == 0);
+    layout(obj, prim, p->tab);
 }
 
 static int row_run(const Row *x, u32 tag) {
@@ -629,7 +635,7 @@ static void random_par(Par *p) {
         p->prim = 0x0008D624u + o;
     } else { /* a field of the object is the flag word D_80098B18 (bytes +0xD/+0xE, halfwords +0x14/+0x16/+0x1A) */
         static const u32 offs[5] = {0xD, 0xE, 0x14, 0x16, 0x1A};
-        u32 f = rnd(5), k = (f >= 2) ? 2u * rnd(2) : rnd(4);
+        u32 f = rnd(5), k = (offs[f] & 1u) + 2u * rnd(2); /* k has offs[f]'s parity: the object stays halfword aligned (the PS1 faults on a misaligned +0x14/+0x16/+0x1A load) */
 
         p->obj = 0x00098B18u + k - offs[f];
     }
