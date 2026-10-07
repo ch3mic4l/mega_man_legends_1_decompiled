@@ -166,13 +166,122 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064C08);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064CB8);
+/* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
+s32 func_80064A7C(s32 slot);
+s32 func_80064C08(s32 slot);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064D74);
+/* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
+extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
+extern u8 D_8008FA3C[]; /* 0x20 bytes: the palette */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064EA4);
+void func_80064CB8(u8 *buf, u8 *title) {
+    u8 *p;
+    u8 *q;
+    s32 i;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064F8C);
+    buf[0] = 0x53;
+    buf[1] = 0x43;
+    buf[2] = 0x11;
+    buf[3] = 1;
+    p = buf + 4;
+    q = title;
+    for (i = 0; i < 0x40; i++) {
+        *p++ = *q++;
+    }
+    p = buf + 0x44;
+    for (i = 0x1B; i >= 0; i--) {
+        *p++ = 0;
+    }
+    p = D_8008F9BC;
+    q = buf + 0x80;
+    for (i = 0; i < 0x80; i++) {
+        *q++ = *p++;
+    }
+    p = D_8008FA3C;
+    q = buf + 0x60;
+    for (i = 0; i < 0x20; i++) {
+        *q++ = *p++;
+    }
+}
+
+extern u32 D_8008FA5C[]; /* per slot: the PS1 address of "bu00:" / "bu10:" */
+
+/* Save `n` bytes from `buf` as file `name` on slot 0/1: ready (nonzero is returned), free blocks, open for write, a missing file is created
+ * with (n + 0x1FFF) >> 13 blocks (-1: 2 if fewer blocks are free, else -1), closed and opened again; write (-1 skips the close); 0. */
+s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n) {
+    char path[32];
+    s32 r, fd;
+    u32 blocks, left;
+
+    r = func_80064A7C(slot);
+    if (r != 0) {
+        return r;
+    }
+    blocks = (u32)(n + 0x1FFF) >> 13;
+    left = func_80064C08(slot);
+    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcat(path, name);
+    fd = open(path, 2);
+    if (fd == -1) {
+        fd = open(path, (blocks << 16) | 0x200);
+        if (fd == -1) {
+            if (left < blocks) {
+                return 2;
+            }
+            return -1;
+        }
+        if (close(fd) == -1) {
+            return -1;
+        }
+        fd = open(path, 2);
+        if (fd == -1) {
+            return -1;
+        }
+    }
+    if (write(fd, buf, n) == -1) {
+        return -1;
+    }
+    close(fd);
+    return 0;
+}
+
+/* Load `n` bytes of file `name` from slot 0/1 into `buf`: ready (nonzero is returned), free blocks, open for read (missing: 2 if fewer blocks
+ * are free than n needs, else -1), read (-1 is 3 and skips the close); 0. */
+s32 func_80064EA4(s32 slot, const char *name, void *buf, s32 n) {
+    char path[32];
+    s32 r, fd;
+    u32 blocks, left;
+
+    r = func_80064A7C(slot);
+    if (r != 0) {
+        return r;
+    }
+    blocks = (u32)(n + 0x1FFF) >> 13;
+    left = func_80064C08(slot);
+    strcpy(path, PS1_P(char, D_8008FA5C[slot]));
+    strcat(path, name);
+    fd = open(path, 1);
+    if (fd == -1) {
+        if (left < blocks) {
+            return 2;
+        }
+        return -1;
+    }
+    if (read(fd, buf, n) == -1) {
+        return 3;
+    }
+    close(fd);
+    return 0;
+}
+
+/* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
+s32 func_80064F8C(s32 slot) {
+    if (func_80064A7C(slot) == 1) {
+        return -1;
+    }
+    format(PS1_P(char, D_8008FA5C[slot]));
+    return func_80064A7C(slot) == 1 ? -1 : 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
 

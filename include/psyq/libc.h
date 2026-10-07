@@ -15,6 +15,8 @@
 #define rand psyq_rand
 #else
 void *memcpy(void *, const void *, unsigned int);
+char *strcpy(char *, const char *);
+char *strcat(char *, const char *);
 #endif
 int rand(void);
 
