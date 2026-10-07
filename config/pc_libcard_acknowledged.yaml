@@ -1,0 +1,634 @@
+# The differences between the memory-card HLE (src/pc/psyq/libcard.c over card_model.c) and the retained Redux captures, kept on purpose
+# (tools/pc/libcard_check.py, `make pc-libcard`; docs/pc-port.md, "Memory card", "T5: replay check"; the design note's 2.4).
+#
+# sets:          a capture set: `dir` the retained logs (tools/pc/redux_libcard.py), `bios` the text the capture's `<variant>.bios` file must
+#                contain (null: the five OpenBIOS captures behind the design's table, which carry no such file), `variants` the logs replayed
+# acknowledged:  per class a `reason`; `counts` {set: {variant: n}}: the steps found under it, rule or list (the class `times` is not
+#                counted); `info-refused` counts the call and its wait as one observation each. A count that changed fails; so does a class
+#                found where it is not counted
+# steps:         the differences the design's rules do not cover, one entry per step: set, variant, the step's index and tag in the plan, its
+#                class (header-write, hw-decay, late-delivery, past-end) and the problems the judge finds there, word for word: a step that
+#                no longer differs, or differs otherwise, fails
+sets:
+  openbios:
+    dir: build/pc/libcard-old
+    bios: null
+    variants:
+    - present
+    - swapped
+    - nocard
+    - infoq
+    - loadq
+  scph7001:
+    dir: build/pc/libcard
+    bios: SCPH-7001
+    variants:
+    - present
+    - swapped
+    - nocard
+    - infoq
+    - loadq
+    - fresh
+    - gameseq
+    - newcard
+    - unfmt
+    - badhdr
+    - baddir
+    - full
+    - populated
+    - popfmt
+    - dirty
+    - stale
+acknowledged:
+  times:
+    reason: 'instant by decision (docs/pc-port.md, ''Memory card'', the timing rule): event and call times, the sio counts, the vertical blanks and the per-sector
+      delivery counts are not compared; not a per-step count'
+  async-own-vector:
+    reason: 'C4: the end vector an asynchronous call (_card_info, _card_load, _card_clear, _card_write) logged is Redux''s state at the call, before anything is delivered;
+      the instant model has delivered. Judged at the unit''s wait. One per asynchronous call, so none is skipped silently'
+    counts:
+      openbios:
+        infoq: 11
+        loadq: 7
+        nocard: 4
+        present: 16
+        swapped: 16
+      scph7001:
+        baddir: 3
+        badhdr: 3
+        dirty: 1
+        fresh: 2
+        full: 2
+        gameseq: 25
+        infoq: 11
+        loadq: 7
+        newcard: 15
+        nocard: 4
+        popfmt: 2
+        populated: 2
+        present: 16
+        stale: 49
+        swapped: 16
+        unfmt: 21
+  hit-order:
+    reason: the probe's poll scans the events in rounds, so a wait that finds two events ready at once takes them in the order the scan pointer meets them (SW first
+      10 times, HW first 19 in the design's five captures); the model hits them in ascending index. The set and the number of hits are compared and equal; the order
+      is not observable by the game's one-class waiters (the design note, 2.4)
+    counts:
+      openbios:
+        infoq: 4
+        loadq: 4
+        nocard: 1
+        present: 4
+        swapped: 6
+      scph7001:
+        gameseq: 3
+        infoq: 5
+        newcard: 4
+        nocard: 3
+        present: 1
+        swapped: 2
+        unfmt: 1
+  load-incomplete:
+    reason: 'the capture observed a _card_load only until the game''s VSync(72) and one wait: the logged mask is 0x10 (a late HW IOE), the model''s 0x11; the model
+      adds exactly the SW IOE, C2 is exact. T1''s gameseq re-measures loads to completion'
+    counts:
+      openbios:
+        infoq: 2
+        present: 2
+        swapped: 2
+      scph7001:
+        gameseq: 4
+        infoq: 2
+        present: 2
+        swapped: 2
+  load-hw-ioe-reset:
+    reason: 'loadq wait-load-2c and wait-load-1c: the kernel had reset the HW IOE during the VSync(72) (logged mask 0x01), the model keeps it (0x11): HW-flag decay
+      left instant by T3, which the game cannot see (the design note, 1.1); the model adds exactly the HW IOE'
+    counts:
+      openbios:
+        loadq: 2
+      scph7001:
+        baddir: 1
+        badhdr: 1
+        loadq: 5
+        stale: 1
+  info-refused:
+    reason: 'a _card_info straight after a _card_load: the logged return is 0 and the wait''s mask 0x10 (rule [A] ''0 while an earlier operation is outstanding'');
+      the model returns 1 and delivers both (mask 0x11) because on the PC nothing is ever outstanding. The call counts as one observation, its wait as another (6
+      + 6 in the design''s five captures); the game ignores the return'
+    counts:
+      openbios:
+        infoq: 4
+        present: 4
+        swapped: 4
+      scph7001:
+        infoq: 4
+        present: 4
+        swapped: 4
+  header-write:
+    reason: 'after a format the probe writes sector 0 with a header of 0xFF 0xFF and zeros (the _new_card/_card_write step), and the _card_info after it returns IOE
+      in Redux (mask 0x11) but NEW in the model (0x88): the model''s formatted test is the two bytes ''MC'' in frame 0 (mcd_formatted), the original''s is not (an
+      all-zero frame 0 gives NEW, a header ''MC'' with a bad sum gives IOE, frame 0 starting 0xFF 0xFF gives IOE). The game never writes sector 0; T6/T7 decide whether
+      the criterion needs the measurement'
+    counts:
+      openbios:
+        present: 2
+        swapped: 2
+      scph7001:
+        present: 2
+        swapped: 2
+  hw-decay:
+    reason: 'the log lost a hardware-class event the model keeps: the kernel resets a delivered HW event (IOE, NEW) on its own during a VSync, the instant model has
+      no such decay (T3 left it, as for load-hw-ioe-reset). Seen as a wait mask or end vector with extra HW bits in the model, or as a start vector the replay resumes
+      from the log (the carried bits); the SW part and every return are equal'
+    counts:
+      scph7001:
+        newcard: 5
+        popfmt: 1
+        populated: 1
+        stale: 1
+        unfmt: 4
+  late-delivery:
+    reason: 'the log delivers an asynchronous call''s events later than the instant model, or not yet: a second wait of the same unit takes what the model delivered
+      at the call (T1''s loads re-measured past the first wait), an unconsumed call''s events arrive after the next call''s own resets (the model''s reset B set has
+      already cleared them), or a lagging event shows in the start vector. Every difference is the log having an event ready that the model does not, or a wait mask
+      short of the model''s; the returns of the other calls are equal'
+    counts:
+      scph7001:
+        gameseq: 7
+        stale: 24
+        unfmt: 4
+  past-end:
+    reason: 'a read or write longer than the file (or the second one after it): Redux returns the requested length (0x4000 from a one-block file, T1 ''Past the end'')
+      and a write destroys block 0, the model refuses (-1) and leaves the card as it was (T3''s rule for a transfer that crosses the end). Every listed step is this
+      difference or follows from it (the descriptor''s position, the directory the original destroyed, the HW IOE the original delivers); the game''s own transfers
+      are exactly one file long'
+    counts:
+      scph7001:
+        dirty: 1
+        populated: 9
+steps:
+- set: openbios
+  variant: present
+  step: 64
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: present
+  step: 116
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: swapped
+  step: 64
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: openbios
+  variant: swapped
+  step: 116
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: present
+  step: 64
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: present
+  step: 116
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: swapped
+  step: 64
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: swapped
+  step: 116
+  tag: wait-info-after
+  class: header-write
+  problems:
+  - 'wait mask: model 88, log 11'
+- set: scph7001
+  variant: gameseq
+  step: 73
+  tag: a1-wait-load-2
+  class: late-delivery
+  problems:
+  - 'wait mask: model 00, log 10'
+- set: scph7001
+  variant: gameseq
+  step: 77
+  tag: a2-wait-clear
+  class: late-delivery
+  problems:
+  - 'wait mask: model 10, log 11'
+- set: scph7001
+  variant: gameseq
+  step: 78
+  tag: a2-info
+  class: late-delivery
+  problems:
+  - 'return: model 1, log 0'
+- set: scph7001
+  variant: gameseq
+  step: 79
+  tag: a2-wait-info
+  class: late-delivery
+  problems:
+  - 'wait mask: model 11, log 10'
+- set: scph7001
+  variant: gameseq
+  step: 83
+  tag: a2-wait-load-2
+  class: late-delivery
+  problems:
+  - 'wait mask: model 00, log 11'
+- set: scph7001
+  variant: gameseq
+  step: 91
+  tag: b1-wait-load-2
+  class: late-delivery
+  problems:
+  - 'wait mask: model 00, log 11'
+- set: scph7001
+  variant: gameseq
+  step: 99
+  tag: b2-wait-load-2
+  class: late-delivery
+  problems:
+  - 'wait mask: model 00, log 11'
+- set: scph7001
+  variant: newcard
+  step: 23
+  tag: r1-sw-wait-load
+  class: hw-decay
+  problems:
+  - 'end vector: model 80, log 00'
+- set: scph7001
+  variant: newcard
+  step: 24
+  tag: r1-wait-rest
+  class: hw-decay
+  problems:
+  - 'start vector: model 80, log 00'
+- set: scph7001
+  variant: newcard
+  step: 45
+  tag: a1-wait-load
+  class: hw-decay
+  problems:
+  - 'wait mask: model 98, log 08'
+- set: scph7001
+  variant: newcard
+  step: 55
+  tag: b2-wait-load
+  class: hw-decay
+  problems:
+  - 'wait mask: model 88, log 08'
+- set: scph7001
+  variant: newcard
+  step: 64
+  tag: w2-wait-load
+  class: hw-decay
+  problems:
+  - 'wait mask: model 88, log 08'
+- set: scph7001
+  variant: unfmt
+  step: 104
+  tag: Z8-info-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 80 ready that the model lacks'
+  - 'wait mask: model 19, log 88'
+- set: scph7001
+  variant: unfmt
+  step: 107
+  tag: R9-load-rest
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 11'
+- set: scph7001
+  variant: unfmt
+  step: 108
+  tag: F9-load-a
+  class: late-delivery
+  problems:
+  - 'start vector: model 11, log 01'
+- set: scph7001
+  variant: unfmt
+  step: 114
+  tag: Z9-load-VSync-72
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 80 ready that the model lacks'
+- set: scph7001
+  variant: unfmt
+  step: 164
+  tag: r1-sw-wait-load
+  class: hw-decay
+  problems:
+  - 'end vector: model 80, log 00'
+- set: scph7001
+  variant: unfmt
+  step: 165
+  tag: r1-wait-rest
+  class: hw-decay
+  problems:
+  - 'start vector: model 80, log 00'
+- set: scph7001
+  variant: unfmt
+  step: 179
+  tag: wait-load-direct
+  class: hw-decay
+  problems:
+  - 'wait mask: model 88, log 08'
+- set: scph7001
+  variant: unfmt
+  step: 185
+  tag: r2-sw-flush-1
+  class: hw-decay
+  problems:
+  - 'start vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 38
+  tag: ready-sync
+  class: hw-decay
+  problems:
+  - 'start vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 104
+  tag: read-B-big
+  class: past-end
+  problems:
+  - 'return: model FFFFFFFF, log 4000'
+  - 'end vector: model 00, log 10'
+- set: scph7001
+  variant: populated
+  step: 105
+  tag: wait-read-B-big
+  class: past-end
+  problems:
+  - 'start vector: model 00, log 10'
+- set: scph7001
+  variant: populated
+  step: 113
+  tag: read-E-over
+  class: past-end
+  problems:
+  - 'return: model FFFFFFFF, log 4000'
+- set: scph7001
+  variant: populated
+  step: 115
+  tag: read-E-end
+  class: past-end
+  problems:
+  - 'return: model 80, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 116
+  tag: close-E
+  class: past-end
+  problems:
+  - 'start vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 118
+  tag: write-W-big
+  class: past-end
+  problems:
+  - 'return: model FFFFFFFF, log 4000'
+- set: scph7001
+  variant: populated
+  step: 120
+  tag: write-W-more
+  class: past-end
+  problems:
+  - 'return: model 80, log FFFFFFFF'
+  - 'end vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 121
+  tag: wait-write-W-more
+  class: past-end
+  problems:
+  - 'start vector: model 10, log 00'
+- set: scph7001
+  variant: populated
+  step: 131
+  tag: open-V
+  class: past-end
+  problems:
+  - 'return: model 2, log FFFFFFFF'
+- set: scph7001
+  variant: popfmt
+  step: 19
+  tag: r1-sw-flush-1
+  class: hw-decay
+  problems:
+  - 'start vector: model 10, log 00'
+- set: scph7001
+  variant: dirty
+  step: 32
+  tag: write-over
+  class: past-end
+  problems:
+  - 'return: model FFFFFFFF, log 4000'
+- set: scph7001
+  variant: stale
+  step: 104
+  tag: Z8-info-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+  - 'wait mask: model 15, log 44'
+- set: scph7001
+  variant: stale
+  step: 107
+  tag: R9-load-rest
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 11'
+- set: scph7001
+  variant: stale
+  step: 108
+  tag: F9-load-a
+  class: hw-decay
+  problems:
+  - 'start vector: model 11, log 01'
+- set: scph7001
+  variant: stale
+  step: 114
+  tag: Z9-load-VSync-72
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 115
+  tag: Z9-load-wait
+  class: late-delivery
+  problems:
+  - 'wait mask: model 15, log 04'
+- set: scph7001
+  variant: stale
+  step: 119
+  tag: R0-firstfile-rest
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 01'
+- set: scph7001
+  variant: stale
+  step: 212
+  tag: F9-load-a
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 01'
+- set: scph7001
+  variant: stale
+  step: 223
+  tag: F10-firstfile-a
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 01'
+- set: scph7001
+  variant: stale
+  step: 277
+  tag: Z15-info-wait
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+  - 'wait mask: model 45, log 11'
+- set: scph7001
+  variant: stale
+  step: 281
+  tag: F16-load-a
+  class: late-delivery
+  problems:
+  - 'start vector: model 00, log 04'
+- set: scph7001
+  variant: stale
+  step: 287
+  tag: Z16-load-VSync-72
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 10 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 299
+  tag: S30-close-peek-6
+  class: late-delivery
+  problems:
+  - 'peek: model 0, log 7'
+- set: scph7001
+  variant: stale
+  step: 300
+  tag: S30-close-peek-0
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 301
+  tag: S30-close-peek-2
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 302
+  tag: X30-close
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+  - 'end vector: model 10, log 40'
+- set: scph7001
+  variant: stale
+  step: 303
+  tag: F30-close-c
+  class: late-delivery
+  problems:
+  - 'start vector: model 10, log 40'
+- set: scph7001
+  variant: stale
+  step: 312
+  tag: S31-nextfile-peek-6
+  class: late-delivery
+  problems:
+  - 'peek: model 0, log 7'
+- set: scph7001
+  variant: stale
+  step: 313
+  tag: S31-nextfile-peek-0
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 314
+  tag: S31-nextfile-peek-2
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 315
+  tag: X31-nextfile
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+  - 'end vector: model 10, log 40'
+- set: scph7001
+  variant: stale
+  step: 316
+  tag: F31-nextfile-c
+  class: late-delivery
+  problems:
+  - 'start vector: model 10, log 40'
+- set: scph7001
+  variant: stale
+  step: 324
+  tag: S32-firstfile-peek-6
+  class: late-delivery
+  problems:
+  - 'peek: model 0, log 7'
+- set: scph7001
+  variant: stale
+  step: 325
+  tag: S32-firstfile-peek-0
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 326
+  tag: S32-firstfile-peek-2
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
+- set: scph7001
+  variant: stale
+  step: 327
+  tag: X32-firstfile
+  class: late-delivery
+  problems:
+  - 'start vector (lag): the log has 40 ready that the model lacks'
