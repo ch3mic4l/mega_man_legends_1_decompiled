@@ -4417,7 +4417,14 @@ void func_8005D4E8(void) {
     D_800BBD84[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4F8);
+extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+
+void func_8005D4F8(void) {
+    if (D_800BBD85[0] == 0) {
+        D_800BBD85[0] = 2;
+        D_800BBD81[0] = 0x1C;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
 
@@ -4433,11 +4440,40 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D844);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D87C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
+extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern s16 D_800BBD90[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D938);
+s32 func_8005D8C4(s32 arg0) {
+    u8 v;
+
+    if (D_800BBD94[0] > 0) {
+        return 0;
+    }
+    do {
+        v = D_800BBD85[0];
+        if (v != 0 && v != 3) {
+            return 1;
+        }
+        if (arg0 == 0) {
+            return 0;
+        }
+    } while (0);
+    func_8005D4F8();
+    D_800BBD82[0] = 0;
+    D_800BBD83[0] = 0;
+    D_800BBD90[0] = 0;
+    return 1;
+}
 
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+s32 func_8005D938(void) {
+    if (D_800BBD94[0] > 0) {
+        return 0;
+    }
+    return D_800BBD87[0];
+}
 
 u8 func_8005D95C(void) {
     return D_800BBD87[0];
@@ -4455,7 +4491,12 @@ void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D98C);
+void func_8005D98C(void) {
+    if (D_800BBD94[0] <= 0) {
+        D_800BBD87[0] = 1;
+        func_8005D4F8();
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
 
@@ -4932,7 +4973,6 @@ void func_8005E9F8(RectU16 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EAA8);
 
-extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 void func_8005EBA4(s16 arg0) {
