@@ -25,6 +25,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "seekrec.h"
 #include "runtime.h"
 #include "psyq/libgte.h"
 
@@ -34,7 +35,6 @@
 #include <string.h>
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixYXZ reads it, and it is zero in the test's RAM until filled */
-u32 func_800414F0(void *rec, u16 *pos, s16 *ang, u32 owner);
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 func_80030374(s16 *a, s16 *b);
 
@@ -282,7 +282,7 @@ static int row_run(const Row *x) {
     memcpy(ang, x->ang, sizeof(ang));
     want = x->hit ? dist_of(x->dx, x->dz) : 0;
     vm = model(at(REC), pos, ang, K(BOX));
-    vc = func_800414F0(at(REC), pos, ang, K(BOX));
+    vc = func_800414F0((SeekRec *)at(REC), pos, ang, K(BOX));
     if (vc != want || vm != want) {
         if (!chain_quiet)
             fprintf(stderr, "%s: want %u, model %u, C %u\n", x->name, want, vm, vc);
@@ -386,7 +386,7 @@ void functest_func_800414F0(void) {
         pos[1] = (u16)(r.ry + rnd(-0x70, 0x70));
         pos[2] = (u16)(r.rz + rnd(-280, 40));
         vm = model(at(REC), pos, ang, K(BOX));
-        vc = func_800414F0(at(REC), pos, ang, K(BOX));
+        vc = func_800414F0((SeekRec *)at(REC), pos, ang, K(BOX));
         if (vm != vc)
             fprintf(stderr, "random scene %d: the model %u and the C %u differ\n", i, vm, vc);
         FT_CHECK(vm == vc);

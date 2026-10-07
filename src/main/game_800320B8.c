@@ -154,9 +154,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
 
 /* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
- * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument, which is not read.
+ * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument (arg1), which is not read; it is declared so the definition and the caller's prototype are one type.
  * The shape of the locals (`op = n; op = op == 0`, `new_var`, `int entry`, the unused pad) is the permuter's result (a second run found the zero-score form). */
-void func_8003234C(u8 *arg0) {
+void func_8003234C(u8 *arg0, u8 arg1) {
     s32 entry = *(u32 *)(arg0 + 0x98);
     s8 n;
     s32 idx;

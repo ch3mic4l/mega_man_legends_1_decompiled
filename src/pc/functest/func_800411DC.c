@@ -27,6 +27,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "seekrec.h"
 #include "runtime.h"
 #include "psyq/libgte.h"
 
@@ -37,7 +38,6 @@
 
 s32 func_800411DC(u8 *rec);
 u32 func_8003A13C(void);
-u32 func_800414F0(void *rec, u16 *pos, s16 *ang, u32 owner);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
@@ -232,7 +232,7 @@ static s32 model(void) {
                 memset(ang, 0, sizeof(ang));
                 cov[(flag & 4) ? C_BIT2 : C_NOBIT2]++;
             }
-            d = func_800414F0(r, pos, ang, owner);
+            d = func_800414F0((SeekRec *)r, pos, ang, owner);
             if (d == 0) {
                 cov[C_MISS]++;
                 continue;

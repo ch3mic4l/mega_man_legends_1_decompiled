@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "seekrec.h"
 
 extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
 void func_8003BE6C(void *actor, s32 arg1);
@@ -265,7 +266,7 @@ typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
 void func_800320B8(void *, u32, s32); /* the types of the definitions in game_800320B8.c */
 void func_800321C8(void *, s32, u32, s32);
-void func_8003234C(void *, u8);
+void func_8003234C(u8 *, u8);
 void func_800323FC(void *, s32, s32);
 s32 func_8004324C(void *rec);
 
@@ -289,7 +290,7 @@ void func_8003C418(void *rec) {
     if (r->fAC != r->fAD) {
         func_800320B8(r, r->fAC, r->fA4);
     } else {
-        func_8003234C(r, r->fAC);
+        func_8003234C((u8 *)r, r->fAC);
     }
 }
 
@@ -1101,29 +1102,7 @@ typedef struct {
 } PoolHead;
 PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
-/* The part of an actor record (PS1-layout) the target search reads and writes. */
-typedef struct {
-    u8 pad0[0x14];
-    s16 pos[3];
-    u8 pad1A[0x56 - 0x1A];
-    s16 yaw;
-    u8 pad58[0x74 - 0x58];
-    s8 mode;
-    u8 pad75[0x11C - 0x75];
-    u16 held;
-    u8 pad11E[0x136 - 0x11E];
-    u16 mask;
-    u8 pad138[0x174 - 0x138];
-    s8 b174;
-    u8 pad175[2];
-    s8 b177;
-    u8 pad178[0x182 - 0x178];
-    u16 dist;
-    u32 target;
-} SeekRec;
-PS1_LAYOUT(SeekRec, 0x188);
 
-u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner);
 
 
 /* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
