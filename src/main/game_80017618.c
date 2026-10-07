@@ -1100,7 +1100,19 @@ s32 func_8001A1FC(s32 arg0) {
     return -1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A238);
+extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
+
+s32 func_8001A238(s32 arg0) {
+    s32 i;
+    s32 off;
+
+    for (i = 0, off = 0; i < 5; i++, off += 8) {
+        if (D_80098AD0[off] == arg0) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 extern s8 D_800C1B68[];
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
@@ -1332,7 +1344,79 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AC58);
+/* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
+ * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
+typedef struct {
+    s16 acc;
+    s8 mode;
+    s8 prio;
+    u8 seq;
+    u8 played;
+    s16 cmd;
+} SepSlot;
+PS1_LAYOUT(SepSlot, 8);
+extern u8 D_80098AD1[], D_80098AD4[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
+extern s16 D_800AD152[];
+void func_80070114(s32 voice);
+void _SsSndPlay_8007013c(s32 voice, s32 seq);
+void SsSeqClose(s16 access_num);
+void SsSepClose(s16 access_num);
+s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
+void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
+extern u8 D_800AD140[];
+
+/* Starts the SEP of the sound command arg0 (D_8008241C[halfword at +2]): the record names the bank slot (func_8001A1FC of byte 0), the
+ * SEP (func_8001A238 of byte 1) and in bytes 2..3 the player slot and its priority, and the sequence number. A command with no argument
+ * that is already playing in its slot only resets the fade. A slot in use is closed first. */
+void func_8001AC58(u8 *arg0) {
+    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+    s32 bank;
+    s32 sep;
+    SepSlot *sl;
+    s32 off;
+    u8 *snd;
+
+    snd = D_800AD140;
+    bank = func_8001A1FC(cmd[0] & 0x3F);
+    if (bank == -1) {
+        return;
+    }
+    sep = func_8001A238(cmd[1] & 0x7F);
+    if (sep == -1) {
+        return;
+    }
+    sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
+    if (*(s32 *)(arg0 + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(arg0 + 2)) {
+        D_800AD152[0] = 0x7F;
+        return;
+    }
+    if ((cmd[2] & 0xF) < sl->prio) {
+        return;
+    }
+    if (sl->acc != -1 && sl->mode != -1) {
+        if (sl->mode == 0) {
+            func_80070114(sl->acc);
+            SsSeqClose(sl->acc);
+        } else {
+            _SsSndPlay_8007013c(sl->acc, sl->seq);
+            SsSepClose(sl->acc);
+        }
+    }
+    off = sep * 8;
+    sl->acc = SsSepOpen(*(u32 *)(D_80098AD4 + off), D_800C1CC8[bank].v, D_80098AD1[off]);
+    sl->prio = cmd[2] & 0xF;
+    sl->mode = 1;
+    if (sl->acc != -1) {
+        sl->seq = cmd[3] & 0x1F;
+        if (cmd[1] & 0x80) {
+            SsSepPlay(sl->acc, sl->seq, 1, 0);
+        } else {
+            SsSepPlay(sl->acc, sl->seq, 1, 1);
+        }
+        *(s16 *)(snd + 0x12) = 0x7F;
+        sl->cmd = *(u16 *)(arg0 + 2);
+    }
+}
 
 extern u8 D_80098840;
 
@@ -1484,8 +1568,6 @@ void func_8001B314(void) {
     SpuSetKey(0, 0xFF8000);
 }
 
-void func_80070114(s32 voice);
-void _SsSndPlay_8007013c(s32 voice, s32 seq);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
