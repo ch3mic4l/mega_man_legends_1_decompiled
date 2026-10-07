@@ -1,6 +1,7 @@
 /* What a stub of the closure does (docs/pc-port.md, "Closure"). The return addresses come from glibc's backtrace() (the unwind
  * tables are in every x86-64 object by default; no frame pointer needed) and are named through the R4 table (best effort: the native
  * code has no sizes, pc_r4_host_name says which function lies nearest below). The thread comes from the kernel HLE. */
+#include "finalizer.h"
 #include "kernel.h"
 #include "missing.h"
 #include "psyq/libapi.h"
@@ -87,6 +88,7 @@ PC_MISSING_SECTION unsigned long pc_missing_func(u32 index) {
         }
         return 0;
     }
+    pc_runtime_finalize();        /* abort() runs no atexit function: what the program owes (a card's last write-back, its notices) comes first */
     describe_func(m);
     where();
     fflush(stderr);
@@ -98,6 +100,7 @@ PC_MISSING_SECTION unsigned long pc_missing_lib(u32 index) {
         ps1_fatal("pc_missing_lib: stub index %u is out of range (%u stubs)", index, pc_missing_lib_count);
     }
     current_mode();      /* a bad MML_PC_MISSING is reported here too */
+    pc_runtime_finalize();
     fprintf(stderr, "pc_missing_lib: %s (0x%08X, a Psy-Q library function with no HLE)\n", pc_missing_libs[index].name,
             pc_missing_libs[index].addr);
     where();
