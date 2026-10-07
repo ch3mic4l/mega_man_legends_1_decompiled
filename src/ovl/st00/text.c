@@ -1717,7 +1717,160 @@ void func_80111718(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111718);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c). A match attempt (a short one, by the user's ruling
+ * of 2026-10-07 for this function) is in docs/hard.md. */
+extern u8 D_801224EC[], D_801224ED[];
+extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
+extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
+u8 *func_80036294(u8 id);
+s32 func_8002FE74(u32 arg0);
+void func_8001DA8C(u32);
+
+/* An 12-byte entry of the list the record's word +0x14 addresses (PS1-layout); the halfword -1 at +0 ends the list. */
+typedef struct {
+    s16 end;     /* 0x00 */
+    s16 key;     /* 0x02: compared with the record's signed byte +0x1C */
+    s8 x, z;     /* 0x04, 0x05: the corner of the player's cell box (the player's position >> 9) */
+    u8 w, h;     /* 0x06, 0x07: its size */
+    u32 targets; /* 0x08: the PS1 address of 24-byte records, the flag number at +0x14 of each */
+} StgWatch;
+PS1_LAYOUT(StgWatch, 12);
+
+/* The pad class code selects (func_8002FE74: 0x20, 0x40, 0x60, 0xE0 pick D_800987E8, D_80098B20, D_800987CC, D_800989CC) against the copy of it the
+ * last call kept (D_801224E0, D_801224DC, D_801224E4, D_801224E8): the bit 31 - (code & 0x1F) when it was set in the copy and has changed. */
+#define STG_EDGE(cur, prev, code) ((((cur) ^ (prev)) & (prev)) & ((1u << 31) >> ((code) & 0x1F)))
+
+/* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_801224ED, which is 0xFF for an empty list):
+ *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
+ *     (Stg_edge), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_801224ED is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
+ *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
+ * At the end the four pad words are copied to their copies. */
+void func_80111810(StgRec *arg0) {
+    /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
+    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    StgWatch *ent = PS1_P(StgWatch, e);
+    u8 *s0, *s1;
+
+    if (ent->end != -1) {
+        do {
+            if (ent->key != (s8)((u8 *)w)[8]) {
+                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+
+                if (dx < ent->w && dz < ent->h) {
+                    if ((s8)((u8 *)w)[8] != -1 && D_801224ED[0] != 0xFF) {
+                        s1 = D_801224EC;
+                        s0 = s1 + 1;
+                        do {
+                            ObjHdr *o;
+
+                            switch (func_8002FE74(s0[0])) {
+                            case 0x20:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800987E8, D_801224E0, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                break;
+                            case 0x40:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_80098B20, D_801224DC, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2;
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                break;
+                            case 0x60:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800987CC, D_801224E4, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2;
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                break;
+                            case 0xE0:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800989CC, D_801224E8, s0[0]) != 0) {
+                                notify:
+                                    s0 += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                                    break;
+                                }
+                                ((u8 *)o)[8] = 2;
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                break;
+                            default:
+                                s0 += 2;
+                                break;
+                            }
+                            s1 += 2;
+                        } while (s0[0] != 0xFF);
+                    }
+                    w[1] = e;
+                    arg0->f08 = 2;
+                }
+            } else if (D_801224ED[0] != 0xFF) {
+                s1 = D_801224EC;
+                s0 = s1 + 1;
+                do {
+                    u32 cur, prev;
+
+                    switch (func_8002FE74(s0[0])) {
+                    case 0x20:
+                        cur = D_800987E8;
+                        prev = D_801224E0;
+                        break;
+                    case 0x40:
+                        cur = D_80098B20;
+                        prev = D_801224DC;
+                        break;
+                    case 0x60:
+                        cur = D_800987CC;
+                        prev = D_801224E4;
+                        break;
+                    case 0xE0:
+                        cur = D_800989CC;
+                        prev = D_801224E8;
+                        break;
+                    default:
+                        s0 += 2;
+                        goto next;
+                    }
+                    if (STG_EDGE(cur, prev, s0[0]) != 0) {
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                    }
+                    s0 += 2;
+                next:
+                    s1 += 2;
+                } while (s0[0] != 0xFF);
+            }
+            e += 0xC;
+            ent = PS1_P(StgWatch, e);
+        } while (ent->end != -1);
+    }
+    {
+        u32 v0 = D_800987E8, v1 = D_80098B20, v2 = D_800987CC, v3 = D_800989CC;
+
+        D_801224E0 = v0;
+        D_801224DC = v1;
+        D_801224E4 = v2;
+        D_801224E8 = v3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111810);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111CD0);
 
