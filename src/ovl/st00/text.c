@@ -3032,4 +3032,20 @@ s32 func_80119B34(StgAnim *a) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80119BE8);
+u8 *func_800317AC(s32 arg0);
+
+/* Looks for a free slot from 0x1F down to 0 with func_800317AC (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then func_800319F4 on the argument. */
+void func_80119BE8(u8 *arg0) {
+    s32 i = 0x1F;
+    u8 *p;
+
+    do {
+        p = func_800317AC(i);
+        if (p != NULL) {
+            p[0] = 1;
+            p[2] = 0;
+            break;
+        }
+    } while (--i >= 0);
+    func_800319F4(arg0);
+}
