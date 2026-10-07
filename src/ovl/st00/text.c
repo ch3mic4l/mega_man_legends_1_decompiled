@@ -2315,9 +2315,35 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114170);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114370);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114424);
+extern u32 D_8011CB18[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114460);
+void func_80114424(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CB18[arg0->f08])(arg0);
+}
+
+/* A 16-byte row of the lists the table D_8011CC9C addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
+typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
+PS1_LAYOUT(StgRow, 0x10);
+
+extern u32 D_8011CC9C[];
+
+void func_80114460(StgRec *arg0) {
+    s16 i;
+    StgRow *p;
+
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(s16 *)&arg0->state = 0; /* PS1-layout: state and f0B as one halfword */
+    for (i = 0; D_8011CC9C[i] != -1; i++) {
+        if (D_8011CC9C[i] != 0) {
+            p = PS1_P(StgRow, D_8011CC9C[i]);
+            while (p->tag != -1) {
+                p->f8 = 0;
+                p++;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114504);
 
