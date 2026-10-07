@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "common.h"
+#include "card_model.h"
 #include "mcd.h"
 
 /* ---- the world ---------------------------------------------------------------------------------------------------------------------- */
@@ -91,7 +92,14 @@ typedef struct {
     uint64_t clock, vblanks;
     unsigned drain;                      /* the ready events left at the end */
     int changed[2], gen[2], frame0[2], pending, init_calls;
-    int fds_used;                        /* bit i: descriptor i open */
+    int present[2];                      /* a card attached in the slot */
+    struct {
+        int used;                        /* every descriptor's fields are compared only while it is open */
+        uint32_t slot, first_block, pos, mode;
+    } fd[CARD_FDS];
+    int iter_active;                     /* the directory search firstfile starts and nextfile continues: compared only while it is active */
+    uint32_t iter_slot, iter_next;       /* its slot and its cursor (the next directory frame) */
+    char iter_pattern[MCD_PAT_MAX + 1];
     uint8_t img0[MCD_SIZE], img1[MCD_SIZE];
     uint8_t *ram;                        /* a copy of ps1ram */
 } CfObs;
@@ -101,6 +109,10 @@ void cf_obs_free(CfObs *o);
 void cf_note(CfObs *o, int64_t v);       /* append to the transcript */
 /* capture the world after the scenario ran (drains the events: call it last) */
 void cf_capture(CfObs *o);
+/* the controls of the observation itself: that each kind of native card state the model keeps (the attached slot, a descriptor's slot, first
+ * block, position and mode, the search's pattern, cursor, slot and activity) is captured and compared. Real state changes through the BIOS calls
+ * where a call changes only that field, and a changed field of the capture for the rest. */
+void cf_obs_selftest(void);
 /* compare two observations: 0 equal, else the first difference as a short text (no card or RAM bytes, offsets only) */
 const char *cf_obs_diff(const CfObs *a, const CfObs *b);
 

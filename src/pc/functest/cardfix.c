@@ -218,10 +218,20 @@ void cf_capture(CfObs *o) {
     }
     o->pending = m->pending;
     o->init_calls = (int)m->init_calls;
-    o->fds_used = 0;
-    for (i = 0; i < (int)CARD_FDS; i++) {
-        o->fds_used |= m->fd[i].used << i;
+    for (i = 0; i < 2; i++) {
+        o->present[i] = m->slot[i].img != NULL;
     }
+    for (i = 0; i < (int)CARD_FDS; i++) {
+        o->fd[i].used = m->fd[i].used;
+        o->fd[i].slot = m->fd[i].slot;
+        o->fd[i].first_block = m->fd[i].first_block;
+        o->fd[i].pos = m->fd[i].pos;
+        o->fd[i].mode = m->fd[i].mode;
+    }
+    o->iter_active = m->iter_active;
+    o->iter_slot = m->iter_slot;
+    o->iter_next = m->iter.next;
+    memcpy(o->iter_pattern, m->iter.pattern, sizeof(o->iter_pattern));
     memcpy(o->img0, cf_img0, MCD_SIZE);
     memcpy(o->img1, cf_img1, MCD_SIZE);
     memcpy(o->ram, ps1ram, PS1_RAM_SIZE);
@@ -270,8 +280,34 @@ const char *cf_obs_diff(const CfObs *a, const CfObs *b) {
             return text;
         }
     }
-    if (a->pending != b->pending || a->init_calls != b->init_calls || a->fds_used != b->fds_used) {
+    if (a->pending != b->pending || a->init_calls != b->init_calls) {
         return "card model state";
+    }
+    for (i = 0; i < 2; i++) {
+        if (a->present[i] != b->present[i]) {
+            snprintf(text, sizeof(text), "card present in slot %d", i);
+            return text;
+        }
+    }
+    for (i = 0; i < (int)CARD_FDS; i++) {
+        if (a->fd[i].used != b->fd[i].used) {
+            snprintf(text, sizeof(text), "descriptor %d open", i);
+            return text;
+        }
+        if (a->fd[i].used && (a->fd[i].slot != b->fd[i].slot || a->fd[i].first_block != b->fd[i].first_block || a->fd[i].pos != b->fd[i].pos ||
+                              a->fd[i].mode != b->fd[i].mode)) {
+            snprintf(text, sizeof(text), "descriptor %d: slot/first block/position/mode %u/%u/%u/%u vs %u/%u/%u/%u", i, a->fd[i].slot,
+                     a->fd[i].first_block, a->fd[i].pos, a->fd[i].mode, b->fd[i].slot, b->fd[i].first_block, b->fd[i].pos, b->fd[i].mode);
+            return text;
+        }
+    }
+    if (a->iter_active != b->iter_active) {
+        return "directory search active";
+    }
+    if (a->iter_active && (a->iter_slot != b->iter_slot || a->iter_next != b->iter_next || strcmp(a->iter_pattern, b->iter_pattern) != 0)) {
+        snprintf(text, sizeof(text), "directory search: slot %u cursor %u vs slot %u cursor %u (or the pattern)", a->iter_slot, a->iter_next,
+                 b->iter_slot, b->iter_next);
+        return text;
     }
     if (memcmp(a->img0, b->img0, MCD_SIZE) != 0) {
         return "card image 0";
@@ -522,3 +558,151 @@ static int m_format(int slot) {
 }
 
 const CfLayer cf_layer_model = {"model", m_ready, m_present, m_free_blocks, m_save, m_load, m_format};
+
+/* ---- the controls of the observation ------------------------------------------------------------------------------------------------ */
+
+static CfObs sel_a, sel_b;
+
+/* a capture with nothing but the native state to show: the events drained and the records cleared first, so two captures of a world in which one
+ * call changed one field differ in that field only */
+static void snap(CfObs *o) {
+    cf_drain();
+    cf_nrec = 0;
+    o->n = 0;
+    cf_capture(o);
+}
+
+static void expect_diff(const char *what) {
+    const char *d = cf_obs_diff(&sel_a, &sel_b);
+
+    if (d == NULL || strstr(d, what) == NULL) {
+        fprintf(stderr, "cf_obs_selftest: wanted a difference naming \"%s\", got \"%s\"\n", what, d ? d : "none");
+        FT_CHECK(!"the observation shows the changed native state");
+    }
+}
+
+/* two files on both cards, nothing open, no search, the events drained */
+static void sel_world(void) {
+    uint32_t first;
+
+    cf_world(1, 1);
+    FT_CHECK(mcd_create(cf_img0, "CTL", 1, &first) == MCD_OK);
+    FT_CHECK(mcd_create(cf_img0, "CT2", 1, &first) == MCD_OK);
+    FT_CHECK(mcd_create(cf_img1, "CTL", 1, &first) == MCD_OK);
+    FT_CHECK(mcd_create(cf_img1, "CT2", 1, &first) == MCD_OK);
+}
+
+void cf_obs_selftest(void) {
+    static uint8_t zeros[256];
+    DIRENTRY ent;
+    int fd;
+
+    cf_obs_init(&sel_a);
+    cf_obs_init(&sel_b);
+
+    /* two captures of one state are equal (the base of every control below) */
+    sel_world();
+    snap(&sel_a);
+    snap(&sel_b);
+    FT_CHECK(cf_obs_diff(&sel_a, &sel_b) == NULL);
+    FT_CHECK(sel_a.present[0] == 1 && sel_a.present[1] == 1 && sel_a.fd[2].used == 0 && sel_a.iter_active == 0);
+
+    /* a card taken out of slot 2 (no descriptor, no search there): only the slot's presence differs */
+    pc_card_attach(1, NULL);
+    snap(&sel_b);
+    FT_CHECK(sel_b.present[0] == 1 && sel_b.present[1] == 0);
+    expect_diff("present in slot 1");
+
+    /* a descriptor's position: open a one-block file, capture, read 128 bytes of its zeros into a zero buffer (no event, no tick, nothing in
+     * ps1ram or either image changes), capture: the position went 0 -> 128 and that is all */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    FT_CHECK(fd == 2);
+    snap(&sel_a);
+    FT_CHECK(sel_a.fd[2].used == 1 && sel_a.fd[2].slot == 0 && sel_a.fd[2].mode == 1 && sel_a.fd[2].pos == 0);
+    FT_CHECK(t_read(fd, zeros, 128) == 128);
+    snap(&sel_b);
+    FT_CHECK(sel_b.fd[2].pos == 128);
+    expect_diff("descriptor 2");
+    /* ... and the same position moved by hand, as in the review: only the model's field changes */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    snap(&sel_a);
+    pc_card_model()->fd[fd].pos = 8192;
+    snap(&sel_b);
+    FT_CHECK(sel_b.fd[2].pos == 8192);
+    expect_diff("descriptor 2");
+
+    /* a descriptor's mode: the same file opened for reading and for writing */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    snap(&sel_a);
+    FT_CHECK(t_close(fd) == fd && t_open("bu00:CTL", 2) == 2);
+    snap(&sel_b);
+    FT_CHECK(sel_a.fd[2].mode == 1 && sel_b.fd[2].mode == 2 && sel_a.fd[2].first_block == sel_b.fd[2].first_block);
+    expect_diff("descriptor 2");
+    /* its first block: another file of the same card */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    snap(&sel_a);
+    FT_CHECK(t_close(fd) == fd && t_open("bu00:CT2", 1) == 2);
+    snap(&sel_b);
+    FT_CHECK(sel_a.fd[2].first_block != sel_b.fd[2].first_block && sel_a.fd[2].slot == sel_b.fd[2].slot);
+    expect_diff("descriptor 2");
+    /* its slot: the same file of the other card (the same blocks) */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    snap(&sel_a);
+    FT_CHECK(t_close(fd) == fd && t_open("bu10:CTL", 1) == 2);
+    snap(&sel_b);
+    FT_CHECK(sel_a.fd[2].slot == 0 && sel_b.fd[2].slot == 1 && sel_a.fd[2].first_block == sel_b.fd[2].first_block);
+    expect_diff("descriptor 2");
+    /* open or closed */
+    sel_world();
+    fd = t_open("bu00:CTL", 1);
+    snap(&sel_a);
+    FT_CHECK(t_close(fd) == fd);
+    snap(&sel_b);
+    expect_diff("descriptor 2 open");
+
+    /* the search: a cursor (nextfile steps it), its end (active -> 0), its pattern ("*" and "CT*" find the same first file) and its slot (the
+     * same file on the other card); the DIRENTRY lives in host memory, so ps1ram and the images are equal in each pair */
+    sel_world();
+    FT_CHECK(t_firstfile("bu00:*", &ent) == &ent);
+    snap(&sel_a);
+    FT_CHECK(sel_a.iter_active == 1 && sel_a.iter_slot == 0 && strcmp(sel_a.iter_pattern, "*") == 0);
+    FT_CHECK(t_nextfile(&ent) == &ent);
+    snap(&sel_b);
+    FT_CHECK(sel_b.iter_active == 1 && sel_b.iter_next != sel_a.iter_next);
+    expect_diff("directory search");
+    FT_CHECK(t_nextfile(&ent) == NULL);
+    snap(&sel_b);
+    FT_CHECK(sel_b.iter_active == 0);
+    expect_diff("directory search active");
+    sel_world();
+    FT_CHECK(t_firstfile("bu00:*", &ent) == &ent);
+    snap(&sel_a);
+    FT_CHECK(t_firstfile("bu00:CT*", &ent) == &ent);
+    snap(&sel_b);
+    FT_CHECK(strcmp(sel_b.iter_pattern, "CT*") == 0 && sel_a.iter_next == sel_b.iter_next && sel_a.iter_slot == sel_b.iter_slot);
+    expect_diff("directory search");
+    sel_world();
+    FT_CHECK(t_firstfile("bu00:*", &ent) == &ent);
+    snap(&sel_a);
+    FT_CHECK(t_firstfile("bu10:*", &ent) == &ent);
+    snap(&sel_b);
+    FT_CHECK(sel_b.iter_slot == 1 && sel_a.iter_next == sel_b.iter_next && strcmp(sel_a.iter_pattern, sel_b.iter_pattern) == 0);
+    expect_diff("directory search");
+
+    /* a stale search (ended) is not compared: its cursor and pattern cannot be seen by a later call, which finds nothing */
+    sel_world();
+    FT_CHECK(t_firstfile("bu00:*", &ent) == &ent && t_nextfile(&ent) == &ent && t_nextfile(&ent) == NULL);
+    snap(&sel_a);
+    snap(&sel_b);
+    sel_b.iter_next ^= 5;
+    sel_b.iter_pattern[0] ^= 1;
+    FT_CHECK(cf_obs_diff(&sel_a, &sel_b) == NULL);
+
+    cf_obs_free(&sel_a);
+    cf_obs_free(&sel_b);
+}

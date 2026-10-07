@@ -306,11 +306,37 @@ static void sc_edge(const CfLayer *L, CfObs *o) {
     fd_open = pc_card_model()->fd[2].used;
     NOTE(o, L->load(0, name, rbuf, 0x4000));
     FT_CHECK(o->v[o->n - 1] == 3 && fd_open == 0 && pc_card_model()->fd[2].used == 1);
+    /* the descriptor as the failed read left it: descriptor 2, slot 0, the file's first block (the directory's frame), position 0 (a refused read
+     * moves nothing), opened for reading (mode 1); no other descriptor, no search */
+    {
+        const CardModel *cm = pc_card_model();
+        int k;
+
+        FT_CHECK(mcd_find(cf_img0, name, &e) == MCD_OK);
+        FT_CHECK(cm->fd[2].slot == 0 && cm->fd[2].first_block == e.block && cm->fd[2].pos == 0 && cm->fd[2].mode == 1);
+        for (k = 0; k < (int)CARD_FDS; k++) {
+            FT_CHECK(k == 2 || !cm->fd[k].used);
+        }
+        FT_CHECK(!cm->iter_active);
+    }
     /* a write past the end of it: -1, the descriptor stays open */
     cf_world(1, 0);
     NOTE(o, L->save(0, name, big, 0x1F00));
     NOTE(o, L->save(0, name, big, 0x4000));
     FT_CHECK(o->v[o->n - 1] == -1 && pc_card_model()->fd[2].used == 1);
+    /* the descriptor as the failed write left it (it bypasses the close): descriptor 2, slot 0, the file's first block, position 0 (the refused
+     * write moved nothing, and the earlier save closed its own descriptor), opened for writing (mode 2); no other descriptor, no search */
+    {
+        const CardModel *cm = pc_card_model();
+        int k;
+
+        FT_CHECK(mcd_find(cf_img0, name, &e) == MCD_OK);
+        FT_CHECK(cm->fd[2].slot == 0 && cm->fd[2].first_block == e.block && cm->fd[2].pos == 0 && cm->fd[2].mode == 2);
+        for (k = 0; k < (int)CARD_FDS; k++) {
+            FT_CHECK(k == 2 || !cm->fd[k].used);
+        }
+        FT_CHECK(!cm->iter_active);
+    }
     /* a name the card refuses (21 characters; the C keeps the path in 32 bytes, "bu00:" and the 19-character names of the game fit): -1 with room left */
     memset(longname, 'N', 21);
     longname[21] = 0;
@@ -367,6 +393,7 @@ void functest_card_layer(void) {
     unsigned a;
     const char *d;
 
+    cf_obs_selftest();
     cf_obs_init(&obs_c);
     cf_obs_init(&obs_m);
     cf_wrong = 0;
