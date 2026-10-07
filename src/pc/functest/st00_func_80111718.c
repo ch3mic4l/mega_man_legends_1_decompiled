@@ -31,6 +31,7 @@
 #include "fullimg.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -42,7 +43,7 @@
 #include <unistd.h>
 
 void st00__func_80111718(void *rec);
-void st00__func_80111810(void *rec);
+void st00__func_80111810(StgRec *rec);
 
 #define REC_OFF 0x001F0000u
 #define REC_LEN 0x40u
@@ -275,7 +276,7 @@ static void model(const Case *c) {
     if (ev != 0)
         ps1ram[FLG_OFF + (ev >> 3)] &= (u8)~(0x80u >> (ev & 7));
     r[8] = (u8)(g_wrong == 8 ? 0 : 1);
-    st00__func_80111810(r);
+    st00__func_80111810((StgRec *)r);
     /* 9, 10: the stores the asm makes before the call, made after it */
     if (g_wrong == 9)
         ps1ram[FB_OFF + 0x1D] = 0xFF;

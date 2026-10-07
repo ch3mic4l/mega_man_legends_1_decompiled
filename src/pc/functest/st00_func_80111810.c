@@ -31,6 +31,8 @@
 #include "fullimg.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -43,7 +45,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-void st00__func_80111810(void *rec);
+void st00__func_80111810(StgRec *rec);
 s32 func_8002FE74(u32 arg0);
 u8 *func_80036294(u8 id);
 void func_8001DA8C(u32 n);
@@ -156,14 +158,14 @@ static void handler(u32 k, void *obj) {
             poke_hit[g_pk[i].type]++;
         }
 }
-static void h0(void *r) { handler(0, r); }
-static void h1(void *r) { handler(1, r); }
-static void h2(void *r) { handler(2, r); }
-static void h3(void *r) { handler(3, r); }
-static void h4(void *r) { handler(4, r); }
-static void h5(void *r) { handler(5, r); }
-static void h6(void *r) { handler(6, r); }
-static void h7(void *r) { handler(7, r); }
+static void h0(ObjHdr *r) { handler(0, r); }
+static void h1(ObjHdr *r) { handler(1, r); }
+static void h2(ObjHdr *r) { handler(2, r); }
+static void h3(ObjHdr *r) { handler(3, r); }
+static void h4(ObjHdr *r) { handler(4, r); }
+static void h5(ObjHdr *r) { handler(5, r); }
+static void h6(ObjHdr *r) { handler(6, r); }
+static void h7(ObjHdr *r) { handler(7, r); }
 
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 static const Ps1FnEntry r4_e[] = {
@@ -331,7 +333,7 @@ static void m_setflag(u32 n) {
 }
 
 static void callh(u32 code, u32 obj) {
-    ((void (*)(void *))pc_ps1_fn(code))(ps1_to_host(obj));
+    ((ObjCall *)pc_ps1_fn(code))((ObjHdr *)ps1_to_host(obj));
 }
 
 static void model(u32 fp) {
@@ -693,7 +695,7 @@ static void run_case(const Case *c, const char *what, const Lit *lit, Img *out_c
     memcpy(lm, g_log, sizeof(lm));
     nm = g_ncall;
     setup(c);
-    st00__func_80111810(ps1ram + REC_OFF);
+    st00__func_80111810((StgRec *)(ps1ram + REC_OFF));
     snap(&cc);
     memcpy(lc, g_log, sizeof(lc));
     nc = g_ncall;
