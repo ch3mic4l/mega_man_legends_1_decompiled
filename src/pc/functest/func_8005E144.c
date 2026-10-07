@@ -30,13 +30,22 @@
  * given in the KSEG1 form is expected back in its KSEG0 form (the packets are at the same addresses and the links are the same 24 bits).
  *
  * Three readings of every fixture row: the literal row (the scene `pre` built from the row's numbers, the primitives' words written in the row as computed by a separate
- * transcription of the asm, the expected image = the initial image plus exactly the primitive words, the head word and the pointer word: every other byte of the eleven windows
- * below, scratchpad included, must stay), `model()` (the asm's loads and stores in order on a shadow copy of the windows, the sine from libm and the draw-area words from the
- * measured rule) and the C. model == literal == C is required of each row. The seeded random sweeps compare model and C over all windows and assert that every path of the asm
+ * transcription of the asm, the expected image = the initial image plus exactly the primitive words, the head word and the pointer word: every other byte of the twelve windows
+ * below, scratchpad included, must stay), `model()` (the asm's loads and stores in ORDER on a shadow copy of the windows: every load is made where the asm makes it, relative
+ * to the stores to the primitives, nothing is kept that the asm loads again; the sine from libm and the draw-area words from the measured rule) and the C. model == literal == C
+ * is required of each row. The first 17 rows have the rects, the primitives and the globals apart; the nine after them (m7-bigstops r2) put a rect on a primitive or a primitive
+ * on D_80098034 / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
+ * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of func_8005E144.s, which also reproduces
+ * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; D_80098794
+ * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); nine loads after the
+ * quad's five stores (p4, the row's +8, the scale, c.x, p8, the row's +0xA, c.y, the angle, a.x, a.y); the tag word, D_80098934 and the scratchpad byte 0 before the last
+ * halfword (8005E3A8..3B8); in a cell the row and column of c, the bitmap, then after the quad's tag the scale (8005E510), after the two words a (8005E540), after the four coordinate
+ * words c again for the tile (8005E58C..5B8), D_80098934 after the tile's words; b.x and b.y at the loop ends; d and the byte 0 after the last pointer advance. The seeded random sweeps compare model and C over all windows and assert that every path of the asm
  * was taken (counters in the model, floors below). No GTE register is touched (the function has no GTE instruction; rsin and rcos read the table D_80092348, which is part of
  * the images); garbage map pointers are given to the cases that reach no cell (the C must not translate a pointer the asm does not use). Controls: a stray store applied to
- * both results must be rejected by the literal image (collateral, all eleven windows); each of ten flawed models must fail at least one literal row, one of which
- * deletes a store (the model-only control). Fills: every byte of a window has its bit 7 set and a pattern of its own unless a row sets it. */
+ * both results must be rejected by the literal image (collateral, all twelve windows); each of the eighteen flawed models must fail at least one literal row, one of which
+ * deletes a store (the model-only control); models 11..18 are the readings of the first version (the tile at the visited test's cell, the scale kept from the gouraud quad,
+ * the display buffer read after the last corner, ...) and fail the overlap rows only (the line printed names them). Fills: every byte of a window has its bit 7 set and a pattern of its own unless a row sets it. */
 #include "functest.h"
 #include "fullimg.h"
 
@@ -60,6 +69,7 @@ s32 rcos(s32 a);
 
 /* ---- the layout ---- */
 #define DB 0x00100000u   /* the display buffer: its head word at +0x78 */
+#define DB2 0x00110000u  /* a second display buffer (a row moves D_80098934 to it) */
 #define PRIM 0x00120000u /* the primitive area */
 #define BITM 0x00130000u /* the visited bitmap */
 #define TILM 0x00131000u /* the tile map */
@@ -78,7 +88,7 @@ s32 rcos(s32 a);
 #define SPW(o) (PS1_SCRATCH_BASE + (o))
 
 #define MG 0x20u
-enum { WSP, WSIN, WVAR, WMAP, WSTG, WPLY, WDB, WPRIM, WBIT, WTIL, WRC, NW };
+enum { WSP, WSIN, WVAR, WMAP, WSTG, WPLY, WDB, WPRIM, WBIT, WTIL, WRC, WDB2, NW };
 typedef struct {
     u32 lo, len;
 } Win;
@@ -86,15 +96,16 @@ typedef struct {
 static const Win WIN[NW] = {
     {PS1_SCRATCH_BASE, 0x80u},                    /* the scratchpad's first 0x80 bytes: byte 0, the word at 0x70 */
     {SINE - MG, 0x802u + 2 * MG},                 /* the 1,025-entry quarter-wave table */
-    {0x00098030u, 0xE0u},                         /* D_80098034, D_80098050 .. */
-    {0x00098780u, 0x1C0u},                        /* D_8009878C, D_80098794, D_8009882C, D_80098934 */
+    {0x00098000u, 0x110u},                        /* D_80098034, D_80098050 .. (and the words below, where a row starts the primitives) */
+    {0x00098780u, 0x1E0u},                        /* D_8009878C, D_80098794, D_8009882C, D_80098934 (and primitives on it) */
     {STG - 0xCu, 64u * 12u + 0x18u},              /* 64 stage rows */
-    {0x000B51C0u, 0x50u},                         /* D_800B51C4, D_800B51C8, D_800B5206 */
+    {0x000B51A0u, 0x80u},                         /* D_800B51C4, D_800B51C8, D_800B5206 (and primitives on them) */
     {DB + 0x60u, 0x30u},                          /* the head word at +0x78 */
     {PRIM - 0x40u, 0x1800u},                      /* 0x16C8 bytes are enough for 144 cells */
     {BITM - MG, 0x100u + MG},                     /* the bitmap */
     {TILM - MG, 0x480u},                          /* the tile map */
     {RC - 0x10u, 0x50u},                          /* the four rects */
+    {DB2 + 0x60u, 0x30u},                         /* the second display buffer's head word at +0x78 */
 };
 #define WMAX 0x1800u
 
@@ -241,10 +252,19 @@ typedef struct {
     u8 sp0, kseg1, mapk;    /* the scratchpad byte 0; the pointer word 0x70 in KSEG1 form; bit 0 / 1: the bitmap / tile map pointer in KSEG1 form */
     u8 garbage;             /* the two map pointers are not addresses (no cell may be reached) */
     u32 head;
+    u32 pa, pb, pc, pd; /* the addresses of the rects a, b, c, d (0: RC + 0, 8, 0x10, 0x18) */
+    u32 prim;           /* the primitive pointer word (0: PRIM) */
+    u32 disp;           /* D_80098934 (0: KSEG0 | DB) */
+    u32 head2;          /* the head word of the second display buffer (when a row moves D_80098934 to it) */
     s16 dr[4][4];
     u8 bits[16];
     u8 tiles[128];
 } In;
+
+/* a literal row's expected words as patches: (address, word), the initial image otherwise unchanged */
+typedef struct {
+    u32 a, v;
+} Patch;
 
 typedef struct {
     const char *name;
@@ -252,6 +272,8 @@ typedef struct {
     int early, npw;
     u32 head_after, size;
     u32 pw[260];
+    const Patch *patch; /* a row of the second kind (overlaps): the expected words as patches, no pw */
+    int npatch;
 } Row;
 
 /* the words +0xC, +0x14, +0x1C, +0x24 of the textured quad per tile: the constants of the asm's 20 case blocks */
@@ -276,6 +298,76 @@ static const u32 TW[20][4] = {
     {0x3E748939, 0xD893F, 0x8F39, 0x8F3F}, /* tile 17 */
     {0x3E748941, 0xD8947, 0x8F41, 0x8F47}, /* tile 18 */
     {0x3E748949, 0xD894F, 0x8F49, 0x8F4F}, /* tile 19 */
+};
+
+/* The rows with rects and primitives that overlap (the review of m7-bigstops r1): the expected words are the result of the original asm run instruction by
+ * instruction on the row's initial image by a separate program (a small R3000 interpreter over the machine words of func_8005E144.s, rsin / rcos and SetDrawArea
+ * as the formula and the measured rule; it also reproduces the first seventeen rows' words), neither the C nor the model. Each row lists the words that change. */
+static const Patch P_OVL0[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x120064)}, {0x00100078, 0x5A120058}, {0x00120000, 0x08ABCDEF}, {0x00120004, 0x3800FFFF}, {0x00120008, 0xFFFF000A},
+    {0x0012000C, 0x0000FFFF}, {0x00120010, 0x0000000B}, {0x00120014, 0x000000FF}, {0x00120018, 0xFFF80011}, {0x0012001C, 0x000000FF},
+    {0x00120020, 0xFFF6000B}, {0x00120024, 0x02120000}, {0x00120028, 0xE3002008}, {0x0012002C, 0xE403DD47}, {0x00120030, 0x09120024},
+    {0x00120034, 0x2EC0C0C0}, {0x00120038, 0x00000001}, {0x0012003C, 0x3E748101}, {0x00120040, 0x00000002}, {0x00120044, 0x000D8107},
+    {0x00120048, 0x00010001}, {0x0012004C, 0x00008701}, {0x00120050, 0x00010002}, {0x00120054, 0x00008707}, {0x00120058, 0x02120030},
+    {0x0012005C, 0xE3006010}, {0x00120060, 0xE4013445},
+};
+static const Patch P_OVL1[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x98068)}, {0x00098004, 0x08ABCDEF}, {0x00098008, 0x3800FFFF}, {0x0009800C, 0xFFFF000A}, {0x00098010, 0x0000FFFF},
+    {0x00098014, 0x0000000B}, {0x00098018, 0x000000FF}, {0x0009801C, 0xFFF80011}, {0x00098020, 0x000000FF}, {0x00098024, 0xFFF6000B},
+    {0x00098028, 0x02098004}, {0x0009802C, 0xE3002008}, {0x00098030, 0xE403DD47}, {0x00098034, 0x09098028}, {0x00098038, 0x2EC0C0C0},
+    {0x0009803C, 0x00010001}, {0x00098040, 0x3E748109}, {0x00098044, 0x00010001}, {0x00098048, 0x000D810F}, {0x0009804C, 0x00010001},
+    {0x00098050, 0x00008709}, {0x00098054, 0x00010001}, {0x00098058, 0x0000870F}, {0x0009805C, 0x02098034}, {0x00098060, 0xE3006010},
+    {0x00098064, 0xE4013445}, {0x00100078, 0x5A09805C},
+};
+static const Patch P_OVL2[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x98090)}, {0x00098004, 0x08ABCDEF}, {0x00098008, 0x3800FFFF}, {0x0009800C, 0xFFFF000A}, {0x00098010, 0x0000FFFF},
+    {0x00098014, 0x0000000B}, {0x00098018, 0x000000FF}, {0x0009801C, 0xFFF80011}, {0x00098020, 0x000000FF}, {0x00098024, 0xFFF6000B},
+    {0x00098028, 0x02098004}, {0x0009802C, 0xE3002008}, {0x00098030, 0xE403DD47}, {0x00098034, 0x09098028}, {0x00098038, 0x2EC0C0C0},
+    {0x0009803C, 0x00010001}, {0x00098040, 0x3E748109}, {0x00098044, 0x00010001}, {0x00098048, 0x000D810F}, {0x0009804C, 0x00010001},
+    {0x00098050, 0x00008709}, {0x00098054, 0x00010001}, {0x00098058, 0x0000870F}, {0x0009805C, 0x09098034}, {0x00098060, 0x2EC0C0C0},
+    {0x00098064, 0x7FD98029}, {0x00098068, 0x3E748101}, {0x0009806C, 0x7FD90051}, {0x00098070, 0x000D8107}, {0x00098074, 0x00018029},
+    {0x00098078, 0x00008701}, {0x0009807C, 0x00010051}, {0x00098080, 0x00008707}, {0x00098084, 0x0209805C}, {0x00098088, 0xE3006010},
+    {0x0009808C, 0xE4013445}, {0x00100078, 0x5A098084},
+};
+static const Patch P_OVL3[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x98950)}, {0x00098914, 0x08ABCDEF}, {0x00098918, 0x3800FFFF}, {0x0009891C, (PS1_KSEG0_BASE | 0x1A0002)}, {0x00098920, 0x0000FFFF},
+    {0x00098924, (PS1_KSEG0_BASE | 0x1A0004)}, {0x00098928, 0x000000FF}, {0x0009892C, (PS1_KSEG0_BASE | 0x110006)}, {0x00098930, 0x000000FF}, {0x00098934, (PS1_KSEG0_BASE | 0x110000)},
+    {0x00098938, 0x0200ABCD}, {0x0009893C, 0xE3002008}, {0x00098940, 0xE403DD47}, {0x00098944, 0x02098938}, {0x00098948, 0xE3006010},
+    {0x0009894C, 0xE4013445}, {0x00100078, 0x5A098914}, {0x00110078, 0x5A098944},
+};
+static const Patch P_OVL4[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x120064)}, {0x00100078, 0x5A120058}, {0x00120000, 0x08ABCDEF}, {0x00120004, 0x3800FFFF}, {0x00120008, 0xFFFF000A},
+    {0x0012000C, 0x0000FFFF}, {0x00120010, 0x0000000B}, {0x00120014, 0x000000FF}, {0x00120018, 0xFFF80011}, {0x0012001C, 0x000000FF},
+    {0x00120020, 0xFFF6000B}, {0x00120024, 0x02120000}, {0x00120028, 0xE3002008}, {0x0012002C, 0xE403DD47}, {0x00120030, 0x09120024},
+    {0x00120034, 0x2EC0C0C0}, {0x00120038, 0x00000001}, {0x0012003C, 0x3E748101}, {0x00120040, 0x00000002}, {0x00120044, 0x000D8107},
+    {0x00120048, 0x00010001}, {0x0012004C, 0x00008701}, {0x00120050, 0x00010002}, {0x00120054, 0x00008707}, {0x00120058, 0x02120030},
+    {0x0012005C, 0xE3006010}, {0x00120060, 0xE4013445},
+};
+static const Patch P_OVL5[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x120064)}, {0x00100078, 0x5A120058}, {0x00120000, 0x08ABCDEF}, {0x00120004, 0x3800FFFF}, {0x00120008, 0x00210086},
+    {0x0012000C, 0x0000FFFF}, {0x00120010, 0x00220087}, {0x00120014, 0x000000FF}, {0x00120018, 0x001A008D}, {0x0012001C, 0x000000FF},
+    {0x00120020, 0x00180087}, {0x00120024, 0x02120000}, {0x00120028, 0xE3002008}, {0x0012002C, 0xE403DD47}, {0x00120030, 0x09120024},
+    {0x00120034, 0x2EC0C0C0}, {0x00120038, 0x2EBDC0C0}, {0x0012003C, 0x3E748111}, {0x00120040, 0x2EBDC0C3}, {0x00120044, 0x000D8117},
+    {0x00120048, 0x2EC0C0C0}, {0x0012004C, 0x00008711}, {0x00120050, 0x2EC0C0C3}, {0x00120054, 0x00008717}, {0x00120058, 0x02120030},
+    {0x0012005C, 0xE3006010}, {0x00120060, 0xE4013445},
+};
+static const Patch P_OVL6[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x12003C)}, {0x00100078, 0x5A120030}, {0x00120000, 0x08ABCDEF}, {0x00120004, 0x3800FFFF}, {0x00120008, 0x000A00AC},
+    {0x0012000C, 0x0000FFFF}, {0x00120010, 0x000B00AD}, {0x00120014, 0x000000FF}, {0x00120018, 0x000300B3}, {0x0012001C, 0x000000FF},
+    {0x00120020, 0x000100AD}, {0x00120024, 0x02120000}, {0x00120028, 0xE3000000}, {0x0012002C, 0xE4018C63}, {0x00120030, 0x02120024},
+    {0x00120034, 0xE300003C}, {0x00120038, 0xE400005B},
+};
+static const Patch P_OVL7[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0x98070)}, {0x00098034, 0x08ABCDEF}, {0x00098038, 0x3800FFFF}, {0x0009803C, 0x00370061}, {0x00098040, 0x0000FFFF},
+    {0x00098044, 0x00380062}, {0x00098048, 0x000000FF}, {0x0009804C, 0x00300068}, {0x00098050, 0x000000FF}, {0x00098054, 0x002E0062},
+    {0x00098058, 0x02098034}, {0x0009805C, 0xE30000FF}, {0x00098060, 0xE400B560}, {0x00098064, 0x02098058}, {0x00098068, 0xE3006010},
+    {0x0009806C, 0xE4013445}, {0x00100078, 0x5A098064},
+};
+static const Patch P_OVL8[] = {
+    {SPW(0x70), (PS1_KSEG0_BASE | 0xB51F4)}, {0x000B51B8, 0x08ABCDEF}, {0x000B51BC, 0x3800FFFF}, {0x000B51C0, 0x000A004C}, {0x000B51C4, 0x0000FFFF},
+    {0x000B51C8, 0x000B004D}, {0x000B51CC, 0x000000FF}, {0x000B51D0, 0x00030053}, {0x000B51D4, 0x000000FF}, {0x000B51D8, 0x0001004D},
+    {0x000B51DC, 0x020B51B8}, {0x000B51E0, 0xE3002008}, {0x000B51E4, 0xE403DD47}, {0x000B51E8, 0x020B51DC}, {0x000B51EC, 0xE3006010},
+    {0x000B51F0, 0xE4013445}, {0x00100078, 0x5A0B51E8},
 };
 
 static const Row rows[] = {
@@ -415,10 +507,76 @@ static const Row rows[] = {
       .tiles = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27}},
      .early = 0, .npw = 45, .head_after = 0x5A1200A8, .size = 0xB4,
      .pw = {0x08ABCDEF, 0x3800FFFF, 0x0010FFF8, 0x0000FFFF, 0x0011FFF9, 0x000000FF, 0x0009FFFF, 0x000000FF, 0x0007FFF9, 0x02120000, 0xE3002008, 0xE403DD47, 0x09120024, 0x2EC0C0C0, 0x002C0064, 0x3E748109, 0x002C006A, 0x000D810F, 0x00320064, 0x00008709, 0x0032006A, 0x0000870F, 0x09120030, 0x2EC0C0C0, 0x00260064, 0x3E748109, 0x0026006A, 0x000D810F, 0x002C0064, 0x00008709, 0x002C006A, 0x0000870F, 0x09120058, 0x2EC0C0C0, 0x0026006A, 0x3E748109, 0x00260070, 0x000D810F, 0x002C006A, 0x00008709, 0x002C0070, 0x0000870F, 0x02120080, 0xE3006010, 0xE4013445}},
+    {"c on the first quad's first coordinate word: the tile is read after the four coordinate stores",
+     {.ax = 1, .ay = 1, .bx = 1, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 1, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .pc = 0x120038,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0, 1, 2, 3}},
+     .patch = P_OVL0, .npatch = 27},
+    {"the first quad's tag on D_80098034: the scale is read after the tag store",
+     {.ax = 1, .ay = 1, .bx = 1, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 1, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98004,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0, 1, 2, 3}},
+     .patch = P_OVL1, .npatch = 27},
+    {"the first quad's tag on D_80098034, two cells: the second quad's scale carries the first quad's link",
+     {.ax = 1, .ay = 1, .bx = 2, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 1, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98004,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0, 1, 2, 3}},
+     .patch = P_OVL2, .npatch = 37},
+    {"the gouraud quad's last corner on D_80098934: the display buffer is read before the last halfword is stored",
+     {.ax = 2, .ay = -32747, .bx = 0, .by = 0, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 2, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 1536, .p8 = 512, .p6 = 0, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98914, .head2 = 0x5A00ABCD,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0}},
+     .patch = P_OVL3, .npatch = 18},
+    {"b on the first quad's first coordinate word: the loop bounds are read again after the stores",
+     {.ax = 1, .ay = 1, .bx = 2, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 1, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .pb = 0x120038,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {1, 2, 3, 4, 5, 6, 7, 8}},
+     .patch = P_OVL4, .npatch = 27},
+    {"a on the first quad's second word: the position is read after the tag and the colour words",
+     {.ax = 100, .ay = 50, .bx = 1, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 3, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .pa = 0x120034,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {2, 2, 2}},
+     .patch = P_OVL5, .npatch = 27},
+    {"d on the primitive pointer: the frame is read after the pointer is advanced",
+     {.ax = 100, .ay = 50, .bx = 0, .by = 0, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x20, .dh = 0x30,
+      .idx = 2, .scale = 6, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 2, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .pd = SPW(0x70),
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0}},
+     .patch = P_OVL6, .npatch = 17},
+    {"the gouraud quad's tag on D_80098034: the scale is read after the quad's five words",
+     {.ax = 100, .ay = 50, .bx = 0, .by = 0, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 6, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98034,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0}},
+     .patch = P_OVL7, .npatch = 17},
+    {"the gouraud quad's third word on D_800B51C4: the player's position is read after the quad's five words",
+     {.ax = 100, .ay = 50, .bx = 0, .by = 0, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
+      .idx = 2, .scale = 6, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0xB51B8,
+      .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
+      .bits = {0},
+      .tiles = {0}},
+     .patch = P_OVL8, .npatch = 17},
 };
 #define NROWS (sizeof(rows) / sizeof(rows[0]))
 
 /* ---- the live state of a case ---- */
+/* the addresses of the four rects of the case (set by put_in, read by the model) */
+static u32 cur_a = RC, cur_b = RC + 8, cur_c = RC + 0x10, cur_d = RC + 0x18;
+
 static void put_in(const In *in) {
     u32 i, base = STG + (u32)in->idx * 12u;
 
@@ -426,8 +584,14 @@ static void put_in(const In *in) {
     hw32(V_SCALE, (u32)in->scale);
     hw32(V_TILEP, in->garbage ? 0x12345678u : ((in->mapk & 2 ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | TILM));
     hw32(V_BITP, in->garbage ? 0x1234567Cu : ((in->mapk & 1 ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | BITM));
-    hw32(V_DISP, PS1_KSEG0_BASE | DB);
+    cur_a = in->pa ? in->pa : RC;
+    cur_b = in->pb ? in->pb : RC + 8;
+    cur_c = in->pc ? in->pc : RC + 0x10;
+    cur_d = in->pd ? in->pd : RC + 0x18;
+    hw32(V_DISP, in->disp ? in->disp : (PS1_KSEG0_BASE | DB));
     hw32(DB + 0x78, in->head);
+    if (in->head2)
+        hw32(DB2 + 0x78, in->head2);
     *hp(base + 2) = in->mapw;
     *hp(base + 3) = in->maph;
     hw16(base + 8, (u16)in->a4);
@@ -445,18 +609,18 @@ static void put_in(const In *in) {
         *hp(BITM + i) = in->bits[i];
     for (i = 0; i < 128; i++)
         *hp(TILM + i) = in->tiles[i];
-    hw16(RC + 0, (u16)in->ax);
-    hw16(RC + 2, (u16)in->ay);
-    hw16(RC + 8, (u16)in->bx);
-    hw16(RC + 0xA, (u16)in->by);
-    hw16(RC + 0x10, (u16)in->cx);
-    hw16(RC + 0x12, (u16)in->cy);
-    hw16(RC + 0x18, in->dx);
-    hw16(RC + 0x1A, in->dy);
-    hw16(RC + 0x1C, in->dw);
-    hw16(RC + 0x1E, in->dh);
+    hw16(cur_a + 0, (u16)in->ax);
+    hw16(cur_a + 2, (u16)in->ay);
+    hw16(cur_b + 0, (u16)in->bx);
+    hw16(cur_b + 2, (u16)in->by);
+    hw16(cur_c + 0, (u16)in->cx);
+    hw16(cur_c + 2, (u16)in->cy);
+    hw16(cur_d + 0, in->dx);
+    hw16(cur_d + 2, in->dy);
+    hw16(cur_d + 4, in->dw);
+    hw16(cur_d + 6, in->dh);
     *hp(SPW(0)) = in->sp0;
-    hw32(SPW(0x70), (in->kseg1 ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | PRIM);
+    hw32(SPW(0x70), (in->kseg1 ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | (in->prim ? in->prim : PRIM));
 }
 
 static double sine_of(s32 a) {
@@ -497,7 +661,9 @@ static int cov_on;
             cov.f++; \
     } while (0)
 
-static int flaw; /* 0: the asm; 1..10: a flawed model (see flaws) */
+#define NFLAW 18
+static int flaw; /* 0: the asm; 1..NFLAW: a flawed model (see run_flaws); 18 is the first version's model (r1): 11, 12 and 13 together */
+#define FL(n) (flaw == (n) || (flaw == 18 && ((n) == 11 || (n) == 12 || (n) == 13)))
 
 static s32 clampi(s32 v, s32 lo, s32 hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -537,40 +703,83 @@ static void m_tile_words(s32 tile, u32 out[4]) {
     out[3] = ((v + 6u) << 8) | (u + 6u);
 }
 
-static void model(Img *m) {
-    const u32 A = RC, B = RC + 8, C = RC + 0x10, D = RC + 0x18;
-    u32 s0, v1, fp, sp30, t0, scale, off12, t1, t2;
-    s32 v0, s1, s2, s3, lo1, lo2, a0, a1, half;
-    u32 g;
-    int k;
+/* the first link of the gouraud quad: the display buffer pointer and the tag word were loaded before the last corner was stored (8005E3A8, 8005E3B0), the head
+ * words are loaded now */
+static void m_link_pre(Img *m, u32 prim, u32 dbp, u32 tagw) {
+    u32 db = RAMO(dbp);
+    u32 v1 = tagw;
+    u32 v0 = rd(m, db + 0x78);
 
-    v0 = rds(m, D) + rds(m, D + 4);
+    v1 = tag_with_link(v1, tag_link(v0));
+    wr(m, RAMO(prim), v1);
+    v0 = rd(m, db + 0x78);
+    v0 = tag_with_link(v0, tag_link(prim));
+    wr(m, db + 0x78, v0);
+}
+
+/* The asm of func_8005E144 instruction by instruction: every load where the asm makes it, relative to the stores (the addresses in the comments are the asm's).
+ * The rects a, b, c, d are not at fixed places: a row may put them on the primitives. Flawed models (flaw 11..17) are the readings of the first version (r1),
+ * which kept values the asm loads again. */
+static void model(Img *m) {
+    const u32 A = cur_a, B = cur_b, C = cur_c, D = cur_d;
+    u32 s0, v1, fp, sp30, t0, scale, off12, t1, t2, tagw, dbp, sp0b, k, g;
+    s32 v0, s1, s2, s3, lo1, lo2, a0, a1, half, idx, p4, p8, a4, a6, c0, c1, ang, ax, ay, y3, bx, by, cellv = 0;
+    s32 pre_scale, pre_p4, scale_p3, ax_p3, ay_p3, bx_first = 0, by_first = 0, dx0, dy0, dw0, dh0;
+
+    /* 8005E17C: d.x + d.w, the early return */
+    dx0 = rds(m, D);
+    dw0 = rds(m, D + 4);
+    dy0 = (s32)rdu(m, D + 2);
+    dh0 = (s32)rdu(m, D + 6);
+    v0 = dx0 + dw0;
     if (flaw == 10 ? v0 <= 0 : v0 < 0) {
         COV(early);
         return;
     }
-    s0 = rd(m, SPW(0x70));
+    /* 8005E1A0 .. 8005E1C8: the row index, the pointer, the row's width and height */
     v1 = rd(m, V_IDX);
+    s0 = rd(m, SPW(0x70));
     off12 = v1 * 12u;
     fp = rdb(m, STG + 2 + off12);
     sp30 = rdb(m, STG + 3 + off12);
+    pre_scale = (s32)rd(m, V_SCALE);
+    pre_p4 = rds(m, P_C4);
+    /* 8005E1D8, 8005E1E0: the pointer advanced, the quad's tag */
     wr(m, SPW(0x70), s0 + 0x24u);
     g = RAMO(s0);
     wr(m, g, 0x08000000u);
+    /* 8005E1E4: the row index is loaded again, after the tag store */
+    idx = (s32)rd(m, V_IDX);
+    /* 8005E1EC .. 8005E1FC: the other four words */
     wr(m, g + 0xC, 0xFFFFu);
     wr(m, g + 4, 0x3800FFFFu);
     wr(m, g + 0x14, 0xFFu);
     if (flaw != 8)
         wr(m, g + 0x1C, 0xFFu);
+    /* 8005E204 .. 8005E284: nine loads, after the five words */
+    p4 = rds(m, P_C4);
+    a4 = rds(m, STG + 8 + (u32)idx * 12u);
     scale = rd(m, V_SCALE);
-    v0 = (rds(m, P_C4) - rds(m, STG + 8 + off12)) >> 9;
-    lo1 = (s32)(u32)((long long)(v0 - rds(m, C)) * (long long)(s32)scale);
-    v0 = (rds(m, P_C8) - rds(m, STG + 0xA + off12)) >> 9;
-    lo2 = (s32)(u32)((long long)(v0 - rds(m, C + 2)) * (long long)(s32)scale);
-    s1 = flaw == 6 ? rds(m, P_ANG) : -rds(m, P_ANG);
+    c0 = rds(m, C);
+    p8 = rds(m, P_C8);
+    a6 = rds(m, STG + 0xA + (u32)idx * 12u);
+    c1 = rds(m, C + 2);
+    ang = rds(m, P_ANG);
+    ax = rds(m, A);
+    ay = rds(m, A + 2);
+    if (flaw == 14) {
+        scale = (u32)pre_scale;
+        p4 = pre_p4;
+    }
+    scale_p3 = (s32)scale;
+    ax_p3 = ax;
+    ay_p3 = ay;
+    lo1 = (s32)(u32)((long long)(((p4 - a4) >> 9) - c0) * (long long)(s32)scale);
+    lo2 = (s32)(u32)((long long)(((p8 - a6) >> 9) - c1) * (long long)(s32)scale);
+    s1 = flaw == 6 ? ang : -ang;
     half = (s32)(scale >> 1);
-    s2 = rds(m, A) + lo1 + half;
-    s3 = rds(m, A + 2) - lo2 - half;
+    s2 = ax + lo1 + half;
+    s3 = ay - lo2 - half;
     wrh(m, g + 0x8, (u32)(s2 + ((model_rsin(s1 - 0x40) * 6 + 0x800) >> 12)));
     wrh(m, g + 0xA, (u32)(s3 + ((model_rcos(s1 - 0x40) * 6 + 0x800) >> 12)));
     wrh(m, g + 0x10, (u32)(s2 + ((model_rsin(s1 + 0x40) * 6 + 0x800) >> 12)));
@@ -578,7 +787,7 @@ static void model(Img *m) {
     wrh(m, g + 0x18, (u32)(s2 + ((model_rsin(s1 + 0x600) * 4 + 0x800) >> 12)));
     wrh(m, g + 0x1A, (u32)(s3 + ((model_rcos(s1 + 0x600) * 4 + 0x800) >> 12)));
     wrh(m, g + 0x20, (u32)(s2 + ((model_rsin(s1 - 0x600) * 4 + 0x800) >> 12)));
-    wrh(m, g + 0x22, (u32)(s3 + ((model_rcos(s1 - 0x600) * 4 + 0x800) >> 12)));
+    y3 = s3 + ((model_rcos(s1 - 0x600) * 4 + 0x800) >> 12);
     COV(g4);
     if (rds(m, P_ANG) < 0)
         COV(ang_neg);
@@ -588,68 +797,102 @@ static void model(Img *m) {
         COV(scale_neg);
     if (scale & 1)
         COV(scale_odd);
+    /* 8005E3A8, 8005E3B0, 8005E3B8: the tag word, the display buffer pointer and the scratchpad byte 0, before the last halfword is stored (8005E3C0) */
+    tagw = rd(m, g);
+    dbp = rd(m, V_DISP);
+    sp0b = rdb(m, SPW(0));
+    wrh(m, g + 0x22, (u32)y3);
+    if (FL(13))
+        dbp = rd(m, V_DISP);
     if (flaw != 7)
-        m_link(m, s0);
+        m_link_pre(m, s0, dbp, tagw);
 
-    /* the first draw area */
+    /* 8005E3F8 .. 8005E40C: the first draw area */
     s0 = rd(m, SPW(0x70));
     wr(m, SPW(0x70), s0 + 0xCu);
-    k = (int)rdb(m, SPW(0));
+    k = sp0b;
     COV(area_sp0[k & 3]);
-    m_setdrawarea(m, RAMO(s0), rds(m, V_DR + 8u * (u32)k), rds(m, V_DR + 8u * (u32)k + 2), rds(m, V_DR + 8u * (u32)k + 4), rds(m, V_DR + 8u * (u32)k + 6));
+    m_setdrawarea(m, RAMO(s0), rds(m, V_DR + 8u * k), rds(m, V_DR + 8u * k + 2), rds(m, V_DR + 8u * k + 4), rds(m, V_DR + 8u * k + 6));
     m_link(m, s0);
     if (flaw == 7)
         m_link(m, rd(m, SPW(0x70)) - 0xCu - 0x24u); /* flawed: the quad after the draw area (the quad's address is the earlier packet) */
 
-    /* the cells */
-    if (rds(m, B + 2) <= 0)
+    /* 8005E448 .. : the cells; b.y, b.x, c.y, c.x are read where the asm reads them */
+    by = rds(m, B + 2);
+    by_first = by;
+    bx_first = rds(m, B);
+    if (by <= 0) {
         COV(by_le0);
-    for (t2 = 0; (s32)t2 < rds(m, B + 2); t2++) {
-        if (flaw == 2 ? !((u32)(rds(m, C + 2) + (s32)t2) <= sp30) : !((u32)(rds(m, C + 2) + (s32)t2) < sp30)) {
-            if (rds(m, C + 2) + (s32)t2 < 0)
+        goto last;
+    }
+    for (t2 = 0;;) {
+        s32 rowv = rds(m, C + 2) + (s32)t2; /* 8005E46C */
+
+        if (flaw == 2 ? !((u32)rowv <= sp30) : !((u32)rowv < sp30)) {
+            if (rowv < 0)
                 COV(row_skip_neg);
             else
                 COV(row_skip_h);
-            continue;
+            goto row_latch;
         }
-        if (rds(m, B) <= 0) {
+        bx = rds(m, B); /* 8005E48C */
+        if (bx <= 0) {
             COV(bx_le0);
-            continue;
+            goto row_latch;
         }
-        for (t1 = 0; (s32)t1 < rds(m, B); t1++) {
-            u32 a_col = (u32)(rds(m, C) + (s32)t1), cell, byte, tw[4];
-            s32 tile;
+        for (t1 = 0;;) {
+            u32 a_col = (u32)(rds(m, C) + (s32)t1), cell, byte, tw[4], t5;
+            s32 tile, rowc;
 
-            if (!(a_col < fp)) {
+            if (!(a_col < fp)) { /* 8005E49C .. 8005E4A8 */
                 if ((s32)a_col < 0)
                     COV(col_skip_neg);
                 else
                     COV(col_skip_w);
-                continue;
+                goto cell_latch;
             }
-            cell = (u32)((long long)fp * (long long)(rds(m, C + 2) + (s32)t2)) + a_col;
-            byte = rdb(m, RAMO(rd(m, V_BITP)) + (cell >> 3));
+            rowc = rds(m, C + 2) + (s32)t2; /* 8005E4B4 */
+            t5 = (u32)((long long)fp * (long long)rowc);
+            v1 = rd(m, V_BITP); /* 8005E4C4 */
+            cell = t5 + a_col;
+            cellv = (s32)cell;
+            byte = rdb(m, RAMO(v1) + (cell >> 3));
             if (flaw == 9 ? ((s32)((byte << (cell & 7)) << 24) < 0) : ((s32)((byte << (a_col & 7)) << 24) < 0)) {
                 COV(col_skip_bit);
                 if (flaw != 1)
-                    continue;
+                    goto cell_latch;
             } else if (flaw == 1) {
-                continue;
+                goto cell_latch;
             }
             if ((cell & 7) != (a_col & 7))
                 COV(bits_cell_ne_col);
+            /* 8005E4F4 .. 8005E50C: the pointer advanced, the tag */
             t0 = rd(m, SPW(0x70));
             wr(m, SPW(0x70), t0 + 0x28u);
             g = RAMO(t0);
             wr(m, g, 0x09000000u);
+            /* 8005E510: the scale is loaded again, after the tag store */
+            scale = FL(12) ? (u32)scale_p3 : rd(m, V_SCALE);
             wr(m, g + 4, 0x2EC0C0C0u);
-            a0 = rds(m, A) + (s32)t1 * (s32)scale;
-            a1 = flaw == 4 ? rds(m, A + 2) + (s32)t2 * (s32)scale : rds(m, A + 2) - (s32)t2 * (s32)scale;
+            /* 8005E540, 8005E544: a, after the two words */
+            a0 = flaw == 16 ? ax_p3 : rds(m, A);
+            a1 = flaw == 16 ? ay_p3 : rds(m, A + 2);
+            a0 = a0 + (s32)t1 * (s32)scale;
+            a1 = flaw == 4 ? a1 + (s32)t2 * (s32)scale : a1 - (s32)t2 * (s32)scale;
             wr(m, g + 8, ((u32)(a1 - (s32)scale) << 16) | ((u32)a0 & 0xFFFFu));
             wr(m, g + 0x10, ((u32)(a1 - (s32)scale) << 16) | ((u32)(a0 + (s32)scale) & 0xFFFFu));
             wr(m, g + 0x18, ((u32)a1 << 16) | ((u32)a0 & 0xFFFFu));
             wr(m, g + 0x20, ((u32)a1 << 16) | ((u32)(a0 + (s32)scale) & 0xFFFFu));
-            tile = (s32)rdb(m, RAMO(rd(m, V_TILEP)) + cell);
+            /* 8005E58C .. 8005E5B8: c is loaded again, after the four coordinate words, and the tile's address is built from it */
+            if (FL(11)) {
+                tile = (s32)rdb(m, RAMO(rd(m, V_TILEP)) + cell);
+            } else {
+                s32 rowc2 = rds(m, C + 2) + (s32)t2;
+                s32 colc2 = rds(m, C) + (s32)t1;
+                u32 t6 = (u32)((long long)rowc2 * (long long)fp);
+
+                tile = (s32)rdb(m, RAMO(rd(m, V_TILEP)) + t6 + (u32)colc2);
+            }
             m_tile_words(tile, tw);
             COV(tile[tile < 20 ? tile : 20]);
             wr(m, g + 0xC, tw[0]);
@@ -658,23 +901,38 @@ static void model(Img *m) {
             wr(m, g + 0x24, tw[3]);
             m_link(m, t0);
             COV(cells);
+        cell_latch:
+            /* 8005E8F0: b.x is loaded again */
+            t1++;
+            if (!((s32)t1 < (flaw == 15 ? bx_first : rds(m, B))))
+                break;
         }
+    row_latch:
+        /* 8005E910: b.y is loaded again */
+        t2++;
+        if (!((s32)t2 < (flaw == 15 ? by_first : rds(m, B + 2))))
+            break;
     }
-
-    /* the last draw area: the rect built on the stack from d and the scratchpad byte 0 */
+last:
+    /* 8005E930 .. 8005E97C: the last draw area: the pointer, then d and the scratchpad byte 0 loaded after the pointer is advanced */
     s0 = rd(m, SPW(0x70));
     wr(m, SPW(0x70), s0 + 0xCu);
     {
-        s32 ry = (s16)(rdu(m, D + 2) + (flaw == 5 ? 0u : rdb(m, SPW(0)) << 8));
+        s32 rx = flaw == 17 ? dx0 : (s32)rdu(m, D);
+        s32 rw = flaw == 17 ? dw0 : (s32)rdu(m, D + 4);
+        s32 rh = flaw == 17 ? dh0 : (s32)rdu(m, D + 6);
+        s32 ry = (s16)((flaw == 17 ? (u32)dy0 : rdu(m, D + 2)) + (flaw == 5 ? 0u : rdb(m, SPW(0)) << 8));
 
         if (rdb(m, SPW(0)) != 0)
             COV(d_shift);
         if (ry > 511 || ry < 0)
             COV(d_clamp);
-        m_setdrawarea(m, RAMO(s0), (s16)rdu(m, D), ry, (s16)rdu(m, D + 4), (s16)rdu(m, D + 6));
+        m_setdrawarea(m, RAMO(s0), (s16)rx, ry, (s16)rw, (s16)rh);
     }
     m_link(m, s0);
     (void)t1;
+    (void)cellv;
+    (void)pre_p4;
 }
 
 /* ---- the cases ---- */
@@ -686,6 +944,11 @@ static void build_lit(const Row *r) {
     im_lit = im_init;
     if (r->early)
         return;
+    if (r->npatch) {
+        for (k = 0; k < r->npatch; k++)
+            wr(&im_lit, r->patch[k].a, r->patch[k].v);
+        return;
+    }
     for (k = 0; k < r->npw; k++)
         wr(&im_lit, PRIM + 4u * (u32)k, r->pw[k]);
     wr(&im_lit, DB + 0x78, r->head_after);
@@ -705,7 +968,7 @@ static void run_model(Img *m) {
 
 static void run_c(void) {
     img_load(&im_init);
-    func_8005E144((Rect4 *)(ps1ram + RC), (Rect4 *)(ps1ram + RC + 8), (Rect4 *)(ps1ram + RC + 0x10), (Rect4 *)(ps1ram + RC + 0x18));
+    func_8005E144((Rect4 *)hp(cur_a), (Rect4 *)hp(cur_b), (Rect4 *)hp(cur_c), (Rect4 *)hp(cur_d));
     img_save(&im_c);
 }
 
@@ -807,14 +1070,23 @@ static int sweep(int n) {
 
 /* ---- the control: every flawed model must fail at least one literal row ---- */
 static void run_flaws(void) {
-    static const char *const FLAW_NAME[11] = {"", "the visited sense inverted", "the row bound <= instead of <", "tile >= 20 as tile % 20", "the cells' y flipped",
-                                              "d.y without the scratchpad byte", "the angle not negated", "the quad linked after the first draw area", "the G4's +0x1C word not stored",
-                                              "the visited bit taken from the cell's own position", "x + w <= 0 returns"};
+    static const char *const FLAW_NAME[NFLAW + 1] = {"", "the visited sense inverted", "the row bound <= instead of <", "tile >= 20 as tile % 20", "the cells' y flipped",
+                                                     "d.y without the scratchpad byte", "the angle not negated", "the quad linked after the first draw area", "the G4's +0x1C word not stored",
+                                                     "the visited bit taken from the cell's own position", "x + w <= 0 returns",
+                                                     "the tile read at the visited test's cell (r1: c not loaded again after the coordinate words)",
+                                                     "the scale kept from the gouraud quad (r1: not loaded again after the quad's tag)",
+                                                     "the display buffer read after the last corner is stored (r1: after all the stores)",
+                                                     "the scale and the player's x read before the quad's five words",
+                                                     "b.x and b.y kept from their first reads (not loaded again at the loop ends)",
+                                                     "a kept from the gouraud quad (not loaded again after the quad's tag and colour)",
+                                                     "d read before the pointer is advanced (not after)",
+                                                     "the first version's model (r1): the tile at the visited test's cell, the scale kept, the display buffer after the last corner"};
     int f;
     u32 r;
 
-    for (f = 1; f <= 10; f++) {
+    for (f = 1; f <= NFLAW; f++) {
         int caught = 0;
+        char which[256] = "";
 
         for (r = 0; r < NROWS; r++) {
             oob = 0;
@@ -824,11 +1096,16 @@ static void run_flaws(void) {
             flaw = f;
             run_model(&im_mod);
             flaw = 0;
-            if (img_differs(&im_lit, &im_mod))
+            if (img_differs(&im_lit, &im_mod)) {
                 caught++;
+                if (strlen(which) < sizeof(which) - 8)
+                    sprintf(which + strlen(which), " %u", (unsigned)r);
+            }
         }
         if (!caught)
             fprintf(stderr, "func_8005E144: flawed model %d (%s) matches every literal row\n", f, FLAW_NAME[f]);
+        else if (f >= 11)
+            fprintf(stderr, "pc-functest: func_8005E144: flawed model %d (%s) fails the rows:%s\n", f, FLAW_NAME[f], which);
         FT_CHECK(caught > 0);
     }
 }
