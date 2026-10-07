@@ -9,6 +9,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | 3 | `src/main/game_80064060.c`, the card layer, Group A (`docs/pc-card.md` 8.1): `func_8006491C`, `func_80064984`, `func_800649EC`, `func_80064A34`, `func_80064A7C`, `func_80064B60`, `func_80064C08`, `func_80064CB8`, `func_80064D74`, `func_80064EA4`, `func_80064F8C` (11 functions) | done 2026-10-07 (m7-card-t7 r1-r4): nine MATCHING, `func_80064A7C` and `func_80064C08` FUNCTIONAL with tests |
 | 3 | the card-file pair of Group B: `func_80065064` (the save-data packer) and `func_80067D10` | done 2026-10-07 (m7-card-t7 r2): both MATCHING in `src/main/game_80064060.c` |
 | 3 | `func_80064BB4`, `func_80064FF0` | not claimed: dead (no static reference), they stay asm (user decision) |
+| 3 | the card screens, Group C (`docs/pc-card.md` 8.1; m7-card-t8): `func_80065384`, `func_80065E08`, `func_80067884` (in `src/main/game_80064060.c`), `func_8006689C`, `func_80066F40`, `func_80067174`, `func_800665FC`, `func_80066664`, `func_800666D8`, `func_80066714`, `func_80066764`, `func_80066D60`, `func_80066E48`, `func_8006779C` and the draw helper `func_8005382C` (`src/main/game_800485E4.c`) (15 functions, 9,052 bytes) | in progress (m7-card-t8 r1, 2026-10-07) |
 | decomp | `src/ovl/st00/text.c` (the stage path) | in progress |
 
 ## Coordination point: `game_80037534.c`
