@@ -7,7 +7,7 @@
 /* The memory-card BIOS calls beyond the three set-up calls of libapi.h (InitCARD, StartCARD, _bu_init): the asynchronous card calls (A0 calls
  * 0xAB..., B0 0x4E/0x50; psx-spx, "BIOS Memory Card Functions") and the BIOS file calls on "bu00:"/"bu10:" (B0 0x32..0x36, 0x41..0x43;
  * "BIOS File Functions"). Written for this project from observed usage (docs/legal.md); only what the game calls is declared. `chan` is
- * the slot << 4. The PC build's HLE is src/pc/psyq/libcard.c (docs/pc-port.md, "Memory card", "T3: operation model and HLE").
+ * the slot << 4. The PC build's HLE is src/pc/psyq/libcard.c (docs/pc-card.md, "Memory card", "T3: operation model and HLE").
  *
  * `open`, `read`, `write` and `close` are names the host libc exports, so under VERSION_PC the game's calls are the native names
  * psyq_open ... (the `rand` pattern of include/psyq/libc.h): no host function can answer them, and tools/pc/closure.py knows the four as the

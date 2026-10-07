@@ -266,7 +266,7 @@ void DeliverEvent(u32 desc, u32 spec) {
  * have the specified class and spec values. Undeliver means that the events are marked as enabled/busy"; no return value is documented). Every
  * ready flag-mode event of that class and spec becomes busy again; a busy one stays busy, a disabled or closed one and a callback-mode one
  * are left as they are. The memory-card BIOS makes these calls itself (libcard.c): through the vector for the software class, internally
- * for the hardware class (docs/pc-port.md, "T3: operation model and HLE"); the internal one is pc_kernel_undeliver_internal, the same
+ * for the hardware class (docs/pc-card.md, "T3: operation model and HLE"); the internal one is pc_kernel_undeliver_internal, the same
  * routine for a caller that is not the game. */
 void pc_kernel_undeliver_internal(u32 desc, u32 spec) {
     u32 i;

@@ -47,7 +47,7 @@
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu).
  *
- * The memory cards (src/pc/card/card_host.h; docs/pc-port.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
+ * The memory cards (src/pc/card/card_host.h; docs/pc-card.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
  * Card 1 is the file of --card1 PATH, by default ${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/card1.mcd, none with --no-card1; card 2
  * is empty unless --card2 PATH. A missing file is created as a formatted blank card; a call that changes the card is written back to its file
  * (temporary file, fsync, rename), also at exit and on SIGINT/SIGTERM/SIGHUP; a second instance on the same card, an unwritable file or

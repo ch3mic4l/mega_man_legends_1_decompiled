@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the original memory-card library in PCSX-Redux (docs/pc-port.md, "Memory card", "Measured record"; M7 task 19, part 1).
+"""Measure the original memory-card library in PCSX-Redux (docs/pc-card.md, "Memory card", "Measured record"; M7 task 19, part 1).
 
     .venv/bin/python tools/pc/redux_libcard.py [--variant present|nocard ...] [--only CASE ...] [--out build/pc/libcard]
                                                [--timeout S] [--redux PATH] [--list] [--full] [--revalidate DIR]
@@ -340,7 +340,7 @@ def case_nocard():
             step(c, "_card_info-present", "_card_info", chan(0)), wait_step(c, "wait-info-present")]
 
 
-# --- T1: the images, the game's own sequences, the stale starts (docs/pc-port.md, "Memory card", "T1 results") ------------------------
+# --- T1: the images, the game's own sequences, the stale starts (docs/pc-card.md, "Memory card", "T1 results") ------------------------
 
 SW_MASK, HW_MASK = 0x0F, 0xF0      # r_wait_all's events: the four software / the four hardware ones (the game's two waiters' classes)
 
@@ -865,7 +865,7 @@ VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "fi
                  "loadq": ("init", "idle", "loadq"),
                  "swapped": ("init", "idle", "status2", "files2", "status1", "files1"),
                  "nocard": ("init", "idle", "nocard"),
-                 # T1 (docs/pc-port.md, "Memory card", "T1 results"): the images, the game's sequences, the stale starts
+                 # T1 (docs/pc-card.md, "Memory card", "T1 results"): the images, the game's sequences, the stale starts
                  "fresh": ("init", "idle", "fresh1"),
                  "gameseq": ("init", "idle", "ready1", "ready2", "newbr1", "loadc"),
                  "newcard": ("initn", "idle", "newc1", "newc2"),

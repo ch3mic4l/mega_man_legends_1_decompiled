@@ -1,4 +1,4 @@
-/* pc_cardtest, part 2: the memory card's operation model and the BIOS-call HLE (M7 task 19, T3; docs/pc-port.md, "Memory card", "T3:
+/* pc_cardtest, part 2: the memory card's operation model and the BIOS-call HLE (M7 task 19, T3; docs/pc-card.md, "Memory card", "T3:
  * operation model and HLE"). No game data. Every expected return and event set is written out here from the table of the doc (psx-spx
  * and the T1 captures), not read from the model. Each row runs twice, once from a start where all 8 events are busy and once from a
  * start where all 8 are ready (the B-set rule: a ready flag the call resets goes busy, one it does not touch stays ready), and checks the
@@ -616,6 +616,31 @@ static void test_t1_corrections(void) {
     _card_load(0);
     CHECK_EQ(drain(), SW(4) | HW(4));
 
+    /* [M, T5 replay] ... but once a _card_write of sector 0 has completed, a header without 'MC' no longer gives NEW: a formatted card whose frame 0
+     * was rewritten as FF FF + zeros answers IOE (present, steps 61-64); the same card written at another sector keeps its structural test, an
+     * all-zero image written at sector 0 flips from NEW to IOE, a write the change flag refused counts for nothing, and a swap resets it */
+    ready_cards(1, 0);
+    memset(img0, 0, MCD_SIZE);
+    memset(sec, 0, sizeof(sec));
+    _card_write(0, 7, sec);
+    drain();
+    _card_info(0);
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    _new_card();
+    _card_write(0, 0, sec);
+    CHECK_EQ(drain(), HW(1));
+    _card_info(0);
+    CHECK_EQ(drain(), SW(1) | HW(1));
+    _card_load(0);                               /* the load keeps the structural test (no measurement after a header write) */
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    pc_card_attach(0, img0);
+    _card_info(0);
+    CHECK_EQ(drain(), SW(4) | HW(4));
+    pc_card_attach(0, img0);
+    _card_write(0, 0, sec);                      /* the flag is set, no waiver: refused, HW NEW only */
+    CHECK_EQ(drain(), HW(4));
+    CHECK_EQ(pc_card_model()->slot[0].frame0_written, 0);
+
     /* a bad header sum is not checked: frame 0 'MC' with a wrong checksum is still IOE; _card_load makes no checksum check either */
     ready_cards(1, 0);
     img0[127] ^= 0x55;
@@ -852,7 +877,7 @@ static void test_aliases(void) {
 
 /* ---- the game's own call sequences, from a client written against the BIOS calls ----------------------------------------------------- */
 
-/* The card layer of the game (docs/pc-port.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
+/* The card layer of the game (docs/pc-card.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
  * func_8006479C (boot), func_8006491C / func_80064984 (the waits), func_800649EC / func_80064A34 (the flushes), func_80064A7C (ready),
  * func_80064B60 (present?), func_80064C08 (free blocks), func_80064D74 (save), func_80064EA4 (load) and func_80064F8C (format). The waits test
  * their four events in a fixed order and return on the first hit (a hit consumes it), bounded here so a wait that cannot end is a failure and

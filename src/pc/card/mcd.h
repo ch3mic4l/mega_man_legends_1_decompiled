@@ -1,7 +1,7 @@
 #ifndef PC_CARD_MCD_H
 #define PC_CARD_MCD_H
 
-/* The memory-card image core (M7 task 19, T2; docs/pc-port.md, "Memory card", "T2: image core").
+/* The memory-card image core (M7 task 19, T2; docs/pc-card.md, "Memory card", "T2: image core").
  *
  * One raw card image is 131,072 bytes: 16 blocks of 8,192 bytes = 1,024 frames of 128 bytes (psx-spx, "Memory Card Data Format"). Block 0
  * holds the header frame (0), the 15 directory frames (1-15, one per data block), the broken-sector list (16-35), the replacement frames
@@ -10,8 +10,8 @@
  *
  * Pure C, native types, no host I/O (that is T4), no events and no timing (that is T3): every function works on a caller's buffer of
  * exactly MCD_SIZE bytes (`mcd_size_ok` is the host's size test) and returns a result code that the T3 operation model maps to the BIOS
- * returns. Where the measurements of docs/pc-port.md ("Measured record, T1") and psx-spx disagree with the design note, the measurement
- * is what is implemented; the deviations and the choices psx-spx and the captures leave open are listed in docs/pc-port.md, "T2: image
+ * returns. Where the measurements of docs/pc-card.md ("Measured record, T1") and psx-spx disagree with the design note, the measurement
+ * is what is implemented; the deviations and the choices psx-spx and the captures leave open are listed in docs/pc-card.md, "T2: image
  * core". Nothing here knows a file name of the game. */
 
 #include <stddef.h>

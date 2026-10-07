@@ -1,4 +1,4 @@
-/* The memory-card image core: docs/pc-port.md, "Memory card", "T2: image core". Written from psx-spx ("Memory Card Data Format", "BIOS File
+/* The memory-card image core: docs/pc-card.md, "Memory card", "T2: image core". Written from psx-spx ("Memory Card Data Format", "BIOS File
  * Functions") and the T1 measurements; the independent second reading is tools/pc/mcd_ref.py (nothing is shared with it). */
 #include "mcd.h"
 

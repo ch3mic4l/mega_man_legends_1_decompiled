@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Memory-card images of the libcard probe, built from a formula, and their structural read-back (docs/pc-port.md, "Memory card", "Measured
+"""Memory-card images of the libcard probe, built from a formula, and their structural read-back (docs/pc-card.md, "Memory card", "Measured
 record"; M7 task 19, T1).
 
     .venv/bin/python tools/pc/mcd_inspect.py build NAME OUT            write the image NAME (below) to OUT (under build/)

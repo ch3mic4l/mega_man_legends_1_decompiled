@@ -42,7 +42,7 @@ are headless-only (`--press` is refused with `--window`). A run with presses and
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
-Memory cards (docs/pc-port.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
+Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
 (`card_args`; the tools that start the program themselves do the same with their own file name): card 1 is played from memory, a blank
 formatted card unless that file exists, nothing is created, locked or written, so every run starts from the same card and the file the

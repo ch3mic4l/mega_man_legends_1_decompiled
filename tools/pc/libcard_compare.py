@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the return values of two sets of retained libcard captures, step by step (docs/pc-port.md, "Memory card", "Measured record", "T1
+"""Compare the return values of two sets of retained libcard captures, step by step (docs/pc-card.md, "Memory card", "Measured record", "T1
 r2: the returns across the two BIOSes"; M7 task 19).
 
     .venv/bin/python tools/pc/libcard_compare.py DIR_A DIR_B [--variant V ...]
