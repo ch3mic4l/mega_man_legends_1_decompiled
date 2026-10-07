@@ -559,7 +559,36 @@ void func_8003C88C(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CB20);
+void func_800423C8(u8 *arg0);
+
+/* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
+ * +0x174 and starts animation 0 through func_800423C8 and func_80041DDC (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
+ * afterwards clears +0x44D and +0xB4 and starts animation 0 only when neither +0x174 & 0xC0 nor +0x177 is set. */
+void func_8003CB20(u8 *rec) {
+    u32 v;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0x44) = 0;
+        *(s16 *)(rec + 0x48) = 0;
+        v = rec[0x174] & 0xFC;
+        rec[0x174] = v;
+        if (!(v & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+            func_800423C8(rec);
+            func_80041DDC(rec, 0, 0, 0);
+        } else if (rec[0x174] & 0x40) {
+            func_80041DDC(rec, 0x40, rec[0x100], 0);
+        } else {
+            func_80041DDC(rec, 0x60, rec[0x100], 0);
+        }
+    } else {
+        rec[0x44D] = 0;
+        *(s16 *)(rec + 0xB4) = 0;
+        if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+            func_80041DDC(rec, 0, 0, 0);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
 
@@ -627,7 +656,7 @@ s32 func_80040630(u8 *rec, s32 arg1);
 s32 func_8004030C(u8 *rec, s32 arg1);
 s32 func_80041158(u8 *rec);
 void func_800405F4(u8 *rec);
-void func_80040574(u8 *rec);
+s32 func_80040574(u8 *rec);
 
 /* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
  * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
@@ -740,7 +769,24 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040468);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800404FC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040574);
+/* A hold counter of an actor record (PS1-layout): while the mask +0x134 is held and +0x16B has bit 1, +0x44A counts up and from 9 on, with +0x44B zero,
+ * +9 = 3, +0xA = 0; otherwise the counter is cleared. */
+s32 func_80040574(u8 *rec) {
+    u8 n;
+
+    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x134)) && (rec[0x16B] & 2)) {
+        n = rec[0x44A] + 1;
+        rec[0x44A] = n;
+        if (n >= 9 && rec[0x44B] == 0) {
+            rec[9] = 3;
+            *(s16 *)(rec + 0xA) = 0;
+            return 1;
+        }
+        return 0;
+    }
+    rec[0x44A] = 0;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800405F4);
 
