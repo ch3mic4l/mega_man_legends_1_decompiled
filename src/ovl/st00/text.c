@@ -2370,7 +2370,7 @@ void func_80115A4C(StgRec *arg0) {
 }
 
 s32 func_8003AC24();
-s32 func_80048C60(StgPos *);
+s32 func_80048C60(s16 *);
 
 void func_80115A88(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
@@ -2394,7 +2394,7 @@ void func_80115A88(StgRec *arg0) {
     } else {
         arg0->f08 = 1;
         *(s16 *)&w[8] = 0;
-        v = func_80048C60(&arg0->f38);
+        v = func_80048C60((s16 *)&arg0->f38);
         w[17] = v;
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
