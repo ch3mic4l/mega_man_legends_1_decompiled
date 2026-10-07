@@ -30,6 +30,7 @@
 #include "seekrec.h"
 #include "runtime.h"
 #include "psyq/libgte.h"
+#include "gtefix.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -167,6 +168,10 @@ static unsigned cov[NCOV];
 /* the model-only controls: 1 the strict compare relaxed to <=, 2 the limit 0xE0 for 0xD0, 3 the kind limit of pool 2 dropped, 4 the bit 2 pick inverted, 5 the pools in the
  * reverse order */
 static int flaw;
+/* what the last model run did to the GTE: the calls of func_800414F0 it made, the angles of the last one, and the LZCS the last call that returned a distance left */
+static int m_calls, m_lz_seen;
+static s32 m_lz;
+static s16 m_ang[3];
 
 static const u8 fwd[4] = {0, 1, 2, 3}, rev[4] = {3, 2, 1, 0};
 
@@ -177,6 +182,10 @@ static s32 model(void) {
     s16 ang[3];
     u16 pos[3];
     const u8 *order = flaw == 5 ? rev : fwd;
+
+    m_calls = 0;
+    m_lz_seen = 0;
+    memset(m_ang, 0, sizeof(m_ang));
 
     if (func_8003A13C() != 0) {
         cov[C_GATE]++;
@@ -205,7 +214,7 @@ static s32 model(void) {
     for (k = 0; k < 4; k++) {
         pi = order[k];
         for (n = 0; n < pools[pi].count; n++) {
-            u32 e = pools[pi].base + n * pools[pi].stride, flag = ld8(e), owner, d;
+            u32 e = pools[pi].base + n * pools[pi].stride, flag = ld8(e), owner, d, lz_before;
 
             if ((flag & 3) != 3) {
                 cov[C_FLAG_SKIP]++;
@@ -232,7 +241,14 @@ static s32 model(void) {
                 memset(ang, 0, sizeof(ang));
                 cov[(flag & 4) ? C_BIT2 : C_NOBIT2]++;
             }
+            lz_before = pc_gte_mfc2(G_LZCS);
             d = func_800414F0((SeekRec *)r, pos, ang, owner);
+            m_calls++;
+            memcpy(m_ang, ang, sizeof(m_ang));
+            if (d != 0 || pc_gte_mfc2(G_LZCS) != lz_before) { /* a hit: SquareRoot0 left its operand in LZCS (a hit at distance 0 returns 0 but changes LZCS) */
+                m_lz_seen = 1;
+                m_lz = (s32)pc_gte_mfc2(G_LZCS);
+            }
             if (d == 0) {
                 cov[C_MISS]++;
                 continue;
@@ -341,6 +357,29 @@ static const Row rows[] = {
 };
 #define NROWS ((int)(sizeof(rows) / sizeof(rows[0])))
 
+/* The GTE expectation of each literal row, by hand: `called` = the walk reaches func_800414F0 (after the three gates, the mask test and the mode byte, for a
+ * taking-part entry whose kind and owner pass); `lz` = the operand SquareRoot0 saw on the last call that hit (dx * dx + dz * dz, dx = X - rec.x, Z likewise; the
+ * objects lie on the z axis, or the row's offset: 0x40 -> 0x1000, 0x30 -> 0x900, 0x50 -> 0x1900, 0x60 -> 0x2400, 0x70 -> 0x3100, 0x90 -> 0x5100, 0xB0 -> 0x7900, 0xC0 ->
+ * 0x9000, 0xD0 -> 0xA900, 0xE0 -> 0xC400, 13 and 207 -> 169 + 42849), -1 when no call hit. The facing is 0 and every entry's angles are 0: a call leaves RT = the identity.
+ * Row order is rows[]'s; `key` is a prefix of the row's name, checked. */
+typedef struct {
+    const char *key;
+    int called;
+    s32 lz;
+} GRow;
+static const GRow grows[] = {
+    {"gate byte 0:", 0, -1}, {"gate byte 0x7F", 0, -1}, {"+0x174 = 0x40", 0, -1}, {"+0x174 = 0x80", 0, -1}, {"+0x174 = 0xFF", 0, -1}, {"+0x177 = 1", 0, -1},
+    {"+0x177 = 0x80", 0, -1}, {"+0x174 = 0x3F", 0, -1}, {"buttons and mask disjoint", 0, -1}, {"buttons 0, mask 0", 0, -1}, {"mode +0x74 = 1", 0, -1}, {"mode +0x74 = 0x80", 0, -1},
+    {"buttons and mask meet", 1, 0x1000}, {"pool 0 entry 5 at 0x40", 1, 0x1000}, {"pool 0 last entry 15", 1, 0x2400}, {"pool 1 entry 3 at 0x50", 1, 0x1900},
+    {"pool 1 entry 0 at 0x30", 1, 0x900}, {"pool 2 entry 31", 1, 0x2400}, {"pool 2 kind 0x80", 0, -1}, {"pool 2 kind 0xFF", 0, -1}, {"pool 3 entry 0, flag 3", 1, 0x900},
+    {"pool 3 entry 31, flag 7", 1, 0x3100}, {"pool 3 flag 7 whose", 1, -1}, {"pool 3 flag 3 whose", 1, -1}, {"flag 1, 2, 0", 0, -1}, {"owner 0 is skipped", 0, -1},
+    {"the height test fails", 1, -1}, {"the height test passes", 1, 0x3100}, {"pool 0 at 0x60 against pool 3", 1, 0x1000}, {"pool 1 at 0x50 against pool 2", 1, 0x1900},
+    {"in pool 0 entries 3 and 9", 1, 0x1900}, {"in pool 3 entry 3 at 0x70", 1, 0x900}, {"pool 0 entry 14 at 0x30", 1, 0x900}, {"an object at 0xB0", 1, 0x7900},
+    {"an object at 0x90", 1, 0x5100}, {"an object at 0xC0", 1, 0x9000}, {"an object at (13, -207)", 1, 169 + 42849}, {"an object at exactly 0xD0", 1, 0xA900},
+    {"an object at 0xE0", 1, 0xC400}, {"pool 0 at 0xE0", 1, 0x9000}, {"box 1", 1, 0x900}, {"facing 0x400", 1, 0x5100}, {"the record away", 1, 0x2400},
+};
+#define NGROWS ((int)(sizeof(grows) / sizeof(grows[0])))
+
 static void put_box(int id, const s16 *b) {
     u8 *p = at(BOXES + (u32)id * BOXSZ);
     int k;
@@ -410,8 +449,37 @@ static unsigned chain_fails, fx_fail;
     } while (0)
 
 static Img init_img, img_m, img_c, want_img;
+static u32 gte_m[64], gte_c[64], gte_want[64];
 
-static int row_run(const Row *x) {
+/* the model, then for the GTE-only flawed models (6..9: the return and the RAM stay right) the stray register effect */
+static s32 model_run(void) {
+    s32 v = model();
+
+    if (flaw == 6)
+        pc_gte_mtc2(0, gte_init[0] ^ 1u); /* a stray write of VXY0 */
+    else if (flaw == 7 && m_calls == 0)
+        pc_gte_mtc2(G_LZCS, gte_init[G_LZCS] ^ 0x10000u); /* a distance computed where no call was made */
+    else if (flaw == 8)
+        pc_gte_ctc2(0, gte_init[G_RT]); /* RT's first word put back as it was */
+    else if (flaw == 9)
+        pc_gte_mtc2(G_IR1, 0x100); /* IR1 left loaded */
+    return v;
+}
+
+/* both from the same seeded GTE state: the RAM image (init_img) and the registers (gte_init) are restored before each; results in rm / rc, states in gte_m / gte_c */
+static void run_both(s32 *rm, s32 *rc) {
+    pc_gte_set_regs(gte_init);
+    *rm = model_run();
+    pc_gte_get_regs(gte_m);
+    take(&img_m);
+    put(&init_img);
+    pc_gte_set_regs(gte_init);
+    *rc = func_800411DC(at(REC));
+    pc_gte_get_regs(gte_c);
+    take(&img_c);
+}
+
+static int row_run(const Row *x, int idx) {
     const char *d;
     s32 rm, rc;
     int k, ok = 1;
@@ -432,11 +500,8 @@ static int row_run(const Row *x) {
     for (k = 0; k < x->ne; k++)
         put_entry(&x->e[k], x->rx, x->ry, x->rz);
     take(&init_img);
-    rm = model();
-    take(&img_m);
-    put(&init_img);
-    rc = func_800411DC(r);
-    take(&img_c);
+    gte_seed((u32)idx);
+    run_both(&rm, &rc);
     /* the literal image: the initial one plus the listed changes */
     want_img = init_img;
     {
@@ -475,17 +540,58 @@ static int row_run(const Row *x) {
     RK(d == NULL);
     if (d != NULL)
         ok = 0;
+    /* the complete GTE state, literal: the seeded registers, and after a call of func_800414F0 RT = the identity (the entries' angles are 0), IR / MAC / FLAG 0, LZCS /
+     * LZCR of the last hit's operand; a row whose walk makes no call leaves every register as it was */
+    {
+        static const u32 ident[5] = {0x1000, 0, 0x1000, 0, 0x1000};
+        const GRow *g = &grows[idx];
+
+        FT_CHECK(idx < NGROWS && strncmp(x->name, g->key, strlen(g->key)) == 0);
+        if (g->called)
+            gte_spec(gte_init, ident, g->lz >= 0, g->lz, gte_want);
+        else
+            memcpy(gte_want, gte_init, sizeof(gte_want));
+        d = gte_diff(gte_m, gte_c);
+        if (d != NULL && !chain_quiet)
+            fprintf(stderr, "%s: the model and the C differ in the %s\n", x->name, d);
+        RK(d == NULL);
+        d = gte_diff(gte_want, gte_c);
+        if (d != NULL && !chain_quiet)
+            fprintf(stderr, "%s: the C differs from the expected GTE state in the %s\n", x->name, d);
+        RK(d == NULL);
+        if (d != NULL)
+            ok = 0;
+        d = gte_diff(gte_want, gte_m);
+        if (d != NULL && !chain_quiet)
+            fprintf(stderr, "%s: the model differs from the expected GTE state in the %s\n", x->name, d);
+        RK(d == NULL);
+        if (d != NULL)
+            ok = 0;
+        /* the register-corruption control: one register changed in a copy of both results: they still agree and each differs from the expected state */
+        if (!chain_quiet)
+            for (k = 0; k < 64; k++) {
+                u32 a[64], b[64];
+
+                memcpy(a, gte_c, sizeof(a));
+                memcpy(b, gte_m, sizeof(b));
+                a[k] ^= 0x00010001u;
+                b[k] ^= 0x00010001u;
+                RK(gte_diff(a, b) == NULL);
+                RK(gte_diff(gte_want, a) != NULL);
+                RK(gte_diff(gte_want, b) != NULL);
+            }
+    }
     if (!ok)
         fx_fail++;
     return ok;
 }
 
 /* the collateral-store control: a stray byte store in each pool window of both results: they still equal each other, the literal comparison rejects every one */
-static void collateral_control(const Row *x) {
+static void collateral_control(const Row *x, int idx) {
     static Img a, b;
     int s;
 
-    row_run(x);
+    row_run(x, idx);
     for (s = 0; s < NSEG; s++) {
         u32 off = 0, t;
 
@@ -594,13 +700,14 @@ void functest_func_800411DC(void) {
     for (i = 0; i <= 1024; i++)
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
     for (i = 0; i < NROWS; i++) {
-        row_run(&rows[i]);
+        row_run(&rows[i], i);
     }
     FT_CHECK(fx_fail == 0);
+    FT_CHECK(NGROWS == NROWS);
     for (i = 0; i < NROWS; i += 7)
-        collateral_control(&rows[i]);
+        collateral_control(&rows[i], i);
     /* model-only controls: each flawed model must be rejected by the literal rows */
-    for (w = 1; w <= 5; w++) {
+    for (w = 1; w <= 9; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < NROWS; i++) {
@@ -608,7 +715,7 @@ void functest_func_800411DC(void) {
 
             flaw = w;
             chain_quiet = 1;
-            row_run(&rows[i]);
+            row_run(&rows[i], i);
             chain_quiet = 0;
             flaw = 0;
             rejected += chain_fails > before;
@@ -616,6 +723,13 @@ void functest_func_800411DC(void) {
             fx_fail = fx_before;
         }
         FT_CHECK(rejected >= 1);
+        if (w >= 6) { /* a GTE-only flaw: the return and the RAM are right, so the register comparison alone must reject exactly the rows it touches */
+            unsigned expect_rej = 0;
+
+            for (i = 0; i < NROWS; i++)
+                expect_rej += w == 7 ? grows[i].called == 0 : w == 8 ? grows[i].called != 0 : 1;
+            FT_CHECK(rejected == expect_rej);
+        }
     }
     memset(cov, 0, sizeof(cov));
     for (i = 0; i < 20000; i++) {
@@ -624,16 +738,35 @@ void functest_func_800411DC(void) {
 
         random_scene();
         take(&init_img);
-        rm = model();
-        take(&img_m);
-        put(&init_img);
-        rc = func_800411DC(at(REC));
-        take(&img_c);
+        gte_seed(0x2000u + (u32)i);
+        run_both(&rm, &rc);
         FT_CHECK(rm == rc);
         d = same(&img_m, &img_c);
         if (d != NULL)
             fprintf(stderr, "random scene %d: the model and the C differ: %s\n", i, d);
         FT_CHECK(d == NULL);
+        /* the registers: after the last call of func_800414F0 RT = the library's rotation of that call's angles (RotMatrixYXZ, a callee), IR / MAC / FLAG 0, LZCS / LZCR
+         * of the last call that returned a distance; a scene with no call leaves them as seeded */
+        {
+            MATRIX mt;
+            u32 rt[5];
+
+            if (m_calls == 0) {
+                memcpy(gte_want, gte_init, sizeof(gte_want));
+            } else {
+                RotMatrixYXZ((SVECTOR *)m_ang, &mt);
+                rt_of_matrix(&mt, rt);
+                gte_spec(gte_init, rt, m_lz_seen, m_lz, gte_want);
+            }
+            d = gte_diff(gte_want, gte_c);
+            if (d != NULL)
+                fprintf(stderr, "random scene %d: the C differs from the expected GTE state in the %s\n", i, d);
+            FT_CHECK(d == NULL);
+            d = gte_diff(gte_m, gte_c);
+            if (d != NULL)
+                fprintf(stderr, "random scene %d: the model and the C differ in the %s\n", i, d);
+            FT_CHECK(d == NULL);
+        }
     }
     seen = 0;
     for (i = 0; i < NCOV; i++) {

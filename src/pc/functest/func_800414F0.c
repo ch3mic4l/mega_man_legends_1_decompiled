@@ -28,6 +28,8 @@
 #include "seekrec.h"
 #include "runtime.h"
 #include "psyq/libgte.h"
+#include "gte_state.h"
+#include "gtefix.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -65,6 +67,38 @@ static unsigned cov[NCOV];
  * 5 the third probe dropped */
 static int flaw;
 
+/* the rotation matrix of RotMatrixYXZ(ang) packed as RT's five control words, derived by hand from the library's formula for the angles the rows use (0 and quarter turns:
+ * cos 0 / sin 0x1000 exactly); returns 0 for any other angle */
+static int rt_of_ang(const s16 ang[3], u32 rt[5]) {
+    s16 m[3][3] = {{0x1000, 0, 0}, {0, 0x1000, 0}, {0, 0, 0x1000}};
+
+    if (ang[0] == 0 && ang[1] == 0 && ang[2] == 0) {
+        /* identity */
+    } else if (ang[0] == 0 && ang[1] == 0x400 && ang[2] == 0) { /* sy = 1, cy = 0: m02 = 1, m20 = -1, m11 = 1 */
+        memset(m, 0, sizeof(m));
+        m[0][2] = 0x1000;
+        m[1][1] = 0x1000;
+        m[2][0] = -0x1000;
+    } else if (ang[0] == 0x400 && ang[1] == 0 && ang[2] == 0) { /* sx = 1, cx = 0: m00 = 1, m12 = -1, m21 = 1 */
+        memset(m, 0, sizeof(m));
+        m[0][0] = 0x1000;
+        m[1][2] = -0x1000;
+        m[2][1] = 0x1000;
+    } else if (ang[0] == 0 && ang[1] == 0 && ang[2] == 0x400) { /* sz = 1, cz = 0: m01 = -1, m10 = 1, m22 = 1 */
+        memset(m, 0, sizeof(m));
+        m[0][1] = -0x1000;
+        m[1][0] = 0x1000;
+        m[2][2] = 0x1000;
+    } else {
+        return 0;
+    }
+    rt[0] = (u32)(u16)m[0][0] | ((u32)(u16)m[0][1] << 16);
+    rt[1] = (u32)(u16)m[0][2] | ((u32)(u16)m[1][0] << 16);
+    rt[2] = (u32)(u16)m[1][1] | ((u32)(u16)m[1][2] << 16);
+    rt[3] = (u32)(u16)m[2][0] | ((u32)(u16)m[2][1] << 16);
+    rt[4] = (u32)(s32)m[2][2];
+    return 1;
+}
 static s32 divtrunc(s32 v) {
     if (flaw == 1)
         return v >> 12;
@@ -77,6 +111,8 @@ static s32 half(s32 v) {
 }
 
 /* the asm with its registers; the stack frame is local */
+static s32 model_lz; /* the operand of the distance call of the last model run (valid when it hit) */
+static int model_hit; /* the last model run reached the distance call */
 static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
     u8 *s1 = at(owner);
     VECTOR c, a;
@@ -85,6 +121,7 @@ static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
     s32 s6, s5, s4, s3, cx, cz, t0, a3, t3, x, y, z, X, Y, Z;
     s32 v, u;
 
+    model_hit = 0;
     c.vx = (s32)((u32)(s32)(s16)pos[0] << 16);
     v = rd16s(s1, 0) + rd16s(s1, 2);
     a.vx = (s32)((u32)c.vx + ((u32)v << 15));
@@ -143,6 +180,8 @@ static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
         }
         if (ok) {
             cov[C_T0 + t3]++;
+            model_hit = 1;
+            model_lz = (X - rd16s(s2, 0x14)) * (X - rd16s(s2, 0x14)) + (Z - rd16s(s2, 0x18)) * (Z - rd16s(s2, 0x18));
             return (u32)func_80030374((s16 *)(s2 + 0x14), (s16 *)&v2);
         }
         if (flaw != 4)
@@ -240,6 +279,33 @@ static int chain_quiet;
 #define WIN_LEN 0x40u
 static u8 wr_before[2][WIN_LEN];
 
+static u32 gte_m[64], gte_c[64], gte_want[64];
+
+/* the model plus, for the GTE-only flawed models (6..9: each leaves the return and the RAM right), the stray register effect */
+static u32 model_run(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
+    u32 v = model(s2, pos, ang, owner);
+
+    if (flaw == 6)
+        pc_gte_mtc2(0, gte_init[0] ^ 1u); /* a stray write of VXY0 */
+    else if (flaw == 7 && !model_hit)
+        pc_gte_mtc2(30, gte_init[30] ^ 0x10000u); /* a distance call on a miss: LZCS touched */
+    else if (flaw == 8)
+        pc_gte_ctc2(0, gte_init[32]); /* RT's first word put back as it was */
+    else if (flaw == 9)
+        pc_gte_mtc2(9, 0x100); /* IR1 left loaded */
+    return v;
+}
+
+/* both from the same seeded GTE state: results in *vm / *vc, the states after in gte_m / gte_c */
+static void run_both(u8 *rec, u16 *pos, s16 *ang, u32 owner, u32 *vm, u32 *vc) {
+    pc_gte_set_regs(gte_init);
+    *vm = model_run(rec, pos, ang, owner);
+    pc_gte_get_regs(gte_m);
+    pc_gte_set_regs(gte_init);
+    *vc = func_800414F0((SeekRec *)rec, pos, ang, owner);
+    pc_gte_get_regs(gte_c);
+}
+
 static void put_scene(const Row *x) {
     u8 *r = at(REC), *b = at(BOX);
     u32 k;
@@ -264,11 +330,12 @@ static u32 dist_of(s32 dx, s32 dz) {
     return (u32)SquareRoot0(dx * dx + dz * dz);
 }
 
-static int row_run(const Row *x) {
+static int row_run(const Row *x, u32 tag) {
     u16 pos[3];
     s16 ang[3];
-    u32 want, vm, vc;
-    int ok = 1;
+    u32 want, vm, vc, rt[5];
+    const char *d;
+    int ok = 1, k;
 
     put_scene(x);
     pos[0] = (u16)(x->rx + x->px);
@@ -280,9 +347,9 @@ static int row_run(const Row *x) {
         pos[2] = 0xFF00u;
     }
     memcpy(ang, x->ang, sizeof(ang));
-    want = x->hit ? dist_of(x->dx, x->dz) : 0;
-    vm = model(at(REC), pos, ang, K(BOX));
-    vc = func_800414F0((SeekRec *)at(REC), pos, ang, K(BOX));
+    want = x->hit ? dist_of(x->dx, x->dz) : 0; /* before the seeding: the library call uses the GTE */
+    gte_seed(tag);
+    run_both(at(REC), pos, ang, K(BOX), &vm, &vc);
     if (vc != want || vm != want) {
         if (!chain_quiet)
             fprintf(stderr, "%s: want %u, model %u, C %u\n", x->name, want, vm, vc);
@@ -292,14 +359,46 @@ static int row_run(const Row *x) {
     RK(vc == want);
     RK(memcmp(wr_before[0], at(REC), WIN_LEN) == 0);
     RK(memcmp(wr_before[1], at(BOX), WIN_LEN) == 0);
+    /* the complete GTE state: the seeded registers, RT = the row's matrix, IR / MAC / FLAG 0, LZCS / LZCR of the squared distance on a hit */
+    FT_CHECK(rt_of_ang(x->ang, rt));
+    gte_spec(gte_init, rt, x->hit, x->dx * x->dx + x->dz * x->dz, gte_want);
+    d = gte_diff(gte_m, gte_c);
+    if (d != NULL && !chain_quiet)
+        fprintf(stderr, "%s: the model and the C differ in the %s\n", x->name, d);
+    RK(d == NULL);
+    d = gte_diff(gte_want, gte_c);
+    if (d != NULL && !chain_quiet)
+        fprintf(stderr, "%s: the C differs from the expected GTE state in the %s\n", x->name, d);
+    RK(d == NULL);
+    if (d != NULL)
+        ok = 0;
+    d = gte_diff(gte_want, gte_m);
+    if (d != NULL && !chain_quiet)
+        fprintf(stderr, "%s: the model differs from the expected GTE state in the %s\n", x->name, d);
+    RK(d == NULL);
+    if (d != NULL)
+        ok = 0;
     /* the collateral-store control: a stray store in either window must be seen by the comparison above */
-    {
-        u8 save = at(REC)[WIN_LEN / 2];
+    for (k = 0; k < 2; k++) {
+        u8 *w = k == 0 ? at(REC) : at(BOX), save = w[WIN_LEN / 2];
 
-        at(REC)[WIN_LEN / 2] ^= 0x5A;
-        RK(memcmp(wr_before[0], at(REC), WIN_LEN) != 0);
-        at(REC)[WIN_LEN / 2] = save;
+        w[WIN_LEN / 2] ^= 0x5A;
+        RK(memcmp(wr_before[k], w, WIN_LEN) != 0);
+        w[WIN_LEN / 2] = save;
     }
+    /* the register-corruption control: any one register changed in a copy of both results is still equal between the two and always differs from the expected state */
+    if (!chain_quiet)
+        for (k = 0; k < 64; k++) {
+            u32 a[64], b[64];
+
+            memcpy(a, gte_c, sizeof(a));
+            memcpy(b, gte_m, sizeof(b));
+            a[k] ^= 0x00010001u;
+            b[k] ^= 0x00010001u;
+            RK(gte_diff(a, b) == NULL);
+            RK(gte_diff(gte_want, a) != NULL);
+            RK(gte_diff(gte_want, b) != NULL);
+        }
     if (!ok)
         fx_fail++;
     return ok;
@@ -329,9 +428,9 @@ void functest_func_800414F0(void) {
     for (i = 0; i < 1025; i++)
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
     for (i = 0; i < NROWS; i++)
-        row_run(&rows[i]);
+        row_run(&rows[i], (u32)i);
     FT_CHECK(fx_fail == 0);
-    for (w = 1; w <= 5; w++) {
+    for (w = 1; w <= 9; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < NROWS; i++) {
@@ -339,7 +438,7 @@ void functest_func_800414F0(void) {
 
             flaw = w;
             chain_quiet = 1;
-            row_run(&rows[i]);
+            row_run(&rows[i], (u32)i);
             chain_quiet = 0;
             flaw = 0;
             rejected += chain_fails > before;
@@ -347,6 +446,15 @@ void functest_func_800414F0(void) {
             fx_fail = fx_before;
         }
         FT_CHECK(rejected >= 1);
+        if (w == 6 || w == 8 || w == 9) /* a GTE-only flaw: the return and the RAM are right, so every row's register comparison must reject it */
+            FT_CHECK(rejected == (unsigned)NROWS);
+        if (w == 7) { /* the stray LZCS write is on the miss rows */
+            unsigned misses = 0;
+
+            for (i = 0; i < NROWS; i++)
+                misses += rows[i].hit == 0;
+            FT_CHECK(rejected == misses);
+        }
     }
     memset(cov, 0, sizeof(cov));
     for (i = 0; i < 60000; i++) {
@@ -385,11 +493,30 @@ void functest_func_800414F0(void) {
         pos[0] = (u16)(r.rx + rnd(-90, 90));
         pos[1] = (u16)(r.ry + rnd(-0x70, 0x70));
         pos[2] = (u16)(r.rz + rnd(-280, 40));
-        vm = model(at(REC), pos, ang, K(BOX));
-        vc = func_800414F0((SeekRec *)at(REC), pos, ang, K(BOX));
+        gte_seed(0x1000u + (u32)i);
+        run_both(at(REC), pos, ang, K(BOX), &vm, &vc);
         if (vm != vc)
-            fprintf(stderr, "random scene %d: the model %u and the C %u differ\n", i, vm, vc);
+            fprintf(stderr, "random scene %d: the model %u and the C differ %u\n", i, vm, vc);
         FT_CHECK(vm == vc);
+        /* the expected registers: RT = the library's RotMatrixYXZ of the angles (the callee, not the code under test), the rest by gte_spec; a hit is what the model's
+         * asm walk says (the distance may be 0) */
+        {
+            MATRIX m;
+            u32 rt[5];
+            const char *d;
+
+            RotMatrixYXZ((SVECTOR *)ang, &m);
+            rt_of_matrix(&m, rt);
+            gte_spec(gte_init, rt, model_hit, model_lz, gte_want);
+            d = gte_diff(gte_want, gte_c);
+            if (d != NULL)
+                fprintf(stderr, "random scene %d: the C differs from the expected GTE state in the %s\n", i, d);
+            FT_CHECK(d == NULL);
+            d = gte_diff(gte_m, gte_c);
+            if (d != NULL)
+                fprintf(stderr, "random scene %d: the model and the C differ in the %s\n", i, d);
+            FT_CHECK(d == NULL);
+        }
         FT_CHECK(memcmp(wr_before[0], at(REC), WIN_LEN) == 0 && memcmp(wr_before[1], at(BOX), WIN_LEN) == 0);
     }
     seen = 0;
