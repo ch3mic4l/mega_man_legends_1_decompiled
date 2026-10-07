@@ -969,7 +969,121 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800411DC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8004174C.c. */
+extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
+s32 func_8005D8C4(s32 arg0);
+s32 func_8005D938(void);
+void func_8005D98C(void);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+void func_80041A44(u8 *rec, u32 flags);
+
+void func_8004174C(u8 *rec) {
+    u32 flags;
+    s32 dmg;
+    s32 v;
+    s32 ang;
+    u8 *p;
+    u8 t;
+    s32 r;
+    s32 pad[4];
+    s32 h;
+    s32 h2;
+
+    if (D_800C4C48[0] != 0) {
+        return;
+    }
+    flags = *(u32 *)(rec + 0x188);
+    dmg = flags & ((1 << 24) - 1); /* the low 24 bits: the damage amount (not an ordering-table link mask) */
+    p = rec + 0x190;
+    if (dmg == 0 && (flags & 0x1000000) == 0) {
+        goto small;
+    }
+    if (dmg != 0) {
+        dmg = dmg - ((dmg * *(s8 *)(rec + 0x16C)) >> 2);
+        if (dmg == 0) {
+            dmg = 1;
+        }
+    }
+    v = *(s8 *)(rec + 0x71);
+    if (v <= 0) {
+        if (v == 0) {
+            if (*(s16 *)(p + 6) != 0) {
+                ang = func_80031198((SVECTOR *)p, (SVECTOR *)(rec + 0x14));
+            } else {
+                ang = ratan2(*(s16 *)p, *(s16 *)(p + 4)) + 0x800;
+            }
+            rec[0x71] = ((u32)((ang - *(s16 *)(rec + 0x56)) + *(s16 *)(rec + 0x116) + 0x200 & 0xFFF) >> 10) + 1;
+        } else if ((v & 0x7F) == 1) {
+            *(u16 *)(rec + 0x116) += 0x800;
+        }
+        switch (rec[0x71] & 0x7F) {
+        case 2:
+            rec[0x112] = (rec[0x112] + 1) & 3;
+            *(u16 *)(rec + 0x116) += 0x400;
+            break;
+        case 4:
+            rec[0x112] = (rec[0x112] - 1) & 3;
+            *(u16 *)(rec + 0x116) -= 0x400;
+            break;
+        }
+    }
+    rec[0x174] = 0;
+    rec[0x177] = 0;
+    if (flags & 0x1000000) {
+        func_8005D8C4(dmg);
+    }
+    if (flags & 0x40000000) {
+        func_8005D98C();
+    }
+    if (func_8005D8C4(0) != 0 || func_8005D938() != 0) {
+        h = *(s16 *)(rec + 0x6E);
+        if (h > 0) {
+            h2 = h - dmg;
+            *(s16 *)(rec + 0x6E) = h2;
+            if ((s16)h2 <= 0) {
+                *(s16 *)(rec + 0x6E) = 0;
+                func_8005D98C();
+            }
+        } else {
+            *(s16 *)(rec + 0x6E) = h - dmg;
+        }
+        t = rec[0x73] + dmg;
+        rec[0x73] = t;
+        if (((*(s8 *)(rec + 0x16A) + 1) << 4) < (s8)t) {
+            rec[9] = 0xC;
+            rec[0xA] = 1;
+        } else {
+            func_80041A44(rec, flags);
+        }
+    } else {
+        if (*(s16 *)(rec + 0x6E) > 0) {
+            func_8005D8C4(dmg);
+        } else {
+            func_8005D98C();
+        }
+        func_80041A44(rec, flags);
+    }
+    r = rand() & 0x100;
+    *(u16 *)(rec + 0x56) = *(u16 *)(rec + 0x56) - 0x80 + r;
+    if ((rec[0x71] & 0x7F) == 1) {
+        rec[0xB] = 1;
+    } else {
+        rec[0xB] = 0;
+    }
+    return;
+small:
+    if ((u8)(rec[9] - 0xB) >= 2) {
+        t = rec[0x73] - 4;
+        rec[0x73] = t;
+        if ((s8)t < 0) {
+            rec[0x73] = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8004174C);
+#endif
 
 void func_80041A44(u8 *rec, u32 flags) {
     s32 v;
