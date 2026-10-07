@@ -530,12 +530,29 @@ static void test_wildcards(void) {
     match_row("", "A", 0);
     match_row("A", "", 0);
     match_row("A?C", "ABC", 1);
-    match_row("A?C", "AC", 0);                                  /* '?' is one character, never none */
     match_row("A?C", "ABBC", 0);
-    match_row("A?", "A", 0);
+    match_row("A?C", "ABD", 0);
     match_row("A?", "AB", 1);
-    match_row("??", "A", 0);
+    match_row("A?", "ABC", 0);                                  /* one character, then the name must end */
+    match_row("?", "A", 1);
+    match_row("?", "AB", 0);
     match_row("??", "AB", 1);
+    /* psx-spx: "If '?' matches the ending 00h byte of a name, then any further characters in the search expression are ignored
+     * (eg. 'FILE?.DAT' would match to 'FILE2.DAT', but accidently also to 'FILE')." */
+    match_row("FILE?.DAT", "FILE2.DAT", 1);
+    match_row("FILE?.DAT", "FILE", 1);
+    match_row("FILE?.DAT", "FILE2.XXX", 0);
+    match_row("FILE?.DAT", "FIL", 0);                           /* the 'E' faces the terminator: only a '?' may */
+    match_row("FILE?.DAT", "FILE2", 0);                         /* '.' faces the terminator */
+    match_row("A?", "A", 1);                                    /* '?' at the terminator, pattern ends */
+    match_row("A?C", "A", 1);                                   /* ... and the C is ignored */
+    match_row("A?C", "AC", 0);                                  /* the '?' takes the C, the pattern's C then faces the terminator */
+    match_row("?", "", 1);
+    match_row("A?", "", 0);
+    match_row("??", "A", 1);
+    match_row("A??", "A", 1);
+    match_row("A?B", "AXB", 1);
+    match_row("A?B", "AXC", 0);
     match_row("AB*", "ABXYZ", 1);
     match_row("AB*", "AB", 1);
     match_row("AB*", "A", 0);
@@ -543,7 +560,7 @@ static void test_wildcards(void) {
     match_row("*B", "AB", 1);                                   /* psx-spx: '*' ignores ALL following characters, the B too */
     match_row("A*Z", "AQQ", 1);
     match_row("A*Z", "B", 0);
-    match_row("?*", "", 0);
+    match_row("?*", "", 1);                                     /* the '?' took the terminator, the '*' is ignored with the rest */
     match_row("?*", "A", 1);
     match_row("*?", "", 1);
 }
@@ -620,6 +637,142 @@ static void test_search_and_direntry(void) {
     CHECK(memcmp(de, "12345678901234567890", 20) == 0);
 }
 
+/* '?' facing a name's terminator ends the match (psx-spx's documented bug), through the search: 'FILE?.DAT' lists FILE, FILE2.DAT and not
+ * FILE2.XXX or FIL; directory order is block order */
+static void test_wildcard_terminator_search(void) {
+    McdEntry e;
+    McdIter it;
+    McdResult res;
+    static const char *const want[] = {"FILE", "FILE2.DAT"};
+    uint32_t n = 0;
+    memset(img, 0, sizeof img);
+    mcd_make_fresh(img);
+    create_ok("FILE", 1, 1);
+    create_ok("FILE2.DAT", 1, 2);
+    create_ok("FILE2.XXX", 1, 3);
+    create_ok("FIL", 1, 4);
+    for (res = mcd_first(img, "FILE?.DAT", &it, &e); res == MCD_OK; res = mcd_next(img, &it, &e)) {
+        CHECK(n < 2 && strcmp(e.name, want[n < 2 ? n : 0]) == 0);
+        n++;
+    }
+    CHECK_EQ(res, MCD_E_NOMORE);
+    CHECK_EQ(n, 2);
+    /* 'FIL?' reaches FIL (the '?' faces the terminator) and FILE (the '?' takes the E); 'FILE?' reaches FILE (terminator) and FILE2.DAT no */
+    n = 0;
+    for (res = mcd_first(img, "FIL?", &it, &e); res == MCD_OK; res = mcd_next(img, &it, &e))
+        n++;
+    CHECK_EQ(n, 2);
+    n = 0;
+    for (res = mcd_first(img, "FILE?", &it, &e); res == MCD_OK; res = mcd_next(img, &it, &e))
+        n++;
+    CHECK_EQ(n, 1);
+}
+
+/* The checksum covers bytes 0..126 (psx-spx: "all above bytes XORed"): byte 126 counts. A valid directory frame whose byte 126 is 0x5A:
+ * 0x51 ^ 0x20 (size 0x2000: 00 20 00 00) ^ 0xFF ^ 0xFF (next) ^ "EDGE" (0x45 ^ 0x44 ^ 0x47 ^ 0x45 = 0x03) = 0x72, ^ 0x5A = 0x28. With byte
+ * 126 = 0x5B the same stored sum 0x28 is wrong (the right one is 0x29). A sum over bytes 0..125 would give 0x72 for the first frame. */
+static void test_checksum_boundary(void) {
+    McdEntry e;
+    uint8_t blocks[MCD_DATA_BLOCKS];
+    uint32_t n;
+    memset(img, 0, sizeof img);
+    mcd_format(img);
+    memset(fr(1), 0, MCD_FRAME);
+    fr(1)[0] = 0x51;
+    fr(1)[5] = 0x20;
+    fr(1)[8] = 0xFF;
+    fr(1)[9] = 0xFF;
+    memcpy(fr(1) + 10, "EDGE", 4);
+    fr(1)[126] = 0x5A;
+    fr(1)[127] = 0x28;
+    CHECK_EQ(mcd_xor(fr(1), 126), 0x72);                        /* bytes 0..125 */
+    CHECK_EQ(mcd_xor(fr(1), 127), 0x28);                        /* bytes 0..126 */
+    CHECK(mcd_dir_frame_ok(img, 1));
+    CHECK_EQ(mcd_find(img, "EDGE", &e), MCD_OK);
+    CHECK(e.block == 1 && e.size == 0x2000);
+    CHECK_EQ(mcd_chain(img, 1, blocks, &n), MCD_OK);
+    CHECK_EQ(mcd_free_blocks(img), 14);
+    fr(1)[126] = 0x5B;                                          /* the stored sum 0x28 is now wrong: the right one is 0x29 */
+    CHECK_EQ(mcd_xor(fr(1), 127), 0x29);
+    CHECK(!mcd_dir_frame_ok(img, 1));
+    CHECK_EQ(mcd_find(img, "EDGE", &e), MCD_E_NOTFOUND);
+    CHECK_EQ(mcd_chain(img, 1, blocks, &n), MCD_E_CHAIN);
+    CHECK_EQ(mcd_free_blocks(img), 15);                         /* a bad sum is free */
+    fr(1)[127] = 0x29;                                          /* the right sum makes it valid again */
+    CHECK(mcd_dir_frame_ok(img, 1));
+    CHECK_EQ(mcd_find(img, "EDGE", &e), MCD_OK);
+}
+
+/* Images as loaded (a host file the game never formatted, or damaged): the operations see them before anything initialises them.
+ * "zero": all 0x00; "formula": byte i = (7 i + (i >> 8) + 1) & 255; "mc-formula": "MC" then byte i = (13 i + (i >> 9)) & 255 (the same
+ * images as tests/test_mcd_ref.py). Directory frames of these images, worked out from the formulas: zero: all 15 have the right sum and
+ * state 0 (neither free nor a file: no free block); formula: frame 0 starts 01 08, not "MC"; 8 frames with a wrong sum (free), the
+ * other seven state 0x..81/03/83/05/85/07/87, not 0x51 and not free; mc-formula: frames 1, 2, 3, 8, 9, 10, 11 have the right sum and a state
+ * that is not 0x51 or free, frames 4-7 and 12-15 a wrong sum (free): 8 free blocks, the lowest is 4. */
+static void load_image(int kind) {
+    uint32_t i;
+    for (i = 0; i < MCD_SIZE; i++) {
+        if (kind == 0)
+            img[i] = 0;
+        else if (kind == 1)
+            img[i] = (uint8_t)(i * 7 + (i >> 8) + 1);
+        else
+            img[i] = i < 2 ? (uint8_t)("MC"[i]) : (uint8_t)(i * 13 + (i >> 9));
+    }
+}
+
+static void test_loaded_images(void) {
+    McdEntry e;
+    McdIter it;
+    uint32_t fb = 99, k;
+    uint8_t blocks[MCD_DATA_BLOCKS];
+    uint32_t n;
+    /* zero */
+    load_image(0);
+    CHECK(!mcd_formatted(img));
+    CHECK_EQ(mcd_find(img, "A", &e), MCD_E_UNFORMATTED);
+    CHECK_EQ(mcd_first(img, "*", &it, &e), MCD_E_UNFORMATTED);
+    CHECK_EQ(mcd_create(img, "LOADED", 1, &fb), MCD_E_UNFORMATTED);
+    CHECK_EQ(mcd_free_blocks(img), 0);
+    /* formula: not "MC", so unformatted too, but 8 of its directory frames have a wrong sum */
+    load_image(1);
+    CHECK(!mcd_formatted(img));
+    CHECK_EQ(mcd_find(img, "A", &e), MCD_E_UNFORMATTED);
+    CHECK_EQ(mcd_create(img, "LOADED", 1, &fb), MCD_E_UNFORMATTED);
+    CHECK_EQ(mcd_free_blocks(img), 8);
+    /* mc-formula: formatted ("MC"; the header sum is not checked), nothing listed, 8 free blocks, create takes the lowest, block 4 */
+    load_image(2);
+    CHECK(mcd_formatted(img));
+    CHECK_EQ(mcd_find(img, "A", &e), MCD_E_NOTFOUND);
+    CHECK_EQ(mcd_first(img, "*", &it, &e), MCD_E_NOMORE);
+    CHECK_EQ(mcd_free_blocks(img), 8);
+    CHECK_EQ(mcd_chain(img, 1, blocks, &n), MCD_E_CHAIN);       /* a right sum, state 0xA79A8D80 */
+    memcpy(snap, img, sizeof img);
+    CHECK_EQ(mcd_create(img, "LOADED", 1, &fb), MCD_OK);
+    CHECK_EQ(fb, 4);
+    CHECK(mcd_dir_frame_ok(img, 4));
+    CHECK_EQ(mcd_find(img, "LOADED", &e), MCD_OK);
+    CHECK_EQ(mcd_free_blocks(img), 7);
+    CHECK(memcmp(img, snap, 4 * MCD_FRAME) == 0 && memcmp(img + 5 * MCD_FRAME, snap + 5 * MCD_FRAME, MCD_SIZE - 5 * MCD_FRAME) == 0);
+    /* format of each loaded image: frames 0-35 are the hand-built ones, every byte after frame 35 is the loaded image's (a hash of the
+     * whole image is what the reference comparison checks too) */
+    for (k = 0; k < 3; k++) {
+        static const uint8_t header[2] = {'M', 'C'};
+        uint32_t f;
+        load_image((int)k);
+        memcpy(snap, img, sizeof img);
+        mcd_format(img);
+        expect_frame(0, header, 2, 0x0E, "loaded: header");
+        for (f = 1; f <= 15; f++)
+            CHECK(mcd_dir_frame_ok(img, f) && fr(f)[0] == 0xA0 && fr(f)[8] == 0xFF && fr(f)[9] == 0xFF);
+        for (f = 16; f <= 35; f++)
+            CHECK(fr(f)[0] == 0xFF && fr(f)[3] == 0xFF && fr(f)[8] == 0xFF && fr(f)[9] == 0xFF && fr(f)[127] == 0);
+        CHECK(memcmp(img + 36 * MCD_FRAME, snap + 36 * MCD_FRAME, MCD_SIZE - 36 * MCD_FRAME) == 0);
+        CHECK(mcd_formatted(img));
+        CHECK_EQ(mcd_free_blocks(img), 15);
+    }
+}
+
 static void test_sectors(void) {
     uint8_t buf[MCD_FRAME], back[MCD_FRAME];
     uint32_t s;
@@ -658,8 +811,198 @@ static const char *const CODE_NAMES[] = {"OK",      "NOMORE", "UNFORMATTED", "NO
 
 static McdIter search;
 
+#define MAX_LINE 500
+
+/* the operation file's rules (mcd_ref.py's docstring), checked for the whole file before the first operation runs: the player's
+ * messages are the reference's, so the tests can hold both to the same text */
+static int parse_number(const char *s, uint32_t *out) {
+    unsigned long long v = 0;
+    const char *p = s;
+    if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
+        p = s + 2;
+        if (!*p)
+            return 0;
+        for (; *p; p++) {
+            int d = *p >= '0' && *p <= '9' ? *p - '0' : *p >= 'a' && *p <= 'f' ? *p - 'a' + 10 : *p >= 'A' && *p <= 'F' ? *p - 'A' + 10 : -1;
+            if (d < 0)
+                return 0;
+            v = v * 16 + (unsigned)d;
+            if (v > 0xFFFFFFFFull)
+                return -1;
+        }
+    } else if (s[0] == '0' && !s[1]) {
+        v = 0;
+    } else {
+        if (*p < '1' || *p > '9')
+            return 0;
+        for (; *p; p++) {
+            if (*p < '0' || *p > '9')
+                return 0;
+            v = v * 10 + (unsigned)(*p - '0');
+            if (v > 0xFFFFFFFFull)
+                return -1;
+        }
+    }
+    *out = (uint32_t)v;
+    return 1;
+}
+
 static uint32_t num(const char *s) {
-    return (uint32_t)strtoul(s, NULL, 0);
+    uint32_t v = 0;
+    parse_number(s, &v);                /* the first pass accepted it */
+    return v;
+}
+
+static int hex_digit(int c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+static const struct {
+    const char *op;
+    const char *kinds;                  /* n number, s word, h hex bytes */
+} SIGNATURE[] = {{"format", ""},  {"fresh", ""},  {"find", "s"},  {"first", "s"},   {"next", ""},      {"create", "sn"}, {"chain", "n"},
+                 {"free", ""},    {"match", "ss"}, {"read", "nnn"}, {"write", "nnnn"}, {"rsec", "n"},    {"wsec", "nn"},   {"poke", "nh"},
+                 {"dirw", "nnnnsn"}};
+
+/* validates one operation (tok[0] = the operation, tok[1..nt-1] its arguments); 0 = fine, else a message in `why` */
+static int check_operation(char **tok, int nt, char *why, size_t why_size) {
+    size_t i, nkinds = 0;
+    int found = -1, a;
+    uint32_t n[6];
+    for (i = 0; i < sizeof SIGNATURE / sizeof SIGNATURE[0]; i++)
+        if (!strcmp(tok[0], SIGNATURE[i].op))
+            found = (int)i;
+    if (found < 0) {
+        snprintf(why, why_size, "unknown operation '%.40s'", tok[0]);
+        return -1;
+    }
+    nkinds = strlen(SIGNATURE[found].kinds);
+    if ((size_t)(nt - 1) != nkinds) {
+        snprintf(why, why_size, "%s takes %u argument%s, got %d", tok[0], (unsigned)nkinds, nkinds == 1 ? "" : "s", nt - 1);
+        return -1;
+    }
+    memset(n, 0, sizeof n);
+    for (a = 0; a < (int)nkinds; a++) {
+        const char *t = tok[a + 1];
+        char kind = SIGNATURE[found].kinds[a];
+        if (kind == 'n') {
+            int r = parse_number(t, &n[a]);
+            if (r == 0) {
+                snprintf(why, why_size, "bad number '%.40s'", t);
+                return -1;
+            }
+            if (r < 0) {
+                snprintf(why, why_size, "number '%.40s' is past 0xFFFFFFFF", t);
+                return -1;
+            }
+        } else if (kind == 'h') {
+            size_t len = strlen(t), k;
+            int ok = len >= 2 && len % 2 == 0;
+            for (k = 0; ok && k < len; k++)
+                ok = hex_digit((unsigned char)t[k]) >= 0;
+            if (!ok) {
+                snprintf(why, why_size, "bad hex bytes '%.40s'", t);
+                return -1;
+            }
+        }
+    }
+    if ((!strcmp(tok[0], "read") || !strcmp(tok[0], "write")) && n[2] > MCD_SIZE) {
+        snprintf(why, why_size, "%s length %u is more than %u", tok[0], n[2], (unsigned)MCD_SIZE);
+        return -1;
+    }
+    if (!strcmp(tok[0], "poke") && (uint64_t)n[0] + strlen(tok[2]) / 2 > MCD_SIZE) {
+        snprintf(why, why_size, "poke past the image");
+        return -1;
+    }
+    if (!strcmp(tok[0], "dirw")) {
+        if (n[0] < 1 || n[0] > MCD_DATA_BLOCKS) {
+            snprintf(why, why_size, "dirw frame %u is not 1..%u", n[0], (unsigned)MCD_DATA_BLOCKS);
+            return -1;
+        }
+        if (n[3] > 0xFFFF) {
+            snprintf(why, why_size, "dirw next %u is past 0xFFFF", n[3]);
+            return -1;
+        }
+        if (strlen(tok[5]) > 20) {
+            snprintf(why, why_size, "dirw name is longer than 20 characters");
+            return -1;
+        }
+        if (n[5] > 255) {
+            snprintf(why, why_size, "dirw sum %u is past 255", n[5]);
+            return -1;
+        }
+    }
+    return 0;
+}
+
+/* reads the next line of `f` into `line` (NUL terminated, no line ending): 1 a line, 0 end of file, -1 too long or a bad character
+ * (`why` says which) */
+static int read_line(FILE *f, char *line, size_t line_size, char *why, size_t why_size) {
+    size_t len = 0;
+    int c, got = 0;
+    for (;;) {
+        c = fgetc(f);
+        if (c == EOF)
+            break;
+        got = 1;
+        if (c == '\n')
+            break;
+        if (len >= line_size - 1) {
+            snprintf(why, why_size, "line too long");
+            return -1;
+        }
+        line[len++] = (char)c;
+    }
+    if (!got)
+        return 0;
+    if (len && line[len - 1] == '\r')
+        len--;
+    line[len] = 0;
+    if (len > MAX_LINE) {
+        snprintf(why, why_size, "line too long");
+        return -1;
+    }
+    for (c = 0; (size_t)c < len; c++) {
+        unsigned char ch = (unsigned char)line[c];
+        if (ch != '\t' && (ch < 0x20 || ch > 0x7E)) {
+            snprintf(why, why_size, "bad character 0x%02x", ch);
+            return -1;
+        }
+    }
+    return 1;
+}
+
+/* splits `line` (comment removed) into tokens: the count, or -1 with more than `max` */
+static int tokenize(char *line, char **tok, int max) {
+    char *hash = strchr(line, '#'), *p = line;
+    int nt = 0;
+    if (hash)
+        *hash = 0;
+    while (nt < max && (tok[nt] = strtok(nt ? NULL : p, " \t\r\n")) != NULL)
+        nt++;
+    return nt;
+}
+
+/* the first pass: every line of the file is checked before anything runs */
+static int validate_file(FILE *ops) {
+    char line[MAX_LINE + 8], why[160], *tok[MAX_LINE];
+    unsigned long lineno = 0;
+    int r, nt;
+    while ((r = read_line(ops, line, sizeof line, why, sizeof why)) != 0) {
+        lineno++;
+        if (r < 0) {
+            fprintf(stderr, "pc-cardtest: setup error: line %lu: %s\n", lineno, why);
+            return -1;
+        }
+        nt = tokenize(line, tok, MAX_LINE);
+        if (nt == 0)
+            continue;
+        if (check_operation(tok, nt, why, sizeof why) != 0) {
+            fprintf(stderr, "pc-cardtest: setup error: line %lu: %s\n", lineno, why);
+            return -1;
+        }
+    }
+    return 0;
 }
 
 static void print_entry(FILE *out, const McdEntry *e) {
@@ -674,7 +1017,7 @@ static void print_entry(FILE *out, const McdEntry *e) {
 
 static int replay(const char *image_path, const char *ops_path, const char *out_path) {
     FILE *f, *ops, *out;
-    char line[512];
+    char line[MAX_LINE + 8], why[160];
     unsigned long idx = 0;
     uint8_t *data;
     static uint8_t buf[MCD_SIZE + 16];
@@ -689,28 +1032,33 @@ static int replay(const char *image_path, const char *ops_path, const char *out_
         return 2;
     }
     fclose(f);
-    ops = fopen(ops_path, "r");
+    ops = fopen(ops_path, "rb");
+    if (!ops) {
+        fprintf(stderr, "pc-cardtest: setup error: cannot open %s\n", ops_path);
+        return 2;
+    }
+    if (validate_file(ops) != 0) {      /* nothing runs and no output file is made for a malformed operation file */
+        fclose(ops);
+        return 2;
+    }
+    rewind(ops);
     out = fopen(out_path, "w");
-    if (!ops || !out) {
-        fprintf(stderr, "pc-cardtest: setup error: cannot open %s or %s\n", ops_path, out_path);
+    if (!out) {
+        fprintf(stderr, "pc-cardtest: setup error: cannot open %s\n", out_path);
+        fclose(ops);
         return 2;
     }
     data = buf;
-    while (fgets(line, sizeof line, ops)) {
-        char *tok[8], *p = line, *hash;
-        int nt = 0;
+    memset(&search, 0, sizeof search);
+    while (read_line(ops, line, sizeof line, why, sizeof why) > 0) {
+        char *tok[MAX_LINE];
         const char *op;
         McdResult res = MCD_OK;
         McdEntry e;
         int have_entry = 0;
         char extra[256];
         extra[0] = 0;
-        hash = strchr(line, '#');
-        if (hash)
-            *hash = 0;
-        while (nt < 8 && (tok[nt] = strtok(nt ? NULL : p, " \t\r\n")) != NULL)
-            nt++;
-        if (nt == 0)
+        if (tokenize(line, tok, MAX_LINE) == 0)
             continue;
         op = tok[0];
         if (!strcmp(op, "format")) {
@@ -745,21 +1093,13 @@ static int replay(const char *image_path, const char *ops_path, const char *out_
         } else if (!strcmp(op, "match")) {
             sprintf(extra, " match=%d", mcd_match(tok[1], tok[2]));
         } else if (!strcmp(op, "read")) {
-            uint32_t len = num(tok[3]);
-            if (len > MCD_SIZE) {
-                fprintf(stderr, "pc-cardtest: setup error: read of %u bytes\n", len);
-                return 2;
-            }
+            uint32_t len = num(tok[3]);          /* the first pass checked it: at most MCD_SIZE */
             memset(data, 0xA5, len);
             res = mcd_file_read(img, num(tok[1]), num(tok[2]), data, len);
             if (res == MCD_OK)
                 sprintf(extra, " crc=%08x", crc32_of(data, len));
         } else if (!strcmp(op, "write")) {
             uint32_t len = num(tok[3]);
-            if (len > MCD_SIZE) {
-                fprintf(stderr, "pc-cardtest: setup error: write of %u bytes\n", len);
-                return 2;
-            }
             pattern(data, num(tok[4]), len);
             res = mcd_file_write(img, num(tok[1]), num(tok[2]), data, len);
         } else if (!strcmp(op, "rsec")) {
@@ -777,20 +1117,11 @@ static int replay(const char *image_path, const char *ops_path, const char *out_
             const char *h = tok[2];
             for (i = 0; h[2 * i] && h[2 * i + 1]; i++) {
                 char two[3] = {h[2 * i], h[2 * i + 1], 0};
-                if (off + i >= MCD_SIZE) {
-                    fprintf(stderr, "pc-cardtest: setup error: poke past the image\n");
-                    return 2;
-                }
                 img[off + i] = (uint8_t)strtoul(two, NULL, 16);
             }
         } else if (!strcmp(op, "dirw")) {
             uint32_t k = num(tok[1]);
-            uint8_t *fp;
-            if (nt < 7 || k < 1 || k > 15) {
-                fprintf(stderr, "pc-cardtest: setup error: bad dirw\n");
-                return 2;
-            }
-            fp = fr(k);
+            uint8_t *fp = fr(k);
             memset(fp, 0, MCD_FRAME);
             fp[0] = (uint8_t)num(tok[2]);
             fp[1] = (uint8_t)(num(tok[2]) >> 8);
@@ -805,9 +1136,6 @@ static int replay(const char *image_path, const char *ops_path, const char *out_
             if (strcmp(tok[5], "-") != 0)
                 memcpy(fp + 10, tok[5], strlen(tok[5]));
             fp[127] = (uint8_t)num(tok[6]);
-        } else {
-            fprintf(stderr, "pc-cardtest: setup error: unknown operation %s\n", op);
-            return 2;
         }
         fprintf(out, "%lu %s %s%s", idx, op, CODE_NAMES[res], extra);
         if (have_entry)
@@ -845,6 +1173,9 @@ int main(int argc, char **argv) {
     test_bad_sums_and_free_blocks();
     test_wildcards();
     test_search_and_direntry();
+    test_wildcard_terminator_search();
+    test_checksum_boundary();
+    test_loaded_images();
     test_sectors();
     if (failures) {
         printf("pc-cardtest: FAIL (%d of %d checks)\n", failures, checks);

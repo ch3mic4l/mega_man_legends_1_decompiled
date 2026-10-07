@@ -87,7 +87,7 @@ uint32_t mcd_free_blocks(const uint8_t *img);
 McdResult mcd_find(const uint8_t *img, const char *name, McdEntry *out);
 
 /* `firstfile`/`nextfile`: the listed files in directory order whose name matches `pattern` (`*` ignores everything after it, `?` one
- * character; a pattern longer than MCD_PAT_MAX is MCD_E_NAME). MCD_E_NOMORE at the end; `out` is written only on MCD_OK; `mcd_next` on
+ * character, or the name's terminator, after which the rest of the pattern is ignored (psx-spx); a pattern longer than MCD_PAT_MAX is MCD_E_NAME). MCD_E_NOMORE at the end; `out` is written only on MCD_OK; `mcd_next` on
  * an iterator `mcd_first` did not start (or that ended) is MCD_E_NOMORE. */
 McdResult mcd_first(const uint8_t *img, const char *pattern, McdIter *it, McdEntry *out);
 McdResult mcd_next(const uint8_t *img, McdIter *it, McdEntry *out);

@@ -147,6 +147,9 @@ McdResult mcd_find(const uint8_t *img, const char *name, McdEntry *out) {
     return MCD_E_NOTFOUND;
 }
 
+/* psx-spx, "BIOS File Functions": "'*' means to ignore ALL following characters", "'?' is meant to ignore a single character cell", and the
+ * original's bug, kept: "If '?' matches the ending 00h byte of a name, then any further characters in the search expression are ignored
+ * (eg. 'FILE?.DAT' would match to 'FILE2.DAT', but accidently also to 'FILE')." So a '?' facing the name's terminator ends the match. */
 int mcd_match(const char *pattern, const char *name) {
     for (;; pattern++, name++) {
         if (*pattern == '*')
@@ -154,7 +157,7 @@ int mcd_match(const char *pattern, const char *name) {
         if (*pattern == 0)
             return *name == 0;
         if (*name == 0)
-            return 0;
+            return *pattern == '?';
         if (*pattern != '?' && *pattern != *name)
             return 0;
     }
