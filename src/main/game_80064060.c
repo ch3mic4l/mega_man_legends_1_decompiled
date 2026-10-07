@@ -1,6 +1,9 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libapi.h"
+#include "psyq/libcard.h"
+#include "psyq/libc.h"
+#include "psyq/libetc.h"
 #include "scene.h"
 
 
@@ -86,17 +89,78 @@ void func_8006479C(void) {
     _bu_init();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006491C);
+/* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones func_8006479C opened: the software
+ * class D_80098708 IOE, D_8009870C ERROR, D_80098710 TIMEOUT, D_80098714 NEW, the hardware class D_80098718 IOE, D_8009871C ERROR,
+ * D_80098720 TIMEOUT, D_80098724 NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
+ * 0 IOE, 1 TIMEOUT, then NEW and ERROR: the software wait 2 NEW, 3 ERROR; the hardware wait 2 ERROR, 3 NEW. */
+s32 func_8006491C(void) {
+    while (1) {
+        if (TestEvent(D_80098708) != 0) {
+            return 0;
+        }
+        if (TestEvent(D_80098710) != 0) {
+            return 1;
+        }
+        if (TestEvent(D_80098714) != 0) {
+            return 2;
+        }
+        if (TestEvent(D_8009870C) != 0) {
+            return 3;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064984);
+s32 func_80064984(void) {
+    while (1) {
+        if (TestEvent(D_80098718) != 0) {
+            return 0;
+        }
+        if (TestEvent(D_80098720) != 0) {
+            return 1;
+        }
+        if (TestEvent(D_8009871C) != 0) {
+            return 2;
+        }
+        if (TestEvent(D_80098724) != 0) {
+            return 3;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800649EC);
+/* The flushes: one TestEvent per event, which takes a ready one (software, then hardware). */
+void func_800649EC(void) {
+    TestEvent(D_80098708);
+    TestEvent(D_80098710);
+    TestEvent(D_8009870C);
+    TestEvent(D_80098714);
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A34);
+void func_80064A34(void) {
+    TestEvent(D_80098718);
+    TestEvent(D_80098720);
+    TestEvent(D_8009871C);
+    TestEvent(D_80098724);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064B60);
+/* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
+s32 func_80064B60(s32 slot) {
+    s32 r;
+
+    _card_info(slot << 4);
+    r = func_8006491C();
+    if (r == 1) {
+        return 0;
+    }
+    if (r == 2) {
+        return 1;
+    }
+    if (r != 0) {
+        return -1;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
 
