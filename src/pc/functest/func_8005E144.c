@@ -32,12 +32,13 @@
  * Three readings of every fixture row: the literal row (the scene `pre` built from the row's numbers, the primitives' words written in the row as computed by a separate
  * transcription of the asm, the expected image = the initial image plus exactly the primitive words, the head word and the pointer word: every other byte of the twelve windows
  * below, scratchpad included, must stay), `model()` (the asm's loads and stores in ORDER on a shadow copy of the windows: every load is made where the asm makes it, relative
- * to the stores to the primitives, nothing is kept that the asm loads again; the sine from libm and the draw-area words from the measured rule) and the C. model == literal == C
+ * to the stores to the primitives, nothing is kept that the asm loads again (it also makes a few extra reads that only snapshot a value for a flawed-model variant or a coverage
+ * counter: d.y / d.h, scale / p4, b.x and the angle; none feeds a store); the sine from libm and the draw-area words from the measured rule) and the C. model == literal == C
  * is required of each row. The first 17 rows have the rects, the primitives and the globals apart; the nine after them (m7-bigstops r2) put a rect on a primitive or a primitive
  * on D_80098034 / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
  * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of func_8005E144.s, which also reproduces
  * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; D_80098794
- * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); nine loads after the
+ * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); ten loads after the
  * quad's five stores (p4, the row's +8, the scale, c.x, p8, the row's +0xA, c.y, the angle, a.x, a.y); the tag word, D_80098934 and the scratchpad byte 0 before the last
  * halfword (8005E3A8..3B8); in a cell the row and column of c, the bitmap, then after the quad's tag the scale (8005E510), after the two words a (8005E540), after the four coordinate
  * words c again for the tile (8005E58C..5B8), D_80098934 after the tile's words; b.x and b.y at the loop ends; d and the byte 0 after the last pointer advance. The seeded random sweeps compare model and C over all windows and assert that every path of the asm
@@ -717,7 +718,8 @@ static void m_link_pre(Img *m, u32 prim, u32 dbp, u32 tagw) {
     wr(m, db + 0x78, v0);
 }
 
-/* The asm of func_8005E144 instruction by instruction: every load where the asm makes it, relative to the stores (the addresses in the comments are the asm's).
+/* The asm of func_8005E144 in order: every load where the asm makes it, relative to the stores (the addresses in the comments are the asm's); the extra reads of d.y / d.h,
+ * scale / p4, b.x and the angle are instrumentation (flawed-model snapshots, coverage counters) and feed no store.
  * The rects a, b, c, d are not at fixed places: a row may put them on the primitives. Flawed models (flaw 11..17) are the readings of the first version (r1),
  * which kept values the asm loads again. */
 static void model(Img *m) {

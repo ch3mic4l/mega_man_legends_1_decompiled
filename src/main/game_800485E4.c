@@ -4754,7 +4754,7 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     u32 half, dbp;
 
     /* Every load below is made where the asm makes it, relative to the stores to the primitives (func_8005E144.s: 8005E17C d, 8005E1A0..1C8 the table row
-     * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the nine loads after the gouraud quad's five words, 8005E3A8..3B8 the
+     * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
      * display buffer and the byte 0 before the last corner is stored, 8005E3F8 the pointer, 8005E448 b.y, per cell 8005E46C..4D8, 8005E4F4, 8005E510
      * the scale after the tag, 8005E540 a, 8005E58C..5B8 the cell's coordinates after the four coordinate words, 8005E8C0 the display buffer, 8005E930
      * the pointer, 8005E940..96C d and the byte 0). PS1_ORDER keeps the host compiler from moving a load of a named global across a store through a
