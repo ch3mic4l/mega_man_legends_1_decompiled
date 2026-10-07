@@ -2689,6 +2689,18 @@ void func_80114460(StgRec *arg0) {
     }
 }
 
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
+ * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
+ * and seven bytes nothing here reads. */
+typedef struct {
+    u8 f0, f1;
+    s8 ox, oy;
+    u16 w, h;
+    s8 state;
+    u8 pad9[7];
+} StgBoxEnt;
+PS1_LAYOUT(StgBoxEnt, 0x10);
+
 extern u32 D_8011CC9C[], D_8011CB24[];
 typedef void StgOpFn(StgRec *, u8 *);
 
@@ -2764,17 +2776,168 @@ void func_8011466C(StgRec *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114774);
+void func_80114774(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x612) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                func_80053A08(0, (s8)arg1[1]);
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001D648(6);
+                func_8001DA8C(0x612);
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114838);
+void func_80114838(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x613) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                func_80053A08(0, (s8)arg1[1]);
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x613);
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801148F4);
+extern s16 D_800B5206[];
+extern u8 D_800B51B0[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114A34);
+void func_801148F4(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x614) == 0) {
+        u8 *pl = D_800B51B0;
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
+                    func_80053A08(0, (s8)arg1[1]);
+                } else {
+                    func_80053A08(0, (s8)arg1[1] + 1);
+                }
+                pl[0xBD] |= 0x40;
+                func_8002EE90(0x27E, 1);
+                arg0->f00 |= 1;
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x614);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                arg0->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114AAC);
+void func_80114A34(StgRec *arg0, u8 *arg1) {
+    s8 st;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114C88);
+    if (func_8001DA58(0x615) == 0) {
+        st = arg1[8];
+        if (st < 2) {
+            if (st >= 0) {
+                if (func_801159F8(arg0, arg1) != 0) {
+                    arg1[8] = 1;
+                    func_8001D648(0xA);
+                }
+            }
+        }
+    }
+}
+
+extern u8 D_8009F108[];
+
+void func_80114AAC(StgRec *arg0, u8 *arg1) {
+    s32 i;
+    u8 *t;
+
+    if (func_8001DA58(0x60A) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                if (func_8001DA58(0x607) != 0) {
+                    arg1[8] = 1;
+                    *(u16 *)(arg1 + 0xC) = 0;
+                    func_8001DA8C(0x615);
+                    if (func_8001DA58(0x622) == 0) {
+                        func_80053A08(0, (s8)arg1[1]);
+                    }
+                }
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000) || func_8001DA58(0x622) != 0) {
+                /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, the flags in byte 0 and the position at +0x14 */
+                i = 0;
+                t = D_8009F108;
+                for (; i < 16; i++) {
+                    if (t[0] & 1) {
+                        u32 dx = ((s32)((u16)((StgRec *)t)->pos.x << 16) >> 25) - ((StgBoxEnt *)arg1)->ox;
+                        u32 dy = ((s32)((u16)((StgRec *)t)->pos.z << 16) >> 25) - ((StgBoxEnt *)arg1)->oy;
+                        if (dx < ((StgBoxEnt *)arg1)->w && dy < ((StgBoxEnt *)arg1)->h) {
+                            break;
+                        }
+                    }
+                    t += 0x3C0;
+                }
+                if (i == 16) {
+                    arg1[8] = 2;
+                    if (func_8001DA58(0x622) == 0) {
+                        func_80053A08(0, (s8)arg1[1] + 1);
+                    }
+                    func_8001DA8C(0x61F);
+                }
+            }
+            break;
+        case 2:
+            if (!(D_80098A58 & 0x08000000) || func_8001DA58(0x622) != 0) {
+                arg1[8] = 3;
+            }
+            break;
+        }
+    }
+}
+
+void func_80114C88(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x616) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                func_80053A08(0, (s8)arg1[1]);
+                D_800B526D |= 0x40;
+                func_8002EE90(0x27E, 1);
+                arg0->f00 |= 1;
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001D648(0xE);
+                func_8001DA8C(0x616);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                arg0->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114D90);
 
@@ -2796,26 +2959,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801156C8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115848);
 
-/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
- * and seven bytes nothing here reads. */
-typedef struct {
-    u8 f0, f1;
-    s8 ox, oy;
-    u16 w, h;
-    s8 state;
-    u8 pad9[7];
-} StgBoxEnt;
-PS1_LAYOUT(StgBoxEnt, 0x10);
-
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
  * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard.md). */
 s32 func_801159F8(StgRec *arg0, u8 *arg1) {
     StgBoxEnt *e = (StgBoxEnt *)arg1;
 
-    if ((u16)(arg0->f38.x - e->ox) < e->w) {
-        return (u16)(arg0->f38.y - e->oy) < e->h;
+    if ((u16)(arg0->f38.x - ((StgBoxEnt *)arg1)->ox) < ((StgBoxEnt *)arg1)->w) {
+        return (u16)(arg0->f38.y - ((StgBoxEnt *)arg1)->oy) < ((StgBoxEnt *)arg1)->h;
     }
     return 0;
 }
