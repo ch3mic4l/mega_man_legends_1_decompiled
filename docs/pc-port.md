@@ -2617,7 +2617,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (114 functions, 6,626,710 checks in all: 112 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (115 functions, 6,626,762 checks in all: 113 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -2849,14 +2849,25 @@ stage number, stage 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 
 sits in the overlay's head data, which a C `switch` cannot reuse): 14 literal rows, the asm model, ten flawed models (two delay a store until after the callee), the
 collateral-store control, a recording double of `st00__func_80111810` that snapshots the whole image at its entry (compared with the model's and a literal entry
 image) and changes the record (the closure's stub is weak), 40,000 seeded cases; 40,034 checks. The r1 C cleared the flags at stages 25 and 28 and its test repeated
-the slip (the r2 test, built from the decoded table, fails it in 4,484 checks); delete the double when `func_80111810` becomes C. Both paths now stop at
-`st00:func_80111810`.
+the slip (the r2 test, built from the decoded table, fails it in 4,484 checks). Since m7-userpath5 the double is gone and the test runs the real callee over six
+hand-derived entry lists (empty, one in the box, two in the box with keys -1 and 5, key 0, one outside the box, key -1 in the box), with the pad words, their
+copies, the pair array and the player halfwords in the image; controls 1..10 rejected (9 delays the `D_801224ED` store, 10 now the `+0x1C` store: the old
+event-clear control is an equivalent mutant on this path, where the callee neither reads nor sets an event flag); 40,040 checks.
 
-**Not yet tested** (every FUNCTIONAL function but the 112 with a test: 118 of 230). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 227 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **230 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 16 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+m7-userpath5: `st00:func_80111810` (1,216 bytes of asm, the per-frame walk of a stage record's trigger list; FUNCTIONAL-first by the user's ruling of 2026-10-07,
+a 20-minute look left 98 to 117 differing lines of register assignment): 15 literal rows with complete images and handler-call lists (every branch: empty list,
+branch A edges of the classes 0x20/0x40/0x60/0xE0, branch B range tests on both axes, negative cells, key -1, first code 0xFF, notify against handler, handler
+pokes, KSEG1 aliases), a goto/register model in the asm's load/store order, handler doubles in a private R4 table that poke the image on their n-th call, the
+collateral-store control, 18 flawed models, 50,000 seeded cases (each compares the whole image and handler log) with path counters above 150; 46 checks (the
+assertions over the rows, controls and sweep, not the cases); 44 mutants of the C, 35 caught by a check, 9 by a crash or address abort, none survived. Not covered:
+target pointers outside the three modelled areas. `func_80036D40`'s test now runs the real `func_80036294` (matched) and counts its two calls; 28 checks. Both paths
+now stop at `pc_missing_lib: SsSepOpen` (from `func_8001AC58`, matched).
+
+**Not yet tested** (every FUNCTIONAL function but the 113 with a test: 118 of 231). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 228 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **231 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 17 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 214 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 114 with a test are 112 FUNCTIONAL functions (109 of main, three of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
+`-DNON_MATCHING` in that tree). The 115 with a test are 113 FUNCTIONAL functions (109 of main, four of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
 tests and are not subtracted below; no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
