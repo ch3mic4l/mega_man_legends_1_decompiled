@@ -299,6 +299,47 @@ The flag finding still agrees with T1's (`newcard`: `_bu_init` clears the flag).
 
 **What T7 needs.** `make pc-card-image` is the regression for the image format (any change of `mcd.c`, the directory frame logic or `libcard.c`'s file calls), and `make pc-libcard` for the call sequences. The model's remaining differences from the original that a caller could see are listed in `config/pc_libcard_acknowledged.yaml` (`ready-incomplete`: a file call before the ready flow has completed; `late-delivery`; `past-end`). Redux has not been run on a card the PC wrote after a game save from `pc_game` itself (the writes here are the HLE's own sequence): T7's host-file test can reuse `card_image_check.py`'s `reference_problems`.
 
+### T7: card layer in C (task m7-card-t7 r1: Group A of `src/main/game_80064060.c`, `src/pc/functest/{cardfix.[ch],card_layer.c,func_80064A7C.c,func_80064C08.c}`)
+
+The game's own card code over the HLE. Group A is the eleven functions between the event helpers and the save/load/format front ends (`func_80064BB4` and `func_80064FF0` stay asm: they are not on any path the layer's callers take, and the claim says so). The boot function `func_8006479C` was C already.
+
+**Tiers.**
+
+| function | role | bytes asm | tier |
+|---|---|---|---|
+| `func_8006491C` | software wait (IOE 0, TIMEOUT 1, NEW 2, ERROR 3) | 104 | MATCHING |
+| `func_80064984` | hardware wait (IOE 0, TIMEOUT 1, ERROR 2, NEW 3) | 104 | MATCHING |
+| `func_800649EC`, `func_80064A34` | flush the software / hardware events | 72 each | MATCHING |
+| `func_80064B60` | present? | 84 | MATCHING |
+| `func_80064CB8` | save header frame | 188 | MATCHING |
+| `func_80064D74`, `func_80064EA4`, `func_80064F8C` | save, load, format | 304, 232, 100 | MATCHING |
+| `func_80064A7C` | ready (flush, `_card_info`, wait, NEW branch with `_card_clear`, `_card_load`, `VSync(72)`) | 228 | FUNCTIONAL (C is 252 bytes, `docs/hard.md`) |
+| `func_80064C08` | free blocks (`firstfile`/`nextfile` over the pattern from `.sdata`) | 176 | FUNCTIONAL (C is 164 bytes, `docs/hard.md`) |
+
+Nine are byte-identical by `make check`; the two FUNCTIONAL ones differ in register allocation only (`docs/hard.md`).
+
+**Where the tests live, and why.** The C layer is in `libgame.a`, which `pc_functest` links and `pc_cardtest` does not (it links `libpcrt.a` only: it is the HLE's own test and must not depend on game code). So the equivalence tests are `pc_functest` tests; `pc_cardtest` part 2 keeps its test-only client as the independent reference of the HLE's rows. `cardfix.c` is the shared fixture: a fresh world per case (`ps1ram` zero, kernel and clock reset, the card HLE on formula images, the game's eight events opened by the production `func_8006479C`), a recording sink that sees every delivery and every reset (software resets through the B vector, hardware resets internal), a fault map (a delivery of event X replaced by event Y of its class, or followed by a second one: the ERROR / hardware-nonzero / load-other branches, which the HLE itself never produces), and the **model layer**: the asm's call sequences written once more as a client of the BIOS calls, with `goto` labels at the asm's block entries (`m_ready` has fourteen deliberate defects behind `cf_wrong`, for the flawed-model controls). A scenario runs on the C and on the model from the same world; the two observations are compared whole: every return, every event record, the clock at each step, the card model's state (change flags, generation counts, pending, descriptors), both card images and all of `ps1ram`. Messages carry offsets and counts, no card bytes.
+
+**`func_80064A7C`** (`pc_functest func_80064A7C`, 1,215,911 checks): hand-derived rows (ready 0 with eight internal resets and the hardware IOE left; empty slot 1; the NEW branch after a swap: twelve internal resets, sector 63 equal to `ps1ram[0..127]`, flag cleared; unformatted 4; the faults: info ERROR / TIMEOUT and a hardware wait that returns TIMEOUT / ERROR / NEW give 3 with eight resets), a 6,000-case seeded sweep (card state per slot absent / fresh / unformatted / swapped, stale events, an optional fault, an optional duplicate delivery, one to three calls), path counters (printed: info ERROR 124, TIMEOUT 2,517, IOE 3,160, NEW 6,193; hardware wait IOE 5,956, TIMEOUT 89, ERROR 71, NEW 77; load IOE 4,644, NEW 4,438, TIMEOUT 20, ERROR 14), 14 flawed models (each rejected inside 600 cases; the two exceptions, the hardware flush before `_card_clear` and the software flush before `_card_load`, are pinned as unobservable: the call's own resets clear the same events). **Uncovered: the restart when `_card_clear` returns other than 1.** The HLE's `_card_clear` always returns 1, so the path cannot run; the model has it and the counter `restart` stays 0 (asserted, so an HLE that starts to return 0 fails the test and asks for the case).
+
+**`func_80064C08`** (`pc_functest func_80064C08`, 348,911 checks): rows (empty 15, one file 14, three files of 1/2/4 blocks 8, a full card 0, 7+8 blocks 0, absent slot 15, the pattern symbols swapped, a pattern naming no device, the tails of the two patterns read from their own symbols) and 3,000 seeded directories (0 to 15 files, every sum to 15, absent cards) against the model and against the construction (15 minus the blocks made).
+
+**The end-to-end check** (`pc_functest card_layer`, 7,958 checks) is the interim of design note 5 item 4: the whole Group A plus `func_8006479C` against the model on the real HLE, seven scenarios, each with its own absolute expectations and the whole-observation comparison:
+
+1. ready (the plain 0 with the 72 vblanks, an empty slot 1 with the hardware TIMEOUT left, the NEW branch after a swap with sector 63 written, an unformatted card 4 and the format flow after it), present?.
+2. save and load of 0x1F00 bytes under `BASLUS-00603-DASH00`..`04` on both cards: free blocks 15 -> 14 -> 10, the file's directory size 0x2000, bytes read back equal, a name that is not there -1, a save over an existing file.
+3. a full card: save of a new name 2, load of a missing name 2.
+4. list: five load sequences of 0x180 bytes in a row (three names saved), returns {0, 0, -1, 0, -1}, at least 5 x 72 vblanks, the hardware IOE left, 12 blocks free.
+5. format: a card with a file (gone, ready 0, free 15), an absent card -1.
+6. the NEW branch inside a load (the card swapped between a save and the load; sector 63 written) and a stale software TIMEOUT before present?.
+7. the edges: block counts of the sizes 1, 0x2000, 0x2001, 0x4000, 0x6001 (1, 1, 2, 2, 4 blocks), a read past the end of the file (3, descriptor left open), a write past it (-1, descriptor left open), a 21-character name the card refuses (-1; the C keeps its path in 32 bytes, the game's names are 19 characters).
+
+Plus the save header frame (`func_80064CB8`) against its layout by formula (`SC`, 0x11, 1, the 64-byte title at +4, 28 zero bytes, the palette at +0x60, the icon at +0x80, nothing beyond the 0x100 bytes touched).
+
+**Mutation.** Mutants of the C in `game_80064060.c`, rebuilt and run (the file restored from a copy): `func_80064A7C` 15, 13 killed, the two survivors the unobservable flushes above; `func_80064C08` 10, 9 killed (the survivor is the pattern's terminator byte, zero in the real data); the end-to-end 8 (block rounding, the load's read failure, the format's second ready, the header's palette offset, the software wait's poll order, present?'s IOE answer, a close after a failed write, the full-card 2), all killed after the edge scenario and a duplicate-delivery fault were added for the last three; four more mutants of the event helpers (the two waits' poll orders, the flush leaving NEW) killed.
+
+**Effect on the PC path** (before / after, same Redux files): `make pc-ramhash` PASS 6 of 6 and `make pc-frame` 13 moments, 6 match, 7 acknowledged, 0 unexpected, 0 pending, both identical (the card layer is not on the boot path); the scripted run (`--press cd:9+400 START --press cd:9+700 CROSS`) still stops at `st00:func_80114774`; the rungs (boot 85, title 235, menu 236, stage-load 240, stage 272 main functions) are unchanged; main's closure goes from 520 C (214 functional) / 627 stubs to 531 C (216 functional) / 616 stubs: the eleven card-layer stubs are gone.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
