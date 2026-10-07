@@ -5,17 +5,21 @@
  *
  *   - byte +0 = 1, bytes +0x1D and +0x1C = 0xFF; the word +0x14 = the word at (the table address D_8011C898[Game_stage] + 4 * D_800C1B61), both bytes signed (lb),
  *     the table address a word of the slot (a PS1 address, KSEG0 or KSEG1 here); the word +0x18 = 0; the bytes D_801224EC = 0xFF and D_801224ED = 0xFF;
- *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of a jump table: stage 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620,
- *     20 -> 0x609, 25 -> 0x605, 28 -> 0x604, every other value (the other 23 below 30, 30 and above, negative) none; an event goes to func_8001DCD0 (clears the
- *     bit 0x80 >> (event & 7) of the byte D_800BE378[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
+ *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of the jump table jtbl_8010027C (head data of the overlay; the slots decoded
+ *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
+ *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to func_8001DCD0
+ *     (clears the bit 0x80 >> (event & 7) of the byte D_800BE378[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
  *   - byte +8 = 1, then func_80111810(record). func_80111810 is still asm (1216 bytes): this test defines its own `st00__func_80111810`, a recording double (the
- *     closure's stub is weak, so the test's definition wins): the count of its calls and its argument, nothing else. The state it sees is the full image
- *     at the call, which the image compare covers. When func_80111810 becomes C, this double is deleted and the callee's own effects join the image.
+ *     closure's stub is weak, so the test's definition wins): the count of its calls, its argument, a snapshot of the whole image at its entry (what the real
+ *     callee reads: the record, D_801224EC/D_801224ED, the event flags), and a change of byte +0, byte +8 and the word +0x14 so that a store after the call shows
+ *     in the final image. When func_80111810 becomes C, this double is deleted and the callee's own effects join the image.
  *
  * Expectations. (1) The literal rows: the complete image (record 0x40 bytes, the event flags, the two flag bytes, the stage and entry bytes, the slot table, the word
- * tables) = the initial image with only the changes listed by hand. (2) `model()`, the asm's code over the same bytes with its own arithmetic (no call of
+ * tables) = the initial image with only the changes listed by hand, both the image the double sees at its entry (`entry`: every store before the call done, none
+ * after it) and the final one (`want`: the entry image plus the double's changes). (2) `model()`, the asm's code over the same bytes with its own arithmetic (no call of
  * func_8001DCD0: the flag clear is written out), run first on the initial image, then everything is restored and the C runs: model == literal == C on the whole
- * image. The collateral-store control (`fi_control`) and the model-only controls (`g_wrong` 1..8, each must be rejected by the literal rows). (3) Seeded random cases
+ * image (and the model's entry image = the C's entry image = the literal entry image). The collateral-store control (`fi_control`) and the model-only controls
+ * (`g_wrong` 1..10, each must be rejected by the literal rows; 9 and 10 delay the D_801224ED store and the event clear until after the call, which only the entry image shows). (3) Seeded random cases
  * with the paths counted: every event, no event (stage in range, stage >= 30, negative), both signs of the entry byte, both KSEG0 and KSEG1 table addresses. */
 #include "functest.h"
 
@@ -78,23 +82,6 @@ static u32 rd32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
 static void wr32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u8 sentinel(u32 k) { return (u8)(0xA5u ^ (k * 0x2Fu) ^ (k >> 8)); }
 
-static u32 callee_calls;
-static void *callee_arg;
-/* the double of the asm callee (overrides the closure's weak stub) */
-void st00__func_80111810(void *rec) {
-    u8 *r = rec;
-    u32 v;
-
-    callee_calls++;
-    callee_arg = rec;
-    /* it changes what the function stored before the call, so a store after the call (or a missing one before it) shows: byte +0 += 0x10, byte +8 += 0x20, the word +0x14 ^= 0x0F0F0F0F */
-    r[0] = (u8)(r[0] + 0x10);
-    r[8] = (u8)(r[8] + 0x20);
-    memcpy(&v, r + 0x14, 4);
-    v ^= 0x0F0F0F0Fu;
-    memcpy(r + 0x14, &v, 4);
-}
-
 static int g_wrong;
 static unsigned fx_fail;
 #define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "st00 func_80111718 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } while (0)
@@ -109,8 +96,8 @@ static u32 event_of(u32 stage_byte) {
     case 9: case 14: return 0x610;
     case 19: return 0x620;
     case 20: return 0x609;
-    case 25: return 0x605;
-    case 28: return 0x604;
+    case 26: return 0x605;
+    case 29: return 0x604;
     default: return 0;
     }
 }
@@ -148,8 +135,27 @@ static void snap(Img *im) {
     memcpy(im->wt, ps1ram + WT_OFF, WT_LEN);
 }
 
+static u32 callee_calls;
+static void *callee_arg;
+static Img entry_img; /* the image at the double's entry */
+/* the double of the asm callee (overrides the closure's weak stub) */
+void st00__func_80111810(void *rec) {
+    u8 *r = rec;
+    u32 v;
+
+    callee_calls++;
+    callee_arg = rec;
+    snap(&entry_img);
+    /* it changes what the function stored before the call, so a store after the call (or a missing one before it) shows: byte +0 += 0x10, byte +8 += 0x20, the word +0x14 ^= 0x0F0F0F0F */
+    r[0] = (u8)(r[0] + 0x10);
+    r[8] = (u8)(r[8] + 0x20);
+    memcpy(&v, r + 0x14, 4);
+    v ^= 0x0F0F0F0Fu;
+    memcpy(r + 0x14, &v, 4);
+}
+
 typedef struct {
-    u32 n, ev[8], none_in, none_hi, none_neg, idx_neg, idx_pos, k0, k1;
+    u32 n, ev[8], s25, s28, none_in, none_hi, none_neg, idx_neg, idx_pos, k0, k1;
 } Cnt;
 static Cnt cnt;
 
@@ -170,7 +176,8 @@ static void model(const Case *c) {
     wr32(r + 0x14, rd32(ps1ram + (tbl & 0x1FFFFFu) + 4 * idx));
     wr32(r + 0x18, g_wrong == 2 ? 1u : 0u);
     ps1ram[FB_OFF + 4] = 0xFF;
-    ps1ram[FB_OFF + 5] = (u8)(g_wrong == 5 ? 0x7F : 0xFF);
+    if (g_wrong != 9)
+        ps1ram[FB_OFF + 5] = (u8)(g_wrong == 5 ? 0x7F : 0xFF);
     ev = event_of((u32)stage & 0xFF);
     if (g_wrong == 3 && ev == 0x609)
         ev = 0x620;
@@ -178,19 +185,25 @@ static void model(const Case *c) {
         ev = 0x630;
     if (g_wrong == 7 && ev == 0x610 && stage == 14)
         ev = 0;
-    if (ev != 0)
+    if (ev != 0 && g_wrong != 10)
         ps1ram[FLG_OFF + (ev >> 3)] &= (u8)~(0x80u >> (ev & 7));
     r[8] = (u8)(g_wrong == 8 ? 0 : 1);
     st00__func_80111810(r);
+    /* 9, 10: the store the asm makes before the call, made after it (the final image is the same) */
+    if (g_wrong == 9)
+        ps1ram[FB_OFF + 5] = 0xFF;
+    if (g_wrong == 10 && ev != 0)
+        ps1ram[FLG_OFF + (ev >> 3)] &= (u8)~(0x80u >> (ev & 7));
 }
 
 typedef struct {
     int has;
-    Img want;
+    Img entry; /* what the callee sees */
+    Img want;  /* the image after it */
 } Lit;
 
 static int run_case(const Case *c, const char *what, const Lit *lit) {
-    Img img_m, img_c;
+    Img img_m, img_c, ent_m, ent_c;
     int ok = 1;
     u32 k;
 
@@ -199,6 +212,7 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
     callee_arg = NULL;
     model(c);
     snap(&img_m);
+    ent_m = entry_img;
     if (g_wrong == 0 && (callee_calls != 1 || callee_arg != (void *)(ps1ram + REC_OFF)))
         ok = 0;
 
@@ -207,6 +221,7 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
     callee_arg = NULL;
     st00__func_80111718(ps1ram + REC_OFF);
     snap(&img_c);
+    ent_c = entry_img;
     if (callee_calls != 1 || callee_arg != (void *)(ps1ram + REC_OFF)) {
         fprintf(stderr, "st00 func_80111718 (%s): the callee was called %u times, with %p\n", what, callee_calls, callee_arg);
         ok = 0;
@@ -219,7 +234,19 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
             }
         ok = 0;
     }
+    if (memcmp(&ent_m, &ent_c, sizeof(Img)) != 0) {
+        for (k = 0; k < sizeof(Img); k++)
+            if (((u8 *)&ent_m)[k] != ((u8 *)&ent_c)[k]) {
+                fprintf(stderr, "st00 func_80111718 (%s): the image at the callee's entry differs from the model at offset 0x%X: C 0x%02X, model 0x%02X\n", what, k, ((u8 *)&ent_c)[k], ((u8 *)&ent_m)[k]);
+                break;
+            }
+        ok = 0;
+    }
     if (lit != NULL && lit->has) {
+        if (fi_cmp(what, "the C at the callee's entry", (const u8 *)&lit->entry, (const u8 *)&ent_c, 0, sizeof(Img)))
+            ok = 0;
+        if (fi_cmp(what, "the model at the callee's entry", (const u8 *)&lit->entry, (const u8 *)&ent_m, 0, sizeof(Img)))
+            ok = 0;
         if (fi_cmp(what, "the C", (const u8 *)&lit->want, (const u8 *)&img_c, 0, sizeof(Img)))
             ok = 0;
         if (fi_cmp(what, "the model", (const u8 *)&lit->want, (const u8 *)&img_m, 0, sizeof(Img)))
@@ -242,6 +269,8 @@ static int run_case(const Case *c, const char *what, const Lit *lit) {
         else if (c->stage < 0) cnt.none_neg++;
         else if (c->stage >= 30) cnt.none_hi++;
         else cnt.none_in++;
+        if ((u8)c->stage == 25) cnt.s25++;
+        if ((u8)c->stage == 28) cnt.s28++;
         if (c->idx < 0) cnt.idx_neg++; else cnt.idx_pos++;
         if ((c->slot & 0xE0000000u) == PS1_KSEG1_BASE) cnt.k1++; else cnt.k0++;
     }
@@ -262,10 +291,11 @@ static const Row rows[] = {
     {"stage 14: event 0x610, entry -2 (a negative entry byte)", 14, -2, PS1_KSEG0_BASE + 0x00181800u, 0x99AABBCCu, 0x610},
     {"stage 19: event 0x620, the table in KSEG1", 19, 1, PS1_KSEG1_BASE + 0x00181C00u, 0x01020304u, 0x620},
     {"stage 20: event 0x609 (bit 0x40 of byte 0xC1)", 20, 5, PS1_KSEG0_BASE + 0x00182000u, 0xA0B0C0D0u, 0x609},
-    {"stage 25: event 0x605", 25, 7, PS1_KSEG0_BASE + 0x00182400u, 0xDEADBEEFu, 0x605},
-    {"stage 28: event 0x604", 28, -1, PS1_KSEG0_BASE + 0x00182800u, 0xCAFEF00Du, 0x604},
+    {"stage 25: no event (the slot before 26)", 25, 7, PS1_KSEG0_BASE + 0x00182400u, 0xDEADBEEFu, 0},
+    {"stage 26: event 0x605", 26, 7, PS1_KSEG0_BASE + 0x00182400u, 0xDEADBEEFu, 0x605},
+    {"stage 28: no event (the slot before 29)", 28, -1, PS1_KSEG0_BASE + 0x00182800u, 0xCAFEF00Du, 0},
+    {"stage 29: event 0x604 (the last slot of the jump table)", 29, -1, PS1_KSEG0_BASE + 0x00182800u, 0xCAFEF00Du, 0x604},
     {"stage 1: no event", 1, 2, PS1_KSEG0_BASE + 0x00181000u, 0x0BADF00Du, 0},
-    {"stage 29: no event (the last slot of the jump table)", 29, 2, PS1_KSEG0_BASE + 0x00181400u, 0x13572468u, 0},
     {"stage 30: no event (outside the jump table)", 30, 0, PS1_KSEG0_BASE + 0x00181800u, 0x24681357u, 0},
     {"stage -1: no event (unsigned compare)", -1, 0, PS1_KSEG0_BASE + 0x00181C00u, 0x31415926u, 0},
     {"stage -128: no event", -128, -128, PS1_KSEG0_BASE + 0x00182000u, 0x27182818u, 0},
@@ -290,18 +320,25 @@ static void make_lit(const Row *w, Case *c, Lit *lit) {
     snap(&init);
     memset(lit, 0, sizeof(*lit));
     lit->has = 1;
-    lit->want = init;
-    r = lit->want.rec;
-    r[0] = 0x11; /* 1 + the double's 0x10 */
+    /* the image at the callee's entry: every store before the call, none after */
+    lit->entry = init;
+    r = lit->entry.rec;
+    r[0] = 1;
     r[0x1D] = 0xFF;
     r[0x1C] = 0xFF;
-    wr32(r + 0x14, w->word ^ 0x0F0F0F0Fu);
+    wr32(r + 0x14, w->word);
     wr32(r + 0x18, 0);
-    r[8] = 0x21; /* 1 + the double's 0x20 */
-    lit->want.fb[4] = 0xFF;
-    lit->want.fb[5] = 0xFF;
+    r[8] = 1;
+    lit->entry.fb[4] = 0xFF;
+    lit->entry.fb[5] = 0xFF;
     if (w->ev != 0)
-        lit->want.flg[w->ev >> 3] &= (u8)~(0x80u >> (w->ev & 7));
+        lit->entry.flg[w->ev >> 3] &= (u8)~(0x80u >> (w->ev & 7));
+    /* after the double: byte +0 += 0x10, byte +8 += 0x20, the word +0x14 ^= 0x0F0F0F0F */
+    lit->want = lit->entry;
+    r = lit->want.rec;
+    r[0] = 0x11;
+    wr32(r + 0x14, w->word ^ 0x0F0F0F0Fu);
+    r[8] = 0x21;
 }
 
 static void run_rows(void) {
@@ -324,7 +361,7 @@ static void model_controls(void) {
     nul = open("/dev/null", O_WRONLY);
     if (saved >= 0 && nul >= 0)
         dup2(nul, 2);
-    for (w = 1; w <= 8; w++) {
+    for (w = 1; w <= 10; w++) {
         unsigned before = fx_fail;
 
         g_wrong = w;
@@ -352,13 +389,13 @@ static void model_controls(void) {
 }
 
 static void gen_case(Case *c) {
-    static const s8 stages[] = {0, 9, 14, 19, 20, 25, 28};
+    static const s8 stages[] = {0, 9, 14, 19, 20, 25, 26, 28, 29};
     u32 k, t;
 
     memset(c, 0, sizeof(*c));
     for (k = 0; k < REC_LEN; k++)
         c->pre[k] = (u8)rng();
-    c->stage = (rng() % 2 == 0) ? stages[rng() % 7] : (s8)rng();
+    c->stage = (rng() % 2 == 0) ? stages[rng() % 9] : (s8)rng();
     c->idx = (rng() % 4 == 0) ? (s8)((rng() & 1) ? 127 : -128) : (s8)rng();
     t = rng() % NTAB;
     c->slot = ((rng() & 1) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) + TAB_BASE(t);
@@ -389,11 +426,11 @@ void functest_st00_func_80111718(void) {
     }
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_80111718: n %u ev %u %u %u %u %u %u %u none in %u hi %u neg %u idx- %u idx+ %u k0 %u k1 %u\n", cnt.n, cnt.ev[0],
-                cnt.ev[1], cnt.ev[2], cnt.ev[3], cnt.ev[4], cnt.ev[5], cnt.ev[6], cnt.none_in, cnt.none_hi, cnt.none_neg, cnt.idx_neg, cnt.idx_pos, cnt.k0, cnt.k1);
+        fprintf(stderr, "st00 func_80111718: n %u ev %u %u %u %u %u %u %u s25 %u s28 %u none in %u hi %u neg %u idx- %u idx+ %u k0 %u k1 %u\n", cnt.n, cnt.ev[0],
+                cnt.ev[1], cnt.ev[2], cnt.ev[3], cnt.ev[4], cnt.ev[5], cnt.ev[6], cnt.s25, cnt.s28, cnt.none_in, cnt.none_hi, cnt.none_neg, cnt.idx_neg, cnt.idx_pos, cnt.k0, cnt.k1);
     for (i = 0; i < 7; i++)
         FT_CHECK(cnt.ev[i] > 150);
-    FT_CHECK(cnt.none_in > 150 && cnt.none_hi > 150 && cnt.none_neg > 150 && cnt.idx_neg > 150 && cnt.idx_pos > 150 && cnt.k0 > 150 && cnt.k1 > 150);
+    FT_CHECK(cnt.s25 > 150 && cnt.s28 > 150 && cnt.none_in > 150 && cnt.none_hi > 150 && cnt.none_neg > 150 && cnt.idx_neg > 150 && cnt.idx_pos > 150 && cnt.k0 > 150 && cnt.k1 > 150);
     memcpy(ps1ram + REC_OFF, saved.rec, REC_LEN);
     memcpy(ps1ram + FLG_OFF, saved.flg, FLG_LEN);
     memcpy(ps1ram + FB_OFF, saved.fb, FB_LEN);

@@ -1670,7 +1670,7 @@ void func_80111810(StgRec *);
 
 /* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
  * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
- * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 25: 0x605, 28: 0x604; the others none), byte +8 = 1, and then the
+ * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
  * state handler func_80111810. */
 void func_80111718(StgRec *arg0) {
     /* PS1-layout: bytes 0x1C and 0x1D, the words at 0x14 and 0x18 of the record */
@@ -1699,10 +1699,10 @@ void func_80111718(StgRec *arg0) {
     case 20:
         ev = 0x609;
         break;
-    case 25:
+    case 26:
         ev = 0x605;
         break;
-    case 28:
+    case 29:
         ev = 0x604;
         break;
     }
