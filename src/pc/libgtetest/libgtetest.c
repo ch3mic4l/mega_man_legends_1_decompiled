@@ -136,9 +136,9 @@ static void test_setup_calls(void) {
 static void test_libsys(void) {
     void (*main_hook)(void) = __main;
     void (*flush)(void) = FlushCache;
-    void (*init_card)(s32) = InitCARD;
-    void (*start_card)(void) = StartCARD;
-    void (*bu_init)(void) = _bu_init;
+    s32 (*init_card)(s32) = InitCARD;
+    s32 (*start_card)(void) = StartCARD;
+    s32 (*bu_init)(void) = _bu_init;
     u32 before[NCREGS];
 
     snapshot(before);

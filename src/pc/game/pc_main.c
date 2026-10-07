@@ -51,6 +51,7 @@
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
  * cannot be written) is an abort. */
 #include "kernel.h"
+#include "pc_card.h"
 #include "clock.h"
 #include "r4.h"
 
@@ -193,6 +194,8 @@ static void on_input_pass(const PcPassEvent *ev) {
         }
     }
 }
+
+static uint8_t fresh_card[MCD_SIZE];     /* slot 1's card until T4: a fresh in-memory image (see the attach in main) */
 
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
@@ -344,6 +347,12 @@ int main(int argc, char **argv) {
     pc_r4_install_overlays(&pc_r4_ovl);
     pc_kernel_init();
     pc_clock_reset();
+    /* Until the host layer (docs/pc-port.md, "Memory card", "T4") the cards are not files: slot 1 holds a fresh card kept in this program's own
+     * memory (formatted, empty, never written to disk, gone at exit), slot 2 is empty. Nothing under $HOME or the working directory is read
+     * or written. */
+    pc_card_reset();
+    mcd_make_fresh(fresh_card);
+    pc_card_attach(0, fresh_card);
     if (ramhash != NULL) {
         /* checkpoint 0 comes before any game code: its output failing is a setup error, like the open above */
         if (take_checkpoint(PC_RAMHASH_MAIN, err, sizeof(err)) != 0) {
