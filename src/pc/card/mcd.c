@@ -1,0 +1,352 @@
+/* The memory-card image core: docs/pc-port.md, "Memory card", "T2: image core". Written from psx-spx ("Memory Card Data Format", "BIOS File
+ * Functions") and the T1 measurements; the independent second reading is tools/pc/mcd_ref.py (nothing is shared with it). */
+#include "mcd.h"
+
+#include <string.h>
+
+#define DIR_FRAMES 15u
+#define NO_NEXT 0xFFFFu
+#define ATTR_NORMAL 0x50u
+
+static uint32_t rd32(const uint8_t *p) {
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void wr32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+static const uint8_t *frame_of(const uint8_t *img, uint32_t n) {
+    return img + (size_t)n * MCD_FRAME;
+}
+
+static uint8_t *frame_w(uint8_t *img, uint32_t n) {
+    return img + (size_t)n * MCD_FRAME;
+}
+
+int mcd_size_ok(size_t size) {
+    return size == MCD_SIZE;
+}
+
+uint8_t mcd_xor(const uint8_t *p, size_t n) {
+    uint8_t x = 0;
+    size_t i;
+    for (i = 0; i < n; i++)
+        x ^= p[i];
+    return x;
+}
+
+int mcd_formatted(const uint8_t *img) {
+    return img[0] == 'M' && img[1] == 'C';
+}
+
+int mcd_dir_frame_ok(const uint8_t *img, uint32_t k) {
+    const uint8_t *f;
+    if (k < 1 || k > DIR_FRAMES)
+        return 0;
+    f = frame_of(img, k);
+    return mcd_xor(f, MCD_FRAME - 1) == f[MCD_FRAME - 1];
+}
+
+/* ---- format --------------------------------------------------------------------------------------------------------------------- */
+
+static void seal(uint8_t *f) {
+    f[MCD_FRAME - 1] = mcd_xor(f, MCD_FRAME - 1);
+}
+
+void mcd_format(uint8_t *img) {
+    uint32_t k;
+    uint8_t *f = frame_w(img, 0);
+    memset(f, 0, MCD_FRAME);
+    f[0] = 'M';
+    f[1] = 'C';
+    seal(f);
+    for (k = 1; k <= DIR_FRAMES; k++) {
+        f = frame_w(img, k);
+        memset(f, 0, MCD_FRAME);
+        wr32(f, MCD_ST_FREE);
+        f[8] = 0xFF;
+        f[9] = 0xFF;
+        seal(f);
+    }
+    for (k = 16; k <= 35; k++) {      /* the measured empty broken-sector frame: number 0xFFFFFFFF, +8 0xFFFF */
+        f = frame_w(img, k);
+        memset(f, 0, MCD_FRAME);
+        memset(f, 0xFF, 4);
+        f[8] = 0xFF;
+        f[9] = 0xFF;
+        seal(f);
+    }
+}
+
+void mcd_make_fresh(uint8_t *img) {
+    memset(img, 0, MCD_SIZE);
+    mcd_format(img);
+    memcpy(frame_w(img, 63), frame_of(img, 0), MCD_FRAME);
+}
+
+/* ---- the directory -------------------------------------------------------------------------------------------------------------- */
+
+static uint32_t dir_state(const uint8_t *img, uint32_t k) {
+    return rd32(frame_of(img, k));
+}
+
+static uint32_t dir_next(const uint8_t *img, uint32_t k) {
+    const uint8_t *f = frame_of(img, k);
+    return (uint32_t)f[8] | (uint32_t)f[9] << 8;
+}
+
+/* free for `create`: state 0xA0..0xA3, or a frame whose sum is wrong (measured: a create reused the block of a frame with a bad sum) */
+static int block_free(const uint8_t *img, uint32_t k) {
+    uint32_t st = dir_state(img, k);
+    if (!mcd_dir_frame_ok(img, k))
+        return 1;
+    return st >= MCD_ST_FREE && st <= MCD_ST_FREE + 3;
+}
+
+static int listed(const uint8_t *img, uint32_t k) {
+    return mcd_dir_frame_ok(img, k) && dir_state(img, k) == MCD_ST_FIRST;
+}
+
+uint32_t mcd_free_blocks(const uint8_t *img) {
+    uint32_t k, n = 0;
+    for (k = 1; k <= DIR_FRAMES; k++)
+        n += (uint32_t)block_free(img, k);
+    return n;
+}
+
+static void read_entry(const uint8_t *img, uint32_t k, McdEntry *out) {
+    const uint8_t *f = frame_of(img, k);
+    uint32_t i;
+    for (i = 0; i < MCD_NAME_MAX && f[0x0A + i]; i++)
+        out->name[i] = (char)f[0x0A + i];
+    out->name[i] = 0;
+    out->size = rd32(f + 4);
+    out->block = k;
+}
+
+McdResult mcd_find(const uint8_t *img, const char *name, McdEntry *out) {
+    uint32_t k;
+    McdEntry e;
+    if (!img || !name || !out)
+        return MCD_E_ARG;
+    if (!mcd_formatted(img))
+        return MCD_E_UNFORMATTED;
+    for (k = 1; k <= DIR_FRAMES; k++) {
+        if (!listed(img, k))
+            continue;
+        read_entry(img, k, &e);
+        if (strcmp(e.name, name) == 0) {
+            *out = e;
+            return MCD_OK;
+        }
+    }
+    return MCD_E_NOTFOUND;
+}
+
+int mcd_match(const char *pattern, const char *name) {
+    for (;; pattern++, name++) {
+        if (*pattern == '*')
+            return 1;
+        if (*pattern == 0)
+            return *name == 0;
+        if (*name == 0)
+            return 0;
+        if (*pattern != '?' && *pattern != *name)
+            return 0;
+    }
+}
+
+static McdResult scan(const uint8_t *img, McdIter *it, McdEntry *out) {
+    McdEntry e;
+    if (it->next == 0)       /* an iterator that was not started or has ended has nothing, whatever the card is */
+        return MCD_E_NOMORE;
+    if (!mcd_formatted(img))
+        return MCD_E_UNFORMATTED;
+    while (it->next >= 1 && it->next <= DIR_FRAMES) {
+        uint32_t k = it->next++;
+        if (!listed(img, k))
+            continue;
+        read_entry(img, k, &e);
+        if (mcd_match(it->pattern, e.name)) {
+            *out = e;
+            return MCD_OK;
+        }
+    }
+    it->next = 0;
+    return MCD_E_NOMORE;
+}
+
+McdResult mcd_first(const uint8_t *img, const char *pattern, McdIter *it, McdEntry *out) {
+    if (!img || !pattern || !it || !out)
+        return MCD_E_ARG;
+    if (strlen(pattern) > MCD_PAT_MAX)
+        return MCD_E_NAME;
+    strcpy(it->pattern, pattern);
+    it->next = 1;
+    return scan(img, it, out);
+}
+
+McdResult mcd_next(const uint8_t *img, McdIter *it, McdEntry *out) {
+    if (!img || !it || !out)
+        return MCD_E_ARG;
+    return scan(img, it, out);
+}
+
+void mcd_direntry(uint8_t *dst, const McdEntry *e) {
+    size_t n = strlen(e->name);
+    memset(dst, 0, MCD_NAME_MAX);
+    memcpy(dst, e->name, n > MCD_NAME_MAX ? MCD_NAME_MAX : n);
+    wr32(dst + 0x14, ATTR_NORMAL);
+    wr32(dst + 0x18, e->size);
+    wr32(dst + 0x20, 64u * e->block);
+}
+
+McdResult mcd_create(uint8_t *img, const char *name, uint32_t blocks, uint32_t *first_block) {
+    uint32_t k, n = 0, i;
+    uint32_t pick[MCD_DATA_BLOCKS];
+    McdEntry e;
+    size_t len;
+    if (!img || !name || !first_block)
+        return MCD_E_ARG;
+    if (!mcd_formatted(img))
+        return MCD_E_UNFORMATTED;
+    if (blocks < 1 || blocks > MCD_DATA_BLOCKS)
+        return MCD_E_ARG;
+    len = strlen(name);
+    if (len < 1 || len > MCD_NAME_MAX)
+        return MCD_E_NAME;
+    if (mcd_find(img, name, &e) == MCD_OK)
+        return MCD_E_EXISTS;
+    for (k = 1; k <= DIR_FRAMES && n < blocks; k++)
+        if (block_free(img, k))
+            pick[n++] = k;
+    if (n < blocks)
+        return MCD_E_FULL;
+    for (i = 0; i < blocks; i++) {
+        uint8_t *f = frame_w(img, pick[i]);
+        memset(f, 0, MCD_FRAME);
+        wr32(f, blocks == 1 ? MCD_ST_FIRST : i == 0 ? MCD_ST_FIRST : i == blocks - 1 ? MCD_ST_LAST : MCD_ST_MIDDLE);
+        if (i == 0) {
+            wr32(f + 4, blocks * MCD_BLOCK);
+            memcpy(f + 0x0A, name, len);
+        }
+        {
+            uint32_t nx = i + 1 < blocks ? pick[i + 1] - 1 : NO_NEXT;
+            f[8] = (uint8_t)nx;
+            f[9] = (uint8_t)(nx >> 8);
+        }
+        seal(f);
+    }
+    *first_block = pick[0];
+    return MCD_OK;
+}
+
+/* ---- files ---------------------------------------------------------------------------------------------------------------------- */
+
+McdResult mcd_chain(const uint8_t *img, uint32_t first_block, uint8_t blocks[MCD_DATA_BLOCKS], uint32_t *n) {
+    uint32_t cur = first_block, count = 0, seen = 0;
+    if (!img || !blocks || !n || first_block < 1 || first_block > DIR_FRAMES)
+        return MCD_E_ARG;
+    for (;;) {
+        uint32_t st, nx;
+        int term;
+        if (!mcd_dir_frame_ok(img, cur) || (seen & (1u << cur)))
+            return MCD_E_CHAIN;
+        seen |= 1u << cur;
+        st = dir_state(img, cur);
+        nx = dir_next(img, cur);
+        term = nx == NO_NEXT;
+        if (count == 0) {
+            if (st != MCD_ST_FIRST)
+                return MCD_E_CHAIN;
+        } else {
+            if (st == MCD_ST_LAST ? !term : (st != MCD_ST_MIDDLE || term))
+                return MCD_E_CHAIN;
+        }
+        blocks[count++] = (uint8_t)cur;
+        if (term)
+            break;
+        if (nx > DIR_FRAMES - 1)
+            return MCD_E_CHAIN;
+        cur = nx + 1;
+    }
+    *n = count;
+    return MCD_OK;
+}
+
+/* the common part of read and write: the chain, the end of the file and the range checks */
+static McdResult file_range(const uint8_t *img, uint32_t first_block, uint32_t pos, uint32_t len, uint8_t blocks[MCD_DATA_BLOCKS],
+                            uint32_t *limit) {
+    uint32_t n, size;
+    McdResult r;
+    if (!img)
+        return MCD_E_ARG;
+    r = mcd_chain(img, first_block, blocks, &n);
+    if (r != MCD_OK)
+        return r;
+    size = rd32(frame_of(img, first_block) + 4);
+    *limit = n * MCD_BLOCK < size ? n * MCD_BLOCK : size;
+    if (pos >= *limit)
+        return MCD_E_PASTEND;
+    if ((uint64_t)pos + len > *limit)
+        return MCD_E_OVERRUN;
+    return MCD_OK;
+}
+
+McdResult mcd_file_read(const uint8_t *img, uint32_t first_block, uint32_t pos, uint8_t *dst, uint32_t len) {
+    uint8_t blocks[MCD_DATA_BLOCKS];
+    uint32_t limit;
+    McdResult r = file_range(img, first_block, pos, len, blocks, &limit);
+    if (r != MCD_OK)
+        return r;
+    if (!dst && len)
+        return MCD_E_ARG;
+    while (len) {
+        uint32_t off = pos % MCD_BLOCK, take = MCD_BLOCK - off;
+        if (take > len)
+            take = len;
+        memcpy(dst, img + (size_t)blocks[pos / MCD_BLOCK] * MCD_BLOCK + off, take);
+        dst += take;
+        pos += take;
+        len -= take;
+    }
+    return MCD_OK;
+}
+
+McdResult mcd_file_write(uint8_t *img, uint32_t first_block, uint32_t pos, const uint8_t *src, uint32_t len) {
+    uint8_t blocks[MCD_DATA_BLOCKS];
+    uint32_t limit;
+    McdResult r = file_range(img, first_block, pos, len, blocks, &limit);
+    if (r != MCD_OK)
+        return r;
+    if (!src && len)
+        return MCD_E_ARG;
+    while (len) {
+        uint32_t off = pos % MCD_BLOCK, take = MCD_BLOCK - off;
+        if (take > len)
+            take = len;
+        memcpy(img + (size_t)blocks[pos / MCD_BLOCK] * MCD_BLOCK + off, src, take);
+        src += take;
+        pos += take;
+        len -= take;
+    }
+    return MCD_OK;
+}
+
+McdResult mcd_sector_read(const uint8_t *img, uint32_t sector, uint8_t dst[MCD_FRAME]) {
+    if (!img || !dst || sector >= MCD_FRAMES)
+        return MCD_E_ARG;
+    memcpy(dst, frame_of(img, sector), MCD_FRAME);
+    return MCD_OK;
+}
+
+McdResult mcd_sector_write(uint8_t *img, uint32_t sector, const uint8_t src[MCD_FRAME]) {
+    if (!img || !src || sector >= MCD_FRAMES)
+        return MCD_E_ARG;
+    memcpy(frame_w(img, sector), src, MCD_FRAME);
+    return MCD_OK;
+}

@@ -53,6 +53,8 @@ Host `gcc -m64` compiles
   * the FUNCTIONAL equivalence test program `src/pc/functest/` (`pc_functest`: the real compiled FUNCTIONAL game functions on synthetic PS1-layout
     data in `ps1ram`, no game data; linked like `pc_game` with `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one group,
     `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3; docs/pc-port.md, "FUNCTIONAL equivalence tests");
+  * the memory-card test program `src/pc/cardtest/` (`pc_cardtest`: the image core `src/pc/card/mcd.c`, which lives in `libpcrt.a`, on formula images;
+    its `--replay` mode is `tests/test_mcd_ref.py`'s C side), linked with `libpcrt.a` alone (no `arena.ld`: the core never touches `ps1ram`): no SDL3, no game code, no game data;
   * the video test program `src/pc/videotest/` (the display area as RGB, the PNG writer and the confined frame output on synthetic
     VRAM, then the window on SDL's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3, no game data).
 
@@ -100,6 +102,7 @@ SANTEST_DIR = "src/pc/santest/"
 THREADTEST_DIR = "src/pc/threadtest/"
 PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
+CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -122,7 +125,8 @@ SANTEST_NAME = "pc_santest"
 THREADTEST_NAME = "pc_threadtest"
 PCGAME_NAME = "pc_game"
 FUNCTEST_NAME = "pc_functest"
-RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/sdl"]
+CARDTEST_NAME = "pc_cardtest"
+RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl"]
 JOBS = 3
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
@@ -153,17 +157,17 @@ def pc_sources(root):
     runtime (src/pc/ without the test programs' directories and the SDL3 input), then the SDL3 input's, the self-test's, the
     GPU test's, the software-GPU test's, the GTE test's, the CD test's, the CD exit test's, the XA test's, the XA exit
     test's, the XA player's, the clock-and-pad test's, the pad-input test's, the data test's and the data exit test's.
-    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's, the video test's and the FUNCTIONAL equivalence test's.
+    the sanitizer controls' (built in the sanitizer tree only), the thread test's, the game program's, the libgte test's, the sound-stub test's, the video test's, the FUNCTIONAL equivalence test's and the memory-card test's.
     Returns (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest)."""
+    padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest)."""
     every = sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.c"))
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest) = ([] for _ in range(23))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = ([] for _ in range(24))
     by_dir = [(SELFTEST_DIR, selftest), (GPUTEST_DIR, gputest), (GPUSOFT_DIR, gpusoft), (GTETEST_DIR, gtetest),
               (CDTEST_DIR, cdtest), (CDCHECK_DIR, cdcheck), (XATEST_DIR, xatest), (XACHECK_DIR, xacheck),
               (XAPLAY_DIR, xaplay), (PADTEST_DIR, padtest), (PADINPUT_DIR, padinput), (DATATEST_DIR, datatest),
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
-              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (SDL_SRC_DIR, sdl)]
+              (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl)]
     for rel in every:
         top = rel.split("/")[1]
         if top == "logo":
@@ -175,7 +179,7 @@ def pc_sources(root):
         else:
             (runtime if rel.startswith(RUNTIME_PREFIX) else game).append(rel)
     return (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest)
+            padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest)
 
 
 def split_overlays(game):
@@ -220,7 +224,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
     (game, runtime, sdl_src, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest) = pc_sources(root)
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = pc_sources(root)
     if not game and not runtime:
         raise SetupError("no PC-built sources under src/")
 
@@ -244,6 +248,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
     n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -T {ARENA_LD} -lm",
            description="LINK $out")
+    # a test program that never touches ps1ram (the card core works on host buffers): the archive alone, no arena script (its ASSERTs need
+    # `ps1ram`, which an archive member is only pulled in for by a reference)
+    n.rule("linkplain", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs -lm", description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
     n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} -lm",
            description="LINK $out")
@@ -325,6 +332,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
     fnt_objs = objects(functest, lambda rel: rt_flags)
+    crt_objs = objects(cardtest, lambda rel: rt_flags)
     vdt_objs = objects(videotest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
 
@@ -395,6 +403,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if sndtest:
         progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
                           variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
+    if cardtest:
+        progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkplain", crt_objs, implicit=[libpcrt],
+                          variables={"objs": " ".join(crt_objs), "libs": libpcrt}))
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],

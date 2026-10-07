@@ -28,7 +28,8 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
-        "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/func_8002D22C.c"]
+        "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/func_8002D22C.c",
+        "src/pc/card/mcd.c", "src/pc/cardtest/cardtest.c"]
 
 
 def make_tree(tmp_path, files=TREE):
@@ -66,9 +67,9 @@ def edges(text):
 
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
-     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest) = configure_pc.pc_sources(make_tree(tmp_path))
+     padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
-    assert runtime == ["src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
+    assert runtime == ["src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
@@ -78,6 +79,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
     assert functest == ["src/pc/functest/func_8002D22C.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
+    assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
     assert sdl == ["src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
@@ -131,6 +133,7 @@ def test_archives_hold_the_right_objects(tmp_path):
     assert ol[2] == {"id": "st05", "elf": "build/us/ovl/st05.elf"}
     assert "build/us/ovl/st05.elf" in ol[1] and "tools/pc/ovl_link.py" in ol[1]
     assert e["build/pc/libpcrt.a"][1].split() == [
+        "build/pc/obj/src/pc/card/mcd.o",
         "build/pc/obj/src/pc/cd/cd_drive.o",
         "build/pc/obj/src/pc/cd/cd_image.o",
         "build/pc/obj/src/pc/cd/xa.o",
@@ -545,7 +548,7 @@ def test_without_a_selftest_the_default_is_the_libraries(tmp_path):
                                                   and "xatest" not in f and "xacheck" not in f and "xaplay" not in f
                                                   and "padtest" not in f and "padinput" not in f and "datatest" not in f
                                                       and "datacheck" not in f and "santest" not in f and "threadtest" not in f and "sndtest" not in f and "/sdl/" not in f
-                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f])
+                                                      and "pc_main" not in f and "frontend" not in f and "videotest" not in f and "functest" not in f and "cardtest" not in f])
     assert "default libs" in text and "pc_selftest" not in text and "pc_gputest" not in text
     assert "pc_gpusoft" not in text and "pc_gtetest" not in text
 
@@ -583,7 +586,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 53 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 55 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -647,3 +650,15 @@ def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     link = [ln for ln in text.splitlines() if ln.startswith("rule linkfunctest")]
     assert link and "libpcsdl" not in text.split("rule linkfunctest")[1].split("rule ")[0] and "pkg-config" not in text.split("rule linkfunctest")[1].split("rule ")[0]
     assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/functest/main.o"][2]["cflags"]
+
+
+def test_the_cardtest_program_links_the_runtime_only(tmp_path):
+    text, _ = generate(tmp_path)
+    e = edges(text)
+    ct = e["build/pc/pc_cardtest"]
+    assert ct[0] == "linkplain" and ct[2]["libs"] == "build/pc/libpcrt.a"
+    assert ct[2]["objs"] == "build/pc/obj/src/pc/cardtest/cardtest.o"
+    assert "build/pc/pc_cardtest" in e["pc"][1].split()
+    assert "-Isrc/pc/card" in e["build/pc/obj/src/pc/cardtest/cardtest.o"][2]["cflags"].split()
+    assert "build/pc/obj/src/pc/card/mcd.o" in e["build/pc/libpcrt.a"][1].split()
+    assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/cardtest/cardtest.o"][2]["cflags"]
