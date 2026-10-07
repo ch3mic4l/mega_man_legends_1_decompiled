@@ -43,8 +43,10 @@ Where psx-spx is silent the choice follows the T1 captures (docs/pc-port.md, "Me
   * A read or write that starts at or after the end of the file is refused [M]; one that starts inside and runs past the end is refused
     here and the image is not touched [deviation: the original transfers on, and a 0x4000-byte write into a one-block file destroyed
     block 0]. The end of a file is the smaller of its directory size and its chain's length [A].
-  * Wildcards: `*` matches the rest of the name, the empty rest included [A]; `?` exactly one character, not none [A, psx-spx: "a single
-    character cell"].
+  * Wildcards: `*` matches the rest of the name, the empty rest included [A]; `?` one character, and psx-spx's documented bug: "If '?'
+    matches the ending 00h byte of a name, then any further characters in the search expression are ignored (eg. 'FILE?.DAT' would match
+    to 'FILE2.DAT', but accidently also to 'FILE')." [psx-spx, "BIOS File Functions"; not contradicted by the five patterns of the
+    `populated` capture, which never put a '?' at a name's end].
   * DIRENTRY: name (20 bytes, zero padded [A]) at +0, attribute 50h at +14h, size at +18h, first sector 64 * block at +20h; +1Ch and +24h
     are not written [M].
 
@@ -58,10 +60,17 @@ writes a directory frame (`NAME` `-` = empty, the frame's byte 127 = SUM, which 
 checksum). The result line of operation i is `i op CODE [fields] img=CRC32`, the CRC-32 of the whole image after the operation; the same text
 comes from the C player (`pc_cardtest --replay`).
 
+The whole file is checked before the first operation runs (`parse_ops`); a malformed one is a setup error, exit 2, no output file, and
+`pc_cardtest --replay` applies the same rules with the same messages: a line has at most 500 characters, each tab or 0x20..0x7E (a `\r` only
+as the last one before the newline); an operation takes exactly the arguments of the list above (a number is `0`, decimal without a
+leading zero or `0x` hex, 0..0xFFFFFFFF; `read`/`write` lengths at most 131072; `poke`'s bytes are an even number of hex digits, at least
+two, and must lie inside the image; `dirw`: FRAME 1..15, NEXT at most 0xFFFF, SUM at most 255, NAME `-` or at most 20 characters).
+
 Exit 0 / 1 / 2 (usage, setup error, an output path outside build/).
 """
 import argparse
 import dataclasses
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -87,7 +96,7 @@ class Rules:
     free_states: tuple = (0xA0, 0xA1, 0xA2, 0xA3)
     bad_sum_is_free: bool = True                  # [M] create takes the block of a directory frame with a wrong sum
     list_bad_sum: bool = False                    # a frame with a wrong sum is listed anyway (wrong)
-    question_matches_empty: bool = False
+    question_at_nul: str = "ignore_rest"          # a '?' facing the name's terminator: "ignore_rest" (psx-spx), "reject", "empty" (one more step)
     star_matches_empty: bool = True
     star_keeps_matching: bool = False             # '*' only ignores the next character, the rest is compared (wrong)
     sector_scale: int = 64                        # the first sector of a block is sector_scale * block
@@ -221,7 +230,9 @@ class Card:
             if p is None:
                 return c is None
             if c is None:
-                if p == "?" and r.question_matches_empty:
+                if p == "?" and r.question_at_nul == "ignore_rest":
+                    return True                           # psx-spx: the rest of the search expression is ignored
+                if p == "?" and r.question_at_nul == "empty":
                     i += 1
                     continue
                 return False
@@ -373,19 +384,87 @@ def pattern_bytes(seed, n):
     return bytes(((seed * 31 + i * 7 + (i >> 8)) & 255) for i in range(n))
 
 
-def num(s):
-    return int(s, 0)
+NUMBER = re.compile(r"(0|[1-9][0-9]*|0[xX][0-9a-fA-F]+)\Z")
+HEXBYTES = re.compile(r"([0-9a-fA-F]{2})+\Z")
+MAX_LINE = 500
+# argument kinds per operation: n number, s word, h hex bytes
+SIGNATURE = {"format": "", "fresh": "", "find": "s", "first": "s", "next": "", "create": "sn", "chain": "n", "free": "", "match": "ss",
+             "read": "nnn", "write": "nnnn", "rsec": "n", "wsec": "nn", "poke": "nh", "dirw": "nnnnsn"}
+
+
+def parse_number(text):
+    if not NUMBER.match(text):
+        raise ValueError(f"bad number {text[:40]!r}")
+    n = int(text, 16 if text[:2] in ("0x", "0X") else 10)
+    if n > 0xFFFFFFFF:
+        raise ValueError(f"number {text[:40]!r} is past 0xFFFFFFFF")
+    return n
+
+
+def parse_line(line):
+    """One operation line (no comment, no line ending) -> (op, args) or None for an empty one; ValueError says what is wrong."""
+    words = line.split()
+    if not words:
+        return None
+    op, args = words[0], words[1:]
+    if op not in SIGNATURE:
+        raise ValueError(f"unknown operation {op[:40]!r}")
+    kinds = SIGNATURE[op]
+    if len(args) != len(kinds):
+        raise ValueError(f"{op} takes {len(kinds)} argument{'' if len(kinds) == 1 else 's'}, got {len(args)}")
+    out = []
+    for kind, a in zip(kinds, args):
+        if kind == "n":
+            out.append(parse_number(a))
+        elif kind == "h":
+            if not HEXBYTES.match(a):
+                raise ValueError(f"bad hex bytes {a[:40]!r}")
+            out.append(bytes.fromhex(a))
+        else:
+            out.append(a)
+    if op in ("read", "write") and out[2] > CARD_BYTES:
+        raise ValueError(f"{op} length {out[2]} is more than {CARD_BYTES}")
+    if op == "poke" and out[0] + len(out[1]) > CARD_BYTES:
+        raise ValueError("poke past the image")
+    if op == "dirw":
+        if not 1 <= out[0] <= DATA_BLOCKS:
+            raise ValueError(f"dirw frame {out[0]} is not 1..{DATA_BLOCKS}")
+        if out[3] > 0xFFFF:
+            raise ValueError(f"dirw next {out[3]} is past 0xFFFF")
+        if len(out[4]) > 20:
+            raise ValueError("dirw name is longer than 20 characters")
+        if out[5] > 255:
+            raise ValueError(f"dirw sum {out[5]} is past 255")
+    return op, out
+
+
+def parse_ops(text):
+    """The operation file's text -> [(op, args)], every line checked before anything runs; SetupError names the line."""
+    ops = []
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for lineno, line in enumerate(lines, 1):
+        if line.endswith("\r"):
+            line = line[:-1]
+        if len(line) > MAX_LINE:
+            raise SetupError(f"line {lineno}: line too long")
+        for ch in line:
+            if ch != "\t" and not " " <= ch <= "~":
+                raise SetupError(f"line {lineno}: bad character 0x{ord(ch):02x}")
+        try:
+            parsed = parse_line(line.split("#", 1)[0])
+        except ValueError as e:
+            raise SetupError(f"line {lineno}: {e}") from e
+        if parsed:
+            ops.append(parsed)
+    return ops
 
 
 def play(card, ops_text):
-    """Runs the operation file's text on `card`; returns the result lines."""
+    """Runs the operation file's text on `card` (the whole file is checked first: `parse_ops`); returns the result lines."""
     out = []
-    n = 0
-    for raw in ops_text.splitlines():
-        line = raw.split("#", 1)[0].split()
-        if not line:
-            continue
-        op, a = line[0], line[1:]
+    for n, (op, a) in enumerate(parse_ops(ops_text)):
         fields = ""
         listing = None
         if op == "format":
@@ -399,11 +478,11 @@ def play(card, ops_text):
         elif op == "next":
             code, listing = card.next()
         elif op == "create":
-            code, first = card.create(a[0], num(a[1]))
+            code, first = card.create(a[0], a[1])
             if first is not None:
                 fields = f" block={first}"
         elif op == "chain":
-            code, order = card.chain(num(a[0]))
+            code, order = card.chain(a[0])
             if order is not None:
                 fields = " blocks=" + ",".join(map(str, order))
         elif op == "free":
@@ -411,36 +490,32 @@ def play(card, ops_text):
         elif op == "match":
             code, fields = "OK", f" match={int(card.matches(a[0], a[1]))}"
         elif op == "read":
-            code, data = card.read(num(a[0]), num(a[1]), num(a[2]))
+            code, data = card.read(a[0], a[1], a[2])
             if data is not None:
                 fields = f" crc={zlib.crc32(data):08x}"
         elif op == "write":
-            code = card.write(num(a[0]), num(a[1]), pattern_bytes(num(a[3]), num(a[2])))
+            code = card.write(a[0], a[1], pattern_bytes(a[3], a[2]))
         elif op == "rsec":
-            code, data = card.read_sector(num(a[0]))
+            code, data = card.read_sector(a[0])
             if data is not None:
                 fields = f" crc={zlib.crc32(data):08x}"
         elif op == "wsec":
-            code = card.write_sector(num(a[0]), pattern_bytes(num(a[1]), FRAME_BYTES))
+            code = card.write_sector(a[0], pattern_bytes(a[1], FRAME_BYTES))
         elif op == "poke":
-            off, hexbytes = num(a[0]), bytes.fromhex(a[1])
-            card.img[off:off + len(hexbytes)] = hexbytes
+            card.img[a[0]:a[0] + len(a[1])] = a[1]
             code = "OK"
-        elif op == "dirw":
-            k, state, size, nxt = (num(x) for x in a[0:4])
-            name = b"" if a[4] == "-" else a[4].encode("latin-1")
+        else:   # dirw
+            k, state, size, nxt, name, total = a
+            raw_name = b"" if name == "-" else name.encode("latin-1")
             f = bytearray(FRAME_BYTES)
             f[0:4], f[4:8], f[8:10] = le(state, 4), le(size, 4), le(nxt, 2)
-            f[10:10 + len(name)] = name
-            f[127] = num(a[5])
+            f[10:10 + len(raw_name)] = raw_name
+            f[127] = total
             card.put_frame(k, f)
             code = "OK"
-        else:
-            raise SetupError(f"operation {n}: unknown operation {op!r}")
         if listing is not None:
             fields = f" name={listing['name']} size={listing['size']} block={listing['block']} de={bytes(card.direntry(listing)).hex()}"
         out.append(f"{n} {op} {code}{fields} img={zlib.crc32(bytes(card.img)):08x}")
-        n += 1
     return out
 
 
@@ -449,12 +524,12 @@ def replay_files(image, ops, out, rules=DEFAULT, build=None):
     target = buildpath.under_build(out, "OUT", build=build, error=SetupError)
     buildpath.check_output_file(target, "OUT", SetupError)
     card = Card(Path(image).read_bytes(), rules)
-    lines = play(card, Path(ops).read_text())
+    lines = play(card, Path(ops).read_bytes().decode("latin-1"))
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
     except OSError as e:
         raise SetupError(f"OUT {target}: {e.strerror or e}") from e
-    buildpath.publish_confined(target, "\n".join(lines) + "\n", "OUT", build=build, error=SetupError)
+    buildpath.publish_confined(target, "".join(ln + "\n" for ln in lines), "OUT", build=build, error=SetupError)
     return lines
 
 

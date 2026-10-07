@@ -57,9 +57,14 @@ class Recorder:
 
 
 WILDCARDS = [("*", "ANYTHING", 1), ("*", "", 1), ("ABC", "ABC", 1), ("ABC", "ABD", 0), ("ABC", "ABCD", 0), ("ABCD", "ABC", 0),
-             ("", "", 1), ("", "A", 0), ("A", "", 0), ("A?C", "ABC", 1), ("A?C", "AC", 0), ("A?C", "ABBC", 0), ("A?", "A", 0),
-             ("A?", "AB", 1), ("??", "A", 0), ("??", "AB", 1), ("AB*", "ABXYZ", 1), ("AB*", "AB", 1), ("AB*", "A", 0), ("AB*", "AC", 0),
-             ("*B", "AB", 1), ("A*Z", "AQQ", 1), ("A*Z", "B", 0), ("?*", "", 0), ("?*", "A", 1), ("*?", "", 1)]
+             ("", "", 1), ("", "A", 0), ("A", "", 0), ("A?C", "ABC", 1), ("A?C", "ABBC", 0), ("A?C", "ABD", 0), ("A?", "AB", 1),
+             ("A?", "ABC", 0), ("?", "A", 1), ("?", "AB", 0), ("??", "AB", 1), ("AB*", "ABXYZ", 1), ("AB*", "AB", 1), ("AB*", "A", 0),
+             ("AB*", "AC", 0), ("*B", "AB", 1), ("A*Z", "AQQ", 1), ("A*Z", "B", 0), ("?*", "A", 1), ("*?", "", 1),
+             # psx-spx: "If '?' matches the ending 00h byte of a name, then any further characters in the search expression are ignored
+             # (eg. 'FILE?.DAT' would match to 'FILE2.DAT', but accidently also to 'FILE')."
+             ("FILE?.DAT", "FILE2.DAT", 1), ("FILE?.DAT", "FILE", 1), ("FILE?.DAT", "FILE2.XXX", 0), ("FILE?.DAT", "FIL", 0),
+             ("FILE?.DAT", "FILE2", 0), ("A?", "A", 1), ("A?C", "A", 1), ("A?C", "AC", 0), ("?", "", 1), ("A?", "", 0), ("??", "A", 1),
+             ("A??", "A", 1), ("A?B", "AXB", 1), ("A?B", "AXC", 0), ("?*", "", 1)]
 
 
 def run_checks(rules=DEFAULT):
@@ -200,7 +205,61 @@ def run_checks(rules=DEFAULT):
         r.check("direntry unwritten", set(d[0x1C:0x20]) == {0xA5} and set(d[0x24:0x28]) == {0xA5})
         r.check("long pattern", c.first("A" * 33)[0] == "NAME")
         r.check("wildcards", all(c.matches(p, n) == bool(w) for p, n, w in WILDCARDS))
-        r.check("wildcard rows distinguish", True)
+
+    def wildcard_terminator_search():
+        # directory order is block order: FILE 1, FILE2.DAT 2, FILE2.XXX 3, FIL 4
+        c = fresh_card()
+        for name in ("FILE", "FILE2.DAT", "FILE2.XXX", "FIL"):
+            c.create(name, 1)
+
+        def names(pattern):
+            out = []
+            code, e = c.first(pattern)
+            while code == "OK":
+                out.append(e["name"])
+                code, e = c.next()
+            return out
+
+        r.check("FILE?.DAT", names("FILE?.DAT") == ["FILE", "FILE2.DAT"])
+        r.check("FIL?", names("FIL?") == ["FILE", "FIL"])           # '?' takes the E of FILE, faces the terminator of FIL
+        r.check("FILE?", names("FILE?") == ["FILE"])
+
+    def checksum_boundary():
+        # a directory frame whose byte 126 is 0x5A: 0x51 ^ 0x20 (size 0x2000 = 00 20 00 00) ^ 0xFF ^ 0xFF (next FFFF) ^ "EDGE"
+        # (0x45 ^ 0x44 ^ 0x47 ^ 0x45 = 0x03) = 0x72; with byte 126 = 0x5A: 0x72 ^ 0x5A = 0x28 (bytes 0..125 alone give 0x72)
+        c = fresh_card()
+        f = bytearray(le(0x51, 4) + le(0x2000, 4) + le(0xFFFF, 2) + b"EDGE" + bytes(128 - 10 - 4))
+        f[126], f[127] = 0x5A, 0x28
+        c.put_frame(1, f)
+        r.check("byte 126 counts: found", c.find("EDGE") == ("OK", {"name": "EDGE", "size": 0x2000, "block": 1}))
+        r.check("byte 126 counts: chain", c.chain(1) == ("OK", [1]) and c.free_count() == 14)
+        f[126] = 0x5B                                   # the right sum is now 0x29, the stored 0x28 is wrong
+        c.put_frame(1, f)
+        r.check("byte 126 changed: not found", c.find("EDGE")[0] == "NOTFOUND" and c.chain(1)[0] == "CHAIN" and c.free_count() == 15)
+        f[127] = 0x29
+        c.put_frame(1, f)
+        r.check("byte 126 changed, sum fixed", c.find("EDGE")[0] == "OK")
+
+    def loaded_images():
+        # worked out from the formulas (see formula_image): zero has 15 right-sum frames of state 0: none free; formula is not "MC";
+        # mc-formula has right sums in frames 1, 2, 3, 8, 9, 10, 11 (states not 0x51, not free), a wrong sum in 4-7 and 12-15
+        z = Card(formula_image("zero"), rules)
+        r.check("zero image", not z.formatted() and z.find("A")[0] == "UNFORMATTED" and z.first("*")[0] == "UNFORMATTED"
+                and z.create("L", 1)[0] == "UNFORMATTED" and z.free_count() == 0)
+        fo = Card(formula_image("formula"), rules)
+        r.check("formula image", not fo.formatted() and fo.find("A")[0] == "UNFORMATTED" and fo.create("L", 1)[0] == "UNFORMATTED"
+                and fo.free_count() == 8)
+        m = Card(formula_image("mc-formula"), rules)
+        r.check("mc image formatted", m.formatted() and m.find("A")[0] == "NOTFOUND" and m.first("*")[0] == "NOMORE"
+                and m.free_count() == 8 and m.chain(1)[0] == "CHAIN")
+        before = bytes(m.img)
+        r.check("mc image create", m.create("LOADED", 1) == ("OK", 4) and m.find("LOADED")[0] == "OK" and m.free_count() == 7)
+        r.check("mc image create touched frame 4 only", bytes(m.img[:4 * 128]) == before[:4 * 128] and bytes(m.img[5 * 128:]) == before[5 * 128:])
+        for kind in ("zero", "formula", "mc-formula"):
+            card = Card(formula_image(kind), rules)
+            loaded = bytes(card.img)
+            card.format()
+            r.check(f"{kind}: format keeps the rest", bytes(card.img[36 * 128:]) == loaded[36 * 128:] and card.formatted() and card.free_count() == 15)
 
     def damaged():
         c = fresh_card()
@@ -223,7 +282,8 @@ def run_checks(rules=DEFAULT):
         r.check("all zero is unformatted", not c3.formatted() and c3.find("X")[0] == "UNFORMATTED" and c3.first("*")[0] == "UNFORMATTED")
 
     for name, fn in [("format", fresh_and_format), ("create", creates), ("deleted", deleted_and_fragmented), ("io", file_io),
-                     ("sectors", sectors), ("search", search), ("damaged", damaged)]:
+                     ("sectors", sectors), ("search", search), ("damaged", damaged), ("terminator search", wildcard_terminator_search),
+                     ("checksum boundary", checksum_boundary), ("loaded images", loaded_images)]:
         r.section(name, fn)
     return r.failed
 
@@ -234,12 +294,14 @@ def test_reference_passes_its_own_checks():
 
 MUTANTS = {
     "xor over 0..127": dict(xor_bytes=128),
+    "xor over 0..125": dict(xor_bytes=126),
     "free set misses A1..A3": dict(free_states=(0xA0,)),
     "free set misses A0": dict(free_states=(0xA1, 0xA2, 0xA3)),
     "free set has 0x51": dict(free_states=(0xA0, 0xA1, 0xA2, 0xA3, 0x51)),
     "bad sum is not free": dict(bad_sum_is_free=False),
     "bad sum is listed": dict(list_bad_sum=True),
-    "? matches the empty string": dict(question_matches_empty=True),
+    "? at the terminator is refused": dict(question_at_nul="reject"),
+    "? at the terminator is one more step": dict(question_at_nul="empty"),
     "* needs a character": dict(star_matches_empty=False),
     "* is one character": dict(star_keeps_matching=True),
     "first sector = block": dict(sector_scale=1),
@@ -300,13 +362,34 @@ def xor127(b):
     return x
 
 
-def random_ops(seed, count):
-    """A seeded operation file: mostly valid operations, with refusals, damage and out-of-range arguments mixed in."""
-    rnd = random.Random(f"mcd/{seed}")
+LOADED_PROLOGUE = ["find A", "first *", "next", "free", "chain 1", "read 1 0 128", "rsec 0", "rsec 40", "create LOADED 1", "find LOADED", "free"]
+
+
+def boundary_gadget(rnd):
+    """A directory frame whose byte 126 is nonzero, valid by its correct sum, then that byte changed (and the sum put right again)."""
+    f = rnd.randint(1, 15)
+    fr = bytearray(128)
+    fr[0:4], fr[4:8], fr[8:10] = le(0x51, 4), le(0x2000, 4), le(0xFFFF, 2)
+    fr[10:14] = b"EDGE"
+    fr[126] = 0x5A
+    right = xor127(fr)                       # bytes 0..126, byte 126 included
+    b126, b127 = f * 128 + 126, f * 128 + 127
+    ops = [f"dirw {f} 81 8192 65535 EDGE 0", f"poke {b126} 5a", f"poke {b127} {right:02x}", "find EDGE", f"chain {f}", "free",
+           f"poke {b126} 5b", "find EDGE", f"chain {f}", "free", f"poke {b127} {right ^ 0x5A ^ 0x5B:02x}", "find EDGE"]
+    return ops
+
+
+def random_ops(seed, count, start="fresh"):
+    """A seeded operation file: mostly valid operations, with refusals, damage and out-of-range arguments mixed in. start="fresh": first
+    a `fresh` card. start="loaded": the image as the file has it: a prologue of lookups and a create, then `count // 2` operations with no
+    `fresh` and no `format` (the supplied image is observed and changed by everything else first), then the rest as usual."""
+    rnd = random.Random(f"mcd/{seed}/{start}")
     names = ["A", "BB", "CCC", "SAVE-1", "BASLUS-00603-DASH00", "BASLUS-00603-DASH01", "BESLES-00001OTHER", "N" * 20, "Z" * 21, "x"]
-    pats = ["*", "?", "A", "B*", "BASLUS*", "BASLUS-00603-DASH0?", "??", "*A", "N*", "?*", "BESLES-00001OTHER", "Q" * 33, "NOSUCH"]
-    ops = ["fresh"]
-    for _ in range(count):
+    pats = ["*", "?", "A", "B*", "BASLUS*", "BASLUS-00603-DASH0?", "??", "*A", "N*", "?*", "BESLES-00001OTHER", "BB?X", "A?B", "SAVE-1?.DAT",
+            "Q" * 33, "NOSUCH"]
+    ops = ["fresh"] if start == "fresh" else list(LOADED_PROLOGUE)
+    no_reset_until = count // 2 if start == "loaded" else 0
+    for i in range(count):
         k = rnd.random()
         block = rnd.choice([rnd.randint(1, 15)] * 4 + [0, 16, rnd.randint(0, 20)])
         if k < 0.20:
@@ -321,7 +404,7 @@ def random_ops(seed, count):
         elif k < 0.46:
             ops.append("free")
         elif k < 0.52:
-            ops.append(f"match {rnd.choice(pats[:-1])} {rnd.choice(names + [''] if False else names)}")
+            ops.append(f"match {rnd.choice(pats[:-1])} {rnd.choice(names)}")
         elif k < 0.56:
             ops.append(f"chain {block}")
         elif k < 0.70:
@@ -350,9 +433,13 @@ def random_ops(seed, count):
             ops.append(f"dirw {f} {state} {size} {nxt} {name} {s}")
             if rnd.random() < 0.6:       # look at what the damaged frame made of the file
                 ops.append(f"read {f} {rnd.choice([0, 8191, 8192, 16383])} {rnd.choice([1, 2, 128])}")
-        elif k < 0.97:
+        elif k < 0.955:
             ops.append(f"poke {rnd.randint(0, 16 * 128 - 1)} {rnd.randint(0, 255):02x}")
-        elif k < 0.985:
+        elif k < 0.975:
+            ops.extend(boundary_gadget(rnd))
+        elif i < no_reset_until:
+            ops.append(f"poke {rnd.randint(0, 16 * 128 - 1)} {rnd.randint(0, 255):02x}")
+        elif k < 0.988:
             ops.append("format")
         else:
             ops.append("fresh")
@@ -361,6 +448,7 @@ def random_ops(seed, count):
 
 SEEDS = list(range(12))
 KINDS = ["zero", "formula", "mc-formula"]
+STARTS = ["fresh", "loaded"]
 
 
 def play_c(image_file, ops_file, out_file):
@@ -376,33 +464,89 @@ def first_difference(a, b):
     return f"line counts {len(a)} vs {len(b)}" if len(a) != len(b) else None
 
 
-def prepare(kind, seed, count=400):
+def prepare(kind, seed, count=400, start="fresh"):
     WORK.mkdir(parents=True, exist_ok=True)
     img = WORK / f"{kind}.img"
     img.write_bytes(formula_image(kind))
-    ops = WORK / f"ops-{kind}-{seed}.txt"
-    ops.write_text(random_ops(seed, count))
+    ops = WORK / f"ops-{start}-{kind}-{seed}.txt"
+    ops.write_text(random_ops(seed, count, start))
     return img, ops
 
 
 @needs_program
+@pytest.mark.parametrize("start", STARTS)
 @pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("seed", SEEDS)
-def test_c_core_equals_the_reference_on_seeded_operations(kind, seed):
-    img, ops = prepare(kind, seed)
-    c_lines = play_c(img, ops, WORK / f"c-{kind}-{seed}.txt")
-    ref_lines = mcd_ref.replay_files(img, ops, f"build/pc/cardtest-work/ref-{kind}-{seed}.txt")
+def test_c_core_equals_the_reference_on_seeded_operations(kind, seed, start):
+    img, ops = prepare(kind, seed, start=start)
+    c_lines = play_c(img, ops, WORK / f"c-{start}-{kind}-{seed}.txt")
+    ref_lines = mcd_ref.replay_files(img, ops, f"build/pc/cardtest-work/ref-{start}-{kind}-{seed}.txt")
     assert first_difference(c_lines, ref_lines) is None, first_difference(c_lines, ref_lines)
     assert len(c_lines) > 300
+
+
+def test_a_loaded_stream_observes_the_image_before_anything_initialises_it():
+    """The first operations of a "loaded" stream run on the image as supplied: their results (from the reference, which the C
+    comparison above equals) are the ones worked out from the formulas, and no `fresh`/`format` comes before the 200th operation."""
+    # per operation of LOADED_PROLOGUE, worked out by hand: an unformatted image refuses lookups, searches (a started search stays
+    # started, so `next` refuses too) and create; `free` always counts; block 1's frame is a right-sum frame of state 0 (zero) or
+    # of a state that is not 0x51 (the others): no file, CHAIN for `chain` and `read`; a header-less sector read is fine. The mc-formula image
+    # is formatted: nothing is listed (NOTFOUND, a finished search NOMORE twice) and create takes block 4 (OK, then found, then free).
+    unformatted = ["UNFORMATTED", "UNFORMATTED", "UNFORMATTED", "OK", "CHAIN", "CHAIN", "OK", "OK", "UNFORMATTED", "UNFORMATTED", "OK"]
+    expect = {"zero": unformatted, "formula": unformatted,
+              "mc-formula": ["NOTFOUND", "NOMORE", "NOMORE", "OK", "CHAIN", "CHAIN", "OK", "OK", "OK", "OK", "OK"]}
+    for kind in KINDS:
+        ops = random_ops(3, 400, "loaded")
+        head = ops.splitlines()
+        assert head[:len(LOADED_PROLOGUE)] == LOADED_PROLOGUE
+        assert not any(op in ("fresh", "format") for op in head[:200])
+        lines = mcd_ref.play(Card(formula_image(kind)), "\n".join(LOADED_PROLOGUE) + "\n")
+        assert [ln.split()[2] for ln in lines] == expect[kind], kind
+        assert " free=0 " in lines[3] if kind == "zero" else " free=8 " in lines[3]
+        assert " block=4 " in lines[8] if kind == "mc-formula" else True
+    assert "fresh" in random_ops(3, 400, "fresh").splitlines()[:1]
+    assert any(op in ("fresh", "format") for op in random_ops(3, 400, "loaded").splitlines()[200:])
+
+
+def expected_image_after_format(loaded):
+    """The whole image after `format`, built by hand from psx-spx's layout (not by the reference): header "MC" with sum 0x0E, 15 free
+    directory frames (A0 00 00 00, size 0, next FFFF, sum 0xA0), 20 empty broken-sector frames (FFFFFFFF, size 0, FFFF, sum 0x00), and
+    everything from frame 36 on exactly as loaded."""
+    head = frame(b"MC", 0x0E)
+    free_dir = frame(le(0xA0, 4) + le(0, 4) + le(0xFFFF, 2), 0xA0)
+    broken = frame(le(0xFFFFFFFF, 4) + le(0, 4) + le(0xFFFF, 2), 0x00)
+    return head + free_dir * 15 + broken * 20 + loaded[36 * 128:]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_format_of_a_loaded_image_keeps_everything_after_frame_35(kind, tmp_path):
+    loaded = formula_image(kind)
+    want = expected_image_after_format(loaded)
+    assert len(want) == mcd_ref.CARD_BYTES
+    c = Card(loaded)
+    c.format()
+    assert bytes(c.img) == want
+    line = mcd_ref.play(Card(loaded), "format\n")[0]
+    assert line.endswith(f"img={zlib.crc32(want):08x}") and " OK " in line
+    if PROGRAM.is_file():
+        WORK.mkdir(parents=True, exist_ok=True)
+        img = WORK / f"fmt-{kind}.img"
+        img.write_bytes(loaded)
+        ops = WORK / "fmt-ops.txt"
+        ops.write_text("format\n")
+        assert play_c(img, ops, WORK / f"fmt-c-{kind}.txt") == [line]
+    # a card that was cleared first would give another hash (for the zero image there is nothing to keep)
+    assert (zlib.crc32(want) == zlib.crc32(expected_image_after_format(bytes(len(loaded))))) == (kind == "zero")
 
 
 @needs_program
 def test_the_comparison_covers_every_result_code():
     seen = set()
-    for seed in SEEDS:
-        img, ops = prepare("mc-formula", seed)
-        for ln in mcd_ref.replay_files(img, ops, f"build/pc/cardtest-work/ref-cover-{seed}.txt"):
-            seen.add(ln.split()[2])
+    for start in STARTS:
+        for seed in SEEDS:
+            img, ops = prepare("mc-formula", seed, start=start)
+            for ln in mcd_ref.replay_files(img, ops, f"build/pc/cardtest-work/ref-cover-{start}-{seed}.txt"):
+                seen.add(ln.split()[2])
     assert seen == set(mcd_ref.CODES), f"result codes never produced: {sorted(set(mcd_ref.CODES) - seen)}"
 
 
@@ -410,17 +554,128 @@ def test_the_comparison_covers_every_result_code():
 @pytest.mark.parametrize("name", sorted(MUTANTS))
 def test_a_mutated_reference_no_longer_agrees_with_the_c_core(name):
     rules = dataclasses.replace(DEFAULT, **MUTANTS[name])
-    for seed in SEEDS:
-        img, ops = prepare("mc-formula", seed)
-        c_lines = play_c(img, ops, WORK / f"c-mut-{seed}.txt")
-        try:
-            card = Card(img.read_bytes(), rules)
-            ref_lines = mcd_ref.play(card, ops.read_text())
-        except (IndexError, KeyError, ValueError):
-            return          # a rule that crashes the reference is a difference
-        if first_difference(c_lines, ref_lines):
-            return
+    for start in STARTS:
+        for seed in SEEDS:
+            img, ops = prepare("mc-formula", seed, start=start)
+            c_lines = play_c(img, ops, WORK / f"c-mut-{seed}.txt")
+            try:
+                card = Card(img.read_bytes(), rules)
+                ref_lines = mcd_ref.play(card, ops.read_text())
+            except (IndexError, KeyError, ValueError):
+                return          # a rule that crashes the reference is a difference
+            if first_difference(c_lines, ref_lines):
+                return
     pytest.fail(f"the comparison does not notice: {name}")
+
+
+# ---- malformed operation files: a setup error (exit 2) from both programs, nothing run, no output file --------------------------------
+
+MALFORMED = [
+    ("create\n", "create takes 2 arguments, got 0"),
+    ("fresh\ncreate A\n", "line 2: create takes 2 arguments, got 1"),
+    ("find\n", "find takes 1 argument, got 0"),
+    ("find A B\n", "find takes 1 argument, got 2"),
+    ("first\n", "first takes 1 argument"),
+    ("next now\n", "next takes 0 arguments, got 1"),
+    ("format x\n", "format takes 0 arguments"),
+    ("fresh x y\n", "fresh takes 0 arguments"),
+    ("free 1\n", "free takes 0 arguments"),
+    ("chain\n", "chain takes 1 argument"),
+    ("match A\n", "match takes 2 arguments, got 1"),
+    ("read 1 0\n", "read takes 3 arguments, got 2"),
+    ("read 1\n", "read takes 3 arguments"),
+    ("write 1 0 1\n", "write takes 4 arguments, got 3"),
+    ("rsec\n", "rsec takes 1 argument"),
+    ("wsec 1\n", "wsec takes 2 arguments, got 1"),
+    ("poke 0\n", "poke takes 2 arguments, got 1"),
+    ("dirw 1 81 8192 65535 A\n", "dirw takes 6 arguments, got 5"),
+    ("dirw\n", "dirw takes 6 arguments, got 0"),
+    ("create A 1 2\n", "create takes 2 arguments, got 3"),
+    ("create A x\n", "bad number 'x'"),
+    ("create A -1\n", "bad number '-1'"),
+    ("create A 010\n", "bad number '010'"),
+    ("create A 0x\n", "bad number '0x'"),
+    ("create A 1.5\n", "bad number '1.5'"),
+    ("chain 4294967296\n", "past 0xFFFFFFFF"),
+    ("chain 0x100000000\n", "past 0xFFFFFFFF"),
+    ("read 1 0 131073\n", "read length 131073 is more than 131072"),
+    ("write 1 0 4294967295 1\n", "write length 4294967295 is more than 131072"),
+    ("poke 0 5\n", "bad hex bytes '5'"),
+    ("poke 0 zz\n", "bad hex bytes 'zz'"),
+    ("poke 0 abc\n", "bad hex bytes 'abc'"),
+    ("poke 131071 0000\n", "poke past the image"),
+    ("poke 0xFFFFFFFF 00\n", "poke past the image"),
+    ("dirw 0 81 8192 65535 A 0\n", "dirw frame 0 is not 1..15"),
+    ("dirw 16 81 8192 65535 A 0\n", "dirw frame 16 is not 1..15"),
+    ("dirw 1 81 8192 65536 A 0\n", "dirw next 65536 is past 0xFFFF"),
+    ("dirw 1 81 8192 65535 " + "N" * 21 + " 0\n", "dirw name is longer than 20 characters"),
+    ("dirw 1 81 8192 65535 A 256\n", "dirw sum 256 is past 255"),
+    ("frobnicate\n", "unknown operation 'frobnicate'"),
+    ("fresh\n" + "x" * 600 + "\n", "line 2: line too long"),
+    ("fresh # " + "c" * 600 + "\n", "line 1: line too long"),
+    ("fresh\tx\x01\n", "bad character 0x01"),
+    ("fresh \xe9\n", "bad character 0xe9"),
+    ("fresh\x00\n", "bad character 0x00"),
+    ("fresh\rfresh\n", "bad character 0x0d"),
+    ("# \x07 a comment\n", "bad character 0x07"),
+]
+
+
+def malformed_file(tmp_name, text):
+    WORK.mkdir(parents=True, exist_ok=True)
+    f = WORK / tmp_name
+    f.write_bytes(text.encode("latin-1"))
+    return f
+
+
+@pytest.mark.parametrize("index", range(len(MALFORMED)))
+def test_the_reference_refuses_a_malformed_operation_file(index, capsys):
+    text, why = MALFORMED[index]
+    img = WORK / "zero-refuse.img"
+    WORK.mkdir(parents=True, exist_ok=True)
+    img.write_bytes(bytes(mcd_ref.CARD_BYTES))
+    ops = malformed_file("ops-malformed-ref.txt", text)
+    out = WORK / "ref-malformed-out.txt"
+    out.unlink(missing_ok=True)
+    assert mcd_ref.cli(["replay", str(img), str(ops), "build/pc/cardtest-work/ref-malformed-out.txt"]) == 2
+    err = capsys.readouterr().err
+    assert "mcd_ref: setup error:" in err and why in err, err
+    assert not out.exists()
+
+
+@needs_program
+@pytest.mark.parametrize("index", range(len(MALFORMED)))
+def test_the_c_player_refuses_a_malformed_operation_file(index):
+    text, why = MALFORMED[index]
+    img = WORK / "zero-refuse.img"
+    WORK.mkdir(parents=True, exist_ok=True)
+    img.write_bytes(bytes(mcd_ref.CARD_BYTES))
+    ops = malformed_file("ops-malformed-c.txt", text)
+    out = WORK / "c-malformed-out.txt"
+    out.unlink(missing_ok=True)
+    r = subprocess.run([str(PROGRAM), "--replay", str(img), str(ops), str(out)], capture_output=True, text=True)
+    assert r.returncode == 2, (r.returncode, r.stderr)
+    assert "pc-cardtest: setup error:" in r.stderr and why in r.stderr, r.stderr
+    assert not out.exists()
+
+
+def test_a_valid_file_with_comments_blanks_and_crlf_is_accepted():
+    text = "# a comment\r\n\r\n  fresh   # trailing\r\ncreate A 0x1\nread 1 0 0\n\nfind A"
+    assert [op for op, _ in mcd_ref.parse_ops(text)] == ["fresh", "create", "read", "find"]
+    assert mcd_ref.parse_ops("") == [] and mcd_ref.parse_ops("\n\n") == []
+    assert mcd_ref.parse_ops("x" and "fresh " + "#" * 490)[0][0] == "fresh"       # 496 characters: inside the limit
+
+
+@needs_program
+def test_the_c_player_accepts_the_same_valid_file(tmp_path):
+    text = "# a comment\r\n\r\n  fresh   # trailing\r\ncreate A 0x1\nread 1 0 0\n\nfind A"
+    img = WORK / "zero-refuse.img"
+    WORK.mkdir(parents=True, exist_ok=True)
+    img.write_bytes(bytes(mcd_ref.CARD_BYTES))
+    ops = malformed_file("ops-valid-crlf.txt", text)
+    c_lines = play_c(img, ops, WORK / "c-valid-crlf.txt")
+    ref_lines = mcd_ref.replay_files(img, ops, "build/pc/cardtest-work/ref-valid-crlf.txt")
+    assert len(c_lines) == 4 and first_difference(c_lines, ref_lines) is None
 
 
 @needs_program
@@ -430,10 +685,8 @@ def test_replay_refuses_bad_setup(tmp_path):
     short.write_bytes(b"x" * 100)
     r = subprocess.run([str(PROGRAM), "--replay", str(short), str(ops), str(WORK / "o.txt")], capture_output=True, text=True)
     assert r.returncode == 2 and "setup error" in r.stderr
-    bad = WORK / "ops-bad.txt"
-    bad.write_text("frobnicate\n")
-    r = subprocess.run([str(PROGRAM), "--replay", str(img), str(bad), str(WORK / "o.txt")], capture_output=True, text=True)
-    assert r.returncode == 2 and "unknown operation" in r.stderr
+    r = subprocess.run([str(PROGRAM), "--replay", str(img), str(WORK / "no-such-ops.txt"), str(WORK / "o.txt")], capture_output=True, text=True)
+    assert r.returncode == 2 and "setup error" in r.stderr
 
 
 def test_ref_cli_confines_its_output(tmp_path):
