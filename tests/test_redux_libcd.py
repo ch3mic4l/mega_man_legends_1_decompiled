@@ -734,7 +734,7 @@ OBSERVATIONS = [
 
 @pytest.mark.parametrize("cases,edit,message", OBSERVATIONS, ids=[f"{c[0]}-{i}" for i, (c, _, _) in enumerate(OBSERVATIONS)])
 def test_each_measurement_case_needs_the_observation_its_facts_rest_on(world, capsys, cases, edit, message):
-    """The audit of every measurement case (docs/pc-port.md, "Measured record", "What a PASS needs"): one planned observation removed from
+    """The audit of every measurement case (docs/pc-cd.md, "Measured record", "What a PASS needs"): one planned observation removed from
     the measuring steps, with the controls (ctrl) intact, is a FAIL."""
     code, out, err = run_edit(world, capsys, lambda t: t, cases=cases)
     assert code == 0, out + err
@@ -1240,11 +1240,11 @@ def test_stale_finds_an_alternative_no_deletion_needs(monkeypatch):
     assert sw.stale(gaps + [("b", "k1", ["t"])]) == []
 
 
-DOC = ROOT / "docs" / "pc-port.md"
+DOC = ROOT / "docs" / "pc-cd.md"  # the CD layer section moved out of pc-port.md (ef55c51)
 
 
 def test_the_docs_audit_table_has_the_sweeps_allow_list():
-    """The table of "Deletions the plan does not require" in docs/pc-port.md and `libcd_sweep.ALLOW` are the same rows."""
+    """The table of "Deletions the plan does not require" in docs/pc-cd.md and `libcd_sweep.ALLOW` are the same rows."""
     lines = DOC.read_text().splitlines()
     for row in sw.doc_rows():
         assert row in lines, row

@@ -1,4 +1,4 @@
-"""The mechanical deletion sweep over a probe log (tests/test_redux_libcd.py, docs/pc-port.md "Audit of the measurement cases"):
+"""The mechanical deletion sweep over a probe log (tests/test_redux_libcd.py, docs/pc-cd.md "Audit of the measurement cases"):
 for every case and every kind of observation line the log has, remove all of that kind from the case's measuring steps (the `ctrl`
 controls stay untouched) and ask `validate` whether the run still passes. A (case, kind) whose removal still passes is a gap unless the
 test's allow-list names it with a reason. `per_step=True` removes a kind from one step at a time (every step that has it).
@@ -240,7 +240,7 @@ def sweep(plan, text, per_step=False, only_kinds=None):
 
 # --- what the plan does not require, and why -----------------------------------------------------------------------------
 # (cases, kind, steps, reason): a removal of `kind` from a step of one of these cases (a regex fullmatch on the case name and on the step's
-# tag) may leave the run passing. Every other (case, kind) removal must fail `validate`. docs/pc-port.md, "Audit of the measurement cases",
+# tag) may leave the run passing. Every other (case, kind) removal must fail `validate`. docs/pc-cd.md, "Audit of the measurement cases",
 # lists the same rows; a test compares the two.
 BOOKKEEPING = ("register-index selects and port reads/writes outside the interrupt flag, the response FIFO, the command, the parameters and "
                "the volume registers, and the acknowledge's value (its register index is required: it ends the response read): the library's "
@@ -318,7 +318,7 @@ def unexpected(gaps):
 
 
 def doc_rows():
-    """The allow-list as the rows of the doc's table (docs/pc-port.md): `| cases | kind | steps | reason |`, a regex in backticks with `|`
+    """The allow-list as the rows of the doc's table (docs/pc-cd.md): `| cases | kind | steps | reason |`, a regex in backticks with `|`
     escaped as `\\|`."""
     esc = lambda rx: "`" + rx.replace("|", "\\|") + "`"      # noqa: E731
     return [f"| {esc(c)} | {esc(k)} | {esc(s)} | {r} |" for c, k, s, r in ALLOW]

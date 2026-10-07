@@ -791,14 +791,14 @@ def test_main_exits_2_on_a_bad_list_before_redux_starts(tmp_path, monkeypatch, c
 @needs_gcc
 def test_the_shipped_acknowledged_list_names_real_scenes_and_every_item_is_documented(tmp_path):
     """config/pc_vram_acknowledged.yaml loads against the scenes the exporter writes, and every R item it cites is a bullet of the
-    measured record in docs/pc-port.md."""
+    measured record in docs/pc-redux.md."""
     from test_pc_gpusoft import compile_and_link
     exe = compile_and_link(tmp_path)
     out = tmp_path / "v"
     subprocess.run([str(exe), "--export-scenes", str(out)], capture_output=True, check=True)
     names = {s.name for s in rv.parse_scenes((out / "scenes.bin").read_bytes())}
     acks = rv.load_acknowledged(rv.ACK_FILE, names)
-    doc = (ROOT / "docs" / "pc-port.md").read_text()
+    doc = (ROOT / "docs" / "pc-redux.md").read_text()
     for name, ack in acks.items():
         for item in ack.items:
             assert re.search(rf"^\* \*\*{item}\b", doc, re.M), (name, item)
