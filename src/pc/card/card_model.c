@@ -1,4 +1,4 @@
-/* The memory card's operation model: docs/pc-port.md, "Memory card", "T3: operation model and HLE". Marks: [M] measured in PCSX-Redux (the
+/* The memory card's operation model: docs/pc-card.md, "Memory card", "T3: operation model and HLE". Marks: [M] measured in PCSX-Redux (the
  * retained captures, "Measured record", "Measured record, T1"), [P] psx-spx, [A] chosen where both are silent (each one is in the doc's list). */
 #include "card_model.h"
 

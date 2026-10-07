@@ -1,5 +1,5 @@
 # The differences between the memory-card HLE (src/pc/psyq/libcard.c over card_model.c) and the retained Redux captures, kept on purpose
-# (tools/pc/libcard_check.py, `make pc-libcard`; docs/pc-port.md, "Memory card", "T5: replay check"; the design note's 2.4).
+# (tools/pc/libcard_check.py, `make pc-libcard`; docs/pc-card.md, "Memory card", "T5: replay check"; the design note's 2.4).
 #
 # sets:          a capture set: `dir` the retained logs (tools/pc/redux_libcard.py), `bios` the text the capture's `<variant>.bios` file must
 #                contain (null: the five OpenBIOS captures behind the design's table, which carry no such file), `variants` the logs replayed
@@ -41,7 +41,7 @@ sets:
     - stale
 acknowledged:
   times:
-    reason: 'instant by decision (docs/pc-port.md, ''Memory card'', the timing rule): event and call times, the sio counts, the vertical blanks and the per-sector
+    reason: 'instant by decision (docs/pc-card.md, ''Memory card'', the timing rule): event and call times, the sio counts, the vertical blanks and the per-sector
       delivery counts are not compared; not a per-step count'
   async-own-vector:
     reason: 'C4: the end vector an asynchronous call (_card_info, _card_load, _card_clear, _card_write) logged is Redux''s state at the call, before anything is delivered;

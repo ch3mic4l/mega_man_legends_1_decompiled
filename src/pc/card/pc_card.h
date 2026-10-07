@@ -1,7 +1,7 @@
 #ifndef PC_CARD_PC_CARD_H
 #define PC_CARD_PC_CARD_H
 
-/* The memory-card HLE's own interface (src/pc/psyq/libcard.c; docs/pc-port.md, "Memory card", "T3: operation model and HLE"): what the
+/* The memory-card HLE's own interface (src/pc/psyq/libcard.c; docs/pc-card.md, "Memory card", "T3: operation model and HLE"): what the
  * program, the tests and (T4) the host layer see. The game goes through include/psyq/libapi.h and libcard.h only. */
 
 #include "card_model.h"

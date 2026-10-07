@@ -1,4 +1,4 @@
-/* The memory cards' host side (docs/pc-port.md, "Memory card", "T4: host side"; the contract is in card_host.h). */
+/* The memory cards' host side (docs/pc-card.md, "Memory card", "T4: host side"; the contract is in card_host.h). */
 #include "card_host.h"
 
 #include "finalizer.h"

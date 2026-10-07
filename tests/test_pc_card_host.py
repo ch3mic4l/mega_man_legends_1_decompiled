@@ -1,4 +1,4 @@
-"""The memory cards' host side from the outside (M7 task 19, T4; docs/pc-port.md, "Memory card", "T4: host side"): what the automated tools pass to
+"""The memory cards' host side from the outside (M7 task 19, T4; docs/pc-card.md, "Memory card", "T4: host side"): what the automated tools pass to
 `pc_game` (tools/pc/game_run.py's `card_args`), and the real `pc_game` with `HOME`/`XDG_DATA_HOME` pointed at a scratch directory under build/: a
 run that names card 1 as a scratch card, or none, creates nothing; the default creates the user's card there; the option errors exit 2. The file
 and write-back cases are in `pc_cardtest` (src/pc/cardtest/host_test.c). Needs `make pc-game`'s program (skipped without it); no game data."""

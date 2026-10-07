@@ -1,4 +1,4 @@
-/* pc_cardtest: the memory-card image core (src/pc/card/mcd.c), part 1 (M7 task 19, T2; docs/pc-port.md, "Memory card", "T2: image core").
+/* pc_cardtest: the memory-card image core (src/pc/card/mcd.c), part 1 (M7 task 19, T2; docs/pc-card.md, "Memory card", "T2: image core").
  * No game data, no SDL3. Every expected value is derived by hand from psx-spx's layout (the frames' bytes written out below, each checksum
  * worked out in the comment) or from the T1 measurements; the second reading of the rules is tools/pc/mcd_ref.py, and
  *

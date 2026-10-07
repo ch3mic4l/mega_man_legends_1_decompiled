@@ -1,7 +1,7 @@
 #ifndef PC_CARD_MODEL_H
 #define PC_CARD_MODEL_H
 
-/* The memory card's operation model (M7 task 19, T3; docs/pc-port.md, "Memory card", "T3: operation model and HLE"): what each BIOS card call
+/* The memory card's operation model (M7 task 19, T3; docs/pc-card.md, "Memory card", "T3: operation model and HLE"): what each BIOS card call
  * returns and which events it leaves ready, over the image core (mcd.h). Pure C with native types: no ps1ram, no kernel, no clock. The events
  * leave through a CardSink, so the HLE (src/pc/psyq/libcard.c) can wire them to the kernel's event table and a test can record them.
  *
@@ -85,7 +85,7 @@ void cm_init(CardModel *m, const CardSink *sink);
  * next call. */
 void cm_attach(CardModel *m, uint32_t slot, uint8_t *img);
 
-/* The calls. Returns are the BIOS's (docs/pc-port.md "T3" table). `chan` is 0x00 (slot 1) or 0x10 (slot 2); anything else is a loud failure [A]. */
+/* The calls. Returns are the BIOS's (docs/pc-card.md "T3" table). `chan` is 0x00 (slot 1) or 0x10 (slot 2); anything else is a loud failure [A]. */
 int cm_init_card(CardModel *m, int pad_enable);                 /* 0, then 1 on every later call [M] */
 int cm_start_card(CardModel *m);                                /* 1 */
 int cm_bu_init(CardModel *m);                                   /* 0 */

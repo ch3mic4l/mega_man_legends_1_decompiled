@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference memory-card image rules, written from psx-spx and the T1 measurements alone (M7 task 19, T2; docs/pc-port.md, "Memory card",
+"""Reference memory-card image rules, written from psx-spx and the T1 measurements alone (M7 task 19, T2; docs/pc-card.md, "Memory card",
 "T2: image core").
 
     .venv/bin/python tools/pc/mcd_ref.py replay IMAGE OPS OUT     play an operation file on an image, write one result line per operation
@@ -29,7 +29,7 @@ psx-spx, "BIOS File Functions" (https://psx-spx.consoledev.net/ps1/kernelbios/fi
   ignore a single character cell"; DIRENTRY: 00h-13h filename (null-terminated), 14h file attribute, 18h file size, 1Ch pointer to next
   direntry, 20h first sector number, 24h reserved; `format`: "Erases all files on the device".
 
-Where psx-spx is silent the choice follows the T1 captures (docs/pc-port.md, "Measured record, T1"), marked [M], or is a stated assumption
+Where psx-spx is silent the choice follows the T1 captures (docs/pc-card.md, "Measured record, T1"), marked [M], or is a stated assumption
 [A]:
   * `format` writes frames 0-35 only (header, 15 free directory frames, 20 empty broken-sector frames) and leaves frames 36-63 and every
     data block as they were [M]; the empty broken-sector frame is FFFFFFFFh at +0, FFFFh at +8, zeros else, its sum 00h [M: the frame a

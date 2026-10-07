@@ -1,4 +1,4 @@
-/* pc_cardtest, part 2: the memory card's operation model and the BIOS-call HLE (M7 task 19, T3; docs/pc-port.md, "Memory card", "T3:
+/* pc_cardtest, part 2: the memory card's operation model and the BIOS-call HLE (M7 task 19, T3; docs/pc-card.md, "Memory card", "T3:
  * operation model and HLE"). No game data. Every expected return and event set is written out here from the table of the doc (psx-spx
  * and the T1 captures), not read from the model. Each row runs twice, once from a start where all 8 events are busy and once from a
  * start where all 8 are ready (the B-set rule: a ready flag the call resets goes busy, one it does not touch stays ready), and checks the
@@ -877,7 +877,7 @@ static void test_aliases(void) {
 
 /* ---- the game's own call sequences, from a client written against the BIOS calls ----------------------------------------------------- */
 
-/* The card layer of the game (docs/pc-port.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
+/* The card layer of the game (docs/pc-card.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
  * func_8006479C (boot), func_8006491C / func_80064984 (the waits), func_800649EC / func_80064A34 (the flushes), func_80064A7C (ready),
  * func_80064B60 (present?), func_80064C08 (free blocks), func_80064D74 (save), func_80064EA4 (load) and func_80064F8C (format). The waits test
  * their four events in a fixed order and return on the first hit (a hit consumes it), bounded here so a wait that cannot end is a failure and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The replay check of the memory-card HLE against the retained Redux captures (docs/pc-port.md, "Memory card", "T5: replay check";
+"""The replay check of the memory-card HLE against the retained Redux captures (docs/pc-card.md, "Memory card", "T5: replay check";
 `make pc-libcard`; needs `make pc` (the program), `make` (the plan resolves against `build/us/main.elf`) and the retained logs of
 `tools/pc/redux_libcard.py` in `build/pc/libcard/`; it never runs Redux).
 

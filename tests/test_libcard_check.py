@@ -1,4 +1,4 @@
-"""tools/pc/libcard_check.py (`make pc-libcard`, docs/pc-port.md "T5: replay check"): the replay program's carried state and sink lists on hand-written (masks in decimal)
+"""tools/pc/libcard_check.py (`make pc-libcard`, docs/pc-card.md "T5: replay check"): the replay program's carried state and sink lists on hand-written (masks in decimal)
 inputs, the judge's rules on synthetic logs (an asynchronous unit, the start check and its lag subset, the error reported once), the acknowledged
 list's validation, and, when build/pc/pc_cardtest and the retained captures exist, the real tool: the design's table, the counts, the seven changed
 HLEs. No card bytes, no game data: numbers and names only. Run with `--basetemp` outside the repository."""

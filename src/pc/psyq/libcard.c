@@ -1,4 +1,4 @@
-/* The memory-card BIOS calls, natively (docs/pc-port.md, "Memory card", "T3: operation model and HLE"): InitCARD, StartCARD, _bu_init, the
+/* The memory-card BIOS calls, natively (docs/pc-card.md, "Memory card", "T3: operation model and HLE"): InitCARD, StartCARD, _bu_init, the
  * asynchronous card calls and the BIOS file calls on "bu00:" / "bu10:", over the operation model (src/pc/card/card_model.c) and the image core
  * (mcd.c). Each call returns what the original returned and leaves its events ready or busy through the kernel's event table (libkernel.c) before
  * it returns: timing is instant, no call moves the virtual clock. What card is in a slot is decided by the program (pc_card.h); with none attached

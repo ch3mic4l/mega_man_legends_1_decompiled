@@ -1,7 +1,7 @@
 #ifndef PC_CARD_CARD_HOST_H
 #define PC_CARD_CARD_HOST_H
 
-/* The memory cards' host side (M7 task 19, T4; docs/pc-port.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card, the
+/* The memory cards' host side (M7 task 19, T4; docs/pc-card.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card, the
  * card in memory while the game runs, written back to its file when a card call has changed it. Plain C and POSIX, no SDL: the program decides
  * the paths (an SDL front end may resolve a platform's preference directory and pass that; this layer takes explicit paths only, and the
  * default of pc_cardhost_default_path is the XDG one).

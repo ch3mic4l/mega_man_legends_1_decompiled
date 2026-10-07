@@ -1,4 +1,4 @@
-/* pc_cardtest, part 3: the memory cards' host side (M7 task 19, T4; docs/pc-port.md, "Memory card", "T4: host side"; src/pc/card/card_host.c).
+/* pc_cardtest, part 3: the memory cards' host side (M7 task 19, T4; docs/pc-card.md, "Memory card", "T4: host side"; src/pc/card/card_host.c).
  * No game data, no SDL3. Everything happens under <repository root>/build/pc/cardtest-work/host (every path goes through `at()`, which checks the
  * prefix): the files of the cards, their directories, their locks and temporary files. The kill -9 trials fork a child and kill it between the
  * steps of a write-back; the file must then be exactly the old image or exactly the new one. Expected images are made by the image core's own

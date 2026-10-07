@@ -1,4 +1,4 @@
-/* pc_cardtest --libcard-replay IN OUT [--mutant NAME]: the C side of `make pc-libcard` (M7 task 19, T5; docs/pc-port.md, "Memory card", "T5:
+/* pc_cardtest --libcard-replay IN OUT [--mutant NAME]: the C side of `make pc-libcard` (M7 task 19, T5; docs/pc-card.md, "Memory card", "T5:
  * replay check"). It plays the card calls of one retained Redux capture through the HLE (src/pc/psyq/libcard.c over the operation model), in the
  * capture's order, on one model, and writes per step what the HLE did: the return, the 8 events' ready/busy vector before and after, the
  * software-class `UnDeliverEvent` calls the call made through the B vector and the hardware-class resets it made internally (recorded by a

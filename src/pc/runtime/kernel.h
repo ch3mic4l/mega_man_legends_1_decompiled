@@ -76,7 +76,7 @@ u32 pc_kernel_current_thread(void);
 s32 pc_kernel_critical_depth(void);
 
 /* The routine behind UnDeliverEvent (include/psyq/libapi.h) for the memory-card HLE's internal resets of the hardware-class events,
- * which the original makes without going through the B vector (docs/pc-port.md, "T3: operation model and HLE"): every ready flag-mode
+ * which the original makes without going through the B vector (docs/pc-card.md, "T3: operation model and HLE"): every ready flag-mode
  * event of that class and spec becomes busy again. */
 void pc_kernel_undeliver_internal(u32 desc, u32 spec);
 

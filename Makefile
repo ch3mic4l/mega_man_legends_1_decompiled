@@ -344,7 +344,7 @@ pc-libsnd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/libsnd_check.py
 
-# the memory-card HLE against the retained Redux captures (docs/pc-port.md, "Memory card", "T5: replay check"): every variant's plan played through
+# the memory-card HLE against the retained Redux captures (docs/pc-card.md, "Memory card", "T5: replay check"): every variant's plan played through
 # pc_cardtest --libcard-replay, judged against the logs with the acknowledged list; builds only pc_cardtest (no SDL3); never part of make, make check, make pc-test
 pc-libcard:
 	$(PYTHON) tools/pc/configure_pc.py

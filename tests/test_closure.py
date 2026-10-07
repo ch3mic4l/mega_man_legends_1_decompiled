@@ -1143,7 +1143,7 @@ def test_a_direct_rand_reference_is_an_error_because_the_host_generator_would_be
 
 
 # the BIOS file calls on the memory card: open/read/write/close are host libc names, so include/psyq/libcard.h maps the game's calls to
-# psyq_open ... under VERSION_PC and libcard.c defines those (docs/pc-port.md, "Memory card", "T3: operation model and HLE")
+# psyq_open ... under VERSION_PC and libcard.c defines those (docs/pc-card.md, "Memory card", "T3: operation model and HLE")
 CARD_CALLER = """
 int psyq_open(const char *, unsigned);
 int psyq_read(int, void *, int);

@@ -1,4 +1,4 @@
-# Call stub for the memory-card measurement (docs/pc-port.md, "Memory card", "Measured record"; tools/pc/redux_libcard.py). Our own code:
+# Call stub for the memory-card measurement (docs/pc-card.md, "Memory card", "Measured record"; tools/pc/redux_libcard.py). Our own code:
 # no SDK, no game code. Redux loads ROCK_NEO.EXE (-exe); redux/libcard_probe.lua puts this image at STUB_BASE once the EXE's crt0
 # has run and the EXE has reached its main, and points pc at _start. The stub calls one function per step with the arguments the Lua
 # side left in the mailbox: a function of the EXE's own library (the card calls, the BIOS file calls, VSync, ...) or one of the
