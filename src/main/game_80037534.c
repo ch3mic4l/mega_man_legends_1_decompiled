@@ -1072,9 +1072,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC24.c). Matching stopped at 13 differing lines (116 vs 120
- * bytes; best permuter score 165 in 27 minutes): the asm tests the first node, then sets up the walk, and keeps the byte offset in one register beside the
- * record pointer in another; cc1 reduces the node loads to a second pointer or hoists the walk's set-up above the first test. */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC24.c). Matching stopped; this source differs by 15 lines
+ * (C 108 bytes, original 120; an earlier variant reached 13 lines and 116 bytes, the permuter's best score 165 in 27 minutes, and was not kept): the asm
+ * tests the first node, then sets up the walk, and keeps the byte offset in one register beside the record pointer in another; cc1 reduces the node loads
+ * to a second pointer or hoists the walk's set-up above the first test. */
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key arg0: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none. */
 s32 func_8003AC24(s32 arg0) {
