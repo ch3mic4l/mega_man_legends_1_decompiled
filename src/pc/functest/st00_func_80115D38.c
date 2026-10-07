@@ -8,14 +8,16 @@
  *     (unless the write pointer D_80098938 is the sentinel D_800BE6D8: byte 1, halfword 0x11E at +2, the words at record+0x38 and +0x3C at +4 and +8,
  *     pointer + 0x14), byte +0x0B = 0x10 and byte +0x08 += 1 (wraps at 0x100). Otherwise nothing at all.
  *
- * (1) Hand-derived rows: each is the initial image with only the listed stores applied (values written out), compared with the whole of ps1ram after the
- * real C ran (the callees are the production C). The edges of the three boxes are rows (the last value in, the first out, on both sides). (2) `model()`,
- * the asm's steps over a copy of ps1ram, for 6,000 seeded cases (the player inside, on an edge, just outside, far away, negative halfwords, the sentinel,
- * a wrapping counter), the paths counted; 11 model-only controls (a wrong limit, offset, id, value, test sense, a store left out) are each rejected by the
- * rows or the first 300 sweep cases, and a stray store in the expectation is rejected by the comparison. Synthetic data only. */
+ * (1) Hand-derived fixtures: each is the initial image with only the listed stores applied (values written out from the case's literals and the initial
+ * snapshot, never from the image after a call); the real C and the faithful `model()` each run on a copy of the initial image and both whole images must equal
+ * the literal one. The edges of the three boxes are fixtures (the last value in, the first out, on both sides), and so are the wrap, the sentinel and a miss.
+ * (2) `model()`, the asm's steps over a copy of ps1ram, for 6,000 seeded cases (the player inside, on an edge, just outside, far away, negative halfwords, the
+ * sentinel, a wrapping counter), the paths counted; 11 model-only controls (a wrong limit, offset, id, value, test sense, a store left out) are each run through the
+ * fixture runner and rejected by it, and by the first 300 sweep cases; a stray store in the expectation is rejected by the comparison. Synthetic data only. */
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -24,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_80115D38(void *a);
+void st00__func_80115D38(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* D_800BE378 + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
@@ -121,113 +123,119 @@ static struct {
 static int run_model_case(const Case *c) {
     prepare(c);
     memcpy(expect, ps1ram, sizeof(expect));
-    st00__func_80115D38(ps1ram + c->rec);
+    st00__func_80115D38((StgRec *)(ps1ram + c->rec));
     model(expect, c);
     return memcmp(ps1ram, expect, sizeof(expect)) == 0;
 }
 
-/* ---- hand-derived rows ----------------------------------------------------------------------------------------------------------------------------- */
+/* ---- hand-derived fixtures ------------------------------------------------------------------------------------------------------------------------- */
 
-/* the edge rows: each is a hit or a miss by hand (the stores of a hit are listed in edge_rows) */
+/* Each fixture is an initial image (the pseudo-random background plus the case) and what the call must leave: the initial image with the listed stores applied.
+ * The stores of a hit are written out from the case's own literal numbers (the halfwords x/y of the record's +0x38 word, z and the background's halfword at
+ * +0x3E for the +0x3C word, the counter after the call, the queue slot at the case's pointer) and from the *initial* snapshot taken before any code ran; no value
+ * is read from the image after the C or the model ran. Three results are compared for every fixture, each on the whole of ps1ram: the real C, the faithful
+ * `model()` run on its own copy of the initial image, and this literal image. */
 typedef struct {
     const char *name;
-    s16 px, py, pz, rx, ry, rz;
-    int hit;
-} Edge;
+    Case c;
+    int hit;     /* the player is inside the box */
+    u8 f08_after; /* the record's +8 after a hit, by hand */
+} Fx;
 
-static const Edge EDGES[] = {
-    {"centre", 100, 200, 300, 100, 200, 300, 1},
-    {"x dx=0 (px = rx - 0x3C)", 100 - 0x3C, 200, 300, 100, 200, 300, 1},
-    {"x dx=-1", 100 - 0x3D, 200, 300, 100, 200, 300, 0},
-    {"x dx=0x78 (px = rx + 0x3C)", 100 + 0x3C, 200, 300, 100, 200, 300, 1},
-    {"x dx=0x79", 100 + 0x3D, 200, 300, 100, 200, 300, 0},
-    {"z low edge", 100, 200, 300 - 0x3C, 100, 200, 300, 1},
-    {"z below", 100, 200, 300 - 0x3D, 100, 200, 300, 0},
-    {"z high edge", 100, 200, 300 + 0x3C, 100, 200, 300, 1},
-    {"z above", 100, 200, 300 + 0x3D, 100, 200, 300, 0},
-    {"y low edge (py = ry - 10)", 100, 200 - 10, 300, 100, 200, 300, 1},
-    {"y below", 100, 200 - 11, 300, 100, 200, 300, 0},
-    {"y high edge (py = ry + 0xA0)", 100, 200 + 0xA0, 300, 100, 200, 300, 1},
-    {"y above", 100, 200 + 0xA1, 300, 100, 200, 300, 0},
-    {"negative halfwords, inside", -0x4000, -0x2000, -0x6000, -0x4000 + 5, -0x2000 - 5, -0x6000 + 0x30, 1},
-    {"extreme halfwords: 0x7FFF - (-0x8000) wraps wide", 0x7FFF, 0, 0, -0x8000, 0, 0, 0},
-    {"extreme halfwords, -0x8000 - 0x7FFF", -0x8000, 0, 0, 0x7FFF, 0, 0, 0},
+#define EDGE(name, px, py, pz, rx, ry, rz, hit) {name, {REC_A, px, py, pz, rx, ry, rz, 0x10, 0x55, KSEG0(QBASE)}, hit, 0x11}
+
+static const Fx FIXTURES[] = {
+    EDGE("centre", 100, 200, 300, 100, 200, 300, 1),
+    EDGE("x dx=0 (px = rx - 0x3C)", 100 - 0x3C, 200, 300, 100, 200, 300, 1),
+    EDGE("x dx=-1", 100 - 0x3D, 200, 300, 100, 200, 300, 0),
+    EDGE("x dx=0x78 (px = rx + 0x3C)", 100 + 0x3C, 200, 300, 100, 200, 300, 1),
+    EDGE("x dx=0x79", 100 + 0x3D, 200, 300, 100, 200, 300, 0),
+    EDGE("z low edge", 100, 200, 300 - 0x3C, 100, 200, 300, 1),
+    EDGE("z below", 100, 200, 300 - 0x3D, 100, 200, 300, 0),
+    EDGE("z high edge", 100, 200, 300 + 0x3C, 100, 200, 300, 1),
+    EDGE("z above", 100, 200, 300 + 0x3D, 100, 200, 300, 0),
+    EDGE("y low edge (py = ry - 10)", 100, 200 - 10, 300, 100, 200, 300, 1),
+    EDGE("y below", 100, 200 - 11, 300, 100, 200, 300, 0),
+    EDGE("y high edge (py = ry + 0xA0)", 100, 200 + 0xA0, 300, 100, 200, 300, 1),
+    EDGE("y above", 100, 200 + 0xA1, 300, 100, 200, 300, 0),
+    EDGE("negative halfwords, inside", -0x4000, -0x2000, -0x6000, -0x4000 + 5, -0x2000 - 5, -0x6000 + 0x30, 1),
+    EDGE("extreme halfwords: 0x7FFF - (-0x8000) wraps wide", 0x7FFF, 0, 0, -0x8000, 0, 0, 0),
+    EDGE("extreme halfwords, -0x8000 - 0x7FFF", -0x8000, 0, 0, 0x7FFF, 0, 0, 0),
+    /* a hit, the counter wraps to 0, the slot at QBASE + 0x28 */
+    {"wrap", {REC_A, 0, 0, 0, 0, 0, 0, 0xFF, 0x00, KSEG0(QBASE + 0x28)}, 1, 0x00},
+    /* a hit with the pointer at the sentinel: flag, +0x0B and +8 only */
+    {"sentinel", {REC_A, 0, 0, 0, 0, 0, 0, 0x20, 0x00, KSEG0(QSENT)}, 1, 0x21},
+    /* a miss: nothing changes */
+    {"miss", {REC_A, 0x1000, 0, 0, 0, 0, 0, 0x20, 0x00, KSEG0(QSENT)}, 0, 0x20},
 };
+#define NFX ((unsigned)(sizeof(FIXTURES) / sizeof(FIXTURES[0])))
 
-static int edge_rows(void) {
+static u8 fx_init[PS1_RAM_SIZE], fx_lit[PS1_RAM_SIZE], fx_mod[PS1_RAM_SIZE];
+
+/* the literal image of a fixture from `init`, the initial snapshot */
+static void fixture_literal(u8 *lit, const u8 *init, const Fx *f) {
+    const Case *c = &f->c;
+    u32 rec = c->rec;
+
+    memcpy(lit, init, PS1_RAM_SIZE);
+    if (!f->hit)
+        return;
+    lit[FLAG_OFF] = (u8)(init[FLAG_OFF] | 1);
+    lit[rec + 0xB] = 0x10;
+    lit[rec + 8] = f->f08_after;
+    if (c->wptr != KSEG0(QSENT)) {
+        u32 q = c->wptr & PS1_RAM_MASK;
+        u16 hi3e;
+
+        memcpy(&hi3e, init + rec + 0x3E, 2);
+        lit[q] = 1;
+        wr16(lit + q + 2, 0x11E);
+        wr32(lit + q + 4, (u32)(u16)c->rx | ((u32)(u16)c->ry << 16));
+        wr32(lit + q + 8, (u32)(u16)c->rz | ((u32)hi3e << 16));
+        wr32(lit + QPTR_OFF, c->wptr + 0x14);
+    }
+}
+
+#define FX_C_OK 1u
+#define FX_MODEL_OK 2u
+
+/* One fixture. Returns FX_C_OK when the real C's whole image equals the literal one (only judged for the faithful model, wrong == 0: the controls do not
+ * need the C) and FX_MODEL_OK when the model (with the control `wrong`) run on its own copy of the initial image equals the literal one. */
+static unsigned fixture_run(const Fx *f, unsigned wrong) {
+    unsigned r = 0;
+
+    prepare(&f->c);
+    memcpy(fx_init, ps1ram, sizeof(fx_init));
+    fixture_literal(fx_lit, fx_init, f);
+    memcpy(fx_mod, fx_init, sizeof(fx_mod));
+    g_wrong = wrong;
+    model(fx_mod, &f->c);
+    g_wrong = 0;
+    if (memcmp(fx_mod, fx_lit, sizeof(fx_lit)) == 0)
+        r |= FX_MODEL_OK;
+    if (wrong == 0) {
+        st00__func_80115D38((StgRec *)(ps1ram + f->c.rec));
+        if (memcmp(ps1ram, fx_lit, sizeof(fx_lit)) == 0)
+            r |= FX_C_OK;
+    }
+    return r;
+}
+
+static int fixture_rows(void) {
     unsigned i;
     int bad = 0;
 
-    for (i = 0; i < sizeof(EDGES) / sizeof(EDGES[0]); i++) {
-        const Edge *e = &EDGES[i];
-        Case c = {REC_A, e->px, e->py, e->pz, e->rx, e->ry, e->rz, 0x10, 0x55, KSEG0(QBASE)};
-        u32 w38, w3c;
+    for (i = 0; i < NFX; i++) {
+        unsigned r = fixture_run(&FIXTURES[i], 0);
 
-        prepare(&c);
-        memcpy(expect, ps1ram, sizeof(expect));
-        w38 = rd32(ps1ram + REC_A + 0x38);
-        w3c = rd32(ps1ram + REC_A + 0x3C);
-        st00__func_80115D38(ps1ram + REC_A);
-        if (e->hit) {
-            expect[FLAG_OFF] |= 1;
-            expect[REC_A + 0xB] = 0x10;
-            expect[REC_A + 8] = 0x11;
-            expect[QBASE] = 1;
-            wr16(expect + QBASE + 2, 0x11E);
-            wr32(expect + QBASE + 4, w38);
-            wr32(expect + QBASE + 8, w3c);
-            wr32(expect + QPTR_OFF, KSEG0(QBASE + 0x14));
-        }
-        if (memcmp(ps1ram, expect, sizeof(expect)) != 0) {
-            fprintf(stderr, "st00 func_80115D38: the edge row \"%s\" differs from the hand-derived image\n", e->name);
+        if (!(r & FX_C_OK)) {
+            fprintf(stderr, "st00 func_80115D38: the fixture \"%s\": the C differs from the literal image\n", FIXTURES[i].name);
             bad++;
         }
-    }
-    return bad;
-}
-
-/* sentinel and wrap rows by hand */
-static int special_rows(void) {
-    int bad = 0;
-    Case c = {REC_A, 0, 0, 0, 0, 0, 0, 0xFF, 0x00, KSEG0(QBASE + 0x28)};
-
-    /* hit, the counter wraps to 0, the slot at QBASE+0x28 */
-    prepare(&c);
-    memcpy(expect, ps1ram, sizeof(expect));
-    st00__func_80115D38(ps1ram + REC_A);
-    expect[FLAG_OFF] |= 1;
-    expect[REC_A + 0xB] = 0x10;
-    expect[REC_A + 8] = 0;
-    expect[QBASE + 0x28] = 1;
-    wr16(expect + QBASE + 0x2A, 0x11E);
-    wr32(expect + QBASE + 0x2C, rd32(ps1ram + REC_A + 0x38));
-    wr32(expect + QBASE + 0x30, rd32(ps1ram + REC_A + 0x3C));
-    wr32(expect + QPTR_OFF, KSEG0(QBASE + 0x3C));
-    if (memcmp(ps1ram, expect, sizeof(expect)) != 0) {
-        fprintf(stderr, "st00 func_80115D38: the wrap row differs\n");
-        bad++;
-    }
-    /* hit with the sentinel: flag, +0x0B and +8 only */
-    c.f08 = 0x20;
-    c.wptr = KSEG0(QSENT);
-    prepare(&c);
-    memcpy(expect, ps1ram, sizeof(expect));
-    st00__func_80115D38(ps1ram + REC_A);
-    expect[FLAG_OFF] |= 1;
-    expect[REC_A + 0xB] = 0x10;
-    expect[REC_A + 8] = 0x21;
-    if (memcmp(ps1ram, expect, sizeof(expect)) != 0) {
-        fprintf(stderr, "st00 func_80115D38: the sentinel row differs\n");
-        bad++;
-    }
-    /* miss: nothing changes */
-    c.px = 0x1000;
-    prepare(&c);
-    memcpy(expect, ps1ram, sizeof(expect));
-    st00__func_80115D38(ps1ram + REC_A);
-    if (memcmp(ps1ram, expect, sizeof(expect)) != 0) {
-        fprintf(stderr, "st00 func_80115D38: the miss row differs\n");
-        bad++;
+        if (!(r & FX_MODEL_OK)) {
+            fprintf(stderr, "st00 func_80115D38: the fixture \"%s\": the model differs from the literal image\n", FIXTURES[i].name);
+            bad++;
+        }
     }
     return bad;
 }
@@ -342,8 +350,7 @@ void functest_st00_func_80115D38(void) {
     for (i = 0; i < sizeof(base); i++)
         base[i] = (u8)(rnd() >> 7);
 
-    FT_CHECK(edge_rows() == 0);
-    FT_CHECK(special_rows() == 0);
+    FT_CHECK(fixture_rows() == 0);
 
     /* the collateral-store control: a stray store in the expectation must be rejected by the whole-image comparison */
     {
@@ -351,7 +358,7 @@ void functest_st00_func_80115D38(void) {
 
         prepare(&c);
         memcpy(expect, ps1ram, sizeof(expect));
-        st00__func_80115D38(ps1ram + REC_A);
+        st00__func_80115D38((StgRec *)(ps1ram + REC_A));
         model(expect, &c);
         FT_CHECK(memcmp(ps1ram, expect, sizeof(expect)) == 0);
         expect[0x123456] ^= 0x10;
@@ -361,15 +368,23 @@ void functest_st00_func_80115D38(void) {
     for (i = 0; i < NCASE; i++)
         gen_case(&cases[i]);
 
-    /* the model-only controls */
+    /* the model-only controls: each fault is first run through the fixture runner (the model on the initial image against the literal image) and must be
+     * rejected there; the first sweep cases (model against the C) must reject it too */
     for (w = 1; w <= 11; w++) {
-        unsigned rejected = 0;
+        unsigned rejected = 0, fx_rejected = 0;
+
+        for (i = 0; i < NFX; i++)
+            if (!(fixture_run(&FIXTURES[i], w) & FX_MODEL_OK))
+                fx_rejected++;
+        if (fx_rejected == 0)
+            fprintf(stderr, "st00 func_80115D38: the wrong model %u is not rejected by any fixture\n", w);
+        FT_CHECK(fx_rejected > 0);
 
         for (i = 0; i < NCTRL; i++) {
             g_wrong = w;
             prepare(&cases[i]);
             memcpy(expect, ps1ram, sizeof(expect));
-            st00__func_80115D38(ps1ram + cases[i].rec);
+            st00__func_80115D38((StgRec *)(ps1ram + cases[i].rec));
             model(expect, &cases[i]);
             g_wrong = 0;
             if (memcmp(ps1ram, expect, sizeof(expect)) != 0)
