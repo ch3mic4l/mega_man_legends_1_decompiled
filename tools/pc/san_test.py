@@ -19,7 +19,11 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
      (build/pc/pc_gtetest, when built; else only the sanitizer run counts, and the line says so);
   4. the check programs on the disc image, through their wrappers (`tools/pc/{cd,xa,data,gtelib}_check.py --program build/pc-san/...`, output
      under build/pc-san/): `make pc-cd`, `make pc-xa`, `make pc-data` and `make pc-gtelib` on the sanitized programs. Needs disks/us/MML.cue and
-     extract/us/disc.xml (`make extract`); without them the step is skipped and the last line says so. `--no-disc` skips it on purpose.
+     extract/us/disc.xml (`make extract`); without them the step is skipped and the last line says so. `--no-disc` skips it on purpose;
+  5. the game itself, `pc_game` through `tools/pc/game_run.py --program build/pc-san/pc_game` (scratch card, own process group, log
+     build/pc-san/game/pc_game.log) on the scripted path (START at `cd:9+400`, CROSS at `cd:9+700`, at most 9,000 passes): it must end as the
+     normal build does, at a `pc_missing_*` stop line or by returning (`game_run.py` exit 0, both presses down), with no sanitizer report in
+     its output or its log. Same disc condition as 4.
 
 Every output directory (gte, cdtest-work, xatest-work, padtest-work and the wrappers' cd, xa, data under the build directory) is checked
 and made fresh before anything runs: a symbolic link among its components or inside it, a hard-linked file, or a path outside build/
@@ -356,6 +360,43 @@ def run_wrappers(rep, build, env, timeout):
             rep.ok(name, secs, line[:110])
 
 
+GAME_PRESSES = ("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS")
+GAME_FRAMES = "9000"
+
+
+def run_game(rep, build, env, timeout):
+    """The sanitized `pc_game` on the scripted path (docs/pc-port.md, "Sanitizers"): `game_run.py` runs it on the disc image with a scratch
+    card; a stop at a `pc_missing_*` stub or a return with the frame bound is a pass (exit 0), a sanitizer report in the program's output
+    or its log is not (a UBSan report stops the program, so it is also a nonzero exit; an ASan leak report at exit is only text).
+    Three groups nest here (this script, `game_run.py`, the game in a session of its own): a signal to this script reaches `game_run.py`
+    only, and `game_run.py` stops the game's group itself within its SIGNAL_GRACE, inside `run()`'s 0.75 s."""
+    rel = build.relative_to(ROOT).as_posix()
+    rep.programs += 1
+    name = "pc_game (scripted path) via game_run.py"
+    log_rel = f"{rel}/game/pc_game.log"
+    code, out, err, secs = run([PYTHON, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", f"{rel}/pc_game", "--log", log_rel,
+                                *GAME_PRESSES, "--frames", GAME_FRAMES, "--timeout", str(int(timeout))], env, timeout + 30)
+    log = read_log(build / "game" / "pc_game.log")
+    stop = next((l for l in out.splitlines() if l.startswith("pc-game: stopped at pc_missing_")
+                 or l.startswith("pc-game: exited with status 0")), None)
+    if code is None:
+        rep.fail(name, f"timeout after {timeout} s", out, err)
+    elif code != 0:
+        rep.fail(name, f"exit {code}: {last_line(out)[:120]}", out, err)
+    elif SANITIZER_REPORT.search(err + out):
+        rep.fail(name, "exit 0 but a sanitizer report", out, err)
+    elif log is None:
+        rep.fail(name, f"exit 0 but no log {log_rel}: the program's stderr cannot be checked", out, err)
+    elif SANITIZER_REPORT.search(log):
+        rep.fail(name, f"a sanitizer report in {log_rel}", "", tail(log, 20))
+    elif stop is None:
+        rep.fail(name, f"no pc_missing_* stop and no return (last: {last_line(out)[:100]!r})", out, err)
+    elif "pc-game: presses: all 2 went down" not in out:
+        rep.fail(name, "the scripted presses did not all go down", out, err)
+    else:
+        rep.ok(name, secs, stop[:110])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run every PC test and check program of the ASan+UBSan tree.")
     ap.add_argument("--build-dir", default=DEFAULT_DIR, help="the sanitizer tree (default %(default)s)")
@@ -373,7 +414,7 @@ def main(argv=None):
             raise SetupError(str(e)) from e
         names = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
                  "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_videotest", "pc_functest", "pc_cardtest", "pc_santest",
-                 "pc_cdcheck", "pc_xacheck", "pc_datacheck"]
+                 "pc_cdcheck", "pc_xacheck", "pc_datacheck", "pc_game"]
         missing = [n for n in names if not (build / n).is_file()]
         if missing:
             raise SetupError(f"not built in {args.build_dir}: {', '.join(missing)} (run `make pc-san`)")
@@ -384,7 +425,7 @@ def main(argv=None):
         wrappers_run = not args.no_disc and (ROOT / CUE).is_file() and (ROOT / DISC_XML).is_file()
         # every output directory is checked and made fresh before anything runs or is written
         w = build.relative_to(ROOT).as_posix()
-        for d in ["gte", "cdtest-work", "xatest-work", "padtest-work"] + ([o for _, _, o, _, _ in WRAPPERS] if wrappers_run else []):
+        for d in ["gte", "cdtest-work", "xatest-work", "padtest-work"] + ([o for _, _, o, _, _ in WRAPPERS] + ["game"] if wrappers_run else []):
             prepare_dir(f"{w}/{d}")
         env = environment()
         rep = Report()
@@ -424,6 +465,7 @@ def main(argv=None):
             print(f"pc-san: the check programs on the disc image are skipped: {disc}")
         else:
             run_wrappers(rep, build, env, t)
+            run_game(rep, build, env, t)
         secs = time.monotonic() - t0
     except SetupError as e:
         print(f"pc-san: setup error: {e}", file=sys.stderr)

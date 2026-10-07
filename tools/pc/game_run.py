@@ -59,7 +59,7 @@ Result, one line:
                                              a stop line), a second stop line (a returning stub), another signal, another exit status,
                                              no stop line, or a hang past the timeout: exit 1
 `MML_PC_MISSING` is forced to `abort` for the child. A timeout, and SIGINT/SIGTERM/SIGHUP to this script, stop the program's whole
-process group (SIGTERM, SIGKILL 2 s later, also when the leader exited) and end with 128+n.
+process group (SIGTERM, SIGKILL 2 s later, 0.3 s after a signal; also when the leader exited) and end with 128+n.
 Exit 2: setup error (no program, no disc image, an unusable log path, the program's own setup error). The log must be under build/ and not a symlink.
 """
 import argparse
@@ -256,11 +256,48 @@ def dump_summary(output, extra):
     return "pc-game: dumps: written " + (", ".join(map(str, got)) or "none") + ("; not reached " + ", ".join(map(str, lost)) if lost else "")
 
 
+SIGNAL_GRACE = 0.3      # seconds from a terminating signal to the SIGKILL of the program's group: a caller that supervises this script
+                        # (tools/pc/san_test.py: SIGKILL of this script's group 0.75 s after its signal; ci_local.sh: 2 s) needs the program's
+                        # group, which is in a session of its own, forcibly gone before that
+
+
+def stop_group(pgid, grace, guard, sig=signal.SIGTERM, signal_grace=SIGNAL_GRACE, poll=0.05):
+    """`sig` to every process of group `pgid`, SIGKILL what is left `grace` seconds later, but no later than `signal_grace` seconds after a
+    terminating signal reached this script (`guard.signum`, seen at a poll, also in the middle of this wait: a signal during a timeout
+    cleanup shortens the deadline of the cleanup already running). A program that ignores `sig` is killed at the deadline. Only this group."""
+    def members():
+        return smoke.permute_guard.group_members(pgid)
+    if not members():
+        return
+    try:
+        os.killpg(pgid, sig)
+    except ProcessLookupError:
+        return
+    deadline = time.monotonic() + grace
+    while members():
+        now = time.monotonic()
+        if guard.signum is not None:
+            deadline = min(deadline, now + signal_grace)
+            signal_grace = float("inf")          # set once, at the first poll that sees the signal
+        if now >= deadline:
+            break
+        time.sleep(poll)
+    if members():
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            return
+        end = time.monotonic() + 5
+        while members() and time.monotonic() < end:
+            time.sleep(poll)
+
+
 def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     """Runs the program; returns (ok, message). `MML_PC_MISSING` is forced to the aborting mode (this is a check: the survey mode is for
     `MML_PC_MISSING=log` by hand). The program leads a process group; on a timeout, on a normal exit and when SIGINT/SIGTERM/SIGHUP
-    reaches this script, the whole group gets SIGTERM and what is left `grace` seconds later SIGKILL (`smoke.kill_group`), whatever the
-    leader did, and the leader is reaped; an interruption then raises `smoke.Terminated`."""
+    reaches this script, the whole group gets SIGTERM and what is left `grace` seconds later SIGKILL (`stop_group`; after a signal no
+    later than SIGNAL_GRACE seconds, also when it arrives during a cleanup), whatever the leader did, and the leader is reaped; an
+    interruption then raises `smoke.Terminated`."""
     def child():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     env = {**os.environ, "MML_PC_MISSING": "abort"}
@@ -282,7 +319,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                     break
                 time.sleep(poll)
         finally:
-            smoke.kill_group(proc.pid, grace, sig=signal.SIGTERM)       # also after an exit: a descendant must not outlive the run
+            stop_group(proc.pid, grace, guard)       # also after an exit: a descendant must not outlive the run
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:

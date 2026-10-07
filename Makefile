@@ -97,8 +97,8 @@ help:
 	@echo "               make redux; not part of make, make check, make pc-test)"
 	@echo "make pc-san   the PC build with ASan+UBSan in build/pc-san/ (configure_pc.py --sanitize; every test and check program, SDL3 shared with build/pc and not"
 	@echo "               instrumented; nice -j$(PC_JOBS)); not part of make, make check or ci_local.sh's default"
-	@echo "make pc-san-test  make pc-san, then tools/pc/san_test.py: 11 negative controls (the sanitizers must stop each), every make pc-test program, the GTE replay"
-	@echo "               (equal to the normal build's), and the pc-cd/pc-xa/pc-data programs on the disc image when present; ~30 s; last line pc-san: PASS/FAIL"
+	@echo "make pc-san-test  make pc-san, then tools/pc/san_test.py: 12 negative controls (11 the sanitizers must stop, none must pass), every make pc-test program, the GTE replay"
+	@echo "               (equal to the normal build's), the pc-cd/pc-xa/pc-data programs and the sanitized pc_game (scripted path) on the disc image when present; ~100-120 s; last line pc-san: PASS/FAIL"
 	@echo "make redux     build PCSX-Redux + OpenBIOS from source into bin/ (30-60 min, needs apt"
 	@echo "               packages; tools/build_redux.sh, pins in tools/redux.lock; see docs/emulator.md)"
 

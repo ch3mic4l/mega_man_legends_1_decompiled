@@ -83,7 +83,7 @@ import smoke  # noqa: E402
 
 PROGRAMS = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
             "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_videotest", "pc_functest", "pc_cardtest", "pc_santest", "pc_cdcheck", "pc_xacheck",
-            "pc_datacheck"]
+            "pc_datacheck", "pc_game"]
 
 
 def alive(pid):
@@ -102,6 +102,15 @@ def wait_for(path, secs=10):
     while time.monotonic() < end:
         if path.is_file() and path.read_text().strip():
             return int(path.read_text())
+        time.sleep(0.05)
+    raise AssertionError(f"{path} never written")
+
+
+def wait_for_text(path, secs=10):
+    end = time.monotonic() + secs
+    while time.monotonic() < end:
+        if path.is_file() and len(path.read_text().split()) == 2:
+            return
         time.sleep(0.05)
     raise AssertionError(f"{path} never written")
 
@@ -196,6 +205,76 @@ def test_ci_local_style_group_kill_of_the_runner_leaves_nothing(tmp_path):
             pass
         if pidfile.is_file() and pidfile.read_text().strip() and alive(int(pidfile.read_text())):
             os.kill(int(pidfile.read_text()), signal.SIGKILL)
+
+
+# the nested topology of the game step: san_test.run() -> game_run.run() -> the game, three process groups in three sessions
+
+STUBBORN_GAME = textwrap.dedent("""\
+    #!%(py)s
+    import os, signal, subprocess, sys, time
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, signal.SIG_IGN)
+    child = subprocess.Popen([sys.executable, "-c", "import signal, time\\nfor s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)\\ntime.sleep(300)"])
+    with open(%(pids)r, "w") as f:
+        f.write("%%d %%d" %% (os.getpid(), child.pid))
+    time.sleep(300)
+    """)
+
+
+@pytest.mark.parametrize("when", ["start", "mid-run", "timeout-cleanup"])
+def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, when):
+    """The real run() around the real game_run.run() around a game (and a child of its own) that ignores SIGTERM, SIGINT and SIGHUP,
+    in the production timing: ci_local.sh's TERM to the runner's group, KILL 2 s later. The signal comes as soon as the game is up, in
+    the middle of the run, and while game_run is already cleaning up after its own timeout (SIGTERM sent, 2 s grace running). Neither
+    the game nor its child may be alive 1.5 s after the signal, and the runner must have ended by itself (143)."""
+    pids = tmp_path / "pids"
+    game = tmp_path / "game"
+    game.write_text(STUBBORN_GAME % {"py": sys.executable, "pids": str(pids)})
+    game.chmod(0o755)
+    timeout = 1.0 if when == "timeout-cleanup" else 120
+    inner = textwrap.dedent(f"""
+        import sys
+        sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
+        import game_run, smoke
+        try:
+            ok, msg = game_run.run({str(game)!r}, {timeout!r}, {str(tmp_path / "log")!r}, [])
+        except smoke.Terminated as e:
+            sys.exit(128 + e.signum)
+        """)
+    outer = textwrap.dedent(f"""
+        import sys
+        sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
+        import san_test, smoke
+        try:
+            san_test.run([{sys.executable!r}, "-c", {inner!r}], san_test.environment(), 300)
+        except smoke.Terminated as e:
+            sys.exit(128 + e.signum)
+        """)
+    runner = subprocess.Popen([sys.executable, "-c", outer], start_new_session=True)
+    victims = []
+    try:
+        wait_for_text(pids)
+        victims = [int(x) for x in pids.read_text().split()]
+        time.sleep({"start": 0.0, "mid-run": 1.5, "timeout-cleanup": 1.5}[when])      # the cleanup of a 1 s timeout runs from 1.0 to 3.0
+        assert all(alive(v) for v in victims)
+        t0 = time.monotonic()
+        os.killpg(runner.pid, signal.SIGTERM)
+        try:
+            rc = runner.wait(timeout=1.5)
+        except subprocess.TimeoutExpired:
+            rc = None
+        left = [v for v in victims if alive(v)]
+        took = time.monotonic() - t0
+        assert not left, f"{len(left)} of the game's processes outlived the signal by {took:.1f} s"
+        assert rc == 128 + signal.SIGTERM, f"the runner had not ended by itself after {took:.1f} s (poll: {rc})"
+    finally:
+        try:
+            os.killpg(runner.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        for v in victims:
+            if alive(v):
+                os.kill(v, signal.SIGKILL)
 
 
 # finding 2: the output paths
@@ -328,4 +407,68 @@ def test_a_ubsan_report_in_a_log_is_caught(tmp_path, monkeypatch, capsys):
 def test_a_wrapper_that_leaves_no_log_is_a_failure(tmp_path, monkeypatch, capsys):
     root, build = fake_wrappers(tmp_path, monkeypatch, None)
     assert len(run_wrappers_of(build).failed) == len(san_test.WRAPPERS)
+    assert "no log" in capsys.readouterr().out
+
+
+# the sanitized game (run_game): game_run.py faked
+
+def fake_game(tmp_path, monkeypatch, *, code=0, line="pc-game: stopped at pc_missing_func: st00:func_X (0x80112568, 372 bytes asm)",
+              presses="pc-game: presses: all 2 went down", log_text="pc_game: ok\n", write_log=True):
+    root, build, ran = fake_tree(tmp_path, monkeypatch)
+    (root / "tools" / "pc").mkdir(parents=True)
+    (build / "game").mkdir()
+    body = textwrap.dedent(f"""
+        import sys
+        log = sys.argv[sys.argv.index("--log") + 1]
+        assert "--program" in sys.argv and "--press" in sys.argv and "--frames" in sys.argv
+        if {write_log!r}:
+            open(log.replace("build/pc-san", {str(build)!r}), "w").write({log_text!r})
+        print({line!r})
+        print({presses!r})
+        print("pc-game: output in " + log)
+        sys.exit({code})
+        """)
+    (root / "tools" / "pc" / "game_run.py").write_text(body)
+    monkeypatch.setattr(san_test, "PYTHON", sys.executable)
+    return build
+
+
+def run_game_of(build):
+    rep = san_test.Report()
+    san_test.run_game(rep, build, san_test.environment(), 60)
+    return rep
+
+
+def test_the_game_stopped_at_a_stub_with_a_clean_log_passes(tmp_path, monkeypatch, capsys):
+    assert run_game_of(fake_game(tmp_path, monkeypatch)).failed == []
+    capsys.readouterr()
+
+
+def test_the_game_returning_with_its_frame_bound_passes(tmp_path, monkeypatch, capsys):
+    build = fake_game(tmp_path, monkeypatch, line="pc-game: exited with status 0 (pc_game: frames 9000 reached)")
+    assert run_game_of(build).failed == []
+    capsys.readouterr()
+
+
+def test_a_sanitizer_report_in_the_games_log_fails_with_exit_0(tmp_path, monkeypatch, capsys):
+    build = fake_game(tmp_path, monkeypatch, log_text="==1==ERROR: LeakSanitizer: detected memory leaks\n")
+    assert len(run_game_of(build).failed) == 1
+    assert "LeakSanitizer" in capsys.readouterr().out
+
+
+def test_a_ubsan_stop_of_the_game_fails(tmp_path, monkeypatch, capsys):
+    build = fake_game(tmp_path, monkeypatch, code=1, line="pc-game: FAIL (exit status 1)",
+                      log_text="x.c:1:2: runtime error: store to address 0x1 with insufficient space\n")
+    assert len(run_game_of(build).failed) == 1
+    capsys.readouterr()
+
+
+def test_a_game_that_neither_stopped_nor_returned_or_missed_a_press_fails(tmp_path, monkeypatch, capsys):
+    assert len(run_game_of(fake_game(tmp_path, monkeypatch, line="pc-game: something else")).failed) == 1
+    assert len(run_game_of(fake_game(tmp_path / "b", monkeypatch, presses="pc-game: presses: 1 of 2 went down")).failed) == 1
+    capsys.readouterr()
+
+
+def test_a_game_that_leaves_no_log_is_a_failure(tmp_path, monkeypatch, capsys):
+    assert len(run_game_of(fake_game(tmp_path, monkeypatch, write_log=False)).failed) == 1
     assert "no log" in capsys.readouterr().out
