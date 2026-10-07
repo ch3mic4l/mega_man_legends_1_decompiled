@@ -2670,7 +2670,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (119 functions, 6,626,878 checks in all: 117 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (123 entries, 8,553,252 checks in all: 119 FUNCTIONAL functions, the two MATCHING ones `func_80040E00` and `func_80040E9C`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -2931,13 +2931,32 @@ record over the record's bytes, the count word and the table, the record's +9 on
 mutants of the C rejected (the survivor re-reads the count after the list store, which the host compiler moves back before it; rejected once a barrier forces
 it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `func_8002D50C` reads the word into VZ0, low halfword
 only). Both paths now stop at `st00:func_80111CD0` (1,180 bytes of asm).
+m7-card-t7 (lane 3; `docs/pc-card.md` "T7"): the card layer of `game_80064060.c` in C (Group A: 11 functions, nine matched) and the save-data packer
+(Group B), tested on the real card HLE. `func_80064A7C` (the memory-card ready check, FUNCTIONAL; 1,353,004 checks): the C against the asm's block sequence
+written as a client of the BIOS calls, both on the card HLE from the same world, compared on returns, event records, clock, model state (change flags,
+generations, attached slots, every open descriptor's fields, the directory search), both images and all of `ps1ram`; hand rows, a deterministic case for the
+software flush before `_card_load` (a duplicate-delivery fault: return 0, ready events 0x10), a 6,000-case seeded sweep (card states, stale events, injected
+faults and duplicate deliveries reaching the ERROR, hardware-nonzero and load-other branches), 14 flawed-model controls (13 rejected; the hardware flush before
+`_card_clear` is unobservable, backed by a 1,536-case fault grid), 17 mutants of the C (16 killed, the survivor that flush); the restart after `_card_clear` ≠ 1
+is not reachable on the HLE (asserted). `func_80064C08` (the free blocks of a card, FUNCTIONAL; 558,028 checks): rows run through the C and a model that loads
+the pattern symbols and subtracts and shifts as the asm does (0..15 files, absent card, swapped pattern symbols, a device-less pattern, differing tails, size
+words that wrap or have the high bit set; no row with a non-zero terminator, which leaves the pattern unterminated), and 3,000 seeded directories (one in eight
+with an odd size word) against the model and the construction; three flawed models rejected (pattern literal, signed shift, tail literal); 10 of 13 mutants
+killed (survivors: the pattern's terminator byte on either slot, zero in the real data, and an equivalent `firstfile` test). `card_layer` (not a function: the
+end-to-end check of Group A and `func_8006479C`; 8,408 checks): ready, present?, free blocks, save/load of 0x1F00 bytes under DASH00-04 on both cards, list ×5,
+format, the NEW branch, a full card, size edges with the left-open descriptors' fields checked absolutely, the save header frame, and 374 controls of the
+observation itself (`cf_obs_selftest`); C == model in every scenario. `card_pack` (6,934 checks): the save-data packer `func_80065064` and its callees
+`func_80067D10`, `func_8003B420`, `func_8003BD0C`, `func_8003BDC0` (all MATCHING, tested because the card layer's save path runs through them) against models of
+the asm's load/store order and a by-construction image, on 480 seeded worlds over the whole `ps1ram`, hand rows for stages 5 and 6, 11 flawed-model controls,
+37 selected mutants killed; and the packer's 0x1F00 bytes saved through the C card layer into the HLE image and loaded back in four scenarios, C against model,
+with absolute sizes, block counts and checksums.
 
-**Not yet tested** (every FUNCTIONAL function but the 117 with a test: 118 of 235). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 232 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **235 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 21 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
-blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 214 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 119 with a test are 117 FUNCTIONAL functions (109 of main, eight of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
-tests and are not subtracted below; no tested FUNCTIONAL function has become MATCHING. Untested, by file
+**Not yet tested** (every FUNCTIONAL function but the 119 with a test: 118 of 237). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 234 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **237 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 216 in main, 21 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 216 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
+`-DNON_MATCHING` in that tree). The 123 with a test are 119 FUNCTIONAL functions (111 of main, eight of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`) two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
+tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
 (`game_80043F34.c` has none left); overlays: `st00` 6, `st01` 5, `st07` 2. Several have other evidence (the boot rungs' RAM comparison, `make nonmatching-check`'s
