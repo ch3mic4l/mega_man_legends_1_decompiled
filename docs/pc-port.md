@@ -2781,7 +2781,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (111 functions, 6,393,831 checks in all: 109 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (114 functions, 6,626,710 checks in all: 112 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -3001,12 +3001,26 @@ equivalent survivors (the `0x800` / `0x7FF` rounding that no table value reaches
 at the visited cell, the first quad's scale kept, `D_80098934` / byte 0 after `y3`, and `b` cached are each caught. Not constructible as a fixture: the reload of `D_80098794`.
 The stops measured in r1: the user path (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) stopped at `func_8004174C`
 (`frame_calls=4420`), the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`) at `func_80040818` (7340); neither moved because of this batch.
+The next stops of the user path (m7-userpath4): `func_8003AC24` (main, the HED lookup of the node paired with a key: literal rows, an asm model, flawed-model
+controls and seeded sweeps; 72,223 checks; the final C is 108 bytes against the original's 120, 15 differing lines); `st00:func_8011216C` (the per-frame step of a
+stage-object record: the state handler by byte +8, the IDX node for kind 0xA, bit 1 of byte 0 for kinds 0xA and 0x17, the colour 0x808080 / 0x2404040 from three RTPS
+projections and a depth interpolation; 856 bytes of C against 836, 59 differing lines: hand-written GTE code and the division): 20 literal rows (the image, the SZ /
+MAC / SXY registers by hand), the asm model on the real `RotMatrixY` / `ApplyMatrix` / GTE, nine flawed models, the collateral-store control, 60,000 seeded cases,
+path counters above 150 for each branch; 120,622 checks; 35 mutants of the C, 33 caught, 2 equivalent (matrix words overwritten or multiplied by zero); the division
+of 0x80000000 by -1 (the asm's `break`) is **not exercised** and not shown unreachable (with a rotation camera matrix the values stay far below it);
+`st00:func_80111718` (the reset of a stage-object record at the start of a stage: the stage's opening scenario flag cleared through the 30-slot jump table over the
+stage number, stage 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604, 25 and 28 none; then the state handler; FUNCTIONAL because the jump table
+sits in the overlay's head data, which a C `switch` cannot reuse): 14 literal rows, the asm model, ten flawed models (two delay a store until after the callee), the
+collateral-store control, a recording double of `st00__func_80111810` that snapshots the whole image at its entry (compared with the model's and a literal entry
+image) and changes the record (the closure's stub is weak), 40,000 seeded cases; 40,034 checks. The r1 C cleared the flags at stages 25 and 28 and its test repeated
+the slip (the r2 test, built from the decoded table, fails it in 4,484 checks); delete the double when `func_80111810` becomes C. Both paths now stop at
+`st00:func_80111810`.
 
-**Not yet tested** (every FUNCTIONAL function but the 109 with a test: 118 of 227). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 224 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **227 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 213 in main, 14 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
-blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 213 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 111 with a test are 109 FUNCTIONAL functions (108 of main, `st00_func_80117740` of `st00`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
+**Not yet tested** (every FUNCTIONAL function but the 112 with a test: 118 of 230). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 227 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **230 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 16 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 214 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
+`-DNON_MATCHING` in that tree). The 114 with a test are 112 FUNCTIONAL functions (109 of main, three of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
 tests and are not subtracted below; no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
