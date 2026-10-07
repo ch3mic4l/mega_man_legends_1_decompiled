@@ -473,18 +473,39 @@ static int m_present(int slot) {                 /* TIMEOUT 0, NEW 1, IOE 1, ERR
     return r == 1 ? 0 : (r == 2 ? 1 : (r == 0 ? 1 : -1));
 }
 
+/* the asm of func_80064C08: the 7-byte pattern is copied to the stack from three symbols per slot (lw the word, lh the halfword, lb the byte; sw/sh/sb
+ * into the buffer), the slot test is `bnez a0` (nonzero = the second set), the size is subtracted as a 32-bit word (subu) from 0x1E000 and the result
+ * is shifted with srl (logical) */
+extern u8 D_80098090[], D_80098092[], D_80098098[], D_8009809A[];
+
 static int m_free_blocks(int slot) {
     DIRENTRY buf;
-    s32 left = 0x1E000;
+    char pat[7];
+    const u8 *w = slot ? D_80098094 : D_8009808C;
+    const u8 *h = slot ? D_80098098 : D_80098090;
+    const u8 *b = slot ? D_8009809A : D_80098092;
+    u32 left = 0x1E000;
 
     FT_CHECK(offsetof(DIRENTRY, size) == 0x18);
-    if (t_firstfile(slot ? "bu10:*" : "bu00:*", &buf) == &buf) {
-        left -= buf.size;
+    memcpy(pat, w, 4);
+    memcpy(pat + 4, h, 2);
+    memcpy(pat + 6, b, 1);
+    if (cf_wrong == 15) {                        /* control 15: the pattern taken as the literal of the real data, not read from the symbols */
+        memcpy(pat, slot ? "bu10:*" : "bu00:*", 7);
+    }
+    if (cf_wrong == 17) {                        /* control 17: the word from the symbol, the halfword and the byte as the literal */
+        memcpy(pat + 4, ":*", 3);
+    }
+    if (t_firstfile(pat, &buf) == &buf) {
+        left -= (u32)buf.size;
         while (t_nextfile(&buf) == &buf) {
-            left -= buf.size;
+            left -= (u32)buf.size;
         }
     }
-    return left >> 13;
+    if (cf_wrong == 16) {                        /* control 16: an arithmetic shift of the signed word */
+        return (s32)left >> 13;
+    }
+    return (int)(left >> 13);
 }
 
 static const char *const prefix[2] = {"bu00:", "bu10:"};

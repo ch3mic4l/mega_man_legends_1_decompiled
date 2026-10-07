@@ -80,6 +80,9 @@ extern unsigned cf_cov[CF_COV_N];
 /* a model-only control for flawed-model runs: 0 = the faithful model, 1..CF_WRONG_MAX a defect in the ready sequence */
 extern unsigned cf_wrong;
 #define CF_WRONG_MAX 14
+/* defects of the free-blocks model (func_80064C08's test), numbered after the ready's: 15 the pattern taken as a literal and not read from its
+ * symbols, 16 the signed (arithmetic) shift, 17 the pattern's tail (halfword, byte) taken as a literal */
+#define CF_WRONG_FREE_MAX 17
 
 /* ---- the observation ---------------------------------------------------------------------------------------------------------------- */
 
