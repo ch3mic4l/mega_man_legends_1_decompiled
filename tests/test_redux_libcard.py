@@ -1511,3 +1511,21 @@ def test_the_stale_iii_flag_that_would_make_four_ready_is_refused():
     assert x["expect"]["start_ready"] == [0, 2, 6]
     got = [y for e, ev, w, probs in _start_vector_mutations(pl, "stale_iii", text) if e is x and ev == 4 for y in probs]
     assert any("event 4 " in y and "was ready" in y for y in got)
+
+
+# --- T6 r3: the drained trials -------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("variant, stem", [("nfcd", "dfirst"), ("nfed", "dopen")])
+def test_a_drained_trial_takes_the_calls_completion_before_the_info_pair(variant, stem):
+    steps = plan(variant)
+    tags = [p["tag"] for p in steps if p["case"] == variant]
+    names = tags[tags.index(f"X3-{stem}"):]
+    # the call, (the close of an open), the drain, the rest, the flush that must find nothing, then the pair, each info waited out
+    want = [f"Z3-{stem}-drain", f"Z3-{stem}-settle", f"Z3-{stem}-flush", f"I3-{stem}", f"I3-{stem}-wait", f"I3-{stem}-again", f"I3-{stem}-again-wait"]
+    assert [n for n in names if n in want] == want
+    by = {p["tag"]: p for p in steps if p["case"] == variant}
+    for tag in (f"I3-{stem}", f"I3-{stem}-again"):
+        # both infos must start with no event ready and be accepted (a nonzero return): the pair is the pending state's, not a stale one
+        assert by[tag]["expect"] == {"ret": "nonzero", "start_ready": []}
+    # the undrained kinds keep their plan (no expectations on the pair)
+    assert "expect" not in by["I1-firstfile"] or by["I1-firstfile"]["expect"] == {}
