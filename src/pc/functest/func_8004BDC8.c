@@ -541,8 +541,9 @@ static int bd_ncalls, bd_ntrap;
 static sigjmp_buf bd_jmp;
 static volatile sig_atomic_t bd_armed;
 
-/* a callee's own division trap (func_8004FF14 divides by a computed denominator, asm `break 7`): the model reaches it through the real callee, so the case is skipped like the
- * model's own trap flags */
+/* a division trap that nothing predicted: the model's own divisions and func_8004FF14's denominator (the model reaches that callee for real) set the model's trap flag before
+ * anything is run (bd_ff14_trap, bdmodel.h), so a trap that still happens, in the model or in the C, is a failed check, never a skipped input. The handler only gets back to the
+ * check; a sanitized build stops at the division itself, which is a failure too. */
 static void bd_on_fpe(int sig) {
     (void)sig;
     if (bd_armed)
@@ -563,7 +564,9 @@ static void bd_case(const BIn *in, u32 res) {
     memcpy(want, snap, BD_LEN);
     if (sigsetjmp(bd_jmp, 1) != 0) {
         bd_armed = 0;
-        bd_ntrap++;
+        if (!bd_quiet)
+            fprintf(stderr, "func_8004BDC8: type 0x%X: the model trapped without its trap flag\n", in->type);
+        BD_OK(0);
         return;
     }
     bd_armed = 1;

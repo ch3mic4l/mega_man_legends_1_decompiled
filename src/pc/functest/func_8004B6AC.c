@@ -286,6 +286,9 @@ static s32 m_bt(Exp *e, int idx, u16 *box, s32 type) {
 
 static unsigned bd_type_hits[256];
 
+/* the control of the model-phase trap check (trap_control): while it is set, func_8004BDC8's model raises SIGFPE, the asm's `break 7`, as a callee's division regression would */
+static int ctl_raise;
+
 /* func_8004BDC8 on its asm model (bdmodel.h): the image is the box words and the scratchpad window the walk has now; the callees run for real on the real scratchpad, the part of the
  * window below the model's own image (0x30..0xAF) comes back from there, the rest from the image */
 static s32 m_bdc8(Exp *e, const u16 *box, u32 type, int *trap) {
@@ -293,6 +296,8 @@ static s32 m_bdc8(Exp *e, const u16 *box, u32 type, int *trap) {
     u32 i;
     s32 r;
 
+    if (ctl_raise)
+        raise(SIGFPE);
     for (i = 0; i < BD_AREA_LEN; i++)
         img[i] = (u8)(0xA0 | ((i * 5) & 0xF));
     for (i = 0; i < 6; i++)
@@ -781,7 +786,9 @@ static unsigned fx_fail;
 static sigjmp_buf fpe_jmp;
 static volatile sig_atomic_t fpe_armed;
 
-/* a callee's own division trap (func_8004FF14 divides by a computed denominator, asm `break 7`): the case is dropped like the model's own trap flags */
+/* a division trap (the asm's `break 7`) in the model's callee chain or in the C. The asm's own divisions and func_8004FF14's denominator are predicted by the model
+ * (`e.dtrap`, a skipped input); a SIGFPE is therefore an unexpected trap, a failed check and never a skipped input. The handler only gets back to the check (a sanitized
+ * build stops at the division itself, which is a failure too). */
 static void on_fpe(int sig) {
     (void)sig;
     if (fpe_armed)
@@ -809,7 +816,9 @@ static const char *diff_window(const u8 *a, const u8 *b) {
 }
 
 static unsigned n_cases, n_dropped, n_ceil, n_floor, n_f6, n_ping, n_y_only, n_xz, n_e304_in, n_e304_out, n_bd_calls, n_bd_nz, n_add106, n_add108, n_add10a, n_shifta, n_shiftb, n_dtrap, n_big, n_empty, n_mism, n_masked, n_pass2, n_zero,
-    n_ret_dx, n_ret_dz, n_all_dirs;
+    n_ret_dx, n_ret_dz, n_all_dirs, n_unexp;
+
+static int ctl_on; /* the trap control is running: an unexpected model-phase trap is counted, not a failed check */
 
 /* runs the C on the state set up in the scratchpad and ps1ram and compares it with the model (and the literal row `fx`, when given); returns 1 when the model
  * would reach BDC8 (nothing is called) */
@@ -827,9 +836,13 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
     memcpy(e.sc, snap, sizeof(snap));
     if (sigsetjmp(fpe_jmp, 1) != 0) {
         fpe_armed = 0;
-        n_dtrap++;
         memcpy(g_scratch + SP_LO, snap + SP_LO, SP_LEN);
-        return 1;
+        n_unexp++;
+        if (!ctl_on) {
+            fprintf(stderr, "func_8004B6AC %s: the model's callee chain trapped (division by zero) where the asm model predicted no trap\n", what);
+            FT_CHECK(0);
+        }
+        return 0;
     }
     fpe_armed = 1;
     model(a, &e);
@@ -1132,6 +1145,29 @@ static void run_case(int mode) {
     } while (1);
 }
 
+/* the control of the model-phase trap check: a SIGFPE raised in the model (func_8004BDC8's model, which a fixture reaches) must be detected as an unexpected trap (in a real run:
+ * a failed check) and the case not retried, and must change neither the predicted-trap count, the dropped-case count nor the BDC8 call count; without a raise none is seen. The
+ * failed check itself is not run here (it would fail the test), `ctl_on` counts instead. */
+static void trap_control(void) {
+    unsigned f, dtrap = n_dtrap, dropped = n_dropped, calls = n_bd_calls, base = n_unexp;
+    int hit = 0;
+
+    FT_CHECK(base == 0);
+    ctl_on = 1;
+    for (f = 0; f < sizeof(fixtures) / sizeof(fixtures[0]) && !hit; f++) {
+        ctl_raise = 1;
+        fx_run(&fixtures[f]);
+        ctl_raise = 0;
+        hit = n_unexp == base + 1;
+        FT_CHECK(n_unexp == base + (unsigned)hit); /* at most one, and only if the fixture reached the model's BDC8 */
+        FT_CHECK(n_bd_calls == calls);              /* the raise comes before the model's first BDC8 step: no call counted */
+    }
+    ctl_on = 0;
+    FT_CHECK(hit);
+    FT_CHECK(n_dtrap == dtrap && n_dropped == dropped); /* neither a predicted trap nor a drop */
+    n_unexp = base;                                     /* the detected one is the control's, not the run's */
+}
+
 void functest_func_8004B6AC(void) {
     int i;
     u32 old_table[8];
@@ -1145,6 +1181,8 @@ void functest_func_8004B6AC(void) {
     memcpy(old_args, ps1ram + ARGS, 16);
     run_fixtures();
     FT_CHECK(fx_fail == 0);
+    FT_CHECK(n_unexp == 0); /* a run without the injection sees no unexpected trap */
+    trap_control();
     for (i = 0; i < 4000; i++)
         run_case(0);
     for (i = 0; i < 1500; i++)
@@ -1160,7 +1198,7 @@ void functest_func_8004B6AC(void) {
     FT_CHECK(n_bd_calls > 500 && n_bd_nz > 100); /* BDC8 reached, with a nonzero result */
     FT_CHECK(n_add106 >= 2 && n_add108 >= 1 && n_add10a >= 3); /* the adjustment's additions of nonzero corrections (the rows and the sweeps) */
     FT_CHECK(n_shifta > 50 && n_shiftb > 50);                  /* the shifts S+0x100.. and S+0x10C.. */
-    FT_CHECK(n_dtrap < 50);
+    FT_CHECK(n_unexp == 0);
     FT_CHECK(n_e304_in > 100 && n_e304_out > 100);
     FT_CHECK(n_big > 100 && n_empty > 10 && n_mism > 50 && n_masked > 100 && n_zero > 100);
     FT_CHECK(n_dropped < n_cases);

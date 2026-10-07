@@ -36,7 +36,9 @@ static void model(u8 *r, s16 a1, Stat *st) {
         st->dflt++;
         goto tail;
     }
-    st->sel_hit[sel]++;
+    if (sel < 8) { /* the wrong model 1 sends the selector 8 here too (the compare is 9): it has no counter */
+        st->sel_hit[sel]++;
+    }
     switch (sel) {
     case 0:
         r[0x174] = 0x86;

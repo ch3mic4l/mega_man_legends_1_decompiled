@@ -128,6 +128,23 @@ static s32 bd_callee(u8 *img, int fn, s32 a2) {
     return r;
 }
 
+/* the asm of func_8004FF14 breaks (break 7) on a zero denominator den = dx * dx + dz * dz (32-bit) and (break 6) on -2^31 / -1; the model reaches it through the real callee, so the
+ * predicate is evaluated first, from the image, as func_8004FF14.c's model does (an independent reading of the asm, not the C): the case is a trap of the model and is not run, and
+ * the sanitized build never executes the C division (UBSan reports before the CPU traps) */
+static int bd_ff14_trap(const u8 *img, s32 mode) {
+    s32 dx, dz, t, den, n0, n2;
+
+    if (mode < 0 || mode > 3)
+        return 0;
+    dx = (s32)bd_rs16(img, mode & 1 ? 0xF0 : 0xF8) - ((s32)bd_rs16(img, 0xC0) + ((mode & 1) ? 4 : -4));
+    dz = (s32)bd_rs16(img, mode & 2 ? 0xFC : 0xF4) - ((s32)bd_rs16(img, 0xC4) + ((mode & 2) ? -4 : 4));
+    t = (s32)((u32)dx * (u32)dz);
+    den = (s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz);
+    n0 = (s32)((u32)t * (u32)dz);
+    n2 = (s32)((u32)t * (u32)dx);
+    return den == 0 || (den == -1 && (n0 == INT32_MIN || n2 == INT32_MIN));
+}
+
 #define LH(o) ((s32)bd_rs16(img, (o)))
 #define LHU(o) ((s32)bd_r16(img, (o)))
 #define LBS(o) ((s32)(s8)bd_r8(img, (o)))
@@ -490,6 +507,10 @@ L_C3D4:
 L_E17C: /* func_8004FF14 with the mode (type >> 4) - 2 */
     a1 = (s32)((u32)t9 >> 4);
     a1 = a1 - 2;
+    if (bd_ff14_trap(img, a1)) {
+        *trap = 1;
+        return 0;
+    }
     PI(P_FF14_M0 + (a1 & 3));
     v0 = bd_callee(img, BF_FF14, a1);
     if (v0 == 0) {

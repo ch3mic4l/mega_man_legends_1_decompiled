@@ -59,17 +59,28 @@ s32 func_8002FE74(u32 arg0);
 #define VEC 0x00125000u
 #define ORG 62
 
+/* the control of the trap checks (trap_control): index 0 of the box tests raises SIGFPE, the asm's `break 7`, in the phase `ctl_raise` names (1 the callee chain that is the
+ * model, 2 the C) and is func_8004E304 otherwise and always outside the control */
+static int ctl_raise, ctl_phase;
+static s32 bt_raise(s16 *box, s32 type) {
+    if (ctl_raise != 0 && ctl_raise == ctl_phase) {
+        raise(SIGFPE);
+    }
+    return func_8004E304(box, type);
+}
+
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
+    {PS1_KSEG0_BASE + 0x4E800u, (void (*)(void))bt_raise},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750", "bt_raise"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
 
 /* D_8008AA24 as the game has it: the box tests of the indices 4..7 (func_8004EA10/ECD0/EF90/F150, FUNCTIONAL callees with their own tests) are not in this test's private table, a scene that reached one would abort */
 static void set_table(TsScene *s) {
-    s->table[0] = PS1_FN_ADDR(func_8004E304);
+    s->table[0] = ctl_raise != 0 ? PS1_FN_ADDR(bt_raise) : PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
     s->table[3] = PS1_FN_ADDR(func_8004E750);
@@ -301,17 +312,31 @@ typedef struct {
     u32 n_cases, n_zero, n_x, n_z, n_y, n_keep, n_set, n_reset, n_reset74, n_copy, n_f8000, n_f0, n_vec, n_xz_both, n_xz;
 } Counts;
 static Counts ct;
-static unsigned fx_fail, n_dropped;
+static unsigned fx_fail;
 
 static sigjmp_buf fpe_jmp;
 static volatile sig_atomic_t fpe_armed;
 
-/* a callee's own division trap (func_8004FF14 divides by a computed denominator, asm `break 7`): the random case is dropped */
+/* a division trap (the asm's `break 7`) in the callee chain or in the C: a failed check, never a skipped input. The generator and the fixtures keep every divisor of the chain
+ * (func_8004BDC8's box extents and y ranges, func_8004FF14's denominator) away from zero, so a trap here is an input the game cannot produce or a divisor the C lost. The
+ * handler only gets back to the check: a sanitized build stops at the division itself (UBSan reports before the CPU traps), which is a failure too. */
 static void on_fpe(int sig) {
     (void)sig;
     if (fpe_armed)
         siglongjmp(fpe_jmp, 1);
     signal(SIGFPE, SIG_DFL);
+}
+
+static int ctl_on;        /* the trap control is running: a detected trap is counted, not a failed check */
+static int ctl_seen[3];   /* by phase (1 model, 2 C) */
+
+static void trap_failed(const char *what, int phase) {
+    if (ctl_on) {
+        ctl_seen[phase]++;
+        return;
+    }
+    fprintf(stderr, "func_8004B414 %s: %s trapped (division by zero: the asm would break)\n", what, phase == 1 ? "the callee chain" : "the C");
+    FT_CHECK(0);
 }
 
 static void fill_scratch(void) {
@@ -353,8 +378,10 @@ static int run_one(const Fx *fx, const char *what) {
     vecw = rd32(rec0 + 0x78);
     if (sigsetjmp(fpe_jmp, 1) != 0) {
         fpe_armed = 0;
-        return 1;
+        trap_failed(what, 1);
+        return 0;
     }
+    ctl_phase = 1;
     fpe_armed = 1;
     func_8004B3C0(vecw != 0 ? PS1_P(Vec3i, vecw) : NULL);
     r = func_8004B6AC((SVECTOR *)(ps1ram + REC + 0x14), (SVECTOR *)(ps1ram + REC + 0x2C), (s8)rec0[0x74], (u32)(rec0[1] < 0x10) << 15);
@@ -368,13 +395,14 @@ static int run_one(const Fx *fx, const char *what) {
     memcpy(ps1ram + REC, rec0, REC_LEN);
     if (sigsetjmp(fpe_jmp, 1) != 0) {
         fpe_armed = 0;
-        fprintf(stderr, "func_8004B414 %s: the C trapped where the callee chain did not\n", what);
-        FT_CHECK(0);
+        trap_failed(what, 2);
         return 0;
     }
+    ctl_phase = 2;
     fpe_armed = 1;
     ret = func_8004B414(ps1ram + REC);
     fpe_armed = 0;
+    ctl_phase = 0;
     d = diff_bytes("record byte", ps1ram + REC, e.rec, 0, REC_LEN);
     if (d == NULL)
         d = diff_bytes("scratchpad", g_scratch, e.sc, SP_LO, SP_LEN);
@@ -546,16 +574,22 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b74, s16 *pos, s16 *sav, int *vec, 
         for (b = 0; b < l->nbox; b++) {
             TsBox *x = &l->box[b];
 
-            /* a box of an extent of at least 6 (the offsets change it by at most 4): the box tests divide by it; around the point, so that the tests answer nonzero
-             * and func_8004BDC8 runs for the sub-parts that are not skipped */
-            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3));
-            x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8));
-            x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -3));
-            x->z1 = (u16)(pz - (s16)q->org[2] + rnd(3, 8));
+            /* a box of an extent of at least 10: the box tests divide by it, and the offsets (S+0x124..0x12A, each -2..2) leave func_8004BDC8 the extent plus s with |s| <= 4
+             * (the slope along the axis), so it stays above |s| (extent > 2 * 4) and q = height * s / extent is below the height: every divisor of func_8004BDC8 is nonzero for
+             * a part of nonzero height. Around the point, so that the tests answer nonzero and func_8004BDC8 runs for the sub-parts that are not skipped */
+            x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -5));
+            x->x1 = (u16)(px - (s16)q->org[0] + rnd(5, 8));
+            x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -5));
+            x->z1 = (u16)(pz - (s16)q->org[2] + rnd(5, 8));
             x->cnt = 1 + (int)(rng() % 2);
             for (j = 0; j < TS_MAXPART; j++) {
                 x->part[j].y0 = (u16)(rng() % 4 ? rnd(-50, 0) : rnd(-50, 50));
                 x->part[j].y1 = (u16)(rng() % 4 ? rnd(0, 50) : rnd(-50, 50));
+                /* func_8004BDC8 divides by the part's height yb - ya (the diagonals, directly), by 2 * (yb - ya) + q and by (yb - ya) + q (the slopes: q = (yb - ya) * s / extent is
+                 * smaller than the height, s = the vector's S+0x12A - S+0x128 or S+0x126 - S+0x124 at most 4 against an extent of at least 6): zero for a flat part and only for one */
+                if (x->part[j].y1 == x->part[j].y0) {
+                    x->part[j].y1++;
+                }
                 x->part[j].param = (u16)rng(); /* the flag 0 skips the parts with bit 15 set */
                 if (j == 0) {
                     x->part[j].type = rng() % 5 == 0 ? (u16)(0x100 + rng() % 0x300) : (u16)((rng() % 4) * 16 + rng() % 16); /* the types 0x00..0x3F: the real tests */
@@ -577,21 +611,45 @@ static void run_case(int mode) {
     u32 vecw[3], i;
     char what[32];
 
-    do {
-        gen_case(&s, &b1, &b74, pos, sav, &vec, vecw, mode);
-        fill_scratch();
-        ts_write(&s);
-        for (i = 0; i < REC_LEN; i++)
-            base[i] = (u8)rng();
-        if (vec)
-            for (i = 0; i < 3; i++)
-                wr32(ps1ram + VEC, 4 * i, vecw[i]);
-        put_rec(base, b1, b74, pos, sav, vec ? PS1_KSEG0_BASE + VEC : 0);
-        snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-        if (run_one(NULL, what) == 0)
-            break;
-        n_dropped++;
-    } while (1);
+    gen_case(&s, &b1, &b74, pos, sav, &vec, vecw, mode);
+    fill_scratch();
+    ts_write(&s);
+    for (i = 0; i < REC_LEN; i++)
+        base[i] = (u8)rng();
+    if (vec)
+        for (i = 0; i < 3; i++)
+            wr32(ps1ram + VEC, 4 * i, vecw[i]);
+    put_rec(base, b1, b74, pos, sav, vec ? PS1_KSEG0_BASE + VEC : 0);
+    snprintf(what, sizeof(what), "random case %u", ct.n_cases);
+    run_one(NULL, what);
+}
+
+/* the control of the trap checks: a division trap raised in the callee chain (the model) and one raised only in the C, on a fixture that reaches func_8004BDC8's box test
+ * table entry 0, must each be detected as a trap in its own phase (in a real run: a failed check), and a run without a raise must see none. The failed check itself is
+ * not run here (it would fail the test), `ctl_on` counts instead. */
+static void trap_control(void) {
+    const Fx *x = NULL;
+    unsigned i;
+    int m;
+
+    for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
+        if (strncmp(fixtures[i].name, "BDC8 type 2: x moves to the left edge", 37) == 0)
+            x = &fixtures[i];
+    FT_CHECK(x != NULL);
+    if (x == NULL)
+        return;
+    ctl_on = 1;
+    memset(ctl_seen, 0, sizeof(ctl_seen));
+    fx_run(x);
+    FT_CHECK(ctl_seen[1] == 0 && ctl_seen[2] == 0);
+    for (m = 1; m <= 2; m++) {
+        memset(ctl_seen, 0, sizeof(ctl_seen));
+        ctl_raise = m;
+        fx_run(x);
+        ctl_raise = 0;
+        FT_CHECK(ctl_seen[m] == 1 && ctl_seen[3 - m] == 0);
+    }
+    ctl_on = 0;
 }
 
 void functest_func_8004B414(void) {
@@ -609,13 +667,13 @@ void functest_func_8004B414(void) {
     for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
         fx_run(&fixtures[i]);
     FT_CHECK(fx_fail == 0);
+    trap_control();
     for (i = 0; i < 3000; i++)
         run_case(0);
     for (i = 0; i < 1500; i++)
         run_case(1);
     FT_CHECK(ct.n_zero > 100 && ct.n_y > 200);
     FT_CHECK(ct.n_x > 30 && ct.n_z > 30 && ct.n_xz > 3); /* the x and z branches, alone and in one result */
-    FT_CHECK(n_dropped < ct.n_cases);
     FT_CHECK(ct.n_keep > 30 && ct.n_set > 100);
     FT_CHECK(ct.n_reset > 20 && ct.n_reset74 > 5 && ct.n_copy > 5 && ct.n_f8000 > 5 && ct.n_f0 > 5 && ct.n_vec > 500);
     memcpy(D_8008AA24, old_table, sizeof(old_table));
