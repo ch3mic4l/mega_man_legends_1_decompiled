@@ -46,7 +46,22 @@ inside:
     return x + z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048C60);
+/* The tile (halfword) of the map cell of the point (halfwords x at 0 and z at 4, as func_80048BEC takes them) from the table whose address is
+ * stored at scratchpad 0x48, indexed by the cell number x + z * width; 0 when the point lies outside the map. */
+s32 func_80048C60(s16 *arg0) {
+    u32 x = ((arg0[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    u32 z;
+
+    if (x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+        z = ((arg0[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+            goto inside;
+        }
+    }
+    return 0;
+inside:
+    return (PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + x)[z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))];
+}
 
 s16 func_80048CEC(s32 arg0) {
     return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[arg0];

@@ -4,9 +4,11 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "gte.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "stgspawn.h"
+#include "stagedata.h"
 #include "ovl/stganim.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -103,7 +105,7 @@ void func_8003187C(u8 *arg0);
 void func_80031824(u8 *arg0);
 
 /* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
-extern s8 D_800C1B61[], D_800C356D[];
+extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u8 D_800B51B0[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -1653,17 +1655,205 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80110E58);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111634);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801116DC);
+extern u32 D_8011C88C[];
 
+void func_801116DC(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C88C[arg0->f08])(arg0);
+}
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111718.c). The original is a jump table over the stage
+ * number (30 entries, 7 of them used) kept in the overlay's `head` data, which a C switch cannot reuse, so it cannot match. */
+extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
+extern u8 D_801224EC[], D_801224ED[];
+void func_80111810(StgRec *);
+
+/* The reset of a stage-object record at the start of a stage: byte 0 = 1, bytes 0x1C and 0x1D = -1, the word +0x14 = the entry D_800C1B61 (a signed
+ * byte) of the table the current stage's slot of D_8011C898 addresses, +0x18 = 0, the two flag bytes D_801224EC = -1 and D_801224ED = 0xFF, the scenario
+ * flag of the stage's opening cleared (stages 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; the others none), byte +8 = 1, and then the
+ * state handler func_80111810. */
+void func_80111718(StgRec *arg0) {
+    /* PS1-layout: bytes 0x1C and 0x1D, the words at 0x14 and 0x18 of the record */
+    u8 *b = (u8 *)arg0;
+    u32 *w = (u32 *)arg0;
+    s32 ev = 0;
+
+    arg0->f00 = 1;
+    b[0x1D] = 0xFF;
+    b[0x1C] = 0xFF;
+    w[5] = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
+    w[6] = 0;
+    D_801224EC[0] = 0xFF;
+    D_801224ED[0] = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        ev = 0x630;
+        break;
+    case 9:
+    case 14:
+        ev = 0x610;
+        break;
+    case 19:
+        ev = 0x620;
+        break;
+    case 20:
+        ev = 0x609;
+        break;
+    case 26:
+        ev = 0x605;
+        break;
+    case 29:
+        ev = 0x604;
+        break;
+    }
+    if (ev != 0) {
+        func_8001DCD0(ev);
+    }
+    arg0->f08 = 1;
+    func_80111810(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111718);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111810);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111CD0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011216C);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/st00_func_8011216C.c (pc_functest); the stage-rung RAM compare (M7) is pending.
+ * Matching stopped at 59 differing lines (856 vs 836 bytes; the permuter was not run: what differs is not an ordering of C): the original's GTE code is handwritten (the eight control-register loads go through t4..t6 with
+ * one lui/ori base, a nop pair before each command and the load delay's), which the gte.h macros do not reproduce, and the final colour is a shared
+ * ori with the lui in the branch delay slots. The state-table handler runs first, then: kind 0xA clears bit 1 of flags and stores the word at 0x30
+ * as the node of the IDX entry the word at 0x44 names; with the event 0x606 set and kind 0x17 bit 1 is cleared; unless the event 0x7B0 is set, the
+ * rotated offset (0x100, 0, 0) of the angle (f0C << 10) + (f03 << 11) + 0x800 is added to the record's point at 0x38 (the second point), the
+ * three points (the player's D_800B51C4, the second one, the record's) go through the camera (scratchpad 0x08..0x27) as MAC (the rotated
+ * point, before the projection) and SXY2 (RTPS), and the colour at 0x40 is 0x2404040 when the projected x of the player lies strictly between
+ * the other two and the line through the two points' MACs, interpolated at the player's MAC x, lies in front of the player's MAC z, else 0x808080. */
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+extern u32 D_8011C928[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801124B0);
+void func_8011216C(StgRec *arg0) {
+    SVECTOR sx1, sx2, sx3, sv;
+    VECTOR out, m1, m2, m3;
+    MATRIX m;
+    u32 *w = (u32 *)arg0; /* PS1-layout: the words at 0x30 and 0x44 of the record */
+    s32 v;
+    u32 color;
+
+    PS1_FN(StgFn, D_8011C928[arg0->f08])(arg0);
+    if (arg0->f0D == 0xA) {
+        arg0->f00 &= 0xFD;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+    }
+    if (func_8001DA58(0x606) != 0 && arg0->f0D == 0x17) {
+        arg0->f00 &= 0xFD;
+    }
+    if (func_8001DA58(0x7B0) == 0) {
+        sv.vx = 0x100;
+        sv.vy = 0;
+        sv.vz = 0;
+        ((s32 *)&m)[0] = 0x1000;
+        ((s32 *)&m)[1] = 0;
+        ((s32 *)&m)[2] = 0x1000;
+        ((s32 *)&m)[3] = 0;
+        ((s32 *)&m)[4] = 0x1000;
+        RotMatrixY(arg0->f0C * 0x400 + ((arg0->f03 << 11) + 0x800), &m);
+        ApplyMatrix(&m, &sv, &out);
+        out.vx += arg0->f38.x;
+        sv.vx = out.vx;
+        out.vy += arg0->f38.y;
+        sv.vy = out.vy;
+        out.vz += arg0->f38.z;
+        sv.vz = out.vz;
+        gte_ctc2(0, SP_U32(0x08));
+        gte_ctc2(1, SP_U32(0x0C));
+        gte_ctc2(2, SP_U32(0x10));
+        gte_ctc2(3, SP_U32(0x14));
+        gte_ctc2(4, SP_U32(0x18));
+        gte_ctc2(5, SP_U32(0x1C));
+        gte_ctc2(6, SP_U32(0x20));
+        gte_ctc2(7, SP_U32(0x24));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m1, 0);
+        gte_swc2(26, &m1, 4);
+        gte_swc2(27, &m1, 8);
+        gte_rtps();
+        gte_swc2(14, &sx1, 0);
+        gte_lwc2(0, &sv, 0);
+        gte_lwc2(1, &sv, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m2, 0);
+        gte_swc2(26, &m2, 4);
+        gte_swc2(27, &m2, 8);
+        gte_rtps();
+        gte_swc2(14, &sx2, 0);
+        gte_lwc2(0, &arg0->f38, 0);
+        gte_lwc2(1, &arg0->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m3, 0);
+        gte_swc2(26, &m3, 4);
+        gte_swc2(27, &m3, 8);
+        gte_rtps();
+        gte_swc2(14, &sx3, 0);
+        /* the differences, the product and the sum wrap as the asm's do (u32); the division of 0x80000000 by -1 is the asm's `break 6` */
+        if (m3.vx != m2.vx) {
+            s32 num = (s32)(((u32)m3.vz - (u32)m2.vz) * ((u32)m1.vx - (u32)m2.vx));
+            s32 den = (s32)((u32)m3.vx - (u32)m2.vx);
+
+            if ((s32)((u32)(num / den) + (u32)m2.vz) < m1.vz) {
+                if (sx1.vx < sx2.vx) {
+                    if (sx3.vx < sx1.vx) {
+                        goto dark;
+                    }
+                } else if (sx2.vx < sx1.vx) {
+                    if (sx1.vx < sx3.vx) {
+                        goto dark;
+                    }
+                }
+            }
+        }
+    }
+    color = 0x808080;
+    goto done;
+dark:
+    color = 0x2404040;
+done:
+    arg0->f40 = color;
+}
+#undef SP_U32
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8011216C);
+#endif
+
+s32 func_8003AC24(s32);
+s32 func_80048C60(s16 *);
+
+/* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
+ * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
+ * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
+ * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
+void func_801124B0(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w = (s32 *)arg0;
+    arg0->f00 |= 6;
+    func_8002F9C4(arg0, &arg0->f03);
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    RotMatrixY(arg0->f0C << 10, (MATRIX *)&w[6]);
+    w[17] = func_80048C60((s16 *)&arg0->f38);
+    arg0->f08 += 1;
+    w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
+    w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80112568);
 
@@ -2314,9 +2504,35 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114170);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114370);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114424);
+extern u32 D_8011CB18[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114460);
+void func_80114424(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011CB18[arg0->f08])(arg0);
+}
+
+/* A 16-byte row of the lists the table D_8011CC9C addresses: a tag byte (-1 ends the list) and a word at +8 (PS1-layout). */
+typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
+PS1_LAYOUT(StgRow, 0x10);
+
+extern u32 D_8011CC9C[];
+
+void func_80114460(StgRec *arg0) {
+    s16 i;
+    StgRow *p;
+
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(s16 *)&arg0->state = 0; /* PS1-layout: state and f0B as one halfword */
+    for (i = 0; D_8011CC9C[i] != -1; i++) {
+        if (D_8011CC9C[i] != 0) {
+            p = PS1_P(StgRow, D_8011CC9C[i]);
+            while (p->tag != -1) {
+                p->f8 = 0;
+                p++;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114504);
 
@@ -2368,7 +2584,35 @@ void func_80115A4C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CCE4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115A88);
+void func_80115A88(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w;
+    s32 v;
+    if (func_8001DA58(0x607U) != 0) {
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    arg0->f00 |= 6;
+    func_8002F9C4(arg0, &arg0->f03);
+    w = (s32 *)arg0;
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    arg0->f40 = 0x808080;
+    if (arg0->f03 != 0) {
+        arg0->f08 = 5;
+    } else {
+        arg0->f08 = 1;
+        *(s16 *)&w[8] = 0;
+        v = func_80048C60((s16 *)&arg0->f38);
+        w[17] = v;
+        w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
+        w[12] = func_8003AC24(0x40500);
+    }
+    func_8001DCD0(0x607);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80115B64);
 

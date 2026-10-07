@@ -22,6 +22,14 @@
 #define PS1_KSEG0_BASE 0x80000000
 #define PS1_KSEG1_BASE 0xA0000000
 
+/* A pointer from a KUSEG (physical) address: code that masks a stored address to its low bits (the ordering-table link mask, PSX_TAG_ADDR_MASK) reads
+ * through KUSEG on the PS1; the native port's ps1_to_host does not take KUSEG, so it reads the KSEG0 alias of the same word. */
+#ifdef VERSION_PC
+#define PS1_KUSEG_P(T, v) ((T *)ps1_to_host((u32)(v) | PS1_KSEG0_BASE))
+#else
+#define PS1_KUSEG_P(T, v) ((T *)(v))
+#endif
+
 /* the 1 KB data cache used as scratchpad RAM; the game also uses offsets above 0x400 (up to 0x1D80), so the native
  * port backs PS1_SCRATCH_SIZE bytes */
 #define PS1_SCRATCH_BASE 0x1F800000
@@ -74,6 +82,14 @@
  * (a 0x6000-byte work area inside the stage overlay window; its contents are not identified). */
 #define STAGE_CLEAR_FIRST 0x8015C000
 #define STAGE_CLEAR_LAST 0x80161FFC
+
+/* The stage archive's IDX chunk (include/stagedata.h, an array of 12-byte IdxRecord, record 0 null) at its fixed load address; the same
+ * address as STAGE_CLEAR_FIRST, which is how the stage clear reaches it. func_80115A88 reads the node word of record n. */
+#define STAGE_IDX 0x8015C000
+
+/* The stage archive's HED chunk (include/stagedata.h, HedRecord pairs up to a {0, 0} terminator) at its fixed load address;
+ * func_8003AC24 looks a key up in it. */
+#define STAGE_HED 0x8013A000
 
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
