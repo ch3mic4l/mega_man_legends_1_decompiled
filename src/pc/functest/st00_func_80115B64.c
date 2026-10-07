@@ -7,16 +7,18 @@
  *     is the sentinel D_800BE6D8, stores byte 1 at the pointer, the halfword 0x119 at +2, the words at record+0x38 and record+0x3C at +4 and +8, and
  *     advances the pointer by 0x14; then the word at record+0x30 is stored in the IDX table at 0x8015C008 + 12 * (the signed word at record+0x44)
  *     (the node word of that IDX record), after the queue write (the order shows when the table slot is the queue slot's +4 word or the record's own
- *     pair word).
+ *     pair word). Both the index at +0x44 and the word at +0x30 are loaded after `func_8001A050` returns (15BA0 `lw v1,0x44(s0)`, 15BB0 `lw v1,0x30(s0)`), so a
+ *     queue slot lying on either word changes what the table receives.
  *
  * (1) Hand-derived rows: each is the initial image with only the listed stores applied (expected values written out), compared with the whole of
  * ps1ram after the real C ran (the callees are the production C: func_8001DA58, func_8001A050). (2) `model()`, the asm's steps over a copy of ps1ram,
  * for 6,000 seeded cases (flag clear 1 in 6, the sentinel, slots of the queue, the queue slot over the table slot and the record's own pair, the wrap,
- * negative and large indices), the paths counted; the model-only controls (`g_wrong` 1..11: a store left out, a wrong id, offset, stride, order, test) are each
+ * negative and large indices), the paths counted; the model-only controls (`g_wrong` 1..13: a store left out, a wrong id, offset, stride, order, test, the index or the source word loaded before the queue write) are each
  * rejected by the rows or the first 300 sweep cases, and a stray store in the expectation is rejected by the comparison. Synthetic data only. */
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -25,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_80115B64(void *a);
+void st00__func_80115B64(StgRec *a);
 
 #define FLAG_OFF 0x000BE438u /* D_800BE378 + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
@@ -75,33 +77,38 @@ static void setup(u8 *ram, const Case *c) {
     wr32(ram + QPTR_OFF, c->wptr);
 }
 
-/* the table store; a wrong model may compute an address outside ps1ram, which it then does not store */
-static void table_store(u8 *img, u32 stride, s32 idx, u32 src) {
+/* the table store of `val` at the node word of IDX record `idx`; a wrong model may compute an address outside ps1ram, which it then does not store */
+static void table_store(u8 *img, u32 stride, s32 idx, u32 val) {
     u32 off = IDX_NODE + stride * (u32)idx;
 
     if (off <= PS1_RAM_SIZE - 4)
-        wr32(img + off, rd32(img + src));
+        wr32(img + off, val);
 }
 
-/* the asm on a copy of ps1ram (img), in its order */
+/* the asm on a copy of ps1ram (img), in its order: the index (+0x44) and the node word (+0x30) are loaded after the queue write; the controls 7 (the table
+ * store before the queue write), 12 (the index) and 13 (the node word) read them before it */
 static void model(u8 *img, const Case *c) {
     u32 rec = c->rec;
     u32 p;
     u32 id = g_wrong == 3 ? 0x118u : 0x119u;
     u32 pos = g_wrong == 4 ? rec + 0x34 : rec + 0x38;
     u32 src = g_wrong == 6 ? rec + 0x34 : rec + 0x30;
-    s32 idx = (s32)rd32(img + (g_wrong == 11 ? rec + 0x40 : rec + 0x44));
+    u32 idxoff = g_wrong == 11 ? rec + 0x40 : rec + 0x44;
+    s32 early_idx;
+    u32 early_val;
     u32 stride = g_wrong == 5 ? 8u : 12u;
     u8 mask = g_wrong == 8 ? 2 : 1;
 
     if (!(img[FLAG_OFF] & mask))
         return;
+    early_idx = (s32)rd32(img + idxoff);
+    early_val = rd32(img + src);
     if (g_wrong != 1)
         img[rec + 0xB] = 8;
     if (g_wrong != 2)
         img[rec + 8] = (u8)(img[rec + 8] + 1);
     if (g_wrong == 7)
-        table_store(img, stride, idx, src);
+        table_store(img, stride, early_idx, early_val);
     p = rd32(img + QPTR_OFF);
     if (g_wrong == 9 || p != KSEG0(QSENT)) {
         u32 q = p & PS1_RAM_MASK;
@@ -115,8 +122,12 @@ static void model(u8 *img, const Case *c) {
         if (g_wrong != 10)
             wr32(img + QPTR_OFF, p + 0x14);
     }
-    if (g_wrong != 7)
-        table_store(img, stride, idx, src);
+    if (g_wrong != 7) {
+        s32 idx = g_wrong == 12 ? early_idx : (s32)rd32(img + idxoff);
+        u32 val = g_wrong == 13 ? early_val : rd32(img + src);
+
+        table_store(img, stride, idx, val);
+    }
 }
 
 /* the C on the live image (everything else of ps1ram is `base`); returns 1 when it equals the expectation */
@@ -127,14 +138,14 @@ static void prepare(const Case *c) {
 }
 
 static struct {
-    unsigned clear, set, sentinel, q_slot, q_over_table, rec_over_table, wrap, negidx, bigidx, other_ptr;
+    unsigned clear, set, sentinel, q_slot, q_over_table, rec_over_table, wrap, negidx, bigidx, other_ptr, q_over_idx, q_over_src;
 } cnt;
 
 /* the faithful model against the C, on the whole of ps1ram */
 static int run_model_case(const Case *c) {
     prepare(c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64(ps1ram + c->rec);
+    st00__func_80115B64((StgRec *)(ps1ram + c->rec));
     model(expect, c);
     return memcmp(ps1ram, expect, sizeof(expect)) == 0;
 }
@@ -194,6 +205,19 @@ static const Row ROWS[] = {
      8,
      {{REC_B + 0xB, 8, 1}, {REC_B + 8, 0x31, 1}, {QBASE + 0x3C, 1, 1}, {QBASE + 0x3E, 0x119, 2}, {QBASE + 0x40, 0x31313131, 4}, {QBASE + 0x44, 0x42424242, 4},
       {QPTR_OFF, KSEG0(QBASE + 0x50), 4}, {REC_B + 0x38, 0x0BADF00D, 4}}},
+    /* the queue slot lies on the record's index word: the slot's +4 word (0x44) receives the position's first word (7) before the asm loads the index, so the
+     * table store goes to node 7 (IDX_NODE + 84), not to the initial index 5 */
+    {"queue on index",
+     {REC_A, 1, 0x10, 0x55, 0xAABBCCDD, 7, 0x55667788, 5, KSEG0(REC_A + 0x40)},
+     8,
+     {{REC_A + 0xB, 8, 1}, {REC_A + 8, 0x11, 1}, {REC_A + 0x40, 1, 1}, {REC_A + 0x42, 0x119, 2}, {REC_A + 0x44, 7, 4}, {REC_A + 0x48, 0x55667788, 4},
+      {QPTR_OFF, KSEG0(REC_A + 0x54), 4}, {IDX_NODE + 84, 0xAABBCCDD, 4}}},
+    /* the queue slot lies on the record's node word (+0x30): it receives the position's first word, which the table then takes */
+    {"queue on node word",
+     {REC_A, 1, 0x10, 0x55, 0xAABBCCDD, 0x11223344, 0x55667788, 5, KSEG0(REC_A + 0x2C)},
+     8,
+     {{REC_A + 0xB, 8, 1}, {REC_A + 8, 0x11, 1}, {REC_A + 0x2C, 1, 1}, {REC_A + 0x2E, 0x119, 2}, {REC_A + 0x30, 0x11223344, 4}, {REC_A + 0x34, 0x55667788, 4},
+      {QPTR_OFF, KSEG0(REC_A + 0x40), 4}, {IDX_NODE + 60, 0x11223344, 4}}},
     /* byte +0x0B and the high bits of a larger counter are overwritten / wrapped independently */
     {"preset bytes",
      {REC_A, 1, 0x7F, 0xFF, 0, 0, 0, 0, KSEG0(QBASE + 0x14 * 5)},
@@ -208,7 +232,7 @@ static int row_result(const Row *r, unsigned wrong) {
     g_wrong = wrong;
     prepare(&r->c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64(ps1ram + r->c.rec);
+    st00__func_80115B64((StgRec *)(ps1ram + r->c.rec));
     if (wrong == 0) {
         for (i = 0; i < r->n; i++) {
             if (r->st[i].len == 1)
@@ -237,7 +261,7 @@ static u32 rnd(void) {
 
 static void gen_case(Case *c) {
     u32 k = rnd();
-    u32 w = rnd() % 12;
+    u32 w = rnd() % 14;
 
     memset(c, 0, sizeof(*c));
     c->rec = (k & 8) ? REC_A : 0x00180000u + (rnd() % 0x1000u) * 8;
@@ -286,6 +310,15 @@ static void gen_case(Case *c) {
         c->wptr = KSEG0(QBASE + 0x14 * (rnd() % 24u));
         break;
     }
+    case 8:
+        /* the queue slot's +4 word is the record's index word: the table takes the position's first word as the index (a valid one) */
+        c->wptr = KSEG0(c->rec + 0x40);
+        c->p38 = (u32)((s32)(rnd() % 0x3000u) - 20);
+        break;
+    case 9:
+        /* the queue slot's +4 word is the record's node word */
+        c->wptr = KSEG0(c->rec + 0x2C);
+        break;
     default: c->wptr = KSEG0(0x00060000u + (rnd() % 0x4000u) * 4); break;
     }
     if ((c->wptr & PS1_RAM_MASK) <= QPTR_OFF && (c->wptr & PS1_RAM_MASK) + 0x0C > QPTR_OFF)
@@ -321,6 +354,11 @@ static void count_case(const Case *c) {
         cnt.rec_over_table++;
     if (c->f08 == 0xFF)
         cnt.wrap++;
+    /* the queue slot's +4 word on the index word (a new index differing from the old one), or on the node word (a new value differing from the old one) */
+    if (c->wptr != KSEG0(QSENT) && (c->wptr & PS1_RAM_MASK) + 4 == c->rec + 0x44 && c->p38 != (u32)c->idx)
+        cnt.q_over_idx++;
+    if (c->wptr != KSEG0(QSENT) && (c->wptr & PS1_RAM_MASK) + 4 == c->rec + 0x30 && c->p38 != c->w30)
+        cnt.q_over_src++;
     if (c->idx < 0)
         cnt.negidx++;
     if (c->idx >= 0x3000)
@@ -352,7 +390,7 @@ void functest_st00_func_80115B64(void) {
     /* the collateral-store control: a stray store in the expectation must be rejected by the whole-image comparison */
     prepare(&ROWS[1].c);
     memcpy(expect, live, sizeof(expect));
-    st00__func_80115B64(ps1ram + ROWS[1].c.rec);
+    st00__func_80115B64((StgRec *)(ps1ram + ROWS[1].c.rec));
     model(expect, &ROWS[1].c);
     FT_CHECK(memcmp(ps1ram, expect, sizeof(expect)) == 0);
     expect[0x123456] ^= 0x10;
@@ -366,7 +404,7 @@ void functest_st00_func_80115B64(void) {
         gen_case(&cases[i]);
 
     /* the model-only controls: each wrong model must be rejected by a row or one of the first sweep cases */
-    for (w = 1; w <= 11; w++) {
+    for (w = 1; w <= 13; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++)
@@ -376,7 +414,7 @@ void functest_st00_func_80115B64(void) {
             g_wrong = w;
             prepare(&cases[i]);
             memcpy(expect, live, sizeof(expect));
-            st00__func_80115B64(ps1ram + cases[i].rec);
+            st00__func_80115B64((StgRec *)(ps1ram + cases[i].rec));
             model(expect, &cases[i]);
             g_wrong = 0;
             if (memcmp(ps1ram, expect, sizeof(expect)) != 0)
@@ -397,10 +435,11 @@ void functest_st00_func_80115B64(void) {
     }
     FT_CHECK(bad == 0);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st00 func_80115B64: clear %u set %u sentinel %u qslot %u q_over_table %u rec_over_table %u wrap %u neg %u big %u other %u\n", cnt.clear, cnt.set,
-                cnt.sentinel, cnt.q_slot, cnt.q_over_table, cnt.rec_over_table, cnt.wrap, cnt.negidx, cnt.bigidx, cnt.other_ptr);
+        fprintf(stderr, "st00 func_80115B64: clear %u set %u sentinel %u qslot %u q_over_table %u rec_over_table %u wrap %u neg %u big %u other %u q_over_idx %u q_over_src %u\n",
+                cnt.clear, cnt.set, cnt.sentinel, cnt.q_slot, cnt.q_over_table, cnt.rec_over_table, cnt.wrap, cnt.negidx, cnt.bigidx, cnt.other_ptr, cnt.q_over_idx,
+                cnt.q_over_src);
     FT_CHECK(cnt.clear > 150 && cnt.set > 150 && cnt.sentinel > 150 && cnt.q_slot > 150 && cnt.q_over_table > 150 && cnt.rec_over_table > 150 && cnt.wrap > 150 &&
-             cnt.negidx > 150 && cnt.bigidx > 150 && cnt.other_ptr > 150);
+             cnt.negidx > 150 && cnt.bigidx > 150 && cnt.other_ptr > 150 && cnt.q_over_idx > 150 && cnt.q_over_src > 150);
 
     memcpy(ps1ram, saved, sizeof(saved));
 }
