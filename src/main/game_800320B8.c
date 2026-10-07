@@ -152,7 +152,44 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003234C);
+/* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
+ * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
+ * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument, which is not read.
+ * The shape of the locals (`op = n; op = op == 0`, `new_var`, `int entry`, the unused pad) is the permuter's result (a second run found the zero-score form). */
+void func_8003234C(u8 *arg0) {
+    s32 entry = *(u32 *)(arg0 + 0x98);
+    s8 n;
+    s32 idx;
+    s32 op;
+    u32 next;
+    u8 *new_var;
+    u8 pad[8];
+
+    n = arg0[0xA5] - 1;
+    arg0[0xA5] = n;
+    op = n;
+    op = op == 0;
+    if (op) {
+        idx = *(s8 *)PS1_P(u8, entry + 3);
+        op = idx;
+        new_var = arg0 + 0xA4;
+        if (idx < 0) {
+            if (idx == -1) {
+                arg0[0xA5] = *PS1_P(u8, entry + 1);
+            } else {
+                entry = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
+                *(u32 *)(arg0 + 0x98) = entry;
+                *(u32 *)new_var = *PS1_P(u32, entry);
+            }
+        } else {
+            next = *(u32 *)(arg0 + 0x98);
+            *(u32 *)(arg0 + 0x98) = next + 8;
+            *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next + 8);
+        }
+    }
+    func_800329D4(arg0);
+    func_800325D4(arg0);
+}
 
 /* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
  * byte 3 the control byte: >= 0 steps to the next entry, -1 repeats the hold, other negative values jump to entry (b3 & 0x7F)). */
