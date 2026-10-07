@@ -2670,7 +2670,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (118 functions, 6,626,830 checks in all: 116 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
+**Tested so far** (119 functions, 6,626,878 checks in all: 117 FUNCTIONAL functions and the two MATCHING ones `func_80040E00` and `func_80040E9C`, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `func_8002D22C` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -2922,13 +2922,21 @@ record's index and over its node word (the model loads both after the queue writ
 flawed models (two cache the index or the node word early) and the collateral-store control; 28 checks. `func_80115D38` (188 bytes): every edge, wrap,
 sentinel and miss row a literal image built from the initial snapshot, run through the real C and the model alike, 6,000 seeded cases, 11 flawed models each
 rejected through the fixture runner; 27 checks. `func_801159F8` (84 bytes): 21 hand rows, 6,000 seeded cases, 9 flawed models; 13 checks. Mutants of the C: 9,
-11 and 10, all rejected. Both paths now stop at `st00:func_80114774` (196 bytes of asm).
+11 and 10, all rejected. Both paths then stopped at `st00:func_80114774` (196 bytes of asm).
+m7-userpath6/7/8: twelve box-entry state handlers of `st00` matched (`func_80114774` ... `func_80115330`), `func_801137A4` matched, and `func_80112568`
+(372 bytes, a stage-object state handler: the tile gate and the effect record queued in `D_800BE6D8`) FUNCTIONAL (`docs/hard.md`): 14 hand-derived rows against
+complete literal images (incl. the record whose +9 is on the count word, the counts 0x7FFF and 0x50649), a model in the asm's order (incl. the tile lookup of
+`func_80048C60`), a collateral-store control, 25 flawed-model controls, a seeded sweep of 8,000 cases with 24 path counters (queue slot, list store and effect
+record over the record's bytes, the count word and the table, the record's +9 on the count word, counts up to the last list word of ps1ram); 48 checks. 26 of 27
+mutants of the C rejected (the survivor re-reads the count after the list store, which the host compiler moves back before it; rejected once a barrier forces
+it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `func_8002D50C` reads the word into VZ0, low halfword
+only). Both paths now stop at `st00:func_80111CD0` (1,180 bytes of asm).
 
-**Not yet tested** (every FUNCTIONAL function but the 116 with a test: 118 of 234). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 231 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **234 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 20 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+**Not yet tested** (every FUNCTIONAL function but the 117 with a test: 118 of 235). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 232 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **235 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 214 in main, 21 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 214 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 118 with a test are 116 FUNCTIONAL functions (109 of main, seven of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
+`-DNON_MATCHING` in that tree). The 119 with a test are 117 FUNCTIONAL functions (109 of main, eight of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`) and two MATCHING ones, `func_80040E00` and `func_80040E9C`, which have native
 tests and are not subtracted below; no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
