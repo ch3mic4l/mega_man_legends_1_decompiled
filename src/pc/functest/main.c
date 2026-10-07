@@ -134,6 +134,7 @@ static const struct {
     {"func_8003B140", functest_func_8003B140},
     {"func_800317AC", functest_func_800317AC},
     {"func_8005CCF4", functest_func_8005CCF4},
+    {"func_8003AC24", functest_func_8003AC24},
 };
 
 int main(int argc, char **argv) {

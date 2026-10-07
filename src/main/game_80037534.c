@@ -5,6 +5,7 @@
 #include "psyq/libgte.h"
 #include "memmap.h"
 #include "playerpos.h"
+#include "stagedata.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -1070,7 +1071,29 @@ void func_8003A918(u8 *item) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC24.c). Matching stopped at 13 differing lines (116 vs 120
+ * bytes; best permuter score 165 in 27 minutes): the asm tests the first node, then sets up the walk, and keeps the byte offset in one register beside the
+ * record pointer in another; cc1 reduces the node loads to a second pointer or hoists the walk's set-up above the first test. */
+/* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key arg0: the first record whose key word equals it, going on
+ * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none. */
+s32 func_8003AC24(s32 arg0) {
+    HedRecord *h = (HedRecord *)MEMMAP_PTR(STAGE_HED);
+    u32 i;
+
+    for (i = 0; h[i].node != 0; i++) {
+        if (i >= 0x800) {
+            return 0;
+        }
+        if ((s32)h[i].key == arg0) {
+            return (s32)h[i].node;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
 

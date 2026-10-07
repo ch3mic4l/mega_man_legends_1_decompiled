@@ -79,6 +79,10 @@
  * address as STAGE_CLEAR_FIRST, which is how the stage clear reaches it. func_80115A88 reads the node word of record n. */
 #define STAGE_IDX 0x8015C000
 
+/* The stage archive's HED chunk (include/stagedata.h, HedRecord pairs up to a {0, 0} terminator) at its fixed load address;
+ * func_8003AC24 looks a key up in it. */
+#define STAGE_HED 0x8013A000
+
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
