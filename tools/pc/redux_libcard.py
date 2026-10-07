@@ -1039,52 +1039,102 @@ def case_modes():
 NEWFILE_KINDS = ("control", "firstfile", "control2", "nextfile", "open", "read", "close", "write", "format")
 
 
+def newfile_trial(c, k, kind):
+    """One trial of `newfile`: a rest, `_new_card`, the call under test, then `_card_info` twice (the answers are IOE, NEW when the call did not
+    count, IOE, IOE when it cleared the pending NEW). `kind` is one of NEWFILE_KINDS, or one of the T6 r2 isolation kinds: `pfirst` (a
+    successful `firstfile` before the `_new_card`, no call after it), `popen` (an open for reading before it, no call after it)."""
+    ch = chan(0)
+    a0 = save_name(0, 0)
+    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
+    t = f"{k}-{kind}"
+    prep, call, after = [], None, []
+    if kind.startswith("control"):
+        pass
+    elif kind == "firstfile":
+        call = step(c, f"X{t}", "firstfile", STR_SCAN[0], DIR, **d)
+    elif kind == "pfirst":
+        prep = [step(c, f"P{t}-first", "firstfile", STR_SCAN[0], DIR, **d)]
+    elif kind == "popen":
+        prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True), step(c, f"P{t}-close", "close", 0, fd=1)]
+    elif kind == "nextfile":
+        prep = [step(c, f"P{t}-first", "firstfile", STR_SCAN[0], DIR, **d)]
+        call = step(c, f"X{t}", "nextfile", DIR, look=dir_look("dirent"))
+    elif kind == "open":
+        call = step(c, f"X{t}", "open", a0, 1, opens=True)
+        after = [step(c, f"Z{t}-close", "close", 0, fd=1)]
+    elif kind == "read":
+        prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
+        call = step(c, f"X{t}", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)])
+        after = [wait_step(c, f"Z{t}-wait", hashes=[("dst", DST, 0x80)]), step(c, f"Z{t}-close", "close", 0, fd=1)]
+    elif kind == "close":
+        prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
+        call = step(c, f"X{t}", "close", 0, fd=1)
+    elif kind == "write":
+        prep = [step(c, f"P{t}-open", "open", a0, 2, opens=True)]
+        call = step(c, f"X{t}", "write", 0, SRC, 0x80, fd=1)
+        after = [wait_step(c, f"Z{t}-wait"), step(c, f"Z{t}-close", "close", 0, fd=1)]
+    elif kind == "format":
+        call = step(c, f"X{t}", "format", STR_FMT[0])
+        after = [wait_step(c, f"Z{t}-wait")]
+    else:
+        raise ValueError(f"newfile_trial: unknown kind {kind!r}")
+    st = [step(c, f"R{t}-sync", "VSync", 0), step(c, f"R{t}-rest", "VSync", REST), aflush(c, f"F{t}-a")] + prep
+    st += [aflush(c, f"F{t}-b"), step(c, f"N{t}", "_new_card")]
+    if call is not None:
+        st += [call] + after
+    st += [step(c, f"I{t}", "_card_info", ch), wait_step(c, f"I{t}-wait"),
+           step(c, f"I{t}-again", "_card_info", ch), wait_step(c, f"I{t}-again-wait")]
+    return st
+
+
 def case_newfile():
     """[A] `newfile`: does a file call count as a card call for the `_new_card` the game makes? The control (T1): after `_new_card` the first
     `_card_info` says IOE and the second NEW. Per trial: a rest, `_new_card`, the call under test, then `_card_info` twice: IOE, NEW = the call
     did not count (the control's answers), IOE, IOE = it cleared the pending NEW, NEW first = it was the first call. The calls that need a
     descriptor or a search have it set up before the `_new_card`. The card is not mounted (no `_bu_init`): the first file call, the
-    `firstfile` trial, fails and mounts it (`slot1none`), so `control2` after it says whether the flag is still set for the trials that follow."""
+    `firstfile` trial, fails and mounts it (`slot1none`), so `control2` after it says whether the flag is still set for the trials that follow.
+    One boot = one flag: once a trial clears it every later trial answers IOE, IOE, whatever the call, so the per-call isolation is the
+    `nf*` variants (`case_nf`), one fresh boot each."""
     c = "newfile"
-    ch = chan(0)
-    a0 = save_name(0, 0)
-    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
     st = [step(c, "VSync-0", "VSync", 0), card_snap(c, "snap-start", 0), aflush(c, "flush-0")]
     for k, kind in enumerate(NEWFILE_KINDS):
-        t = f"{k}-{kind}"
-        prep, call, after = [], None, []
-        if kind.startswith("control"):
-            pass
-        elif kind == "firstfile":
-            call = step(c, f"X{t}", "firstfile", STR_SCAN[0], DIR, **d)
-        elif kind == "nextfile":
-            prep = [step(c, f"P{t}-first", "firstfile", STR_SCAN[0], DIR, **d)]
-            call = step(c, f"X{t}", "nextfile", DIR, look=dir_look("dirent"))
-        elif kind == "open":
-            call = step(c, f"X{t}", "open", a0, 1, opens=True)
-            after = [step(c, f"Z{t}-close", "close", 0, fd=1)]
-        elif kind == "read":
-            prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
-            call = step(c, f"X{t}", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)])
-            after = [wait_step(c, f"Z{t}-wait", hashes=[("dst", DST, 0x80)]), step(c, f"Z{t}-close", "close", 0, fd=1)]
-        elif kind == "close":
-            prep = [step(c, f"P{t}-open", "open", a0, 1, opens=True)]
-            call = step(c, f"X{t}", "close", 0, fd=1)
-        elif kind == "write":
-            prep = [step(c, f"P{t}-open", "open", a0, 2, opens=True)]
-            call = step(c, f"X{t}", "write", 0, SRC, 0x80, fd=1)
-            after = [wait_step(c, f"Z{t}-wait"), step(c, f"Z{t}-close", "close", 0, fd=1)]
-        elif kind == "format":
-            call = step(c, f"X{t}", "format", STR_FMT[0])
-            after = [wait_step(c, f"Z{t}-wait")]
-        st += [step(c, f"R{t}-sync", "VSync", 0), step(c, f"R{t}-rest", "VSync", REST), aflush(c, f"F{t}-a")] + prep
-        st += [aflush(c, f"F{t}-b"), step(c, f"N{t}", "_new_card")]
-        if call is not None:
-            st += [call] + after
-        st += [step(c, f"I{t}", "_card_info", ch), wait_step(c, f"I{t}-wait"),
-               step(c, f"I{t}-again", "_card_info", ch), wait_step(c, f"I{t}-again-wait")]
+        st += newfile_trial(c, k, kind)
     st += [aflush(c, "flush-end"), card_snap(c, "snap-end", 0)]
     return st
+
+
+# T6 r2, finding 3: which call clears the new-card flag, one fresh boot per candidate. Every variant runs the same prefix as `newfile`'s first
+# three trials (the control, the `firstfile` that fails and mounts the unmounted card, the second control: the flag is still set after them)
+# and then one trial `NF_TRIAL[name]`, the first call of its kind that can succeed.
+NF_TRIAL = {"nfb": "pfirst", "nfc": "firstfile", "nfe": "open", "nfp": "popen", "nfr": "read"}
+
+
+def case_nf(name):
+    c = name
+    st = [step(c, "VSync-0", "VSync", 0), card_snap(c, "snap-start", 0), aflush(c, "flush-0")]
+    for k, kind in enumerate(("control", "firstfile", "control2", NF_TRIAL[name])):
+        st += newfile_trial(c, k, kind)
+    st += [aflush(c, "flush-end"), card_snap(c, "snap-end", 0)]
+    return st
+
+
+def case_slot1ready():
+    """[A] `slot1ready` (`Mcd1Inserted` false, slot 2 present): `slot1none` with the game's ready wait done first. `slot1none`'s early steps list slot
+    2 with only the HW IOE of an all-events wait taken, while the SW IOE of its `_card_load` is still outstanding; here the ready flow
+    (`ready_steps` on slot 2: the SW-only waits, the long wait for the rest) runs to its end, and only then the scan, the open for read, the read
+    and the close. The calls the game makes on the empty slot 1 (`nocard_steps`) and the scan on slot 2 again follow, as in `slot1none`."""
+    c = "slot1ready"
+    d = dict(fill=[(DIR, 0x28)], look=dir_look("dirent"))
+    a0 = save_name(1, 0)
+    first = [wait_step(c, "flush", rounds=1, quiet=0)] + ready_steps(c, 1, "r2-") + [
+        step(c, "firstfile-2", "firstfile", STR_SCAN[1], DIR, **d),
+        step(c, "nextfile-2", "nextfile", DIR, look=dir_look("dirent")),
+        step(c, "open-r-2", "open", a0, 1, opens=True),
+        step(c, "read-2", "read", 0, DST, 0x80, fd=1, fill=[(DST, 0x100)], hashes=[("dst", DST, 0x80)]),
+        wait_step(c, "wait-read-2", hashes=[("dst", DST, 0x80)]),
+        step(c, "close-r-2", "close", 0, fd=1)]
+    return (first + nocard_steps(c, 0, "e-")
+            + [step(c, "firstfile-2b", "firstfile", STR_SCAN[1], DIR, **d), step(c, "nextfile-2b", "nextfile", DIR, look=dir_look("dirent"))])
 
 
 CASES = dict(init=case_init, idle=case_idle, status1=lambda: case_status(0), infoq=case_infoq, loadq=case_loadq, status2=lambda: case_status(1),
@@ -1094,7 +1144,7 @@ CASES = dict(init=case_init, idle=case_idle, status1=lambda: case_status(0), inf
              full1=case_full1, dirty1=case_dirty1, stale_i=case_stale_i, stale_ii=case_stale_ii, stale_iii=case_stale_iii, stale_z=case_stale_z,
              stale_err=case_stale_err,
              xout=case_xout, xin=case_xin, emptywr=case_emptywr, slot1none=case_slot1none, openasync=case_openasync, modes=case_modes,
-             newfile=case_newfile)
+             newfile=case_newfile, slot1ready=case_slot1ready, **{n: (lambda n=n: case_nf(n)) for n in NF_TRIAL})
 VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "files2"),
                  "infoq": ("init", "idle", "infoq"),
                  "loadq": ("init", "idle", "loadq"),
@@ -1119,7 +1169,11 @@ VARIANT_CASES = {"present": ("init", "idle", "status1", "files1", "status2", "fi
                  "slot1none": ("init", "idle", "slot1none"),
                  "openasync": ("init", "idle", "openasync"),
                  "modes": ("init", "idle", "modes"),
-                 "newfile": ("initn", "idle", "newfile")}
+                 "newfile": ("initn", "idle", "newfile"),
+                 # T6 r2: which call clears the new-card flag (one fresh boot each), and the slot-1-empty game sequence after its ready wait
+                 "nfb": ("initn", "idle", "nfb"), "nfc": ("initn", "idle", "nfc"), "nfe": ("initn", "idle", "nfe"), "nfp": ("initn", "idle", "nfp"),
+                 "nfr": ("initn", "idle", "nfr"),
+                 "slot1ready": ("init", "idle", "slot1ready")}
 # the card image of each slot a variant starts with (`mcd_inspect.IMAGES`; slot -> name); a slot without one gets no file, so Redux makes its own
 VARIANT_IMAGES = {"unfmt": {0: "unformatted", 1: "populated"}, "badhdr": {0: "badhdr"}, "baddir": {0: "baddir"}, "full": {0: "full"},
                   "populated": {0: "populated"}, "popfmt": {0: "populated"}, "dirty": {0: "dirty"}, "stale": {0: "populated"},
@@ -1130,8 +1184,10 @@ VARIANT_IMAGES = {"unfmt": {0: "unformatted", 1: "populated"}, "badhdr": {0: "ba
                   "xin": {0: "file:build/pc/card-image/hle1.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
                   "xinbadsum": {0: "file:build/pc/card-image/hle1.badsum.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
                   "xinbadsize": {0: "file:build/pc/card-image/hle1.badsize.mcd", 1: "file:build/pc/card-image/hle2.mcd"},
-                  "openasync": {0: "populated"}, "modes": {0: "populated"}, "newfile": {0: "populated"}, "slot1none": {1: "populated"}}
-SLOT1_EMPTY = ("slot1none",)             # the variants whose first slot holds no card
+                  "openasync": {0: "populated"}, "modes": {0: "populated"}, "newfile": {0: "populated"}, "slot1none": {1: "populated"},
+                  "nfb": {0: "populated"}, "nfc": {0: "populated"}, "nfe": {0: "populated"}, "nfp": {0: "populated"}, "nfr": {0: "populated"},
+                  "slot1ready": {1: "populated"}}
+SLOT1_EMPTY = ("slot1none", "slot1ready")             # the variants whose first slot holds no card
 SLOT2_EMPTY = ("nocard", "stale", "emptywr")        # the variants whose second slot holds no card
 # the card copies a variant keeps as files beside its log (`<variant>.slot1.mcd`): slot -> the tag of the copy (the plan's `card_snap`).
 # They are what Redux's BIOS wrote, the input of the cross-image check (`make pc-card-image`); formula data only, under build/
