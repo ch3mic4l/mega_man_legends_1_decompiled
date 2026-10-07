@@ -4,7 +4,7 @@
 # a CD event apart: the game's own state differs) or functional (a FUNCTIONAL body of the game differs from the original's behaviour).
 # `note` a one-line reason, `px` the number of differing pixels (required: a moment that differs by another number is reported and
 # fails, so a change is looked at, not absorbed). `state` (class timing only, optional): the state words (buf, db, sx, sy) the moment may differ in,
-# the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). A listed moment that now matches is printed as a note: remove its entry.
+# the display buffer's phase; the stage, the window word, the display mode and the pass counter are never coverable (docs/pc-port.md, "Buffer phase"). `alt` (class timing, with `state`): the other moment whose Redux picture the PC's is compared with, `px` counting against that picture (for a scene that alternates every pass: the same-moment count is then printed, not pinned). A listed moment that now matches is printed as a note: remove its entry.
 # No game data: moment names and counts only. Plain YAML (a repeated key, a merge key, an anchor or an alias is a setup error).
 moments:
   title-logo:
@@ -30,13 +30,15 @@ moments:
   door-a:
     class: timing
     state: [buf, db, sy]
-    note: "opposite phase of the corridor/dark alternation (every pass): PC door-a against Redux door-b is 6,195 px, door-b against door-a 11,086 px, the residue the 3-pass offset's animation advance"
-    px: 76800
+    alt: door-b
+    note: "the scene alternates every pass and the PC is on the other buffer phase: the PC's door-a is compared with Redux's door-b (the same scene state one pass on), the residue the 3-pass offset's animation advance"
+    px: 6195
   door-b:
     class: timing
     state: [buf, db, sy]
-    note: "opposite phase of the corridor/dark alternation, see door-a"
-    px: 76800
+    alt: door-a
+    note: "opposite phase of the corridor/dark alternation, see door-a: the PC's door-b against Redux's door-a"
+    px: 11086
   door-end:
     class: timing
     state: [buf, db, sy]

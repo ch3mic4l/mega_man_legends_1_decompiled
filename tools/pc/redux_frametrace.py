@@ -12,7 +12,13 @@ one line with the vsync count (and the call's mode). The run ends at `--until`, 
 `tools/pc/frametrace_gdb.py` (same line formats). One run is made (about 3 minutes to cd:12+30 here): the premise that Redux is
 deterministic at these moments is `make pc-frame`'s two-run rule.
 
-Exit status: 0 the trace is written, 1 the run failed, 2 setup error.
+The result is judged like `make pc-frame`'s reference: the probe's log must parse and validate for the stopping moment and the presses
+(`redux_frame.validate_log`: the `end` line, no probe error, every press down once), and the trace must be whole
+(`redux_frame.validate_trace`: its completion marker with the counters of every line, the passes in order through the stopping moment, each
+pass's `cd=` the number of `C` lines before it); a trace that is missing, cut off, unwritten or error-bearing is exit 1 (the files are kept).
+Both outputs are checked before Redux starts (`under_build`, no link, a plain file with one hard link) and published all or nothing.
+
+Exit status: 0 the trace is written and whole, 1 the run failed or its evidence is not whole, 2 setup error.
 """
 import argparse
 import sys
@@ -23,6 +29,22 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import redux_frame as rf  # noqa: E402
 import smoke  # noqa: E402
+
+
+def evidence_problems(log_text, trace_path, moments, presses):
+    """[problem, ...]: the probe's log (`rf.parse_log`/`rf.validate_log` for the moment and the presses) and the trace file at `trace_path`
+    (`rf.validate_trace` through the stopping moment) as a clean, finished measurement; empty = fine."""
+    try:
+        log = rf.parse_log(log_text)
+    except ValueError as e:
+        return [f"the probe log does not parse: {e}"]
+    out = rf.validate_log(log, moments, presses)
+    try:
+        text = Path(trace_path).read_text(errors="replace")
+    except OSError as e:
+        return [*out, f"the trace cannot be read: {e.strerror or e}"]
+    stop = log["moments"][0] if log["moments"] else None
+    return [*out, *rf.validate_trace(text, stop=stop, min_pass=stop["pass"] if stop else 0)]
 
 
 def main(argv=None):
@@ -42,13 +64,23 @@ def main(argv=None):
     try:
         with smoke.terminate_guard():
             out = rf.under_build(args.out, "--out")
+            trace_path = rf.checked_destination(out / "redux.trace", "the pass trace")
+            run_log = rf.checked_destination(out / "trace-run.log", "the trace run log")
             presses = rf.load_presses(args.moments)
             moments = [{"name": "until", "spec": args.until}]
-            ok, msg, _, _, _ = rf.run_once(1, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, presses=presses,
-                                           trace=out / "redux.trace")
-            (out / "run1.log").replace(out / "trace-run.log")
+            ok, msg, log_text, _, _ = rf.run_once(1, moments, args.cue, args.elf, args.exe, args.timeout, out, args.redux, presses=presses,
+                                                  trace=trace_path)
+            rf.publish_bytes(run_log, log_text.encode(), "the trace run log")
             print(msg)
-            return 0 if ok else 1
+            if not ok:
+                return 1
+            problems = evidence_problems(log_text, trace_path, moments, presses)
+            for problem in problems:
+                print(f"redux_frametrace: {problem}")
+            if problems:
+                print(f"redux_frametrace: FAIL ({len(problems)} problem(s) with the evidence; the files are kept in {out})")
+                return 1
+            return 0
     except (rf.SetupError, smoke.SetupError) as e:
         print(f"redux_frametrace: setup error: {e}", file=sys.stderr)
         return 2

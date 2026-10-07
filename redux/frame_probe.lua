@@ -86,19 +86,42 @@ local function note_error(text)
     if #P.errors < 5 then P.errors[#P.errors + 1] = text end
 end
 
+local TRACE_COUNT = { lines = 0, tops = 0, cds = 0, pass = 0 }
+
 local function trace(line)
-    if TRACE_FILE then TRACE_BUF[#TRACE_BUF + 1] = line end
+    if not TRACE_FILE then return end
+    TRACE_BUF[#TRACE_BUF + 1] = line
+    TRACE_COUNT.lines = TRACE_COUNT.lines + 1
+    local tag = line:sub(1, 2)
+    if tag == "T " then
+        TRACE_COUNT.tops = TRACE_COUNT.tops + 1
+        TRACE_COUNT.pass = tonumber(line:match("^T (%d+)")) or TRACE_COUNT.pass
+    elseif tag == "C " then
+        TRACE_COUNT.cds = TRACE_COUNT.cds + 1
+    end
 end
 
+-- Writes the buffered lines (the final call adds the completion marker `E lines=.. tops=.. cds=.. pass=..`, the counters of every line
+-- written, and closes the file). Returns true, or false and why: a write, flush or close that failed is never silent (the caller notes it
+-- as a probe error, so `end errors=N` says the trace is not whole; tools/pc/redux_frame.py validate_trace).
 local function trace_flush(final)
-    if not TRACE_FILE then return end
-    TRACE_FILE:write(table.concat(TRACE_BUF, "\n"), #TRACE_BUF > 0 and "\n" or "")
+    if not TRACE_FILE then return true end
+    local text = table.concat(TRACE_BUF, "\n") .. (#TRACE_BUF > 0 and "\n" or "")
     TRACE_BUF = {}
-    TRACE_FILE:flush()
     if final then
-        TRACE_FILE:close()
-        TRACE_FILE = nil
+        text = text .. string.format("E lines=%d tops=%d cds=%d pass=%d\n", TRACE_COUNT.lines, TRACE_COUNT.tops, TRACE_COUNT.cds, TRACE_COUNT.pass)
     end
+    local ok, why = TRACE_FILE:write(text)
+    if not ok then return false, "trace write failed: " .. tostring(why) end
+    ok, why = TRACE_FILE:flush()
+    if not ok then return false, "trace flush failed: " .. tostring(why) end
+    if final then
+        local f = TRACE_FILE
+        TRACE_FILE = nil
+        ok, why = f:close()
+        if not ok then return false, "trace close failed: " .. tostring(why) end
+    end
+    return true
 end
 
 if TRACE_PATH and TRACE_PATH ~= "" then
@@ -335,7 +358,12 @@ end
 
 -- Returns true when the file was written and closed.
 local function dump(final)
-    pcall(trace_flush, final)
+    local tok, tres, twhy = pcall(trace_flush, final)
+    if not tok then
+        note_error("trace flush: " .. tostring(tres))
+    elseif tres == false then
+        note_error(tostring(twhy))
+    end
     local f, why = io.open(LOG_PATH, "w")
     if not f then
         note_error("cannot open the log: " .. tostring(why))

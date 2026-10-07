@@ -182,8 +182,8 @@ ACK_STATE_KEYS = ("buf", "db", "sx", "sy")      # the state words a `timing` ack
 
 
 class Ack:
-    def __init__(self, cls, items, note, px, state=()):
-        self.cls, self.items, self.note, self.px, self.state = cls, items, note, px, tuple(state)
+    def __init__(self, cls, items, note, px, state=(), alt=None):
+        self.cls, self.items, self.note, self.px, self.state, self.alt = cls, items, note, px, tuple(state), alt
 
     def label(self):
         return f"{self.cls}{'/' + '+'.join(self.items) if self.items else ''}: {self.note}"
@@ -192,7 +192,8 @@ class Ack:
 def load_acknowledged(path, known):
     """{moment name: Ack} from the YAML list at `path` (`moments:` name -> {class: gpu|timing|functional, items: [R..] (gpu only,
     required there), note: one line, px: N, state: [buf|db|sx|sy, ...] (timing only, optional: the state words the moment may differ in,
-    see `judge`)}); a missing or malformed file, an unknown moment, a repeated key (yaml here is read by the same strict loader as
+    see `judge`), alt: NAME (timing only, optional, needs `state`: the moment whose Redux picture the PC's is compared with instead, `px`
+    then counting against that one)}); a missing or malformed file, an unknown moment, a repeated key (yaml here is read by the same strict loader as
     pc_vram_acknowledged.yaml) is a SetupError."""
     import redux_vram
     path = Path(path)
@@ -207,7 +208,7 @@ def load_acknowledged(path, known):
         where = f"acknowledged list {path}: moment {name!r}"
         if not isinstance(name, str) or name not in known:
             raise SetupError(f"{where}: no such moment")
-        if not isinstance(e, dict) or not set(e) <= {"class", "items", "note", "px", "state"} or not {"class", "note", "px"} <= set(e):
+        if not isinstance(e, dict) or not set(e) <= {"class", "items", "note", "px", "state", "alt"} or not {"class", "note", "px"} <= set(e):
             raise SetupError(f"{where}: expected a mapping with `class`, `note`, `px` and, for a gpu difference, `items`")
         if e["class"] not in CLASSES:
             raise SetupError(f"{where}: `class` must be one of {', '.join(CLASSES)}")
@@ -225,11 +226,17 @@ def load_acknowledged(path, known):
             if (not isinstance(state, list) or not state or not all(isinstance(k, str) and k in ACK_STATE_KEYS for k in state)
                     or len(set(state)) != len(state)):
                 raise SetupError(f"{where}: `state` must be a list of distinct names from {', '.join(ACK_STATE_KEYS)}")
+        alt = e.get("alt")
+        if "alt" in e:
+            if e["class"] != "timing" or "state" not in e:
+                raise SetupError(f"{where}: `alt` belongs to class timing with a `state` list only (the other buffer phase of the same scene)")
+            if not isinstance(alt, str) or alt not in known or alt == name:
+                raise SetupError(f"{where}: `alt` must name another moment of the list")
         if not isinstance(e["note"], str) or not e["note"].strip() or "\n" in e["note"].strip():
             raise SetupError(f"{where}: `note` must be a one-line, non-empty string")
         if not isinstance(e["px"], int) or isinstance(e["px"], bool) or e["px"] < 0:
             raise SetupError(f"{where}: `px` must be a non-negative integer")
-        acks[name] = Ack(e["class"], list(items), e["note"].strip(), e["px"], state)
+        acks[name] = Ack(e["class"], list(items), e["note"].strip(), e["px"], state, alt)
     return acks
 
 
@@ -242,10 +249,13 @@ def split_state(state, ack):
     return covered, [t for t in state if t not in covered]
 
 
-def judge(name, spec, d, state, acks, off=False):
+def judge(name, spec, d, state, acks, off=False, d_alt=None):
     """(status, [line, ...]): `match`, `ack`, `unexpected`. `d` is a Diff or None; `state` the list of state problems. An entry with `state`
     words (class timing) accepts a difference in exactly those words, whose cause is one pass of phase (the display buffer index and what
-    follows from it); its `px` then also counts the pixels (0: the picture is the same) and a listed word that agrees now is a note."""
+    follows from it); its `px` then also counts the pixels (0: the picture is the same) and a listed word that agrees now is a note.
+    An entry with `alt` (the other buffer phase of a scene that changes every pass) counts `px` against the Redux picture of that other
+    moment instead: `d_alt` is the PC picture's Diff against it (None: equal); the same-moment state words are still compared, and the
+    same-moment count is printed. A picture unrelated to both fails: its count against the alternate is not the pinned one."""
     ack = acks.get(name)
     covered, state = split_state(state, ack)
     stale = [k for k in (ack.state if ack is not None else ()) if not any(t.startswith(k + " PC ") for t in covered)]
@@ -259,8 +269,13 @@ def judge(name, spec, d, state, acks, off=False):
     if state:
         head.append(f"DIFF    {name} ({spec}): the game states differ, not the same moment: " + "; ".join(state))
     if d is not None or covered:
-        px = 0 if d is None else d.count
-        line = describe_diff(name, d, spec) if d is not None else f"{name} ({spec}): the display area is the same"
+        against = ack is not None and ack.alt is not None
+        ref = d_alt if against else d
+        px = 0 if ref is None else ref.count
+        label = f"{name} against {ack.alt}" if against else name
+        line = describe_diff(label, ref, spec) if ref is not None else f"{label} ({spec}): the display area is the same"
+        if against:
+            line += f" (same moment: {0 if d is None else d.count} px differ)"
         if ack is None:
             head.append("DIFF    " + line)
         elif px != ack.px:
@@ -347,16 +362,19 @@ def main(argv=None):
         return 2
     try:
         moments = rf.select_moments(rf.load_moments(a.moments), a.only)
-        acks = load_acknowledged(a.acknowledged, {m["name"] for m in rf.load_moments(a.moments)})
+        listed = rf.load_moments(a.moments)
+        acks = load_acknowledged(a.acknowledged, {m["name"] for m in listed})
+        alts = {acks[m["name"]].alt for m in moments if m["name"] in acks and acks[m["name"]].alt}
+        needed = moments + [m for m in listed if m["name"] in alts and m not in moments]       # the Redux pictures an `alt` compares with
         out = rf.under_build(ROOT / a.out, "--out")
         log = rf.checked_destination(out / "pc_game.log", "the program log")
         pc_png = {m["name"]: rf.checked_destination(out / "pc" / f"{m['name']}.png", "a PC picture") for m in moments}
         diff_png = {m["name"]: rf.checked_destination(out / "diff" / f"{m['name']}.png", "a diff picture") for m in moments}
-        doc, redux = load_redux(out / "redux.json", moments)
+        doc, redux = load_redux(out / "redux.json", needed)
         presses = rf.load_presses(a.moments)
         ref_events = check_presses(doc, presses, out / "redux.json")
         redux_rgb = {}
-        for m in moments:
+        for m in needed:
             p = rf.checked_destination(out / redux[m["name"]]["png"], "a Redux picture")
             try:
                 w, h, rgb = rf.read_png(p.read_bytes())
@@ -446,7 +464,14 @@ def main(argv=None):
             except SetupError as e:
                 print(f"pc-frame: error: {e}", file=sys.stderr)
                 return 2
-        status, lines = judge(name, spec, d, state, acks, bool(pc["off"] and rec["off"]))
+        d_alt = None
+        if name in acks and acks[name].alt:
+            alt_name = acks[name].alt
+            if (w, h) != (redux[alt_name]["w"], redux[alt_name]["h"]):
+                d_alt = Diff(w * h, (0, 0, w - 1, h - 1), 255)
+            else:
+                d_alt, _ = compare_pixels(pc_rgb, redux_rgb[alt_name], w, h)
+        status, lines = judge(name, spec, d, state, acks, bool(pc["off"] and rec["off"]), d_alt)
         print("\n".join(lines))
         if status == "match":
             n_match += 1

@@ -1582,3 +1582,79 @@ def test_redux_frametrace_cli_refuses_a_bad_moment_and_an_outside_output(tmp_pat
     assert rt.main(["--until", "cd:0+1"]) == 2 and "is not pass:P or cd:N+K" in capsys.readouterr().err
     assert rt.main(["--until", "cd:12+30", "--out", str(tmp_path / "x")]) == 2 and "setup error" in capsys.readouterr().err
     assert not (tmp_path / "x").exists()
+
+
+# --- an acknowledged `alt`: the other buffer phase of a scene that changes every pass (m7-bufphase r2) -----------------------
+
+def test_an_alt_entry_counts_the_pixels_against_the_other_moments_picture():
+    d = fr.Diff(76800, (0, 0, 319, 239), 255)                  # the same moment: the whole picture differs
+    d_alt = fr.Diff(6195, (3, 4, 300, 200), 90)
+    ack = fr.Ack("timing", [], "other phase", 6195, ("buf", "db", "sy"), "b")
+    st, lines = fr.judge("a", "cd:12+954", d, PHASE, {"a": ack}, d_alt=d_alt)
+    assert st == "ack" and lines == [
+        "ACK     a against b (cd:12+954): 6195 px differ, bbox 3,4-300,200, max channel difference 90 (same moment: 76800 px differ); state: "
+        + "; ".join(PHASE) + " [timing: other phase]"]
+    # the pinned count is the alternate's: another count is a difference, the same-moment count does not matter
+    st, lines = fr.judge("a", "cd:12+954", d, PHASE, {"a": ack}, d_alt=fr.Diff(6196, (3, 4, 300, 200), 90))
+    assert st == "unexpected" and "listed 6195 px, now 6196" in lines[0]
+    st, lines = fr.judge("a", "cd:12+954", d, PHASE, {"a": ack}, d_alt=None)
+    assert st == "unexpected" and "listed 6195 px, now 0" in lines[0]
+    # the same-moment state check stays: a stage difference is not the same moment, whatever the alternate says
+    st, lines = fr.judge("a", "cd:12+954", d, PHASE + ["stage PC 1 Redux 0"], {"a": ack}, d_alt=d_alt)
+    assert st == "unexpected" and "not the same moment: stage PC 1 Redux 0" in lines[0]
+    # the same moment now matching exactly: the usual note, the entry can go
+    st, lines = fr.judge("a", "cd:12+954", None, [], {"a": ack}, d_alt=d_alt)
+    assert st == "match" and "but now matches" in lines[1]
+
+
+def test_the_alt_of_an_acknowledgement_is_checked(tmp_path):
+    ok = "moments: {a: {class: timing, note: x, px: 1, state: [buf], alt: b}}\n"
+    assert fr.load_acknowledged(ack_file(tmp_path, ok), KNOWN)["a"].alt == "b"
+    assert fr.load_acknowledged(ack_file(tmp_path, "moments: {a: {class: timing, note: x, px: 1}}\n"), KNOWN)["a"].alt is None
+    for body, why in (("moments: {a: {class: gpu, items: [R9], note: x, px: 1, alt: b}}\n", "class timing with a `state` list only"),
+                      ("moments: {a: {class: timing, note: x, px: 1, alt: b}}\n", "class timing with a `state` list only"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [buf], alt: a}}\n", "must name another moment"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [buf], alt: zz}}\n", "must name another moment"),
+                      ("moments: {a: {class: timing, note: x, px: 1, state: [buf], alt: 3}}\n", "must name another moment")):
+        with pytest.raises(fr.SetupError, match=why):
+            fr.load_acknowledged(ack_file(tmp_path, body), KNOWN)
+
+
+def alt_world(tmp_path, monkeypatch):
+    """Redux's `a` is picture 1 and `b` picture 2 (a scene that alternates), the Redux display buffer of `a` is 1, the PC's 0; the PC's `a`
+    is Redux's `b` with one pixel changed (the 3-pass offset's residue)."""
+    ack_file(tmp_path, "moments:\n  a: {class: timing, note: other phase, px: 1, state: [buf], alt: b}\n")
+    near_b = bytearray(picture(2))
+    near_b[0] ^= 0x10
+    w = PcWorld(tmp_path, monkeypatch, rgb_pc={"a": bytes(near_b), "b": picture(2)}, rgb_redux={"a": picture(1), "b": picture(2)})
+    w.ref_doc["moments"][0]["buf"] = 1
+    w.write_ref()
+    return w
+
+
+def test_an_alt_moment_passes_on_the_pinned_residue_against_the_other_picture(tmp_path, monkeypatch, capsys):
+    w = alt_world(tmp_path, monkeypatch)
+    rc, out, err = w.main(capsys)
+    assert rc == 0, out
+    assert out.splitlines()[0].startswith("ACK     a against b (cd:7+3): 1 px differ, bbox 0,0-0,0, max channel difference 16 (same moment: ")
+    assert "state: buf PC 0 Redux 1 [timing: other phase]" in out.splitlines()[0]
+    assert "1 acknowledged" in out.strip().splitlines()[-1] and "0 unexpected" in out.strip().splitlines()[-1]
+
+
+@pytest.mark.parametrize("what", ["solid", "unrelated", "same-moment-picture"])
+def test_a_solid_or_unrelated_frame_fails_an_alt_moment(tmp_path, monkeypatch, capsys, what):
+    """The failure the review reproduced: a completely wrong picture must not be acknowledged by an entry that compares against the other phase."""
+    w = alt_world(tmp_path, monkeypatch)
+    w.rgb_pc["a"] = {"solid": b"\x80" * (W * H * 3), "unrelated": picture(77)[::-1], "same-moment-picture": picture(1)}[what]
+    rc, out, err = w.main(capsys)
+    assert rc == 1, out
+    assert out.splitlines()[0].startswith("DIFF    a against b (cd:7+3): ") and "the count changed: listed 1 px" in out.splitlines()[0]
+
+
+def test_an_alt_moment_needs_the_other_moments_reference_picture_even_when_it_is_not_selected(tmp_path, monkeypatch, capsys):
+    w = alt_world(tmp_path, monkeypatch)
+    w.reached = {"a"}
+    rc, out, err = w.main(capsys, "--only", "a")
+    assert rc == 0, out
+    assert out.splitlines()[0].startswith("ACK     a against b")
+    assert [Path(c[2][c[2].index("--dump-at") + 2]).name for c in w.calls] == ["a.png"]        # only `a` is dumped on the PC

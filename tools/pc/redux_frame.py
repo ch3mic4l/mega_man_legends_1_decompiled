@@ -432,6 +432,60 @@ def validate_log(log, moments, presses=()):
     return out
 
 
+TRACE_TOP_RE = re.compile(r"T (?P<pass>\d+) cd=(?P<cd>\d+) since=(?P<since>\d+) ")
+TRACE_END_RE = re.compile(r"E lines=(?P<lines>\d+) tops=(?P<tops>\d+) cds=(?P<cds>\d+) pass=(?P<pass>\d+)$")
+
+
+def validate_trace(text, stop=None, min_pass=0):
+    """[problem, ...]: why `text` (a pass trace of redux/frame_probe.lua or tools/pc/frametrace_gdb.py) is not a whole trace (empty = fine).
+    A whole trace ends with exactly one completion marker `E lines=L tops=T cds=C pass=P` whose counters are the file's own (every other
+    line, the `T` lines, the `C` lines, the last pass); its `T` lines are the passes 1, 2, ... in order, and each one's `cd=` is the number
+    of `C` lines before it. `stop` ({pass, cd, since}: a moment record of the probe's log) must be one of the passes, with that `cd` and
+    `since`; `min_pass`: the trace must reach at least that pass."""
+    out = []
+    lines = text.splitlines()
+    if not lines:
+        return ["the trace is empty"]
+    ends = [i for i, l in enumerate(lines) if l.startswith("E ")]
+    if not ends:
+        return ["no completion marker (`E lines=.. tops=.. cds=.. pass=..`): a cut-off or unwritten trace"]
+    if len(ends) > 1 or ends[0] != len(lines) - 1:
+        return ["the completion marker is not the last line, or there are several"]
+    m = TRACE_END_RE.match(lines[-1])
+    if not m:
+        return [f"malformed completion marker: {lines[-1][:80]!r}"]
+    body = lines[:-1]
+    tops = cds = last = 0
+    at_stop = None
+    for n, line in enumerate(body, 1):
+        if line.startswith("C "):
+            cds += 1
+        elif line.startswith("T "):
+            t = TRACE_TOP_RE.match(line)
+            if not t:
+                return [f"line {n}: malformed pass line {line[:80]!r}"]
+            tops += 1
+            p, cd = int(t["pass"]), int(t["cd"])
+            if p != tops:
+                return [f"line {n}: pass {p} where pass {tops} was expected (a gap or a repeat)"]
+            if cd != cds:
+                out.append(f"line {n}: pass {p} says cd={cd}, {cds} `C` line(s) came before it")
+            if stop is not None and p == stop["pass"]:
+                at_stop = t
+            last = p
+    for key, have in (("lines", len(body)), ("tops", tops), ("cds", cds), ("pass", last)):
+        if int(m[key]) != have:
+            out.append(f"the marker counts {key}={m[key]}, the file has {have}")
+    if last < min_pass:
+        out.append(f"the trace reaches pass {last}, not the {min_pass} asked for")
+    if stop is not None:
+        if at_stop is None:
+            out.append(f"the trace has no pass {stop['pass']} (the stopping moment)")
+        elif (int(at_stop["cd"]), int(at_stop["since"])) != (stop["cd"], stop["since"]):
+            out.append(f"pass {stop['pass']} says cd={at_stop['cd']} since={at_stop['since']}, the moment says cd={stop['cd']} since={stop['since']}")
+    return out
+
+
 # --- the result file ----------------------------------------------------------------------------------------------------
 
 def build_json(moments, records, rgbs, redux_commit, elf_sha1, runs, presses=(), press_events=(), bios="?"):
@@ -572,12 +626,20 @@ def run_once(index, moments, cue, elf, exe, timeout, out, redux, log=None, grace
         for k in range(1, len(moments) + 1):
             p = raw_dir / f"{k}.raw"
             raws.append(p.read_bytes() if p.is_file() else None)
-        if trace:
-            publish_bytes(final_trace, trace_log.read_bytes() if trace_log.is_file() else b"", "the pass trace")
+        trace_missing = bool(trace) and not trace_log.is_file()
+        if trace and not trace_missing:
+            publish_bytes(final_trace, trace_log.read_bytes(), "the pass trace")
+        elif trace_missing:                 # no probe file: an earlier run's trace must not stand in for it
+            try:
+                final_trace.unlink(missing_ok=True)
+            except OSError as e:
+                raise SetupError(f"the pass trace {final_trace}: {e.strerror or e}") from e
         publish_bytes(final_log, log_text.encode(), "the run log")          # kept for a failed run too: it is the diagnostic
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res = smoke.parse_result(text)
+    if trace_missing and not r.exception and not r.timed_out:
+        return False, "the probe wrote no pass trace file", log_text, raws, r.bios
     if r.exception:
         return False, f"Redux reported a CPU exception: {r.exception.strip()}", log_text, raws, r.bios
     if r.timed_out:
