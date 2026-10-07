@@ -297,7 +297,7 @@ def test_xa_programs_and_the_decoder(tmp_path):
     cflags = e["build/pc/obj/src/pc/xacheck/xacheck.o"][2]["cflags"]
     assert f'-DPC_REPO_ROOT="{tmp_path.resolve()}"' in shlex.split(cflags)
     assert not any("PC_REPO_ROOT" in v[2].get("cflags", "") for k, v in e.items()
-                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/")) and len(v) > 2)
+                   if not any(u in k for u in ("xacheck", "pc/game/", "cdtest/", "videotest/", "gpusoft/", "cardtest/")) and len(v) > 2)
     for unit in ("xacheck/xacheck", "game/pc_main", "cdtest/cdtest", "gpusoft/playscenes"):
         key = f"build/pc/obj/src/pc/{unit}.o"
         if key in e:

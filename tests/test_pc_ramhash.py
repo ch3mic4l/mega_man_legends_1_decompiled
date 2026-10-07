@@ -372,7 +372,7 @@ BAD_DISCS = {
 
 def run_game(*args):
     import subprocess
-    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=30, env={"MML_PC_MISSING": "abort"})
+    return subprocess.run([str(PROGRAM), "--no-card1", *args], capture_output=True, text=True, timeout=30, env={"MML_PC_MISSING": "abort"})
 
 
 @needs_game
@@ -499,7 +499,7 @@ def test_a_write_failure_at_checkpoint_0_is_a_setup_error():
         resource.setrlimit(resource.RLIMIT_FSIZE, (1000, 1000))
     out = WORK / "pg-limit.json"
     out.unlink(missing_ok=True)
-    p = subprocess.run([str(PROGRAM), "--cue", str(WORK / "exe.cue"), "--ramhash", str(out)], capture_output=True, text=True, timeout=30,
+    p = subprocess.run([str(PROGRAM), "--no-card1", "--cue", str(WORK / "exe.cue"), "--ramhash", str(out)], capture_output=True, text=True, timeout=30,
                        preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
     assert p.returncode == 2 and p.stderr.startswith("pc_game: setup error: --ramhash: writing "), (p.returncode, p.stderr)
     assert not out.exists() and not (WORK / "pg-limit.json.tmp").exists() and not list(WORK.glob(".pcout-*"))
@@ -528,7 +528,7 @@ def run_game_nocore(*args):
 
     def limits():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
+    return subprocess.run([str(PROGRAM), "--no-card1", *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
 
 
 @needs_game

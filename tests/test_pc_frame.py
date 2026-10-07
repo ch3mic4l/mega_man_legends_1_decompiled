@@ -889,7 +889,7 @@ def run_game(*args):
 
     def limits():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    return subprocess.run([str(PROGRAM), *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
+    return subprocess.run([str(PROGRAM), "--no-card1", *args], capture_output=True, text=True, timeout=60, preexec_fn=limits, env={"MML_PC_MISSING": "abort"})
 
 
 @needs_game

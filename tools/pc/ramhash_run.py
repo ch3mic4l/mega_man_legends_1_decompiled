@@ -91,7 +91,8 @@ def main(argv=None):
         return 2
     out.mkdir(parents=True, exist_ok=True)
     try:
-        extra = [*game_run.disc_args(a.cue, []), "--ramhash", str(pc_json.relative_to(ROOT)), "--margin", str(a.margin)]
+        extra = [*game_run.disc_args(a.cue, []), *game_run.card_args([], "pc_ramhash"), "--ramhash", str(pc_json.relative_to(ROOT)),
+                 "--margin", str(a.margin)]
         if a.checkpoints:
             extra += ["--checkpoints", str(a.checkpoints)]
     except game_run.SetupError as e:

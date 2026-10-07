@@ -17,7 +17,7 @@ from pathlib import PurePosixPath
 FORBIDDEN_DIRS = ("disks/", "extract/", "asm/", "assets/", "build/", "expected/", "bin/", ".venv/")
 FORBIDDEN_EXTS = {
     ".chd", ".bin", ".cue", ".iso", ".img", ".exe", ".xa", ".str", ".tim", ".vab", ".sep",
-    ".mcd", ".mcr", ".srm", ".sstate", ".state", ".dump", ".elf", ".o", ".a",
+    ".mcd", ".mcr", ".srm", ".gme", ".vmp", ".psv", ".sstate", ".state", ".dump", ".elf", ".o", ".a",
 }
 ASM_EXTS = {".s"}
 ASM_ALLOWED_PREFIXES = ("tools/", "tests/")
