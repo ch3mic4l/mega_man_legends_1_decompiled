@@ -2689,7 +2689,27 @@ void func_80114460(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80114504);
+extern u32 D_8011CC9C[], D_8011CB24[];
+typedef void StgOpFn(StgRec *, u8 *);
+
+void func_80114504(StgRec *arg0) {
+    u8 *p = PS1_P(u8, D_8011CC9C[D_800C1B61[0]]);
+    u8 op;
+    u8 *cur;
+
+    arg0->f38.x = (s32)((u16)D_800B51C4[0] << 16) >> 25;
+    arg0->f38.y = (s32)((u16)D_800B51C8[0] << 16) >> 25;
+    op = *p;
+    if (*(s8 *)p != -1) {
+        do {
+            cur = p;
+            p += 0x10;
+            PS1_FN(StgOpFn, D_8011CB24[(s8)op])(arg0, cur);
+            op = *p;
+            cur = p;
+        } while (*(s8 *)p != -1);
+    }
+}
 
 void func_801145D4(u8 *arg0) {
     func_80031A4C(arg0);
