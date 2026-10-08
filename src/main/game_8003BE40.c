@@ -595,7 +595,44 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003D124.c. */
+/* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask
+ * (some but not all of it) the halfword +0x48 becomes -0x140 (a select button held) or +0x140, and, unless the held buttons meet +0x128 | +0x12A, +0xB4 becomes 0x40 / -0x40; else
+ * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). */
+/* PS1-layout */
+void func_8003D124(u8 *rec, s16 idx) {
+    u8 *row = rec + idx * 8;
+    u16 held = *(u16 *)(rec + 0x11C);
+    u16 mask = *(u16 *)(row + 0x148);
+    u16 sel = *(u16 *)(row + 0x14A);
+    s32 both = held & mask;
+    s32 x, z;
+
+    if (both != 0 && both != mask) {
+        if (held & sel) {
+            *(s16 *)(rec + 0x48) = -0x140;
+            if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                *(s16 *)(rec + 0xB4) = 0x40;
+            }
+        } else {
+            *(s16 *)(rec + 0x48) = 0x140;
+            if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                *(s16 *)(rec + 0xB4) = -0x40;
+            }
+        }
+    } else {
+        *(s16 *)(rec + 0x48) = 0;
+    }
+    z = *(s16 *)(rec + 0x44);
+    x = *(s16 *)(rec + 0x48);
+    func_80041E90(rec, z, 0, x);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
