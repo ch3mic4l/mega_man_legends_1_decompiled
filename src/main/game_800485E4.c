@@ -4147,7 +4147,95 @@ void func_8005AB78(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005ACA8.c. */
+extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
+
+/* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
+ * the margin + the width in 12-pixel cells), func_8005BCE4 builds the six primitives for the colour entry of the end index, and the four gradient
+ * quads (the frame's edges, prim[2..5], one pixel around the corners), the two flat quads (prim[0], prim[1]: the window's area at the origin
+ * plus the corners) are placed and linked into the layer's ordering table; each of the flat quads is followed by a DR_MODE that sets the draw mode
+ * (the texture page at 0x3C0, 0x100). */
+void func_8005ACA8(MojiSlot *r) {
+    DR_MODE *mode;
+    MojiDB *db;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 pp;
+
+    r->quad[2] = r->hB4 + r->wcells * 12;
+    r->quad[6] = r->hB4 + r->wcells * 12;
+    func_8005BCE4(r, D_8008AF18[r->endIdx]);
+    PS1_P(POLY_G4, r->prim[2])->x0 = r->x + r->quad[0] - 1;
+    PS1_P(POLY_G4, r->prim[2])->y0 = r->y + r->quad[1] - 1;
+    PS1_P(POLY_G4, r->prim[2])->x1 = r->x + r->quad[2] + 1;
+    PS1_P(POLY_G4, r->prim[2])->y1 = r->y + r->quad[3] - 1;
+    PS1_P(POLY_G4, r->prim[2])->x2 = r->x + r->quad[0];
+    PS1_P(POLY_G4, r->prim[2])->y2 = r->y + r->quad[1];
+    PS1_P(POLY_G4, r->prim[2])->x3 = r->x + r->quad[2];
+    PS1_P(POLY_G4, r->prim[2])->y3 = r->y + r->quad[3];
+    PS1_P(POLY_G4, r->prim[3])->x0 = r->x + r->quad[4];
+    PS1_P(POLY_G4, r->prim[3])->y0 = r->y + r->quad[5];
+    PS1_P(POLY_G4, r->prim[3])->x1 = r->x + r->quad[6];
+    PS1_P(POLY_G4, r->prim[3])->y1 = r->y + r->quad[7];
+    PS1_P(POLY_G4, r->prim[3])->x2 = r->x + r->quad[4] - 1;
+    PS1_P(POLY_G4, r->prim[3])->y2 = r->y + r->quad[5] + 1;
+    PS1_P(POLY_G4, r->prim[3])->x3 = r->x + r->quad[6] + 1;
+    PS1_P(POLY_G4, r->prim[3])->y3 = r->y + r->quad[7] + 1;
+    PS1_P(POLY_G4, r->prim[4])->x0 = r->x + r->quad[0] - 1;
+    PS1_P(POLY_G4, r->prim[4])->y0 = r->y + r->quad[1] - 1;
+    PS1_P(POLY_G4, r->prim[4])->x1 = r->x + r->quad[0];
+    PS1_P(POLY_G4, r->prim[4])->y1 = r->y + r->quad[1];
+    PS1_P(POLY_G4, r->prim[4])->x2 = r->x + r->quad[4] - 1;
+    PS1_P(POLY_G4, r->prim[4])->y2 = r->y + r->quad[5] + 1;
+    PS1_P(POLY_G4, r->prim[4])->x3 = r->x + r->quad[4];
+    PS1_P(POLY_G4, r->prim[4])->y3 = r->y + r->quad[5];
+    PS1_P(POLY_G4, r->prim[5])->x0 = r->x + r->quad[2];
+    PS1_P(POLY_G4, r->prim[5])->y0 = r->y + r->quad[3];
+    PS1_P(POLY_G4, r->prim[5])->x1 = r->x + r->quad[2] + 1;
+    PS1_P(POLY_G4, r->prim[5])->y1 = r->y + r->quad[3] - 1;
+    PS1_P(POLY_G4, r->prim[5])->x2 = r->x + r->quad[6];
+    PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
+    PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
+    PS1_P(POLY_G4, r->prim[5])->y3 = r->y + r->quad[7] + 1;
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
+    PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
+    PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
+    PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
+    PS1_P(POLY_F4, r->prim[0])->y1 = r->y + r->quad[3];
+    PS1_P(POLY_F4, r->prim[0])->x2 = r->x + r->quad[4];
+    PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
+    PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
+    PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
+    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
+    pp = *prim_ptr;
+    *prim_ptr = pp + 0xC;
+    mode = PS1_P(DR_MODE, pp);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], mode);
+    PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
+    PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
+    PS1_P(POLY_F4, r->prim[1])->x1 = r->x + r->quad[2];
+    PS1_P(POLY_F4, r->prim[1])->y1 = r->y + r->quad[3];
+    PS1_P(POLY_F4, r->prim[1])->x2 = r->x + r->quad[4];
+    PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
+    PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
+    PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
+    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[1]));
+    pp = *prim_ptr;
+    *prim_ptr = pp + 0xC;
+    mode = PS1_P(DR_MODE, pp);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], mode);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B454);
 
