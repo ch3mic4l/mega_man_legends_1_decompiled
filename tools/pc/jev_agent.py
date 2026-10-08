@@ -228,6 +228,19 @@ class RandomDecider:
         return option, 1.0, {option: 1.0}
 
 
+class CappedDecider:
+    """Dry run with the real caps: `budget.check(0)` before each answer (queries and seconds; nothing is spent), `queries` counted."""
+
+    def __init__(self, inner, budget):
+        self.inner, self.budget = inner, budget
+
+    def choose(self, state, instructions, criteria):
+        self.budget.check(0)
+        out = self.inner.choose(state, instructions, criteria)
+        self.budget.queries += 1
+        return out
+
+
 class ScriptedDecider:
     """Tests: answers from a list of (option, confidence); a list that runs out ends the run."""
 

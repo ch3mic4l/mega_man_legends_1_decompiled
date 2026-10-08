@@ -462,6 +462,14 @@ def test_random_decider_is_seeded_and_confirms_windows():
     assert ja.RandomDecider(1).choose({"message_window_open": True}, "", c)[0] == "confirm"
 
 
+def test_dry_run_decider_honours_the_query_and_second_caps():
+    b = jc.Budget(max_queries=3)
+    a = ja.Agent(ja.CappedDecider(ja.RandomDecider(1), b))
+    replies = [a.decide(state(1 + 6 * i, x=300 * i)) for i in range(5)]
+    assert [r[0] for r in replies] == ["A", "A", "A", "Q", "Q"] and b.queries == 3 and "--max-queries 3" in replies[3]
+    assert b.dollars == 0
+
+
 def test_the_jev_options_are_a_few_dozen_at_most_and_buttons_are_real():
     assert 2 <= len(ja.OPTIONS) <= 24
     for name, (buttons, hold, desc) in ja.OPTIONS.items():

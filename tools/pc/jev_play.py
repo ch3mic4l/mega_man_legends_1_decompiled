@@ -169,16 +169,14 @@ def cmd_play(args):
     budget = jev_client.Budget(args.max_queries, args.max_seconds, args.max_dollars)
     reqlog = None
     if args.dry_run:
-        decider = jev_agent.RandomDecider(args.seed)
-        client = None
+        decider = jev_agent.CappedDecider(jev_agent.RandomDecider(args.seed), budget)
     else:
         try:
             key = jev_client.load_key()
         except jev_client.KeyProblem as e:
             return setup_error(str(e))
         reqlog = RequestLog(out / "requests.jsonl")
-        client = jev_client.JevClient(key, budget, log=reqlog)
-        decider = client
+        decider = jev_client.JevClient(key, budget, log=reqlog)
     agent = jev_agent.Agent(decider, step=args.step, min_confidence=args.min_confidence)
     end_pass = args.end_pass or args.from_pass + args.step * (args.max_queries + 2)
     t0 = time.monotonic()
@@ -206,15 +204,14 @@ def cmd_play(args):
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
     result = {"mode": "dry-run" if args.dry_run else "jev", "from_pass": args.from_pass, "step": args.step, "end_pass": end["pass"],
               "end_reason": end.get("reason"), "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1), "agent": summ,
-              "budget": budget.summary() if not args.dry_run else None, "end_picture_sha1": res.end_sha1, "script": str(script_path),
+              "budget": budget.summary(), "end_picture_sha1": res.end_sha1, "script": str(script_path),
               "states": len(log["states"]), "presses": len(script_presses)}
     publish(out / "result.json", json.dumps(result, indent=1, sort_keys=True) + "\n", "the result")
     print(f"jev-play: ended at pass {end['pass']} ({end.get('reason')}) after {summ['steps']} steps; wall {wall:.0f} s")
     print(f"jev-play: asked {summ['asked']}, rule fall-backs {summ['fallbacks']}, escape overrides {summ['escape_overrides']}, "
           f"cells visited {summ['cells_visited']}, min health {summ['min_hp']}, died {summ['died']}, stop reason {summ['stop_reason']}")
     print(f"jev-play: stage/window over time: {summ['timeline'][:12]}")
-    if not args.dry_run:
-        print(f"jev-play: spend: {budget.summary()}")
+    print(f"jev-play: {'dry run (nothing sent, nothing spent)' if args.dry_run else 'spend'}: {budget.summary()}")
     print(f"jev-play: press script ({len(script_presses)} presses): {script_path}")
     ok = True
     if args.check_replay:
