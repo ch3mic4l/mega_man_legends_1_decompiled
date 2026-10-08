@@ -28,8 +28,10 @@
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
  * from the asm: work block, text records, flag word, buffers, sound queue, the saved file) that the C and the model must both equal byte for byte, with the
- * comparison's stray-store control. The saved image of the successful-save row is absolute: the packer's output is pinned by a literal FNV-1a hash and the 28
- * checksum words are literals that the original func_80065384 (asm, on an R3000 interpreter) wrote for it, and the file on the card must equal it byte for byte;
+ * comparison's stray-store control. The saved image of the successful-save row is absolute: the packer's ring is pinned by a literal FNV-1a hash and the 28
+ * checksum words are literals that the original func_80065384 (asm, on an R3000 interpreter) wrote for it, and the file on the card must equal it byte for byte; the
+ * packer's off-ring effects (the seven title halfwords of func_80067D10 and the first record's word of func_8003B140) are explicit deltas from their asm and the
+ * pre-image (exp_packed), so a store of the packer or one of its callees anywhere else is a difference;
  * the step-10 rows load a literal valid image (savesum.h, nonzero in every word, from the asm) and the same with one word changed (verify 0 / 3), and a short file,
  * an absent file, a file of other bytes, no card, an unformatted card. The comparison of `run` runs the C on the production layer and the model on the model layer from
  * the same fresh world and compares the transcript (return, the work block's words after every pass), the events, the clock, both card images and ALL of ps1ram.
@@ -514,9 +516,25 @@ static const struct {
               {0x74E, 0xDD6B38A7U}, {0x74F, 0xE6425E75U}, {0x7B8, 0x510F23A2U}, {0x7B9, 0x422AE7F7U}, {0x7BA, 0xD2D4EAB3U}, {0x7BB, 0x645522FBU},
               {0x7BC, 0xD907753CU}, {0x7BD, 0x20878F43U}, {0x7BE, 0x1CC3313DU}, {0x7BF, 0x16703DBCU}};
 
-/* ps1ram := pre-image with the packer's effects (the ring and what its callees write), then the 28 checksum words over the ring; returns the expected image in ri_exp */
+/* The expected image of the save row: the pre-image plus
+ *   - the packed ring: the packer's 0x1F00 bytes pinned by PK_HASH (the production packer is run on the pre-image for them and for nothing else), then the 28 literal
+ *     checksum words over it;
+ *   - the packer's OFF-ring effects, each an explicit delta written from the asm and checked against the pre-image, never taken from what the production packer did:
+ *       func_80067D10 (func_80067D10.s) stores seven halfwords of the title: D_8008FA84 := the table D_80098124's entry [D_80098A04 + 1], D_8008FA88 := [D_80098800],
+ *       D_8008FA8A := [D_80098801], D_8008FA8E := [D_80098802], D_8008FA90 := [D_80098803], D_8008FA94 := [D_80098804], D_8008FA96 := [D_80098805] (the bytes index
+ *       the halfword table; the pre-image holds the table and the bytes);
+ *       func_8003B140 (the group walk): with Game_stage not 5 or 6 (func_8003BC44 does nothing) and a non-negative group byte it stores 1 in the word of the first record
+ *       (D_8015C008), and stops at the second record whose address word is 0 (pre-image: zero): the word stays 1 and the group words are not stored.
+ *     The pre-image conditions of these two are checked, so a world that would change more fails here instead of being absorbed.
+ * Anything else the packer (or a stray store of one of its callees) writes is a difference from this image. */
+static u32 pre_h16(u32 off) {
+    return (u32)ri_pre[off] | ((u32)ri_pre[off + 1] << 8);
+}
 static void exp_packed(void) {
-    u32 i, h;
+    static const struct {
+        u32 dst, byte;
+    } T[6] = {{0x8FA88u, 0x98800u}, {0x8FA8Au, 0x98801u}, {0x8FA8Eu, 0x98802u}, {0x8FA90u, 0x98803u}, {0x8FA94u, 0x98804u}, {0x8FA96u, 0x98805u}};
+    u32 i, h, stage;
 
     memcpy(ps1ram, pre_ram, PS1_RAM_SIZE);
     psyq_srand(P.seed * 11u + 3u); /* the generator as build_world left it */
@@ -526,14 +544,21 @@ static void exp_packed(void) {
         fprintf(stderr, "func_80067174: the packed ring's hash is 0x%08X, the literal checksum words were made for 0x%08X: regenerate PK_*\n", h, PK_HASH);
     }
     FT_CHECK(h == PK_HASH);
-    for (i = 0; i < PS1_RAM_SIZE; i++) {
-        if (ps1ram[i] != pre_ram[i]) {
-            ri_set8(i, ps1ram[i]);
-        }
-    }
+    ri_copy(SS_RING, ps1ram + SS_RING, 0x1F00);
     for (i = 0; i < 28; i++) {
         ri_set32(SS_RING + 4u * PK_W[i].idx, PK_W[i].val);
     }
+    /* func_80067D10 */
+    ri_set16(0x8FA84u, (u16)pre_h16(0x98124u + 2u * (1u + ri_pre[0x98A04u])));
+    for (i = 0; i < 6; i++) {
+        ri_set16(T[i].dst, (u16)pre_h16(0x98124u + 2u * ri_pre[T[i].byte]));
+    }
+    /* func_8003B140 */
+    stage = ri_pre[0x000C1B60u];
+    FT_CHECK(stage != 5 && stage != 6);
+    FT_CHECK((s8)ri_pre[0x00089F04u + stage] >= 0);
+    FT_CHECK(pre_h16(0x15C008u + 12u) == 0 && pre_h16(0x15C008u + 14u) == 0);
+    ri_set32(0x15C008u, 1);
 }
 
 /* the literal save images of the load rows: the first literal image of savesum.h (nonzero in every word, from the asm), valid; and the same with one word changed */

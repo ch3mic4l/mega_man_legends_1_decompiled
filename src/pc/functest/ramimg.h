@@ -119,7 +119,7 @@ static inline u32 ri_report(const char *what, const u8 *got) {
     }
     return d;
 }
-/* the control: with `got` equal to the expected image, a stray store (xor 0x5A) at the last byte of RAM, at 0x1EFFFF - 0x1000, just below and just above every
+/* the control: with `got` equal to the expected image, a stray store (xor 0x5A) at the last byte of RAM, at 0x1EFFFF and 0x1EFFFF - 0x1000, just below and just above every
  * delta range and one in the first byte of RAM must each be rejected by ri_diff; returns the number NOT rejected (0 = the comparison is sound) */
 static inline u32 ri_control(const u8 *got) {
     u32 k, bad = 0;
@@ -129,6 +129,7 @@ static inline u32 ri_control(const u8 *got) {
     memcpy(ri_tmp, got, PS1_RAM_SIZE);
     spots[n++] = PS1_RAM_SIZE - 1u;
     spots[n++] = 0x1EFFFFu - 0x1000u;
+    spots[n++] = 0x1EFFFFu; /* the byte the callee stray-store controls write */
     spots[n++] = 0;
     for (k = 0; k < ri_ndelta; k++) {
         if (ri_dlo[k] > 0) {
