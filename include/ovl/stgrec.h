@@ -45,7 +45,9 @@ typedef struct {
     s16 f44;        /* 0x44 */
     s16 f46;        /* 0x46 */
     s16 f48;        /* 0x48 */
-    u8 pad4A[0xC];
+    u8 pad4A[0x4];
+    s16 f4E;        /* 0x4E */
+    u8 pad50[0x6];
     s16 f56;        /* 0x56 */
     u8 pad58[0xC];
     s16 f64;        /* 0x64 */
