@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""The player behind `jev_play.py play`: goal, memory and the question it asks Jev (docs/emulator.md, "Input recording and the Jev player").
+
+Code keeps everything that is arithmetic or memory (the coarse grid of visited cells, the recent actions, what each action did last time,
+stuck detection, the budget, the fall-back rules); Jev is asked one Choice per step and answers with an option name. What reaches the
+API is `Agent.request_state` plus the instructions and option descriptions below: numbers, booleans and our own words, derived from the
+state line the probe sends (numbers read from RAM), never memory contents, text or images.
+
+Pure Python; the decider (Jev over HTTP, a random one, a scripted one) is passed in.
+"""
+import collections
+import random
+
+CELL = 512              # the coarse grid: world units per cell (the player moved ~800 units in a 100-pass walk on the play path)
+MOVE_EPS = 40           # units: a displacement below this is "no movement"
+TURN_EPS = 100          # yaw units (4096 a turn): a yaw change above this with no movement is "turned"
+STUCK_AFTER = 3         # consecutive steps with a movement action and no effect
+ESCAPE_AFTER = 5        # after this many, code takes over with the escape sequence
+DEFAULT_MIN_CONFIDENCE = 0.15
+
+# option -> (buttons, hold in passes (None = the step length), description). The buttons are the ones the play path uses
+# (docs/hard.md, "The play path"); START and SELECT are not offered.
+OPTIONS = {
+    "forward": ("UP", None, "hold the d-pad up: walk ahead"),
+    "forward_left": ("UP+LEFT", None, "hold up and left: walk ahead while turning left"),
+    "forward_right": ("UP+RIGHT", None, "hold up and right: walk ahead while turning right"),
+    "left": ("LEFT", None, "hold the d-pad left: turn or move left"),
+    "right": ("RIGHT", None, "hold the d-pad right: turn or move right"),
+    "back": ("DOWN", None, "hold the d-pad down: walk or turn back"),
+    "confirm": ("CROSS", 4, "tap the cross button: turn a text page, select the highlighted answer, open a door, jump"),
+    "cancel": ("CIRCLE", 4, "tap the circle button: close or refuse"),
+    "attack": ("SQUARE", 4, "tap the square button: fire the buster at what is in front"),
+    "lock_on_attack": ("R2+SQUARE", None, "hold the lock-on button and fire: shoot the nearest enemy"),
+    "sidestep_left": ("L1", None, "hold L1: sidestep left"),
+    "sidestep_right": ("R1", None, "hold R1: sidestep right"),
+    "wait": ("-", None, "press nothing for one step"),
+}
+ESCAPE = ("back", "left", "right", "forward_left", "forward_right", "sidestep_left", "sidestep_right")
+MOVES = ("forward", "forward_left", "forward_right", "left", "right", "back", "sidestep_left", "sidestep_right")
+
+INSTRUCTIONS = (
+    "You are controlling the player character, a robot hero, in a 3D action-adventure game with a gamepad. Choose the next action. "
+    "The goal: explore new places by walking into map cells that have not been visited (the neighbour_cell_visits numbers count past visits; "
+    "0 means never visited), advance tutorials, text windows and doors, and avoid dying (health is health; when health_lost_last_step is "
+    "above 0 something is hurting the player, so shoot it or move away). "
+    "If message_window_open is true, choose confirm to turn the page, or cancel if confirm did not close it. "
+    "Otherwise pick the action whose entry in what_each_action_did_last_time moves toward the neighbour cell with the fewest visits; an "
+    "action that is not listed there has not been tried yet. If stuck is true the last actions did not move the player: choose a different "
+    "action from recent_actions."
+)
+
+
+def compass(dx, dz):
+    """The 8-way bucket of a ground-plane displacement as one of x_plus, x_minus, z_plus, z_minus or a diagonal of two."""
+    ax, az = abs(dx), abs(dz)
+    xs = "x_plus" if dx > 0 else "x_minus"
+    zs = "z_plus" if dz > 0 else "z_minus"
+    if ax > 2.4 * az:
+        return xs
+    if az > 2.4 * ax:
+        return zs
+    return f"{xs}_{zs}"
+
+
+def cell_of(x, z):
+    return (x // CELL, z // CELL)
+
+
+class Agent:
+    """One run's memory and the step function. `decider.choose(request_state, instructions, criteria) -> (option, confidence, probs)` may raise
+    any exception with a `.reason` attribute (BudgetStop) or ApiFailure: the agent then answers with a quit and keeps `stop_reason`."""
+
+    def __init__(self, decider, step=6, min_confidence=DEFAULT_MIN_CONFIDENCE, goal_pass=0):
+        self.decider = decider
+        self.step = step
+        self.min_confidence = min_confidence
+        self.visited = collections.Counter()
+        self.recent = collections.deque(maxlen=6)
+        self.effects = {}
+        self.prev = None
+        self.prev_action = None
+        self.steps = 0
+        self.new_cell_last = False
+        self.since_new = 0
+        self.nomove_streak = 0
+        self.hp_lost = 0
+        self.fallbacks = 0
+        self.overrides = 0
+        self.asked = 0
+        self.timeline = []                 # (pass, stage, win) at each change
+        self.actions = collections.Counter()
+        self.min_hp = None
+        self.dead = False
+        self.stop_reason = None
+        self.max_streak = 0
+        self.last_answer = None
+
+    # --- memory ------------------------------------------------------------------------------------------------------
+    def observe(self, s):
+        """Fold one state (dict from the probe) into the memory, judging the effect of the action taken at the previous step."""
+        cell = cell_of(s["x"], s["z"])
+        self.new_cell_last = self.visited[cell] == 0
+        self.visited[cell] += 1
+        self.since_new = 0 if self.new_cell_last else self.since_new + 1
+        if not self.timeline or self.timeline[-1][1:] != (s["stage"], s["win"]):
+            self.timeline.append((s["pass"], s["stage"], s["win"]))
+        self.min_hp = s["hp"] if self.min_hp is None else min(self.min_hp, s["hp"])
+        self.hp_lost = 0
+        if self.prev is not None:
+            self.hp_lost = max(0, self.prev["hp"] - s["hp"])
+            if self.prev_action in MOVES:
+                dx, dz = s["x"] - self.prev["x"], s["z"] - self.prev["z"]
+                dyaw = (s["yaw"] - self.prev["yaw"] + 2048) % 4096 - 2048
+                if abs(dx) + abs(dz) >= MOVE_EPS:
+                    self.effects[self.prev_action] = compass(dx, dz)
+                    self.nomove_streak = 0
+                elif abs(dyaw) >= TURN_EPS:
+                    self.effects[self.prev_action] = "turned_in_place"
+                    self.nomove_streak = 0
+                else:
+                    self.effects[self.prev_action] = "no_movement"
+                    if self.prev["msg"] == 0 and s["msg"] == 0:
+                        self.nomove_streak += 1
+            elif self.prev_action is not None:
+                self.nomove_streak = 0
+        self.max_streak = max(self.max_streak, self.nomove_streak)
+        self.prev = s
+
+    def neighbours(self, s):
+        cx, cz = cell_of(s["x"], s["z"])
+        return {"x_plus": self.visited[(cx + 1, cz)], "x_minus": self.visited[(cx - 1, cz)],
+                "z_plus": self.visited[(cx, cz + 1)], "z_minus": self.visited[(cx, cz - 1)]}
+
+    @property
+    def stuck(self):
+        return self.nomove_streak >= STUCK_AFTER
+
+    def request_state(self, s):
+        """The state object sent to Jev: derived numbers and booleans, nothing else."""
+        cell = cell_of(s["x"], s["z"])
+        return {
+            "step": self.steps,
+            "message_window_open": s["msg"] != 0,
+            "health": s["hp"],
+            "health_lost_last_step": self.hp_lost,
+            "visits_to_current_cell": self.visited[cell],
+            "cells_visited_total": len(self.visited),
+            "new_cell_last_step": self.new_cell_last,
+            "steps_since_new_cell": self.since_new,
+            "stuck": self.stuck,
+            "neighbour_cell_visits": self.neighbours(s),
+            "recent_actions": list(self.recent),
+            "what_each_action_did_last_time": dict(self.effects),
+        }
+
+    # --- rules (the fall-back and the escape) --------------------------------------------------------------------------
+    def rule_action(self, s):
+        """The code's own choice: confirm in a message window, the escape sequence when stuck, else the action whose last effect points at
+        the least-visited neighbour, else forward."""
+        if s["msg"] != 0:
+            return "cancel" if self.recent and self.recent[-1] == "confirm" and self.recent.count("confirm") >= 3 else "confirm"
+        if self.stuck:
+            return ESCAPE[(self.nomove_streak - STUCK_AFTER) % len(ESCAPE)]
+        nb = self.neighbours(s)
+        best = min(nb.values())
+        goals = {k for k, v in nb.items() if v == best}
+        for action, eff in self.effects.items():
+            if action in MOVES and any(g in eff for g in goals) and eff != "no_movement":
+                return action
+        untried = [m for m in MOVES if m not in self.effects]
+        if untried:
+            return untried[0]
+        return "forward"
+
+    # --- the step ------------------------------------------------------------------------------------------------------
+    def decide(self, s):
+        """The reply line for one state: `A BUTTONS HOLD` or `Q why`."""
+        self.observe(s)
+        if s["hp"] < 0 or s["gmode"] == 9:
+            self.dead = True
+            return "Q the player died"
+        self.steps += 1
+        if self.nomove_streak >= ESCAPE_AFTER:
+            action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape"
+            self.overrides += 1
+        else:
+            criteria = {name: desc for name, (_, _, desc) in OPTIONS.items()}
+            try:
+                option, conf, _ = self.decider.choose(self.request_state(s), INSTRUCTIONS, criteria)
+                self.asked += 1
+                self.last_answer = (option, conf)
+            except Exception as e:           # noqa: BLE001 - BudgetStop / ApiFailure / the decider's own end
+                self.stop_reason = getattr(e, "reason", None) or f"{type(e).__name__}: {e}"
+                return "Q " + self.stop_reason[:70]
+            if conf < self.min_confidence:
+                action, how = self.rule_action(s), "rule"
+                self.fallbacks += 1
+            else:
+                action, how = option, "jev"
+        self.recent.append(action)
+        self.actions[action] += 1
+        self.prev_action = action
+        buttons, hold, _ = OPTIONS[action]
+        return f"A {buttons} {self.step if hold is None else hold}"
+
+    def summary(self):
+        return {"steps": self.steps, "asked": self.asked, "fallbacks": self.fallbacks, "escape_overrides": self.overrides,
+                "cells_visited": len(self.visited), "min_hp": self.min_hp, "died": self.dead, "max_nomove_streak": self.max_streak,
+                "timeline": self.timeline[:40], "actions": dict(self.actions), "stop_reason": self.stop_reason}
+
+
+# --- deciders without a network ------------------------------------------------------------------------------------------
+
+class RandomDecider:
+    """Dry run: a seeded random option at confidence 1 (every code path except the HTTP call)."""
+
+    def __init__(self, seed=1, bias_forward=0.5):
+        self.rng = random.Random(seed)
+        self.bias = bias_forward
+        self.queries = 0
+
+    def choose(self, state, instructions, criteria):
+        self.queries += 1
+        if state.get("message_window_open"):
+            return "confirm", 1.0, {"confirm": 1.0}
+        names = list(criteria)
+        option = "forward" if self.rng.random() < self.bias else self.rng.choice(names)
+        return option, 1.0, {option: 1.0}
+
+
+class ScriptedDecider:
+    """Tests: answers from a list of (option, confidence); a list that runs out ends the run."""
+
+    class Done(Exception):
+        reason = "the scripted answers ran out"
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.seen = []
+        self.queries = 0
+
+    def choose(self, state, instructions, criteria):
+        self.queries += 1
+        self.seen.append((state, instructions, dict(criteria)))
+        if not self.answers:
+            raise self.Done()
+        option, conf = self.answers.pop(0)
+        return option, conf, {option: conf}
