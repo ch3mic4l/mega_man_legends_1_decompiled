@@ -859,7 +859,144 @@ void func_8003450C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003450C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (model and literal rows over one memory image); no match was
+ * found (docs/hard.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
+ * are set) are two spheres whose radius is the flag halfword's low 9 bits times 4. When the boxes of the first points do not overlap by the three unsigned
+ * compares, each merged record's index is advanced and the function returns. Otherwise the segments (the record and, when merged, the next one) are walked in
+ * eighths: t1 (steps of 8 >> bitsA, or 9 for no merge) along the first, t3 (steps of 8 >> bitsB) along the second, the interpolated centres' distance
+ * (each component / 8, truncating) against the interpolated radius (/ 8); the first sample with radius^2 >= distance^2 (32-bit wrapping sums, signed compare)
+ * ORs the other record's top byte into the word at the object address of the record (low 23 bits of its link word), adds the other's low halfword unless
+ * bit (7 - class of the other) of the third byte of the own object's G word is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
+ * record's centre difference (merged) or the interpolated centre (halfwords) and at +0xE 0 / 1; then the same for the first record. The interpolated centre of
+ * the second half uses the weights (t4, t3) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
+ * is uninitialised stack in the asm when it is not merged, and is read in that centre when the second record is merged and t3 is not 0: here 0. */
+typedef struct {
+    s16 x, y, z, w;
+} NearPt;
+
+void func_800346AC(u32 *pi, u32 *pj) {
+    NearPt a0, a1 = {0, 0, 0, 0}, b0, b1 = {0, 0, 0, 0};
+    u32 fa, fb, ma, mb, lim, link, gi, gj, word, cls;
+    s32 sa, sb, reach, stepA, stepB, t1, t3, t4, t5, dx, dy, dz, r;
+    u8 *obj;
+
+    a0 = *(NearPt *)&D_800A2F48[*pi];
+    b0 = *(NearPt *)&D_800A2F48[*pj];
+    fa = (u16)a0.w;
+    fb = (u16)b0.w;
+    sa = fa & 0x1FF;
+    sb = fb & 0x1FF;
+    reach = (sa + sb) * 4;
+    lim = (u32)reach * 2;
+    ma = (fa & 0x600) >> 9;
+    mb = (fb & 0x600) >> 9;
+    a0.w = sa * 4;
+    b0.w = sb * 4;
+    if (lim < (u32)(a0.x - b0.x + reach) || lim < (u32)(a0.y - b0.y + reach) || lim < (u32)(a0.z - b0.z + reach)) {
+        if (ma != 0) {
+            *pi += 1;
+        }
+        if (mb != 0) {
+            *pj += 1;
+        }
+        return;
+    }
+    stepA = 9;
+    if (ma != 0) {
+        a1.x = D_800A2F48[*pi + 1].x;
+        a1.y = D_800A2F48[*pi + 1].y;
+        a1.z = D_800A2F48[*pi + 1].z;
+        a1.w = (D_800A2F48[*pi + 1].flags & 0x1FF) * 4;
+        stepA = 8 >> ma;
+        *pi += 1;
+    }
+    stepB = 9;
+    if (mb != 0) {
+        b1.x = D_800A2F48[*pj + 1].x;
+        b1.y = D_800A2F48[*pj + 1].y;
+        b1.z = D_800A2F48[*pj + 1].z;
+        b1.w = (D_800A2F48[*pj + 1].flags & 0x1FF) * 4;
+        stepB = 8 >> mb;
+        *pj += 1;
+    }
+    for (t1 = 0; t1 < 9; t1 += stepA) {
+        t5 = 8 - t1;
+        t4 = 8;
+        for (t3 = 0; t3 < 9; t3 += stepB, t4 -= stepB) {
+            dx = (a0.x * t5 + a1.x * t1 - (b0.x * t4 + b1.x * t3)) / 8;
+            dy = (a0.y * t5 + a1.y * t1 - (b0.y * t4 + b1.y * t3)) / 8;
+            dz = (a0.z * t5 + a1.z * t1 - (b0.z * t4 + b1.z * t3)) / 8;
+            r = (a0.w * t5 + a1.w * t1 + b0.w * t4 + b1.w * t3) / 8;
+            if ((s32)((u32)r * (u32)r) < (s32)((u32)dx * (u32)dx + (u32)dy * (u32)dy + (u32)dz * (u32)dz)) {
+                continue;
+            }
+            link = D_800A2F48[*pi].link;
+            gj = D_800A32E0[*pj];
+            gi = D_800A32E0[*pi];
+            obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
+            memcpy(&word, obj, 4);
+            word |= (gj >> 24) << 24;
+            cls = D_800A2F48[*pj].flags >> 13;
+            if ((s32)((gi & 0xFF0000) << (cls + 8)) >= 0) {
+                word += gj & 0xFFFF;
+            }
+            PS1_ORDER();
+            memcpy(obj, &word, 4);
+            PS1_ORDER();
+            if ((link & 0x800000) != 0) {
+                s16 h[4];
+
+                if (mb != 0) {
+                    h[0] = b0.x - b1.x;
+                    h[1] = b0.y - b1.y;
+                    h[2] = b0.z - b1.z;
+                    h[3] = 0;
+                } else {
+                    h[0] = (b0.x * t4 + b1.x * t3) / 8;
+                    h[1] = (b0.y * t4 + b1.y * t3) / 8;
+                    h[2] = (b0.z * t4 + b1.z * t3) / 8;
+                    h[3] = 1;
+                }
+                memcpy(obj + 8, h, 8);
+            }
+            PS1_ORDER();
+            link = D_800A2F48[*pj].link;
+            gi = D_800A32E0[*pi];
+            gj = D_800A32E0[*pj];
+            obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
+            memcpy(&word, obj, 4);
+            word |= (gi >> 24) << 24;
+            cls = D_800A2F48[*pi].flags >> 13;
+            if ((s32)((gj & 0xFF0000) << (cls + 8)) >= 0) {
+                word += gi & 0xFFFF;
+            }
+            PS1_ORDER();
+            memcpy(obj, &word, 4);
+            PS1_ORDER();
+            if ((link & 0x800000) != 0) {
+                s16 h[4];
+
+                if (ma != 0) {
+                    h[0] = a0.x - a1.x;
+                    h[1] = a0.y - a1.y;
+                    h[2] = a0.z - a1.z;
+                    h[3] = 0;
+                } else {
+                    h[0] = (a0.x * t4 + a1.x * t3) / 8;
+                    h[1] = (a0.y * t4 + a1.y * t3) / 8;
+                    h[2] = (a0.z * t4 + a1.z * t3) / 8;
+                    h[3] = 1;
+                }
+                memcpy(obj + 8, h, 8);
+            }
+            return;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800346AC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
