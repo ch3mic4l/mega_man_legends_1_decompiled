@@ -1061,7 +1061,22 @@ void func_801066B8(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801066D8);
+void func_801066D8(StgRec *arg0) {
+    StgSub *s = &arg0->sub;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        arg0->f350 = 0;
+        /* fall through */
+    case 1:
+        if (*(u32 *)((u8 *)arg0 + 0x80) <= 0x4E200) { /* PS1-layout */
+            s->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010673C);
 
