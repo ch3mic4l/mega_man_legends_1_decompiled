@@ -54,8 +54,10 @@ PS1_LAYOUT(MojiSlot, 0xC4);
  * the one type. */
 void func_8005AB78(MojiSlot *arg0);
 
-/* The message-window text engine (a MojiDrawFn: the glyph drawing of the stretch up to the parse position), shared with its native test. */
+/* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
 void func_8005ACA8(MojiSlot *arg0);
+
+/* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1);
 
 #endif

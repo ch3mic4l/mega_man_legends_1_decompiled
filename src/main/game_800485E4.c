@@ -4171,7 +4171,60 @@ void func_8005BC90(MojiSlot *arg0) {
     arg0->endIdx = 7;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
+extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
+extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
+
+#define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+
+/* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
+ * code 0x28 with the semi-transparent bit, the colour of the entry arg1 of the table at D_80097F6C) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
+ * 0x38, the intensities 4 per quad from the table at D_80097F78). */
+void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
+    u32 p;
+    s32 i;
+
+    p = *MOJI_PRIM_PTR;
+    *MOJI_PRIM_PTR = p + 0x18;
+    arg0->prim[0] = p;
+    *MOJI_PRIM_PTR = p + 0x30;
+    arg0->prim[1] = p + 0x18;
+    PS1_P(POLY_F4, arg0->prim[0])->tag.len = 5;
+    PS1_P(POLY_F4, arg0->prim[0])->code = 0x28;
+    PS1_P(POLY_F4, arg0->prim[0])->code |= 2;
+    PS1_P(POLY_F4, arg0->prim[0])->r0 = D_80097F6C[arg1 * 6];
+    PS1_P(POLY_F4, arg0->prim[0])->g0 = D_80097F6C[arg1 * 6 + 1];
+    PS1_P(POLY_F4, arg0->prim[0])->b0 = D_80097F6C[arg1 * 6 + 2];
+    PS1_P(POLY_F4, arg0->prim[1])->tag.len = 5;
+    PS1_P(POLY_F4, arg0->prim[1])->code = 0x28;
+    PS1_P(POLY_F4, arg0->prim[1])->code |= 2;
+    PS1_P(POLY_F4, arg0->prim[1])->r0 = D_80097F6C[arg1 * 6 + 3];
+    PS1_P(POLY_F4, arg0->prim[1])->g0 = D_80097F6C[arg1 * 6 + 4];
+    PS1_P(POLY_F4, arg0->prim[1])->b0 = D_80097F6C[arg1 * 6 + 5];
+    for (i = 0; i < 4; i++) {
+        p = *MOJI_PRIM_PTR;
+        *MOJI_PRIM_PTR = p + 0x24;
+        arg0->prim[2 + i] = p;
+        PS1_P(POLY_G4, arg0->prim[2 + i])->tag.len = 8;
+        PS1_P(POLY_G4, arg0->prim[2 + i])->code = 0x38;
+        PS1_P(POLY_G4, arg0->prim[2 + i])->r0 = D_80097F79[i * 4 - 1];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->g0 = D_80097F79[i * 4 - 1];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->b0 = D_80097F79[i * 4 - 1];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->r1 = D_80097F79[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->g1 = D_80097F79[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->b1 = D_80097F79[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->r2 = D_80097F7A[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->g2 = D_80097F7A[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->b2 = D_80097F7A[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->r3 = D_80097F7B[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->g3 = D_80097F7B[i * 4];
+        PS1_P(POLY_G4, arg0->prim[2 + i])->b3 = D_80097F7B[i * 4];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BF10);
 
