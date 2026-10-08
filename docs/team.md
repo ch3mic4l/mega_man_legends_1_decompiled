@@ -25,32 +25,34 @@ for the reviewer.
 briefs the coder, coder2, coder3 and reviewer panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
 wired up.
 
-**Layout.** The tab's root split is a right split: the orchestrator's column on the left, the four workers
-at equal height on the right (coder, coder2, coder3, reviewer). With `mml-automater` alone below the orchestrator in
-its tab it is the left column's lower half:
+**Layout.** A grid of equal panes: the orchestrator's column on the left, then the workers filling columns of two,
+top to bottom and left to right, in the order coder, coder2, coder3, reviewer; every column has the same width and
+every pane of a column the same height. With `mml-automater` alone below the orchestrator in its tab it is the
+orchestrator column's lower half:
 
 ```
-orchestrator | coder
-             | coder2
--------------+---------
-automater    | coder3
-             | reviewer
+orchestrator | coder  | coder3
+automater    | coder2 | reviewer
 ```
 
-(The left column is halved, the right column in quarters.) The orchestrator is the pane running the script and
+The tree is a chain of right splits, orchestrator column | (coder column | (coder3 column)), so with C worker columns
+the root split gives the orchestrator column 1 of C+1 (`0.3333` for the four-worker grid) and the split between worker
+column j and the ones after it keeps 1 of C-j for column j (`0.5` for two columns); every down split (orchestrator over
+automater, the two workers of a column) is `0.5`. The orchestrator is the pane running the script and
 cannot be moved, and `herdr pane split` splits only the pane it is given, so a root right split exists only
 while the automater is out of the tab: the script **parks** it (`herdr pane move <pane> --new-tab --label ...
---no-focus`; the pane id, its terminal and the running session stay as they are), splits the coder pane right
-of the orchestrator (`--ratio 0.5`), coder2 down from the coder (`--ratio 0.25`, the coder's share of the
-column), coder3 down from coder2 (`0.3333`, coder2's share of what is left) and the reviewer down from coder3
-(`0.5`), and **puts the automater back** below the orchestrator
+--no-focus`; the pane id, its terminal and the running session stay as they are) and builds the columns first: the
+coder is split right of the orchestrator (`--ratio 0.3333`, the orchestrator's share), the top of the next column
+right of the coder (`0.5`, the coder's share of the two worker columns); then the second pane of each column down
+from its top (`0.5`). That is the creation order (coder, coder3, coder2, reviewer with all four; the state file lists
+the panes in it). Then it **puts the automater back** below the orchestrator
 (`herdr pane move <pane> --tab <our tab> --target-pane <orchestrator> --split down --ratio 0.5 --no-focus`; the
 temporary tab disappears when it empties) before any agent is started: the automater is out of our tab for a few
 herdr calls only. A move counts only if herdr answers `changed: true` (a refused move, `changed: false`
 with a reason such as `same_tab`, exits 0). It is parked only in the one arrangement where the result is known:
 our tab holds exactly the orchestrator and the automater, directly below; any other arrangement (a third pane,
 the automater beside the orchestrator, an unreadable layout) is a logged WARN and the automater stays where it is,
-the worker column being split off the orchestrator next to it. If parking fails, nothing was moved (a failed
+the worker columns being split off the orchestrator next to it. If parking fails, nothing was moved (a failed
 move that did move it is detected and counts as parked). Putting it back is retried
 (`AUTOMATER_RESTORE_ATTEMPTS`), and it also runs first in the `EXIT` trap, so any failure of the script
 (a failed split, a failed agent start) returns the automater to our tab before the trap closes the panes the run
@@ -58,23 +60,25 @@ created. If it still cannot be put back it stays in its own temporary tab, and t
 the `herdr pane move` command that fixes it; it is never closed.
 
 Without an automater in our tab (none, one in another tab, or a failed or ambiguous lookup) the root split is
-the same right split and the worker column stands next to a full-height orchestrator. If coder2 or coder3 is
-left out (below), the column holds fewer panes at equal heights: coder, one extra coder and reviewer in thirds
-(`0.3333`, then `0.5`), or coder over reviewer in halves with neither. Each split keeps the pane above it against
-the workers still to come, so the ratios by combination are:
+the same right split and the worker columns stand next to a full-height orchestrator. If coder2 or coder3 is
+left out (below), the workers present fill the same columns in the same order; an odd count leaves the last column
+with one pane, full height. The trees by combination (`O` the orchestrator column, which is orchestrator over
+automater when the automater is there):
 
-| coder2 | coder3 | splits down the column (existing pane's share) |
-|---|---|---|
-| no | no | coder `0.5` |
-| yes | no | coder `0.3333`, coder2 `0.5` |
-| no | yes | coder `0.3333`, coder3 `0.5` |
-| yes | yes | coder `0.25`, coder2 `0.3333`, coder3 `0.5` |
+| coder2 | coder3 | workers | columns | root split (O's share) | tree |
+|---|---|---|---|---|---|
+| no | no | coder, reviewer | 1 | `0.5` | O \| (coder over reviewer) |
+| yes | no | coder, coder2, reviewer | 2 | `0.3333` | O \| ((coder over coder2) \| reviewer) |
+| no | yes | coder, coder3, reviewer | 2 | `0.3333` | O \| ((coder over coder3) \| reviewer) |
+| yes | yes | all four | 2 | `0.3333` | O \| ((coder over coder2) \| (coder3 over reviewer)) |
 
 After the splits the script reads `herdr pane layout` and fixes any split whose stored ratio is off its expected
 one (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal. The expected
-ratio follows from where a split sits: the down split that starts at the i-th worker's pane (0 = coder, then
-coder2 and coder3 when present) holds that worker against the N-i still to come (1 of N-i; N = 2 plus one per extra
-coder present); every other split is 0.5. Measured on herdr
+ratio follows from where a split sits, keyed by the split's direction and its origin (the top-left pane): a down
+split is `0.5`; the right split whose origin is the orchestrator holds 1 of C+1, the one whose origin is the top pane
+of worker column j holds 1 of C-j. Only splits made of our own panes (the orchestrator, the workers, and the automater
+when it sat alone below us) are judged: a split that also holds another pane of the tab (the automater beside us, a
+third pane) is the user's and is left alone. Measured on herdr
 (2026-10-02): `--ratio` is the share of the *existing* pane (the first child); `pane resize --amount` is a
 **delta of the split's own ratio**, not an absolute value (`--direction down --amount 0.1` took 0.5 to 0.6, `up
 0.2` took 0.7 back to 0.5); resize acts on the nearest enclosing split along the direction's axis; `--tab-label`

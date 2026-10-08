@@ -2,12 +2,14 @@
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
 # mml-reviewer. A hand-launched pane, mml-automater, is never created or closed here; when it sits in
-# our tab it is parked in a temporary tab while the worker column is split off, then put back below
-# the orchestrator:
-#   orchestrator | coder        (no automater: orchestrator | coder / coder2 / coder3 / reviewer)
-#   automater    | coder2
-#                | coder3
-#                | reviewer
+# our tab it is parked in a temporary tab while the worker columns are split off, then put back below
+# the orchestrator. Every pane ends up the same size: the workers fill columns of two, top to bottom,
+# left to right, in the order coder, coder2, coder3, reviewer, and every column (the orchestrator's too)
+# has the same width:
+#   orchestrator | coder  | coder3
+#   automater    | coder2 | reviewer
+# (no automater: the orchestrator alone in its column; a missing coder2/coder3 shifts the rest up, and an
+# odd number of workers leaves the last column with one pane, full height.)
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
@@ -122,7 +124,7 @@ STATE_FILE="$FILE_BASE.panes"
 created_pane_ids=()
 setup_ok=0
 
-# The automater, parked in a temporary tab of its own while the worker column is split off (see
+# The automater, parked in a temporary tab of its own while the worker columns are split off (see
 # park_automater below). Both are empty unless a park is outstanding: `automater_home_tab` is the tab
 # it must go back to (ours), `automater_pane` its pane id there.
 automater_pane=""
@@ -259,7 +261,7 @@ automater_lost_terminal() {
   automater_home_tab=""
 }
 
-# Moves the automater out of our tab into a new tab of its own, so the worker column can be split off the
+# Moves the automater out of our tab into a new tab of its own, so the worker columns can be split off the
 # orchestrator as the tab's root split. Only called when the tab holds exactly the orchestrator and the
 # automater (automater_parkable). The way back (`automater_home_tab`) is recorded BEFORE the move is requested,
 # so that an interrupt or a lost answer cannot leave the automater out without a pending restoration. A failed
@@ -536,7 +538,7 @@ find_automater
 # The automater is moved (parked in a tab of its own, then put back below us) only in the one case where
 # the result is known: our tab holds exactly the orchestrator and the automater, the automater directly below.
 # In any other arrangement (a third pane, the automater beside us, an unreadable layout) it stays where it is,
-# the worker column is split off the orchestrator next to it, and that is a WARN, not an error. Layout is
+# the worker columns are split off the orchestrator next to it, and that is a WARN, not an error. Layout is
 # cosmetic: nothing here is fatal.
 automater_parkable() {
   local layout verdict
@@ -553,26 +555,36 @@ automater_parkable() {
   return 1
 }
 
-# The tab's worker column is evenly divided, so the expected ratio of a split follows from where it sits: the
-# column is built top-down, each split keeping the worker above it against the N-i workers still to come, so
-# the down split whose origin is the i-th worker's pane (0 = coder, then coder2, coder3 when present) holds
-# 1 of N-i (N workers: 1/N, 1/(N-1), ..., the last pair 0.5); every other split (root right: orchestrator
-# column | worker column; orchestrator over automater) is 0.5. After the splits, fix every split whose stored ratio is off its expected one (beyond a small
-# tolerance for integer cell rounding): one per pass with `pane resize` on the pane at that split's origin,
-# moving its edge by the difference (--amount is a ratio delta, not an absolute: verified 2026-10-02), then
-# re-read; give up with a WARN after a few passes or on any error.
+# The grid is built so that all columns have the same width and all panes of a column the same height, so the
+# expected ratio of a split follows from where it sits. With C worker columns the tree is a chain of right
+# splits, orchestrator column | (column 0 | (column 1 | ...)): the root split (its origin, the top-left pane, is
+# the orchestrator) holds 1 of C+1 columns, the right split whose origin is the top pane of worker column j
+# holds 1 of C-j; every down split (orchestrator over automater, the two workers of a column) is 0.5. After the
+# splits, fix every split whose stored ratio is off its expected one (beyond a small tolerance for integer cell
+# rounding): one per pass with `pane resize` on the pane at that split's origin, moving its edge by the
+# difference (--amount is a ratio delta, not an absolute: verified 2026-10-02), then re-read; give up with a WARN
+# after a few passes or on any error. Only splits made of our own panes are judged (the orchestrator, the
+# workers, and the automater when it sat alone below us): a split that also holds some other pane of the tab
+# (the automater beside us, a third pane) is the user's and is left alone.
 LAYOUT_TOLERANCE=0.02
-LAYOUT_PASSES=3
+LAYOUT_PASSES=5   # the full grid has five splits, each fixed in a pass of its own
 # jq program: prints "<split id>|<origin pane>|<direction>|<amount>" for the first off split, nothing when all
-# are in place. Arguments: tol, workers (array of the pane ids that sit above a split, in column order),
-# n (workers in the column).
+# are in place. Arguments: tol, o (the orchestrator pane), tops (the top pane of each worker column, in column
+# order), c (the number of worker columns), ours (every pane id that may sit inside a split we judge).
 OFF_SPLIT_JQ='
   .result.layout as $l
   | [$l.splits[]?
      | . as $s
+     | select([$l.panes[]?
+                | select(.rect.x >= $s.rect.x and .rect.x < ($s.rect.x + $s.rect.width)
+                         and .rect.y >= $s.rect.y and .rect.y < ($s.rect.y + $s.rect.height)
+                         and ((.pane_id as $q | $ours | index($q)) == null))] | length == 0)
      | ([$l.panes[]? | select(.rect.x == $s.rect.x and .rect.y == $s.rect.y) | .pane_id] | first // "") as $p
-     | ($workers | index($p)) as $i
-     | (if $s.direction == "down" and $i != null then (1 / ($n - $i)) else 0.5 end) as $e
+     | ($tops | index($p)) as $i
+     | (if $s.direction == "down" then 0.5
+        elif $p == $o then (1 / ($c + 1))
+        elif $i != null then (1 / ($c - $i))
+        else 0.5 end) as $e
      | {id: $s.id, p: $p, d: ($e - $s.ratio), dir: $s.direction}
      | select((if .d < 0 then -.d else .d end) > $tol)] | first // empty
   | [.id, .p,
@@ -580,10 +592,11 @@ OFF_SPLIT_JQ='
       else (if .d > 0 then "down" else "up" end) end),
      ((if .d < 0 then -.d else .d end) | tostring)] | join("|")'
 equalise_layout() {
-  local pass layout bad id pane dir amount ec
+  local pass layout bad id pane dir amount ec ours_json
+  ours_json="$(printf '%s\n' "$HERDR_PANE_ID" "${w_pane[@]}" "${automater_in_layout:+$automater_pane}" | jq -R . | jq -sc .)"
   for pass in $(seq 1 "$LAYOUT_PASSES"); do
     layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || { log "WARN: could not read the pane layout to equalise it"; return 0; }
-    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --argjson workers "$workers_json" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" \
+    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$HERDR_PANE_ID" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" \
       || { log "WARN: could not parse the pane layout"; return 0; }
     if [[ -z "$bad" ]]; then
       [[ "$pass" -gt 1 ]] && log "layout: all splits are at their expected ratios now"
@@ -604,29 +617,36 @@ equalise_layout() {
     fi
   done
   layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || return 0
-  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --argjson workers "$workers_json" --argjson n "$n_workers" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
+  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$HERDR_PANE_ID" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
     log "WARN: layout: splits are still off their expected ratios after $LAYOUT_PASSES passes; carrying on"
   fi
 }
 
-# Step 3: the worker column, right of us: coder, then coder2 and coder3 (when enabled), then reviewer, one
-# under the other. With the automater alone below us in our tab, it is parked first (so the first split can be
-# the tab's root, a full-height right split) and put back below the orchestrator right after the splits,
-# before any agent starts: the window in which it is out of our tab is a few herdr calls, and
-# restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path hint for a worker that still
-# has it (see should_run() above); pane name is what actually matters. coder2's and coder3's panes start in
-# their worktrees, the others in ours.
-n_workers=2
-[[ "$coder2_enabled" == "1" ]] && n_workers=$((n_workers + 1))
-[[ "$coder3_enabled" == "1" ]] && n_workers=$((n_workers + 1))
+# Step 3: the worker columns, right of us: coder, coder2 and coder3 (when enabled), reviewer, two to a column,
+# filled top to bottom and left to right (see the header). With the automater alone below us in our tab, it is
+# parked first (so the first split can be the tab's root, a full-height right split) and put back below the
+# orchestrator right after the splits, before any agent starts: the window in which it is out of our tab is a
+# few herdr calls, and restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path hint for a
+# worker that still has it (see should_run() above); pane name is what actually matters. coder2's and coder3's
+# panes start in their worktrees, the others in ours.
+w_label=(coder);  w_name=("$CODER_NAME");  w_dir=("$CWD");        w_env=(coder)
+if [[ "$coder2_enabled" == "1" ]]; then
+  w_label+=(coder2); w_name+=("$CODER2_NAME"); w_dir+=("$CODER2_DIR"); w_env+=(coder)
+fi
+if [[ "$coder3_enabled" == "1" ]]; then
+  w_label+=(coder3); w_name+=("$CODER3_NAME"); w_dir+=("$CODER3_DIR"); w_env+=(coder)
+fi
+w_label+=(reviewer); w_name+=("$REVIEWER_NAME"); w_dir+=("$CWD"); w_env+=(reviewer)
+n_workers=${#w_label[@]}
+n_cols=$(( (n_workers + 1) / 2 ))
 
-# The existing pane's share of a split that leaves $1 workers (it and the ones still to come) in the column.
+# The existing pane's share of a split that leaves $1 equal parts (it and the ones still to come).
 share_of_first() {
   case "$1" in
     2) echo 0.5 ;;
     3) echo 0.3333 ;;
     4) echo 0.25 ;;
-    *) die "no share for a column of $1 workers" ;;
+    *) die "no share for a split into $1 parts" ;;
   esac
 }
 
@@ -646,31 +666,48 @@ new_worker_pane() {
   log "$label pane: $new_pane (terminal $new_terminal)"
 }
 
+# Worker $1 (an index into the w_* arrays) split off pane $2 in direction $3 at ratio $4; records its pane.
+w_pane=()
+w_term=()
+make_worker() {
+  new_worker_pane "${w_label[$1]}" "${w_name[$1]}" "$2" "$3" "$4" "${w_dir[$1]}" "${w_env[$1]}"
+  w_pane[$1]="$new_pane"
+  w_term[$1]="$new_terminal"
+}
+
+automater_in_layout=""   # set when the automater is known to sit alone below us (its splits are then ours to judge)
 if [[ -n "$automater_pane" ]]; then
   if automater_parkable; then
+    automater_in_layout=1
     park_automater || true
   fi
 fi
 
-new_worker_pane coder "$CODER_NAME" "$HERDR_PANE_ID" right 0.5 "$CWD" coder
-coder_pane="$new_pane"; coder_terminal="$new_terminal"
-below_pane="$coder_pane"
-workers=("$coder_pane")   # the panes that sit above a down split, in column order
-remaining="$n_workers"
+# The columns first, as a chain of right splits: the first worker splits the orchestrator's pane (which keeps 1
+# of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
+# left, itself included); then the second worker of each column goes under the first, half and half.
+for ((i = 0, col = 0; i < n_workers; i += 2, col++)); do
+  if [[ "$col" -eq 0 ]]; then
+    make_worker "$i" "$HERDR_PANE_ID" right "$(share_of_first $((n_cols + 1)))"
+  else
+    make_worker "$i" "${w_pane[$((i - 2))]}" right "$(share_of_first $((n_cols - col + 1)))"
+  fi
+done
+for ((i = 1; i < n_workers; i += 2)); do
+  make_worker "$i" "${w_pane[$((i - 1))]}" down 0.5
+done
+tops=()   # the top pane of each worker column, in column order
+for ((i = 0; i < n_workers; i += 2)); do tops+=("${w_pane[$i]}"); done
+tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
+
+# role -> index in the w_* arrays (coder 0, then coder2 and coder3 when enabled, the reviewer last)
+coder_pane="${w_pane[0]}"
 coder2_pane=""
 coder3_pane=""
-# each new worker splits the one above it; the pane above keeps 1 of the workers left in the column
-if [[ "$coder2_enabled" == "1" ]]; then
-  new_worker_pane coder2 "$CODER2_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CODER2_DIR" coder
-  coder2_pane="$new_pane"; below_pane="$coder2_pane"; workers+=("$coder2_pane"); remaining=$((remaining - 1))
-fi
-if [[ "$coder3_enabled" == "1" ]]; then
-  new_worker_pane coder3 "$CODER3_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CODER3_DIR" coder
-  coder3_pane="$new_pane"; below_pane="$coder3_pane"; workers+=("$coder3_pane"); remaining=$((remaining - 1))
-fi
-new_worker_pane reviewer "$REVIEWER_NAME" "$below_pane" down "$(share_of_first "$remaining")" "$CWD" reviewer
-reviewer_pane="$new_pane"; reviewer_terminal="$new_terminal"
-workers_json="$(printf '%s\n' "${workers[@]}" | jq -R . | jq -sc .)"
+idx=1
+if [[ "$coder2_enabled" == "1" ]]; then coder2_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
+if [[ "$coder3_enabled" == "1" ]]; then coder3_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
+reviewer_pane="${w_pane[$idx]}"; reviewer_terminal="${w_term[$idx]}"
 
 restore_automater
 equalise_layout

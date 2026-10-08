@@ -195,19 +195,17 @@ logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator 
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
 The user may also run a hand-launched `mml-automater`; the script never closes it (it
-refuses to even from the orphan and cleanup paths). The layout is a root right split: the orchestrator's
-column on the left, the workers at equal height on the right (coder, coder2, coder3, reviewer). When the automater sits
-alone below the orchestrator in our tab, the script parks it in a temporary tab while it splits the worker
-column off, then moves it back below the orchestrator (the left column; it is also put back from the `EXIT`
-trap on any failure):
+refuses to even from the orphan and cleanup paths). The layout is a grid of equal panes: the orchestrator's column
+on the left, then the workers filling columns of two, top to bottom and left to right (coder, coder2, coder3,
+reviewer), every column the same width. When the automater sits alone below the orchestrator in our tab, the script
+parks it in a temporary tab while it splits the worker columns off, then moves it back below the orchestrator (the
+left column; it is also put back from the `EXIT` trap on any failure):
 ```
-orchestrator | coder
-             | coder2
--------------+---------
-automater    | coder3
-             | reviewer
+orchestrator | coder  | coder3
+automater    | coder2 | reviewer
 ```
-Without an automater (or without coder2 or coder3) the same column holds fewer panes; `docs/team.md` has the details.
+Without an automater the orchestrator has its column to itself; without coder2 or coder3 the workers present fill the
+same columns in the same order (an odd count leaves the last column with one pane, full height); `docs/team.md` has the details.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
 hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
 absolute report paths under this checkout's `.team/`) and every diff to `mml-reviewer` before

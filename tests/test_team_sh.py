@@ -1,5 +1,5 @@
 """Tests for tools/team.sh: the reviewer-start retry logic (.team/team-retry-r1-task.md) and the
-mml-automater handling / 2x2 layout (.team/teamlayout-r1-task.md).
+mml-automater handling and the grid layout (.team/teamlayout-r1-task.md, .team/team-grid-r1-task.md).
 
 Runs the real script, in the foreground, against a stateful stub `herdr` on PATH -- never the real
 herdr, so no live pane is touched. The stub keeps its state in a JSON file (panes, agents) and can be
@@ -770,9 +770,15 @@ def resizes(st):
     return [c for c in st["calls"] if c[:2] == ["pane", "resize"]]
 
 
-# The panes the stub creates are w9:p11 (coder), then coder2 (when there is one), then the reviewer.
+# The grid: the orchestrator's column, then the workers coder, coder2, coder3, reviewer (the ones present) two to
+# a column, top to bottom, left to right. The tops of the columns are created first (the first splits the
+# orchestrator's pane, each next one the previous top), then the second pane of each column, so the stub's panes
+# are w9:p11 (coder), then the top of column 1 (the 3rd worker, or the reviewer when there are only 3), then the
+# seconds: with 2 workers p11 coder, p12 reviewer; with 3 p11 coder, p12 reviewer, p13 the extra coder; with 4
+# p11 coder, p12 coder3, p13 coder2, p14 reviewer.
 COLUMN2 = ("down", 0.5, "w9:p11", "w9:p12")                                   # coder over reviewer
-COLUMN3 = ("down", 0.3333, "w9:p11", ("down", 0.5, "w9:p12", "w9:p13"))       # coder, coder2, reviewer
+GRID3 = ("right", 0.5, ("down", 0.5, "w9:p11", "w9:p13"), "w9:p12")           # coder/extra coder | reviewer
+GRID4 = ("right", 0.5, ("down", 0.5, "w9:p11", "w9:p13"), ("down", 0.5, "w9:p12", "w9:p14"))  # coder/coder2 | coder3/reviewer
 LEFT = ("down", 0.5, "w9:p1", "w9:p50")                                       # orchestrator over automater
 
 
@@ -967,8 +973,8 @@ def test_several_off_splits_are_each_corrected(tmp_path):
 def test_resize_that_changes_nothing_is_bounded_then_warns(tmp_path):
     proc, st = run_team(tmp_path, automater="same", ratio_override={0: 0.25}, resize_noop=True)
     assert proc.returncode == 0, proc.stderr
-    assert len(resizes(st)) == 3  # LAYOUT_PASSES
-    assert "WARN: layout: splits are still off their expected ratios after 3 passes" in proc.stderr
+    assert len(resizes(st)) == 5  # LAYOUT_PASSES
+    assert "WARN: layout: splits are still off their expected ratios after 5 passes" in proc.stderr
     assert len(splits_of(st)) == 2 and any(a["name"] == "mml-coder" for a in st["agents"])
 
 
@@ -995,50 +1001,55 @@ def test_resize_failure_is_not_fatal(tmp_path):
 
 # ---- coder2
 
-def test_coder2_gets_the_middle_of_the_worker_column_and_its_worktree(tmp_path):
+def test_coder2_goes_under_the_coder_and_gets_its_worktree(tmp_path):
     proc, st = run_team(tmp_path, automater="same", coder2="ok")
     assert proc.returncode == 0, proc.stderr
     wt = str(tmp_path / "MML1-decomp")
-    coder, coder2, reviewer = splits_of(st)
+    coder, reviewer, coder2 = splits_of(st)  # the column tops first: coder, reviewer; then coder2 under the coder
+    assert (opt(coder, "--pane"), opt(coder, "--direction"), opt(coder, "--ratio")) == ("w9:p1", "right", "0.3333")
     assert opt(coder, "--cwd") == str(tmp_path / "main") and opt(coder, "--env") == "MML_ROLE=coder"
-    assert (opt(coder2, "--pane"), opt(coder2, "--direction"), opt(coder2, "--ratio")) == ("w9:p11", "down", "0.3333")
-    assert opt(coder2, "--cwd") == wt and opt(coder2, "--env") == "MML_ROLE=coder"  # hint only; the name is what counts
-    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p12", "down", "0.5")
+    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p11", "right", "0.5")
     assert opt(reviewer, "--cwd") == str(tmp_path / "main") and opt(reviewer, "--env") == "MML_ROLE=reviewer"
-    assert tab_shape(st) == ("right", 0.5, LEFT, COLUMN3)  # thirds on the right, halves on the left
+    assert (opt(coder2, "--pane"), opt(coder2, "--direction"), opt(coder2, "--ratio")) == ("w9:p11", "down", "0.5")
+    assert opt(coder2, "--cwd") == wt and opt(coder2, "--env") == "MML_ROLE=coder"  # hint only; the name is what counts
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)  # orchestrator/automater | coder/coder2 | reviewer
     assert not resizes(st)
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder2"]]
-    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p12"
+    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
     assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 2",
                                             "--remote-control", "MML Coder 2"]
     (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder2"]]
     assert "'Coder brief' and 'Coder 2 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
-    assert any(a["name"] == "mml-coder2" and a["pane_id"] == "w9:p12" for a in st["agents"])
+    assert any(a["name"] == "mml-coder2" and a["pane_id"] == "w9:p13" for a in st["agents"])
+    assert any(a["name"] == "mml-reviewer" and a["pane_id"] == "w9:p12" for a in st["agents"])
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
-    assert roles == ["mml-coder", "mml-coder2", "mml-reviewer"]
-    assert "mml-coder2 will work in" in proc.stderr and "coder2=w9:p12" in proc.stderr
+    assert roles == ["mml-coder", "mml-reviewer", "mml-coder2"]  # creation order
+    assert "mml-coder2 will work in" in proc.stderr and "coder2=w9:p13" in proc.stderr and "reviewer=w9:p12" in proc.stderr
 
 
 def test_coder2_without_an_automater(tmp_path):
     proc, st = run_team(tmp_path, coder2="ok")
     assert proc.returncode == 0, proc.stderr
-    assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN3)
+    assert tab_shape(st) == ("right", 0.3333, "w9:p1", GRID3)
     assert not resizes(st)
 
 
+# (split index -> the ratio herdr "stores", resize pane, direction, amount) for three workers; the stub's split
+# indexes are 0 = the coder (right of the orchestrator), 1 = the reviewer (right of the coder), 2 = coder2 (under it)
 @pytest.mark.parametrize("override,pane,direction,amount", [
-    ({1: 0.5}, "w9:p11", "up", 1 / 6),     # the coder's third came out as a half
-    ({2: 0.8}, "w9:p12", "up", 0.3),       # coder2 over reviewer
+    ({0: 0.5}, "w9:p1", "left", 1 / 6),    # the orchestrator's column came out as a half, not a third
+    ({1: 0.8}, "w9:p11", "left", 0.3),     # the coder's column too wide against the reviewer's
+    ({2: 0.7}, "w9:p11", "up", 0.2),       # the coder too tall against coder2
 ])
-def test_coder2_column_is_equalised_to_thirds(tmp_path, override, pane, direction, amount):
+def test_a_three_worker_grid_is_equalised(tmp_path, override, pane, direction, amount):
     proc, st = run_team(tmp_path, automater="same", coder2="ok", ratio_override=override)
     assert proc.returncode == 0, proc.stderr
     (resize,) = resizes(st)
     assert opt(resize, "--pane") == pane and opt(resize, "--direction") == direction
     assert float(opt(resize, "--amount")) == pytest.approx(amount, abs=1e-3)
-    column = st["tabs"]["w9:t1"]["b"]
-    assert [column["r"], column["b"]["r"]] == pytest.approx([1 / 3, 0.5], abs=0.01)
-    assert shape(column)[2:] == ("w9:p11", ("down", 0.5, "w9:p12", "w9:p13"))[0:0] + ("w9:p11", shape(column["b"]))
+    assert tab_shape(st)[1] == pytest.approx(1 / 3, abs=0.01)
+    grid = st["tabs"]["w9:t1"]["b"]
+    assert [grid["r"], grid["a"]["r"]] == pytest.approx([0.5, 0.5], abs=0.01)
 
 
 @pytest.mark.parametrize("kind,warning", [
@@ -1112,7 +1123,7 @@ def test_an_existing_coder2_is_closed_by_name_when_it_is_part_of_the_run(tmp_pat
     proc, st = run_team(tmp_path, coder2="ok", extra_agents=[("mml-coder2", "w9:p70")])
     assert proc.returncode == 0, proc.stderr
     assert "w9:p70" in closes(st) and "w9:p1" not in closes(st)
-    assert any(a["name"] == "mml-coder2" and a["pane_id"] == "w9:p12" for a in st["agents"])
+    assert any(a["name"] == "mml-coder2" and a["pane_id"] == "w9:p13" for a in st["agents"])
 
 
 def test_coder2_start_failure_is_not_fatal(tmp_path):
@@ -1121,8 +1132,8 @@ def test_coder2_start_failure_is_not_fatal(tmp_path):
     assert "WARN: could not start mml-coder2 (non-fatal)" in proc.stderr
     assert not [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder2"]]  # nobody to brief
     assert {a["name"] for a in st["agents"]} >= {"mml-coder", "mml-reviewer", "mml-automater"}
-    assert "mml-coder2 w9:p12" in (tmp_path / "cache" / "mml-team.panes").read_text()  # the next run closes the pane
-    assert "w9:p12" not in closes(st)
+    assert "mml-coder2 w9:p13" in (tmp_path / "cache" / "mml-team.panes").read_text()  # the next run closes the pane
+    assert "w9:p13" not in closes(st)
 
 
 def test_coder2_brief_failure_is_not_fatal(tmp_path):
@@ -1147,98 +1158,153 @@ def test_orphaned_coder2_pane_from_a_previous_run_is_closed(tmp_path):
 
 # ---- coder3 (the PC-port lane, worktree $HOME/MML1-lane3 on lane3), mirroring coder2
 
-COLUMN4 = ("down", 0.25, "w9:p11", ("down", 0.3333, "w9:p12", ("down", 0.5, "w9:p13", "w9:p14")))  # coder, 2, 3, reviewer
-
-
-def test_coder3_gets_the_middle_of_the_worker_column_and_its_worktree(tmp_path):
+def test_coder3_goes_under_the_coder_and_gets_its_worktree(tmp_path):
     proc, st = run_team(tmp_path, automater="same", coder3="ok")
     assert proc.returncode == 0, proc.stderr
-    coder, coder3, reviewer = splits_of(st)
+    coder, reviewer, coder3 = splits_of(st)
     assert opt(coder, "--cwd") == str(tmp_path / "main") and opt(coder, "--env") == "MML_ROLE=coder"
-    assert (opt(coder3, "--pane"), opt(coder3, "--direction"), opt(coder3, "--ratio")) == ("w9:p11", "down", "0.3333")
+    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p11", "right", "0.5")
+    assert (opt(coder3, "--pane"), opt(coder3, "--direction"), opt(coder3, "--ratio")) == ("w9:p11", "down", "0.5")
     assert opt(coder3, "--cwd") == str(tmp_path / "MML1-lane3") and opt(coder3, "--env") == "MML_ROLE=coder"
-    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p12", "down", "0.5")
-    assert tab_shape(st) == ("right", 0.5, LEFT, COLUMN3)
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)
     assert not resizes(st)
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder3"]]
-    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p12"
+    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
     assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 3",
                                             "--remote-control", "MML Coder 3"]
     (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder3"]]
     assert "'Coder brief' and 'Coder 3 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
-    assert any(a["name"] == "mml-coder3" and a["pane_id"] == "w9:p12" for a in st["agents"])
+    assert any(a["name"] == "mml-coder3" and a["pane_id"] == "w9:p13" for a in st["agents"])
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
-    assert roles == ["mml-coder", "mml-coder3", "mml-reviewer"]
-    assert "mml-coder3 will work in" in proc.stderr and "coder3=w9:p12" in proc.stderr and "coder2=<none>" in proc.stderr
+    assert roles == ["mml-coder", "mml-reviewer", "mml-coder3"]
+    assert "mml-coder3 will work in" in proc.stderr and "coder3=w9:p13" in proc.stderr and "coder2=<none>" in proc.stderr
 
 
-def test_coder2_and_coder3_split_the_worker_column_in_quarters(tmp_path):
+def test_all_four_workers_fill_two_columns_of_two(tmp_path):
     proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok")
     assert proc.returncode == 0, proc.stderr
-    coder, coder2, coder3, reviewer = splits_of(st)
-    assert (opt(coder, "--pane"), opt(coder, "--direction"), opt(coder, "--ratio")) == ("w9:p1", "right", "0.5")
-    assert (opt(coder2, "--pane"), opt(coder2, "--direction"), opt(coder2, "--ratio")) == ("w9:p11", "down", "0.25")
-    assert (opt(coder3, "--pane"), opt(coder3, "--direction"), opt(coder3, "--ratio")) == ("w9:p12", "down", "0.3333")
-    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p13", "down", "0.5")
+    # the column tops first (coder, coder3), then each column's second pane (coder2, reviewer)
+    coder, coder3, coder2, reviewer = splits_of(st)
+    assert (opt(coder, "--pane"), opt(coder, "--direction"), opt(coder, "--ratio")) == ("w9:p1", "right", "0.3333")
+    assert (opt(coder3, "--pane"), opt(coder3, "--direction"), opt(coder3, "--ratio")) == ("w9:p11", "right", "0.5")
+    assert (opt(coder2, "--pane"), opt(coder2, "--direction"), opt(coder2, "--ratio")) == ("w9:p11", "down", "0.5")
+    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p12", "down", "0.5")
     assert opt(coder2, "--cwd") == str(tmp_path / "MML1-decomp") and opt(coder3, "--cwd") == str(tmp_path / "MML1-lane3")
-    assert opt(reviewer, "--cwd") == str(tmp_path / "main")
-    assert tab_shape(st) == ("right", 0.5, LEFT, COLUMN4)
+    assert opt(coder, "--cwd") == str(tmp_path / "main") and opt(reviewer, "--cwd") == str(tmp_path / "main")
+    # orchestrator/automater | coder/coder2 | coder3/reviewer
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID4)
     assert not resizes(st)
-    for name, pane in (("mml-coder2", "w9:p12"), ("mml-coder3", "w9:p13"), ("mml-reviewer", "w9:p14")):
+    for name, pane in (("mml-coder", "w9:p11"), ("mml-coder2", "w9:p13"), ("mml-coder3", "w9:p12"), ("mml-reviewer", "w9:p14")):
         assert any(a["name"] == name and a["pane_id"] == pane for a in st["agents"]), name
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
-    assert roles == ["mml-coder", "mml-coder2", "mml-coder3", "mml-reviewer"]
+    assert roles == ["mml-coder", "mml-coder3", "mml-coder2", "mml-reviewer"]
     # each extra coder is briefed with its own section
     (b2,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder2"]]
     (b3,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder3"]]
     assert "'Coder 2 brief'" in b2[3] and "'Coder 3 brief'" in b3[3] and "'Coder 2 brief'" not in b3[3]
 
 
-# the layout of every combination of the two extra coders: (coder2, coder3) -> the worker column, and the root
+# the grid of every combination of the two extra coders: (coder2, coder3) -> (the worker columns, the root's ratio)
 LAYOUTS = {
-    (None, None): COLUMN2,
-    ("ok", None): COLUMN3,
-    (None, "ok"): COLUMN3,
-    ("ok", "ok"): COLUMN4,
+    (None, None): (COLUMN2, 0.5),
+    ("ok", None): (GRID3, 0.3333),
+    (None, "ok"): (GRID3, 0.3333),
+    ("ok", "ok"): (GRID4, 0.3333),
 }
+
+
+def rects(node, rect):
+    """Pane id -> (x, y, width, height) of a tab's tree in the stub's 187x60 area, rounded like the stub does."""
+    x, y, w, h = rect
+    if isinstance(node, str):
+        return {node: rect}
+    if node["d"] == "right":
+        w1 = int(w * node["r"] + 0.5)
+        first, second = (x, y, w1, h), (x + w1, y, w - w1, h)
+    else:
+        h1 = int(h * node["r"] + 0.5)
+        first, second = (x, y, w, h1), (x, y + h1, w, h - h1)
+    return {**rects(node["a"], first), **rects(node["b"], second)}
 
 
 @pytest.mark.parametrize("with_automater", [True, False])
 @pytest.mark.parametrize("coder2,coder3", list(LAYOUTS))
-def test_the_worker_column_is_in_equal_parts_for_every_combination(tmp_path, coder2, coder3, with_automater):
+def test_the_grid_has_equal_panes_for_every_combination(tmp_path, coder2, coder3, with_automater):
     proc, st = run_team(tmp_path, automater="same" if with_automater else None, coder2=coder2, coder3=coder3)
     assert proc.returncode == 0, proc.stderr
-    assert tab_shape(st) == ("right", 0.5, LEFT if with_automater else "w9:p1", LAYOUTS[coder2, coder3])
+    workers, root_ratio = LAYOUTS[coder2, coder3]
+    assert tab_shape(st) == ("right", root_ratio, LEFT if with_automater else "w9:p1", workers)
     assert not resizes(st) and "WARN: layout" not in proc.stderr
     n = 2 + (coder2 is not None) + (coder3 is not None)
     assert len(splits_of(st)) == n
-    # each `pane split` of the column asked for 1 of the workers still to come, down from the pane above it
-    asked = [float(opt(c, "--ratio")) for c in splits_of(st)[1:]]
-    assert asked == pytest.approx([1 / k for k in range(n, 1, -1)], abs=1e-4)
+    # every column the same width, every pane of a column the same height (to a cell of rounding)
+    panes = rects(st["tabs"]["w9:t1"], (0, 0, 187, 60))
+    columns = {}
+    for x, y, w, h in panes.values():
+        columns.setdefault(x, []).append((w, h))
+    assert len(columns) == (n + 1) // 2 + 1
+    widths = [ws[0][0] for ws in columns.values()]
+    assert max(widths) - min(widths) <= 1
+    for col in columns.values():
+        assert max(h for _, h in col) - min(h for _, h in col) <= 1
+    # the workers fill the columns two by two: only the last column can hold one pane, full height
+    sizes = sorted(len(col) for x, col in columns.items() if x != 0)
+    assert sizes == ([1, 2] if n % 2 else [2] * (n // 2))
+    assert [len(columns[0])] == [2 if with_automater else 1]
 
 
+# stored ratio of each split of the full grid that herdr might get wrong -> the pane resized, the direction, the amount.
+# The stub's split indexes are 0 = the coder (right of the orchestrator), 1 = coder3 (right of the coder), 2 = coder2
+# (under the coder), 3 = the reviewer (under coder3), "move" = the automater put back below the orchestrator.
 @pytest.mark.parametrize("override,pane,direction,amount", [
-    ({1: 0.5}, "w9:p11", "up", 0.25),        # the coder's quarter came out as a half
-    ({1: 0.1}, "w9:p11", "down", 0.15),      # ... as a tenth
-    ({2: 0.5}, "w9:p12", "up", 1 / 6),       # coder2 over coder3 and the reviewer: a third expected
-    ({3: 0.8}, "w9:p13", "up", 0.3),         # coder3 over reviewer
+    ({0: 0.5}, "w9:p1", "left", 1 / 6),     # the orchestrator's column came out as a half, not a third
+    ({0: 0.2}, "w9:p1", "right", 0.1333),   # ... too narrow
+    ({1: 0.8}, "w9:p11", "left", 0.3),      # coder's column too wide against coder3's
+    ({1: 0.25}, "w9:p11", "right", 0.25),   # ... too narrow
+    ({2: 0.7}, "w9:p11", "up", 0.2),        # coder too tall against coder2
+    ({3: 0.2}, "w9:p12", "down", 0.3),      # coder3 too short against the reviewer
+    ({"move": 0.3}, "w9:p1", "down", 0.2),  # orchestrator too short against the automater
 ])
-def test_a_four_worker_column_is_equalised_to_quarters(tmp_path, override, pane, direction, amount):
+def test_a_four_worker_grid_is_equalised(tmp_path, override, pane, direction, amount):
     proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", ratio_override=override)
     assert proc.returncode == 0, proc.stderr
     (resize,) = resizes(st)
     assert opt(resize, "--pane") == pane and opt(resize, "--direction") == direction
     assert float(opt(resize, "--amount")) == pytest.approx(amount, abs=1e-3)
-    column = st["tabs"]["w9:t1"]["b"]
-    assert [column["r"], column["b"]["r"], column["b"]["b"]["r"]] == pytest.approx([0.25, 1 / 3, 0.5], abs=0.01)
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID4)  # only the targeted split moved, back to its place
+    assert "resizing pane" in proc.stderr and "WARN: layout" not in proc.stderr
 
 
-def test_coder3_only_column_is_equalised_to_thirds(tmp_path):
-    proc, st = run_team(tmp_path, coder3="ok", ratio_override={1: 0.5})
+def test_every_off_split_of_the_grid_is_corrected(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok",
+                        ratio_override={0: 0.5, 1: 0.8, 2: 0.7, 3: 0.2, "move": 0.3})
+    assert proc.returncode == 0, proc.stderr
+    assert len(resizes(st)) == 5
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID4)
+    assert "WARN: layout" not in proc.stderr
+
+
+def test_coder3_only_grid_is_equalised(tmp_path):
+    proc, st = run_team(tmp_path, coder3="ok", ratio_override={2: 0.25})
     assert proc.returncode == 0, proc.stderr
     (resize,) = resizes(st)
+    assert opt(resize, "--pane") == "w9:p11" and opt(resize, "--direction") == "down"
+    assert float(opt(resize, "--amount")) == pytest.approx(0.25, abs=1e-3)
+    assert tab_shape(st) == ("right", 0.3333, "w9:p1", GRID3)
+
+
+def test_a_split_holding_a_pane_that_is_not_ours_is_left_alone(tmp_path):
+    # the automater beside us (not parkable): the split that holds it is the user's; ours are still judged
+    proc, st = run_team(tmp_path, automater="same", automater_below=False, coder2="ok", ratio_override={2: 0.7})
+    assert proc.returncode == 0, proc.stderr
+    (resize,) = resizes(st)  # the coder/coder2 split only
     assert opt(resize, "--pane") == "w9:p11" and opt(resize, "--direction") == "up"
-    assert float(opt(resize, "--amount")) == pytest.approx(1 / 6, abs=1e-3)
+    root = st["tabs"]["w9:t1"]
+    assert shape(root["b"]) == "w9:p50" and root["r"] == 0.5  # the user's split is as it was
+    (tmp_path / "again").mkdir()
+    proc, st = run_team(tmp_path / "again", automater="same", third_pane=True, coder2="ok")
+    assert proc.returncode == 0, proc.stderr
+    assert not resizes(st) and st["tabs"]["w9:t1"]["r"] == 0.5
 
 
 @pytest.mark.parametrize("kind,warning", [
@@ -1258,7 +1324,7 @@ def test_a_coder3_problem_leaves_coder2_in_the_team(tmp_path):
     proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="wrong_branch")
     assert proc.returncode == 0, proc.stderr
     assert "without mml-coder3" in proc.stderr and "without mml-coder2" not in proc.stderr
-    assert tab_shape(st) == ("right", 0.5, LEFT, COLUMN3)
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)
     assert any(a["name"] == "mml-coder2" for a in st["agents"]) and not any(a["name"] == "mml-coder3" for a in st["agents"])
 
 
@@ -1297,7 +1363,7 @@ def test_coder3_can_be_switched_off_and_its_pane_is_then_left_alone(tmp_path):
                         extra_agents=[("mml-coder3", "w9:p70")])
     assert proc.returncode == 0, proc.stderr
     assert "mml-coder3 disabled (MML_CODER3=0)" in proc.stderr
-    assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN3)  # coder2 is still there
+    assert tab_shape(st) == ("right", 0.3333, "w9:p1", GRID3)  # coder2 is still there
     assert "w9:p70" not in closes(st)
     assert any(a["name"] == "mml-coder3" and a["pane_id"] == "w9:p70" for a in st["agents"])
     assert not [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder3"]]
@@ -1338,7 +1404,7 @@ def test_an_existing_coder3_is_closed_by_name_when_it_is_part_of_the_run(tmp_pat
     assert proc.returncode == 0, proc.stderr
     assert "closing existing mml-coder3 pane w9:p70" in proc.stderr
     assert "w9:p70" in closes(st) and "w9:p1" not in closes(st)
-    assert any(a["name"] == "mml-coder3" and a["pane_id"] == "w9:p12" for a in st["agents"])
+    assert any(a["name"] == "mml-coder3" and a["pane_id"] == "w9:p13" for a in st["agents"])
 
 
 def test_coder3_start_failure_is_not_fatal(tmp_path):
@@ -1347,8 +1413,8 @@ def test_coder3_start_failure_is_not_fatal(tmp_path):
     assert "WARN: could not start mml-coder3 (non-fatal)" in proc.stderr
     assert not [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder3"]]  # nobody to brief
     assert {a["name"] for a in st["agents"]} >= {"mml-coder", "mml-coder2", "mml-reviewer", "mml-automater"}
-    assert "mml-coder3 w9:p13" in (tmp_path / "cache" / "mml-team.panes").read_text()  # the next run closes the pane
-    assert "w9:p13" not in closes(st)
+    assert "mml-coder3 w9:p12" in (tmp_path / "cache" / "mml-team.panes").read_text()  # the next run closes the pane
+    assert "w9:p12" not in closes(st)
 
 
 def test_coder3_brief_failure_is_not_fatal(tmp_path):
@@ -1366,11 +1432,17 @@ def test_a_failure_closes_coder3_with_the_others_and_never_the_automater(tmp_pat
     assert tab_shape(st) == LEFT
 
 
-def test_a_failed_coder3_split_closes_what_the_run_created(tmp_path):
-    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", split_fails=[2])
+@pytest.mark.parametrize("index,who,created", [
+    (1, "coder3", {"w9:p11"}),                  # the second column's top fails after the coder's
+    (2, "coder2", {"w9:p11", "w9:p12"}),        # coder2 (under the coder) fails after both tops
+    (3, "reviewer", {"w9:p11", "w9:p12", "w9:p13"}),
+])
+def test_a_failed_worker_split_closes_what_the_run_created(tmp_path, index, who, created):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", split_fails=[index])
     assert proc.returncode != 0
-    assert "FAILED: herdr pane split (coder3)" in proc.stderr and "mml-automater is back in tab w9:t1" in proc.stderr
-    assert set(closes(st)) == {"w9:p11", "w9:p12"} and "w9:p50" not in closes(st)
+    assert f"FAILED: herdr pane split ({who})" in proc.stderr and "mml-automater is back in tab w9:t1" in proc.stderr
+    assert set(closes(st)) == created and "w9:p50" not in closes(st)
+    assert tab_shape(st) == LEFT
 
 
 def test_orphaned_coder3_pane_from_a_previous_run_is_closed(tmp_path):
