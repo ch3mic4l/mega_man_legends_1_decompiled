@@ -26,13 +26,24 @@
  *     result is func_80065E08() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
  *     anything else: text 3 from D_8008CB58, step := 4, return 1;
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
- * Two independent views: the model, and absolute expectations by formula (literal rows below: the buffers, the work block, the sound queue and the saved file's checksums
- * of nine hand-built situations). The comparison runs the C on the production layer and the model on the model layer from the same fresh world and compares the transcript
- * (return, the work block's words after every pass), the events, the clock, both card images and ALL of ps1ram.
+ * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
+ * from the asm: work block, text records, flag word, buffers, sound queue, the saved file) that the C and the model must both equal byte for byte, with the
+ * comparison's stray-store control. The saved image of the successful-save row is absolute: the packer's output is pinned by a literal FNV-1a hash and the 28
+ * checksum words are literals that the original func_80065384 (asm, on an R3000 interpreter) wrote for it, and the file on the card must equal it byte for byte;
+ * the step-10 rows load a literal valid image (savesum.h, nonzero in every word, from the asm) and the same with one word changed (verify 0 / 3), and a short file,
+ * an absent file, a file of other bytes, no card, an unformatted card. The comparison of `run` runs the C on the production layer and the model on the model layer from
+ * the same fresh world and compares the transcript (return, the work block's words after every pass), the events, the clock, both card images and ALL of ps1ram.
  * Worlds: a card of five kinds in the chosen slot (cardscreen.h) x the file DASH(sel) absent, good, short or a valid save image x the state, step, wait, timer, the
  * D_80098A58 bits and choice, the records' +0x100/+0x109 bytes, the sound queue free or full, the number of passes; seeded sweep; path counters; flawed-model controls.
- * Not covered: a chosen slot above 1, a selection above 7. */
+ * Bounds of the fixtures: the choice byte (D_80098A04) takes 0..7 and, one time in eight, any of 0..255 (the byte reaches the records past the five, which the
+ * world holds as ordinary zero-filled RAM: only the choices 0..4 select a record the screen set up, and only they, with the five files DASH0..4, reach the card
+ * operations; a choice above 4 is covered for the step-1 gate and the stored byte, not for the save or load that would follow); the file selection (D_80098A48) is
+ * 0..4 (the five files), the chosen slot 0 or 1 (slots 2 and up are not reached by any screen); the rows of the buffers' table are 0..30 (13 bytes each, 31 rows:
+ * the table's length before the next one), so a record byte +0x100 above 30 is not generated; steps are the 13 listed values (0..4, 5..12 sampled, negative, 127);
+ * the packer reads the world as build_world sets it (the game's work areas are not varied: func_80065064 has no test of its own beyond its effect here). */
 #include "cardscreen.h"
+#include "ramimg.h"
+#include <stdlib.h>
 
 s32 func_80067174(void *w);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
@@ -46,6 +57,7 @@ enum { FLAW_MAX = 22 };
 
 static Params P;
 static CfObs oc, om;
+static u8 pre_ram[PS1_RAM_SIZE]; /* ps1ram as the world left it, before the first pass: the pre-image of the literal images */
 
 static unsigned c_step[13], c_choice5, c_okrec, c_badrec, c_poll_present, c_poll_gone, c_waitdec, c_s2back, c_s2go1, c_s2go2, c_s2wait, c_save[7], c_load[7];
 static unsigned c_s4set, c_s4clr, c_s11set, c_s11clr, c_sndfull;
@@ -287,6 +299,7 @@ static void sc(const CfLayer *L, CfObs *o, unsigned arg) {
     (void)arg;
     build_world(&P);
     ps1ram[A_G1B92] = (u8)(0x80 | (P.seed & 0x3Eu));
+    memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < P.npass; k++) {
         r = L == &cf_layer_c ? func_80067174(ps1ram + WORK) : model(L);
         if (R32(A_SNDQ) == (u32)PS1_KSEG0_BASE + SNDQ_END) {
@@ -384,7 +397,46 @@ static int sweep(u32 count) {
     return bad;
 }
 
-/* ---- literal rows: the absolute expectation by formula ---------------------------------------------------------------------------------- */
+/* ---- literal rows: complete images of all of ps1ram ---------------------------------------------------------------------------------- *
+ * Every situation is an expectation for the 2 MiB: the pre-image (ps1ram as the world left it before the first pass, `pre_ram`) plus explicit deltas written below
+ * from the asm and from the formulas of cardscreen.h; both the C run (oc.ram) and the model run (om.ram) must equal it in every byte, with the comparison's own
+ * control (ri_control: a stray store outside every delta, at the last byte of RAM and next to each delta, must be rejected). The returns and the work bytes are
+ * checked as well. What the deltas cannot come from the C under test: the text slots (ri_started, from func_8005382C's asm), the sound entry (func_8001A008, written
+ * out), the buffers (rows of the table by formula), the saved image (see exp_packed and the literal images below). */
+#define TXT_BASE (PS1_KSEG0_BASE + 0x10A000u) /* put_screen_data: the text words are TXT_BASE + 2 * their address */
+#define TXTW(a) (TXT_BASE + 2u * (a))
+#define TSLOT(s) (0x000BB6B8u + (u32)(s) * 0xC4u)
+#define A_REC4 0x000BB9C8u
+#define A_HBBA8A 0x000BBA8Au
+#define B13SEL (BUF13_AT + 5u * 0x20u) /* the selected slot's 13-byte buffer (D_8008D17C = its pointer), the byte before it */
+#define B8SEL (BUF8_AT + 5u * 0x10u)
+
+static u32 lf;       /* the text flag word the starts of a row produce */
+static int l_started; /* a start of a slot other than 4 happened: slot 4's flags and halfword are reset */
+static void l_text(u32 slot, u32 addr) {
+    ri_started(TSLOT(slot), TXTW(addr));
+    lf |= PS1_KSEG0_BASE | (0x08000000u >> slot);
+    l_started = 1;
+}
+static void l_text_begin(u32 flags98) {
+    lf = flags98;
+    l_started = 0;
+}
+static void l_text_end(void) {
+    if (l_started) {
+        ri_set32(A_FLAGS, lf);
+        ri_set32(A_REC4, 0);
+        ri_set16(A_HBBA8A, 0xFF);
+    }
+}
+/* the sound call (code, 1, 0) on a free queue: the entry at the queue's start, the pointer on by 0x14 */
+static void l_sound(u32 code) {
+    ri_set8(SNDQ_AT, 0);
+    ri_set16(SNDQ_AT + 2, (u16)code);
+    ri_set32(SNDQ_AT + 4, 1);
+    ri_set32(SNDQ_AT + 8, 0);
+    ri_set32(A_SNDQ, PS1_KSEG0_BASE + SNDQ_AT + 0x14u);
+}
 static Params lit(void) {
     Params p = base();
 
@@ -398,108 +450,243 @@ static Params lit(void) {
     return p;
 }
 
-static void expect_work(const u8 *ram, int state, int sub, int step, int flag7) {
-    FT_CHECK(ram[WORK + 4] == (u8)state && ram[WORK + 5] == (u8)sub && ram[WORK + 6] == (u8)step && ram[WORK + 7] == (u8)flag7);
+static void lit_run(const Params *p) {
+    FT_CHECK(run(p) == NULL);
+    ri_begin_from(pre_ram);
+}
+static void lit_judge(const char *what) {
+    FT_CHECK(ri_report(what, oc.ram) == 0);
+    FT_CHECK(ri_report(what, om.ram) == 0);
+    FT_CHECK(ri_control(oc.ram) == 0);
 }
 
-/* a sound call (code, 1, 0) was queued as the first entry of the queue: the pointer moved 0x14, the entry's tag byte 0, the halfword at +2 the code */
-static void expect_sound(const u8 *ram, u32 code) {
-    FT_CHECK(*(const u32 *)(ram + A_SNDQ) == (u32)PS1_KSEG0_BASE + SNDQ_AT + 0x14u);
-    FT_CHECK(ram[SNDQ_AT] == 0 && *(const u16 *)(ram + SNDQ_AT + 2) == code);
-    FT_CHECK(*(const u32 *)(ram + SNDQ_AT + 4) == 1 && *(const u32 *)(ram + SNDQ_AT + 8) == 0);
+/* the selected slot's buffers from a 0x180-byte record or the ring: 13 bytes of the row 13 * rec[0x100], 8 bytes rec[0x101..]; the byte before the 13 (pre_byte) from D_8008D029[sel] */
+static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
+    u32 k;
+
+    for (k = 0; k < 13; k++) {
+        ri_set8(B13SEL + 2 + k, ri_pre[A_ROWS + 13u * rec[0x100] + k]);
+    }
+    for (k = 0; k < 8; k++) {
+        ri_set8(B8SEL + k, rec[0x101 + k]);
+    }
+    if (pre_byte) {
+        ri_set8(B13SEL, (u8)(0xC0 + sel));
+    }
 }
+
+/* ---- the saved image: the packer (func_80065064, MATCHING) run on the pre-image on its own, then the checksums by the literal values of the original asm ---------- *
+ * PK_HASH is the FNV-1a of the 0x1F00 packed bytes before the checksums and PK_* the 28 words and the next rand value that the ORIGINAL func_80065384 (asm, on an R3000
+ * interpreter) writes over exactly those bytes with the generator seeded to 77 * 11 + 3; generated once by a script from a dump of the packed bytes, not by any C. If the packer
+ * or the world changes, the hash fails here first with the new value printed. */
+static u32 fnv32(const u8 *p, u32 n) {
+    u32 h = 0x811C9DC5u, i;
+
+    for (i = 0; i < n; i++) {
+        h = (h ^ p[i]) * 0x01000193u;
+    }
+    return h;
+}
+#define PK_HASH 0xF98D9147u
+static const struct {
+    u16 idx;
+    u32 val;
+} PK_W[28] = {{0x5C, 0x647013C0u}, {0x5D, 0x2B00E4ABu}, {0x5E, 0x31F43E26u}, {0x5F, 0xCEB4D0C7u}, {0x6C, 0x488027F7u}, {0x6D, 0xECC103D0u}, {0x6E, 0x7653F68Au},
+              {0x6F, 0x887681F8u}, {0x7C, 0x6B2C33BBu}, {0x7D, 0xC80DBD68u}, {0x7E, 0x58A98E25u}, {0x7F, 0xE0F2DC88u}, {0xDC, 0x15BB7BCCu}, {0xDD, 0xA941E52Fu},
+              {0xDE, 0xB3DF91BCu}, {0xDF, 0x2AD43FFEu}, {0x74C, 0x3BA00D0Cu}, {0x74D, 0x6F2DAF57u}, {0x74E, 0x1EEED7F3u}, {0x74F, 0x1E24ACA6u}, {0x7B8, 0x510F23A2u},
+              {0x7B9, 0x1A07B7E9u}, {0x7BA, 0x759484F9u}, {0x7BB, 0x6D2F3167u}, {0x7BC, 0xD6F8A527u}, {0x7BD, 0x40AAF733u}, {0x7BE, 0xBF86F6C2u}, {0x7BF, 0x57226AA6u}};
+
+/* ps1ram := pre-image with the packer's effects (the ring and what its callees write), then the 28 checksum words over the ring; returns the expected image in ri_exp */
+static void exp_packed(void) {
+    u32 i, h;
+
+    memcpy(ps1ram, pre_ram, PS1_RAM_SIZE);
+    psyq_srand(P.seed * 11u + 3u); /* the generator as build_world left it */
+    func_80065064();
+    h = fnv32(ps1ram + SS_RING, 0x1F00);
+    if (h != PK_HASH) {
+        fprintf(stderr, "func_80067174: the packed ring's hash is 0x%08X, the literal checksum words were made for 0x%08X: regenerate PK_*\n", h, PK_HASH);
+    }
+    FT_CHECK(h == PK_HASH);
+    for (i = 0; i < PS1_RAM_SIZE; i++) {
+        if (ps1ram[i] != pre_ram[i]) {
+            ri_set8(i, ps1ram[i]);
+        }
+    }
+    for (i = 0; i < 28; i++) {
+        ri_set32(SS_RING + 4u * PK_W[i].idx, PK_W[i].val);
+    }
+}
+
+/* the literal save images of the load rows: the first literal image of savesum.h (nonzero in every word, from the asm), valid; and the same with one word changed */
+static u8 limg_ram[PS1_RAM_SIZE], limg_bad_ram[PS1_RAM_SIZE];
 
 static void literal_rows(void) {
     Params p;
-    const u8 *ram;
     u32 k;
     u8 want;
 
-    /* 1: step 0, state 1: the wait 0x1E, step 1, return 1; the timer and the flag byte as they were */
+    /* 1: step 0, state 1: func_80053A30 clears the five slots (+0xC2 := 0xFF), the texts 0, 1, 2 come from D_8008CAEC, D_8008CAF8[chosen 0], D_8008CB20; wait := 0x1E, step 1 */
     p = lit();
     p.step = 0;
     p.state = 1;
-    FT_CHECK(run(&p) == NULL);
-    ram = oc.ram;
-    FT_CHECK(oc.v[0] == 1);
-    expect_work(ram, 1, 5, 1, 0x5A);
-    FT_CHECK(*(const u32 *)(ram + WORK + 0x10) == 0x1E && *(const u32 *)(ram + WORK + 0xC) == 4);
-    /* 2: step 1, state 1, the choice 2 and the record's +0x109 below 3: the selected buffers from the record (row 0x100), the byte before from D_8008D029, step 2, the
-     * sound 0x82; D_80098A04 = 2 */
-    p = lit();
-    p.step = 1;
-    p.state = 1;
-    p.flags = 0x40000000u | 2u;
-    p.row[2] = 7;
-    p.r109[2] = 2;
-    FT_CHECK(run(&p) == NULL);
-    ram = oc.ram;
-    FT_CHECK(oc.v[0] == 1);
-    expect_work(ram, 1, 5, 2, 0x5A);
-    FT_CHECK(ram[A_SEL] == 2);
-    for (k = 0; k < 13; k++) {
-        FT_CHECK(ram[BUF13_AT + 5 * 0x20 + 2 + k] == row_byte(13 * 7 + k));
+    lit_run(&p);
+    for (k = 0; k < 5; k++) {
+        ri_set16(TSLOT(k) + 0xC2, 0xFF);
     }
-    for (k = 0; k < 8; k++) {
-        FT_CHECK(ram[BUF8_AT + 5 * 0x10 + k] == rec_pre(2, 0x101 + k));
-    }
-    FT_CHECK(ram[BUF13_AT + 5 * 0x20] == (u8)(0xC0 + 2));
-    expect_sound(ram, 0x82);
-    /* 3: the same in state 2 with +0x109 = 2: refused (state 2 needs 0): the sound 0x83, step and buffers unchanged; and with +0x109 = 0: taken */
+    l_text_begin(0);
+    l_text(0, 0x8CAECu);
+    l_text(1, 0x8CAF8u);
+    l_text(2, 0x8CB20u);
+    l_text_end();
+    ri_set32(WORK + 0x10, 0x1E);
+    ri_set8(WORK + 6, 1);
+    lit_judge("func_80067174 literal 1");
+    FT_CHECK(oc.v[0] == 1);
+    /* 1b: state 2 and the chosen slot 1: text 0 from D_8008CB40, text 1 from D_8008CAF8[1] */
     p.state = 2;
-    FT_CHECK(run(&p) == NULL);
-    ram = oc.ram;
-    FT_CHECK(oc.v[0] == 1);
-    expect_work(ram, 2, 5, 1, 0x5A);
-    expect_sound(ram, 0x83);
-    FT_CHECK(ram[BUF13_AT + 5 * 0x20 + 2] == (u8)(0x11 * 6 + 2));
-    p.r109[2] = 0;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 2, 5, 2, 0x5A);
-    expect_sound(oc.ram, 0x82);
-    /* 4: the choice 5 (back): sub 0, step and flag byte cleared, the sound 0x83, D_80098A04 = 5 */
+    p.slot = 1;
+    lit_run(&p);
+    for (k = 0; k < 5; k++) {
+        ri_set16(TSLOT(k) + 0xC2, 0xFF);
+    }
+    l_text_begin(0);
+    l_text(0, 0x8CB40u);
+    l_text(1, 0x8CAFCu);
+    l_text(2, 0x8CB20u);
+    l_text_end();
+    ri_set32(WORK + 0x10, 0x1E);
+    ri_set8(WORK + 6, 1);
+    lit_judge("func_80067174 literal 1b");
+    /* 2: step 1, state 1, flags bit 30 and the choice c with the record's +0x109 below 3: D_80098A04 := c, the selected buffers from record c, the byte before them from
+     * D_8008D029[c], texts 2 (D_8008CB24) and 3 (D_8008CB28), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
+    for (k = 0; k < 2; k++) {
+        u32 c = k == 0 ? 2u : 4u;
+        u8 rec[0x180];
+        u32 j;
+
+        p = lit();
+        p.step = 1;
+        p.state = 1;
+        p.flags = 0x40000000u | c;
+        p.row[c] = k == 0 ? 7 : 30; /* the last row of the table (31 rows) on the second */
+        p.r109[c] = k == 0 ? 2 : 0;
+        lit_run(&p);
+        for (j = 0; j < 0x180; j++) {
+            rec[j] = ri_pre[REC(c) + j];
+        }
+        ri_set8(A_SEL, (u8)c);
+        l_buffers(rec, 1, c);
+        l_text_begin(p.flags);
+        l_text(2, 0x8CB24u);
+        l_text(3, 0x8CB28u);
+        l_text_end();
+        ri_set8(WORK + 6, 2);
+        l_sound(0x82);
+        lit_judge("func_80067174 literal 2");
+        FT_CHECK(oc.v[0] == 1);
+    }
+    /* 3: state 2 with +0x109 = 2: refused (state 2 needs 0): the sound 0x83 and D_80098A04 := 2 only; with +0x109 = 0: taken (texts 2 and 3 from D_8008CB24, D_8008CB4C);
+     * state 1 with +0x109 = 3: refused (it needs below 3) */
+    for (k = 0; k < 3; k++) {
+        u8 rec[0x180];
+        u32 j;
+
+        p = lit();
+        p.step = 1;
+        p.state = k == 2 ? 1 : 2;
+        p.flags = 0x40000002u;
+        p.row[2] = 7;
+        p.r109[2] = k == 0 ? 2 : (k == 1 ? 0 : 3);
+        lit_run(&p);
+        ri_set8(A_SEL, 2);
+        if (k == 1) {
+            for (j = 0; j < 0x180; j++) {
+                rec[j] = ri_pre[REC(2) + j];
+            }
+            l_buffers(rec, 1, 2);
+            l_text_begin(p.flags);
+            l_text(2, 0x8CB24u);
+            l_text(3, 0x8CB4Cu);
+            l_text_end();
+            ri_set8(WORK + 6, 2);
+            l_sound(0x82);
+        } else {
+            l_sound(0x83);
+        }
+        lit_judge("func_80067174 literal 3");
+        FT_CHECK(oc.v[0] == 1);
+    }
+    /* 4: the choice 5 (back): D_80098A04 := 5, sub 0, step and flag byte cleared, the sound 0x83 */
     p = lit();
     p.step = 1;
     p.state = 1;
     p.flags = 0x20000000u | 5u;
-    FT_CHECK(run(&p) == NULL);
-    ram = oc.ram;
-    FT_CHECK(oc.v[0] == 1 && ram[A_SEL] == 5);
-    expect_work(ram, 1, 0, 0, 0);
-    expect_sound(ram, 0x83);
-    /* 5: step 1 without a choice: the wait 9 counts down to 8; at 0 it is 0x1E again and a card that is there leaves the screen where it is; no card: sub 2 */
+    lit_run(&p);
+    ri_set8(A_SEL, 5);
+    ri_set8(WORK + 5, 0);
+    ri_set8(WORK + 6, 0);
+    ri_set8(WORK + 7, 0);
+    l_sound(0x83);
+    lit_judge("func_80067174 literal 4");
+    FT_CHECK(oc.v[0] == 1);
+    /* 4b: the same with the sound queue full (the pointer at its end): the call returns at once, nothing is queued */
+    p.sndq = 1;
+    lit_run(&p);
+    ri_set8(A_SEL, 5);
+    ri_set8(WORK + 5, 0);
+    ri_set8(WORK + 6, 0);
+    ri_set8(WORK + 7, 0);
+    lit_judge("func_80067174 literal 4b");
+    /* 5: step 1 without a choice: the wait 9 counts down to 8; at 0 it is -1 then 0x1E again and a card that is there leaves the screen where it is; no card: sub 2, step
+     * and flag byte cleared */
     p = lit();
     p.step = 1;
     p.state = 1;
     p.flags = 0;
-    FT_CHECK(run(&p) == NULL);
-    FT_CHECK(*(const u32 *)(oc.ram + WORK + 0x10) == 8);
-    expect_work(oc.ram, 1, 5, 1, 0x5A);
+    lit_run(&p);
+    ri_set32(WORK + 0x10, 8);
+    lit_judge("func_80067174 literal 5");
     p.wait = 0;
-    FT_CHECK(run(&p) == NULL);
-    FT_CHECK(*(const u32 *)(oc.ram + WORK + 0x10) == 0x1E);
-    expect_work(oc.ram, 1, 5, 1, 0x5A);
+    lit_run(&p);
+    ri_set32(WORK + 0x10, 0x1E);
+    lit_judge("func_80067174 literal 5b");
     p.kind = 3;
-    FT_CHECK(run(&p) == NULL);
+    lit_run(&p);
+    ri_set32(WORK + 0x10, 0x1E);
+    ri_set8(WORK + 5, 2);
+    ri_set8(WORK + 6, 0);
+    ri_set8(WORK + 7, 0);
+    lit_judge("func_80067174 literal 5c");
     FT_CHECK(oc.v[0] == 1);
-    expect_work(oc.ram, 1, 2, 0, 0);
-    /* 6: step 2: a nonzero choice: sub 5 again, step and flag cleared; choice 0 in state 1: step 3, timer 0xF; in state 2: step 10, timer 0xF */
+    /* 6: step 2: a nonzero choice: sub 5 again, step and flag cleared; choice 0 in state 1: text 3 from D_8008CB2C, step 3, timer 0xF; in state 2: D_8008CB50, step 10 */
     p = lit();
     p.step = 2;
     p.state = 1;
     p.flags = 0x40000000u | 3u;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 5, 0, 0);
-    p.flags = 0x40000000u;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 5, 3, 0x5A);
-    FT_CHECK(*(const u32 *)(oc.ram + WORK + 0xC) == 0xF);
-    p.state = 2;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 2, 5, 10, 0x5A);
-    FT_CHECK(*(const u32 *)(oc.ram + WORK + 0xC) == 0xF);
-    /* 7: step 3, the timer 1, a fresh card, the chosen file DASH01: saved, the bytes of the file are a valid image of the six checksums, the buffers from the ring's
-     * +0x100 row, step 4, return 1 */
+    lit_run(&p);
+    ri_set8(WORK + 6, 0);
+    ri_set8(WORK + 7, 0);
+    lit_judge("func_80067174 literal 6");
+    for (k = 0; k < 2; k++) {
+        p.state = k == 0 ? 1 : 2;
+        p.flags = 0x40000000u;
+        lit_run(&p);
+        l_text_begin(p.flags);
+        l_text(3, k == 0 ? 0x8CB2Cu : 0x8CB50u);
+        l_text_end();
+        ri_set8(WORK + 6, k == 0 ? 3 : 10);
+        ri_set32(WORK + 0xC, 0xF);
+        lit_judge("func_80067174 literal 6b");
+    }
+    /* 6c: step 2 without bit 30: the wait and the poll as in step 1 (the wait 9 -> 8) */
+    p.flags = 0;
+    p.state = 1;
+    lit_run(&p);
+    ri_set32(WORK + 0x10, 8);
+    lit_judge("func_80067174 literal 6c");
+    /* 7: step 3, the timer 1, a fresh card, the chosen file DASH01: the packer fills the ring (exp_packed: its effects plus the 28 checksum words), the save writes the
+     * ring to the file DASH01 of the card, the selected buffers come from the ring's row byte and 8 bytes, step 4, text 3 from D_8008CB30, return 1 */
     p = lit();
     p.step = 3;
     p.state = 1;
@@ -508,73 +695,156 @@ static void literal_rows(void) {
     for (k = 0; k < 5; k++) {
         p.fk[k] = 0;
     }
-    FT_CHECK(run(&p) == NULL);
-    ram = oc.ram;
+    lit_run(&p);
+    exp_packed();
+    ri_set32(WORK + 0xC, 0);
+    l_buffers(ri_exp + SS_RING, 0, 1); /* the save path does not store the byte before the 13 */
+    l_text_begin(0);
+    l_text(3, 0x8CB30u);
+    l_text_end();
+    ri_set8(WORK + 6, 4);
+    lit_judge("func_80067174 literal 7");
     FT_CHECK(oc.v[0] == 1);
-    expect_work(ram, 1, 5, 4, 0x5A);
     {
         McdEntry e;
         char nm[32];
         const u8 *img = P.slot ? oc.img1 : oc.img0;
-        u8 rowbyte = ram[SS_RING + 0x100];
 
         name_of(nm, sizeof(nm), 1);
         FT_CHECK(mcd_find((u8 *)img, nm, &e) == MCD_OK);
-        memcpy(ps1ram + SS_RING, img + (size_t)e.block * MCD_BLOCK, 0x1F00);
-        FT_CHECK(ss_verify() == 0);
-        FT_CHECK(memcmp(ps1ram + SS_RING, ram + SS_RING, 0x1F00) == 0);
-        for (k = 0; k < 13; k++) {
-            FT_CHECK(ram[BUF13_AT + 5 * 0x20 + 2 + k] == ram[A_ROWS + 13u * rowbyte + k]);
-        }
-        for (k = 0; k < 8; k++) {
-            FT_CHECK(ram[BUF8_AT + 5 * 0x10 + k] == ram[SS_RING + 0x101 + k]);
-        }
+        FT_CHECK(memcmp(img + (size_t)e.block * MCD_BLOCK, ri_exp + SS_RING, 0x1F00) == 0); /* the file is the expected image, byte for byte */
     }
-    /* 8: step 3, the timer 3: counted down to 2, nothing else */
+    /* 7b: the timer 3: counted down to 2, nothing else */
     p.timer = 3;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 5, 3, 0x5A);
-    FT_CHECK(*(const u32 *)(oc.ram + WORK + 0xC) == 2);
-    /* 9: step 3 on an unformatted card: sub 4 (the card's ready result 4 through the save), return 0 */
+    lit_run(&p);
+    ri_set32(WORK + 0xC, 2);
+    lit_judge("func_80067174 literal 7b");
+    /* 7c: the same packed ring, but the card is unformatted (sub 4) or absent (sub 2): step and flag byte cleared, return 0 */
     p.timer = 1;
-    p.kind = 2;
-    FT_CHECK(run(&p) == NULL);
-    FT_CHECK(oc.v[0] == 0);
-    expect_work(oc.ram, 1, 4, 0, 0);
-    /* 10: step 4: bit 19 clear: nothing; set: sub 0, step and flag byte cleared */
+    for (k = 0; k < 2; k++) {
+        p.kind = k == 0 ? 2 : 3;
+        lit_run(&p);
+        exp_packed();
+        ri_set32(WORK + 0xC, 0);
+        ri_set8(WORK + 5, k == 0 ? 4 : 2);
+        ri_set8(WORK + 6, 0);
+        ri_set8(WORK + 7, 0);
+        lit_judge("func_80067174 literal 7c");
+        FT_CHECK(oc.v[0] == 0);
+    }
+    /* 8: step 10, the timer 1, the file DASH01 holds the literal valid image (the first of savesum.h's literal images, from the original asm): the load puts the 0x1F00 bytes in the
+     * ring, the verify gives 0: text 3 from D_8008CB54 and step 11; with one word of the image changed the verify gives 3: text 3 from D_8008CB58 and step 4; both return 1 */
+    ss_lit_pre(&ss_lit[0]);
+    ss_lit_expect(&ss_lit[0], limg_ram);
+    memcpy(limg_bad_ram, limg_ram, PS1_RAM_SIZE);
+    limg_bad_ram[SS_RING + 0x2A0 * 4u] ^= 0x01;
+    limg_bad_ram[SS_RING + 0x2A0 * 4u + 2] ^= 0x01;
+    for (k = 0; k < 2; k++) {
+        p = lit();
+        p.step = 10;
+        p.state = 1;
+        p.timer = 1;
+        p.flags = 0;
+        {
+            int i;
+
+            for (i = 0; i < 5; i++) {
+                p.fk[i] = 0;
+            }
+        }
+        p.fk[1] = 3;
+        p.litimg = (k == 0 ? limg_ram : limg_bad_ram) + SS_RING;
+        lit_run(&p);
+        ri_copy(SS_RING, p.litimg, 0x1F00);
+        ri_set32(WORK + 0xC, 0);
+        l_text_begin(0);
+        l_text(3, k == 0 ? 0x8CB54u : 0x8CB58u);
+        l_text_end();
+        ri_set8(WORK + 6, k == 0 ? 11 : 4);
+        lit_judge("func_80067174 literal 8");
+        FT_CHECK(oc.v[0] == 1);
+    }
+    /* 8b: the file absent, or too short for the load, or a good file of other bytes (a record, not a save image: the verify gives 3): the default path, text 3 from
+     * D_8008CB58, step 4; the ring unchanged for the absent and the short file (nothing was read), the file's bytes for the third */
+    for (k = 0; k < 3; k++) {
+        int i;
+
+        p = lit();
+        p.step = 10;
+        p.state = 1;
+        p.timer = 1;
+        p.flags = 0;
+        for (i = 0; i < 5; i++) {
+            p.fk[i] = 0;
+        }
+        p.fk[1] = k == 0 ? 0 : (k == 1 ? 2 : 1);
+        lit_run(&p);
+        if (k == 2) {
+            for (i = 0; i < 0x1F00; i++) {
+                ri_set8(SS_RING + (u32)i, file_byte(1, (u32)i) | 0);
+            }
+            ri_set8(SS_RING + 0x100, (u8)p.row[1]);
+        }
+        ri_set32(WORK + 0xC, 0);
+        l_text_begin(0);
+        l_text(3, 0x8CB58u);
+        l_text_end();
+        ri_set8(WORK + 6, 4);
+        lit_judge("func_80067174 literal 8b");
+        FT_CHECK(oc.v[0] == 1);
+    }
+    /* 8c: step 10 with no card (sub 2) and an unformatted card (sub 4): step and flag byte cleared, return 0, the ring unchanged; the timer 3: counted down only */
+    for (k = 0; k < 3; k++) {
+        p = lit();
+        p.step = 10;
+        p.state = 1;
+        p.timer = k == 2 ? 3 : 1;
+        p.flags = 0;
+        p.kind = k == 0 ? 3 : (k == 1 ? 2 : 0);
+        lit_run(&p);
+        ri_set32(WORK + 0xC, k == 2 ? 2u : 0u);
+        if (k < 2) {
+            ri_set8(WORK + 5, k == 0 ? 2 : 4);
+            ri_set8(WORK + 6, 0);
+            ri_set8(WORK + 7, 0);
+        }
+        lit_judge("func_80067174 literal 8c");
+    }
+    /* 9: step 4: bit 19 clear: nothing; set: sub 0, step and flag byte cleared */
     p = lit();
     p.step = 4;
     p.flags = 0;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 5, 4, 0x5A);
+    lit_run(&p);
+    lit_judge("func_80067174 literal 9");
     p.flags = 0x80000u;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 0, 0, 0);
-    /* 11: step 11: bit 31 set: state 3 and bit 0 of D_800C1B92; clear: nothing; the byte starts as 0x80 | (seed & 0x3E) = 0xC0 for the seed 77 */
+    lit_run(&p);
+    ri_set8(WORK + 5, 0);
+    ri_set8(WORK + 6, 0);
+    ri_set8(WORK + 7, 0);
+    lit_judge("func_80067174 literal 9b");
+    /* 10: step 11: bit 31 set: state 3 and bit 0 of D_800C1B92 (the byte starts as 0x80 | (seed & 0x3E) = 0x8C for the seed 77); clear: nothing */
     p = lit();
     p.step = 11;
     p.flags = (1u << 31);
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 3, 5, 11, 0x5A);
+    lit_run(&p);
     want = (u8)(0x80 | (77u & 0x3Eu));
-    FT_CHECK(oc.ram[A_G1B92] == (u8)(want | 1));
+    FT_CHECK(ri_pre[A_G1B92] == want);
+    ri_set8(WORK + 4, 3);
+    ri_set8(A_G1B92, (u8)(want | 1));
+    lit_judge("func_80067174 literal 10");
     p.flags = 0;
-    FT_CHECK(run(&p) == NULL);
-    expect_work(oc.ram, 1, 5, 11, 0x5A);
-    FT_CHECK(oc.ram[A_G1B92] == want);
-    /* 12: steps 5..9 and 12 and a negative step return 1 and change nothing but the transcript */
-    for (k = 5; k <= 9; k++) {
+    lit_run(&p);
+    lit_judge("func_80067174 literal 10b");
+    /* 11: steps 5..9 and 12, a negative step and 127 return 1 and change nothing at all */
+    for (k = 0; k < 8; k++) {
+        static const s32 STEPS[8] = {5, 6, 7, 8, 9, 12, -1, 127};
+
         p = lit();
-        p.step = (s32)k;
-        FT_CHECK(run(&p) == NULL);
+        p.step = STEPS[k];
+        lit_run(&p);
+        lit_judge("func_80067174 literal 11");
         FT_CHECK(oc.v[0] == 1);
-        expect_work(oc.ram, 1, 5, (int)k, 0x5A);
     }
-    p = lit();
-    p.step = -1;
-    FT_CHECK(run(&p) == NULL);
-    FT_CHECK(oc.v[0] == 1);
-    expect_work(oc.ram, 1, 5, 0xFF, 0x5A);
 }
 
 void functest_func_80067174(void) {

@@ -21,7 +21,8 @@
 
 static u8 ri_pre[PS1_RAM_SIZE], ri_exp[PS1_RAM_SIZE], ri_tmp[PS1_RAM_SIZE];
 static u32 ri_nmask, ri_mlo[RI_MAXMASK], ri_mlen[RI_MAXMASK];
-static u32 ri_ndelta, ri_dlo[256], ri_dlen[256];
+#define RI_MAXDELTA 4096
+static u32 ri_ndelta, ri_dlo[RI_MAXDELTA], ri_dlen[RI_MAXDELTA];
 
 /* the pre-image is the current ps1ram */
 static inline void ri_begin(void) {
@@ -46,7 +47,11 @@ static inline void ri_mask(u32 lo, u32 len, const char *why) {
     }
 }
 static inline void ri_note(u32 off, u32 len) {
-    if (ri_ndelta < 256) {
+    if (ri_ndelta > 0 && off == ri_dlo[ri_ndelta - 1] + ri_dlen[ri_ndelta - 1]) { /* adjacent to the last: one range */
+        ri_dlen[ri_ndelta - 1] += len;
+        return;
+    }
+    if (ri_ndelta < RI_MAXDELTA) {
         ri_dlo[ri_ndelta] = off;
         ri_dlen[ri_ndelta] = len;
         ri_ndelta++;
@@ -118,13 +123,14 @@ static inline u32 ri_report(const char *what, const u8 *got) {
  * delta range and one in the first byte of RAM must each be rejected by ri_diff; returns the number NOT rejected (0 = the comparison is sound) */
 static inline u32 ri_control(const u8 *got) {
     u32 k, bad = 0;
-    u32 spots[600], n = 0;
+    static u32 spots[2 * RI_MAXDELTA + 8];
+    u32 n = 0;
 
     memcpy(ri_tmp, got, PS1_RAM_SIZE);
     spots[n++] = PS1_RAM_SIZE - 1u;
     spots[n++] = 0x1EFFFFu - 0x1000u;
     spots[n++] = 0;
-    for (k = 0; k < ri_ndelta && n + 2 < 600; k++) {
+    for (k = 0; k < ri_ndelta; k++) {
         if (ri_dlo[k] > 0) {
             spots[n++] = ri_dlo[k] - 1;
         }
@@ -145,6 +151,26 @@ static inline u32 ri_control(const u8 *got) {
         ri_tmp[s] ^= 0x5A;
     }
     return bad;
+}
+
+/* a text slot record (the 0xC4 bytes of D_800BB6B8 + 0xC4 * slot) as func_8005382C leaves it for a text passed by address (entry -1: low byte 0xFF, colour 0), from
+ * the asm of that function (func_8005382C.s, store by store); `text` is the text address, the three words +0x14, +0x48, +0x6C */
+static inline void ri_started(u32 rec, u32 text) {
+    static const struct {
+        u8 off;
+        u8 val;
+    } T[] = {{0x00, 0}, {0x01, 0}, {0x02, 0}, {0x03, 0x80}, {0x04, 0}, {0x05, 0}, {0x08, 0}, {0x09, 0}, {0x0A, 0}, {0x0B, 0}, {0x0C, 0}, {0x0D, 0}, {0x0E, 0}, {0x0F, 0},
+             {0x38, 0}, {0x39, 0}, {0x3A, 2}, {0x3B, 0}, {0x3C, 0}, {0x3D, 3}, {0x3E, 0}, {0x3F, 1}, {0x44, 0}, {0x45, 0}, {0x46, 0}, {0x47, 0},
+             {0x70, 0}, {0x71, 0}, {0x72, 0}, {0x73, 0}, {0x78, 0x80}, {0x7D, 0}, {0x7E, 0}, {0x7F, 0}, {0xBC, 0}, {0xBD, 0}, {0xBE, 0}, {0xBF, 0}, {0xC0, 0}, {0xC1, 0},
+             {0xC2, 0xFF}, {0xC3, 0}};
+    u32 i;
+
+    for (i = 0; i < sizeof(T) / sizeof(T[0]); i++) {
+        ri_set8(rec + T[i].off, T[i].val);
+    }
+    ri_set32(rec + 0x14, text);
+    ri_set32(rec + 0x48, text);
+    ri_set32(rec + 0x6C, text);
 }
 
 #endif

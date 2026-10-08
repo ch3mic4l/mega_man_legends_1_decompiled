@@ -16,9 +16,13 @@
  * after starting) reads the choice: 0 or 1 selects that card (sub-state 1, step and flag cleared, choice remembered), 2 sets state 3"; (2) `asm_model()`, the
  * asm's loads and stores in the asm's order on a shadow image (func_80053A30 and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
  * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/D_80098A48, D_80098824, the six text words; every byte of every
- * window is compared after the call. Two literal rows give complete expected images (work block, flag word and chosen card) for a choice and a start.
+ * window is compared after the call, and ALL of ps1ram against the pre-image plus the expected changes (screenfix.h `sf_diff`, with a stray-store control at 0x1EFFFF on
+ * every case). The literal rows (choice 1/2, nothing, and the starts) are complete 2 MiB images: the pre-image plus explicit deltas written from the asm.
  * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x D_80098824 zero/nonzero x running texts, then a
- * seeded sweep; path counters; flawed-model controls. Not covered: a work block address other than D_80098910 (the screens always get that one).
+ * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
+ * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
+ * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte D_80098A48), so the selected-record and
+ * card-operation paths of the chosen card belong to func_8006689C's test; the queue starts empty (running texts are set per case, the queue is not varied).
  * The flag byte +7, the timer and the wait counter are carried through untouched on every path (the random block shows a store). */
 #include "functest.h"
 #include "ramimg.h"
@@ -209,27 +213,6 @@ static void run_case(s32 step, s32 state, u32 flags, u32 blockword, u32 recflags
     FT_CHECK(d == 0);
 }
 
-/* the bytes a started text leaves in its record when the text is passed as an address (entry -1 -> low byte 0xFF, colour 0), from the asm of func_8005382C
- * (the same table as func_8005382C.c's ROW_FF_SLOT2, written again here from the asm, not shared); the three text words are set apart */
-static const struct {
-    u8 off;
-    u8 val;
-} STARTED[] = {{0x00, 0}, {0x01, 0}, {0x02, 0}, {0x03, 0x80}, {0x04, 0}, {0x05, 0}, {0x08, 0}, {0x09, 0}, {0x0A, 0}, {0x0B, 0}, {0x0C, 0}, {0x0D, 0}, {0x0E, 0}, {0x0F, 0},
-               {0x38, 0}, {0x39, 0}, {0x3A, 2}, {0x3B, 0}, {0x3C, 0}, {0x3D, 3}, {0x3E, 0}, {0x3F, 1}, {0x44, 0}, {0x45, 0}, {0x46, 0}, {0x47, 0},
-               {0x70, 0}, {0x71, 0}, {0x72, 0}, {0x73, 0}, {0x78, 0x80}, {0x7D, 0}, {0x7E, 0}, {0x7F, 0}, {0xBC, 0}, {0xBD, 0}, {0xBE, 0}, {0xBF, 0}, {0xC0, 0}, {0xC1, 0},
-               {0xC2, 0xFF}, {0xC3, 0}};
-
-static void exp_started(u32 slot, u32 text) {
-    u32 rec = SF_REC + slot * SF_RECLEN, i;
-
-    for (i = 0; i < sizeof(STARTED) / sizeof(STARTED[0]); i++) {
-        ri_set8(rec + STARTED[i].off, STARTED[i].val);
-    }
-    ri_set32(rec + 0x14, text);
-    ri_set32(rec + 0x48, text);
-    ri_set32(rec + 0x6C, text);
-}
-
 /* LITERAL IMAGES of all 2 MiB of ps1ram (ramimg.h): the prepattern is 0xA5 in every byte, the named setup below, and the expectation is that image plus explicit
  * deltas written from the asm; nothing in the expectation is computed by the C or by the models. Rows 1-2: the choice (step 1, bit 30, choice 1 and 2); row 3 and 4:
  * step 0 starts the three texts (state 1: the load set; state 0: the other set) with the slots cleared first; row 5: step 0 with D_80098824 nonzero (no text is
@@ -327,7 +310,7 @@ static void literal_rows(void) {
         }
         if (block == 0) {
             for (s = 0; s < 3; s++) {
-                exp_started(s, tx[s]);
+                ri_started(SF_REC + s * SF_RECLEN, tx[s]);
             }
             ri_set32(SF_FLAGS, 0x8E000000u); /* bit 31 and the bits of slots 0, 1, 2 (0x08000000 >> s) */
             ri_set16(SF_REC4 + 0xC2, 0xFF);

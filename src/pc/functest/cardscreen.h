@@ -62,6 +62,7 @@ typedef struct {
     int fixrec;  /* nonzero: each record's +0x100 byte is row[i] and its +0x109 byte r109[i] (else the formula's) */
     int r109[5];
     int sndq;    /* the sound queue's write pointer: 0 a free slot, 1 the end (the sound call returns at once) */
+    const u8 *litimg; /* a file of kind 3 holds these 0x1F00 bytes (a literal image) instead of the packed seeded ring */
 } Params;
 
 static u32 rs; /* a local xorshift: the sweeps must not share the global state of the other tests */
@@ -169,7 +170,7 @@ static void build_world(const Params *p) {
                 }
                 psyq_srand(p->seed * 5u + (u32)i);
                 ss_pack();
-                memcpy(img + (size_t)first * MCD_BLOCK, ps1ram + SS_RING, 0x1F00);
+                memcpy(img + (size_t)first * MCD_BLOCK, p->litimg ? p->litimg : ps1ram + SS_RING, 0x1F00);
             }
             if (p->fk[i] == 2) {
                 FT_CHECK(mcd_find(img, nm, &e) == MCD_OK);
