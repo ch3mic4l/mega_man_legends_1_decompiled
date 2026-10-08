@@ -362,6 +362,44 @@ All five are byte-identical by `make check`, so no FUNCTIONAL tier and no `docs/
 
 **Effect on the PC path** (before / after, same Redux files): `make pc-ramhash` 6 of 6 checkpoints match, `make pc-frame` 13 moments, 6 match, 7 acknowledged, 0 unexpected, 0 pending (both against the Redux files copied from the main checkout, never rerun), `make pc-libcard` PASS (2701 steps, 0 failing), `make pc-card-image` PASS, the scripted run (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`) stops unchanged at `st00:func_80114774`; `closure.py --report` main 536 C (216 functional) / 611 stubs, 5 more C and 5 fewer stubs than before. The packer is not reached on today's path (the scripted run stops before a save), so the PC output is unchanged by construction; the test is the evidence.
 
+### T8: the screens in C (task m7-card-t8 r1: Group C of `src/main/game_80064060.c`, `func_8005382C` of `src/main/game_800485E4.c`, `func_80013CA0` of `src/main/game.c`, `src/pc/functest/{cardscreen.h,savesum.h,screenfix.h,func_8005382C.c,func_80066764.c,func_8006689C.c,func_80065384.c,func_80065E08.c,func_80067174.c}`)
+
+The card screens, the game code that sits above the card layer and calls it (Continue on the title, and the load and save screens). `func_80013CA0` is the title's Continue object (kind 5); with its step 2 it opens the screens, `func_800665FC(mode)` copies the pad words into the work block at `D_80098910` (`ScreenWork`, PS1_LAYOUT 0x14: active, mode, state, sub-state, step, flag byte, edge, timer, wait) and calls the state's handler through `D_8008FD10`; a state-1 or state-2 handler calls the sub-state's through `D_8008FD20` = {`80066764` choice, `8006689C` load the five slots, `80066D60`, `80066E48`, `80066F40`, `80067174` choose a save slot, `8006779C`}. Handlers are called with `PS1_FN`, so no stored code address is a native pointer.
+
+**The path** (Redux probe, `START`, `DOWN`, `CROSS` on the title, run once for this task; the PC reproduces it with `game_run.py --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --frames 9000`): `func_80013CA0` -> `func_800665FC` -> `func_80066664` -> `func_80067884` -> `func_80066714` -> `func_80066764` -> `func_80053A30` -> `func_8005382C` (three times) -> `func_800137D4` -> `func_80013F60` -> `func_80062368`. Before this task the PC run stopped at `func_80013CA0`; now it stops at `func_80062368` (296 bytes, called from `func_80013CA0`, `func_80013E0C`, `func_8005EC34`; not Group C). The load and save screens past the choice (`8006689C`, `80067174`, the checksums) are on the path of a player who chooses a slot; no automated run presses that far.
+
+**Tiers.**
+
+| function | role | bytes asm | tier |
+|---|---|---|---|
+| `func_80013CA0` | Continue object | 364 | MATCHING |
+| `func_800665FC` `func_80066664` `func_800666D8` `func_80066714` `func_80067884` | dispatch, state 0, states 1 and 2, slot set-up | 104, 116, 60, 60, 308 | MATCHING |
+| `func_80066D60` `func_80066E48` `func_8006779C` `func_80066F40` | sub-states 2, 3, 6, 4 | 232, 248, 232, 564 | MATCHING |
+| `func_8005382C` | text starter (resets a slot's 0xC4-byte record, sets its bit in `D_80098A58`) | 476 | FUNCTIONAL (`docs/hard.md`) |
+| `func_80066764` | sub-state 0, the card choice | 312 | FUNCTIONAL (12 lines differ, permuter 945 of 1445; `docs/hard.md`) |
+| `func_8006689C` | sub-state 1, loading the five slots | 1,220 | FUNCTIONAL (84 lines differ, permuter 2165 of 2170; `docs/hard.md`) |
+| `func_80065384` `func_80065E08` | the save image's checksums (make, verify) | 1,828, 1,716 | FUNCTIONAL-first (over 1,000 bytes) |
+| `func_80067174` | sub-state 5, choosing a save slot and saving or loading | 1,576 | FUNCTIONAL-first |
+
+Ten are byte-identical by `make check`. The FUNCTIONAL C is the asm's code in its order, except for the checksums (one routine over six blocks instead of six unrolled loops, written as code: a const table would put `.sdata`/`.rodata` ahead of the file's original jump tables, which `make nonmatching-check` refuses). `func_80065AA8` (in the same file, not Group C) is untouched.
+
+**Tests** (`pc_functest`, 12,273,475 checks for the six, `pc-functest: PASS (20826727 checks, 129 function(s))`). Each test has complete literal images of the work block and the tables, a collateral-store control (the whole of `ps1ram` is compared, not the fields), a model written from the asm in the asm's load and store order (independent of the C), flawed-model controls (each must show: `func_8005382C` 8, `func_80066764` 9, `func_8006689C` 14, `func_80065384` 9, `func_80065E08` 10, `func_80067174` 22) and a seeded sweep with path counters. The card calls run on the real HLE as in T7 (`cardscreen.h` is the shared screen fixture on `cardfix`: the world, the layer pair C / model, the sound queue the function writes with `func_8001A008`).
+
+| function | checks | notes |
+|---|---|---|
+| `func_8005382C` | 3,767,866 | the slots, entry bytes and text pointers, the draw word and the `D_80098A58` bits |
+| `func_80066764` | 305,785 | both steps, the choice bytes and the other bits of `D_80098A58` |
+| `func_8006689C` | 3,262,545 | the five loads' result classes (-1..4) over seeded worlds, states 1 and 2, the flag at +7 |
+| `func_80065384` | 410 | twelve `rand` calls (high half first; the next value checked), closed forms on zero payloads, 400 worlds |
+| `func_80065E08` | 9,274 | every word of the image flipped, a wrong result word with sealed combined words, swapped blocks, random images |
+| `func_80067174` | 4,927,595 | every step, choices 0..255 (`D_80098A04` is a byte), record bytes, the three save results and the load, the sound queue free or full |
+
+Not covered: a record row index above 31 in `func_8006689C` (the rows table is that long before another table), a chosen slot above 1 there.
+
+**Mutation** (mutants of the C, rebuilt and run under a memory and CPU cap, files restored): `func_8005382C` 42 (41 killed; the survivor, the draw word from `w48` for `w6C`, is equivalent: both hold the same value), `func_80066764` 16 (15 killed, the survivor `v & 0xF` for the choice is equivalent: the choice is 0 or 1 there), `func_8006689C` 28 (all), the checksums 30 (all; one first survived, a dropped result comparison the combined check hides, now killed by the resealed-image case), `func_80067174` 32 (31; the survivor, `(t << 16) == 0` for `t == 0` on the load's result, is equivalent: the HLE returns -1..4; a choice above 7 first survived and is now in the sweep). Six more mutants of the seed and block code that replaced the const tables: all killed.
+
+**Effect on the PC path** (before / after, Redux files copied, never rerun): `make pc-ramhash` PASS 6 of 6 and `make pc-frame` 13 moments, 6 match, 7 acknowledged, 0 unexpected, both identical; `make pc-libcard` PASS (2701 steps, 0 failing; `--mutants` as before) and `make pc-card-image` PASS unchanged; the scripted run (`--press cd:9+400 START --press cd:9+700 CROSS`) still stops at `st00:func_80111CD0`; `closure.py --report`: main 536 C (216 functional) -> 552 C (222), stubs 611 -> 595.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
