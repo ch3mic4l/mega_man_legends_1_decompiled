@@ -7,7 +7,7 @@
  *     reach = 4 (sa + sb), limit = 2 reach (unsigned), ma = (fa & 0x600) >> 9, mb = (fb & 0x600) >> 9; the copies' w halfwords become 4 sa and 4 sb;
  *   - separated: limit < (unsigned)(A0.x - B0.x + reach), or the same with y, or with z: then *pi += 1 when ma != 0, *pj += 1 when mb != 0, return;
  *   - otherwise: stepA = 9 and, when ma != 0, A1 = (x, y, z of record *pi + 1, w = 4 * (its flags & 0x1FF)) at stack +8, stepA = 8 >> ma, *pi += 1; the same for B with *pj,
- *     stack +0x18 and stepB. A second point that was not loaded is stack the asm never wrote;
+ *     stack +0x18 and stepB. A second point that was not loaded is stack the asm never wrote (A1: it keeps what an earlier call left, see below);
  *   - walk: t1 = 0, += stepA while t1 < 9 (t5 = 8 - t1); inside it t3 = 0, t4 = 8, t3 += stepB and t4 -= stepB while t3 < 9: c = each component of
  *     (A0 t5 + A1 t1) - (B0 t4 + B1 t3), divided by 8 truncating toward zero (v < 0 ? v + 7 : v, arithmetic shift 3); r = (wA0 t5 + wA1 t1 + wB0 t4 + wB1 t3) / 8 the same way;
  *     the sample misses when (signed, 32-bit wrapping) r * r < dx * dx + dy * dy + dz * dz; the first sample that does not miss is the hit;
@@ -18,15 +18,20 @@
  *     word = *object | (G[*pi] & 0xFF000000), plus G[*pi] & 0xFFFF when ((G[*pj] & 0xFF0000) << ((flags of *pi >> 13) + 8)) is not negative; halfwords = A0 - A1 and 0
  *     when ma != 0, else (A0 t4 + A1 t3) / 8 and 1: the weights (t4, t3) of the SECOND point's walk, as the asm uses them. *pi and *pj here are the incremented indices.
  *
- * The one place the C departs from the asm: with ma == 0 the asm's A1 is stack it never wrote, and the second half's centre reads it multiplied by t3 when mb != 0 and
- * t3 != 0; the C and the model take 0 there (flawed model 5 puts a nonzero word there, and a row rejects it). The `u32` argument convention is the caller's: `&i, &j`.
+ * The stack history, and the one place the C departs from the asm. The asm writes the A1 slots (stack +8..+0xE) only in the merged-A branch and never clears them, so a
+ * call that does not merge A sees the endpoint of the last call at that stack depth that did; the one read that shows it is the second half's centre (ma == 0, mb != 0,
+ * t3 != 0, link flag of the second record: (A0 t4 + A1 t3) / 8). The C carries the four halfwords as the caller's `keep` (func_8003450C owns it for one pass of its loop,
+ * zeroed before the first call), the model as the same four halfwords in the stack image, written back after each call: both are exactly the asm's slots. What neither
+ * can reproduce is the residue of the stack at the FIRST call of a pass (whatever an earlier function left there): both take 0. The game was measured not to reach either
+ * case (docs/hard.md). `keep` is an input and an output of every call, so a sequence is run with one `keep` for the model and one for the C, and the expected `keep` after
+ * each call is listed by hand (`SStep.ek`).
  *
  * The memory: the test owns two windows of `ps1ram` (the table with its gap and G, 0x498 bytes from 0xA2F48; the object arena, 0x800 bytes at 0x150000, the objects 0x20
  * bytes apart so that a stray store beside one is visible). The complete rest of `ps1ram` (2 MiB) and of the scratchpad (8 KiB) is compared with its state before the
  * test after the model and after the C, a run that changed a byte gets the whole state restored before the next, and the test ends by checking that it did change the
  * windows and that the complete starting state is back.
  *
- * Expectations. (1) The literal rows (`rows`, 46): the complete image (both windows and the two index words) = the initial image plus the changes listed by hand, in
+ * Expectations. (1) The literal rows (`rows`, 46; the images start from a zero endpoint): the complete image (both windows and the two index words) = the initial image plus the changes listed by hand, in
  * order. They cover: the three separations (x, y, z; the unsigned wrap of a negative sum; one past the limit on both sides; the merge bits advancing one or both indices);
  * boxes that pass at the limit with spheres touching, missing and overlapping; hits with no merge, every link-flag combination, the class and add-condition combinations
  * (classes 0..7 against both bit tests); A merged, B merged and both merged with every merge value (1, 2, 3) and the first sample that hits, the samples a wrong step would
@@ -36,13 +41,18 @@
  * merges and the samples were found by a search and their images computed with an independent transliteration of the asm written outside the repository (Python, from
  * func_800346AC.s), several checked again by hand. (2) `model()`, the asm instruction by instruction in its load and store order over `ps1ram`, run first on the initial
  * state, then the state restored and the C run: model == literal == C on the complete image. Controls: the collateral-store control inside the windows (`fi_control`), the
- * outside-the-windows stray stores (`outside_controls`: 11 places) and the flawed models (`model_controls`, `NWRONG` = 26: stale loads in the second half of the word, the
+ * outside-the-windows stray stores (`outside_controls`: 11 places) and the flawed models (`model_controls`, `NWRONG` = 32: stale loads in the second half of the word, the
  * link, G and the class; the garbage word; floor division and a wrong correction; an unsigned and a signed compare; reach; the add condition inverted in both halves;
  * a signed box compare; the last halfword swapped; the merge step; the index advances on separation; no top byte OR; the class of the wrong record; the link of the
- * un-incremented record; the weights of the second half; the merge mask; the w of the copy; the link flag bit; no dz; the loop bound; the centre of the wrong record),
- * each of which must differ from the literal image on at least one row (the C is not involved). (3) 30,000 seeded cases with the paths counted by the model (every first
+ * un-incremented record; the weights of the second half; the merge mask; the w of the copy; the link flag bit; no dz; the loop bound; the centre of the wrong record; and six on the history: the endpoint zeroed at entry (the C of the first attempt), cleared on a separated call, not kept on a miss,
+ * kept only once, w or z lost), each of which must differ from the literal image on at least one row or sequence step (the C is not involved). The
+ * rows alone cannot reject the history models (each starts from a zero endpoint); the sequences do.
+ * (2b) The sequences (`seqs`, 5, 13 calls): rows run one after the other on one stack, a nonzero endpoint carried from a merged-A call (or from several, the later one
+ * replacing the earlier, a separated or missing call in between, a read that does not clear it) to a call that reads it: the model, the C and the literal image of every
+ * step (the rows' images with the changed halfwords listed in `SStep.p`) and the expected endpoint after it agree. (3) 30,000 seeded single cases and 20,000 seeded sequences of 2..4 calls on one stack (one in four starting from a random nonzero endpoint, which the model and the C must
+ * carry alike), counted, with the paths counted by the model (every first
  * separating axis, separated with a merge, a walk without a hit, hits at the first and later t1 and t3, wrapped sums, a read of the unwritten second point, the four
- * merge values of A against the four of B, both link flags, both add conditions, the two objects on one address, objects in the tables), each above 150.
+ * merge values of A against the four of B, both link flags, both add conditions, the two objects on one address, objects in the tables, an endpoint written (kwrite) and read (kread)), each above 150.
  * What no case shows: a misaligned object address (the asm's lw would fault), an object or a derived address outside the windows, indices whose records lie outside the
  * 64-entry table. */
 #include "functest.h"
@@ -60,7 +70,7 @@
 #include <string.h>
 #include <unistd.h>
 
-void func_800346AC(u32 *pi, u32 *pj);
+void func_800346AC(u32 *pi, u32 *pj, s16 *keep);
 
 #define TAB_OFF 0x000A2F48u /* D_800A2F48: 64 records of 12 bytes */
 #define NREC 64u
@@ -78,7 +88,9 @@ typedef struct {
     u8 tg[TG_LEN];
     u8 ar[AR_LEN];
     u32 i, j;
+    s16 keep[4]; /* last: the literal comparison of a plain row stops before it (the endpoint the call leaves is checked by the sequences) */
 } Img;
+#define IMG_MEM (sizeof(Img) - sizeof(((Img *)0)->keep))
 
 typedef struct {
     u8 tg[TG_LEN];
@@ -166,11 +178,12 @@ static void setup(const Case *c) {
     memcpy(ram(AR_OFF), c->ar, AR_LEN);
 }
 
-static void snap(Img *im, u32 i, u32 j) {
+static void snap(Img *im, u32 i, u32 j, const s16 *keep) {
     memcpy(im->tg, ram(TAB_OFF), TG_LEN);
     memcpy(im->ar, ram(AR_OFF), AR_LEN);
     im->i = i;
     im->j = j;
+    memcpy(im->keep, keep, sizeof(im->keep));
 }
 
 typedef struct {
@@ -227,14 +240,14 @@ static void stray_store(void) {
 
 /* ---- path counters (set by the model, which knows the path) ---- */
 typedef struct {
-    u32 n, sep[4], sep_merge, miss, hit, hit_t1_0, hit_t1_pos, hit_t3_pos, wrap, garbage_read;
+    u32 n, sep[4], sep_merge, miss, hit, hit_t1_0, hit_t1_pos, hit_t3_pos, wrap, garbage_read, kread, kwrite;
     u32 ab[4][4]; /* hits by (ma, mb) */
     u32 f1[2], f2[2], add1[2], add2[2], same_obj, on_tab, on_gap;
 } Cnt;
 static Cnt cnt;
 typedef struct {
     int sep; /* 0 not separated, 1 x, 2 y, 3 z (the first axis the asm finds) */
-    int hit, t1, t3, wrap, garbage_read;
+    int hit, t1, t3, wrap, garbage_read, kread, kwrite;
     u32 ma, mb, flag1, flag2, add1, add2, obj1, obj2;
 } Path;
 static Path g_path;
@@ -247,7 +260,9 @@ static void sh_(u8 *sp, u32 o, u32 v) { u16 h = (u16)v; memcpy(sp + o, &h, 2); }
 #define W(n) (g_wrong == (n))
 enum {
     W_STALE_WORD = 1, W_STALE_LINK, W_STALE_G, W_STALE_CLS, W_GARBAGE, W_FLOOR, W_USIGN, W_REACH, W_ADDINV1, W_BOXSIGN, W_H3SWAP, W_STEP, W_SEPJ, W_SEPNM, W_NOOR, W_ADDINV2,
-    W_CLSROLE, W_PREINC_LINK, W_WEIGHTS, W_MASK, W_W4, W_FLAGBIT, W_NODZ, W_LOOP, W_HALVES, W_DIV3, NWRONG = W_DIV3
+    W_CLSROLE, W_PREINC_LINK, W_WEIGHTS, W_MASK, W_W4, W_FLAGBIT, W_NODZ, W_LOOP, W_HALVES, W_DIV3,
+    /* the history of the A1 slots (the sequences reject these; the single rows start from a zero endpoint and cannot) */
+    W_ZEROKEEP, W_KEEPSEP, W_KEEPMISS, W_KEEPONCE, W_KEEPW, W_KEEPZ, NWRONG = W_KEEPZ
 };
 
 static s32 div8(s32 v) { /* bgez / addiu 7 / sra 3 */
@@ -258,18 +273,13 @@ static s32 div8(s32 v) { /* bgez / addiu 7 / sra 3 */
     return v >> 3;
 }
 
-/* The asm's code, in its order, over ps1ram; pi and pj are the caller's two words. `g_wrong` != 0 is a flawed copy for the controls. */
-static void model(u32 *pi, u32 *pj) {
-    u8 sp[0x20]; /* the stack: A0 at +0, A1 at +8, B0 at +0x10, B1 at +0x18 (x, y, z, w halfwords); never-written words read as 0 (W_GARBAGE: not) */
+/* The asm's code, in its order, over ps1ram; pi and pj are the caller's two words, sp the stack it runs on (model() below). `g_wrong` != 0 is a flawed copy for the controls. */
+static void model_run(u32 *pi, u32 *pj, u8 *sp) {
     u32 f1, f2, v1, a0, lim, reach, ma, mb, stepA, stepB, k, i0, j0, ia, ib, t2, ti, tj, a3, cls, wd;
     u32 pre_w2 = 0, pre_l2 = 0, pre_gi = 0, pre_gj = 0, pre_f2 = 0;
     s32 t1, t3, t4, t5, c[3], r, rr;
 
-    memset(sp, 0, sizeof(sp));
     memset(&g_path, 0, sizeof(g_path));
-    if (W(W_GARBAGE))
-        for (k = 8; k < 0x10; k += 2)
-            sh_(sp, k, 0x5A5A);
     i0 = *pi;
     memcpy(sp, ram(REC(i0)), 8);
     j0 = *pj;
@@ -425,6 +435,34 @@ hit:
             wr16(ram(a3 + 8 + 2 * k), (u32)q[k]);
         wr16(ram(a3 + 0xE), (ma != 0) != W(W_H3SWAP) ? 0u : 1u);
     }
+}
+
+/* One call of the asm on the stack that the previous call at the same depth left: the A1 slots (+8..+0xE) hold `keep` (x, y, z, w) at entry, the asm writes them
+ * only in the merged-A branch and never clears them, and `keep` takes them back at the exit (the separated return and a miss leave them as they were). */
+static void model(u32 *pi, u32 *pj, s16 *keep) {
+    u8 sp[0x20]; /* the stack: A0 at +0, A1 at +8, B0 at +0x10, B1 at +0x18 (x, y, z, w halfwords); B1 is never read with a nonzero weight unless it was written */
+    s16 old[4];
+    u32 k;
+
+    memset(sp, 0, sizeof(sp));
+    memcpy(old, keep, sizeof(old));
+    for (k = 0; k < 4; k++)
+        sh_(sp, 8 + 2 * k, W(W_GARBAGE) ? 0x5A5Au : W(W_ZEROKEEP) ? 0u : (u32)(u16)keep[k]);
+    model_run(pi, pj, sp);
+    for (k = 0; k < 4; k++)
+        keep[k] = (s16)lhu_(sp, 8 + 2 * k);
+    g_path.kwrite = (g_path.sep == 0 && g_path.ma != 0);
+    g_path.kread = (g_path.hit && g_path.ma == 0 && g_path.mb != 0 && g_path.t3 != 0 && g_path.flag2 && (old[0] | old[1] | old[2]) != 0);
+    if (W(W_KEEPSEP) && g_path.sep)
+        memset(keep, 0, sizeof(old));
+    if (W(W_KEEPMISS) && g_path.sep == 0 && !g_path.hit)
+        memcpy(keep, old, sizeof(old));
+    if (W(W_KEEPONCE) && (old[0] | old[1] | old[2]) != 0)
+        memcpy(keep, old, sizeof(old));
+    if (W(W_KEEPW))
+        keep[3] = 0;
+    if (W(W_KEEPZ))
+        keep[2] = 0;
 }
 
 /* ---- the literal rows: the complete image = the initial image plus the changes listed by hand ---- */
@@ -734,6 +772,7 @@ static void tally(const Case *c) {
 
     (void)c;
     cnt.n++;
+    cnt.kwrite += (u32)g_path.kwrite;
     if (g_path.sep) {
         cnt.sep[g_path.sep]++;
         if (g_path.ma != 0 || g_path.mb != 0)
@@ -753,6 +792,7 @@ static void tally(const Case *c) {
         cnt.hit_t3_pos++;
     cnt.wrap += (u32)g_path.wrap;
     cnt.garbage_read += (u32)g_path.garbage_read;
+    cnt.kread += (u32)g_path.kread;
     cnt.ab[g_path.ma][g_path.mb]++;
     cnt.f1[g_path.flag1]++;
     cnt.f2[g_path.flag2]++;
@@ -768,28 +808,30 @@ static void tally(const Case *c) {
     }
 }
 
-static int run_case(const Case *c, const Row *lit, const char *what) {
+/* km and kc are the endpoint state (the A1 slots) the model and the C carry from the call before: a plain case passes zeros, a sequence the same two arrays through
+ * its calls; ek, when not NULL, is the literal endpoint both must hold after the call. */
+static int run_case(const Case *c, const Row *lit, const char *what, s16 *km, s16 *kc, const s16 *ek) {
     Img init, img_m, img_c, want;
     int ok = 1;
     u32 k, im, jm, ic, jc;
 
     snprintf(g_what, sizeof(g_what), "%s", what);
     start_state(c);
-    snap(&init, c->ni, c->nj);
+    snap(&init, c->ni, c->nj, km);
     im = c->ni;
     jm = c->nj;
-    model(&im, &jm);
+    model(&im, &jm, km);
     stray_store();
-    snap(&img_m, im, jm);
+    snap(&img_m, im, jm, km);
     if (!outside_ok("the model"))
         ok = 0;
 
     start_state(c);
     ic = c->ni;
     jc = c->nj;
-    func_800346AC(&ic, &jc);
+    func_800346AC(&ic, &jc, kc);
     stray_store();
-    snap(&img_c, ic, jc);
+    snap(&img_c, ic, jc, kc);
     if (!outside_ok("the C"))
         ok = 0;
     if (memcmp(&img_m, &img_c, sizeof(Img)) != 0) {
@@ -802,11 +844,17 @@ static int run_case(const Case *c, const Row *lit, const char *what) {
     }
     if (lit != NULL) {
         lit_expect(lit, &init, &want);
-        if (fi_cmp(what, "the C", (const u8 *)&want, (const u8 *)&img_c, 0, sizeof(Img)))
+        if (fi_cmp(what, "the C", (const u8 *)&want, (const u8 *)&img_c, 0, IMG_MEM))
             ok = 0;
-        if (fi_cmp(what, "the model", (const u8 *)&want, (const u8 *)&img_m, 0, sizeof(Img)))
+        if (fi_cmp(what, "the model", (const u8 *)&want, (const u8 *)&img_m, 0, IMG_MEM))
             ok = 0;
-        RK(fi_control((const u8 *)&want, (const u8 *)&img_c, (const u8 *)&img_m, sizeof(Img)));
+        RK(fi_control((const u8 *)&want, (const u8 *)&img_c, (const u8 *)&img_m, IMG_MEM));
+        if (ek != NULL) {
+            if (fi_cmp(what, "the C (endpoint)", (const u8 *)ek, (const u8 *)img_c.keep, 0, sizeof(img_c.keep)))
+                ok = 0;
+            if (fi_cmp(what, "the model (endpoint)", (const u8 *)ek, (const u8 *)img_m.keep, 0, sizeof(img_m.keep)))
+                ok = 0;
+        }
     }
     if (!ok)
         fx_fail++;
@@ -819,6 +867,7 @@ static int run_case(const Case *c, const Row *lit, const char *what) {
 }
 
 #define NROWS (sizeof(rows) / sizeof(rows[0]))
+#define NSEEDSEQ 20000
 #define OUT_ROW 11 /* the row with both link flags set and a hit: the outside controls run it */
 
 static void run_rows(void) {
@@ -827,8 +876,105 @@ static void run_rows(void) {
     for (i = 0; i < NROWS; i++) {
         static Case c;
 
+        s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
+
         row_case(&rows[i], &c);
-        run_case(&c, &rows[i], rows[i].what);
+        run_case(&c, &rows[i], rows[i].what, km, kc, NULL);
+    }
+}
+
+/* ---- the sequences: calls at one stack depth, the endpoint (A1 slots) carried from one to the next ---- */
+/* A step is a row of `rows` found by the start of its text (it must be unique), its expected image with up to three `mod` values replaced (idx, the value it had,
+ * the new one: the replaced entries are the centre halfwords of the second half, which read the carried endpoint) and the endpoint `ek` the call leaves.
+ * Every step starts from the row's own memory (the table and the objects are built afresh); only the endpoint is carried, as it is on the PS1 between two calls with no
+ * other call in between. */
+typedef struct {
+    u32 idx, old, val;
+} Patch;
+typedef struct {
+    const char *row;
+    u8 np;
+    Patch p[3];
+    s16 ek[4];
+} SStep;
+typedef struct {
+    const char *what;
+    u8 n;
+    SStep st[4];
+} Seq;
+
+#define R_AMERGED "A merged (step 4): sample"
+#define R_BSTEP2 "B merged (step 2), A not"
+#define R_ODD "B merged by 3 (step 1): the only hits are odd t3 samples"
+#define R_A1MISS "A merged by 1 (step 4) and B by 1 (step 4): nothing hits"
+#define R_SEP "separated on x (sizes 10"
+#define R_A3 "A merged by 3 (step 1), B not: hit at (5,0)"
+#define R_A2 "A merged by 2 (step 2), B not: hit at (6,0)"
+static const Seq seqs[] = {
+    {"A merged (60, 60, 60) then B merged (step 2), A not: the second half's centre is (50 * 6 + 60 * 2) / 8 = 52 each, not the 37 of a zero endpoint", 2,
+     {{R_AMERGED, 0, {{0, 0, 0}}, {60, 60, 60, 40}},
+      {R_BSTEP2, 3, {{6, 0x25u, 0x34u}, {7, 0x25u, 0x34u}, {8, 0x25u, 0x34u}}, {60, 60, 60, 40}}}},
+    {"A merged by 1 with no hit (29, -3, -26), a call separated on x that changes nothing, then B merged (step 2), A not: (300 + 58) / 8, (300 - 6) / 8, (300 - 52) / 8", 3,
+     {{R_A1MISS, 0, {{0, 0, 0}}, {29, -3, -26, 8}},
+      {R_SEP, 0, {{0, 0, 0}}, {29, -3, -26, 8}},
+      {R_BSTEP2, 3, {{6, 0x25u, 0x2Cu}, {7, 0x25u, 0x24u}, {8, 0x25u, 0x1Fu}}, {29, -3, -26, 8}}}},
+    {"A merged (60, 60, 60), then A merged by 3 (11, 26, 58) takes its place, then B merged (step 2), A not: (300 + 22) / 8, (300 + 52) / 8, (300 + 116) / 8", 3,
+     {{R_AMERGED, 0, {{0, 0, 0}}, {60, 60, 60, 40}},
+      {R_A3, 0, {{0, 0, 0}}, {11, 26, 58, 8}},
+      {R_BSTEP2, 3, {{6, 0x25u, 0x28u}, {7, 0x25u, 0x2Cu}, {8, 0x25u, 0x34u}}, {11, 26, 58, 8}}}},
+    {"A merged by 2 (26, -16, 57), then B merged by 3 with the hit at the odd t3 = 1: (-47 * 7 + 26) / 8 = -37 (truncated toward zero), (91 - 16) / 8 = 9, (-203 + 57) / 8 = -18", 2,
+     {{R_A2, 0, {{0, 0, 0}}, {26, -16, 57, 16}},
+      {R_ODD, 3, {{6, 0xFFD7u, 0xFFDBu}, {7, 0xBu, 0x9u}, {8, 0xFFE7u, 0xFFEEu}}, {26, -16, 57, 16}}}},
+    {"A merged (60, 60, 60), then two reads one after the other (a read does not clear the endpoint): (-329 + 60) / 8 = -33, (91 + 60) / 8 = 18, (-203 + 60) / 8 = -17; then 52 each", 3,
+     {{R_AMERGED, 0, {{0, 0, 0}}, {60, 60, 60, 40}},
+      {R_ODD, 3, {{6, 0xFFD7u, 0xFFDFu}, {7, 0xBu, 0x12u}, {8, 0xFFE7u, 0xFFEFu}}, {60, 60, 60, 40}},
+      {R_BSTEP2, 3, {{6, 0x25u, 0x34u}, {7, 0x25u, 0x34u}, {8, 0x25u, 0x34u}}, {60, 60, 60, 40}}}},
+};
+#define NSEQS (sizeof(seqs) / sizeof(seqs[0]))
+
+/* the row whose text starts with `prefix` (exactly one) with the step's replacements applied */
+static int step_row(const SStep *st, Row *out) {
+    unsigned i, found = 0, k;
+    size_t len = strlen(st->row);
+
+    for (i = 0; i < NROWS; i++)
+        if (strncmp(rows[i].what, st->row, len) == 0) {
+            *out = rows[i];
+            found++;
+        }
+    if (found != 1) {
+        fx_fail++;
+        fprintf(stderr, "func_800346AC: the sequence step \"%s\" names %u rows\n", st->row, found);
+        return 0;
+    }
+    for (k = 0; k < st->np; k++) {
+        if (st->p[k].idx >= out->nmod || out->mod[st->p[k].idx].size != 2 || out->mod[st->p[k].idx].val != st->p[k].old) {
+            fx_fail++;
+            fprintf(stderr, "func_800346AC: the sequence step \"%s\": change %u does not replace the expected value\n", st->row, k);
+            return 0;
+        }
+        out->mod[st->p[k].idx].val = st->p[k].val;
+    }
+    return 1;
+}
+
+static void run_seqs(void) {
+    unsigned i, k;
+
+    for (i = 0; i < NSEQS; i++) {
+        static Case c;
+        s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
+
+        for (k = 0; k < seqs[i].n; k++) {
+            Row r;
+            char what[160];
+
+            if (!step_row(&seqs[i].st[k], &r))
+                return;
+            snprintf(what, sizeof(what), "sequence %u step %u (%.40s)", i, k, seqs[i].st[k].row);
+            row_case(&r, &c);
+            run_case(&c, &r, what, km, kc, seqs[i].st[k].ek);
+        }
     }
 }
 
@@ -860,37 +1006,53 @@ static void quiet_off(void) {
     q_saved = q_nul = -1;
 }
 
-/* The flawed models: each, run over the literal rows, must differ from the literal image on at least one row (the C is not involved: the model alone). */
+/* One step of the model alone against the literal image (the memory, and the endpoint when `ek` is given): 1 when it differs. */
+static unsigned model_step_bad(const Row *r, s16 *km, const s16 *ek) {
+    static Case c;
+    Img init, got, want;
+    u32 im, jm;
+
+    row_case(r, &c);
+    start_state(&c);
+    snap(&init, c.ni, c.nj, km);
+    im = c.ni;
+    jm = c.nj;
+    model(&im, &jm, km);
+    snap(&got, im, jm, km);
+    lit_expect(r, &init, &want);
+    return memcmp(&got, &want, IMG_MEM) != 0 || (ek != NULL && memcmp(got.keep, ek, sizeof(got.keep)) != 0);
+}
+
+/* The flawed models: each, run over the literal rows and sequences, must differ from the literal image on at least one step (the C is not involved: the model alone). */
 static void model_controls(void) {
     int w;
-    unsigned n;
+    unsigned n, k;
 
     for (w = 1; w <= NWRONG; w++) {
         unsigned bad = 0;
 
         g_wrong = w;
         for (n = 0; n < NROWS; n++) {
-            static Case c;
-            Img init, got, want;
-            u32 im, jm;
+            s16 km[4] = {0, 0, 0, 0};
 
-            row_case(&rows[n], &c);
-            start_state(&c);
-            snap(&init, c.ni, c.nj);
-            im = c.ni;
-            jm = c.nj;
-            model(&im, &jm);
-            snap(&got, im, jm);
-            lit_expect(&rows[n], &init, &want);
-            if (memcmp(&got, &want, sizeof(Img)) != 0)
-                bad++;
+            bad += model_step_bad(&rows[n], km, NULL);
+        }
+        for (n = 0; n < NSEQS; n++) {
+            s16 km[4] = {0, 0, 0, 0};
+
+            for (k = 0; k < seqs[n].n; k++) {
+                Row r;
+
+                if (step_row(&seqs[n].st[k], &r))
+                    bad += model_step_bad(&r, km, seqs[n].st[k].ek);
+            }
         }
         g_wrong = 0;
         if (bad == 0)
-            fprintf(stderr, "func_800346AC: the wrong model %d is not rejected by any row\n", w);
+            fprintf(stderr, "func_800346AC: the wrong model %d is not rejected by any row or sequence step\n", w);
         FT_CHECK(bad > 0);
         if (getenv("FT_VERBOSE") != NULL)
-            fprintf(stderr, "func_800346AC: wrong model %d rejected by %u rows\n", w, bad);
+            fprintf(stderr, "func_800346AC: wrong model %d rejected by %u steps\n", w, bad);
         /* the model leaves ps1ram changed only inside the windows */
         {
             u32 off = 0;
@@ -921,7 +1083,11 @@ static void outside_controls(void) {
         g_stray.on = 1;
         g_stray.sp = at[i].sp;
         g_stray.off = at[i].off;
-        run_case(&c, &rows[OUT_ROW], "outside stray store");
+        {
+            s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
+
+            run_case(&c, &rows[OUT_ROW], "outside stray store", km, kc, NULL);
+        }
         g_stray.on = 0;
         quiet_pause();
         if (fx_fail == before)
@@ -931,7 +1097,11 @@ static void outside_controls(void) {
         quiet_resume();
     }
     quiet_off();
-    run_case(&c, &rows[OUT_ROW], "after the outside controls");
+    {
+        s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
+
+        run_case(&c, &rows[OUT_ROW], "after the outside controls", km, kc, NULL);
+    }
     FT_CHECK(fx_fail == 0 && !g_dirty);
 }
 
@@ -1043,27 +1213,47 @@ void functest_func_800346AC(void) {
     fx_fail = 0;
     run_rows();
     FT_CHECK(fx_fail == 0);
+    run_seqs();
+    FT_CHECK(fx_fail == 0);
     model_controls();
     outside_controls();
     memset(&cnt, 0, sizeof(cnt));
     fails0 = fx_fail;
     for (i = 0; i < 30000; i++) {
         char what[32];
+        s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
 
         gen_case(&c);
         snprintf(what, sizeof(what), "seeded %u", i);
-        run_case(&c, NULL, what);
+        run_case(&c, NULL, what, km, kc, NULL);
+    }
+    FT_CHECK(fx_fail == fails0);
+    /* sequences of 2..4 calls on one stack: the endpoint is carried (zero at the start, or in one sequence of four a random one: the model and the C must agree on any) */
+    for (i = 0; i < NSEEDSEQ; i++) {
+        char what[40];
+        s16 km[4] = {0, 0, 0, 0}, kc[4] = {0, 0, 0, 0};
+        u32 len = 2 + rng() % 3, k;
+
+        if (rng() % 4 == 0)
+            for (k = 0; k < 4; k++)
+                km[k] = kc[k] = (s16)rng();
+        for (k = 0; k < len; k++) {
+            gen_case(&c);
+            snprintf(what, sizeof(what), "seeded sequence %u step %u", i, k);
+            run_case(&c, NULL, what, km, kc, NULL);
+        }
     }
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr,
-                "func_800346AC: n %u sep x %u y %u z %u (merged %u) miss %u hit %u t1=0 %u t1>0 %u t3>0 %u wrap %u garbage_read %u f1 %u/%u f2 %u/%u add1 %u/%u add2 %u/%u same_obj %u on_tab %u\n"
+                "func_800346AC: n %u sep x %u y %u z %u (merged %u) miss %u hit %u t1=0 %u t1>0 %u t3>0 %u wrap %u garbage_read %u kread %u kwrite %u f1 %u/%u f2 %u/%u add1 %u/%u add2 %u/%u same_obj %u on_tab %u\n"
                 "func_800346AC: hits by (ma,mb): %u %u %u %u / %u %u %u %u / %u %u %u %u / %u %u %u %u\n",
-                cnt.n, cnt.sep[1], cnt.sep[2], cnt.sep[3], cnt.sep_merge, cnt.miss, cnt.hit, cnt.hit_t1_0, cnt.hit_t1_pos, cnt.hit_t3_pos, cnt.wrap, cnt.garbage_read, cnt.f1[0], cnt.f1[1],
+                cnt.n, cnt.sep[1], cnt.sep[2], cnt.sep[3], cnt.sep_merge, cnt.miss, cnt.hit, cnt.hit_t1_0, cnt.hit_t1_pos, cnt.hit_t3_pos, cnt.wrap, cnt.garbage_read, cnt.kread, cnt.kwrite, cnt.f1[0], cnt.f1[1],
                 cnt.f2[0], cnt.f2[1], cnt.add1[0], cnt.add1[1], cnt.add2[0], cnt.add2[1], cnt.same_obj, cnt.on_tab, cnt.ab[0][0], cnt.ab[0][1], cnt.ab[0][2], cnt.ab[0][3], cnt.ab[1][0],
                 cnt.ab[1][1], cnt.ab[1][2], cnt.ab[1][3], cnt.ab[2][0], cnt.ab[2][1], cnt.ab[2][2], cnt.ab[2][3], cnt.ab[3][0], cnt.ab[3][1], cnt.ab[3][2], cnt.ab[3][3]);
     FT_CHECK(cnt.sep[1] > 150 && cnt.sep[2] > 150 && cnt.sep[3] > 150 && cnt.sep_merge > 150 && cnt.miss > 150 && cnt.hit > 150);
     FT_CHECK(cnt.hit_t1_0 > 150 && cnt.hit_t1_pos > 150 && cnt.hit_t3_pos > 150 && cnt.wrap > 150 && cnt.garbage_read > 150);
+    FT_CHECK(cnt.kread > 150 && cnt.kwrite > 150);
     FT_CHECK(cnt.f1[0] > 150 && cnt.f1[1] > 150 && cnt.f2[0] > 150 && cnt.f2[1] > 150 && cnt.add1[0] > 150 && cnt.add1[1] > 150 && cnt.add2[0] > 150 && cnt.add2[1] > 150);
     FT_CHECK(cnt.same_obj > 150 && cnt.on_tab > 150);
     {
