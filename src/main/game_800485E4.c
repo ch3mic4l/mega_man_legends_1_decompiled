@@ -3820,7 +3820,81 @@ s32 func_80054BB4(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054BEC);
+/* A MojiDrawFn: the choice cursor of a menu script. The script bytes at the draw position (+0x14) hold the cursor targets for the pad directions (the
+ * bytes at +1 and +2, high nibble for one direction and low for the other); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and
+ * the held word (+0xB8, with the edge half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC). Writes the draw byte +3 (0xED, then 0x60),
+ * sets flag bit 0x800000 and, when the cursor moved, plays sound 0x81. Ends with the draw position stepping by 3. */
+void func_80054BEC(MojiSlot *arg0) {
+    s16 old;
+    s32 cur;
+    u32 held;
+    u16 edge;
+    u32 v;
+
+    PS1_P(u8, arg0->draw)[3] = 0xED;
+    cur = arg0->b71;
+    arg0->shade = 0;
+    if (cur == (s8)arg0->b73 && (arg0->flags & 0xC00000) == 0) {
+        old = cur;
+        edge = arg0->hBA;
+        if (!(edge & 0x4000)) {
+            if (edge & 0x10) {
+                arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
+                arg0->hBC = 0;
+            } else {
+                held = *(u32 *)&arg0->hB8; /* PS1-layout: +0xB8 word */
+                if ((held & 0x100010) == 0x10) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x40) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
+                    arg0->hBC = 0;
+                } else if ((held & 0x400040) == 0x40) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x80) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
+                    arg0->hBC = 0;
+                } else if ((held & 0x800080) == 0x80) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x20) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
+                    arg0->hBC = 0;
+                } else if ((held & 0x200020) == 0x20) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                }
+            }
+        }
+        PS1_P(u8, arg0->draw)[3] = 0x60;
+        arg0->shade += 0x30;
+        arg0->w74 = arg0->draw + 3;
+        arg0->flags |= 0x800000;
+        if (old != arg0->b71) {
+            func_8001A008(0x81, 1, 0);
+        }
+    }
+    arg0->shade += 0x50;
+    arg0->b73++;
+    arg0->draw += 3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 
