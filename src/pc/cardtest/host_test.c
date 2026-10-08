@@ -64,6 +64,19 @@ static int checks, failures;
         }                                                                                                    \
     } while (0)
 
+/* the child must have died of signal `sig`; on a failure the raw wait status, how it ended and the signal are printed (finding 4 of the T8f r1 review) */
+#define CHECK_SIGNALED(status, sig)                                                                          \
+    do {                                                                                                     \
+        int st_ = (status), sg_ = (sig);                                                                     \
+        checks++;                                                                                            \
+        if (!(WIFSIGNALED(st_) && WTERMSIG(st_) == sg_)) {                                                   \
+            failures++;                                                                                      \
+            fprintf(stderr, "pc-cardtest: FAIL %s:%d: child status 0x%X (%s %d), expected death by signal %d\n", __FILE__,       \
+                    __LINE__, (unsigned)st_, WIFSIGNALED(st_) ? "killed by signal" : WIFEXITED(st_) ? "exited with" : "other",    \
+                    WIFSIGNALED(st_) ? WTERMSIG(st_) : WIFEXITED(st_) ? WEXITSTATUS(st_) : 0, sg_);          \
+        }                                                                                                    \
+    } while (0)
+
 #define HAS(msg, text) (strstr((msg), (text)) != NULL)
 
 #define WORK PC_REPO_ROOT "/build/pc/cardtest-work/host"
@@ -794,6 +807,22 @@ static void test_failed_write_back(void) {
 
 static char g_card[PATH_MAX];
 
+/* A child that tests death by a signal must not depend on how the test program itself was started: a background job or `nohup` leaves SIGINT / SIGHUP ignored,
+ * and pc_cardhost_install keeps an ignored signal ignored on purpose (child_signal_ignored below tests that). So the signals the host handler takes are set to the
+ * default and unblocked before the handler is installed. */
+static void default_signals(void) {
+    static const int sigs[] = {SIGINT, SIGTERM, SIGHUP};
+    sigset_t set;
+    size_t i;
+
+    sigemptyset(&set);
+    for (i = 0; i < sizeof(sigs) / sizeof(sigs[0]); i++) {
+        signal(sigs[i], SIG_DFL);
+        sigaddset(&set, sigs[i]);
+    }
+    sigprocmask(SIG_UNBLOCK, &set, NULL);
+}
+
 /* the child's card has a change the file does not have (a write-back that failed), then ... */
 static void dirty_the_card(const char *dir) {
     if (chmod(dir, 0555) != 0) {
@@ -817,6 +846,7 @@ static int child_exit_dirty(void *arg) {
 }
 
 static int child_signal_dirty(void *arg) {
+    default_signals();
     fresh_model();
     if (open_card(0, g_card, 0) != 0) {
         return 3;
@@ -833,6 +863,7 @@ static void raise_term(void) {
 
 static int child_signal_in_call(void *arg) {
     (void)arg;
+    default_signals();
     fresh_model();
     if (open_card(0, g_card, 0) != 0) {
         return 3;
@@ -887,14 +918,14 @@ static void test_exit_and_signals(void) {
             sig = sigs[i];
             write_file(g_card, old, MCD_SIZE);
             run_child(child_signal_dirty, &sig, out, sizeof(out), &status);
-            CHECK(WIFSIGNALED(status) && WTERMSIG(status) == sig);
+            CHECK_SIGNALED(status, sig);
             CHECK(file_is(g_card, want));
         }
     }
     /* a signal during a card call waits for the call's end: the call's whole change is written, then the process dies */
     write_file(g_card, old, MCD_SIZE);
     run_child(child_signal_in_call, NULL, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK_SIGNALED(status, SIGTERM);
     CHECK(file_is(g_card, want));
     /* a signal the process was started ignoring stays ignored */
     write_file(g_card, old, MCD_SIZE);
@@ -983,7 +1014,7 @@ static void test_kill_during_write_back(void) {
                 kill_step = step;
                 run_child(child_kill_trial, NULL, out, sizeof(out), &status);
                 trials++;
-                CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
+                CHECK_SIGNALED(status, SIGKILL);
                 /* exactly one of the two images: the old one up to the fsync (steps 0-3), the new one from the rename on (4, 5) */
                 CHECK(file_is(g_card, old_img) || file_is(g_card, new_img));
                 CHECK(step <= 3 ? file_is(g_card, old_img) : file_is(g_card, new_img));
@@ -1482,6 +1513,7 @@ typedef struct {
 static int child_signal_at(void *arg) {
     const SigCase *c = arg;
 
+    default_signals();
     alarm(20);
     fresh_model();
     if (open_card(0, g_card, 0) != 0) {
@@ -1499,6 +1531,7 @@ static int child_signal_at(void *arg) {
 /* a failed write-back first (the directory is read-only for the call), the directory back, then a flush with the signal in it */
 static int child_signal_in_flush(void *arg) {
     (void)arg;
+    default_signals();
     alarm(20);
     fresh_model();
     if (open_card(0, g_card, 0) != 0) {
@@ -1515,6 +1548,7 @@ static int child_signal_in_flush(void *arg) {
 /* the directory stays unwritable: the handler's own write-back fails; it must neither hang nor leave the process alive */
 static int child_signal_failing_flush(void *arg) {
     (void)arg;
+    default_signals();
     alarm(20);
     fresh_model();
     if (open_card(0, g_card, 0) != 0) {
@@ -1557,7 +1591,7 @@ static void test_signal_points(void) {
         c.point = points[i];
         c.step = -1;
         run_child(child_signal_at, &c, out, sizeof(out), &status);
-        CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+        CHECK_SIGNALED(status, SIGTERM);
         CHECK(file_is(g_card, want));
         CHECK(!exists(at("sigpt/dir/card.mcd.tmp")));
     }
@@ -1567,19 +1601,19 @@ static void test_signal_points(void) {
         c.point = NULL;
         c.step = s;
         run_child(child_signal_at, &c, out, sizeof(out), &status);
-        CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+        CHECK_SIGNALED(status, SIGTERM);
         CHECK(file_is(g_card, want));
         CHECK(!exists(at("sigpt/dir/card.mcd.tmp")));
     }
     /* ... in a flush of normal control flow */
     write_file(g_card, old, MCD_SIZE);
     run_child(child_signal_in_flush, NULL, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK_SIGNALED(status, SIGTERM);
     CHECK(file_is(g_card, want));
     /* a handler whose write-back fails: no strerror (the replacement above ends the process with 99), no hang, the signal's death, the old file */
     write_file(g_card, old, MCD_SIZE);
     run_child(child_signal_failing_flush, NULL, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM);
+    CHECK_SIGNALED(status, SIGTERM);
     CHECK(HAS(out, "could not be saved while the program was ended by a signal") && !HAS(out, "from the signal handler"));
     CHECK_EQ(chmod(at("sigpt/dir"), 0755), 0);
     CHECK(file_is(g_card, old) && !exists(at("sigpt/dir/card.mcd.tmp")));
@@ -1642,7 +1676,7 @@ static void test_missing_stub_path(void) {
     write_file(g_card, old, MCD_SIZE);
     which = 0;
     run_child(child_missing, &which, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    CHECK_SIGNALED(status, SIGABRT);
     CHECK(file_is(g_card, want) && !exists(at("stub/dir/card.mcd.tmp")));
     CHECK(HAS(out, "card 1: NOT SAVED") && HAS(out, "pc_missing_func: test_missing_func (0x00012345, 64 bytes asm)"));
     CHECK(!HAS(out, "the last changes are NOT saved"));
@@ -1650,7 +1684,7 @@ static void test_missing_stub_path(void) {
     write_file(g_card, old, MCD_SIZE);
     which = 1;
     run_child(child_missing, &which, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    CHECK_SIGNALED(status, SIGABRT);
     CHECK_EQ(chmod(at("stub/dir"), 0755), 0);
     CHECK(file_is(g_card, old));
     notice = strstr(out, "the last changes are NOT saved");
@@ -1658,7 +1692,7 @@ static void test_missing_stub_path(void) {
     /* a scratch card's discarded changes are reported the same way */
     write_file(g_card, old, MCD_SIZE);
     run_child(child_missing_scratch, NULL, out, sizeof(out), &status);
-    CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT);
+    CHECK_SIGNALED(status, SIGABRT);
     notice = strstr(out, "was a scratch card: 1 card call(s) changed it");
     CHECK(notice != NULL && strstr(out, "pc_missing_lib: test_missing_lib") != NULL && notice < strstr(out, "pc_missing_lib: test_missing_lib"));
     CHECK(file_is(g_card, old));
