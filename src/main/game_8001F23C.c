@@ -5088,7 +5088,35 @@ u8 *func_80031498(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031498);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031518.c (pc_functest:
+ * in-use words with every first-free slot of the 32, the whole word used, the eight fields); the title-rung RAM compare (M7) is pending. Same
+ * shape as func_80031418 (not attempted for a match). */
+/* Takes the first free slot of the pool D_8009CF88 (32 slots of 0x10C bytes, in-use bits D_800987CC): marks it used, clears its header
+ * fields and returns it (0 when all 32 are used). */
+u8 *func_80031518(void) {
+    s32 i;
+    u8 *slot = D_8009CF88;
+
+    for (i = 0; i < 0x20; i++, slot += 0x10C) {
+        if ((s32)(D_800987CC << i) >= 0) {
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            *(u32 *)(slot + 0x78) = 0;
+            D_800987CC |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x74) = 0;
+            return slot;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031518);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031598);
 
