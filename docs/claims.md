@@ -11,6 +11,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | 3 | `func_80064BB4`, `func_80064FF0` | not claimed: dead (no static reference), they stay asm (user decision) |
 | 3 | the card screens, Group C (`docs/pc-card.md` 8.1; m7-card-t8): `func_80065384`, `func_80065E08`, `func_80067884` (in `src/main/game_80064060.c`), `func_8006689C`, `func_80066F40`, `func_80067174`, `func_800665FC`, `func_80066664`, `func_800666D8`, `func_80066714`, `func_80066764`, `func_80066D60`, `func_80066E48`, `func_8006779C` and the draw helper `func_8005382C` (`src/main/game_800485E4.c`) (15 functions, 9,052 bytes) | done 2026-10-07 (m7-card-t8 r1): 9 MATCHING, 6 FUNCTIONAL (`func_8005382C`, `func_80066764`, `func_8006689C`, `func_80065384`, `func_80065E08`, `func_80067174`) with `pc_functest` tests |
 | 3 | `func_80013CA0` (`src/main/game.c`, the title's Continue object, the caller of the card screens) | done 2026-10-07 (m7-card-t8 r1): MATCHING. The Continue path now stops at `func_80062368` (296 bytes, not Group C; called from `func_80013CA0`, `func_80013E0C`, `func_8005EC34`), not claimed |
+| 3 | `func_80062368` (296 B, the Continue path's stop; callers `func_80013CA0`, `func_80013E0C`, `func_8005EC34`) and the non-Group-C asm functions on the path past the card choice (load/save screens, at most 5; m7-card-t8f), `func_80065AA8` if it is on that path | in progress (m7-card-t8f r1) |
 | decomp | `src/ovl/st00/text.c` (the stage path) | in progress |
 
 ## Coordination point: `game_80037534.c`
