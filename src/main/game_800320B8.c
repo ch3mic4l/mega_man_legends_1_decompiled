@@ -876,11 +876,13 @@ typedef struct {
 } NearPt;
 
 void func_800346AC(u32 *pi, u32 *pj) {
-    NearPt a0, a1 = {0, 0, 0, 0}, b0, b1 = {0, 0, 0, 0};
+    NearPt a0, a1, b0, b1;
     u32 fa, fb, ma, mb, lim, link, gi, gj, word, cls;
     s32 sa, sb, reach, stepA, stepB, t1, t3, t4, t5, dx, dy, dz, r;
     u8 *obj;
 
+    a1.x = a1.y = a1.z = a1.w = 0;
+    b1.x = b1.y = b1.z = b1.w = 0;
     a0 = *(NearPt *)&D_800A2F48[*pi];
     b0 = *(NearPt *)&D_800A2F48[*pj];
     fa = (u16)a0.w;
