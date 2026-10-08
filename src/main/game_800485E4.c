@@ -3354,35 +3354,36 @@ typedef struct {
     s16 cnt;
     s16 idx;
     u16 x, y;
-    u8 padC[4];
+    u16 wC, wE;   /* 0x0C, 0x0E, cleared at start */
     u16 cx, cy;
     s32 draw;
     u8 pad18[0x38 - 0x18];
     u16 lineh;
-    u8 pad3A[2];
+    u8 b3A, b3B;
     u8 colorSet;
     s8 layer;
     u8 color;
     u8 speed;
-    u8 pad40[8];
+    u8 pad40[4];
+    s32 w44;
     s32 w48;
     u8 pad4C[0x20];
     s32 w6C;
-    u8 pad70[1];
+    u8 color70;
     s8 b71;
-    u8 pad72[1];
+    u8 b72;
     u8 b73;
     u8 pad74[4];
     u8 shade;
     u8 pad79[3];
     u8 endIdx;
-    u8 pad7D[1];
+    u8 b7D;
     u8 wcells, hcells;
     u8 pad80[0xB8 - 0x80];
     u16 hB8, hBA;
-    u8 padBC[2];
+    u16 hBC;
     u16 hBE;
-    u8 padC0[2];
+    u16 hC0;
     u16 sC2;
 } MojiSlot;
 PS1_LAYOUT(MojiSlot, 0xC4);
@@ -3427,7 +3428,82 @@ void func_80053788(void) {
     D_80098960 = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). Compiled to the same code except that cc1 keeps the
+ * address of D_800BB9C8 in a saved register across the two uses (and so uses one register more); no source form tried (volatile, a struct, an
+ * array) changed that. */
+extern s32 D_80098824;
+extern u16 D_800BBA8A[];
+extern s32 D_800BB9C8[]; /* slot 4's flags word under its own symbol (PS1-layout); [] keeps absolute addressing */
+
+/* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: with `entry` below 0xFF the text is a table of u16 offsets
+ * and entry's string is the one shown (the table stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
+ * colour 0, layer 3, line height and window size 0, shade 0x80), its bit (0x08000000 >> slot) and bit 31 are set in D_80098A58, and a text
+ * still running on the CD side (flag 0x40000 of this slot's record, and for slots other than 4 of slot 4's) is stopped first with
+ * Cd_enqueue_2(0, 1, 0); for slots other than 4 slot 4's flags word and D_800BBA8A are reset too. Returns 0 and does nothing while
+ * D_80098A58 holds bit 22 or D_80098824 is set, else 1. */
+s32 func_8005382C(s32 slot, u32 text, s32 entry) {
+    MojiSlot *m;
+    s32 e;
+
+    if ((D_80098A58 & 0x400000) || D_80098824 != 0) {
+        return 0;
+    }
+    m = &D_800BB6B8[slot];
+    if (m->flags & 0x40000) {
+        Cd_enqueue_2(0, 1, 0);
+    }
+    if (slot != 4) {
+        if (D_800BB9C8[0] & 0x40000) {
+            Cd_enqueue_2(0, 1, 0);
+        }
+        D_800BB9C8[0] = 0;
+        D_800BBA8A[0] = 0xFF;
+    }
+    m->flags = 1u << 31;
+    m->speed = 1;
+    m->color = 0;
+    m->sC2 = entry & 0xFF;
+    m->cnt = 0;
+    m->x = 0;
+    m->y = 0;
+    m->wC = 0;
+    m->wE = 0;
+    m->colorSet = m->color;
+    e = entry & 0xFF;
+    if (e != 0xFF) {
+        u32 a = PS1_P(u16, text)[e] + text;
+
+        m->w44 = text;
+        m->w48 = a;
+        m->w6C = a;
+    } else {
+        m->w48 = text;
+        m->w6C = text;
+        m->w44 = 0;
+    }
+    m->b3A = 2;
+    m->layer = 3;
+    m->b71 = 0;
+    m->b72 = 0;
+    m->b73 = 0;
+    m->b7D = 0;
+    m->wcells = 0;
+    m->hcells = 0;
+    m->b3B = 0;
+    m->shade = 0x80;
+    m->color70 = m->color;
+    m->hC0 = 0;
+    m->hBE = 0;
+    m->lineh = 0;
+    m->hBC = 0;
+    m->draw = m->w6C;
+    D_80098A58 |= (1u << 31) | (0x08000000 >> slot);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053A08);
 

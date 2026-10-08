@@ -146,6 +146,8 @@ static const struct {
     {"func_80064C08", functest_func_80064C08},
     {"card_layer", functest_card_layer},
     {"card_pack", functest_card_pack},
+    {"func_8005382C", functest_func_8005382C},
+    {"func_80066764", functest_func_80066764},
 };
 
 int main(int argc, char **argv) {

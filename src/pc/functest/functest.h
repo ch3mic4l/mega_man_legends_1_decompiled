@@ -133,5 +133,7 @@ void functest_func_80064A7C(void);
 void functest_func_80064C08(void);
 void functest_card_layer(void);
 void functest_card_pack(void);
+void functest_func_8005382C(void);
+void functest_func_80066764(void);
 
 #endif
