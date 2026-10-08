@@ -5220,7 +5220,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062118);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8006227C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062368);
+/* the display buffer D_80098934 points to, as func_80062368 links into it: its ordering table slot at +0x8C */
+typedef struct {
+    u8 pad0[0x8C];
+    P_TAG ot;
+} DispBuf8C;
+
+/* Draws a 7 x 5 grid of 64 x 64 textured sprites (clut 0x3E77, uv (0xC0, 0x88), grey 0x80) behind a draw-mode packet, one primitive chain
+ * from the scratchpad primitive pointer (+0x70): the sprites sit at -0x40 + 0x40 * column and -0x40 + 0x40 * row plus the low 6 bits of the
+ * scratchpad halfword at +2 (read again for each sprite), and the chain is linked into the display buffer's table slot at +0x8C. */
+void func_80062368(void) {
+    u32 *p = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *head;
+    u32 *q;
+    s32 row, col;
+    s32 r;
+    u32 *disp;
+    DispBuf8C *buf;
+
+    p[0] = 0x02000000;
+    p[1] = 0xE100000D;
+    p[2] = 0;
+    p[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5);
+    head = p;
+    p += 5;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 7; col++) {
+            q = p + 5;
+            p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+            p[1] = 0x64808080;
+            r = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x3F;
+            p[3] = 0x3E7788C0;
+            p[4] = 0x400040;
+            p[2] = (((col - 1) * 0x40 + r) & 0xFFFF) | (((row - 1) * 0x40 + r) << 16);
+            p = q;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    disp = D_80098934;
+    buf = PS1_P(DispBuf8C, disp[0]);
+    addPrims(&buf->ot, head, p - 5);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062490);
 
