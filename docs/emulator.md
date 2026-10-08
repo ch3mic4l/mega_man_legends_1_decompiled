@@ -590,3 +590,109 @@ interpreter. The PC side is `build/pc/pc_gtetest --replay IN OUT` (`src/pc/gtete
 without running Redux (about 15 s: regenerating the vectors dominates), but only when `redux.meta.json` records the same reference: Redux binary (path, SHA-256, commit),
 guest EXE (SHA-256), Lua driver, flags and batch size, and vector stream; anything else runs Redux again (an `info:` line says what
 differed). Every output is checked before the first write (under `build/`, no symlink); an `OSError` is exit 2 (`docs/pc-port.md`, "Measured against PCSX-Redux").
+
+## Input recording and the Jev player (`tools/pc/jev_play.py`)
+
+Three things around one artefact, the **press script** (`tools/pc/pressscript.py`): a text file, one press per line in the spelling of
+`pc_game --press`, `MOMENT BUTTON[+BUTTON...][,HOLD]` (`cd:9+400 START`, `pass:4600 UP,100`; `#` comments; hold 4..N passes, default 6). The
+same file replays through `pc_game --press` (`pressscript.script_to_pc_args`), `redux/frame_probe.lua` (`redux_frame`'s press dicts) and
+`redux/jev_probe.lua`. The game-event clock and the press semantics (down at the loop top of the moment, up HOLD tops later, union of the
+presses that are down, Redux needs a hold of at least 4) are `frame_probe.lua`'s. Everything is under `build/pc/jev/<mode>-<time>/` (or
+`--out`, which must be under `build/`; same confinement rules as the other probes, exit 2); nothing from the game is committed.
+
+```
+.venv/bin/python tools/pc/jev_play.py record --end-pass N [--synth "PASS|BUTTON[+BUTTON]|HOLD;..."] [--preamble FILE|none] [--redux PATH]
+.venv/bin/python tools/pc/jev_play.py record --window [--preamble FILE]       # by hand, see below
+.venv/bin/python tools/pc/jev_play.py play [--dry-run [--seed N]] [--from-pass 4500] [--step 6] [--max-queries 3000] [--max-seconds 3600]
+                                           [--max-dollars 1.00] [--min-confidence 0.15] [--preamble FILE|none] [--end-pass N]
+.venv/bin/python tools/pc/jev_play.py replay SCRIPT --end-pass N [--from-pass F --step K] [--compare PROBE.LOG]
+```
+
+All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
+`-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).
+`jev_run.py` builds the environment and the symbol file (`Game_stage`, gp, `main`'s entry, the loop top, `Cd_request_finish` from the ELF) and
+reads the probe's log; the log is `probe.log`, the end screenshot's SHA-1 is printed. ~40 ms of wall time per pass in interpreter mode: a
+run to pass 6700 is ~4 min.
+
+### Recorder
+
+`record` logs `pad <pass> 0x<mask>` whenever the pad (what `pad.getButton` shows the game) differs at the first vsync after a loop top,
+and `samples_to_presses` turns each button's run of passes into one press (buttons with the same start and length become a chord; a run
+shorter than 4 passes is stretched to 4 and listed as a note, since Redux replays nothing shorter). Changes inside one pass are counted
+(`midpass=` in the end line) and not recorded: **the script has the resolution of a pass**, so a human recording replays to within a pass
+of timing, not to the frame. A synthetic source (`--synth`, the probe sets/clears the pad itself) is what the automated check uses; the
+real window is by hand:
+
+```
+nice .venv/bin/python tools/pc/jev_play.py record --window --end-pass 0 --preamble none --redux ~/MML1/bin/pcsx-redux/pcsx-redux
+```
+
+`--window` opens Redux with its UI, the keyboard is the Redux default pad 1 mapping (configure it in Redux), closing the window ends the
+run, and the script is written from the log (flushed line by line, so a closed window leaves what it recorded). No automated step opens it
+and `--check-replay` is off for it; replay it afterwards with `replay SCRIPT --end-pass N` (twice, `--compare` the logs).
+After every `record`/`play` run `--check-replay N` (default 2) replays the script N times through the probe with **no player** and
+compares each replay with the recorded run: the state line at every step pass (stage, window word, x, y, z, yaw, health, game mode,
+player mode, message-window mask), the end state and the SHA-1 of the end screenshot, and the replays with each other.
+
+### The Jev player
+
+`play` pauses the game every `--step` passes (default 6) from `--from-pass` (default 4500, after the three START presses of the play path,
+`docs/hard.md`; the preamble is `cd:9+400 START`, `cd:9+700 START`, `pass:4400 START`). The probe writes one **state line** to a FIFO and
+**waits** (Redux does not run while Python thinks; `MML_JEV_WAIT_S` 120 s, then the run ends with an error), reads one reply line
+(`A BUTTON[+BUTTON]|- HOLD` presses that chord for HOLD passes; `Q why` ends the run), and goes on. The FIFOs are in the run's private scratch
+directory under `build/pc/jev-work/`, opened by Lua through libc `open/read/write/poll` (the Lua FFI has no blocking pipe), by Python
+`O_RDWR`; a service thread answers while the main thread supervises Redux (`smoke.run_group` needs the main thread for its signal guard).
+Every action is also written as a press: the run's `script.txt` is the preamble plus the actions, and replays to the same end state with no
+Jev call.
+
+**State fields** (state line = numbers read from RAM, `jev_probe.lua` `state_pairs`; the evidence is a watch of the play-path replay
+`docs/hard.md` through pass 6700, `MML_JEV_WATCH`, and the decompiled code):
+
+| field | RAM | how its meaning is known |
+|---|---|---|
+| `stage` | `Game_stage` (Game_work+0x50, signed byte) | named in `docs/naming.md` |
+| `win` | word at `0x80100000` | the stage overlay's id (0x13 first stage, 0x14 title/menu), `redux/boot_smoke.lua` |
+| `x`, `z`, `y` | `Player_work+0x14/0x18/0x16` (`include/playerpos.h`) | measured: UP changes z, LEFT/RIGHT change x, y is -1 on the ground; (x, z) is the ground plane |
+| `yaw` | halfword `D_800B5206` | `src/pc/functest/func_80039820.c` (camera yaw = yaw + 0x800), 4096 units a turn |
+| `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | func_80050C2C's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
+| `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
+| `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
+| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`D_800BB6B8 + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
+
+**What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
+`step`, `message_window_open` (msg != 0), `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
+`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `neighbour_cell_visits` (the four neighbours' visit counts on a 512-unit grid of
+(x, z); the raw coordinates are not sent), `recent_actions` (our option names, last 6) and `what_each_action_did_last_time` (our option
+name to `x_plus`/`z_minus`/`x_plus_z_minus`.../`turned_in_place`/`no_movement`). Arithmetic (cells, displacement, stuck) is done in code,
+because Jev is weak at counting. One Choice question `step` per request with the instructions
+(`jev_agent.INSTRUCTIONS`: "explore new places ... advance tutorials, text windows and doors, and avoid dying") and 13 options:
+`forward`, `forward_left`, `forward_right`, `left`, `right`, `back`, `confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE),
+`lock_on_attack` (R2+SQUARE), `sidestep_left` (L1), `sidestep_right` (R1), `wait`; START/SELECT are never offered. A direction or lock-on
+is held for the step; a tap is held 4 passes, so the pad is released before the next step. The request body is
+`{state, model: "jev-latest", questions: {step: {type: "choice", instructions, criteria: {option: description}}}}`, about 2.1 KB (~700 input
+tokens by the client's conservative estimate). Every request body and answer (minus the key) is appended to `<out>/requests.jsonl`, so the
+user can see exactly what left the machine.
+
+**Decisions.** Jev answers `{choice, probabilities, confidence}`. Below `--min-confidence` (default 0.15; the code rule: confirm in a window,
+the escape sequence when stuck, else the action whose last effect points at the least-visited neighbour) the code decides instead. Stuck =
+3 consecutive movement actions with no displacement (below 40 units) and no turn, not counted while a text window is open or changing; after
+5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
+`gmode` 9 ends the run (`Q the player died`).
+
+**Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00): before each query the client
+checks that none would be crossed (the dollar check adds the expected cost of that query: the body-size estimate scaled by the
+usage/estimate ratio seen so far, plus 10 %), otherwise the player ends the run cleanly (`Q ...`), keeps the recording and prints the
+reason. Cost = `usage.input_tokens` of each response x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>); a response
+without `usage` is estimated from the body size and the final line says how many were. 429/5xx/529 and connection errors are retried 5 times
+with exponential backoff (1, 2, 4, 8 s; `Retry-After` up to 30 s), then the run stops cleanly; 401/422/400 are not retried. The summary
+(queries, input/output tokens, dollars, seconds) is printed at the end and written to `result.json`. `--dry-run` replaces Jev with a seeded
+random decider: the whole pipeline, no key, no network.
+
+**The key.** `TYPESAFE_API_KEY`, else `~/.config/typesafe/api_key` (a plain file, mode 600: group/world-readable or a symlink is refused,
+exit 2; neither present: exit 2 with a message saying where to put it; the other modes and `--dry-run` need none). It lives in memory and in
+the `Authorization` header only: never in argv, a log, a file or the repository, and every error text is redacted (the key and any
+`Bearer ...`). HTTP is `urllib.request` from the standard library (no new dependency).
+
+Tests: `tests/test_jev_play.py` (HTTP mocked, no key needed): request shape, key rules, redaction, retries, the three caps, the press-script
+round trip and the recording-to-presses conversion, the probe-log parser, stuck detection, the agent's replies and fall-backs, and that the
+request holds only numbers, booleans and our words.
