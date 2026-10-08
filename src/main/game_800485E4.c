@@ -3727,7 +3727,12 @@ u32 func_80054424(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054450);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005457C);
+/* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 1. */
+s32 func_8005457C(MojiSlot *arg0) {
+    arg0->b3B++;
+    arg0->w6C++;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005459C);
 
@@ -3806,7 +3811,14 @@ int func_80054BAC(MojiSlot *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054BB4);
+/* A MojiCmdFn: sets flag bits 0x400800, clears the halfword +0xBC, bumps the byte at +0x72 and steps the parse position by 3. */
+s32 func_80054BB4(MojiSlot *arg0) {
+    arg0->flags |= 0x400800;
+    arg0->hBC = 0;
+    arg0->b72++;
+    arg0->w6C += 3;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054BEC);
 
@@ -3831,7 +3843,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055438);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800555F4);
+/* A MojiDrawFn: the glyph cursor x (+0x10) advances by the halfword after the command byte at the draw position (+0x14), which steps by 3. */
+void func_800555F4(MojiSlot *arg0) {
+    arg0->cx += func_80054410(PS1_P(u8, arg0->draw + 1));
+    arg0->draw += 3;
+}
 
 /* A MojiCmdFn: sets flag bits 0x20000000 and steps the parse position by 1. */
 s32 func_8005563C(MojiSlot *arg0) {
@@ -3869,7 +3885,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CFC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800560D0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056128);
+/* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 2. */
+s32 func_80056128(MojiSlot *arg0) {
+    arg0->b3B++;
+    arg0->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056148);
 
@@ -4062,7 +4083,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BC90);
+extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
+
+/* Draws the stretch of text of a slot (func_8005ACA8) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
+ * leaves it at 7. */
+void func_8005BC90(MojiSlot *arg0) {
+    if (D_80098912[0] == 1) {
+        arg0->endIdx = 0;
+    } else {
+        arg0->endIdx = 4;
+    }
+    func_8005ACA8(arg0);
+    arg0->endIdx = 7;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
 
