@@ -794,7 +794,37 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010478C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104808);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104864);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+extern u32 D_8011BF2C[];
+
+/* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+ * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
+void func_80104864(StgRec *arg0) {
+    StgSub *s;
+
+    arg0->padAD[0] = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011BF2C[arg0->f08])(arg0);
+    s = &arg0->sub;
+    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+        func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC(arg0, 0x30, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (s->flags & 4)) {
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104A08);
 
@@ -826,9 +856,80 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010606C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106218);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801062EC);
+extern u32 D_8011C000[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010648C);
+/* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
+ * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
+ * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
+ * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
+ * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
+void func_801062EC(StgRec *arg0) {
+    StgSub *s;
+
+    arg0->padAD[0] = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C000[arg0->f08])(arg0);
+    s = &arg0->sub;
+    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+        func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (s->flags & 0x20) {
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+    }
+    func_8002C8CC(arg0, 0x30, 0x200, 0);
+    if (s->flags & 8) {
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0;
+}
+
+extern u32 D_80098844;
+extern u8 D_8011C014[];
+void func_80036478(u8 *, u8, u32);
+
+/* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
+ * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
+ * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+void func_8010648C(StgRec *arg0) {
+    u8 *r = (u8 *)arg0;
+    s32 v;
+
+    *(u16 *)(r + 0x54) = 0;
+    *(u16 *)(r + 0x58) = 0;
+    *(u32 *)(r + 0x64) = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4(arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)(r + 0x37C) = 0x1000;
+    *(u32 *)(r + 0x380) = 0x1000;
+    *(u32 *)(r + 0x384) = 0;
+    arg0->sub.flags = 0x2C;
+    *(u32 *)(r + 0x34C) = 0;
+    *(u32 *)(r + 0x350) = 0;
+    *(u32 *)(r + 0x35C) = 0;
+    *(u32 *)(r + 0x360) = 0;
+    func_80036478(r + 0x36C, 0, -0x60);
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    arg0->f78 = PS1_A(D_8011C014);
+    arg0->f10 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)(r + 0x6E) = v;
+    *(u16 *)(r + 0xB0) = v;
+    *(u16 *)(r + 0xB2) = v;
+    func_800322A8(arg0, 0, 0);
+    arg0->f15E = 0x4210;
+    *(s8 *)(r + 0xFF) = -1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106584);
 
@@ -1873,7 +1974,183 @@ void func_80111810(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111810);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80111CD0);
+/* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_func_80111CD0.c (pc_functest). */
+extern u8 D_801224EC[];
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
+u8 *func_80031734(void);
+
+/* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
+typedef struct {
+    s8 id;       /* 0x00: becomes the object's byte 0 */
+    u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
+    u8 b2, b3;   /* 0x02, 0x03: the object's bytes 2 and 3 */
+    u8 b4, b5;   /* 0x04, 0x05: its bytes 4 and 5 (classes 0x20 and 0x40 only) */
+    u8 pad6;
+    u8 b7;       /* 0x07: the object's halfwords +0x56 and +0x5E get it << 4 (classes 0x20, 0x40, 0x60) */
+    u32 w8;      /* 0x08: the object's word +0xC */
+    s16 x, y, z; /* 0x0C, 0x0E, 0x10: the position */
+    u16 pad12;
+    u32 flag;    /* 0x14: a scene flag number: when set, the entry is skipped */
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 0x18);
+
+/* The header of a stage's spawn list (PS1-layout): the list at +8. */
+typedef struct {
+    u16 h0, h2;
+    u32 pad4;
+    u32 list; /* 0x08: the PS1 address of the StgSpawnEnt list */
+} StgSpawnHdr;
+PS1_LAYOUT(StgSpawnHdr, 12);
+
+/* Every store of an object that the asm follows with a load of the entry (or the object) can alias it: the barrier keeps the C's loads after those stores. */
+#define OW(o, off) (*(u32 *)((o) + (off)))
+#define OH(o, off) (*(u16 *)((o) + (off)))
+
+
+/* The part the classes 0x20, 0x40 and 0x60 share, after the bytes 0..5 (PS1-layout: the entry's two words at +0xC, the object's at +0x14.. and +0x2C..). */
+#define SPAWN_COMMON(o)                                  \
+    OW(o, 0xC) = e->w8;                                  \
+    PS1_ORDER();                                         \
+    t = e->x << 16;                                      \
+    OW(o, 0x34) = t;                                     \
+    OW(o, 0x1C) = t;                                     \
+    PS1_ORDER();                                         \
+    t = e->y << 16;                                      \
+    OW(o, 0x38) = t;                                     \
+    OW(o, 0x20) = t;                                     \
+    PS1_ORDER();                                         \
+    t = e->z << 16;                                      \
+    OW(o, 0x3C) = t;                                     \
+    OW(o, 0x24) = t;                                     \
+    PS1_ORDER();                                         \
+    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC);        \
+    PS1_ORDER();                                         \
+    *(P8 *)((o) + 0x14) = *(P8 *)((o) + 0x2C);           \
+    OH(o, 0x5C) = 0;                                     \
+    OH(o, 0x54) = 0;                                     \
+    PS1_ORDER();                                         \
+    t = e->b7;                                           \
+    code = (o)[1];                                       \
+    PS1_ORDER();                                         \
+    OH(o, 0x60) = 0;                                     \
+    OH(o, 0x58) = 0;                                     \
+    OH(o, 0x5E) = t << 4;                                \
+    OH(o, 0x56) = t << 4;                                \
+    PS1_ORDER()
+#define SPAWN_B0(o)         \
+    (o)[0] = e->id;         \
+    PS1_ORDER();            \
+    (o)[2] = e->b2;         \
+    PS1_ORDER();            \
+    (o)[3] = e->b3;         \
+    PS1_ORDER()
+#define SPAWN_B45(o)        \
+    (o)[4] = e->b4;         \
+    PS1_ORDER();            \
+    (o)[5] = e->b5;         \
+    PS1_ORDER()
+#define SPAWN_RECORD()      \
+    pair[1] = code;         \
+    pair[0] = i;            \
+    pair += 2
+
+/* Spawns the objects of the stage's list at the start of a stage: for each entry (up to the one whose first byte is -1) whose flag (+0x14) is clear and
+ * whose class has a free record in its pool (func_80031418, 98, 18 or 34 for the classes 0x20, 0x40, 0x60, 0xE0), the record gets the entry's bytes
+ * 0, 2 and 3 (classes 0x20 and 0x40: also 4 and 5), the word +8 into +0xC, the position (16.16 in +0x1C/+0x20/+0x24 and +0x34/+0x38/+0x3C, and the two words
+ * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
+ * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
+ * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
+ * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
+void func_80111CD0(StgRec *arg0) {
+    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
+    s32 i = 0;
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18));
+    StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
+    u8 *pair = D_801224EC;
+    u8 *w = (u8 *)arg0 + 0x14;
+
+    if (e->id != -1) {
+        do {
+            if (func_8001DA58(e->flag) == 0) {
+                switch (e->cls) {
+                case 0x20: {
+                    u8 *o = func_80031418();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_B45(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0x40: {
+                    u8 *o = func_80031498();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_B45(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0x60: {
+                    u8 *o = func_80031518();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0xE0: {
+                    u8 *o = func_80031734();
+                    if (o != 0) {
+                        u8 code;
+                        u16 h;
+
+                        SPAWN_B0(o);
+                        OW(o, 0xC) = e->w8;
+                        PS1_ORDER();
+                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC);
+                        PS1_ORDER();
+                        h = e->x;
+                        code = o[1];
+                        OH(o, 0x1C) = h;
+                        PS1_ORDER();
+                        OH(o, 0x1E) = e->y;
+                        PS1_ORDER();
+                        OH(o, 0x20) = e->z;
+                        PS1_ORDER();
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                }
+            }
+            PS1_ORDER();
+            e++;
+            i++;
+        } while (e->id != -1);
+    }
+    *(s8 *)pair = -1;
+    pair[1] = 0xFF;
+    PS1_ORDER();
+    w[8] = hdr->h2;
+    PS1_ORDER();
+    w[9] = hdr->h0;
+    arg0->f08 = 1;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/st00_func_8011216C.c (pc_functest); the stage-rung RAM compare (M7) is pending.
