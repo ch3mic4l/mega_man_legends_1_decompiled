@@ -915,7 +915,67 @@ void func_80104A08(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104A08);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104BE4);
+extern u32 D_8011BF38[];
+s32 func_8003648C(void *, void *);
+void func_80047148(void *, void *);
+void func_80105D10(StgRec *);
+void func_80105DEC(StgRec *);
+
+void func_80104BE4(StgRec *arg0) {
+    StgSub *s = &arg0->sub;
+    StgFx *fx;
+
+    if (s->flags & 0x20) {
+        if (func_8003648C((u8 *)arg0 + 0x36C, arg0) != 0) {
+            s->flags |= 0x10;
+        } else {
+            s->flags &= 0xFFEF;
+        }
+    }
+    if (s->flags & 2) {
+        func_80105DEC(arg0);
+    }
+    PS1_FN(StgFn, D_8011BF38[arg0->f09])(arg0);
+    if (s->flags & 1) {
+        switch (arg0->f09) {
+        case 4:
+            arg0->f09 = 3;
+            break;
+        case 5:
+            arg0->f09 = 3;
+            break;
+        case 3:
+            if (s->flags & 0x10) {
+                arg0->f09 = 2;
+                break;
+            }
+            /* fall through */
+        default:
+            func_80105D10(arg0);
+            break;
+        }
+        *(u16 *)&arg0->state = 0; /* PS1-layout */
+        s->flags &= 0xFFFE;
+    }
+    if (*(s16 *)((u8 *)s + 0xA) != 0) {
+        *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
+    }
+    if (s->flags & 0x80) {
+        *(u16 *)((u8 *)s + 0x36) -= 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)s + 0x36) < 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x41;
+                fx->f38 = arg0->pos;
+            }
+            func_80031824((u8 *)arg0);
+            func_80047148(arg0, (u8 *)arg0 + 0x180);
+            func_8001A050(0xA1, (StgPos *)((u8 *)arg0 + 0x180));
+        }
+    }
+}
 
 void func_80104DC8(u8 *arg0) {
     func_80031824(arg0);
