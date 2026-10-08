@@ -210,10 +210,15 @@ static void verts(SfImg *m, u32 r, int from, int to, int fl, u32 *dbp) {
             /* the last gradient vertex: both halfwords, THEN the buffer pointer, then the slot pointer and the store */
             base = sf_ld16(m, r + v.axis);
             qv = sf_ld16(m, r + v.q);
-            *dbp = sf_ld32(m, 0x00098934u);
+            if (fl != 22) {
+                *dbp = sf_ld32(m, 0x00098934u);
+            }
             p = (fl == 17 && (i % 8) != 0) ? vk_p : sf_ld32(m, r + v.p);
             vk_p = p;
             sf_st16(m, MP_OFF(p) + v.off, (u16)(base + qv + (u32)(s32)v.k));
+            if (fl == 22) {
+                *dbp = sf_ld32(m, 0x00098934u); /* flawed: the buffer pointer after the last vertex store (what the C did before t8g r4) */
+            }
             continue;
         }
         vert(m, r, &v, fl, (i % 8) == 0);
@@ -298,9 +303,33 @@ static void call(u32 r) {
     func_8005ACA8((MojiSlot *)(ps1ram + r));
 }
 
+/* the pin audit (m7-card-t8g r4): while audit_fl is set, run_case does not call the C; it runs the asm's model and the flawed model audit_fl on the case and counts the
+ * valid runs (sf_oob: windows, KSEG0/KSEG1 pointers, width-specific alignment) and those on which the two leave another image or scratchpad word */
+static int audit_fl;
+static u32 audit_valid, audit_sep;
+
 static int run_case(SfImg *pre, u32 slot, u32 sp70, int fl) {
     SfImg want;
     u32 r = SF_REC + slot * SF_RECLEN, sp = sp70, d, at;
+
+    if (audit_fl != 0) {
+        SfImg a = *pre, b = *pre;
+        u32 s1 = sp70, s2 = sp70;
+        int q0 = sf_quiet;
+
+        sf_quiet = 1;
+        sf_oob = 0;
+        model(&a, r, &s1, 0);
+        if (sf_oob == 0) {
+            audit_valid++;
+            model(&b, r, &s2, audit_fl);
+            if (s1 != s2 || sf_diff_img(&a, &b) != 0) {
+                audit_sep++;
+            }
+        }
+        sf_quiet = q0;
+        return 0;
+    }
 
     want = *pre;
     model(&want, r, &sp, fl);
@@ -575,12 +604,13 @@ static void alias_e_literal(void) {
  *      pointer (flawed model 17) to the old one;
  *   D2) the primitive t lies on the slot's layer word (its tag word on r + 0x3C): the link's tag store changes the layer byte between the two layer loads; a slot link that
  *      keeps the first layer (flawed model 19) stores to the entry of the old layer.
- * The second load of the pointer in a slot link (flawed model 18) is pinned: the only store between its two loads is the tag store at the packet's address, which changes the
- * pointer word only if the pointer points to itself, and then func_8005BCE4 has already put a length or code byte on its top byte (an invalid run). The test fails if a valid
- * run ever tells it from the asm's. */
+ * The second load of the pointer in a slot link (flawed model 18) is NOT pinned (the r3 text said it was, wrongly; the review of r3 showed a valid run): a vertex store
+ * can make the pointer point at its own word, the link's tag store then replaces it, and the second load sees the new value. `self_ptr_directed` is the reviewer's case,
+ * V has a self-pointer mode for a quarter of its cases and S enumerates every self-pointer shape; 18 must differ there. The valid-run filter (sf_oob) also rejects a
+ * misaligned halfword or word access (an address error on the R3000); byte accesses are unrestricted. */
 #define OV_LO 0x000BB600u
 #define OV_LEN 0x600u
-static u32 c_ov_try[3], c_ov_ok[3];
+static u32 c_ov_try[3], c_ov_ok[3], c_self_try, c_self_ok, c_s_try, c_s_ok;
 
 static void ov_windows(SfImg *m) {
     u32 i;
@@ -598,11 +628,29 @@ static void ov_windows(SfImg *m) {
 static const u32 kPtrWord[6] = {0x98, 0x9C, 0xA0, 0xA4, 0xA8, 0xAC};
 static const u32 kPrimOff[6] = {0, 0x18, 0x30, 0x54, 0x78, 0x9C};
 
+/* family V / S: the vertex halfword at offset WF/WG[wi] of primitive t lies on the primitive's own pointer word (the write pointer is put there), and the slot's corner
+ * halfword that feeds that store is set so that the new pointer is `delta` bytes from the primitive (mode 0), or POINTS AT ITS OWN WORD (mode 1, the review of r3: the
+ * link's tag store at the packet then changes the pointer word between the two loads of the slot link). Returns the write pointer. */
+static u32 v_setup(SfImg *pre, u32 r, u32 t, u32 wi, u32 sel, u32 delta, int self) {
+    static const u32 WF[4] = {8, 0xC, 0x10, 0x14}, WG[4] = {8, 0x10, 0x18, 0x20};
+    u32 w = (t < 2u ? WF : WG)[wi & 3u], base = t == 0 ? 32u : t == 1 ? 40u : (t - 2u) * 8u, row, newlow, k, P;
+
+    P = r + kPtrWord[t] - w - kPrimOff[t];
+    for (row = base; row < base + 8u && kVerts[row].off != w; row++) {
+    }
+    FT_CHECK(row < base + 8u);
+    newlow = self ? ((P + kPrimOff[t] + w) & 0xFFFFu) : ((P + kPrimOff[t] + ((sel & 0x1000u) ? delta : 0u - delta)) & 0xFFFFu);
+    k = (newlow - sf_ld16(pre, r + kVerts[row].axis) - (u32)(s32)kVerts[row].k) & 0xFFFFu;
+    sf_st16(pre, r + kVerts[row].q, (u16)k);
+    return P;
+}
+
 static u32 ov_sweep(u32 n, int fl, u32 fam) {
     u32 i, bad = 0;
 
     for (i = 0; i < n; i++) {
-        u32 sel = sf_rng(), slot = (sf_rng() >> 8) % 5u, sp70, r, P, hi, t, w, row, k, ok;
+        u32 sel = sf_rng(), slot = (sf_rng() >> 8) % 5u, sp70, r, P, hi, t, k, ok;
+        int self = 0;
         SfImg pre, m;
         int q0 = sf_quiet;
 
@@ -613,20 +661,11 @@ static u32 ov_sweep(u32 n, int fl, u32 fam) {
         hi = (sel & 0x800u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE;
         t = (sf_rng() >> 6) % 6u;
         if (fam == 0) {
-            P = r + 0x40u + 4u * ((sf_rng() >> 3) % 0x30u);
+            /* any write pointer r + 0x40 .. r + 0xFC; a quarter at any byte (a misaligned halfword or word access is not a valid run, but byte stores are) */
+            P = (sel & 0x6000u) == 0 ? r + 0x40u + (sf_rng() >> 3) % 0xBDu : r + 0x40u + 4u * ((sf_rng() >> 3) % 0x30u);
         } else if (fam == 1) {
-            static const u32 WF[4] = {8, 0xC, 0x10, 0x14}, WG[4] = {8, 0x10, 0x18, 0x20};
-            u32 delta = 4u * (1u + (sf_rng() >> 5) % 0x60u), newlow;
-            u32 base = t == 0 ? 32u : t == 1 ? 40u : (t - 2u) * 8u;
-
-            w = (t < 2u ? WF : WG)[(sf_rng() >> 9) & 3u];
-            P = r + kPtrWord[t] - w - kPrimOff[t];
-            for (row = base; row < base + 8u && kVerts[row].off != w; row++) {
-            }
-            FT_CHECK(row < base + 8u);
-            newlow = (P + kPrimOff[t] + ((sel & 0x1000u) ? delta : 0u - delta)) & 0xFFFFu;
-            k = (newlow - sf_ld16(&pre, r + kVerts[row].axis) - (u32)(s32)kVerts[row].k) & 0xFFFFu;
-            sf_st16(&pre, r + kVerts[row].q, (u16)k);
+            self = (sel & 0x2000u) != 0; /* a quarter of V points the moved pointer at its own word */
+            P = v_setup(&pre, r, t, (sf_rng() >> 9) & 3u, sel, 4u * (1u + (sf_rng() >> 5) % 0x60u), self);
         } else {
             P = r + 0x3Cu - kPrimOff[t];
         }
@@ -641,12 +680,168 @@ static u32 ov_sweep(u32 n, int fl, u32 fam) {
         if (fl == 0) {
             c_ov_try[fam]++;
             c_ov_ok[fam] += ok;
+            c_self_try += (u32)self;
+            c_self_ok += (u32)(self && ok);
         }
         if (ok) {
             bad += (u32)run_case(&pre, slot, sp70, fl);
         }
     }
     return bad;
+}
+
+/* family S (the review of r3): every self-pointer shape, enumerated: five slots x six primitives x four vertex words x both write-pointer forms x both buffer-pointer forms
+ * x four random fills of everything else; the VALID runs only. */
+static u32 ov_self_sweep(int fl) {
+    u32 slot, t, wi, hi, dh, rep, bad = 0;
+
+    for (slot = 0; slot < 5; slot++) {
+        for (t = 0; t < 6; t++) {
+            for (wi = 0; wi < 4; wi++) {
+                for (hi = 0; hi < 2; hi++) {
+                    for (dh = 0; dh < 2; dh++) {
+                        for (rep = 0; rep < 4; rep++) {
+                            u32 sel = sf_rng() & ~0x810u, sp70, r = SF_REC + slot * SF_RECLEN, P, k, ok;
+                            SfImg pre, m;
+
+                            sf_reset(&pre);
+                            ov_windows(&pre);
+                            random_case(&pre, slot, &sp70, sel | (dh ? 0x10u : 0u), 0);
+                            P = v_setup(&pre, r, t, wi, sel, 0, 1);
+                            sp70 = (hi ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | P;
+                            m = pre;
+                            k = sp70;
+                            sf_quiet = 1;
+                            sf_oob = 0;
+                            model(&m, r, &k, 0);
+                            sf_quiet = fl != 0;
+                            ok = sf_oob == 0;
+                            if (fl == 0) {
+                                c_s_try++;
+                                c_s_ok += ok;
+                            }
+                            if (ok) {
+                                bad += (u32)run_case(&pre, slot, sp70, fl);
+                            }
+                            sf_quiet = 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return bad;
+}
+
+/* What S2 shows (valid runs per link t, printed by the test): only t = 0 (the first flat quad) has valid self-pointer runs that separate flawed 18, because a self-pointer
+ * on link t needs a vertex store of a primitive u whose vertex word lies on the pointer word and that is stored BEFORE the link: the gradient quads' vertices (u = 2..5)
+ * are the only ones stored before the four gradient links, and the six pointer words (24 bytes) lie under those quads' vertex and intensity words, whose stores rewrite or
+ * damage the other pointers; no valid run was found for a self-pointer on the gradient links or on the second flat quad (t = 1..5: the production mutants that cache ONE
+ * link's pointer for those links survive, the mutant that caches every link's is killed by t = 0). This is a coverage limit of the search, NOT a proof that no such run exists.
+ *
+ * family S2 (r4, the o4 mutants survived S): ANY primitive u's vertex pair (x and y halfword of the vertex word wi) on the pointer word of ANY primitive t, both corner
+ * halfwords set so that the word becomes its own address (low half from x, high half from y: the top byte can be rebuilt even if a later primitive's bytes damaged it).
+ * v_setup only reached u = t with a low-half store, and then only the first flat quad gave a valid run (a later t has the later primitives' tags on the next pointer words).
+ * The valid runs per link t are counted: c_s2_ok[t]. */
+static u32 c_s2_try, c_s2_ok[6];
+
+static u32 ov_self2_sweep(int fl) {
+    u32 slot, t, u, wi, hi, dh, rep, bad = 0;
+
+    for (slot = 0; slot < 5; slot++) {
+        for (t = 0; t < 6; t++) {
+            for (u = 0; u < 6; u++) {
+                for (wi = 0; wi < 4; wi++) {
+                    for (hi = 0; hi < 2; hi++) {
+                        for (dh = 0; dh < 2; dh++) {
+                            for (rep = 0; rep < 3; rep++) {
+                                static const u32 WF[4] = {8, 0xC, 0x10, 0x14}, WG[4] = {8, 0x10, 0x18, 0x20};
+                                u32 sel = sf_rng() & ~0x810u, sp70, r = SF_REC + slot * SF_RECLEN, P, k, ok, w = (u < 2u ? WF : WG)[wi], base, row, ptr, half;
+                                SfImg pre, m;
+
+                                sf_reset(&pre);
+                                ov_windows(&pre);
+                                random_case(&pre, slot, &sp70, sel | (dh ? 0x10u : 0u), 0);
+                                P = r + kPtrWord[t] - w - kPrimOff[u];
+                                base = u == 0 ? 32u : u == 1 ? 40u : (u - 2u) * 8u;
+                                ptr = (hi ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | (r + kPtrWord[t]);
+                                for (half = 0; half < 2; half++) {
+                                    u32 want = half == 0 ? (ptr & 0xFFFFu) : (ptr >> 16);
+
+                                    for (row = base; row < base + 8u && kVerts[row].off != w + 2u * half; row++) {
+                                    }
+                                    FT_CHECK(row < base + 8u);
+                                    k = (want - sf_ld16(&pre, r + kVerts[row].axis) - (u32)(s32)kVerts[row].k) & 0xFFFFu;
+                                    sf_st16(&pre, r + kVerts[row].q, (u16)k);
+                                }
+                                sp70 = (hi ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | P;
+                                m = pre;
+                                k = sp70;
+                                sf_quiet = 1;
+                                sf_oob = 0;
+                                model(&m, r, &k, 0);
+                                ok = sf_oob == 0;
+                                if (fl == 0) {
+                                    c_s2_try++;
+                                    c_s2_ok[t] += ok;
+                                }
+                                if (ok) {
+                                    bad += (u32)run_case(&pre, slot, sp70, fl);
+                                }
+                                sf_quiet = 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return bad;
+}
+
+/* the reviewer's directed case of r3 (finding 1), complete: zero windows; slot 1; the write pointer r + 0x90 (the first flat quad starts at the slot's +0x90, its x0 store
+ * at +8 lands on its own pointer word r + 0x98); D_80098934 = 0x80140000 with the entry 0x80140070 = 0x00123456; the slot's +0x88 corner halfword = 0xB814 (the slot's x is
+ * 0, so the new pointer is 0x800BB814, the word's own address). The link of that quad stores its tag word AT the pointer word, replacing the pointer by (tag & 0xFF000000)
+ * | (entry & 0xFFFFFF); the entry then holds the last gradient quad (r + 0x12C = 0x800BB8A8), so the pointer word becomes 0x800BB8A8, the asm's SECOND pointer load reads
+ * that, and the entry is set to 0x800BB8A8 (flawed 18 uses the first load, 0x800BB814). The first DR_MODE (0x800BB8CC) is then linked to the entry: its tag word ends
+ * 0x020BB8A8 here and 0x020BB814 in the flawed model. All four KSEG0/KSEG1 forms of the two pointers; the first is spelled out with absolute expectations. With +0x88 =
+ * 0xB815 the pointer is odd, the next halfword store is an address error: not a valid run (the filter must say so). */
+static void self_ptr_directed(void) {
+    u32 form, slot = 1, r = SF_REC + 1u * SF_RECLEN;
+
+    for (form = 0; form < 4; form++) {
+        SfImg pre, m;
+        u32 sp70, k, hs = (form & 1u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, hd = (form & 2u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, hb;
+
+        for (hb = 0; hb < 2; hb++) {
+            sf_reset(&pre);
+            ov_windows(&pre);
+            memset(pre.buf, 0, pre.used);
+            sf_st32(&pre, 0x00098934u, hd | kDb[0]);
+            sf_st32(&pre, kDb[0] + 0x70u, 0x00123456u);
+            sf_st16(&pre, r + O_QUAD, hb ? 0xB815u : 0xB814u);
+            sp70 = hs | (r + 0x90u);
+            m = pre;
+            k = sp70;
+            sf_quiet = 1;
+            sf_oob = 0;
+            model(&m, r, &k, 0);
+            sf_quiet = 0;
+            if (hb) {
+                FT_CHECK(sf_oob != 0); /* the misaligned run is not valid */
+                continue;
+            }
+            FT_CHECK(sf_oob == 0);
+            FT_CHECK(r == 0x000BB77Cu);
+            FT_CHECK(run_case(&pre, slot, sp70, 0) == 0);
+            FT_CHECK(*(u32 *)(ps1ram + 0x000BB814u) == (hs | 0x000BB8A8u));
+            FT_CHECK(*(u32 *)(ps1ram + 0x000BB8CCu) == 0x020BB8A8u);
+            FT_CHECK(*(u32 *)(ps1ram + kDb[0] + 0x70u) == 0x000BB8D8u); /* the second DR_MODE (0xBB8CC + 0xC) is the last link */
+            sf_quiet = 1;
+            FT_CHECK(run_case(&pre, slot, sp70, 18) != 0);
+            sf_quiet = 0;
+        }
+    }
 }
 
 /* ---- the literal rows: hand-derived images ---- */
@@ -827,6 +1022,74 @@ static void literal_rows(void) {
     }
 }
 
+/* The buffer pointer variable D_80098934 under the LAST gradient vertex (m7-card-t8g r4, found by the pin audit): the gradient quad prim[5] is 0x24 bytes at P + 0x9C and its
+ * last word (x3, y3: +0x20/+0x22) is the variable when P + 0x9C + 0x20 = 0x80098934, P = 0x80098878. The asm loads D_80098934 BEFORE the store of y3 (the load sits between
+ * y3's two halfword loads and its slot-pointer load), so it keeps the old pointer for the first five links; the C loaded it after that store (a production defect, fixed in this
+ * round). Zero windows; slot 1; the slot's corner +0xB4 = 0xFFFF makes x3 = 0 (the variable's low half) and quad[7] = 0x8014 / 0xA014 makes y3 = 0x8015 / 0xA015 (its high
+ * half). The variable is 0x80140000 (0xA0140000) before and 0x80150000 (0xA0150000) after; layer 0; the entries 0x140070 / 0x150070. Absolute expectations: the five links
+ * before the first DR_MODE go to the OLD entry (0x140070 ends with the first flat quad, 0x00098878), the first DR_MODE (0x98938) is linked to the NEW entry (its tag 0x02000000,
+ * the entry's old link zero), the second flat quad and the second DR_MODE (0x98944) to the new entry (0x150070 ends 0x00098944). Flawed 22 (the load after the store) is
+ * rejected; the C must agree with the asm's model. Both pointer forms (KSEG0 / KSEG1) of the variable and of the write pointer. */
+static void buffer_load_directed(void) {
+    u32 form, slot = 1, r = SF_REC + SF_RECLEN, i;
+
+    for (form = 0; form < 4; form++) {
+        SfImg pre, m;
+        u32 hd = (form & 1u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, hs = (form & 2u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, sp70, k;
+
+        sf_reset(&pre);
+        sf_add(&pre, SF_REC - 0x20u, 5u * SF_RECLEN + 0x40u);
+        sf_add(&pre, MP_ENDTBL, 0x100u);
+        sf_add(&pre, MP_TBL, MP_TBLLEN);
+        sf_add(&pre, AL_DB_LO, AL_DB_LEN);
+        for (i = 0; i < 3; i++) {
+            sf_add(&pre, kDb[i] - DBLO, DBW);
+        }
+        memset(pre.buf, 0, pre.used);
+        sf_st32(&pre, 0x00098934u, hd | kDb[0]);
+        sf_st16(&pre, r + 0x96, (u16)((hd >> 16) | 0x14u)); /* quad[7] */
+        sf_st16(&pre, r + O_B4, 0xFFFFu);                   /* quad[6] = 0xFFFF: x3 = 0 */
+        sp70 = hs | 0x00098878u;
+        m = pre;
+        k = sp70;
+        sf_quiet = 1;
+        sf_oob = 0;
+        model(&m, r, &k, 0);
+        sf_quiet = 0;
+        FT_CHECK(sf_oob == 0);
+        FT_CHECK(run_case(&pre, slot, sp70, 0) == 0);
+        FT_CHECK(*(u32 *)(ps1ram + 0x00098934u) == (hd | kDb[2])); /* y3 replaced the high half */
+        FT_CHECK(*(u32 *)(ps1ram + kDb[0] + 0x70u) == 0x00098878u);
+        FT_CHECK(*(u32 *)(ps1ram + kDb[2] + 0x70u) == 0x00098944u);
+        FT_CHECK(*(u32 *)(ps1ram + 0x00098938u) == 0x02000000u);
+        sf_quiet = 1;
+        FT_CHECK(run_case(&pre, slot, sp70, 22) != 0);
+        sf_quiet = 0;
+    }
+}
+
+/* flawed 21 (and the production mutant o3): the reload before the second SetDrawMode instead of after it. The only stores between the two loads are SetDrawMode's three
+ * (the length byte +3, the code word +4, the zero word +8) at an ALIGNED packet (a misaligned one is no valid run), so the variable D_80098934 changes only if the packet lies
+ * on it, and then it holds 0x02xxxxxx, 0xE100001F or 0, none of which is a KSEG0/KSEG1 pointer: the asm's reload then feeds a bad pointer to the entry address. No valid run
+ * separates the two; this audit runs flawed 21 beside the asm's model over every family of this test (alias B, D, E; overlay R, V, D2, S) and the test fails if one does. */
+static void pin_audit_21(void) {
+    u32 fam, d;
+
+    audit_fl = 21;
+    audit_valid = audit_sep = 0;
+    alias_sweep(3000, 0, 0);
+    alias_sweep(3000, 0, 1);
+    alias_e_sweep(0, &d);
+    for (fam = 0; fam < 3; fam++) {
+        ov_sweep(3000, 0, fam);
+    }
+    ov_self_sweep(0);
+    audit_fl = 0;
+    fprintf(stderr, "func_8005ACA8: pin audit of flawed 21: %u valid runs, %u separations\n", audit_valid, audit_sep);
+    FT_CHECK(audit_valid > 5000);
+    FT_CHECK(audit_sep == 0);
+}
+
 void functest_func_8005ACA8(void) {
     u32 fl, bad;
 
@@ -850,13 +1113,24 @@ void functest_func_8005ACA8(void) {
     alias_e2();
     FT_CHECK(alias_e_sweep(0, &c_alias_e) == 0);
     FT_CHECK(c_alias_e == 87u * 4u);
+    self_ptr_directed();
+    buffer_load_directed();
     memset(c_ov_try, 0, sizeof(c_ov_try));
     memset(c_ov_ok, 0, sizeof(c_ov_ok));
+    c_self_try = c_self_ok = c_s_try = c_s_ok = 0;
     for (fl = 0; fl < 3; fl++) {
         FT_CHECK(ov_sweep(3000, 0, fl) == 0);
     }
-    fprintf(stderr, "func_8005ACA8: overlay sweeps R %u/%u V %u/%u D2 %u/%u valid/tried\n", c_ov_ok[0], c_ov_try[0], c_ov_ok[1], c_ov_try[1], c_ov_ok[2], c_ov_try[2]);
-    FT_CHECK(c_ov_ok[0] > 100 && c_ov_ok[1] > 100 && c_ov_ok[2] > 100);
+    FT_CHECK(ov_self_sweep(0) == 0);
+    memset(c_s2_ok, 0, sizeof c_s2_ok);
+    c_s2_try = 0;
+    FT_CHECK(ov_self2_sweep(0) == 0);
+    fprintf(stderr, "func_8005ACA8: self-pointer family S2 valid runs per link t: %u %u %u %u %u %u of %u\n", c_s2_ok[0], c_s2_ok[1], c_s2_ok[2], c_s2_ok[3], c_s2_ok[4], c_s2_ok[5],
+            c_s2_try);
+    FT_CHECK(c_s2_ok[0] > 20);
+    fprintf(stderr, "func_8005ACA8: overlay sweeps R %u/%u V %u/%u (self-pointer %u/%u) D2 %u/%u, S %u/%u valid/tried\n", c_ov_ok[0], c_ov_try[0], c_ov_ok[1], c_ov_try[1],
+            c_self_ok, c_self_try, c_ov_ok[2], c_ov_try[2], c_s_ok, c_s_try);
+    FT_CHECK(c_ov_ok[0] > 100 && c_ov_ok[1] > 100 && c_ov_ok[2] > 100 && c_self_ok > 20 && c_s_ok > 20);
     for (fl = FLAW_ALIAS_LO; fl <= FLAW_ALIAS_HI; fl++) {
         int mode = fl == 14 ? 1 : 0; /* 13, 15 and 16 change which pointer the links use (B), 14 which layer (D) */
 
@@ -883,28 +1157,31 @@ void functest_func_8005ACA8(void) {
             u32 bf = ov_sweep(1000, (int)fl, fam);
 
             bad += bf;
-            /* 17 is told by the vertex family V, 19 by the layer family D2 (not by the random one) */
-            if ((fl == 17 && fam == 1 && bf == 0) || (fl == 19 && fam == 2 && bf == 0)) {
+            /* 17 and 18 are told by the vertex family V, 19 by the layer family D2 (not by the random one) */
+            if (((fl == 17 || fl == 18) && fam == 1 && bf == 0) || (fl == 19 && fam == 2 && bf == 0)) {
                 fprintf(stderr, "func_8005ACA8: flawed lifetime %u not detected by its directed overlay family %u\n", fl, fam);
                 FT_CHECK(0);
             }
+        }
+        if (fl == 18) {
+            u32 bs = ov_self_sweep(18) + ov_self2_sweep(18);
+
+            if (bs == 0) {
+                fprintf(stderr, "func_8005ACA8: flawed lifetime 18 not detected by the self-pointer family S\n");
+                FT_CHECK(0);
+            }
+            bad += bs;
         }
         if (fl == 20) {
             bad += alias_sweep(400, 20, 1);
         }
         sf_quiet = 0;
-        if (fl == 18) {
-            if (bad != 0) {
-                fprintf(stderr, "func_8005ACA8: flawed lifetime 18 (the second slot-pointer load of a link) differs on a valid overlay run: the claim of docs/hard.md is pinned\n");
-            }
-            FT_CHECK(bad == 0);
-        } else {
-            if (bad == 0) {
-                fprintf(stderr, "func_8005ACA8: flawed lifetime %u not detected by the overlay sweeps\n", fl);
-            }
-            FT_CHECK(bad > 0);
+        if (bad == 0) {
+            fprintf(stderr, "func_8005ACA8: flawed lifetime %u not detected by the overlay sweeps\n", fl);
         }
+        FT_CHECK(bad > 0);
     }
+    pin_audit_21();
     for (fl = 1; fl <= FLAW_N + 12; fl++) {
         int f = fl <= FLAW_N ? (int)fl : (int)(100 + fl - FLAW_N);
 

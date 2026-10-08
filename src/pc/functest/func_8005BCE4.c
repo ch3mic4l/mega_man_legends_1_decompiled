@@ -226,6 +226,9 @@ static u32 overlay_sweep(u32 n, int fl) {
             dir = 1;
         } else {
             P = OV_LO + 4u * ((k >> 4) % ((OV_LEN - 0xC0u) / 4u));
+            if (((k >> 20) & 3u) == 0) {
+                P = OV_LO + (sf_rng() % (OV_LEN - 0xC0u)); /* any byte offset: the function stores bytes only, so a misaligned write pointer is a run the R3000 can execute */
+            }
         }
         sp70 = hi | P;
         w = pre;
@@ -248,6 +251,80 @@ static u32 overlay_sweep(u32 n, int fl) {
         bad += (u32)run_case(&pre, slot, entry, sp70, fl);
     }
     return bad;
+}
+
+/* The pin audit (m7-card-t8g r4): model against model, no C. Every flawed lifetime (16..20) is compared with the asm's model on write pointers of ANY byte offset (a byte
+ * store has no alignment rule, so an unaligned write pointer is a run the R3000 can execute, unlike in the background draw that follows) over the five slots, with
+ * colour and gradient tables of random bytes, and counts the VALID runs (sf_oob: windows, KSEG0/KSEG1 pointers, width-specific alignment) on which the flawed model
+ * leaves another image or another scratchpad word. Half of the cases are directed (byte d of primitive t on byte j of one of the six slot pointer words, the tables
+ * seeded with bytes that keep or move a pointer). The pins 16..20 must show NO separation, and the arguments are:
+ *   18 (+0x98 loaded after the +0x9C store instead of before) and 19 (the allocated gradient pointer reloaded for the length store, the word having been stored with that value
+ *   just before) and 20 (the last channel's loads in the other order): between the two placements of the load there is no store that can reach the word (a word store to the
+ *   neighbouring aligned slot word; nothing; nothing), on every input, aligned or not;
+ *   16, 17 (the flat quad's pointer kept across its three colour stores): the stores before the colour loop are byte +3 := 5 and byte +7 := 0x28, then |= 2, all through the
+ *   pointer Q the word holds. Byte +3 on word byte j: j = 3 puts 5 in the top byte, j = 1 or 2 puts 5 in the page byte (the pointer leaves every window), so only j = 0 is a valid
+ *   run and it replaces the pointer's LOW byte by 5 (the pointer moves inside its 256-byte page). Byte +7 on the word: j = 0 would need Q + 7 = W, the same page, and gives the
+ *   low byte 0x28; j = 1..3 leave the page or the segment. After such a move the new pointer is page|5 or page|0x28, and a later store through it reaches W..W+3 only if W's low
+ *   byte is 8..12 or 0x2B..0x2F; the slot words are at low bytes 0x50, 0x14, 0xD8, 0x9C, 0x60 (+0x98) and four more each (+4 .. +0x14), none of those. Colour stores: byte +4+i
+ *   on the word with Q from the first placement hits j = 0 for Q + 4 = W (then Q + 7 = W + 3 holds 0x2A: a bad top byte), j = 1 for Q + 3 = W (restart), j = 2 and 3 are +3 and
+ *   +7 again; the third colour store is the last access, so nothing is loaded after it. The audit above is the evidence for the arithmetic, not the proof. */
+static u32 audit_valid, audit_dir, audit_dir_valid, audit_sep[MP_FLAW_LAST_ORDER + 1];
+
+static void pin_audit(u32 n) {
+    u32 i, f;
+
+    for (i = 0; i < n; i++) {
+        u32 k = sf_rng(), slot = (k >> 24) % 5u, entry = k & 3u, P, sp0, r = SF_REC + slot * SF_RECLEN, sp;
+        SfImg pre, a;
+        int ok;
+
+        sf_reset(&pre);
+        overlay_windows(&pre);
+        sf_random(&pre);
+        if ((k & 0x400u) != 0) {
+            entry = sf_rng() & 0xFFu;
+        }
+        P = OV_LO + (sf_rng() % (OV_LEN - 0xD0u));
+        if ((k & 0x800u) != 0) {
+            /* directed: byte d of primitive t (flat quads at +0 / +0x18, gradient quads at +0x30 + 0x24 g) on byte j of one of the slot's six pointer words; the colour and
+             * gradient tables get bytes that keep or move a pointer (0x80 / 0xA0 tops, in-window low bytes) */
+            static const u32 OFFT[6] = {0, 0x18, 0x30, 0x54, 0x78, 0x9C}, PW[6] = {0x98, 0x9C, 0xA0, 0xA4, 0xA8, 0xAC};
+            static const u8 TB[8] = {0x80, 0xA0, 0x14, 0xB8, 0x05, 0x30, 0x00, 0xFF};
+            u32 t = sf_rng() % 6u, d = sf_rng() % (t < 2u ? 0x18u : 0x24u), j = sf_rng() & 3u, tw = sf_rng() % 6u, q;
+
+            P = r + PW[tw] + j - OFFT[t] - d;
+            if (P < OV_LO || P >= OV_LO + OV_LEN - 0xD0u) {
+                P = OV_LO + (sf_rng() % (OV_LEN - 0xD0u));
+            }
+            for (q = 0; q < 0x20u; q++) {
+                if ((sf_rng() & 1u) != 0) {
+                    sf_st8(&pre, MP_TBL + q, TB[sf_rng() & 7u]);
+                }
+            }
+            audit_dir++;
+        }
+        sp0 = ((k & 0x100u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) | P;
+        a = pre;
+        sp = sp0;
+        sf_quiet = 1;
+        sf_oob = 0;
+        mp_bce4(&a, r, entry, &sp, 0);
+        ok = sf_oob == 0;
+        if (ok) {
+            audit_valid++;
+            audit_dir_valid += (k & 0x800u) != 0;
+            for (f = MP_FLAW_KEEP_GRAD; f <= MP_FLAW_LAST_ORDER; f++) {
+                SfImg b = pre;
+                u32 sq = sp0;
+
+                mp_bce4(&b, r, entry, &sq, (int)f);
+                if (sq != sp || sf_diff_img(&a, &b) != 0) {
+                    audit_sep[f]++;
+                }
+            }
+        }
+        sf_quiet = 0;
+    }
 }
 
 /* The directed run spelled out: slot 0, the write pointer r + 0x64 (the first gradient quad at r + 0x94 + 0xC... its own pointer word r + 0xA0 is the quad's +0xC word), the
@@ -427,6 +504,10 @@ void functest_func_8005BCE4(void) {
         }
         FT_CHECK(bad > 0);
     }
+    pin_audit(400000);
+    fprintf(stderr, "func_8005BCE4: pin audit: %u valid of 400000 (%u directed, %u of them valid); separations 15:%u 16:%u 17:%u 18:%u 19:%u 20:%u\n", audit_valid, audit_dir, audit_dir_valid, audit_sep[15], audit_sep[16], audit_sep[17], audit_sep[18], audit_sep[19], audit_sep[20]);
+    FT_CHECK(audit_valid > 200000 && audit_dir_valid > 80000 && audit_sep[15] > 1000);
+    FT_CHECK(audit_sep[16] == 0 && audit_sep[17] == 0 && audit_sep[18] == 0 && audit_sep[19] == 0 && audit_sep[20] == 0);
     overlay_literal();
     c_ovl_try = c_ovl_valid = c_ovl_dir = c_ovl_dir_valid = 0;
     FT_CHECK(overlay_sweep(6000, 0) == 0);

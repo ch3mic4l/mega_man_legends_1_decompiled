@@ -28,7 +28,12 @@ typedef struct {
 
 /* a flawed model may leave the windows (a difference, not a test error): with sf_quiet set an access outside every window reads 0 and writes nothing */
 static int sf_quiet;
-static u32 sf_oob; /* the accesses outside the windows (and, in mojiprim.h, pointer values that are not KSEG0/KSEG1) that sf_quiet let pass: a run that has any is not a valid run */
+static u32 sf_oob; /* the accesses outside the windows, the halfword/word accesses at a misaligned address (an address error on the R3000: byte accesses are unrestricted) and, in mojiprim.h, pointer values that are not KSEG0/KSEG1: a run that has any is not a valid run */
+static void sf_align(u32 off, u32 mask) {
+    if ((off & mask) != 0) {
+        sf_oob++;
+    }
+}
 static u32 sf_state = 0x66764u;
 static u32 sf_rng(void) {
     sf_state ^= sf_state << 13;
@@ -72,9 +77,11 @@ static u8 sf_ld8(SfImg *m, u32 off) {
     return p ? *p : 0;
 }
 static u16 sf_ld16(SfImg *m, u32 off) {
+    sf_align(off, 1u);
     return (u16)(sf_ld8(m, off) | (sf_ld8(m, off + 1) << 8));
 }
 static u32 sf_ld32(SfImg *m, u32 off) {
+    sf_align(off, 3u);
     return (u32)sf_ld16(m, off) | ((u32)sf_ld16(m, off + 2) << 16);
 }
 static void sf_st8(SfImg *m, u32 off, u8 v) {
@@ -92,10 +99,12 @@ static void sf_st8(SfImg *m, u32 off, u8 v) {
     }
 }
 static void sf_st16(SfImg *m, u32 off, u16 v) {
+    sf_align(off, 1u);
     sf_st8(m, off, (u8)v);
     sf_st8(m, off + 1, (u8)(v >> 8));
 }
 static void sf_st32(SfImg *m, u32 off, u32 v) {
+    sf_align(off, 3u);
     sf_st16(m, off, (u16)v);
     sf_st16(m, off + 2, (u16)(v >> 16));
 }
