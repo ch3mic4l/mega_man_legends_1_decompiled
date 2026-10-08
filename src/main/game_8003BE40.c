@@ -917,7 +917,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800402C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8004030C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040380);
+s32 func_80040380(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u8 t;
+
+    if ((held & *(u16 *)(rec + 0x124)) && !(held & *(u16 *)(rec + 0x134))) {
+        t = rec[0x112];
+        rec[9] = 2;
+        *(u16 *)(rec + 0xA) = 0;
+        rec[0x112] = 0;
+        rec[0x113] = t;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800403D4);
 
@@ -1229,11 +1242,36 @@ void func_80040E9C(u8 *rec, s16 sel) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040FA8);
+extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041044);
+s32 func_80040FA8(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800410D4);
+    if (a == 0 || (a == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
+        (a == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_80041044(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170) * 12] == 0) ||
+        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_800410D4(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+
+    if ((a == 0x40 && D_80089A89[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A89[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041158);
 
