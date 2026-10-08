@@ -32,18 +32,27 @@
  *     = MAC + (position halfword << shift). The translation words of the root matrix (+0x174 .. +0x17F) are the stack matrix's, never initialised, in the original too: the
  *     12 bytes are zeroed in every image compared.
  *
- * Expectations. (1) The literal rows: the complete image (the record 0x600 bytes with the whole fixture arena around it, scratchpad 0..0x1FF, the flag window, the entry
- * table, D_80098844, the vector) = the initial image with only the changes listed by hand, the callees' included. The rows use a joint count of 0, the yaw 0 and frame fields
- * packed by hand; the descriptor-overlap rows put the descriptor on the stores of the function itself. (2) `model()`, the asm's code over the same bytes in the asm's load
- * and store order with the real callees, run first on the initial image, then everything restored and the C run: model == literal == C on the whole image and on all 64 GTE
- * registers. The collateral-store control (`fi_control`) and the model-only controls (`g_wrong` 1..16, each rejected by a literal row). (3) Seeded random cases with the paths
+ * Expectations. (1) The literal rows: the complete image of everything setup() writes (the record 0x600 bytes with the whole fixture arena around it, scratchpad 0..0x1FF, the
+ * whole 0x2000-byte flag window, the entry table, D_80098844, the vector) = the initial image with only the changes listed by hand, the callees' included, and every other
+ * byte of ps1ram (2 MiB) and of the scratchpad (8 KiB) = the starting state (`base_*`, checked after the model and after the C; a run that left a byte changed gets the whole
+ * state restored before the next, and the test ends with a restoration check against `orig_*`). The rows use a joint count of 0, the yaw 0 and frame fields packed by hand;
+ * the descriptor-overlap rows put the descriptor on the stores of the function itself. The only masked bytes are the twelve of the root matrix's translation (+0x174..+0x17F).
+ * (2) `model()`, the asm's code over the same bytes in the asm's load and store order with the real callees, run first on the initial state, then the state restored and the C
+ * run: model == literal == C on the whole image and on all 64 GTE registers. The controls: the collateral-store control inside the windows (`fi_control`), the outside-the-windows
+ * stray stores (`outside_controls`: 15 places, among them ps1ram 0x180000, the first and last byte, the byte before and after each window, scratchpad 0x200 and 0x1FFF) and the
+ * 17 model-only controls (`g_wrong` 1..17, each rejected by a literal row). (3) Seeded random cases with the paths
  * counted: every class, the flag set and clear, every branch of the byte +3, the joint count 0..3, yaw, shift 0..3, the table in KSEG0 and KSEG1, descriptors on the record.
+ * Mutation note: the mutants that remove one of the C's two PS1_ORDER() barriers (or the second read of D_80098844) survive, and are equivalent. PS1_ORDER() is a host
+ * compiler barrier (a no-op on the PS1): the host compiler may assume that a store through the record pointer does not alias the named global D_80098844 and so move its
+ * load across the stores at +0x35C / +0x360 and +0x37C, so the barriers keep the asm's order for that aliasing purpose. A test can tell the orders apart only with a record that
+ * contains the global's address, an invalid pointer on the PS1 too; in every valid record the global does not change between the reads.
  * The libgte quarter-wave table D_80092348 is zero in the test's RAM: the test writes 4096 * sin(2 pi i / 4096) there and restores it afterwards. */
 #include "functest.h"
 
 #include "fullimg.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -60,7 +69,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void st00__func_80104A08(void *rec);
+void st00__func_80104A08(StgRec *rec);
 void func_8002F9C4(u8 *rec, u8 *key);
 void func_80036478(u8 *rec, u8 a1, u32 a2);
 s32 func_80048E6C(u8 *rec);
@@ -83,8 +92,8 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 #define ENT_OFF 0x0016C000u /* ENTRY_TABLE_STAGE */
 #define ENT_LEN 0x60u
 #define FLG_OFF 0x000BE378u /* D_800BE378: the event flags */
-#define FLG_LEN 0x400u
-#define FLG_FILL 0x2000u
+#define FLG_LEN 0x2000u /* the whole window setup() fills: the image holds all of it */
+#define FLG_FILL FLG_LEN
 #define TW_OFF 0x00098844u /* D_80098844 */
 #define VEC_OFF 0x0011BF50u /* D_8011BF50 */
 #define VEC_LEN 0x10u
@@ -266,16 +275,68 @@ static void snap(Img *im) {
     memcpy(im->tw, ps1ram + TW_OFF, 4);
     memcpy(im->vec, ps1ram + VEC_OFF, VEC_LEN);
 }
-static void put(const Img *im) {
-    memcpy(ps1ram + AR_OFF, im->ar, AR_LEN);
-    memcpy(g_scratch, im->sp, SP_LEN);
-    memcpy(ps1ram + FLG_OFF, im->flg, FLG_LEN);
-    memcpy(ps1ram + ENT_OFF, im->ent, ENT_LEN);
-    memcpy(ps1ram + TW_OFF, im->tw, 4);
-    memcpy(ps1ram + VEC_OFF, im->vec, VEC_LEN);
-}
 static void mask_img(Img *im) {
     memset(im->ar + MASK_LO, 0, MASK_HI - MASK_LO);
+}
+
+/* The whole machine state. `Img` is the part setup() writes and the function may legitimately change (the windows below, scratchpad 0..SP_LEN); everything else
+ * in ps1ram (2 MiB) and in the scratchpad (8 KiB) must be exactly what it was before the run: `base_*` is that state (the test's initial RAM with the sine table
+ * filled), `orig_*` the state before the test touched anything. */
+typedef struct {
+    u32 lo, len;
+} Win;
+static const Win RWIN[] = { /* ascending, disjoint: the ps1ram windows setup() writes completely */
+    {TW_OFF, 4}, {FLG_OFF, FLG_LEN}, {VEC_OFF, VEC_LEN}, {ENT_OFF, ENT_LEN}, {AR_OFF, AR_LEN},
+};
+#define NRWIN (sizeof(RWIN) / sizeof(RWIN[0]))
+static u8 orig_ram[PS1_RAM_SIZE], orig_sp[PS1_SCRATCH_SIZE];
+static u8 base_ram[PS1_RAM_SIZE], base_sp[PS1_SCRATCH_SIZE];
+static int g_dirty; /* an earlier run left a byte outside the windows changed: the next one restores the whole state first */
+
+/* The first byte of ps1ram or of the scratchpad outside the windows that differs from `ref_*`: 0 when none, else 1 (ram, *off) or 2 (scratchpad, *off) */
+static int outside_diff(const u8 *ref_ram, const u8 *ref_sp, u32 *off) {
+    u32 pos = 0, i, k;
+
+    for (i = 0; i <= NRWIN; i++) {
+        u32 end = i < NRWIN ? RWIN[i].lo : PS1_RAM_SIZE;
+
+        if (end > pos && memcmp(ps1ram + pos, ref_ram + pos, end - pos) != 0) {
+            for (k = pos; k < end; k++)
+                if (ps1ram[k] != ref_ram[k]) {
+                    *off = k;
+                    return 1;
+                }
+        }
+        if (i < NRWIN)
+            pos = RWIN[i].lo + RWIN[i].len;
+    }
+    if (memcmp(g_scratch + SP_LEN, ref_sp + SP_LEN, PS1_SCRATCH_SIZE - SP_LEN) != 0) {
+        for (k = SP_LEN; k < PS1_SCRATCH_SIZE; k++)
+            if (g_scratch[k] != ref_sp[k]) {
+                *off = k;
+                return 2;
+            }
+    }
+    return 0;
+}
+
+static void restore_from(const u8 *ram, const u8 *sp) {
+    memcpy(ps1ram, ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, sp, PS1_SCRATCH_SIZE);
+}
+
+/* the stray-store control: after each execution a byte at this place is changed (the same change after the model and the C) */
+static struct {
+    int on, sp;
+    u32 off;
+} g_stray;
+static void stray_store(void) {
+    if (g_stray.on) {
+        if (g_stray.sp)
+            g_scratch[g_stray.off] ^= 0x5A;
+        else
+            ps1ram[g_stray.off] ^= 0x5A;
+    }
 }
 
 typedef struct {
@@ -527,26 +588,54 @@ static void restore_gte(void) {
     pc_gte_set_regs(g_gte_init);
 }
 
+/* 1 when ps1ram and the scratchpad outside the windows are as they were before the run; else reports the first byte and marks the state dirty */
+static int outside_ok(const char *what, const char *which) {
+    u32 off = 0;
+    int where = outside_diff(base_ram, base_sp, &off);
+
+    if (where == 0)
+        return 1;
+    fprintf(stderr, "st00 func_80104A08 (%s): %s changed %s byte 0x%X outside the expected windows\n", what, which, where == 1 ? "ps1ram" : "scratchpad", off);
+    g_dirty = 1;
+    return 0;
+}
+
+/* The initial state of a run: outside the windows it is `base_*` (checked after every run; a run that left a byte changed gets the whole state restored here),
+ * inside them setup() writes every byte, so the complete state is the same one for the model and the C. */
+static void start_state(const Case *c) {
+    if (g_dirty) {
+        restore_from(base_ram, base_sp);
+        g_dirty = 0;
+    }
+    setup(c);
+}
+
 static int run_case(const Case *c, const char *what, int literal) {
     Img init, img_m, img_c, want;
     u32 gte_m[64], gte_c[64];
     int ok = 1;
     u32 k;
 
-    setup(c);
+    start_state(c);
     snap(&init);
     restore_gte();
     model(c);
+    stray_store();
     snap(&img_m);
     pc_gte_get_regs(gte_m);
     mask_img(&img_m);
+    if (!outside_ok(what, "the model"))
+        ok = 0;
 
-    setup(c);
+    start_state(c);
     restore_gte();
-    st00__func_80104A08(ps1ram + AR_OFF);
+    st00__func_80104A08((StgRec *)(ps1ram + AR_OFF));
+    stray_store();
     snap(&img_c);
     pc_gte_get_regs(gte_c);
     mask_img(&img_c);
+    if (!outside_ok(what, "the C"))
+        ok = 0;
     if (memcmp(&img_m, &img_c, sizeof(Img)) != 0) {
         for (k = 0; k < sizeof(Img); k++)
             if (((u8 *)&img_m)[k] != ((u8 *)&img_c)[k]) {
@@ -572,9 +661,9 @@ static int run_case(const Case *c, const char *what, int literal) {
     }
     if (!ok)
         fx_fail++;
-    if (g_wrong == 0)
+    if (g_wrong == 0 && !g_stray.on)
         FT_CHECK(ok);
-    if (g_wrong == 0) {
+    if (g_wrong == 0 && !g_stray.on) {
         u32 ecls = classify(c->cls1, c->f02);
         cnt.n++;
         if (c->f03 == 0) cnt.f0++;
@@ -721,39 +810,89 @@ static void run_rows(void) {
 
 #define NWRONG 17
 
-static void model_controls(void) {
-    int w, saved, nul;
-
+/* stderr to /dev/null (or kept with FT_VERBOSE) while a control runs a case that is meant to fail */
+static int q_saved = -1, q_nul = -1;
+static void quiet_on(void) {
     fflush(stderr);
-    saved = dup(2);
-    nul = open(getenv("FT_VERBOSE") != NULL ? "/dev/stderr" : "/dev/null", O_WRONLY);
-    if (saved >= 0 && nul >= 0)
-        dup2(nul, 2);
+    q_saved = dup(2);
+    q_nul = open(getenv("FT_VERBOSE") != NULL ? "/dev/stderr" : "/dev/null", O_WRONLY);
+    if (q_saved >= 0 && q_nul >= 0)
+        dup2(q_nul, 2);
+}
+static void quiet_pause(void) {
+    if (q_saved >= 0 && q_nul >= 0) {
+        fflush(stderr);
+        dup2(q_saved, 2);
+    }
+}
+static void quiet_resume(void) {
+    if (q_saved >= 0 && q_nul >= 0)
+        dup2(q_nul, 2);
+}
+static void quiet_off(void) {
+    quiet_pause();
+    if (q_saved >= 0)
+        close(q_saved);
+    if (q_nul >= 0)
+        close(q_nul);
+    q_saved = q_nul = -1;
+}
+
+static void model_controls(void) {
+    int w;
+
+    quiet_on();
     for (w = 1; w <= NWRONG; w++) {
         unsigned before = fx_fail;
 
         g_wrong = w;
         run_rows();
         g_wrong = 0;
-        if (saved >= 0 && nul >= 0) {
-            fflush(stderr);
-            dup2(saved, 2);
-        }
+        quiet_pause();
         if (fx_fail == before)
             fprintf(stderr, "st00 func_80104A08: the wrong model %d is not rejected by any row\n", w);
         FT_CHECK(fx_fail > before);
         fx_fail = before;
-        if (saved >= 0 && nul >= 0)
-            dup2(nul, 2);
+        quiet_resume();
     }
-    if (saved >= 0 && nul >= 0) {
-        fflush(stderr);
-        dup2(saved, 2);
+    quiet_off();
+}
+
+/* The outside-the-windows collateral-store control: a stray byte in ps1ram or the scratchpad, the same one after the model and after the C (so they still equal each
+ * other), at the places listed (far from the record, the first and last byte of ps1ram, the byte before and after each window, the scratchpad past the 0x200 bytes
+ * the function and its callees use) must each be rejected, and the state must be restored by the next run (a following unfaulted row passes). */
+static void outside_controls(void) {
+    static const struct {
+        int sp;
+        u32 off;
+    } at[] = {
+        {0, 0x180000u},          {0, 0u},                       {0, PS1_RAM_SIZE - 1}, {0, TW_OFF - 1}, {0, TW_OFF + 4},
+        {0, FLG_OFF - 1},        {0, FLG_OFF + FLG_LEN},        {0, VEC_OFF - 1},      {0, VEC_OFF + VEC_LEN}, {0, ENT_OFF - 1},
+        {0, ENT_OFF + ENT_LEN},  {0, AR_OFF - 1},               {0, AR_OFF + AR_LEN},  {1, SP_LEN},     {1, PS1_SCRATCH_SIZE - 1},
+    };
+    static Case c;
+    unsigned i;
+
+    make_row(&rows[2], &c, 2);
+    quiet_on();
+    for (i = 0; i < sizeof(at) / sizeof(at[0]); i++) {
+        unsigned before = fx_fail;
+
+        g_stray.on = 1;
+        g_stray.sp = at[i].sp;
+        g_stray.off = at[i].off;
+        run_case(&c, "outside stray store", 1);
+        g_stray.on = 0;
+        quiet_pause();
+        if (fx_fail == before)
+            fprintf(stderr, "st00 func_80104A08: a stray store at %s 0x%X is not rejected\n", at[i].sp ? "scratchpad" : "ps1ram", at[i].off);
+        FT_CHECK(fx_fail > before);
+        fx_fail = before;
+        quiet_resume();
     }
-    if (saved >= 0)
-        close(saved);
-    if (nul >= 0)
-        close(nul);
+    quiet_off();
+    run_case(&c, "after the outside controls", 1);
+    FT_CHECK(fx_fail == 0 && !g_dirty);
 }
 
 /* ---- the seeded cases ---- */
@@ -816,7 +955,6 @@ static void gen_case(Case *c) {
 }
 
 void functest_st00_func_80104A08(void) {
-    static Img saved;
     static Case c;
     s16 old_table[1025];
     u32 old_gte[64], raw[64];
@@ -825,10 +963,14 @@ void functest_st00_func_80104A08(void) {
 
     memcpy(old_table, D_80092348, sizeof(old_table));
     pc_gte_get_regs(old_gte);
-    snap(&saved);
+    memcpy(orig_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(orig_sp, g_scratch, PS1_SCRATCH_SIZE);
     for (i = 0; i < 1025; i++)
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
     FT_CHECK(D_80092348[1023] == 4096 && D_80092348[0] == 0 && D_80092348[1024] == 4096);
+    memcpy(base_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(base_sp, g_scratch, PS1_SCRATCH_SIZE);
+    g_dirty = 0;
     for (i = 0; i < 64; i++)
         raw[i] = rng();
     pc_gte_set_regs(raw);
@@ -837,6 +979,7 @@ void functest_st00_func_80104A08(void) {
     run_rows();
     FT_CHECK(fx_fail == 0);
     model_controls();
+    outside_controls();
     memset(&cnt, 0, sizeof(cnt));
     fails0 = fx_fail;
     for (i = 0; i < 30000; i++) {
@@ -855,7 +998,11 @@ void functest_st00_func_80104A08(void) {
     for (i = 0; i < 8; i++)
         FT_CHECK(cnt.cls[i] > 150);
     FT_CHECK(cnt.flag6 > 150 && cnt.ovl_a > 150 && cnt.ovl_b > 150 && cnt.k0 > 150 && cnt.k1 > 150 && cnt.joints > 150 && cnt.shifts > 150 && cnt.w_hi > 150);
-    put(&saved);
-    memcpy(D_80092348, old_table, sizeof(old_table));
+    /* the restoration: the test did change the windows (the check below is not vacuous: the whole flag window and the arena differ from the starting state), and the
+     * complete starting state, ps1ram and the scratchpad, is back after it */
+    FT_CHECK(memcmp(ps1ram + FLG_OFF, orig_ram + FLG_OFF, FLG_LEN) != 0 && memcmp(ps1ram + AR_OFF, orig_ram + AR_OFF, AR_LEN) != 0);
+    restore_from(orig_ram, orig_sp);
+    FT_CHECK(memcmp(ps1ram, orig_ram, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, orig_sp, PS1_SCRATCH_SIZE) == 0);
+    FT_CHECK(memcmp(D_80092348, old_table, sizeof(old_table)) == 0);
     pc_gte_set_regs(old_gte);
 }
