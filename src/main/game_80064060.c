@@ -562,13 +562,89 @@ void func_800665E8(void) {
     D_80098914[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800665FC);
+/* The card screens' work block at D_80098910 (PS1-layout, 0x14 bytes): active byte, the mode word (the argument of func_800665FC), the state
+ * (index into D_8008FD10) and the sub-state (index into D_8008FD20) and step bytes, copies of the pad edge/state words taken at each call. */
+typedef struct {
+    u16 active;     /* 0x00 */
+    u16 mode;       /* 0x02 */
+    s8 state;       /* 0x04 */
+    s8 sub;         /* 0x05 */
+    s8 step;        /* 0x06 */
+    u8 flag7;       /* 0x07 */
+    u16 edge;       /* 0x08 */
+    u16 pad;        /* 0x0A */
+    s32 timer;      /* 0x0C */
+    s32 wait;       /* 0x10 */
+} ScreenWork;
+PS1_LAYOUT(ScreenWork, 0x14);
+typedef s32 ScreenFn(ScreenWork *w);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066664);
+extern u32 D_8008FD10[]; /* per state: PS1 code address of the handler */
+extern u32 D_8008FD20[]; /* per sub-state: PS1 code address of the handler */
+extern u16 D_800C0C26[], D_800C0C2A[];
+extern s16 D_80098912[];
+extern u16 D_80098918[], D_8009891A[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800666D8);
+/* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
+extern u32 D_8008CAD8[], D_8008CADC[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], D_8008CB04[], D_8008CB08[];
+extern u32 D_8008CB10[], D_8008CB14[], D_8008CB18[], D_8008CB1C[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], D_8008CB5C[];
+extern u8 D_800BAF38[];  /* the five save slot records, 0x180 bytes each */
+extern u32 D_8008D168[]; /* per slot: PS1 address of its 13-byte buffer */
+extern u32 D_8008D184[]; /* per slot: PS1 address of its 8-byte buffer */
+extern u32 D_800980AC[]; /* per slot: PS1 address of the file name */
+extern u8 D_8008CE94[][13]; /* 13-byte rows, indexed by the slot's byte at +0x100 */
+extern u8 D_80097FAC[];  /* the 13-byte rows of a card with another game's files, a card to be formatted and a bad one */
+extern u8 D_80097FC0[];
+extern u8 D_80097FFC[];  /* the 8 default bytes */
+extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte buffer */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066714);
+/* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
+ * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's). */
+s32 func_800665FC(s32 mode) {
+    u16 edge = D_800C0C2A[0];
+    u16 pad = D_800C0C26[0];
+    s32 state = *(s8 *)D_80098914;
+
+    D_80098912[0] = mode;
+    D_8009891A[0] = edge;
+    D_80098918[0] = pad;
+    return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&D_80098910);
+}
+
+void func_80067884(void);
+s32 func_800666D8(ScreenWork *w);
+s32 func_80066714(ScreenWork *w);
+
+/* State 0: the screen opens. Marks the block active and starts at state 2 (the card choice) when the mode is 0 and at state 1 otherwise, with the
+ * sub-state and step 0, sets the save slots up (func_80067884) and runs the first step of the state. */
+void func_80066664(ScreenWork *w) {
+    w->active = 1;
+    if (w->mode == 0) {
+        w->state = 2;
+        w->sub = 0;
+        *(s16 *)&w->step = 0; /* PS1-layout: the step and the flag byte */
+        func_80067884();
+        func_80066714(w);
+        return;
+    }
+    w->state = 1;
+    w->sub = 0;
+    *(s16 *)&w->step = 0; /* PS1-layout */
+    func_80067884();
+    func_800666D8(w);
+}
+
+/* State 1: runs the sub-state's handler; 0 whatever it returns. */
+s32 func_800666D8(ScreenWork *w) {
+    PS1_FN(ScreenFn, D_8008FD20[w->sub])(w);
+    return 0;
+}
+
+/* State 2: the same for the card choice. */
+s32 func_80066714(ScreenWork *w) {
+    PS1_FN(ScreenFn, D_8008FD20[w->sub])(w);
+    return 0;
+}
 
 /* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
 s32 func_80066750(u8 *arg0) {
@@ -578,21 +654,71 @@ s32 func_80066750(u8 *arg0) {
     return 1;
 }
 
+void func_80053A30(void);
+s32 func_8005382C(s32 slot, u32 text, s32 arg2);
+extern u8 D_80098A48;
+extern s32 D_80098A58[];
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006689C);
 
+
+/* Sub-state 2, the save screen: step 0 starts the three texts of the screen (the first by the state, the second the one of the slot chosen in
+ * D_80098A48, the third D_8008CB04), step 1 goes back to the card choice (sub-state 0) once D_80098A58 holds bit 19. Returns 1. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066D60);
 
+
+/* Sub-state 3: step 0 starts the three texts (the first by the state; the third by the state too, D_8008CB08 or D_8008CADC; then the one of the
+ * chosen slot), step 1 goes back to the card choice once D_80098A58 holds bit 19. Returns 1. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066E48);
 
+extern s16 D_80098728;
+
+/* Sub-state 4, the card is looked at: step 0 starts the texts (the slot's, then by the state the third: D_8008CB10 with the next step, or
+ * D_8008CB5C with step 5) and the wait counter at +0x10 (0x1E); step 1 waits for a choice in D_80098A58 (bit 30: the low byte goes to
+ * D_80098728, 0 goes on with the text D_8008CB14 and the timer at +0xC set to 0xF, anything else back to sub-state 0) or, while there is none,
+ * polls the card every 0x1E calls (func_80064B60, with 0 meaning there is no card: sub-state 2); step 2 counts the timer down and formats the card
+ * (func_80064F8C) when it is 0, the step moving on by 2 plus its result; step 3 shows D_8008CB1C, step 4 D_8008CB18; step 5 leaves for
+ * sub-state 1 (state 1) or 0 once D_80098A58 holds bit 19. Returns 1. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066F40);
+
+extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
+extern u8 D_80098A04;
+extern u8 D_800C1B92[]; /* a byte of Game_work */
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+s32 func_80065E08(void);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067174);
 
+
+/* Sub-state 6: the same as sub-state 2 with the text D_8008CAD8 third. Returns 1. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006779C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067884);
+
+/* Sets the five save slot records up: the header frame (func_80064CB8), the two marker bytes (+0x100, +0x109) cleared, the slot's 13-byte
+ * buffer filled from the row for +0x100 (0) and its 8 bytes from the defaults, the same 8 bytes also kept in the record at +0x101, and the
+ * byte before the 13-byte buffer set from the per-slot table. */
+void func_80067884(void) {
+    s32 i;
+    s32 j;
+    u8 *rec;
+
+    for (i = 0; i < 5; i++) {
+        rec = D_800BAF38 + i * 0x180;
+        func_80064CB8(rec, D_8008FA64);
+        rec[0x109] = 0;
+        rec[0x100] = 0;
+        for (j = 0; j < 13; j++) {
+            PS1_P(u8, D_8008D168[i])[j] = D_8008CE94[rec[0x100]][j];
+        }
+        for (j = 0; j < 8; j++) {
+            PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+        }
+        PS1_P(u8, D_8008D168[i])[-2] = D_8008D029[i];
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800679B8.c (pc_functest: the digits and glyphs for edge, boundary, every-second and random counters up to 0xFFFFFFFF). */
@@ -627,7 +753,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
 
-extern u8 D_80098A04;
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
