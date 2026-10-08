@@ -826,7 +826,41 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010606C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106218);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801062EC);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+extern u32 D_8011C000[];
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+
+/* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
+ * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
+ * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
+ * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
+ * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
+void func_801062EC(StgRec *arg0) {
+    StgSub *s;
+
+    arg0->padAD[0] = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C000[arg0->f08])(arg0);
+    s = &arg0->sub;
+    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+        func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (s->flags & 0x20) {
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+    }
+    func_8002C8CC(arg0, 0x30, 0x200, 0);
+    if (s->flags & 8) {
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x50, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0x80);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010648C);
 
@@ -1907,7 +1941,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
 
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 
 /* The part the classes 0x20, 0x40 and 0x60 share, after the bytes 0..5 (PS1-layout: the entry's two words at +0xC, the object's at +0x14.. and +0x2C..). */
 #define SPAWN_COMMON(o)                                  \
