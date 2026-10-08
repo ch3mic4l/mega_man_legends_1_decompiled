@@ -17,7 +17,10 @@
  * asm's loads and stores in the asm's order on a shadow image (func_80053A30 and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
  * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/D_80098A48, D_80098824, the six text words; every byte of every
  * window is compared after the call, and ALL of ps1ram against the pre-image plus the expected changes (screenfix.h `sf_diff`, with a stray-store control at 0x1EFFFF on
- * every case). The literal rows (choice 1/2, nothing, and the starts) are complete 2 MiB images: the pre-image plus explicit deltas written from the asm.
+ * every case). The literal rows (choice 1/2, nothing, and the starts) are complete 2 MiB images: the pre-image plus explicit deltas written from the asm; from each
+ * row's pre-image BOTH models run first (`lit_models`: windows loaded from the row, the full RAM result rebuilt as the pre-image with the window bytes laid over it),
+ * and their returns and complete images must equal the literal image before the C runs; each flawed `asm_model` is run on the same rows and every one of the nine
+ * must fail at least one literal image.
  * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x D_80098824 zero/nonzero x running texts, then a
  * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
  * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
@@ -233,6 +236,61 @@ static void lit_prepare(const u8 *work, u32 flags, u32 block) {
     *(u32 *)(ps1ram + SF_TAILW) = PS1_KSEG0_BASE + SF_Q;
 }
 
+/* Both models from the row's pre-image, before the C runs: the windows are loaded from ps1ram (the row's pre-image, ri_pre), `by_construction` and `asm_model` each
+ * run on their own copy, and the full 2 MiB result is rebuilt as the pre-image with the window bytes of that model's result laid over it (every byte outside the
+ * windows is the pre-image's: a model store outside them stops the test in screenfix.h). Return and complete image must equal the literal expectation (ri_exp, set by the
+ * row from the asm), and the comparison's own stray-store control must reject a flipped byte. */
+static SfImg lm_c, lm_m;
+static u8 lm_img[PS1_RAM_SIZE];
+
+static void lm_from_ram(SfImg *m) {
+    u32 w;
+
+    windows(m);
+    for (w = 0; w < m->n; w++) {
+        memcpy(m->buf + m->at[w], ps1ram + m->lo[w], m->len[w]);
+    }
+}
+static void lm_rebuild(const SfImg *m) {
+    u32 w;
+
+    memcpy(lm_img, ps1ram, PS1_RAM_SIZE);
+    for (w = 0; w < m->n; w++) {
+        memcpy(lm_img + m->lo[w], m->buf + m->at[w], m->len[w]);
+    }
+}
+static unsigned lm_detect[FLAW_MAX + 1]; /* per flawed model: the literal rows whose expected image it fails to reproduce */
+static void lit_models(const char *what) {
+    s32 rc, rm;
+    unsigned fl;
+
+    FT_CHECK(flaw == 0);
+    lm_from_ram(&lm_c);
+    lm_m = lm_c;
+    rc = by_construction(&lm_c);
+    rm = asm_model(&lm_m);
+    FT_CHECK(rc == 1 && rm == 1);
+    lm_rebuild(&lm_c);
+    FT_CHECK(ri_report(what, lm_img) == 0);
+    FT_CHECK(ri_control(lm_img) == 0);
+    lm_rebuild(&lm_m);
+    FT_CHECK(ri_report(what, lm_img) == 0);
+    FT_CHECK(ri_control(lm_img) == 0);
+    /* the flawed models on the same row: each defect that the row exercises must make the literal comparison fail (asserted per flaw after all the rows) */
+    for (fl = 1; fl <= FLAW_MAX; fl++) {
+        flaw = (int)fl;
+        sf_quiet = 1;
+        lm_from_ram(&lm_m);
+        rm = asm_model(&lm_m);
+        lm_rebuild(&lm_m);
+        sf_quiet = 0;
+        flaw = 0;
+        if (rm != 1 || ri_diff(lm_img) != 0) {
+            lm_detect[fl]++;
+        }
+    }
+}
+
 static void lit_judge(const char *what) {
     u32 d = ri_report(what, ps1ram);
 
@@ -264,6 +322,7 @@ static void literal_rows(void) {
         } else {
             ri_set8(WORK + 4, 3); /* state := 3 only */
         }
+        lit_models(r == 0 ? "func_80066764 literal choice 1 (models)" : "func_80066764 literal choice 2 (models)");
         FT_CHECK(func_80066764(ps1ram + WORK) == 1);
         lit_judge(r == 0 ? "func_80066764 literal choice 1" : "func_80066764 literal choice 2");
     }
@@ -271,6 +330,7 @@ static void literal_rows(void) {
     for (r = 0; r < 2; r++) {
         lit_prepare(IN1, r == 0 ? 0x40000080u : 0x00000001u, 0);
         ri_begin();
+        lit_models("func_80066764 literal nothing (models)");
         FT_CHECK(func_80066764(ps1ram + WORK) == 1);
         lit_judge("func_80066764 literal nothing");
     }
@@ -316,6 +376,7 @@ static void literal_rows(void) {
             ri_set16(SF_REC4 + 0xC2, 0xFF);
         }
         ri_set8(WORK + 6, 1); /* the step; bit 30 of the flag word is clear, so no choice is read */
+        lit_models("func_80066764 literal start (models)");
         FT_CHECK(func_80066764(ps1ram + WORK) == 1);
         lit_judge("func_80066764 literal start");
     }
@@ -356,7 +417,14 @@ void functest_func_80066764(void) {
     flaw = 0;
     c_start1 = c_start0 = c_blocked = c_run_enq = c_ch0 = c_ch1 = c_ch2 = c_chbig = c_nochoice = c_other_step = 0;
     ncalls = 0;
+    memset(lm_detect, 0, sizeof(lm_detect));
     literal_rows();
+    for (i = 1; i <= FLAW_MAX; i++) {
+        if (lm_detect[i] == 0) {
+            fprintf(stderr, "func_80066764: flawed model %u is not rejected by any literal image\n", i);
+        }
+        FT_CHECK(lm_detect[i] > 0); /* every flawed model fails at least one complete literal image */
+    }
     sf_snapshot(); /* the pre-image of the cases: all of ps1ram is compared after each call (sf_diff) */
     for (a = 0; a < sizeof(STEPS) / sizeof(STEPS[0]); a++) {
         for (b = 0; b < sizeof(STATES) / sizeof(STATES[0]); b++) {
