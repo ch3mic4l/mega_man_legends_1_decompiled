@@ -1,0 +1,182 @@
+/* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
+/* Equivalence test of the FUNCTIONAL `func_80065E08` (src/main/game_80064060.c): the check of the save image's checksums (func_80065384 makes them; the
+ * model of both is savesum.h, written from the asm, see func_80065384.c for the layout: six blocks of the ring's words with a seed word and three result words
+ * each, and the combined words 0x1EF0..0x1EFC). The function reads Cd_sector_ring only and returns 0 when every check holds, 3 at the first that does not
+ * (the checks run in the asm's order and stop at the first mismatch: no store, so only the result tells). Parts:
+ *   1. valid images (made by the model of func_80065384 from random payloads, BIOS rand seeded) return 0, ps1ram unchanged (compared whole);
+ *   2. every word of the 0x1F00 bytes flipped (a seeded nonzero xor): 3, whichever of the sums, results or combined words it is: the model and the C agree and
+ *      the expectation by construction says "3" (the rotated sum is a bijection of the word, so any payload change shows; a changed seed or result word
+ *      shows in its own check): all 0x7C0 words, three seeds of the world; also two flipped words and a flip of byte 0 of each word;
+ *   3. bytes outside the ring changed: still 0 (the function does not look there);
+ *   4. a seeded sweep of images valid but for one block's results replaced by another's (a swap of the result words between two blocks) and random images;
+ *   5. flawed-model controls on the model (savesum.h's defects 2, 4..12 ): each differs from the C on this sweep.
+ * Counters: valid images > 4, corrupted ones > 6000. Each of the six blocks and of the four combined words is reached by a corrupted word of the sweep.
+ * Not covered: the contents of ps1ram outside the ring beyond "unchanged". */
+#include "functest.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "savesum.h"
+
+s32 func_80065E08(void);
+
+enum { FLAW_N = 10 };
+static const unsigned FLAWS[FLAW_N] = {2, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+
+static u8 pre[PS1_RAM_SIZE];
+static u32 rs;
+static u32 rnd(void) {
+    rs ^= rs << 13;
+    rs ^= rs >> 17;
+    rs ^= rs << 5;
+    return rs;
+}
+static unsigned c_valid, c_bad;
+
+static void valid_world(u32 seed, u32 kind) {
+    u32 i;
+    unsigned f = ss_flaw;
+
+    rs = seed * 2654435761u + 5u;
+    memset(ps1ram, 0xA5, PS1_RAM_SIZE);
+    for (i = 0; i < 0x2000; i++) {
+        ps1ram[SS_RING + i] = kind == 0 ? (u8)rnd() : (kind == 1 ? 0 : 0xFF);
+    }
+    ss_flaw = 0;
+    psyq_srand(seed * 3u + 7u);
+    ss_pack();
+    ss_flaw = f;
+    memcpy(pre, ps1ram, PS1_RAM_SIZE);
+}
+
+/* run both on the current world; returns the C's result, checks the model and that nothing changed (unless a flawed model: then 1 = they differ) */
+static int judge(s32 want_model_expect, int flawed, int *differ) {
+    s32 rc, rm;
+    unsigned saved = ss_flaw;
+
+    rc = func_80065E08();
+    if (memcmp(ps1ram, pre, PS1_RAM_SIZE) != 0) {
+        fprintf(stderr, "func_80065E08: the function wrote memory\n");
+        FT_CHECK(0);
+    }
+    ss_flaw = flawed ? saved : 0;
+    rm = ss_verify();
+    ss_flaw = saved;
+    if (rc != rm) {
+        if (!flawed) {
+            fprintf(stderr, "func_80065E08: C %d model %d\n", rc, rm);
+            FT_CHECK(rc == rm);
+        }
+        *differ = 1;
+    }
+    if (!flawed) {
+        FT_CHECK(rc == want_model_expect);
+    }
+    return rc;
+}
+
+static void run_world(u32 seed, u32 kind, int flawed, int *differ) {
+    u32 k, d;
+    u8 b0;
+
+    valid_world(seed, kind);
+    if (judge(0, flawed, differ) == 0) {
+        c_valid++;
+    }
+    for (k = 0; k < 0x7C0; k++) {
+        d = rnd() | 1u;
+        SS_W(4 * k) ^= d;
+        memcpy(pre + SS_RING + 4 * k, ps1ram + SS_RING + 4 * k, 4);
+        judge(3, flawed, differ);
+        c_bad++;
+        SS_W(4 * k) ^= d;
+        memcpy(pre + SS_RING + 4 * k, ps1ram + SS_RING + 4 * k, 4);
+    }
+    /* byte 0 of a word, and two words at once */
+    for (k = 0; k < 0x7C0; k += 7) {
+        b0 = ps1ram[SS_RING + 4 * k];
+        ps1ram[SS_RING + 4 * k] ^= 0x80;
+        ps1ram[SS_RING + 4 * ((k + 0x123) % 0x7C0) + 3] ^= 0x01;
+        memcpy(pre, ps1ram, PS1_RAM_SIZE);
+        judge(3, flawed, differ);
+        c_bad++;
+        ps1ram[SS_RING + 4 * k] = b0;
+        ps1ram[SS_RING + 4 * ((k + 0x123) % 0x7C0) + 3] ^= 0x01;
+        memcpy(pre, ps1ram, PS1_RAM_SIZE);
+    }
+    /* outside the ring: still valid */
+    ps1ram[SS_RING - 1] ^= 0xFF;
+    ps1ram[SS_RING + 0x1F00] ^= 0xFF;
+    ps1ram[SS_RING + 0x1FFF] ^= 0xFF;
+    memcpy(pre, ps1ram, PS1_RAM_SIZE);
+    judge(0, flawed, differ);
+    c_valid++;
+}
+
+void functest_func_80065E08(void) {
+    u32 i, k, a, b, t, w[3];
+    int differ;
+
+    ss_flaw = 0;
+    c_valid = c_bad = 0;
+    differ = 0;
+    run_world(1, 0, 0, &differ);
+    run_world(2, 1, 0, &differ);
+    run_world(3, 2, 0, &differ);
+    run_world(0xBEEF, 0, 0, &differ);
+    /* the result words of one block swapped with another's */
+    for (i = 0; i < 60; i++) {
+        valid_world(100 + i, 0);
+        a = rnd() % 6u;
+        b = (a + 1 + rnd() % 5u) % 6u;
+        for (k = 0; k < 3; k++) {
+            w[k] = SS_W(4 * ss_blocks[a].end + 4 + 4 * k);
+            SS_W(4 * ss_blocks[a].end + 4 + 4 * k) = SS_W(4 * ss_blocks[b].end + 4 + 4 * k);
+            SS_W(4 * ss_blocks[b].end + 4 + 4 * k) = w[k];
+        }
+        memcpy(pre, ps1ram, PS1_RAM_SIZE);
+        judge(3, 0, &differ);
+        c_bad++;
+    }
+    /* one stored result word wrong, the four combined words then sealed over the wrong word (as func_80065384 would have): only that block's own check
+     * can tell, 3 (a mutant that drops one of the three result comparisons passes this image) */
+    for (i = 0; i < 18 * 4; i++) {
+        u32 comb[4];
+
+        valid_world(300 + i, i % 3u);
+        a = (i / 3u) % 6u;
+        k = i % 3u;
+        SS_W(4 * ss_blocks[a].end + 4 + 4 * k) ^= rnd() | 1u;
+        ss_combined(comb);
+        SS_W(0x1EF4) = comb[0];
+        SS_W(0x1EF8) = comb[1];
+        SS_W(0x1EFC) = comb[2];
+        SS_W(0x1EF0) = comb[3];
+        memcpy(pre, ps1ram, PS1_RAM_SIZE);
+        judge(3, 0, &differ);
+        c_bad++;
+    }
+    /* random images */
+    for (i = 0; i < 50; i++) {
+        valid_world(500 + i, 0);
+        for (t = 0; t < 0x1F00; t++) {
+            ps1ram[SS_RING + t] = (u8)rnd();
+        }
+        memcpy(pre, ps1ram, PS1_RAM_SIZE);
+        judge(3, 0, &differ);
+        c_bad++;
+    }
+    FT_CHECK(c_valid > 4 && c_bad > 6000);
+    FT_CHECK(differ == 0);
+    for (i = 0; i < FLAW_N; i++) {
+        differ = 0;
+        ss_flaw = FLAWS[i];
+        run_world(7, 0, 1, &differ);
+        if (!differ) {
+            fprintf(stderr, "func_80065E08: flaw %u not detected\n", FLAWS[i]);
+        }
+        FT_CHECK(differ);
+    }
+    ss_flaw = 0;
+}

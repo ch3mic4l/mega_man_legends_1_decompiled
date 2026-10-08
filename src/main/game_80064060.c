@@ -471,11 +471,104 @@ void func_80065064(void) {
 #undef GW
 #undef PW
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm). The asm
+ * is the six blocks unrolled with their loops; this is one routine over a table of them. */
+/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at 4 * end and
+ * three result words after it, the four combined words at 0x1EF0..0x1EFC. A block's sums: the words rotated by 16 added; by the parity of the word index the
+ * word xor (seed + index) added to the odd or the even sum. The result words: (seed ^ m0) + the rotated sum (m0 0 or ~0), (seed ^ m1) + the odd sum,
+ * (seed ^ m2) + the even sum. */
+typedef struct {
+    u16 first, end;
+    u32 m0, m1, m2;
+} SaveSumBlock;
+
+static const SaveSumBlock Save_sum_blocks[6] = {
+    {0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757}, {0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC}, {0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8},
+    {0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575}, {0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC}, {0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B},
+};
+
+#define SUMW(o) (*(u32 *)(Cd_sector_ring + (o)))
+
+/* the three result words block `b` gives for the image as it is */
+static void Save_sum_results(const SaveSumBlock *b, u32 out[3]) {
+    u32 sum_rot = 0, sum_odd = 0, sum_even = 0;
+    u32 i, w, seed = SUMW(4 * b->end);
+
+    for (i = b->first; i < b->end; i++) {
+        w = SUMW(4 * i);
+        sum_rot += (w << 16) | (w >> 16);
+        if (i & 1) {
+            sum_odd += w ^ (seed + i);
+        } else {
+            sum_even += w ^ (seed + i);
+        }
+    }
+    out[0] = (seed ^ b->m0) + sum_rot;
+    out[1] = (seed ^ b->m1) + sum_odd;
+    out[2] = (seed ^ b->m2) + sum_even;
+}
+
+/* the combined words for the results as they stand in the image: 0x1EF4, 0x1EF8, 0x1EFC, then 0x1EF0 */
+static void Save_sum_combined(u32 out[4]) {
+    out[0] = ((SUMW(0x174) + SUMW(0x1B4)) ^ SUMW(0x170)) + ((SUMW(0x1F4) + SUMW(0x374)) ^ SUMW(0x1F0)) + ((SUMW(0x1D34) + SUMW(0x1EE4)) ^ SUMW(0x1D30));
+    out[1] = ((SUMW(0x178) + SUMW(0x1B8)) ^ SUMW(0x1B0)) + ((SUMW(0x1F8) + SUMW(0x378)) ^ SUMW(0x370)) + ((SUMW(0x1D38) + SUMW(0x1EE8)) ^ SUMW(0x1EE0));
+    out[2] = ((SUMW(0x17C) + SUMW(0x1BC)) ^ SUMW(0x170)) + ((SUMW(0x1FC) + SUMW(0x37C)) ^ SUMW(0x1B0)) + ((SUMW(0x1D3C) + SUMW(0x1EEC)) ^ SUMW(0x1F0));
+    out[3] = ~out[0] + (out[1] ^ 0xAAAAAAAA) + (out[2] ^ 0x55555555);
+}
+
+/* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
+ * words. */
+void func_80065384(void) {
+    static const u16 seed_at[6] = {0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0};
+    u32 r[3], comb[4], hi;
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        hi = rand();
+        SUMW(seed_at[i]) = (hi << 16) | rand();
+    }
+    for (i = 0; i < 6; i++) {
+        Save_sum_results(&Save_sum_blocks[i], r);
+        SUMW(4 * Save_sum_blocks[i].end + 4) = r[0];
+        SUMW(4 * Save_sum_blocks[i].end + 8) = r[1];
+        SUMW(4 * Save_sum_blocks[i].end + 12) = r[2];
+    }
+    Save_sum_combined(comb);
+    SUMW(0x1EF4) = comb[0];
+    SUMW(0x1EF8) = comb[1];
+    SUMW(0x1EFC) = comb[2];
+    SUMW(0x1EF0) = comb[3];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065E08.c (pc_functest; the model is in savesum.h, written from the asm). */
+/* Checks the save image's checksums (func_80065384 made them): the same six blocks and combined words; 3 at the first one that differs, else 0. */
+s32 func_80065E08(void) {
+    u32 r[3], comb[4];
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        Save_sum_results(&Save_sum_blocks[i], r);
+        if (SUMW(4 * Save_sum_blocks[i].end + 4) != r[0] || SUMW(4 * Save_sum_blocks[i].end + 8) != r[1] || SUMW(4 * Save_sum_blocks[i].end + 12) != r[2]) {
+            return 3;
+        }
+    }
+    Save_sum_combined(comb);
+    if (SUMW(0x1EF4) != comb[0] || SUMW(0x1EF8) != comb[1] || SUMW(0x1EFC) != comb[2] || SUMW(0x1EF0) != comb[3]) {
+        return 3;
+    }
+    return 0;
+}
+#undef SUMW
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800664BC.c (pc_functest: every stored field and the mode byte from the flag byte sign and the stage halfword); the boot-rung RAM compare (M7) is pending. */
