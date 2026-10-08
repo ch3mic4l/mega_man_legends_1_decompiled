@@ -794,7 +794,36 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010478C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104808);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104864);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+extern u32 D_8011BF2C[];
+
+/* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
+ * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
+void func_80104864(StgRec *arg0) {
+    StgSub *s;
+
+    arg0->padAD[0] = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011BF2C[arg0->f08])(arg0);
+    s = &arg0->sub;
+    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+        func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC(arg0, 0x30, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (s->flags & 4)) {
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104A08);
 
@@ -826,7 +855,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010606C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106218);
 
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 extern u32 D_8011C000[];
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
