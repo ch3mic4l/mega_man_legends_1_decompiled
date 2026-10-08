@@ -730,3 +730,6 @@ The text starter of the card screens (`func_8005382C(slot, text, entry)`: resets
 
 ### func_80066764 (`src/main/game_80064060.c`): FUNCTIONAL after a match attempt and a permuter run (m7-card-t8 r1)
 The card choice screen (sub-state 0 of the card screens). 12 lines differ; the permuter's best was 945 against a base of 1445. The original keeps the choice byte of `D_80098A58` in two registers (one for the compares, one for the store into `D_80098A48`) and has an extra jump to the return on the choice-below-2 path; no source form tried gave either. FUNCTIONAL with its own test (`src/pc/functest/func_80066764.c`).
+
+### func_8006689C (`src/main/game_80064060.c`): FUNCTIONAL after a match attempt and a permuter run (m7-card-t8 r1)
+The load screen's sub-state 1 (five slot loads from the card, 0x4C4 bytes). 84 lines differ; the permuter's best was 2165 against a base of 2170. The original keeps the two copy loops' bases in other registers and shares one exit (the sub-state in `v1`, the step and flag cleared by one `sh`) between its jumps to another sub-state; the source forms tried gave neither. FUNCTIONAL with its own test (`src/pc/functest/func_8006689C.c`: the card layer's real C on the card HLE against the model).

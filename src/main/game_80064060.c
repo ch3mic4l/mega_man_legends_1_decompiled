@@ -709,7 +709,128 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
 #endif
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8006689C.c (pc_functest). 84 lines differ (permuter best 2165 against a
+ * base of 2170): the original keeps the two copy loops' bases in other registers and shares one exit (sub-state in v1, step and flag cleared by one
+ * sh) between its jumps to another sub-state; the source forms tried gave neither. */
+/* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
+ * the wait down and, at 0, loads each slot's file (func_80064EA4 into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
+ * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
+ * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
+ * sub-state 4, anything else (3) sets the defaults of D_80097FC0 with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
+ * -1 goes to sub-state 6, else on to step 2; step 2 shows D_8008CB38 and goes on when the flag at +7 is set, else to sub-state 5; step 3 goes to
+ * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1. */
+s32 func_8006689C(ScreenWork *w) {
+    s16 i;
+    s16 res;
+    s16 n_missing;
+    s16 n_bad;
+    u8 *rec;
+    s16 j;
+
+    switch (w->step) {
+    case 0:
+        func_80053A30();
+        if (w->state == 1) {
+            func_8005382C(0, D_8008CAEC[0], -1);
+        } else {
+            func_8005382C(0, D_8008CB40[0], -1);
+        }
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CB00[0], -1);
+        w->timer = 0xF;
+        w->step++;
+        func_80067884();
+        return 1;
+    case 1:
+        w->timer--;
+        if (w->timer != 0) {
+            return 1;
+        }
+        n_bad = 0;
+        n_missing = 0;
+        for (i = 0; i < 5; i++) {
+            rec = D_800BAF38 + i * 0x180;
+            res = func_80064EA4(D_80098A48, PS1_P(char, D_800980AC[i]), rec, 0x180) + 1;
+            switch (res) {
+            case 0:
+                rec[0x109] = 1;
+                n_missing++;
+                break;
+            case 1:
+                for (j = 0; j < 13; j++) {
+                    PS1_P(u8, D_8008D168[i])[j] = D_8008CE94[rec[0x100]][j];
+                }
+                for (j = 0; j < 8; j++) {
+                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101];
+                }
+                rec[0x109] = 0;
+                break;
+            case 2:
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            case 3:
+                n_bad++;
+                if (n_bad == 5) {
+                    w->sub = 3;
+                    *(s16 *)&w->step = 0; /* PS1-layout */
+                    return 0;
+                }
+                for (j = 0; j < 13; j++) {
+                    PS1_P(u8, D_8008D168[i])[j] = D_80097FAC[j];
+                }
+                for (j = 0; j < 8; j++) {
+                    (rec + j)[0x101] = PS1_P(u8, D_8008D184[i])[j] = D_80097FFC[j];
+                }
+                rec[0x109] = 2;
+                rec[0x100] = 0;
+                break;
+            case 5:
+                w->sub = 4;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            default:
+                for (j = 0; j < 13; j++) {
+                    PS1_P(u8, D_8008D168[i])[j] = D_80097FC0[j];
+                }
+                for (j = 0; j < 8; j++) {
+                    (rec + j)[0x101] = PS1_P(u8, D_8008D184[i])[j] = D_80097FFC[j];
+                }
+                w->flag7 = 1;
+                rec[0x109] = 3;
+                break;
+            }
+        }
+        if (w->state == 2 && n_missing == 5) {
+            w->sub = 6;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+            return 0;
+        }
+        w->step++;
+        return 1;
+    case 2:
+        if (w->flag7 != 0) {
+            func_8005382C(2, D_8008CB38[0], -1);
+            w->step++;
+        } else {
+            w->sub = 5;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        return 1;
+    case 3:
+        if (D_80098A58[0] & 0x80000) {
+            w->sub = 5;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        return 1;
+    default:
+        return 1;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006689C);
+#endif
 
 
 /* Sub-state 2, the save screen: step 0 starts the three texts of the screen (the first by the state, the second the one of the slot chosen in
