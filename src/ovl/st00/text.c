@@ -862,7 +862,46 @@ void func_801062EC(StgRec *arg0) {
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010648C);
+extern u32 D_80098844;
+extern u8 D_8011C014[];
+void func_80036478(u8 *, u8, u32);
+
+/* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
+ * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
+ * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
+void func_8010648C(StgRec *arg0) {
+    u8 *r = (u8 *)arg0;
+    s32 v;
+
+    *(u16 *)(r + 0x54) = 0;
+    *(u16 *)(r + 0x58) = 0;
+    *(u32 *)(r + 0x64) = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4(arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)(r + 0x37C) = 0x1000;
+    *(u32 *)(r + 0x380) = 0x1000;
+    *(u32 *)(r + 0x384) = 0;
+    arg0->sub.flags = 0x2C;
+    *(u32 *)(r + 0x34C) = 0;
+    *(u32 *)(r + 0x350) = 0;
+    *(u32 *)(r + 0x35C) = 0;
+    *(u32 *)(r + 0x360) = 0;
+    func_80036478(r + 0x36C, 0, -0x60);
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    arg0->f78 = PS1_A(D_8011C014);
+    arg0->f10 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)(r + 0x6E) = v;
+    *(u16 *)(r + 0xB0) = v;
+    *(u16 *)(r + 0xB2) = v;
+    func_800322A8(arg0, 0, 0);
+    arg0->f15E = 0x4210;
+    *(s8 *)(r + 0xFF) = -1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106584);
 
