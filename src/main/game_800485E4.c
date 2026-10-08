@@ -3896,7 +3896,154 @@ void func_80054BEC(MojiSlot *arg0) {
     arg0->draw += 3;
 }
 
+#ifdef NON_MATCHING
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
+extern u8 D_800BE2F8[];
+extern u32 D_8008CACC[];
+extern u8 D_800988F4, D_8009899C;
+void func_80060F84(u8 *arg0);
+void func_80061064(u8 *arg0);
+void func_80061144(u8 *arg0);
+void func_80061224(u8 *arg0);
+
+/* A MojiCmdFn: the choice command of a menu window (the title's Continue and the card screens), the script bytes being [0xE8..0xEA, flags, one
+ * target byte per entry]. The first call (flag 0x01000000 not yet set) sets the delay counter (+4) to 5 and picks the cursor +0x71 from the
+ * remembered cursors +0x79/+0x7A/+0x7B (flags byte bits 0x40/0x20/0x10) or its low six bits, bit 0x80 of the flags byte setting window flag 0x8000.
+ * Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0, counts it down and returns 0. With the counter at 0 the pad edge
+ * halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the
+ * game state byte D_800C1B10 = 4) chooses the last entry (cursor = count - 1, +0x72, sound 0x83), a choice otherwise plays sound 0x82; no such press
+ * returns 0, as does the window flag 0x4000 with the cursor off the last entry and no triangle. A choice stores the cursor (or, for 0xE8, its byte in
+ * D_800BE2F8) in D_80098A58 with bit 30, and for 0xEA calls func_80060F84/80061064/80061144/80061224 for the cursors 1..4 (returns 0); else it
+ * remembers the cursor, sets the parse position to the entry's target script (through +0x44 or D_8008CACC, or past the list when the byte is
+ * 0xFF) and returns 1. Not matched, FUNCTIONAL: docs/hard.md; equivalence test: src/pc/functest/func_80054E54.c. */
+s32 func_80054E54(MojiSlot *arg0) {
+    u32 flags;
+    u8 t;
+    s32 sel;
+    s32 next;
+    s32 snd;
+    u8 *p;
+
+    flags = arg0->flags;
+    if (!(flags & 0x1000000)) {
+        arg0->flags = (flags | 0x1000000) & 0xFFFF7FFF;
+        arg0->cnt = 5;
+        t = PS1_P(u8, arg0->w6C)[1];
+        if (t & 0x40) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b79;
+        } else if (t & 0x20) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b7A;
+        } else if (t & 0x10) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b7B;
+        } else {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = PS1_P(u8, arg0->w6C)[1] & 0x3F;
+        }
+    }
+    arg0->flags = (arg0->flags | 0x10000000) & 0xFFBFFFFF;
+    D_80098A58 |= 0x40000;
+    if (arg0->cnt > 0) {
+        goto dec;
+    }
+    if ((arg0->flags & 0x4000) && arg0->b71 != (s8)arg0->b72 - 1 && !(arg0->hBA & 0x1000)) {
+        goto done;
+    }
+    if (!(arg0->hBA & 0x4000)) {
+        if (!(arg0->hBA & 0x1000) || !(arg0->flags & 0x8000)) {
+            if (!(arg0->hBA & 8)) {
+                goto done;
+            }
+            if (D_800C1B10[0] != 4) {
+                goto done;
+            }
+        }
+    }
+    if ((arg0->hBA & 0x1000) && (arg0->flags & 0x8000)) {
+        arg0->b71 = arg0->b72 - 1;
+        func_8001A008(0x83, 1, 0);
+    } else if ((arg0->hBA & 8) && D_800C1B10[0] == 4) {
+        arg0->b71 = arg0->b72 - 1;
+        func_8001A008(0x83, 1, 0);
+    } else {
+        func_8001A008(0x82, 1, 0);
+    }
+    p = PS1_P(u8, arg0->w6C);
+    D_80098A58 &= ~0xFF;
+    if (p[0] == 0xEA && arg0->b71 != 5 && arg0->b71 != 0) {
+        switch (arg0->b71) {
+        case 1:
+            func_80060F84(p);
+            break;
+        case 2:
+            func_80061064(p);
+            break;
+        case 3:
+            func_80061144(p);
+            break;
+        case 4:
+            func_80061224(p);
+            break;
+        }
+        goto done;
+    }
+    if (PS1_P(u8, arg0->w6C)[0] == 0xE8) {
+        D_80098A58 = D_80098A58 | 0x40000000 | D_800BE2F8[arg0->b71];
+    } else {
+        D_80098A58 = D_80098A58 | 0x40000000 | (u8)arg0->b71;
+    }
+    *PS1_P(u8, arg0->w74) = 0xED;
+    arg0->cnt = 5;
+    arg0->flags = (arg0->flags | 0x400000) & 0xEEFF97FF;
+    sel = arg0->b71;
+    p = PS1_P(u8, arg0->w6C);
+    next = p[sel + 2];
+    if (p[1] & 0x40) {
+        arg0->b79 = sel;
+        D_800988F4 = D_8009899C;
+    }
+    if (PS1_P(u8, arg0->w6C)[1] & 0x20) {
+        arg0->b7A = arg0->b71;
+    }
+    if (PS1_P(u8, arg0->w6C)[1] & 0x10) {
+        arg0->b7B = arg0->b71;
+    }
+    if (next == 0xFF) {
+        arg0->w6C += (s8)arg0->b72 + 2;
+    } else {
+        arg0->sC2 = next;
+        if (arg0->w44 != 0) {
+            sel = arg0->w44 + *PS1_P(u16, arg0->w44 + next * 2);
+        } else {
+            sel = D_8008CACC[next];
+        }
+        arg0->w48 = sel;
+        arg0->w6C = sel;
+        arg0->color = 0;
+        arg0->colorSet = 0;
+        arg0->b72 = 0;
+    }
+    arg0->shade = 0x80;
+    return 1;
+dec:
+    arg0->cnt--;
+done:
+    arg0->shade = 0x80;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
 

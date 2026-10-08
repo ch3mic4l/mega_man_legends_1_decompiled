@@ -34,7 +34,7 @@ typedef struct {
     u8 b73;
     s32 w74;
     u8 shade;
-    u8 pad79[3];
+    u8 b79, b7A, b7B; /* the cursor memory of func_80054E54 (one per direction flag) */
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
@@ -56,6 +56,7 @@ void func_8005AB78(MojiSlot *arg0);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
 void func_8005ACA8(MojiSlot *arg0);
+s32 func_80054E54(MojiSlot *arg0);
 
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1);
