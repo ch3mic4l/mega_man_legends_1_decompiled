@@ -794,6 +794,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010478C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104808);
 
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 extern u32 D_8011BF2C[];
 
@@ -856,7 +857,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010606C);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106218);
 
 extern u32 D_8011C000[];
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
