@@ -4161,6 +4161,7 @@ void func_8005ACA8(MojiSlot *r) {
     MojiDB *db;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 pp;
+    s32 yv;
 
     r->quad[2] = r->hB4 + r->wcells * 12;
     r->quad[6] = r->hB4 + r->wcells * 12;
@@ -4196,8 +4197,9 @@ void func_8005ACA8(MojiSlot *r) {
     PS1_P(POLY_G4, r->prim[5])->x2 = r->x + r->quad[6];
     PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
     PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
-    PS1_P(POLY_G4, r->prim[5])->y3 = r->y + r->quad[7] + 1;
-    db = PS1_P(MojiDB, D_80098934[0]);
+    yv = r->y + r->quad[7] + 1;
+    db = PS1_P(MojiDB, D_80098934[0]); /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    PS1_P(POLY_G4, r->prim[5])->y3 = yv;
     addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
     addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
     addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
