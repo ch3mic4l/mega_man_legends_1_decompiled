@@ -107,6 +107,22 @@ static void buffers(const u8 *rec) {
     }
 }
 
+/* The packer (func_80065064) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes D_80097FD4 and three
+ * blocks (D_800BE378 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
+ * Here each byte is a formula of its address, nonzero, so every field of the saved image has a distinct value and a shifted or short copy shows. */
+static void fill_packer_sources(void) {
+    static const struct {
+        u32 lo, len;
+    } R[] = {{0x000B51B0u, 0x5F4u}, {0x000C1B10u, 0x210u}, {0x00097FD4u, 8u}, {0x000BE378u, 0x100u}, {0x000BD3B8u, 0xE00u}, {0x000BC9B8u, 0xA00u}};
+    u32 i, k;
+
+    for (i = 0; i < sizeof(R) / sizeof(R[0]); i++) {
+        for (k = 0; k < R[i].len; k++) {
+            ps1ram[R[i].lo + k] = (u8)(((R[i].lo + k) * 0x2F + (k >> 3) * 0x11 + 1) | 1u);
+        }
+    }
+}
+
 static s32 model(const CfLayer *L) {
     s32 step = (s8)W8(6), t;
     u32 f, c;
@@ -298,6 +314,7 @@ static void sc(const CfLayer *L, CfObs *o, unsigned arg) {
 
     (void)arg;
     build_world(&P);
+    fill_packer_sources();
     ps1ram[A_G1B92] = (u8)(0x80 | (P.seed & 0x3Eu));
     memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < P.npass; k++) {
@@ -487,14 +504,15 @@ static u32 fnv32(const u8 *p, u32 n) {
     }
     return h;
 }
-#define PK_HASH 0xF98D9147u
+#define PK_HASH 0x49501247U
 static const struct {
     u16 idx;
     u32 val;
-} PK_W[28] = {{0x5C, 0x647013C0u}, {0x5D, 0x2B00E4ABu}, {0x5E, 0x31F43E26u}, {0x5F, 0xCEB4D0C7u}, {0x6C, 0x488027F7u}, {0x6D, 0xECC103D0u}, {0x6E, 0x7653F68Au},
-              {0x6F, 0x887681F8u}, {0x7C, 0x6B2C33BBu}, {0x7D, 0xC80DBD68u}, {0x7E, 0x58A98E25u}, {0x7F, 0xE0F2DC88u}, {0xDC, 0x15BB7BCCu}, {0xDD, 0xA941E52Fu},
-              {0xDE, 0xB3DF91BCu}, {0xDF, 0x2AD43FFEu}, {0x74C, 0x3BA00D0Cu}, {0x74D, 0x6F2DAF57u}, {0x74E, 0x1EEED7F3u}, {0x74F, 0x1E24ACA6u}, {0x7B8, 0x510F23A2u},
-              {0x7B9, 0x1A07B7E9u}, {0x7BA, 0x759484F9u}, {0x7BB, 0x6D2F3167u}, {0x7BC, 0xD6F8A527u}, {0x7BD, 0x40AAF733u}, {0x7BE, 0xBF86F6C2u}, {0x7BF, 0x57226AA6u}};
+} PK_W[28] = {{0x5C, 0x647013C0U}, {0x5D, 0xA04E300AU}, {0x5E, 0xF62BCF48U}, {0x5F, 0x437F64B9U}, {0x6C, 0x488027F7U}, {0x6D, 0x73D0E6CCU},
+              {0x6E, 0xC4065C5CU}, {0x6F, 0x69C13FBAU}, {0x7C, 0x6B2C33BBU}, {0x7D, 0xA2CD27A6U}, {0x7E, 0xD63CA4DBU}, {0x7F, 0x5DE87733U},
+              {0xDC, 0x15BB7BCCU}, {0xDD, 0xA97C2BBBU}, {0xDE, 0x873CB363U}, {0xDF, 0x051B7D96U}, {0x74C, 0x3BA00D0CU}, {0x74D, 0x70E83C68U},
+              {0x74E, 0xDD6B38A7U}, {0x74F, 0xE6425E75U}, {0x7B8, 0x510F23A2U}, {0x7B9, 0x422AE7F7U}, {0x7BA, 0xD2D4EAB3U}, {0x7BB, 0x645522FBU},
+              {0x7BC, 0xD907753CU}, {0x7BD, 0x20878F43U}, {0x7BE, 0x1CC3313DU}, {0x7BF, 0x16703DBCU}};
 
 /* ps1ram := pre-image with the packer's effects (the ring and what its callees write), then the 28 checksum words over the ring; returns the expected image in ri_exp */
 static void exp_packed(void) {
