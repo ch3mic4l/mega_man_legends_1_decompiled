@@ -945,7 +945,58 @@ void func_8001389C(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013CA0);
+/* The title's Continue object (kind 5; step = the byte at +1, the cursor = the signed byte at +0xC): steps 0 and 1 wait for the fade and set the
+ * hold timer (u16 at +4) to 0x384, step 2 clears the pad edge words and opens the card screens (func_800665FC(0), the load screen's state
+ * machine), step 3 steps them until they are done (the step byte moves by what func_800665FC returns), step 4 leaves for func_800155A4 when
+ * D_800C1B92 is 1 and goes back to kind 4 step 0 otherwise. Every call ends in func_80062368. */
+extern u16 D_800C0C26[], D_800C0C2A[];
+extern s8 D_800C1B92[];
+void func_800155A4(void);
+s32 func_800665FC(s32 arg0);
+void func_80062368(void);
+
+void func_80013CA0(u8 *arg0) {
+    switch ((s8)arg0[1]) {
+    case 0:
+        if (D_80098A72[0] != 0) {
+            func_80013FB8();
+            func_8001456C((s8)arg0[0xC]);
+            break;
+        }
+        func_80017C30(1);
+        arg0[1]++;
+        /* fall through */
+    case 1:
+        func_80053A30();
+        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
+        arg0[1]++;
+        break;
+    case 2:
+        D_800C0C2A[0] = 0;
+        D_800C0C26[0] = 0;
+        func_800665FC(0);
+        func_800137D4();
+        func_80013F60(arg0);
+        break;
+    case 3:
+        arg0[1] = arg0[1] + func_800665FC(0);
+        func_800137D4();
+        break;
+    case 4:
+        if (D_800C1B92[0] == 1) {
+            func_80017C30(0x16);
+            func_80062368();
+            func_80012F78(func_800155A4);
+        } else {
+            func_80017C30(9);
+            func_800137D4();
+            arg0[0] = 4;
+            arg0[1] = 0;
+        }
+        break;
+    }
+    func_80062368();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013E0C);
 
