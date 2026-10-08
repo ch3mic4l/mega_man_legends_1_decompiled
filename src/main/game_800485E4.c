@@ -3734,7 +3734,16 @@ s32 func_8005457C(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005459C);
+/* A text-script command: restarts the glyph column at the window origin, takes the colour from +0x70, steps the draw position by 1 and the glyph row by 12. */
+void func_8005459C(MojiSlot *arg0) {
+    u8 c = arg0->color70;
+    s32 d = arg0->draw;
+
+    arg0->cx = arg0->x;
+    arg0->cy += 0xC;
+    arg0->color = c;
+    arg0->draw = d + 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
 
