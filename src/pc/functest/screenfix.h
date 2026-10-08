@@ -137,7 +137,7 @@ static u32 sf_diff(SfImg *want) {
     return 0;
 }
 /* two images of the same windows: 0 equal, else the offset of the first difference + 1 */
-static u32 sf_diff_img(SfImg *a, SfImg *b) {
+static __attribute__((unused)) u32 sf_diff_img(SfImg *a, SfImg *b) {
     u32 w, i;
 
     for (w = 0; w < a->n; w++) {
@@ -163,7 +163,7 @@ static u32 sf_diff_img(SfImg *a, SfImg *b) {
 #define SF_WORK 0x00098910u /* the screens' work block */
 
 /* the windows of the text helpers: the five slots, the CD queue and its tail word, D_80098A58/D_80098A48 and D_80098824 with neighbours */
-static void sf_add_text_windows(SfImg *m) {
+static __attribute__((unused)) void sf_add_text_windows(SfImg *m) {
     sf_add(m, SF_REC - 0x20u, 5u * SF_RECLEN + 0x40u);
     sf_add(m, SF_Q, 0x100u);
     sf_add(m, 0x00098990u, 0x20u);
@@ -171,7 +171,7 @@ static void sf_add_text_windows(SfImg *m) {
     sf_add(m, 0x00098810u, 0x30u);
 }
 /* a queue without kind-2 records of arg8 1 (the removal scan of Cd_enqueue_2 has nothing to remove until a call of its own adds one), tail 1..5 records in */
-static void sf_queue_random(SfImg *m) {
+static __attribute__((unused)) void sf_queue_random(SfImg *m) {
     u32 i, k;
 
     for (i = 0; i < 0x100u; i += 16) {
@@ -210,7 +210,7 @@ static void sf_enq(SfImg *m) {
 
 /* the asm of func_80053A30 (read from the matching build's object): for the five records in order: the flags word is loaded, then 0 stored to it, then the
  * halfword 0xFF to +0xC2; the OR of the old flags is tested with 0x40000 after the loop (one Cd_enqueue_2(0, 1, 0)), then D_80098A58 := 0. */
-static void sf_53A30(SfImg *m) {
+static __attribute__((unused)) void sf_53A30(SfImg *m) {
     u32 i, acc = 0, f, r;
 
     for (i = 0; i < 5; i++) {
@@ -227,7 +227,7 @@ static void sf_53A30(SfImg *m) {
 }
 
 /* the asm of func_8005382C for entry -1 (the text itself, no table), in the asm's order (see func_8005382C.c); returns the result */
-static s32 sf_start_text(SfImg *m, s32 slot, u32 text) {
+static __attribute__((unused)) s32 sf_start_text(SfImg *m, s32 slot, u32 text) {
     u32 r = SF_REC + (u32)slot * SF_RECLEN, colour, w6c, v;
 
     if ((sf_ld32(m, SF_FLAGS) & 0x400000u) != 0) {

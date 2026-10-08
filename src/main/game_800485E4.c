@@ -3379,7 +3379,10 @@ typedef struct {
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
-    u8 pad80[0xB8 - 0x80];
+    u8 pad80[8];
+    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up */
+    u8 pad98[0xB4 - 0x98];
+    u16 hB4, hB6;
     u16 hB8, hBA;
     u16 hBC;
     u16 hBE;
@@ -3526,13 +3529,14 @@ void func_80053A30(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
+typedef s32 MojiCmdFn(MojiSlot *); /* a command handler: returns nonzero to end the stretch */
+typedef void MojiDrawFn(MojiSlot *);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
-typedef s32 MojiCmdFn(MojiSlot *);
-typedef void MojiDrawFn(MojiSlot *);
 typedef struct {
     u8 pad0[0x70];
     u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
@@ -3775,11 +3779,29 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054694);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800546B0);
+/* A MojiCmdFn: the speed (byte +0x3F) and the delay counter (+4) become the byte after the command byte (read as a halfword, kept in 8 bits
+ * for the counter), and the parse position steps by 3. */
+s32 func_800546B0(MojiSlot *arg0) {
+    s32 v = func_80054410(PS1_P(u8, arg0->w6C + 1));
+
+    arg0->speed = v;
+    arg0->cnt = v & 0xFF;
+    arg0->w6C += 3;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054700);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054798);
+/* A MojiCmdFn: the window origin x and y (+8, +0xA) are the halfwords after the command byte, the window size in cells (+0x7E, +0x7F) the two
+ * bytes after them, and the parse position steps by 7. */
+s32 func_80054798(MojiSlot *arg0) {
+    arg0->x = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    arg0->y = func_80054410(PS1_P(u8, arg0->w6C + 3));
+    arg0->wcells = PS1_P(u8, arg0->w6C)[5];
+    arg0->hcells = PS1_P(u8, arg0->w6C)[6];
+    arg0->w6C += 7;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
 
@@ -3795,9 +3817,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054AB4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054ADC);
+extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054B4C);
+/* A MojiCmdFn: drops the flag bit 0x02000000 (clearing +0x7D with it), keeps the byte after the command byte at +0x7C and calls the draw
+ * handler it indexes in D_8008AAC0; never ends the stretch. */
+s32 func_80054ADC(MojiSlot *arg0) {
+    if (arg0->flags & 0x02000000) {
+        arg0->flags &= 0xFDFFFFFF;
+        arg0->b7D = 0;
+    }
+    arg0->endIdx = PS1_P(u8, arg0->w6C)[1];
+    PS1_FN(MojiDrawFn, D_8008AAC0[arg0->endIdx])(arg0);
+    return 0;
+}
+
+extern u32 D_8008AB08[]; /* the step-by-n draw handlers (func_80054324 ...), indexed by the sub-opcode kept at +0x7C */
+
+/* A MojiDrawFn: calls the handler D_8008AB08 holds for the sub-opcode func_80054ADC kept in +0x7C. */
+void func_80054B4C(MojiSlot *arg0) {
+    PS1_FN(MojiDrawFn, D_8008AB08[arg0->endIdx])(arg0);
+}
 
 /* A MojiCmdFn: sets flag bits 0x08000000 and steps the parse position by 1. */
 s32 func_80054B88(MojiSlot *arg0) {
@@ -4020,7 +4059,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A858);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A874);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
+ * folds; equivalence test: src/pc/functest/func_8005AB78.c. */
+/* A MojiDrawFn: the frame of a window, in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
+ * (the byte two after the command byte, parse position +3) goes to +0xB4 and +0xB6, D_80098A58 gets bit 0x200000 and the corners at +0x88 are
+ * set to the margin outside the window (its size in 12-pixel cells) on every side. At 2: bit 0x10000000 is set and the bits 0x06000000
+ * are cleared. Otherwise nothing. */
+void func_8005AB78(MojiSlot *arg0) {
+    MojiSlot *r = arg0;
+    s32 m;
+
+    switch (r->b7D) {
+    case 0:
+        r->b7D += 2;
+        r->flags |= 0x06000000;
+        m = PS1_P(u8, r->w6C)[2];
+        r->w6C += 3;
+        D_80098A58 |= 0x200000;
+        r->hB6 = r->hB4 = m;
+        r->quad[0] = -r->hB4;
+        r->quad[1] = -r->hB6;
+        r->quad[2] = r->hB4 + r->wcells * 12;
+        r->quad[3] = -r->hB6;
+        r->quad[4] = -r->hB4;
+        r->quad[5] = r->hB6 + r->hcells * 12;
+        r->quad[6] = r->hB4 + r->wcells * 12;
+        r->quad[7] = r->hB6 + r->hcells * 12;
+        break;
+    case 2:
+        r->flags = (r->flags | 0x10000000) & 0xF9FFFFFF;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
 
