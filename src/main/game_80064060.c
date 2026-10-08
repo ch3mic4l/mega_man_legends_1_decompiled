@@ -667,12 +667,55 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006689C);
 
 /* Sub-state 2, the save screen: step 0 starts the three texts of the screen (the first by the state, the second the one of the slot chosen in
  * D_80098A48, the third D_8008CB04), step 1 goes back to the card choice (sub-state 0) once D_80098A58 holds bit 19. Returns 1. */
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066D60);
+s32 func_80066D60(ScreenWork *w) {
+    switch (w->step) {
+    case 0:
+        func_80053A30();
+        if (w->state == 1) {
+            func_8005382C(0, D_8008CAEC[0], -1);
+        } else {
+            func_8005382C(0, D_8008CB40[0], -1);
+        }
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CB04[0], -1);
+        w->step++;
+        break;
+    case 1:
+        if (D_80098A58[0] & 0x80000) {
+            w->sub = 0;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        break;
+    }
+    return 1;
+}
 
 
 /* Sub-state 3: step 0 starts the three texts (the first by the state; the third by the state too, D_8008CB08 or D_8008CADC; then the one of the
  * chosen slot), step 1 goes back to the card choice once D_80098A58 holds bit 19. Returns 1. */
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066E48);
+s32 func_80066E48(ScreenWork *w) {
+    switch (w->step) {
+    case 0:
+        func_80053A30();
+        if (w->state == 1) {
+            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(2, D_8008CB08[0], -1);
+        } else {
+            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(2, D_8008CADC[0], -1);
+        }
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        w->step++;
+        break;
+    case 1:
+        if (D_80098A58[0] & 0x80000) {
+            w->sub = 0;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        break;
+    }
+    return 1;
+}
 
 extern s16 D_80098728;
 
@@ -682,7 +725,74 @@ extern s16 D_80098728;
  * polls the card every 0x1E calls (func_80064B60, with 0 meaning there is no card: sub-state 2); step 2 counts the timer down and formats the card
  * (func_80064F8C) when it is 0, the step moving on by 2 plus its result; step 3 shows D_8008CB1C, step 4 D_8008CB18; step 5 leaves for
  * sub-state 1 (state 1) or 0 once D_80098A58 holds bit 19. Returns 1. */
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066F40);
+s32 func_80066F40(ScreenWork *w) {
+    switch (w->step) {
+    case 0:
+        func_80053A30();
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        if (w->state == 1) {
+            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(2, D_8008CB10[0], -1);
+            w->step++;
+        } else {
+            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(2, D_8008CB5C[0], -1);
+            w->step = 5;
+        }
+        w->wait = 0x1E;
+        break;
+    case 1:
+        if (D_80098A58[0] & 0x40000000) {
+            s32 choice = D_80098A58[0] & 0xFF;
+
+            D_80098728 = choice;
+            if (choice == 0) {
+                func_8005382C(2, D_8008CB14[0], -1);
+                w->timer = 0xF;
+                w->step++;
+            } else {
+                w->sub = 0;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+            }
+        } else if (w->wait != 0) {
+            w->wait--;
+        } else {
+            w->wait = 0x1E;
+            if (func_80064B60(D_80098A48) == 0) {
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+            }
+        }
+        break;
+    case 2:
+        w->timer--;
+        if (w->timer == 0) {
+            s32 r = func_80064F8C(D_80098A48);
+
+            w->step += 2 + r;
+        }
+        break;
+    case 3:
+        func_8005382C(2, D_8008CB1C[0], -1);
+        w->step += 2;
+        break;
+    case 4:
+        func_8005382C(2, D_8008CB18[0], -1);
+        w->step++;
+        break;
+    case 5:
+        if (D_80098A58[0] & 0x80000) {
+            if (w->state == 1) {
+                w->sub = 1;
+            } else {
+                w->sub = 0;
+            }
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        break;
+    }
+    return 1;
+}
 
 extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
 extern u8 D_80098A04;
@@ -694,7 +804,28 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067174);
 
 
 /* Sub-state 6: the same as sub-state 2 with the text D_8008CAD8 third. Returns 1. */
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006779C);
+s32 func_8006779C(ScreenWork *w) {
+    switch (w->step) {
+    case 0:
+        func_80053A30();
+        if (w->state == 1) {
+            func_8005382C(0, D_8008CAEC[0], -1);
+        } else {
+            func_8005382C(0, D_8008CB40[0], -1);
+        }
+        func_8005382C(1, D_8008CAF8[D_80098A48], -1);
+        func_8005382C(2, D_8008CAD8[0], -1);
+        w->step++;
+        break;
+    case 1:
+        if (D_80098A58[0] & 0x80000) {
+            w->sub = 0;
+            *(s16 *)&w->step = 0; /* PS1-layout */
+        }
+        break;
+    }
+    return 1;
+}
 
 
 /* Sets the five save slot records up: the header frame (func_80064CB8), the two marker bytes (+0x100, +0x109) cleared, the slot's 13-byte
