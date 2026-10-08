@@ -3613,7 +3613,10 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053A08);
+/* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
+s32 func_80053A08(s32 slot, u8 entry) {
+    return func_8005382C(slot, STAGE_MSG_DATA, entry);
+}
 
 
 void func_80053A30(void) {
@@ -5515,7 +5518,6 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
-void func_80053A08(s32 a, s32 b);
 void func_80053A30(void);
 
 /* Steps the two-phase request in the block D_800987B0 (PS1-layout bytes: +0 active, +1 flags, +2 phase 0..3, +4 and +5 the arguments for
