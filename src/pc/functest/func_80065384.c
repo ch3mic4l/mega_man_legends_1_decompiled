@@ -14,10 +14,19 @@
  *   - 0x1EF4 = ((w174 + w1B4) ^ w170) + ((w1F4 + w374) ^ w1F0) + ((w1D34 + w1EE4) ^ w1D30); 0x1EF8 = ((w178 + w1B8) ^ w1B0) + ((w1F8 + w378) ^ w370) +
  *     ((w1D38 + w1EE8) ^ w1EE0); 0x1EFC = ((w17C + w1BC) ^ w170) + ((w1FC + w37C) ^ w1B0) + ((w1D3C + w1EEC) ^ w1F0); 0x1EF0 = ~w1EF4 + (w1EF8 ^ 0xAAAAAAAA) +
  *     (w1EFC ^ 0x55555555).
- * Two independent expectations: (1) `asm_model`: the asm's blocks unrolled in the asm's order on ps1ram, rand taken the way the asm takes it; (2) by construction on
- * zero payloads: the sums in closed form (arithmetic series over the odd and the even indices), no loop over words. The comparison runs the model on the world, restores
- * it, runs the C and compares ALL of ps1ram and the next rand value (twelve rand calls exactly). Worlds: random, all-zero, all-ones, and sparse payloads with seeded rand
- * state; a flawed-model sweep (each defect must show). Not covered: the contents of ps1ram outside the ring (the whole RAM is compared; it holds only a pattern). */
+ * Three independent expectations (savesum.h, its head says how each was made):
+ *   (1) LITERAL IMAGES: for 18 nonzero payloads (kinds 'F', 'G', 'S': every word distinct with differing halves; only the gap words nonzero; one word nonzero at the
+ *       first and last word of each block) the 28 words the pack stores and the next `rand` value, produced by running the original asm (func_80065384.s) on a small
+ *       R3000 interpreter, not by any C. Both the C and the model must leave the pre-image plus exactly those 28 words in ALL of ps1ram (the 2 MiB), and the rand
+ *       generator at the literal state. A rotation by 8 instead of 16, a block one word too long or too short, swapped parity or a masks swap each changes a literal;
+ *   (2) the model `ss_pack`: the six blocks written out one by one with literal bounds, in the asm's load/store order, sharing nothing with the production C's
+ *       block table and summing routine; rand taken the way the asm takes it;
+ *   (3) by construction on zero payloads: the sums in closed form (arithmetic series over the odd and the even indices), no loop over words.
+ * The comparison of the 400 seeded worlds runs the model on the world, restores it, runs the C and compares ALL of ps1ram and the next rand value (twelve rand calls
+ * exactly). Worlds: random, all-zero, all-ones, and sparse payloads with seeded rand state; flawed-model controls (each defect must show, both against the C on the
+ * seeded worlds and against the literal images). Controls of the comparison itself: a stray store outside the image (the last RAM byte 0x1EFFFF and the byte past the
+ * image in the ring), a changed one of the 28 words and a changed rand state must each be rejected. Not covered: the contents of ps1ram outside the ring are the
+ * pattern 0xA5 (the whole RAM is compared; the function must not touch them). */
 #include "functest.h"
 
 #include <stdint.h>
@@ -35,6 +44,7 @@ void func_80065384(void);
 #define RW(o) SS_W(o)
 
 enum { FLAW_MAX = 9 };
+#define STRAY_LAST (PS1_RAM_SIZE - 1u) /* 0x1FFFFF, the last byte of RAM */
 static u32 rs;
 static u32 rnd(void) {
     rs ^= rs << 13;
@@ -43,7 +53,7 @@ static u32 rnd(void) {
     return rs;
 }
 
-static u8 pre[PS1_RAM_SIZE], after_m[PS1_RAM_SIZE];
+static u8 pre[PS1_RAM_SIZE], after_m[PS1_RAM_SIZE], want[PS1_RAM_SIZE], work[PS1_RAM_SIZE];
 static int ncase;
 
 static void world(u32 kind, u32 seed) {
@@ -150,12 +160,78 @@ static int one(u32 kind, u32 seed) {
     return bad;
 }
 
+/* the first differing byte of ps1ram against `want` (offset + 1), 0 equal */
+static u32 first_diff(const u8 *got, const u8 *exp) {
+    u32 i;
+
+    for (i = 0; i < PS1_RAM_SIZE; i++) {
+        if (got[i] != exp[i]) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+static unsigned lit_flawed_fail[FLAW_MAX + 1];
+
+/* one literal row: the pre-image, the C, the model (with the current flaw), both against the literal image and the rand state; with a flaw only the model runs.
+ * Returns 1 when the model differs from the literal image (flawed-model controls). */
+static int lit_row(const SsLit *l, int run_c) {
+    u32 d, rc, rm;
+    int model_bad = 0;
+
+    ss_lit_pre(l);
+    memcpy(pre, ps1ram, PS1_RAM_SIZE);
+    ss_lit_expect(l, want);
+    if (run_c) {
+        psyq_srand(l->srand_seed);
+        func_80065384();
+        rc = (u32)psyq_rand();
+        d = first_diff(ps1ram, want);
+        if (d != 0) {
+            fprintf(stderr, "func_80065384: literal %c/%u: C differs from the literal image at ps1ram offset 0x%X\n", l->kind, (u32)l->param, d - 1);
+        }
+        FT_CHECK(d == 0);
+        FT_CHECK(rc == l->next_rand);
+        /* the comparison sees what it must: a stray store outside the image, a stray store past the image in the ring, a changed literal word, a changed rand state */
+        memcpy(work, ps1ram, PS1_RAM_SIZE);
+        work[STRAY_LAST] ^= 1;
+        FT_CHECK(first_diff(work, want) == STRAY_LAST + 1);
+        work[STRAY_LAST] ^= 1;
+        work[SS_RING + 0x1F00] ^= 1;
+        FT_CHECK(first_diff(work, want) == SS_RING + 0x1F00 + 1);
+        work[SS_RING + 0x1F00] ^= 1;
+        work[SS_RING + 4u * l->w[27].idx] ^= 0x80;
+        FT_CHECK(first_diff(work, want) == SS_RING + 4u * l->w[27].idx + 1);
+        memcpy(ps1ram, pre, PS1_RAM_SIZE);
+    }
+    psyq_srand(l->srand_seed);
+    ss_pack();
+    rm = (u32)psyq_rand();
+    if (first_diff(ps1ram, want) != 0 || rm != l->next_rand) {
+        model_bad = 1;
+    }
+    if (ss_flaw == 0) {
+        FT_CHECK(!model_bad);
+    }
+    return model_bad;
+}
+
+static void literal_rows(void) {
+    u32 i;
+
+    for (i = 0; i < SS_NLIT; i++) {
+        lit_row(&ss_lit[i], 1);
+    }
+}
+
 void functest_func_80065384(void) {
     u32 i;
     int bad;
 
     ss_flaw = 0;
     ncase = 0;
+    literal_rows();
     by_construction_zero(1);
     by_construction_zero(0x12345u);
     by_construction_zero(0xFFFFFFFFu);
@@ -177,6 +253,20 @@ void functest_func_80065384(void) {
             fprintf(stderr, "func_80065384: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
+        /* and against the literal images (the model alone: the C is not the flawed one) */
+        {
+            u32 j;
+
+            bad = 0;
+            for (j = 0; j < SS_NLIT; j++) {
+                bad += lit_row(&ss_lit[j], 0);
+            }
+            lit_flawed_fail[i] = (unsigned)bad;
+            if (bad == 0) {
+                fprintf(stderr, "func_80065384: flaw %u not detected by the literal images\n", i);
+            }
+            FT_CHECK(bad > 0);
+        }
     }
     ss_flaw = 0;
 }

@@ -21,6 +21,7 @@
  * seeded sweep; path counters; flawed-model controls. Not covered: a work block address other than D_80098910 (the screens always get that one).
  * The flag byte +7, the timer and the wait counter are carried through untouched on every path (the random block shows a store). */
 #include "functest.h"
+#include "ramimg.h"
 #include "screenfix.h"
 
 s32 func_80066764(void *w);
@@ -208,62 +209,132 @@ static void run_case(s32 step, s32 state, u32 flags, u32 blockword, u32 recflags
     FT_CHECK(d == 0);
 }
 
-/* two literal rows: a complete expected work block, flag word and chosen card; the starting image is hand-built (the bytes not named are 0xA5) */
-static void literal_rows(void) {
-    /* row 1: step 1, state 1, choice 1 with bit 30: block [active 0x1111, mode 0x2222, state 1, sub 7, step 1, flag 0x55, edge 0x3333, pad 0x4444, timer 0x66666666,
-     * wait 0x77777777] becomes sub 1, step 0 and flag 0 (one halfword store), the rest unchanged; D_80098A48 := 1; D_80098A58 unchanged */
-    static const u8 IN1[0x14] = {0x11, 0x11, 0x22, 0x22, 0x01, 0x07, 0x01, 0x55, 0x33, 0x33, 0x44, 0x44, 0x66, 0x66, 0x66, 0x66, 0x77, 0x77, 0x77, 0x77};
-    static const u8 OUT1[0x14] = {0x11, 0x11, 0x22, 0x22, 0x01, 0x01, 0x00, 0x00, 0x33, 0x33, 0x44, 0x44, 0x66, 0x66, 0x66, 0x66, 0x77, 0x77, 0x77, 0x77};
-    /* row 2: step 1, choice 2: state 1 -> 3 only */
-    static const u8 OUT2[0x14] = {0x11, 0x11, 0x22, 0x22, 0x03, 0x07, 0x01, 0x55, 0x33, 0x33, 0x44, 0x44, 0x66, 0x66, 0x66, 0x66, 0x77, 0x77, 0x77, 0x77};
-    u32 r;
+/* the bytes a started text leaves in its record when the text is passed as an address (entry -1 -> low byte 0xFF, colour 0), from the asm of func_8005382C
+ * (the same table as func_8005382C.c's ROW_FF_SLOT2, written again here from the asm, not shared); the three text words are set apart */
+static const struct {
+    u8 off;
+    u8 val;
+} STARTED[] = {{0x00, 0}, {0x01, 0}, {0x02, 0}, {0x03, 0x80}, {0x04, 0}, {0x05, 0}, {0x08, 0}, {0x09, 0}, {0x0A, 0}, {0x0B, 0}, {0x0C, 0}, {0x0D, 0}, {0x0E, 0}, {0x0F, 0},
+               {0x38, 0}, {0x39, 0}, {0x3A, 2}, {0x3B, 0}, {0x3C, 0}, {0x3D, 3}, {0x3E, 0}, {0x3F, 1}, {0x44, 0}, {0x45, 0}, {0x46, 0}, {0x47, 0},
+               {0x70, 0}, {0x71, 0}, {0x72, 0}, {0x73, 0}, {0x78, 0x80}, {0x7D, 0}, {0x7E, 0}, {0x7F, 0}, {0xBC, 0}, {0xBD, 0}, {0xBE, 0}, {0xBF, 0}, {0xC0, 0}, {0xC1, 0},
+               {0xC2, 0xFF}, {0xC3, 0}};
 
+static void exp_started(u32 slot, u32 text) {
+    u32 rec = SF_REC + slot * SF_RECLEN, i;
+
+    for (i = 0; i < sizeof(STARTED) / sizeof(STARTED[0]); i++) {
+        ri_set8(rec + STARTED[i].off, STARTED[i].val);
+    }
+    ri_set32(rec + 0x14, text);
+    ri_set32(rec + 0x48, text);
+    ri_set32(rec + 0x6C, text);
+}
+
+/* LITERAL IMAGES of all 2 MiB of ps1ram (ramimg.h): the prepattern is 0xA5 in every byte, the named setup below, and the expectation is that image plus explicit
+ * deltas written from the asm; nothing in the expectation is computed by the C or by the models. Rows 1-2: the choice (step 1, bit 30, choice 1 and 2); row 3 and 4:
+ * step 0 starts the three texts (state 1: the load set; state 0: the other set) with the slots cleared first; row 5: step 0 with D_80098824 nonzero (no text is
+ * started, the slots are still cleared); row 6: step 0 with running texts in slots 1 and 3 (one Cd_enqueue_2 record, then the start). */
+static const u8 IN1[0x14] = {0x11, 0x11, 0x22, 0x22, 0x01, 0x07, 0x01, 0x55, 0x33, 0x33, 0x44, 0x44, 0x66, 0x66, 0x66, 0x66, 0x77, 0x77, 0x77, 0x77};
+
+static void lit_prepare(const u8 *work, u32 flags, u32 block) {
+    u32 i;
+
+    memset(ps1ram, 0xA5, PS1_RAM_SIZE);
+    memcpy(ps1ram + WORK, work, 0x14);
+    *(u32 *)(ps1ram + SF_FLAGS) = flags;
+    *(u32 *)(ps1ram + SF_BLOCK) = block;
+    for (i = 0; i < 5; i++) {
+        *(u32 *)(ps1ram + SF_REC + i * SF_RECLEN) = 0;
+    }
+    memset(ps1ram + SF_Q, 0, 0x100);
+    *(u32 *)(ps1ram + SF_TAILW) = PS1_KSEG0_BASE + SF_Q;
+}
+
+static void lit_judge(const char *what) {
+    u32 d = ri_report(what, ps1ram);
+
+    FT_CHECK(d == 0);
+    /* the comparison itself: a store outside everything the function names (the last byte of RAM, 0x1EFFFF) must be rejected, and so must one next to each delta */
+    FT_CHECK(ri_control(ps1ram) == 0);
+    ps1ram[SF_STRAY] ^= 1u;
+    FT_CHECK(ri_diff(ps1ram) == SF_STRAY + 1u);
+    ps1ram[SF_STRAY] ^= 1u;
+}
+
+static void literal_rows(void) {
+    static const u32 TX[3] = {PS1_KSEG0_BASE + 0x101000u, PS1_KSEG0_BASE + 0x102000u, PS1_KSEG0_BASE + 0x103000u};
+    static const u32 TY[3] = {PS1_KSEG0_BASE + 0x111000u, PS1_KSEG0_BASE + 0x112000u, PS1_KSEG0_BASE + 0x113000u};
+    u32 r, s;
+
+    /* rows 1 and 2: step 1, state 1, bit 30 set */
     for (r = 0; r < 2; r++) {
         u32 flags = r == 0 ? 0x40000001u : 0x40000002u;
 
-        memset(ps1ram + 0x98900, 0xA5, 0x40);
-        memcpy(ps1ram + WORK, IN1, sizeof(IN1));
-        *(u32 *)(ps1ram + SF_FLAGS) = flags;
+        lit_prepare(IN1, flags, 0);
         *(u8 *)(ps1ram + SF_CHOSEN) = 0xA5;
-        *(u32 *)(ps1ram + SF_BLOCK) = 0;
-        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
-        FT_CHECK(memcmp(ps1ram + WORK, r == 0 ? OUT1 : OUT2, 0x14) == 0);
-        FT_CHECK(*(u32 *)(ps1ram + SF_FLAGS) == flags);
-        FT_CHECK(*(u8 *)(ps1ram + SF_CHOSEN) == (r == 0 ? 1 : 0xA5));
-        FT_CHECK(ps1ram[0x98900] == 0xA5 && ps1ram[WORK + 0x14] == 0xA5 && ps1ram[WORK - 1] == 0xA5);
-    }
-    /* row 3: step 0, state 1, the slots and flag word cleared first: the three texts are started, the flag word becomes 0x8E000000 and the step 1 */
-    {
-        static const u32 TX[3] = {PS1_KSEG0_BASE + 0x101000u, PS1_KSEG0_BASE + 0x102000u, PS1_KSEG0_BASE + 0x103000u};
-        u32 s, i;
-
-        memset(ps1ram + SF_REC - 0x20, 0xA5, 5 * SF_RECLEN + 0x40);
-        for (i = 0; i < 5; i++) {
-            *(u32 *)(ps1ram + SF_REC + i * SF_RECLEN) = 0;
+        ri_begin();
+        if (r == 0) {
+            /* sub := 1, step and flag byte := 0 (one halfword store), D_80098A48 := the choice; everything else, D_80098A58 included, unchanged */
+            ri_set8(WORK + 5, 1);
+            ri_set16(WORK + 6, 0);
+            ri_set8(SF_CHOSEN, 1);
+        } else {
+            ri_set8(WORK + 4, 3); /* state := 3 only */
         }
-        memset(ps1ram + SF_Q, 0, 0x100);
-        *(u32 *)(ps1ram + SF_TAILW) = PS1_KSEG0_BASE + SF_Q;
-        *(u32 *)(ps1ram + SF_BLOCK) = 0;
-        memcpy(ps1ram + WORK, IN1, sizeof(IN1));
-        ps1ram[WORK + 6] = 0;
-        *(u32 *)(ps1ram + SF_FLAGS) = 0x00000000u;
+        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        lit_judge(r == 0 ? "func_80066764 literal choice 1" : "func_80066764 literal choice 2");
+    }
+    /* row 2b: step 1, choice 0x80 and bit 30 clear: nothing changes at all */
+    for (r = 0; r < 2; r++) {
+        lit_prepare(IN1, r == 0 ? 0x40000080u : 0x00000001u, 0);
+        ri_begin();
+        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        lit_judge("func_80066764 literal nothing");
+    }
+    /* rows 3-6: step 0 */
+    for (r = 0; r < 4; r++) {
+        u8 in[0x14];
+        const u32 *tx = r == 1 ? TY : TX;
+        u32 block = r == 2 ? 1u : 0u;
+
+        memcpy(in, IN1, sizeof(in));
+        in[4] = (r == 1) ? 0x00 : 0x01; /* the state: 1 = the load set, anything else the other set */
+        in[6] = 0;
+        lit_prepare(in, 0, block);
         memcpy(ps1ram + A_CAEC, &TX[0], 4);
         memcpy(ps1ram + A_CAF0, &TX[1], 4);
         memcpy(ps1ram + A_CAF4, &TX[2], 4);
-        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
-        FT_CHECK(ps1ram[WORK + 6] == 1 && ps1ram[WORK + 4] == 1 && ps1ram[WORK + 5] == 7 && ps1ram[WORK + 7] == 0x55);
-        FT_CHECK(*(u32 *)(ps1ram + SF_FLAGS) == 0x8E000000u);
-        for (s = 0; s < 3; s++) {
-            u32 rec = SF_REC + s * SF_RECLEN;
-
-            FT_CHECK(*(u32 *)(ps1ram + rec) == (1u << 31));
-            FT_CHECK(*(u32 *)(ps1ram + rec + 0x48) == TX[s] && *(u32 *)(ps1ram + rec + 0x6C) == TX[s] && *(u32 *)(ps1ram + rec + 0x14) == TX[s]);
-            FT_CHECK(*(u32 *)(ps1ram + rec + 0x44) == 0 && ps1ram[rec + 0x78] == 0x80 && ps1ram[rec + 0x3A] == 2 && ps1ram[rec + 0x3D] == 3 && ps1ram[rec + 0x3F] == 1);
-            FT_CHECK(*(u16 *)(ps1ram + rec + 0xC2) == 0xFF);
+        memcpy(ps1ram + A_CB40, &TY[0], 4);
+        memcpy(ps1ram + A_CB44, &TY[1], 4);
+        memcpy(ps1ram + A_CB48, &TY[2], 4);
+        if (r == 3) {
+            *(u32 *)(ps1ram + SF_REC + 1 * SF_RECLEN) = 0x00040000u;
+            *(u32 *)(ps1ram + SF_REC + 3 * SF_RECLEN) = 0x00040000u | 0x5u;
         }
-        FT_CHECK(*(u32 *)(ps1ram + SF_REC + 3 * SF_RECLEN) == 0 && *(u32 *)(ps1ram + SF_REC + 4 * SF_RECLEN) == 0);
-        FT_CHECK(*(u16 *)(ps1ram + SF_REC + 3 * SF_RECLEN + 0xC2) == 0xFF);
-        FT_CHECK(*(u32 *)(ps1ram + SF_TAILW) == PS1_KSEG0_BASE + SF_Q); /* nothing was queued */
+        ri_begin();
+        /* the five slots are cleared first (flags 0, halfword +0xC2 := 0xFF); the two running ones of row 6 queue one record {2, 0, 1, 0} (the scan finds nothing to
+         * remove) and the tail moves on by 0x10 */
+        for (s = 0; s < 5; s++) {
+            ri_set32(SF_REC + s * SF_RECLEN, 0);
+            ri_set16(SF_REC + s * SF_RECLEN + 0xC2, 0xFF);
+        }
+        if (r == 3) {
+            ri_set32(SF_Q + 0, 2);
+            ri_set32(SF_Q + 4, 0);
+            ri_set32(SF_Q + 8, 1);
+            ri_set32(SF_Q + 12, 0);
+            ri_set32(SF_TAILW, PS1_KSEG0_BASE + SF_Q + 0x10u);
+        }
+        if (block == 0) {
+            for (s = 0; s < 3; s++) {
+                exp_started(s, tx[s]);
+            }
+            ri_set32(SF_FLAGS, 0x8E000000u); /* bit 31 and the bits of slots 0, 1, 2 (0x08000000 >> s) */
+            ri_set16(SF_REC4 + 0xC2, 0xFF);
+        }
+        ri_set8(WORK + 6, 1); /* the step; bit 30 of the flag word is clear, so no choice is read */
+        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        lit_judge("func_80066764 literal start");
     }
 }
 
@@ -303,6 +374,7 @@ void functest_func_80066764(void) {
     c_start1 = c_start0 = c_blocked = c_run_enq = c_ch0 = c_ch1 = c_ch2 = c_chbig = c_nochoice = c_other_step = 0;
     ncalls = 0;
     literal_rows();
+    sf_snapshot(); /* the pre-image of the cases: all of ps1ram is compared after each call (sf_diff) */
     for (a = 0; a < sizeof(STEPS) / sizeof(STEPS[0]); a++) {
         for (b = 0; b < sizeof(STATES) / sizeof(STATES[0]); b++) {
             for (c = 0; c < 256; c++) {

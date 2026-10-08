@@ -106,17 +106,34 @@ static void sf_to_ram(SfImg *m) {
         memcpy(ps1ram + m->lo[w], m->buf + m->at[w], m->len[w]);
     }
 }
-/* every byte of every window of `ps1ram` against the expectation: 0 equal, else the offset of the first difference + 1 */
+/* ALL of ps1ram against the expectation (finding 2 of the T8 r1 review): `sf_shadow` is the pre-image of the whole 2 MiB, taken by sf_snapshot() once the test's own
+ * setup is done (and refreshed by sf_rebase() when a row sets up RAM outside the windows); sf_diff overlays the expected windows on it and compares every byte of RAM:
+ * a store anywhere outside the windows, or in a window other than expected, shows. The control runs on every successful comparison: one stray byte (0x1EFFFF, outside
+ * every window of every test) is flipped and the comparison must reject it. 0 equal, else the offset of the first difference + 1 */
+#define SF_STRAY 0x001EFFFFu
+static u8 sf_shadow[PS1_RAM_SIZE];
+static int sf_have_shadow;
+static void sf_snapshot(void) {
+    memcpy(sf_shadow, ps1ram, PS1_RAM_SIZE);
+    sf_have_shadow = 1;
+}
 static u32 sf_diff(SfImg *want) {
     u32 w, i;
 
+    FT_CHECK(sf_have_shadow);
     for (w = 0; w < want->n; w++) {
-        for (i = 0; i < want->len[w]; i++) {
-            if (ps1ram[want->lo[w] + i] != want->buf[want->at[w] + i]) {
-                return want->lo[w] + i + 1;
+        memcpy(sf_shadow + want->lo[w], want->buf + want->at[w], want->len[w]);
+    }
+    if (memcmp(ps1ram, sf_shadow, PS1_RAM_SIZE) != 0) {
+        for (i = 0; i < PS1_RAM_SIZE; i++) {
+            if (ps1ram[i] != sf_shadow[i]) {
+                return i + 1;
             }
         }
     }
+    ps1ram[SF_STRAY] ^= 0x01u;
+    FT_CHECK(memcmp(ps1ram, sf_shadow, PS1_RAM_SIZE) != 0);
+    ps1ram[SF_STRAY] ^= 0x01u;
     return 0;
 }
 /* two images of the same windows: 0 equal, else the offset of the first difference + 1 */

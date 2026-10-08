@@ -29,6 +29,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "ramimg.h"
 #include "runtime.h"
 
 #include <stdio.h>
@@ -62,6 +63,8 @@ typedef struct {
 static const Win W[6] = {{R_LO, R_LEN}, {Q_OFF, Q_LEN}, {TAIL_OFF, TAIL_LEN}, {F_OFF, F_LEN}, {B_OFF, B_LEN}, {T_OFF, T_LEN}};
 #define WMAX 0x500u
 static u8 before[6][WMAX], want_c[6][WMAX], want_m[6][WMAX];
+static u8 shadow[PS1_RAM_SIZE]; /* the whole of ps1ram as it must be after the call: the pre-image, the six windows replaced by the expectation */
+#define STRAY_OFF 0x001EFFFFu /* the control store: outside every window */
 
 static u32 rng_state = 0x5382Cu;
 static u32 rng(void) {
@@ -369,9 +372,24 @@ static void run_case(s32 slot, u32 text, s32 entry, u32 flags98, u32 w824, u32 r
     }
     for (w = 0; w < 6; w++) {
         memcpy(ps1ram + W[w].lo, before[w], W[w].len);
+        memcpy(shadow + W[w].lo, want_c[w], W[w].len);
     }
     rr = func_8005382C(slot, text, entry);
     ncalls++;
+    /* all of ps1ram: the pre-image outside the windows, the construction inside; the first differing byte names a collateral store */
+    if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
+        u32 d = 0;
+
+        while (ps1ram[d] == shadow[d]) {
+            d++;
+        }
+        fprintf(stderr, "func_8005382C: slot %d entry 0x%X: ps1ram differs from the expected image at offset 0x%X\n", slot, (u32)entry, d);
+        ok = 0;
+    }
+    /* the control: one stray store outside every window must show in that comparison (checked on every case) */
+    ps1ram[STRAY_OFF] ^= 1u;
+    FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0);
+    ps1ram[STRAY_OFF] ^= 1u;
     if (rc == 0) {
         if (flags98 & 0x400000u) {
             p_block_f++;
@@ -416,7 +434,8 @@ static void run_case(s32 slot, u32 text, s32 entry, u32 flags98, u32 w824, u32 r
     FT_CHECK(ok);
 }
 
-/* a complete expected record for two hand-checked cases: the base pattern 0xA5 and the bytes the start changes */
+/* two hand-checked cases as complete literal images of ALL of ps1ram: the prepattern 0xA5 everywhere, the windows set below, and the explicit deltas the start makes (the
+ * record bytes from the tables, the flag word, slot 4's flags and halfword); every other byte must stay 0xA5 (or the window's value) */
 static void literal_rows(void) {
     static const struct {
         u8 off;
@@ -450,6 +469,7 @@ static void literal_rows(void) {
         s32 entry = s == 0 ? 0xFF : 3;
         u32 n = s == 0 ? (u32)sizeof(ROW_FF_SLOT2) / 2 : (u32)sizeof(ROW_TAB_SLOT0) / 2;
 
+        memset(ps1ram, 0xA5, PS1_RAM_SIZE); /* the known prepattern of all of RAM; the named windows below, then the explicit deltas */
         memset(ps1ram + R_LO, 0xA5, R_LEN);
         memset(ps1ram + Q_OFF, 0, Q_LEN);
         memset(ps1ram + T_OFF, 0, T_LEN);
@@ -471,15 +491,20 @@ static void literal_rows(void) {
                 want[ROW_TAB_SLOT0[i].off] = ROW_TAB_SLOT0[i].val;
             }
         }
+        /* the expected image of ALL of ps1ram: the pre-image just set up, the record := the literal bytes, the flag word, slot 4's flags and halfword; nothing else */
+        ri_begin();
+        ri_copy(r, want, RECLEN);
+        ri_set32(F_58, flags98 | (1u << 31) | (0x08000000u >> slot));
+        ri_set32(REC4, 0);
+        ri_set16(H_BBA8A, 0xFF);
+        FT_CHECK(ri_control(ri_exp) == 0);
         rr = func_8005382C((s32)slot, text, entry);
         FT_CHECK(rr == 1);
-        FT_CHECK(memcmp(ps1ram + r, want, RECLEN) == 0);
-        /* the flag word: the old bits, bit 31 and the slot's bit */
-        FT_CHECK(*(u32 *)(ps1ram + F_58) == (flags98 | (1u << 31) | (0x08000000u >> slot)));
-        /* slot 4's record was reset (the slot is not 4): flags 0, the halfword at +0xC2 0xFF; no record queued; the neighbours of every other slot untouched */
-        FT_CHECK(*(u32 *)(ps1ram + REC4) == 0);
-        FT_CHECK(*(u16 *)(ps1ram + H_BBA8A) == 0xFF);
-        FT_CHECK(*(u32 *)(ps1ram + TAIL_W) == PS1_KSEG0_BASE + Q_OFF);
+        FT_CHECK(ri_report("func_8005382C literal row", ps1ram) == 0);
+        /* the control: a store outside the window must be rejected by this comparison */
+        ps1ram[STRAY_OFF] ^= 1u;
+        FT_CHECK(ri_diff(ps1ram) == STRAY_OFF + 1u);
+        ps1ram[STRAY_OFF] ^= 1u;
     }
 }
 
@@ -519,6 +544,7 @@ void functest_func_8005382C(void) {
     p_noenq = p_block_f = p_block_b = p_enq_own = p_enq_s4 = p_enq_both = p_ff = p_tab = p_slot4 = p_other = 0;
     flaw = 0;
     literal_rows();
+    memcpy(shadow, ps1ram, PS1_RAM_SIZE); /* the pre-image of the sweeps */
     /* every slot x every low byte of the entry, blocks clear, no running text, then each running-text combination */
     for (slot = 0; slot < 5; slot++) {
         for (a = 0; a < 256; a++) {
