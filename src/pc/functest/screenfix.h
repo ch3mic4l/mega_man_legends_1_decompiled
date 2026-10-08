@@ -106,13 +106,15 @@ static void sf_to_ram(SfImg *m) {
         memcpy(ps1ram + m->lo[w], m->buf + m->at[w], m->len[w]);
     }
 }
-/* ALL of ps1ram AND the whole scratchpad against the expectation (finding 2 of the T8 r1 review, finding 1 of the T8f r1 review): `sf_shadow` / `sf_shadow_sp` are the
- * pre-images of the whole 2 MiB and of the 8 KiB of `g_scratch`, taken by sf_snapshot() once the test's own setup is done (sf_snapshot_scratch() takes the scratchpad
- * alone, for a test that gives it new contents per case); sf_diff overlays the expected windows on the RAM image and compares every byte of RAM and of the scratchpad
- * (the scratchpad is expected unchanged): a store anywhere outside the windows, or in a window other than expected, or anywhere in the scratchpad, shows. The controls run
- * on every successful comparison: one stray byte of RAM (0x1EFFFF, outside every window of every test) and one of the scratchpad (0x1FFF) are flipped in turn and the
- * comparison must reject each. A failed comparison puts RAM and the scratchpad back to the shadow, so one finding does not cascade into the next case.
- * Returns 0 equal; else the offset of the first difference + 1 (RAM), or PS1_RAM_SIZE + the scratchpad offset + 1 */
+/* ALL of ps1ram AND the whole scratchpad against the expectation (finding 2 of the T8 r1 review, finding 1 of the T8f r1 review, both findings of the T8f r2 review):
+ * `sf_shadow` / `sf_shadow_sp` are the pre-images of the whole 2 MiB and of the 8 KiB of `g_scratch`, taken by sf_snapshot() once the test's own setup is done
+ * (sf_snapshot_scratch() takes the scratchpad alone, for a test that gives it new contents per case).
+ * Three separate things: DETECTION is sf_find() (RAM against the shadow, the scratchpad against its shadow: 0 equal, else the first differing offset + 1, RAM first,
+ * the scratchpad as PS1_RAM_SIZE + offset + 1) and nothing else; RESTORATION is sf_restore() (RAM and the scratchpad back to the shadow); sf_diff() is the oracle the
+ * tests call: it overlays the expected windows on the shadow, runs sf_find(), restores after a difference (so one finding does not cascade into the next case) and,
+ * on a successful comparison, runs the controls THROUGH sf_find() itself: one stray byte of RAM (0x1EFFFF, outside every window of every test) and one of the
+ * scratchpad (0x1FFF) are flipped in turn, sf_find() must return exactly that byte's offset + 1 (the position of the injected byte, not just "a difference"), and the
+ * byte is put back. A comparison that no longer looks at the byte stops the test. */
 #define SF_STRAY 0x001EFFFFu
 #define SF_SP_STRAY 0x1FFFu
 static u8 sf_shadow[PS1_RAM_SIZE];
@@ -126,36 +128,57 @@ static void sf_snapshot(void) {
     sf_snapshot_scratch();
     sf_have_shadow = 1;
 }
+/* the scratchpad against a pre-image: 0 equal, else the first differing offset + 1 (the literal rows keep their own pre-image per call and use this) */
+static u32 sf_sp_find(const u8 *pre) {
+    u32 i;
+
+    if (memcmp(g_scratch, pre, PS1_SCRATCH_SIZE) != 0) {
+        for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
+            if (g_scratch[i] != pre[i]) {
+                return i + 1;
+            }
+        }
+    }
+    return 0;
+}
+/* the detection: RAM and the scratchpad against the shadows */
+static u32 sf_find(void) {
+    u32 i;
+
+    if (memcmp(ps1ram, sf_shadow, PS1_RAM_SIZE) != 0) {
+        for (i = 0; i < PS1_RAM_SIZE; i++) {
+            if (ps1ram[i] != sf_shadow[i]) {
+                return i + 1;
+            }
+        }
+    }
+    i = sf_sp_find(sf_shadow_sp);
+    return i ? PS1_RAM_SIZE + i : 0;
+}
+static void sf_restore(void) {
+    memcpy(ps1ram, sf_shadow, PS1_RAM_SIZE);
+    memcpy(g_scratch, sf_shadow_sp, PS1_SCRATCH_SIZE);
+}
 static u32 sf_diff(SfImg *want) {
-    u32 w, i;
+    u32 w, d;
 
     FT_CHECK(sf_have_shadow);
     for (w = 0; w < want->n; w++) {
         memcpy(sf_shadow + want->lo[w], want->buf + want->at[w], want->len[w]);
     }
-    if (memcmp(ps1ram, sf_shadow, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, sf_shadow_sp, PS1_SCRATCH_SIZE) != 0) {
-        u32 first = 0;
-
-        for (i = 0; i < PS1_RAM_SIZE && first == 0; i++) {
-            if (ps1ram[i] != sf_shadow[i]) {
-                first = i + 1;
-            }
-        }
-        for (i = 0; i < PS1_SCRATCH_SIZE && first == 0; i++) {
-            if (g_scratch[i] != sf_shadow_sp[i]) {
-                first = PS1_RAM_SIZE + i + 1;
-            }
-        }
-        memcpy(ps1ram, sf_shadow, PS1_RAM_SIZE);
-        memcpy(g_scratch, sf_shadow_sp, PS1_SCRATCH_SIZE);
-        return first;
+    d = sf_find();
+    if (d != 0) {
+        sf_restore();
+        return d;
     }
     ps1ram[SF_STRAY] ^= 0x01u;
-    FT_CHECK(memcmp(ps1ram, sf_shadow, PS1_RAM_SIZE) != 0);
+    d = sf_find();
     ps1ram[SF_STRAY] ^= 0x01u;
+    FT_CHECK(d == SF_STRAY + 1u);
     g_scratch[SF_SP_STRAY] ^= 0x01u;
-    FT_CHECK(memcmp(g_scratch, sf_shadow_sp, PS1_SCRATCH_SIZE) != 0);
+    d = sf_find();
     g_scratch[SF_SP_STRAY] ^= 0x01u;
+    FT_CHECK(d == PS1_RAM_SIZE + SF_SP_STRAY + 1u);
     return 0;
 }
 /* two images of the same windows: 0 equal, else the offset of the first difference + 1 */

@@ -11,8 +11,8 @@
  *   - state 2: flags = (flags | 0x10000000) & 0xF9FFFFFF.
  * Two independent expectations: (1) the literal rows (hand-derived complete images, no model); (2) `model()`, the asm's sequence on a shadow image of the windows,
  * with the sweep's random fill. Neither calls the C. The model is itself checked against every literal row (so the model and the rows cannot both be wrong the same
- * way unnoticed), and the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, with its stray-byte controls for RAM and for
- * the scratchpad); the rows add a collateral-store control inside the slot and in the scratchpad, the sweep one in the scratchpad every 64th case. Flawed models must be
+ * way unnoticed), and the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, whose stray-byte controls for RAM and for
+ * the scratchpad go through the same detection function and must return the exact offset); the rows add a collateral-store control inside the slot and in the scratchpad (each must return the exact offset), the sweep one in the scratchpad every 64th case. Flawed models must be
  * rejected by the literal rows and by the sweep.
  * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8 (the function takes any address; the game calls it with those); the parse
  * position always points into one 0x40-byte script window at 0x130000 (offsets 0..0x2F, the margin byte at +2 of it), the neighbours of the slot and of
@@ -132,7 +132,7 @@ static void call(u32 r) {
 /* one case: the image (random or given), the call, the complete-RAM and scratchpad comparison; `fl` selects a flawed model (the comparison then must fail somewhere) */
 static int run_case(SfImg *pre, u32 slot, int fl) {
     SfImg want;
-    u32 r = SF_REC + slot * SF_RECLEN, d;
+    u32 r = SF_REC + slot * SF_RECLEN, d, at;
 
     want = *pre;
     model(&want, r, fl);
@@ -151,8 +151,9 @@ static int run_case(SfImg *pre, u32 slot, int fl) {
         if ((ncalls & 63u) == 0) {
             sf_to_ram(pre);
             call(r);
-            g_scratch[sf_rng() % PS1_SCRATCH_SIZE] ^= 0x10u;
-            FT_CHECK(sf_diff(&want) != 0);
+            at = sf_rng() % PS1_SCRATCH_SIZE;
+            g_scratch[at] ^= 0x10u;
+            FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + at + 1u);
             c_sp_ctl++;
         }
         return d != 0;
@@ -263,14 +264,14 @@ static void literal_rows(void) {
         sf_to_ram(&pre);
         call(r);
         ps1ram[r + 0x30u] ^= 0x01u;
-        FT_CHECK(sf_diff(&want) != 0);
+        FT_CHECK(sf_diff(&want) == r + 0x30u + 1u);
         for (k = 0; k < 3; k++) {
             static const u32 SP_AT[3] = {0, 0x40, 0x1FFF};
 
             sf_to_ram(&pre);
             call(r);
             g_scratch[SP_AT[k]] ^= 0x01u;
-            FT_CHECK(sf_diff(&want) != 0);
+            FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + SP_AT[k] + 1u);
             c_sp_ctl++;
         }
         for (fl = 1; fl <= FLAW_MAX; fl++) {

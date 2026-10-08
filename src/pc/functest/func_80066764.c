@@ -16,8 +16,10 @@
  * after starting) reads the choice: 0 or 1 selects that card (sub-state 1, step and flag cleared, choice remembered), 2 sets state 3"; (2) `asm_model()`, the
  * asm's loads and stores in the asm's order on a shadow image (func_80053A30 and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
  * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/D_80098A48, D_80098824, the six text words; every byte of every
- * window is compared after the call, and ALL of ps1ram against the pre-image plus the expected changes (screenfix.h `sf_diff`, with a stray-store control at 0x1EFFFF on
- * every case). The literal rows (choice 1/2, nothing, and the starts) are complete 2 MiB images: the pre-image plus explicit deltas written from the asm; from each
+ * window is compared after the call, and ALL of ps1ram and ALL of the scratchpad against the pre-image plus the expected changes (screenfix.h `sf_diff`, whose stray-store controls at 0x1EFFFF and in the
+ * scratchpad go through the detection function and must return the injected byte's exact offset, on every case). The eight literal rows also compare the scratchpad
+ * (a known pattern) against a pre-image taken immediately before each production call (`lit_call`), with three scratchpad stray-byte controls per row through the same
+ * comparison (`sf_sp_find`). The literal rows (choice 1/2, nothing, and the starts) are complete 2 MiB images: the pre-image plus explicit deltas written from the asm; from each
  * row's pre-image BOTH models run first (`lit_models`: windows loaded from the row, the full RAM result rebuilt as the pre-image with the window bytes laid over it),
  * and their returns and complete images must equal the literal image before the C runs; each flawed `asm_model` is run on the same rows and every one of the nine
  * must fail at least one literal image.
@@ -226,6 +228,9 @@ static void lit_prepare(const u8 *work, u32 flags, u32 block) {
     u32 i;
 
     memset(ps1ram, 0xA5, PS1_RAM_SIZE);
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++) { /* the scratchpad: a known, non-uniform pattern */
+        g_scratch[i] = (u8)(i * 37u + 11u);
+    }
     memcpy(ps1ram + WORK, work, 0x14);
     *(u32 *)(ps1ram + SF_FLAGS) = flags;
     *(u32 *)(ps1ram + SF_BLOCK) = block;
@@ -291,15 +296,42 @@ static void lit_models(const char *what) {
     }
 }
 
+/* The production call of a literal row. The scratchpad pre-image `lit_sp_pre` is taken here, immediately before the call and from the scratchpad as the row left it (not
+ * after the row, not from a model): the scratchpad is expected unchanged by the call, and lit_judge compares all 8 KiB of it against this copy (finding 1 of the T8f r2
+ * review: the eight literal rows used to compare RAM only). */
+static u8 lit_sp_pre[PS1_SCRATCH_SIZE];
+static u32 lit_sp_ctl;
+
+static s32 lit_call(void) {
+    memcpy(lit_sp_pre, g_scratch, PS1_SCRATCH_SIZE);
+    return func_80066764(ps1ram + WORK);
+}
+
 static void lit_judge(const char *what) {
-    u32 d = ri_report(what, ps1ram);
+    static const u32 SP_AT[3] = {0, 0x40, SF_SP_STRAY};
+    u32 d = ri_report(what, ps1ram), k, sp;
 
     FT_CHECK(d == 0);
+    /* the scratchpad against the pre-image taken before the call: the same sf_sp_find the controls below go through */
+    sp = sf_sp_find(lit_sp_pre);
+    if (sp != 0) {
+        fprintf(stderr, "%s: the scratchpad differs from its pre-image at 0x%X\n", what, sp - 1);
+        memcpy(g_scratch, lit_sp_pre, PS1_SCRATCH_SIZE); /* restoration, after the detection */
+    }
+    FT_CHECK(sp == 0);
     /* the comparison itself: a store outside everything the function names (the last byte of RAM, 0x1EFFFF) must be rejected, and so must one next to each delta */
     FT_CHECK(ri_control(ps1ram) == 0);
     ps1ram[SF_STRAY] ^= 1u;
     FT_CHECK(ri_diff(ps1ram) == SF_STRAY + 1u);
     ps1ram[SF_STRAY] ^= 1u;
+    /* the scratchpad collateral-store controls: a stray byte (first, a middle one, the last) after the call must make the same comparison return exactly its offset */
+    for (k = 0; k < 3; k++) {
+        g_scratch[SP_AT[k]] ^= 1u;
+        sp = sf_sp_find(lit_sp_pre);
+        g_scratch[SP_AT[k]] ^= 1u;
+        FT_CHECK(sp == SP_AT[k] + 1u);
+        lit_sp_ctl++;
+    }
 }
 
 static void literal_rows(void) {
@@ -323,7 +355,7 @@ static void literal_rows(void) {
             ri_set8(WORK + 4, 3); /* state := 3 only */
         }
         lit_models(r == 0 ? "func_80066764 literal choice 1 (models)" : "func_80066764 literal choice 2 (models)");
-        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        FT_CHECK(lit_call() == 1);
         lit_judge(r == 0 ? "func_80066764 literal choice 1" : "func_80066764 literal choice 2");
     }
     /* row 2b: step 1, choice 0x80 and bit 30 clear: nothing changes at all */
@@ -331,7 +363,7 @@ static void literal_rows(void) {
         lit_prepare(IN1, r == 0 ? 0x40000080u : 0x00000001u, 0);
         ri_begin();
         lit_models("func_80066764 literal nothing (models)");
-        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        FT_CHECK(lit_call() == 1);
         lit_judge("func_80066764 literal nothing");
     }
     /* rows 3-6: step 0 */
@@ -377,7 +409,7 @@ static void literal_rows(void) {
         }
         ri_set8(WORK + 6, 1); /* the step; bit 30 of the flag word is clear, so no choice is read */
         lit_models("func_80066764 literal start (models)");
-        FT_CHECK(func_80066764(ps1ram + WORK) == 1);
+        FT_CHECK(lit_call() == 1);
         lit_judge("func_80066764 literal start");
     }
 }
@@ -417,6 +449,7 @@ void functest_func_80066764(void) {
     flaw = 0;
     c_start1 = c_start0 = c_blocked = c_run_enq = c_ch0 = c_ch1 = c_ch2 = c_chbig = c_nochoice = c_other_step = 0;
     ncalls = 0;
+    lit_sp_ctl = 0;
     memset(lm_detect, 0, sizeof(lm_detect));
     literal_rows();
     for (i = 1; i <= FLAW_MAX; i++) {
@@ -425,6 +458,7 @@ void functest_func_80066764(void) {
         }
         FT_CHECK(lm_detect[i] > 0); /* every flawed model fails at least one complete literal image */
     }
+    FT_CHECK(lit_sp_ctl == 8u * 3u); /* the scratchpad controls ran in every literal row */
     sf_snapshot(); /* the pre-image of the cases: all of ps1ram is compared after each call (sf_diff) */
     for (a = 0; a < sizeof(STEPS) / sizeof(STEPS[0]); a++) {
         for (b = 0; b < sizeof(STATES) / sizeof(STATES[0]); b++) {
