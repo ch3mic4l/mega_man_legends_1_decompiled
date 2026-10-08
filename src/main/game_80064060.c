@@ -483,10 +483,25 @@ typedef struct {
     u32 m0, m1, m2;
 } SaveSumBlock;
 
-static const SaveSumBlock Save_sum_blocks[6] = {
-    {0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757}, {0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC}, {0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8},
-    {0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575}, {0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC}, {0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B},
-};
+/* the blocks, by index: code and not a const table, whose .rodata would sit before the original jump tables of this file in the nonmatching link */
+static void Save_sum_nth(s32 i, SaveSumBlock *b) {
+#define SAVE_BLOCK(n, f, e, a, b1, c) \
+    if (i == n) {                     \
+        b->first = f;                 \
+        b->end = e;                   \
+        b->m0 = a;                    \
+        b->m1 = b1;                   \
+        b->m2 = c;                    \
+        return;                       \
+    }
+    SAVE_BLOCK(0, 0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757)
+    SAVE_BLOCK(1, 0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
+    SAVE_BLOCK(2, 0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8)
+    SAVE_BLOCK(3, 0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575)
+    SAVE_BLOCK(4, 0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
+    SAVE_BLOCK(5, 0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B)
+#undef SAVE_BLOCK
+}
 
 #define SUMW(o) (*(u32 *)(Cd_sector_ring + (o)))
 
@@ -520,19 +535,27 @@ static void Save_sum_combined(u32 out[4]) {
 /* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
  * words. */
 void func_80065384(void) {
-    static const u16 seed_at[6] = {0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0};
+    SaveSumBlock b;
     u32 r[3], comb[4], hi;
     s32 i;
 
+/* a small const table would land in .sdata, which the nonmatching link has no input for: the six seed words are written one by one */
+#define SAVE_SEED(o)                   \
+    hi = rand();                       \
+    SUMW(o) = (hi << 16) | rand()
+    SAVE_SEED(0x170);
+    SAVE_SEED(0x1B0);
+    SAVE_SEED(0x1F0);
+    SAVE_SEED(0x370);
+    SAVE_SEED(0x1D30);
+    SAVE_SEED(0x1EE0);
+#undef SAVE_SEED
     for (i = 0; i < 6; i++) {
-        hi = rand();
-        SUMW(seed_at[i]) = (hi << 16) | rand();
-    }
-    for (i = 0; i < 6; i++) {
-        Save_sum_results(&Save_sum_blocks[i], r);
-        SUMW(4 * Save_sum_blocks[i].end + 4) = r[0];
-        SUMW(4 * Save_sum_blocks[i].end + 8) = r[1];
-        SUMW(4 * Save_sum_blocks[i].end + 12) = r[2];
+        Save_sum_nth(i, &b);
+        Save_sum_results(&b, r);
+        SUMW(4 * b.end + 4) = r[0];
+        SUMW(4 * b.end + 8) = r[1];
+        SUMW(4 * b.end + 12) = r[2];
     }
     Save_sum_combined(comb);
     SUMW(0x1EF4) = comb[0];
@@ -550,12 +573,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065E08.c (pc_functest; the model is in savesum.h, written from the asm). */
 /* Checks the save image's checksums (func_80065384 made them): the same six blocks and combined words; 3 at the first one that differs, else 0. */
 s32 func_80065E08(void) {
+    SaveSumBlock b;
     u32 r[3], comb[4];
     s32 i;
 
     for (i = 0; i < 6; i++) {
-        Save_sum_results(&Save_sum_blocks[i], r);
-        if (SUMW(4 * Save_sum_blocks[i].end + 4) != r[0] || SUMW(4 * Save_sum_blocks[i].end + 8) != r[1] || SUMW(4 * Save_sum_blocks[i].end + 12) != r[2]) {
+        Save_sum_nth(i, &b);
+        Save_sum_results(&b, r);
+        if (SUMW(4 * b.end + 4) != r[0] || SUMW(4 * b.end + 8) != r[1] || SUMW(4 * b.end + 12) != r[2]) {
             return 3;
         }
     }
@@ -1062,7 +1087,7 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80065E08(void);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80067174.c (pc_functest). The C is the asm's code in its order; 1,552 bytes
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80067174.c (pc_functest). The C is the asm's code in its order; 1,576 bytes
  * of asm, no match attempted beyond the first compile (the three copy loops, the shared exits and the two switches over the loaded results are the
  * parts a match would have to find; the size rule of the task puts it FUNCTIONAL-first). */
 /* Sub-state 5, the save slots are shown and one is picked (state 1: load, 2: save): step 0 starts the texts (the slot's, then the state's) and the wait
