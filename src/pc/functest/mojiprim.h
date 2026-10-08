@@ -30,10 +30,27 @@
 #define MP_TBLLEN 0x600u      /* the window of both tables: entry numbers up to 255 */
 #define MP_ENDTBL 0x0008AF18u /* D_8008AF18: the colour entry number by the end index */
 #define MP_SP70 0x70u
-#define MP_OFF(a) ((a)&0x1FFFFFFFu)
+/* the image offset of a PS1 address; an address that is not KSEG0/KSEG1 aborts in the PC build (ps1_to_host), so it counts as an access outside the windows */
+static __attribute__((unused)) u32 mp_off(u32 a) {
+    if ((a >> 29) != 4u && (a >> 29) != 5u) {
+        sf_oob++;
+    }
+    return a & 0x1FFFFFFFu;
+}
+#define MP_OFF(a) mp_off(a)
 #define MP_FLAW_BCE4 12
 #define MP_FLAW_ORDER_COLOUR 13 /* flawed orders only an alias with the tables shows (func_8005BCE4.c) */
 #define MP_FLAW_ORDER_GRAD 14
+/* flawed models of the slot-pointer lifetimes (m7-card-t8g r3): 15 keeps the gradient quad's pointer for its twelve channel stores (the asm loads it again for each),
+ * 16 and 17 keep the pointer of the first and the second flat quad across the three colour stores, 18 loads slot +0x98 after the store to +0x9C, 19 reloads the gradient
+ * pointer for the length store instead of keeping the allocated one, 20 loads the last channel's destination pointer before its source byte. Only 15 can differ on a
+ * valid run (func_8005BCE4.c, "the overlay sweep"); 16..20 are pinned equal there. */
+#define MP_FLAW_KEEP_GRAD 15
+#define MP_FLAW_KEEP_FLAT0 16
+#define MP_FLAW_KEEP_FLAT1 17
+#define MP_FLAW_LOAD98 18
+#define MP_FLAW_RELOAD_V0 19
+#define MP_FLAW_LAST_ORDER 20
 
 static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, int fl) {
     u32 v0, a2, p, idx, i, b, src;
@@ -44,8 +61,13 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
     *sp = a2;
     sf_st32(m, r + 0x98u, v0);
     *sp = v0 + (fl == 8 ? 0x2Cu : 0x30u);
-    p = sf_ld32(m, r + 0x98u); /* the asm loads +0x98 BEFORE it stores +0x9C */
+    if (fl != MP_FLAW_LOAD98) {
+        p = sf_ld32(m, r + 0x98u); /* the asm loads +0x98 BEFORE it stores +0x9C */
+    }
     sf_st32(m, r + 0x9Cu, fl == 9 ? v0 + 0x14u : a2);
+    if (fl == MP_FLAW_LOAD98) {
+        p = sf_ld32(m, r + 0x98u);
+    }
     sf_st8(m, MP_OFF(p) + 3u, fl == 1 ? 4u : 5u);
     p = sf_ld32(m, r + 0x98u);
     sf_st8(m, MP_OFF(p) + 7u, 0x28u);
@@ -66,7 +88,9 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
         }
     } else {
         for (i = 0; i < 3; i++) {
-            p = sf_ld32(m, r + 0x98u); /* the destination pointer, then the table byte, then the store */
+            if (fl != MP_FLAW_KEEP_FLAT0 || i == 0) {
+                p = sf_ld32(m, r + 0x98u); /* the destination pointer, then the table byte, then the store */
+            }
             src = sf_ld8(m, MP_TBL + idx + i);
             sf_st8(m, MP_OFF(p) + 4u + i, (u8)src);
         }
@@ -79,7 +103,9 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
     b = sf_ld8(m, MP_OFF(p) + 7u);
     sf_st8(m, MP_OFF(p) + 7u, b | (fl == 4 ? 0u : 2u));
     for (i = 0; i < 3; i++) {
-        p = sf_ld32(m, r + 0x9Cu);
+        if (fl != MP_FLAW_KEEP_FLAT1 || i == 0) {
+            p = sf_ld32(m, r + 0x9Cu);
+        }
         src = sf_ld8(m, MP_TBL + idx + (fl == 5 ? 0u : 3u) + i);
         sf_st8(m, MP_OFF(p) + 4u + i, (u8)src);
     }
@@ -89,6 +115,9 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
         v0 = *sp;
         *sp = v0 + (fl == 6 ? 0x20u : 0x24u);
         sf_st32(m, r + 0xA0u + 4u * i, v0);
+        if (fl == MP_FLAW_RELOAD_V0) {
+            v0 = sf_ld32(m, r + 0xA0u + 4u * i);
+        }
         sf_st8(m, MP_OFF(v0) + 3u, fl == 7 ? 9u : 8u); /* the allocated pointer v0 is kept for this store (no reload) */
         q = sf_ld32(m, r + 0xA0u + 4u * i);
         sf_st8(m, MP_OFF(q) + 7u, fl == 10 ? 0x3Au : 0x38u);
@@ -111,7 +140,9 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
             for (c = 0; c < 3; c++) {
                 u32 sa = MP_GRAD + 4u * i + (fl == 11 ? 3u - j : j);
 
-                if (j == 3 && c == 2) {
+                if (fl == MP_FLAW_KEEP_GRAD) {
+                    src = sf_ld8(m, sa); /* q is the pointer loaded for the code byte, kept */
+                } else if (j == 3 && c == 2 && fl != MP_FLAW_LAST_ORDER) {
                     /* the last channel: the asm loads the source byte BEFORE the destination pointer */
                     src = sf_ld8(m, sa);
                     q = sf_ld32(m, r + 0xA0u + 4u * i);

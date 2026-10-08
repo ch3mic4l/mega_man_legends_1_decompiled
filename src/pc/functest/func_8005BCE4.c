@@ -33,6 +33,15 @@ static void alias_windows(SfImg *m) {
     sf_add(m, AL_LO, AL_LEN);
 }
 
+/* the overlay window set (m7-card-t8g r3): the five slots with whole 256-byte blocks around them (a pointer whose low byte is replaced stays inside) and the tables; the
+ * primitives are put over the slots */
+#define OV_LO 0x000BB600u
+#define OV_LEN 0x600u
+static void overlay_windows(SfImg *m) {
+    sf_add(m, OV_LO, OV_LEN);
+    sf_add(m, MP_TBL, MP_TBLLEN);
+}
+
 static void report(const char *what, u32 d) {
     fprintf(stderr, "func_8005BCE4: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
@@ -133,9 +142,8 @@ static u32 sweep(u32 n, int fl) {
  * colour bytes, the gradient intensities) land on bytes it reads later. The asm loads a destination pointer, then a table byte, then stores, one byte at a time, so
  * a model (or a C function) that loaded the three colour bytes or the four intensities before its first store gives other bytes: the flawed orders 13 and 14 must be
  * rejected here (they are invisible to the disjoint fixtures above). The write pointer is 4-aligned like the real one (the buffer is word-addressed), 0xC0 bytes of
- * primitives starting 0xC0 below the tables to 0x5FC above their start; the entry number runs to 255. A primitive over the SLOT's pointer words is not tried: a
- * 4-aligned primitive writes the top byte of that word (length or code, 5..0x38), which makes the pointer wild (outside RAM: the PC build aborts, the model's
- * window check stops), so no valid run exists. */
+ * primitives starting 0xC0 below the tables to 0x5FC above their start; the entry number runs to 255. A primitive over the SLOT's pointer words is the
+ * overlay sweep's (below): r2 claimed it had no valid run, which was wrong for the gradient quads. */
 static u32 alias_sweep(u32 n, int fl) {
     u32 i, bad = 0;
 
@@ -183,6 +191,89 @@ static u32 alias_sweep(u32 n, int fl) {
         bad += (u32)run_case(&pre, slot, entry, sp70, fl);
     }
     return bad;
+}
+
+/* The overlay sweep (m7-card-t8g r3, the review of r2): the write pointer is put over the SLOT, so that a primitive lies over the slot's own pointer words. r2 argued
+ * that no valid run exists for that ("a 4-aligned primitive writes the word's top byte with a length or a code, so the pointer is wild"). That holds for the words the
+ * function gives a length or a code (every flat-quad word that holds a colour has its code byte on top), but NOT for the gradient quads: their intensity words at
+ * +0xC, +0x14, +0x1C have only the low three bytes written (the top byte is a vertex field the function leaves), so a pointer word that lies there keeps its top byte, gets
+ * a new low byte on the first channel store and is a valid pointer to somewhere else. The asm loads the pointer again for each channel store and so stores the second
+ * and third channel to the NEW place; a function that keeps the pointer (flawed model 15) stores them to the old place. The sweep tries every 4-aligned write pointer
+ * over the five slots (a window of 0x600 bytes holds the packets and every pointer that is one byte away), keeps the valid runs (the model of the asm stays inside the
+ * windows and dereferences KSEG0/KSEG1 pointers only: sf_oob), and checks that the C and the model agree on them. The directed runs aim the first gradient quad's own
+ * pointer word at its +0xC, +0x14 and +0x1C words (the quad pointer X_i = r + 0xA0 + 4 i, the quad at the write pointer + 0x30 + 0x24 i). Flawed model 15 must differ on
+ * a valid run; the flawed models 16 to 20 are pinned: they cannot differ on one (16 and 17 keep a flat quad's pointer, whose words all end up with a code byte on top;
+ * 18, 19 and 20 move loads that have no store between them or reload the word just stored), and the test fails if one ever does. */
+static u32 c_ovl_try, c_ovl_valid, c_ovl_dir, c_ovl_dir_valid;
+
+static u32 overlay_sweep(u32 n, int fl) {
+    u32 i, bad = 0;
+
+    for (i = 0; i < n; i++) {
+        u32 k = sf_rng(), slot = (k >> 24) % 5u, entry = (k & 3u), sp70, P, r = SF_REC + slot * SF_RECLEN, dir = 0;
+        SfImg pre, w;
+        u32 sp, hi = (k & 0x100u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE;
+        int q0 = sf_quiet;
+
+        sf_reset(&pre);
+        overlay_windows(&pre);
+        sf_random(&pre);
+        if ((k & 0x200u) != 0) {
+            static const u32 WOFF[3] = {0xCu, 0x14u, 0x1Cu};
+            u32 g = (k >> 12) & 3u;
+
+            P = r + 0xA0u + 4u * g - 0x30u - 0x24u * g - WOFF[(k >> 16) % 3u];
+            dir = 1;
+        } else {
+            P = OV_LO + 4u * ((k >> 4) % ((OV_LEN - 0xC0u) / 4u));
+        }
+        sp70 = hi | P;
+        w = pre;
+        sp = sp70;
+        sf_quiet = 1;
+        sf_oob = 0;
+        mp_bce4(&w, r, entry, &sp, 0);
+        sf_quiet = q0;
+        if (fl == 0) {
+            c_ovl_try++;
+            c_ovl_dir += dir;
+        }
+        if (sf_oob != 0) {
+            continue;
+        }
+        if (fl == 0) {
+            c_ovl_valid++;
+            c_ovl_dir_valid += dir;
+        }
+        bad += (u32)run_case(&pre, slot, entry, sp70, fl);
+    }
+    return bad;
+}
+
+/* The directed run spelled out: slot 0, the write pointer r + 0x64 (the first gradient quad at r + 0x94 + 0xC... its own pointer word r + 0xA0 is the quad's +0xC word), the
+ * table intensity of column 1 = 0x30: after the first channel store of column 1 the pointer's low byte is 0x30 and the other two channels go there (+0xD, +0xE of the quad at
+ * the new place); expectations by hand, independent of the model. */
+static void overlay_literal(void) {
+    SfImg pre, w;
+    u32 r = SF_REC, P = r + 0x64u, sp70 = PS1_KSEG0_BASE | P, sp = sp70, k;
+
+    sf_reset(&pre);
+    overlay_windows(&pre);
+    memset(pre.buf, 0xA5, pre.used);
+    for (k = 0; k < 16; k++) {
+        sf_st8(&pre, MP_GRAD + k, (u8)(0x10 + k)); /* column 1 of quad 0 = 0x11 */
+    }
+    sf_st8(&pre, MP_GRAD + 1, 0x30u);
+    w = pre;
+    sf_quiet = 1;
+    sf_oob = 0;
+    mp_bce4(&w, r, 0, &sp, 0);
+    sf_quiet = 0;
+    FT_CHECK(sf_oob == 0);
+    /* quad 0 was allocated at P + 0x30 = r + 0x94; its pointer word r + 0xA0 holds 0x800BB74C -> low byte replaced by 0x30 */
+    FT_CHECK(sf_ld32(&w, r + 0xA0u) == (PS1_KSEG0_BASE | 0x000BB730u));
+    FT_CHECK(sf_ld8(&w, 0x000BB730u + 0xCu + 1u) == 0x30u && sf_ld8(&w, 0x000BB730u + 0xCu + 2u) == 0x30u);
+    FT_CHECK(run_case(&pre, 0, 0, sp70, 0) == 0);
 }
 
 /* ---- the literal rows ---- */
@@ -335,6 +426,27 @@ void functest_func_8005BCE4(void) {
             fprintf(stderr, "func_8005BCE4: flawed order %u not detected by the alias sweep\n", fl);
         }
         FT_CHECK(bad > 0);
+    }
+    overlay_literal();
+    c_ovl_try = c_ovl_valid = c_ovl_dir = c_ovl_dir_valid = 0;
+    FT_CHECK(overlay_sweep(6000, 0) == 0);
+    fprintf(stderr, "func_8005BCE4: overlay sweep: %u tried, %u valid, %u directed, %u of them valid\n", c_ovl_try, c_ovl_valid, c_ovl_dir, c_ovl_dir_valid);
+    FT_CHECK(c_ovl_valid > 500 && c_ovl_dir_valid > 100);
+    for (fl = MP_FLAW_KEEP_GRAD; fl <= MP_FLAW_LAST_ORDER; fl++) {
+        sf_quiet = 1;
+        bad = overlay_sweep(1500, (int)fl);
+        sf_quiet = 0;
+        if (fl == MP_FLAW_KEEP_GRAD) {
+            if (bad == 0) {
+                fprintf(stderr, "func_8005BCE4: flawed lifetime %u (the gradient pointer kept) not detected by the overlay sweep\n", fl);
+            }
+            FT_CHECK(bad > 0);
+        } else {
+            if (bad != 0) {
+                fprintf(stderr, "func_8005BCE4: flawed lifetime %u differs on a valid overlay run (the claim of docs/hard.md is pinned)\n", fl);
+            }
+            FT_CHECK(bad == 0);
+        }
     }
     FT_CHECK(c_k0 > 2000 && c_k1 > 1500 && c_big > 1000 && c_sp_ctl > 90 + 12);
     for (fl = 1; fl <= FLAW_MAX; fl++) {
