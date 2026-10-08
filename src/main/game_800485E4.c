@@ -4,6 +4,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "mojislot.h"
 #include "playerpos.h"
 #include "scene.h"
 
@@ -3345,51 +3346,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800534E0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800536B0);
 
-/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area), the message windows: flags word at +0, delay counter at +4,
- * index at +6, window origin x/y at +8/+0xA, glyph cursor at +0x10/+0x12 and the draw position at +0x14 (an address in the
- * text), line height at +0x38, layer at +0x3D, colour at +0x3E, speed at +0x3F, the text start at +0x48 and the parse
- * position at +0x6C (both addresses), window size in 12-pixel cells at +0x7E/+0x7F, a halfword at +0xC2. */
-typedef struct {
-    u32 flags;
-    s16 cnt;
-    s16 idx;
-    u16 x, y;
-    u16 wC, wE;   /* 0x0C, 0x0E, cleared at start */
-    u16 cx, cy;
-    s32 draw;
-    u8 pad18[0x38 - 0x18];
-    u16 lineh;
-    u8 b3A, b3B;
-    u8 colorSet;
-    s8 layer;
-    u8 color;
-    u8 speed;
-    u8 pad40[4];
-    s32 w44;
-    s32 w48;
-    u8 pad4C[0x20];
-    s32 w6C;
-    u8 color70;
-    s8 b71;
-    u8 b72;
-    u8 b73;
-    u8 pad74[4];
-    u8 shade;
-    u8 pad79[3];
-    u8 endIdx;
-    u8 b7D;
-    u8 wcells, hcells;
-    u8 pad80[8];
-    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up */
-    u8 pad98[0xB4 - 0x98];
-    u16 hB4, hB6;
-    u16 hB8, hBA;
-    u16 hBC;
-    u16 hBE;
-    u16 hC0;
-    u16 sC2;
-} MojiSlot;
-PS1_LAYOUT(MojiSlot, 0xC4);
 
 extern MojiSlot D_800BB6B8[]; /* unsized: absolute addressing */
 extern s32 D_80098960, D_80098A58, D_80098B2C;
