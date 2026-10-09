@@ -812,7 +812,19 @@ void func_8010A998(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010AA3C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010AAC0);
+u8 func_8010AA3C(StgRec *);
+void func_8010AAC0(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+
+    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_8010AA3C(arg0)) {
+        arg0->fAC = sub->f2;
+        sub->flags |= 2;
+        arg0->f09 = (u8)arg0->f0D & 7;
+    } else {
+        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    }
+}
 
 extern u32 D_801183FC[];
 
@@ -824,7 +836,18 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010ABC0);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010ACAC);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010AD80);
+void func_8010AD80(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+
+    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_8010AA3C(arg0)) {
+        arg0->fAC = sub->f2;
+        sub->flags |= 2;
+        arg0->f09 = (u8)arg0->f0D & 7;
+    } else {
+        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    }
+}
 
 extern u32 D_80118408[];
 
