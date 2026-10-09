@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
-# mml-reviewer. A hand-launched pane, mml-automater, is never created or closed here; when it sits in
+# mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer and mml-reviewer2 (a second Codex
+# reviewer). A hand-launched pane, mml-automater, is never created or closed here; when it sits in
 # our tab it is parked in a temporary tab while the worker columns are split off, then put back below
 # the orchestrator. Every pane ends up the same size: the workers fill columns of two, top to bottom,
-# left to right, in the order coder, coder2, coder3, reviewer, and every column (the orchestrator's too)
-# has the same width:
-#   orchestrator | coder  | coder3
-#   automater    | coder2 | reviewer
-# (no automater: the orchestrator alone in its column; a missing coder2/coder3 shifts the rest up, and an
-# odd number of workers leaves the last column with one pane, full height.)
+# left to right, in the order coder, coder2, coder3, coder4, reviewer, reviewer2, and every column (the
+# orchestrator's too) has the same width:
+#   orchestrator | coder  | coder3 | reviewer
+#   automater    | coder2 | coder4 | reviewer2
+# (no automater: the orchestrator alone in its column; a missing coder2/coder3/coder4/reviewer2 shifts the
+# rest up, and an odd number of workers leaves the last column with one pane, full height.)
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
+# MML_CODER4=0 leaves coder4 out; MML_CODER4_DIR is its worktree (default $HOME/MML1-lane4).
+# MML_REVIEWER2=0 leaves reviewer2 out (it is started like the reviewer, but its failure is not fatal).
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -48,10 +51,12 @@ ORCH_NAME="$TEAM_PREFIX-orchestrator"
 CODER_NAME="$TEAM_PREFIX-coder"
 CODER2_NAME="$TEAM_PREFIX-coder2"
 CODER3_NAME="$TEAM_PREFIX-coder3"
+CODER4_NAME="$TEAM_PREFIX-coder4"
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
+REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
 
-# A Herdr restart restores pane names (mml-coder, mml-coder2, mml-coder3, mml-reviewer, mml-automater) but not per-pane env,
+# A Herdr restart restores pane names (mml-coder, mml-coder2, mml-coder3, mml-coder4, mml-reviewer, mml-reviewer2, mml-automater) but not per-pane env,
 # so a worker pane can come back with MML_ROLE unset (the automater's MML_TEAM=0 is lost the same
 # way); pane name is the authoritative check, MML_ROLE only a
 # fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
@@ -66,8 +71,8 @@ should_run() {
     return 1
   fi
   case "$name" in
-    mml-coder|mml-coder2|mml-coder3|mml-reviewer|mml-automater) return 1 ;;
-    "$CODER_NAME"|"$CODER2_NAME"|"$CODER3_NAME"|"$REVIEWER_NAME"|"$AUTOMATER_NAME") return 1 ;;
+    mml-coder|mml-coder2|mml-coder3|mml-coder4|mml-reviewer|mml-reviewer2|mml-automater) return 1 ;;
+    "$CODER_NAME"|"$CODER2_NAME"|"$CODER3_NAME"|"$CODER4_NAME"|"$REVIEWER_NAME"|"$REVIEWER2_NAME"|"$AUTOMATER_NAME") return 1 ;;
   esac
   [[ "${MML_TEAM:-}" != "0" ]] || return 1
   return 0
@@ -116,6 +121,8 @@ CODER2_DIR="${MML_CODER2_DIR:-$HOME/MML1-decomp}"
 CODER2_BRANCH=decomp
 CODER3_DIR="${MML_CODER3_DIR:-$HOME/MML1-lane3}"
 CODER3_BRANCH=lane3
+CODER4_DIR="${MML_CODER4_DIR:-$HOME/MML1-lane4}"
+CODER4_BRANCH=lane4
 
 # Panes we created this run (pane_id) and, across runs, every pane we've ever created (role
 # pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
@@ -131,8 +138,15 @@ automater_pane=""
 automater_terminal=""   # its terminal_id, captured before any park: the identity every recovery candidate must match
 automater_home_tab=""
 
+# NONFATAL_WORKER is set (inside a subshell) while a worker whose failure the team survives is brought up: its
+# failure then ends only that subshell, which the caller turns into a WARN.
+NONFATAL_WORKER=""
 die() {
-  log "FAILED: $*"
+  if [[ -n "$NONFATAL_WORKER" ]]; then
+    log "WARN: $NONFATAL_WORKER: $* (non-fatal)"
+  else
+    log "FAILED: $*"
+  fi
   exit 1
 }
 
@@ -387,13 +401,16 @@ else
   log "WARN: could not rename orchestrator pane after $RENAME_ATTEMPTS attempts (non-fatal): ${last_err:-HERDR_PANE_ID not set}"
 fi
 
-# Step 1b: decide whether the team gets a second and a third coder. Each works in its own git worktree
-# (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3), which this
-# script never creates: a missing directory, a directory that is not a worktree of this repository, or one
-# on another branch is a WARN, and the team is built without that coder (never a failure). MML_CODER2=0 /
-# MML_CODER3=0 turn them off on purpose.
+# Step 1b: decide whether the team gets a second, third and fourth coder. Each works in its own git worktree
+# (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3; coder4: default
+# ~/MML1-lane4, branch lane4), which this script never creates: a missing directory, a directory that is not a
+# worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
+# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 turn them off on purpose, MML_REVIEWER2=0 the
+# second reviewer (which has no worktree).
 coder2_enabled=0
 coder3_enabled=0
+coder4_enabled=0
+reviewer2_enabled=0
 # check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
 check_extra_coder() {
   local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" ours theirs top branch
@@ -429,14 +446,23 @@ check_extra_coder() {
 }
 if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
 if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
+if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
+if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
+  log "$REVIEWER2_NAME disabled (MML_REVIEWER2=0)"
+else
+  reviewer2_enabled=1
+fi
 
-# Step 2: close any live coder / coder2 / coder3 / reviewer panes so the team restarts fresh. coder2 and
-# coder3 only when they are part of this run: a disabled or workless one is the user's own pane to leave alone.
+# Step 2: close any live coder / coder2 / coder3 / coder4 / reviewer / reviewer2 panes so the team restarts fresh.
+# The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
+# leave alone.
 declare -A closed_pane_ids=()
 close_names=("$CODER_NAME")
 [[ "$coder2_enabled" == "1" ]] && close_names+=("$CODER2_NAME")
 [[ "$coder3_enabled" == "1" ]] && close_names+=("$CODER3_NAME")
+[[ "$coder4_enabled" == "1" ]] && close_names+=("$CODER4_NAME")
 close_names+=("$REVIEWER_NAME")
+[[ "$reviewer2_enabled" == "1" ]] && close_names+=("$REVIEWER2_NAME")
 log "checking for existing ${close_names[*]} agents"
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 for name in "${close_names[@]}"; do
@@ -465,8 +491,10 @@ if [[ -s "$STATE_FILE" ]]; then
     [[ -n "${closed_pane_ids[$old_pane_id]:-}" ]] && continue
     [[ "$old_pane_id" == "${HERDR_PANE_ID:-}" ]] && continue
     if [[ ( "$old_role" == "$CODER2_NAME" && "$coder2_enabled" != "1" ) \
-        || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) ]]; then
-      # this coder is not part of this run (disabled, or no usable worktree): a live pane that matches its record
+        || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) \
+        || ( "$old_role" == "$CODER4_NAME" && "$coder4_enabled" != "1" ) \
+        || ( "$old_role" == "$REVIEWER2_NAME" && "$reviewer2_enabled" != "1" ) ]]; then
+      # this worker is not part of this run (disabled, or no usable worktree): a live pane that matches its record
       # is the user's ongoing work, not an orphan. Keep the record for a later run that has it again.
       live_terminal_id="$(printf '%s' "$live_panes_json" | jq -r --arg p "$old_pane_id" \
         '[.result.panes[]? | select(.pane_id == $p) | .terminal_id] | first // empty')"
@@ -567,7 +595,7 @@ automater_parkable() {
 # workers, and the automater when it sat alone below us): a split that also holds some other pane of the tab
 # (the automater beside us, a third pane) is the user's and is left alone.
 LAYOUT_TOLERANCE=0.02
-LAYOUT_PASSES=5   # the full grid has five splits, each fixed in a pass of its own
+LAYOUT_PASSES=8   # the full grid has seven splits (the automater, three columns, three pairs), each fixed in a pass of its own
 # jq program: prints "<split id>|<origin pane>|<direction>|<amount>" for the first off split, nothing when all
 # are in place. Arguments: tol, o (the orchestrator pane), tops (the top pane of each worker column, in column
 # order), c (the number of worker columns), ours (every pane id that may sit inside a split we judge).
@@ -622,12 +650,13 @@ equalise_layout() {
   fi
 }
 
-# Step 3: the worker columns, right of us: coder, coder2 and coder3 (when enabled), reviewer, two to a column,
+# Step 3: the worker columns, right of us: coder, coder2, coder3 and coder4 (when enabled), reviewer, reviewer2
+# (when enabled), two to a column,
 # filled top to bottom and left to right (see the header). With the automater alone below us in our tab, it is
 # parked first (so the first split can be the tab's root, a full-height right split) and put back below the
 # orchestrator right after the splits, before any agent starts: the window in which it is out of our tab is a
 # few herdr calls, and restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path hint for a
-# worker that still has it (see should_run() above); pane name is what actually matters. coder2's and coder3's
+# worker that still has it (see should_run() above); pane name is what actually matters. The extra coders'
 # panes start in their worktrees, the others in ours.
 w_label=(coder);  w_name=("$CODER_NAME");  w_dir=("$CWD");        w_env=(coder)
 if [[ "$coder2_enabled" == "1" ]]; then
@@ -636,7 +665,13 @@ fi
 if [[ "$coder3_enabled" == "1" ]]; then
   w_label+=(coder3); w_name+=("$CODER3_NAME"); w_dir+=("$CODER3_DIR"); w_env+=(coder)
 fi
+if [[ "$coder4_enabled" == "1" ]]; then
+  w_label+=(coder4); w_name+=("$CODER4_NAME"); w_dir+=("$CODER4_DIR"); w_env+=(coder)
+fi
 w_label+=(reviewer); w_name+=("$REVIEWER_NAME"); w_dir+=("$CWD"); w_env+=(reviewer)
+if [[ "$reviewer2_enabled" == "1" ]]; then
+  w_label+=(reviewer2); w_name+=("$REVIEWER2_NAME"); w_dir+=("$CWD"); w_env+=(reviewer)
+fi
 n_workers=${#w_label[@]}
 n_cols=$(( (n_workers + 1) / 2 ))
 
@@ -646,6 +681,7 @@ share_of_first() {
     2) echo 0.5 ;;
     3) echo 0.3333 ;;
     4) echo 0.25 ;;
+    5) echo 0.2 ;;
     *) die "no share for a split into $1 parts" ;;
   esac
 }
@@ -700,14 +736,19 @@ tops=()   # the top pane of each worker column, in column order
 for ((i = 0; i < n_workers; i += 2)); do tops+=("${w_pane[$i]}"); done
 tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
 
-# role -> index in the w_* arrays (coder 0, then coder2 and coder3 when enabled, the reviewer last)
+# role -> index in the w_* arrays (coder 0, then coder2, coder3 and coder4 when enabled, the reviewer, reviewer2)
 coder_pane="${w_pane[0]}"
 coder2_pane=""
 coder3_pane=""
+coder4_pane=""
+reviewer2_pane=""
+reviewer2_terminal=""
 idx=1
 if [[ "$coder2_enabled" == "1" ]]; then coder2_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
 if [[ "$coder3_enabled" == "1" ]]; then coder3_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
-reviewer_pane="${w_pane[$idx]}"; reviewer_terminal="${w_term[$idx]}"
+if [[ "$coder4_enabled" == "1" ]]; then coder4_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
+reviewer_pane="${w_pane[$idx]}"; reviewer_terminal="${w_term[$idx]}"; idx=$((idx + 1))
+if [[ "$reviewer2_enabled" == "1" ]]; then reviewer2_pane="${w_pane[$idx]}"; reviewer2_terminal="${w_term[$idx]}"; fi
 
 restore_automater
 equalise_layout
@@ -719,9 +760,9 @@ run_herdr herdr agent start "$CODER_NAME" --kind claude --pane "$coder_pane" --t
   || die "herdr agent start ${CODER_NAME}"
 log "${CODER_NAME} ready"
 
-# coder2 and coder3 are the workers whose failure is not fatal: the team is usable without them, so a failed
-# start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes them) and the run
-# carries on.
+# coder2, coder3, coder4 (and reviewer2, below) are the workers whose failure is not fatal: the team is usable
+# without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
+# them) and the run carries on.
 coder2_ready=0
 if [[ "$coder2_enabled" == "1" ]]; then
   log "starting $CODER2_NAME agent"
@@ -745,12 +786,34 @@ if [[ "$coder3_enabled" == "1" ]]; then
   fi
 fi
 
+coder4_ready=0
+if [[ "$coder4_enabled" == "1" ]]; then
+  log "starting $CODER4_NAME agent"
+  if run_herdr herdr agent start "$CODER4_NAME" --kind claude --pane "$coder4_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
+      --model claude-sonnet-5-5 --effort high -n "MML Coder 4" --remote-control "MML Coder 4" >/dev/null; then
+    coder4_ready=1
+    log "$CODER4_NAME ready"
+  else
+    log "WARN: could not start $CODER4_NAME (non-fatal); carrying on without it"
+  fi
+fi
+
+# The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
+# reviewer, or reviewer2 in a subshell of its own; see select_reviewer).
+select_reviewer() {
+  case "$1" in
+    1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer" ;;
+    2) rv_name="$REVIEWER2_NAME"; rv_pane="$reviewer2_pane"; rv_terminal="$reviewer2_terminal"; rv_title="MML Reviewer 2" ;;
+  esac
+}
+select_reviewer 1
+
 # Codex can self-update at startup ("Update ran successfully! Please restart Codex.") and exit
 # right after, before or during our own agent start / rename / brief calls. start_reviewer_agent() is
 # reused by every retry (start, /rename, brief) so a self-update caught at any point is handled the
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
-  herdr agent start "$REVIEWER_NAME" --kind codex --pane "$reviewer_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
+  herdr agent start "$rv_name" --kind codex --pane "$rv_pane" --timeout "$AGENT_TIMEOUT_MS" -- \
     -m gpt-6.1-sol -c model_reasoning_effort=high -c service_tier=default -c model_auto_compact_token_limit=300000 \
     --disable fast_mode
 }
@@ -780,7 +843,7 @@ is_agent_name_taken_error() {
 reviewer_name_held_by_our_pane() {
   local list holders
   list="$(herdr agent list 2>/dev/null)" || return 1
-  holders="$(printf '%s' "$list" | jq -r --arg p "$reviewer_pane" --arg t "$reviewer_terminal" --arg n "$REVIEWER_NAME" \
+  holders="$(printf '%s' "$list" | jq -r --arg p "$rv_pane" --arg t "$rv_terminal" --arg n "$rv_name" \
     '[.result.agents[]? | select(.name == $n)]
      | if length == 1 and .[0].pane_id == $p and .[0].terminal_id == $t then "ours" else "other" end' \
     2>/dev/null)" || return 1
@@ -793,7 +856,7 @@ reviewer_name_held_by_our_pane() {
 reviewer_name_holder_state() {
   local list
   list="$(herdr agent list 2>/dev/null)" || return 1
-  printf '%s' "$list" | jq -er --arg p "$reviewer_pane" --arg t "$reviewer_terminal" --arg n "$REVIEWER_NAME" '
+  printf '%s' "$list" | jq -er --arg p "$rv_pane" --arg t "$rv_terminal" --arg n "$rv_name" '
     .result.agents
     | if type == "array"
           and all(.[]; type == "object"
@@ -819,23 +882,23 @@ reviewer_name_holder_state() {
 # parsed `herdr agent list` positively says so; see reviewer_name_holder_state.
 clear_stale_reviewer_name() {
   local err state
-  if err="$(herdr agent rename "$reviewer_pane" --clear 2>&1 >/dev/null)"; then
+  if err="$(herdr agent rename "$rv_pane" --clear 2>&1 >/dev/null)"; then
     return 0
   fi
-  is_agent_not_found_error "$err" || { log "agent rename $reviewer_pane --clear failed: $err"; return 1; }
+  is_agent_not_found_error "$err" || { log "agent rename $rv_pane --clear failed: $err"; return 1; }
   state="$(reviewer_name_holder_state)" || {
-    log "agent rename $reviewer_pane --clear: agent_not_found and the agent list is unusable; not continuing"
+    log "agent rename $rv_pane --clear: agent_not_found and the agent list is unusable; not continuing"
     return 1
   }
   case "$state" in
     free)
-      log "agent rename $reviewer_pane --clear: agent_not_found and nobody holds ${REVIEWER_NAME}; the stale name is already gone, continuing"
+      log "agent rename $rv_pane --clear: agent_not_found and nobody holds ${rv_name}; the stale name is already gone, continuing"
       ;;
     ours)
-      log "agent rename $reviewer_pane --clear: agent_not_found but ${REVIEWER_NAME} is still held by our own pane; retrying the clear on the next attempt"
+      log "agent rename $rv_pane --clear: agent_not_found but ${rv_name} is still held by our own pane; retrying the clear on the next attempt"
       ;;
     *)
-      log "agent rename $reviewer_pane --clear: agent_not_found and ${REVIEWER_NAME} is now held by another pane; not continuing"
+      log "agent rename $rv_pane --clear: agent_not_found and ${rv_name} is now held by another pane; not continuing"
       return 1
       ;;
   esac
@@ -859,16 +922,16 @@ ensure_reviewer_started() {
     err="$(cat "$err_file")"
     rm -f "$err_file"
     if is_agent_not_running_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
-      log "${REVIEWER_NAME} process exited before it could start (likely a Codex self-update); retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      log "${rv_name} process exited before it could start (likely a Codex self-update); retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
       continue
     fi
     if is_agent_name_taken_error "$err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]] \
         && reviewer_name_held_by_our_pane; then
-      log "${REVIEWER_NAME} name still held by our own dead pane $reviewer_pane (terminal $reviewer_terminal); clearing it and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
-      clear_stale_reviewer_name || die "herdr agent rename $reviewer_pane --clear (stale ${REVIEWER_NAME} name)"
+      log "${rv_name} name still held by our own dead pane $rv_pane (terminal $rv_terminal); clearing it and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      clear_stale_reviewer_name || die "herdr agent rename $rv_pane --clear (stale ${rv_name} name)"
       continue
     fi
-    die "herdr agent start ${REVIEWER_NAME}: $err"
+    die "herdr agent start ${rv_name}: $err"
   done
 }
 
@@ -893,12 +956,12 @@ is_agent_not_found_error() {
 # alone could denote a different pane after a Herdr restart). A failed or unparseable lookup is "no".
 reviewer_pane_is_ours() {
   local out ids
-  out="$(herdr pane get "$reviewer_pane" 2>/dev/null)" || return 1
+  out="$(herdr pane get "$rv_pane" 2>/dev/null)" || return 1
   ids="$(printf '%s' "$out" | jq -er '.result.pane
     | if type == "object" and (.pane_id | type) == "string" and .pane_id != ""
         and (.terminal_id | type) == "string" and .terminal_id != ""
       then "\(.pane_id) \(.terminal_id)" else error("malformed pane") end' 2>/dev/null)" || return 1
-  [[ "$ids" == "$reviewer_pane $reviewer_terminal" ]]
+  [[ "$ids" == "$rv_pane $rv_terminal" ]]
 }
 
 # Succeeds only if our reviewer pane is intact AND `herdr agent list` positively shows no live agent
@@ -913,7 +976,7 @@ reviewer_pane_is_vacant() {
   # Every entry must be an object with a nonempty string pane_id and a name that is absent (herdr omits
   # it for an unnamed agent) or a string; anything else makes the whole lookup ambiguous (jq treats
   # missing fields and fields of null as null, which would silently read as "not ours").
-  n="$(printf '%s' "$list" | jq -er --arg p "$reviewer_pane" --arg n "$REVIEWER_NAME" '
+  n="$(printf '%s' "$list" | jq -er --arg p "$rv_pane" --arg n "$rv_name" '
     .result.agents
     | if type == "array"
           and all(.[]; type == "object"
@@ -933,12 +996,12 @@ reviewer_pane_is_vacant() {
 reviewer_brief_failure_is_recoverable() {
   if is_agent_not_running_error "$1"; then
     reviewer_pane_is_ours && return 0
-    log "${REVIEWER_NAME} brief: agent_not_running but pane $reviewer_pane is not confirmed to be ours; not retrying"
+    log "${rv_name} brief: agent_not_running but pane $rv_pane is not confirmed to be ours; not retrying"
     return 1
   fi
   if is_agent_not_found_error "$1"; then
     reviewer_pane_is_vacant && return 0
-    log "${REVIEWER_NAME} brief: agent_not_found but the name or pane $reviewer_pane is not confirmed unheld and ours; not retrying"
+    log "${rv_name} brief: agent_not_found but the name or pane $rv_pane is not confirmed unheld and ours; not retrying"
     return 1
   fi
   return 1
@@ -948,10 +1011,10 @@ reviewer_brief_failure_is_recoverable() {
 # rename runs; retry through ensure_reviewer_started (bounded, narrow). Dies if it cannot be done.
 rename_reviewer() {
   local attempt rename_ok=0 rename_err="" rename_err_file
-  log "renaming ${REVIEWER_NAME} via /rename"
+  log "renaming ${rv_name} via /rename"
   for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
     rename_err_file="$(mktemp)"
-    if herdr agent prompt "$REVIEWER_NAME" "/rename MML Reviewer" --wait --timeout "$PROMPT_TIMEOUT_MS" \
+    if herdr agent prompt "$rv_name" "/rename $rv_title" --wait --timeout "$PROMPT_TIMEOUT_MS" \
         >/dev/null 2>"$rename_err_file"; then
       rename_ok=1
       rm -f "$rename_err_file"
@@ -965,7 +1028,7 @@ rename_reviewer() {
       break
     fi
     if is_agent_not_running_error "$rename_err" && [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]]; then
-      log "${REVIEWER_NAME} process exited before /rename could run (likely a Codex self-update); restarting and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      log "${rv_name} process exited before /rename could run (likely a Codex self-update); restarting and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
       # Per review finding P2: reuse the same bounded, narrow helper as step 4 -- it retries only on
       # agent_not_running and dies immediately on any other error, so a restart failure here (e.g.
       # permission or connection errors) can no longer be swallowed into a warning and retried anyway.
@@ -974,15 +1037,15 @@ rename_reviewer() {
     fi
     break
   done
-  [[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$REVIEWER_NAME" (/rename): $rename_err"
+  [[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$rv_name" (/rename): $rename_err"
 }
 
 # Steps 4 + 5 for the reviewer: start Codex in our pane, then rename it. Run once at setup and again
 # by brief_reviewer() when Codex exits between the rename and the brief.
 bring_up_reviewer() {
-  log "starting ${REVIEWER_NAME} agent"
+  log "starting ${rv_name} agent"
   ensure_reviewer_started
-  log "${REVIEWER_NAME} ready"
+  log "${rv_name} ready"
   rename_reviewer
 }
 
@@ -992,22 +1055,22 @@ bring_up_reviewer() {
 brief_reviewer() {
   local attempt err err_file
   for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
-    log "sending brief to ${REVIEWER_NAME}"
+    log "sending brief to ${rv_name}"
     err_file="$(mktemp)"
-    if herdr agent prompt "$REVIEWER_NAME" "Read docs/team.md, section 'Reviewer brief', and follow it; reply 'ready'." \
+    if herdr agent prompt "$rv_name" "Read docs/team.md, section 'Reviewer brief', and follow it; reply 'ready'." \
         --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null 2>"$err_file"; then
       rm -f "$err_file"
       return 0
     fi
     err="$(cat "$err_file")"
     rm -f "$err_file"
-    log "herdr error (herdr agent prompt "$REVIEWER_NAME" (brief)): $err"
+    log "herdr error (herdr agent prompt "$rv_name" (brief)): $err"
     if [[ "$attempt" -lt "$REVIEWER_START_ATTEMPTS" ]] && reviewer_brief_failure_is_recoverable "$err"; then
-      log "${REVIEWER_NAME} exited before its brief (likely a Codex self-update); restarting it in pane $reviewer_pane and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
+      log "${rv_name} exited before its brief (likely a Codex self-update); restarting it in pane $rv_pane and retrying (attempt $attempt/$REVIEWER_START_ATTEMPTS)"
       bring_up_reviewer
       continue
     fi
-    die "herdr agent prompt "$REVIEWER_NAME" (brief): $err"
+    die "herdr agent prompt "$rv_name" (brief): $err"
   done
 }
 
@@ -1044,8 +1107,32 @@ if [[ "$coder3_ready" == "1" ]]; then
   fi
 fi
 
+# coder4 the same way: its "Coder 4 brief" section has the rules that differ (worktree, branch, lane).
+if [[ "$coder4_ready" == "1" ]]; then
+  log "sending brief to $CODER4_NAME"
+  if run_herdr herdr agent prompt "$CODER4_NAME" "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder 4 brief', and follow them; reply 'ready'." \
+      --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null; then
+    log "$CODER4_NAME briefed"
+  else
+    log "WARN: could not brief $CODER4_NAME (non-fatal); carrying on"
+  fi
+fi
+
 brief_reviewer
 log "${REVIEWER_NAME} briefed"
+
+# reviewer2: started, renamed and briefed like the reviewer (the same retries), but the team is usable without
+# it, so a failure is a WARN. It runs in a subshell: the helpers' die() then ends only that subshell (which has
+# no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
+if [[ "$reviewer2_enabled" == "1" ]]; then
+  select_reviewer 2
+  if ( NONFATAL_WORKER="$REVIEWER2_NAME"; bring_up_reviewer; brief_reviewer; log "${rv_name} briefed" ); then
+    :
+  else
+    log "WARN: $REVIEWER2_NAME could not be brought up (non-fatal); carrying on without it"
+  fi
+  select_reviewer 1
+fi
 
 # Step 7: re-apply our own rename in case step 1's rename raced Herdr's own SessionStart session
 # report and reported success without actually sticking. Check the current name and log whether it
@@ -1068,4 +1155,4 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
-log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} reviewer=$reviewer_pane"
+log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>}"

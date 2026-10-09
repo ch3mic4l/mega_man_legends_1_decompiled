@@ -188,10 +188,12 @@ delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mm
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
 **mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
-rules, `MML_CODER3=0`/`MML_CODER3_DIR`) and **mml-reviewer** (Codex `gpt-6.1-sol`, high effort — reviews for all the
-coders, never edits or commits).
+rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-coder4** (same again, works in the git worktree `~/MML1-lane4` on branch
+`lane4`, converting main's functions to byte-matching C; `MML_CODER4=0`/`MML_CODER4_DIR`), **mml-reviewer** (Codex
+`gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits) and **mml-reviewer2** (a second Codex reviewer
+started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team).
 A `SessionStart` hook runs
-`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer panes
+`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/coder4/reviewer/reviewer2 panes
 automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
@@ -199,20 +201,20 @@ setting (project settings only honor `false`, so this is set in `~/.claude/setti
 The user may also run a hand-launched `mml-automater`; the script never closes it (it
 refuses to even from the orphan and cleanup paths). The layout is a grid of equal panes: the orchestrator's column
 on the left, then the workers filling columns of two, top to bottom and left to right (coder, coder2, coder3,
-reviewer), every column the same width. When the automater sits alone below the orchestrator in our tab, the script
+coder4, reviewer, reviewer2), every column the same width. When the automater sits alone below the orchestrator in our tab, the script
 parks it in a temporary tab while it splits the worker columns off, then moves it back below the orchestrator (the
 left column; it is also put back from the `EXIT` trap on any failure):
 ```
-orchestrator | coder  | coder3
-automater    | coder2 | reviewer
+orchestrator | coder  | coder3 | reviewer
+automater    | coder2 | coder4 | reviewer2
 ```
-Without an automater the orchestrator has its column to itself; without coder2 or coder3 the workers present fill the
+Without an automater the orchestrator has its column to itself; without coder2, coder3, coder4 or reviewer2 the workers present fill the
 same columns in the same order (an odd count leaves the last column with one pane, full height); `docs/team.md` has the details.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
-hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
+hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, `mml-coder4` for matching work in `lane4`, naming
 absolute report paths under this checkout's `.team/`) and every diff to `mml-reviewer` before
 committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-reviewer` or `mml-automater` (the authoritative check — a Herdr restart restores pane
+`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2` or `mml-automater` (the authoritative check — a Herdr restart restores pane
 names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
@@ -221,5 +223,5 @@ orchestrator: read `docs/team.md` and don't start the team.
 It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
 1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
    for "handoff done";
-2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/reviewer panes);
+2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/coder4/reviewer/reviewer2 panes);
 3. runs `/pickup` there with the instruction to start the next task from `HANDOFF.md`.
