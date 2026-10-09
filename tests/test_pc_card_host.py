@@ -310,3 +310,20 @@ def test_save_card_wrapper_passes_the_options_on_and_makes_no_directory(home, ge
     # a good name goes through the wrapper unchanged
     p = run_wrapper("--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--frames", "1")
     assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)
+
+
+@needs_game
+def test_save_card_options_after_the_separator_get_no_default_card(home, generated):
+    """the program's own --save-at/--save-card given after `--` (forwarded arguments, not the wrapper's parsed options) also suppress the
+    default scratch card: the program sees them, no --card1 is added, and nothing is made outside build/pc/cards/"""
+    before = outside_state()
+    # a bare forwarded --save-at: no default card is added, so the program itself asks for the card name
+    p = run_wrapper("--frames", "1", "--", "--save-at", "pass:8000", "0")
+    assert p.returncode == 2 and "--save-card" in p.stdout and "no --card1" not in p.stdout, (p.stdout, p.stderr)
+    # forwarded --save-card with a refused name: the program's refusal, no default scratch card file made
+    p = run_wrapper("--frames", "1", "--", "--save-at", "pass:8000", "0", "--save-card", "a/b.mcd")
+    assert p.returncode == 2 and "pc-game: setup error" in p.stdout, (p.stdout, p.stderr)
+    assert outside_state() == before
+    # a good forwarded name makes exactly that card, the same as the wrapper's own spelling
+    p = run_wrapper("--frames", "1", "--", "--save-at", "pass:8000", "0", "--save-card", TEST_NAME)
+    assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)
