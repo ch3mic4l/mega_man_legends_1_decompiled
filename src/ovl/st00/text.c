@@ -1035,7 +1035,81 @@ void func_8010388C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103B58);
+extern s16 D_800B5206[];
+s16 func_80031198(StgPos *, u8 *);
+
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_8010388C's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
+ * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
+ * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (func_8002FEA4), takes func_8004B414's result into +0x48
+ * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
+ * with bits 0xF00 sends the record to +0x9 = 1, +0xA = 0, +0xE = 4. Otherwise group flag 1 is cleared (with +0x36 = 0 and +0x80 <= 0x11FFF, +0x9 = 0xA) or, unless
+ * flag 0x10 is set, set; with +0x34 = 0, +0x80 <= 0x11FFFF, a turn |+0x44| < 0x10 and (+0x46 + 0x400) & 0xFFF < 0x800 the record goes to +0x9 = 4. */
+void func_80103B58(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s16 step;
+    s32 h;
+    u16 f;
+
+    *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((StgPos *)D_800B51C4, (u8 *)&arg0->pos) - *(u16 *)D_800B5206;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        *(s16 *)((u8 *)arg0 + 0x32C) = 0x5A;
+        *(s16 *)((u8 *)arg0 + 0x330) = 0;
+    case 1:
+        if (*(u32 *)((u8 *)arg0 + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) {
+            arg0->f09 = 3;
+            *(u16 *)&arg0->state = 0;
+            return;
+        }
+        step = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x20);
+        *(s16 *)(s + 0x44) = step;
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x34, 0, 0);
+        *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0);
+        if (arg0->fA6 == 1) {
+            func_8001A050(0xB0, &arg0->pos);
+        }
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            goto restart;
+        }
+        if (*(s32 *)(s + 0x48) & 0xF00) {
+restart:
+            arg0->f09 = 1;
+            *(u16 *)&arg0->state = 0;
+            arg0->f0E = 4;
+            return;
+        }
+        if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFF) {
+            arg0->f09 = 0xA;
+            *(u16 *)&arg0->state = 0;
+            *(u16 *)s = *(u16 *)s & 0xFFFE;
+            return;
+        }
+        if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFFF) {
+            s16 t = *(s16 *)(s + 0x44);
+
+            if (t >= 0 ? t < 0x10 : -t < 0x10) {
+                if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
+                    arg0->f09 = 4;
+                    *(u16 *)&arg0->state = 0;
+                    return;
+                }
+            }
+        }
+        f = *(u16 *)s;
+        if (!(f & 0x10)) {
+            *(u16 *)s = f | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103DFC);
 
