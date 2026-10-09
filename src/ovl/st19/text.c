@@ -923,7 +923,38 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801044B4);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010464C);
+extern s16 D_800B51C6;
+
+/* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
+typedef struct {
+    u8 pad0[0x16];
+    s16 f16;
+    u8 pad18[0x32C];
+    u16 f344;
+    u8 pad346[0x5];
+    u8 f34B;
+    u8 pad34C[0x1];
+    u8 f34D;
+    u8 pad34E[0x1];
+    u8 f34F;
+} St19Rec344;
+PS1_LAYOUT(St19Rec344, 0x350);
+
+void func_8010464C(St19Rec344 *arg0) {
+    u16 temp_v0;
+
+    temp_v0 = arg0->f344;
+    if (temp_v0 != 0) {
+        arg0->f344 = (u16) (temp_v0 - 1);
+        return;
+    }
+    if (D_800B51C6 <= arg0->f16) {
+        arg0->f344 = 0;
+        arg0->f34B = 1;
+        arg0->f34F = 0;
+        arg0->f34D = (u8) (arg0->f34D | 2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801046A0);
 
@@ -953,7 +984,17 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105154);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010522C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801052E8);
+void func_80032538(StgRec *);
+void func_800334C4(StgRec *);
+
+void func_801052E8(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.y = -0x82;
+        func_80032538(arg0);
+        func_800334C4(arg0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010533C);
 
@@ -1024,7 +1065,15 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107040);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107090);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801070FC);
+void func_80032304(StgRec *, s32, s32);
+void func_8001A050(s16, StgPos *);
+
+void func_801070FC(StgRec *arg0) {
+    arg0->fAC = 6;
+    func_80032304(arg0, 6, 0);
+    arg0->f09 = (u8) (arg0->f09 + 1);
+    func_8001A050(0x1B4, &arg0->pos);
+}
 
 void func_8010714C(StgRec *arg0) {
     if (arg0->fA6 & 1) {
@@ -1550,7 +1599,18 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110BD0);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110C88);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110CCC);
+void func_80111C08(s32);
+void func_80111C6C(u8 *);
+extern u8 D_800B55F8;
+extern u8 D_800B51B0[];
+
+void func_80110CCC(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        D_800B55F8 = 0x83;
+        func_80111C08(0xA);
+    }
+    func_80111C6C(D_800B51B0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110D14);
 
@@ -1788,7 +1848,32 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80113874);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80113930);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801139E4);
+extern s32 D_80119AE0[];
+extern s32 D_80119B60[];
+
+/* A 0x14-byte record the caller allocates (PS1-layout: the offsets are in the names; the fields are not understood yet). */
+typedef struct {
+    s16 f00;
+    s16 f02;
+    s16 f04;
+    s16 f06;
+    s16 f08;
+    s16 f0A;
+    s32 f0C;
+    s32 f10;
+} St19Rec14;
+PS1_LAYOUT(St19Rec14, 0x14);
+
+void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2) {
+    arg1->f04 = 0;
+    arg1->f00 = 0;
+    arg1->f0A = 0;
+    arg1->f06 = 0;
+    arg1->f08 = -1;
+    arg1->f02 = -1;
+    arg1->f0C = D_80119AE0[arg2];
+    arg1->f10 = D_80119B60[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80113A2C);
 
