@@ -171,8 +171,9 @@ mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US   # + -DMASPSX_INCL
 
 ## Commits
 - Small and focused: one function, or up to 5 trivial ones from one unit. Renames, struct work and
-  tooling each go in separate commits.
-- Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`.
+  tooling each go in separate commits. Exception (user decision 2026-10-09): one **family** of functions whose asm is identical
+  (the same C body, e.g. `tools/dupes.py` copies across overlays) may go in one commit across units, MATCHING only, `make check` green.
+- Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`; a family across several overlays `[stage]`.
 
 ## Sessions
 - Start: `/pickup` (reads `HANDOFF.md`), then `make verify` (plus `make check` from M3 on).
