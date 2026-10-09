@@ -471,8 +471,9 @@ def test_trajectory_comparison():
 
 # --- the agent ------------------------------------------------------------------------------------------------------------
 
-def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3):
-    return {"pass": p, "cd": 19, "stage": 0, "win": 19, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": hp, "gmode": gmode, "mode": 0, "msg": msg}
+def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0):
+    return {"pass": p, "cd": 19, "stage": 0, "win": 19, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": hp, "gmode": gmode, "mode": 0, "msg": msg,
+            "ask": ask, "sel": sel, "txt": txt}
 
 
 def test_agent_reply_lines_and_hold_rules():
@@ -527,6 +528,85 @@ def test_stuck_is_not_counted_in_a_message_window():
     for i in range(1, 6):
         a.decide(state(1 + 6 * i, msg=1))
     assert a.nomove_streak == 0 and not a.stuck
+
+
+def test_a_question_is_answered_by_the_code_not_by_jev():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    assert a.decide(state(1, msg=1, ask=1, sel=0, txt=100)) == "A RIGHT 6"     # the first answer is selected: move to the second
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=100)) == "A CROSS 4"     # the second is selected: take it
+    assert a.asked == 0 and a.window_rule_steps == 2
+    assert a.request_state(state(13, msg=1, ask=1, sel=1, txt=100))["question_open"] is True
+
+
+def test_a_text_that_starts_again_after_a_confirmed_question_flips_the_answer():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, msg=1, txt=500))                                           # text: Jev (confirm)
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=900)) == "A CROSS 4"       # the question, second answer taken
+    a.decide(state(13, msg=1, txt=300))                                          # the text began again (the parse position jumped back)
+    assert a.want_sel == 0 and a.answer_flips == 1 and a.win_restarts == 1
+    assert a.decide(state(19, msg=1, ask=1, sel=1, txt=900)) == "A LEFT 6"       # now the first answer is wanted
+    assert a.decide(state(25, msg=1, ask=1, sel=0, txt=900)) == "A CROSS 4"
+
+
+def test_a_restart_without_a_confirmed_question_does_not_flip():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, msg=1, txt=900))
+    a.decide(state(7, msg=1, txt=300))
+    assert a.want_sel == 1 and a.win_restarts == 1
+
+
+def test_a_window_with_nothing_changing_gets_the_escape_buttons_one_per_step():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 200))
+    replies = [a.decide(state(1 + 6 * i, msg=1, txt=700)) for i in range(ja.WINDOW_IDLE_AFTER + 10)]
+    assert set(replies[:ja.WINDOW_IDLE_AFTER]) == {"A CROSS 4"}                  # until then Jev's confirm
+    tail = replies[ja.WINDOW_IDLE_AFTER:]
+    want = [ja.OPTIONS[n] for n in ja.WINDOW_ESCAPE]
+    assert tail[:3] == [f"A {b} {4 if h else 6}" for b, h, _ in want[:3]] and a.window_escapes == 10
+    assert tail[0] == "A CIRCLE 4"                                              # cancel first
+    assert len(set(tail[:len(ja.WINDOW_ESCAPE)])) >= 6                           # then other buttons, not the same one again
+
+
+def test_a_window_open_for_ever_is_tried_even_while_its_text_moves():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    last = None
+    for i in range(ja.WINDOW_MAX_STEPS + 3):
+        last = a.decide(state(1 + 6 * i, msg=1, txt=1000 + i * 3))               # always moving forward: never idle, never restarting
+    assert a.window_escapes == 4 and a.max_win_steps == ja.WINDOW_MAX_STEPS + 3 and last == "A LEFT 6"
+
+
+def test_a_window_that_keeps_restarting_gets_the_escape_buttons():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    t = 2000
+    for i in range(12):
+        a.decide(state(1 + 6 * i, msg=1, txt=t))
+        t = 2000 if i % 2 else 2400 - 4 * i                                      # the parse position goes back again and again
+        t += i % 3 * 2
+    assert a.win_restarts >= ja.WINDOW_RESTARTS and a.window_escapes >= 1
+
+
+def test_the_window_memory_resets_when_the_window_closes():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 100))
+    for i in range(ja.WINDOW_IDLE_AFTER + 2):
+        a.decide(state(1 + 6 * i, msg=1, txt=5))
+    assert a.window_escapes >= 1
+    a.decide(state(500, x=300))
+    assert (a.win_steps, a.win_idle, a.win_restarts, a.win_escape) == (0, 0, 0, 0)
+    assert a.decide(state(506, x=300, msg=1, txt=5)) == "A CROSS 4"             # a new window starts clean
+
+
+def test_the_tutorial_decider_confirms_in_windows_and_walks_otherwise():
+    d = ja.TutorialDecider()
+    assert d.choose({"message_window_open": True}, "", {})[0] == "confirm"
+    assert d.choose({"message_window_open": False}, "", {})[0] == "forward" and d.queries == 2
+
+
+def test_the_new_state_fields_parse_and_are_compared():
+    t = "S pass=4500 cd=14 stage=0 win=19 x=1 y=-1 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=1 ask=1 sel=1 txt=1388582\n"
+    log = jev_run.parse_probe_log(t)
+    assert log["states"][0]["ask"] == 1 and log["states"][0]["sel"] == 1 and log["states"][0]["txt"] == 1388582
+    other = jev_run.parse_probe_log(t.replace("txt=1388582", "txt=1388583"))
+    assert any("pass 4500" in d for d in jev_run.compare_trajectories(log, other) if "end" not in d)
+    assert {"ask", "sel", "txt"} <= set(jev_run.STATE_KEYS)
 
 
 def test_effect_of_movement_and_turning_is_recorded():

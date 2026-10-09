@@ -17,6 +17,10 @@ TURN_EPS = 100          # yaw units (4096 a turn): a yaw change above this with 
 STUCK_AFTER = 3         # consecutive steps with a movement action and no effect
 ESCAPE_AFTER = 5        # after this many, code takes over with the escape sequence
 DEFAULT_MIN_CONFIDENCE = 0.15
+WINDOW_IDLE_AFTER = 30  # steps with a window open and nothing about it changing (the typing delay is at most 29 passes, the step is 6)
+WINDOW_MAX_STEPS = 300  # steps a window may stay open (the first tutorial's is ~150 at the play path's pace) before the code tries things
+WINDOW_RESTARTS = 4     # text restarts in one window episode before the code tries things
+RESTART_BACK = 0x10     # bytes: a parse position that moves back by more than this is the text starting again
 
 # option -> (buttons, hold in passes (None = the step length), description). The buttons are the ones the play path uses
 # (docs/hard.md, "The play path"); START and SELECT are not offered.
@@ -35,6 +39,8 @@ OPTIONS = {
     "sidestep_right": ("R1", None, "hold R1: sidestep right"),
     "wait": ("-", None, "press nothing for one step"),
 }
+# What the code tries when a window will not go away: the buttons of the play path, one per step, round and round.
+WINDOW_ESCAPE = ("cancel", "confirm", "right", "left", "forward", "back", "attack", "wait")
 ESCAPE = ("back", "left", "right", "forward_left", "forward_right", "sidestep_left", "sidestep_right")
 MOVES = ("forward", "forward_left", "forward_right", "left", "right", "back", "sidestep_left", "sidestep_right")
 
@@ -43,7 +49,7 @@ INSTRUCTIONS = (
     "The goal: explore new places by walking into map cells that have not been visited (the neighbour_cell_visits numbers count past visits; "
     "0 means never visited), advance tutorials, text windows and doors, and avoid dying (health is health; when health_lost_last_step is "
     "above 0 something is hurting the player, so shoot it or move away). "
-    "If message_window_open is true, choose confirm to turn the page, or cancel if confirm did not close it. "
+    "If message_window_open is true, choose confirm to turn the page (the code answers questions by itself). "
     "Otherwise pick the action whose entry in what_each_action_did_last_time moves toward the neighbour cell with the fewest visits; an "
     "action that is not listed there has not been tried yet. If stuck is true the last actions did not move the player: choose a different "
     "action from recent_actions."
@@ -104,6 +110,17 @@ class Agent:
         self.stop_reason = None
         self.max_streak = 0
         self.last_answer = None
+        # message windows: how long the current one has been open, whether anything about it moves, how often its text started again
+        self.win_steps = 0
+        self.win_idle = 0
+        self.win_restarts = 0
+        self.win_escape = 0
+        self.want_sel = 1                  # the answer the code gives to a question: 1 = the second (the first tutorial's "again?" is No)
+        self.confirmed_question = False
+        self.window_rule_steps = 0
+        self.window_escapes = 0
+        self.answer_flips = 0
+        self.max_win_steps = 0
 
     # --- memory ------------------------------------------------------------------------------------------------------
     def observe(self, s):
@@ -134,7 +151,31 @@ class Agent:
             elif self.prev_action is not None:
                 self.nomove_streak = 0
         self.max_streak = max(self.max_streak, self.nomove_streak)
+        self.observe_window(s)
         self.prev = s
+
+    def observe_window(self, s):
+        """The message-window memory: consecutive steps open, steps in which nothing about it changed (position of the text, question,
+        selected answer, which slots are open) and restarts of the text (the parse position jumps back)."""
+        if s["msg"] == 0:
+            self.win_steps = self.win_idle = self.win_restarts = self.win_escape = 0
+            self.confirmed_question = False
+            return
+        was_open = self.prev is not None and self.prev["msg"] != 0
+        self.win_steps += 1
+        self.max_win_steps = max(self.max_win_steps, self.win_steps)
+        if not was_open:
+            self.win_idle = self.win_restarts = self.win_escape = 0
+            return
+        sig = lambda t: (t["msg"], t.get("ask", 0), t.get("sel", 0), t.get("txt", 0))  # noqa: E731
+        self.win_idle = self.win_idle + 1 if sig(s) == sig(self.prev) else 0
+        if s.get("txt", 0) < self.prev.get("txt", 0) - RESTART_BACK:
+            self.win_restarts += 1
+            if self.confirmed_question:
+                # the question was confirmed and the text began again: that answer sends the text round, take the other one next time
+                self.want_sel ^= 1
+                self.answer_flips += 1
+        self.confirmed_question = False
 
     def neighbours(self, s):
         cx, cz = cell_of(s["x"], s["z"])
@@ -151,6 +192,8 @@ class Agent:
         return {
             "step": self.steps,
             "message_window_open": s["msg"] != 0,
+            "question_open": s.get("ask", 0) != 0,
+            "steps_in_window": self.win_steps,
             "health": s["hp"],
             "health_lost_last_step": self.hp_lost,
             "visits_to_current_cell": self.visited[cell],
@@ -168,7 +211,7 @@ class Agent:
         """The code's own choice: confirm in a message window, the escape sequence when stuck, else the action whose last effect points at
         the least-visited neighbour, else forward."""
         if s["msg"] != 0:
-            return "cancel" if self.recent and self.recent[-1] == "confirm" and self.recent.count("confirm") >= 3 else "confirm"
+            return "confirm"
         if self.stuck:
             return ESCAPE[(self.nomove_streak - STUCK_AFTER) % len(ESCAPE)]
         nb = self.neighbours(s)
@@ -181,6 +224,24 @@ class Agent:
         if untried:
             return untried[0]
         return "forward"
+
+    def window_action(self, s):
+        """The code's own handling of an open message window, or None to let Jev choose (text pages: confirm). A question is answered by
+        moving the selection to `want_sel` (right = the second answer) and confirming; a window that stays (open too long, nothing
+        changing, the text restarting again and again) gets the buttons of WINDOW_ESCAPE one step at a time."""
+        stuck = (self.win_idle >= WINDOW_IDLE_AFTER or self.win_steps >= WINDOW_MAX_STEPS or self.win_restarts >= WINDOW_RESTARTS)
+        if stuck:
+            action = WINDOW_ESCAPE[self.win_escape % len(WINDOW_ESCAPE)]
+            self.win_escape += 1
+            self.window_escapes += 1
+            return action
+        if s.get("ask", 0):
+            sel = 1 if s.get("sel", 0) else 0
+            if sel != self.want_sel:
+                return "right" if self.want_sel else "left"
+            self.confirmed_question = True
+            return "confirm"
+        return None
 
     # --- the step ------------------------------------------------------------------------------------------------------
     def decide(self, s):
@@ -196,7 +257,11 @@ class Agent:
                 self.stop_reason = stop_text(e)
                 return "Q " + self.stop_reason[:70]
         self.steps += 1
-        if self.nomove_streak >= ESCAPE_AFTER:
+        window = self.window_action(s) if s["msg"] else None
+        if window is not None:
+            action, how = window, "window"
+            self.window_rule_steps += 1
+        elif self.nomove_streak >= ESCAPE_AFTER:
             action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape"
             self.overrides += 1
         else:
@@ -222,7 +287,9 @@ class Agent:
     def summary(self):
         return {"steps": self.steps, "asked": self.asked, "fallbacks": self.fallbacks, "escape_overrides": self.overrides,
                 "cells_visited": len(self.visited), "min_hp": self.min_hp, "died": self.dead, "max_nomove_streak": self.max_streak,
-                "timeline": self.timeline[:40], "actions": dict(self.actions), "stop_reason": self.stop_reason}
+                "timeline": self.timeline[:40], "actions": dict(self.actions), "stop_reason": self.stop_reason,
+                "window_rule_steps": self.window_rule_steps, "window_escapes": self.window_escapes, "answer_flips": self.answer_flips,
+                "max_window_steps": self.max_win_steps}
 
 
 # --- deciders without a network ------------------------------------------------------------------------------------------
@@ -241,6 +308,19 @@ class RandomDecider:
             return "confirm", 1.0, {"confirm": 1.0}
         names = list(criteria)
         option = "forward" if self.rng.random() < self.bias else self.rng.choice(names)
+        return option, 1.0, {option: 1.0}
+
+
+class TutorialDecider:
+    """Dry run with a rule instead of a dice: confirm in a message window, else walk forward (the proof that the player gets through the
+    first tutorial; no network, no randomness)."""
+
+    def __init__(self):
+        self.queries = 0
+
+    def choose(self, state, instructions, criteria):
+        self.queries += 1
+        option = "confirm" if state.get("message_window_open") else "forward"
         return option, 1.0, {option: 1.0}
 
 

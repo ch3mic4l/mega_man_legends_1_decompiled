@@ -99,7 +99,7 @@ def parse_probe_log(text):
     return out
 
 
-STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg")
+STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt")
 
 
 def state_fields(state):

@@ -115,17 +115,34 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --   msg    a bit mask of the five message-window slots (MojiSlot, include/mojislot.h, at D_800BB6B8, 0xC4 bytes each) whose flags word has
 --          bit 31 set. Measured on the play path: slot 0's flags are 0xAC000000..0xA7040000 / 0x87xxxxxx while a text window is open
 --          and 0x00508000 / 0x28100000 / 0 once it is gone, so bit 31 = "shown" (GUESS beyond that)
+--   ask    the same mask for flag bit 0x800 (a yes/no question waiting for an answer). Measured on the play path's first tutorial window
+--          (pass 4526 on; watched every 2 passes, docs/emulator.md "First real run"): the slot's flags are 0x...8000 for text and
+--          0x87008800 in the 13x3 "Read instructions again?" window, where RIGHT changed the byte at +0x71 from 0 to 1 and CROSS then closed
+--          the window; with the byte at 0 CROSS restarted the text. One question only: GUESS beyond it
+--   sel    the signed byte at +0x71 of the first question slot (0 = the first answer selected, 1 = the second; 0 without a question).
+--          It is also what func_80053B40 ors into D_80098B2C (the answer word)
+--   txt    the RAM offset of the parse position (+0x6C) of the first open slot: it moves while the text is typed, stops while the window
+--          waits, and jumps back when the text restarts
 local PLAYER = 0x800B51B0
 local MOJI = 0x800BB6B8
 local function state_pairs()
-    local msg = 0
+    local msg, ask, sel, txt = 0, 0, 0, 0
     for i = 0, 4 do
-        if bit.band(u32(MOJI + i * 0xC4), 0x80000000) ~= 0 then msg = bit.bor(msg, bit.lshift(1, i)) end
+        local slot = MOJI + i * 0xC4
+        local flags = u32(slot)
+        if bit.band(flags, 0x80000000) ~= 0 then
+            if msg == 0 then txt = off(u32(slot + 0x6C)) end
+            msg = bit.bor(msg, bit.lshift(1, i))
+            if bit.band(flags, 0x800) ~= 0 then
+                if ask == 0 then sel = s8(slot + 0x71) end
+                ask = bit.bor(ask, bit.lshift(1, i))
+            end
+        end
     end
     return {
         { "stage", s8(GAME_STAGE) }, { "win", u32(WINDOW_ADDR) }, { "x", s16(0x800B51C4) }, { "y", s16(0x800B51C6) },
         { "z", s16(0x800B51C8) }, { "yaw", s16(0x800B5206) }, { "hp", s16(0x800B521E) }, { "gmode", mem[off(0x800C1B10)] },
-        { "mode", s8(0x800B5320) }, { "msg", msg },
+        { "mode", s8(0x800B5320) }, { "msg", msg }, { "ask", ask }, { "sel", sel }, { "txt", txt },
     }
 end
 

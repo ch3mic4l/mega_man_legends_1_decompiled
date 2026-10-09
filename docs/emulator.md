@@ -658,9 +658,12 @@ Jev call.
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
 | `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`D_800BB6B8 + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
+| `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
+| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
+| `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
 
 **What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
-`step`, `message_window_open` (msg != 0), `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
+`step`, `message_window_open` (msg != 0), `question_open` (ask != 0), `steps_in_window`, `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
 `new_cell_last_step`, `steps_since_new_cell`, `stuck`, `neighbour_cell_visits` (the four neighbours' visit counts on a 512-unit grid of
 (x, z); the raw coordinates are not sent), `recent_actions` (our option names, last 6) and `what_each_action_did_last_time` (our option
 name to `x_plus`/`z_minus`/`x_plus_z_minus`.../`turned_in_place`/`no_movement`). Arithmetic (cells, displacement, stuck) is done in code,
@@ -681,6 +684,14 @@ the escape sequence when stuck, else the action whose last effect points at the 
 3 consecutive movement actions with no displacement (below 40 units) and no turn, not counted while a text window is open or changing; after
 5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
 `gmode` 9 ends the run (`Q the player died`).
+
+*Message windows are the code's* (`Agent.window_action`, from the first real run): a question (`ask`) is answered without asking Jev, by moving
+the selection to the wanted answer (`right` when the second is wanted, `left` for the first; the second at first) and confirming; when the text
+starts again right after a confirmed question the code takes the other answer next time. A plain page is Jev's (confirm). A window gets the
+buttons `cancel, confirm, right, left, forward, back, attack, wait`, one per step and round and round (`WINDOW_ESCAPE`), when nothing about it
+changed (`txt`, `ask`, `sel`, the slots) for 30 steps, when it has stayed open 300 steps (the first tutorial's is ~100), or when its text restarted
+4 times. A run can no longer spend its budget in one window. `play --dry-run --dry-decider tutorial` replaces the random decider by the rule
+"confirm in a window, else forward".
 
 **Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00) are counted **per HTTP attempt**,
 retries included, and checked before each one (and before each backoff sleep: a wait that would pass the time cap ends the run); the transport
@@ -752,6 +763,32 @@ refused), opened `O_NONBLOCK`, and judged on the opened descriptor: a plain file
 512 bytes. None of the three: exit 2 with a message naming all three (the other modes and `--dry-run` need none). The key lives in memory and
 in the `Authorization` header only: never in argv, a log, a file or the repository. HTTP is `http.client` from the standard library (no new
 dependency).
+
+### First real run (r4's player, 2026-10-08) and what it showed
+
+The first live run (`--max-queries 1500`, Jev `jev-latest`) cost **$0.0579** (1,379,550 input tokens, about 920 a request, 177,000 output
+tokens) in 757 s, key in no file, both replays MATCH. But Jev **walked 5 steps and then confirmed 1,495 times**: a message window opened at pass
+4526 and `msg` stayed 1 to the end; position never changed, `stuck` stayed false (not counted while a window is open), `cancel` was never tried,
+Jev's confidence was 0.62-0.95. The instructions said "choose confirm to turn the page", and it did.
+
+*Diagnosis* (scripted replays with the slot area dumped every 2 passes, `MML_JEV_WATCH`; nothing needed a key): the window is the first
+tutorial's. Its text types for about 400 passes (one glyph every 5-29 passes, the pad does not speed it), then a second page, then the 13x3
+window "Read instructions again?" whose selection starts on **Yes**. `confirm` takes Yes, the text starts again (the parse position jumps
+from `0x801531d1` back to `0x8015311b`) and the loop is 156 passes long; the 4-on-2-off `CROSS` tap was never the problem (pages turn with
+it). The hand play path moves the selection first (`RIGHT,8` at pass 5320, byte +0x71 of the slot 0 -> 1) and `CROSS` then closes the window
+(flags `0x87008800` -> `0x87528000` -> `0x00508000`, `msg` 0 at pass 5388). So there was no stuck game and no state field that said "stuck"
+because the window *did* change: its text restarted. Replaying Jev's own script (`real-1/script.txt`, cut at pass 6300) shows the loop
+in 156-pass turns from pass 5072 on.
+
+*Fix*: `ask`, `sel` and `txt` in the state line (table above); the code answers a question itself (right to the second answer, then confirm;
+the other answer if the text restarts after a confirmed question) and treats a window that does not change (30 steps), stays open (300 steps)
+or restarts its text (4 times) as stuck, trying `cancel, confirm, right, left, forward, back, attack, wait` one per step. The request grew by
+`question_open` and `steps_in_window` (2,130 bytes against 2,085, about 930 tokens). **Proof without a key**: `play --dry-run --dry-decider
+tutorial --end-pass 6200` (confirm in a window, else forward) took 284 steps, asked 267 times, the code handled the 2 question steps; the
+window opened at pass 4530, the question at 5076 (`ask` 1, `sel` 0), `sel` 1 at 5082, `msg` 0 at 5088, replays MATCH twice. The hand path
+(`replay`, same fields) has the same window at the same place (x 2822, z -5633), the same text offset at the question (`txt` 1389009), and its
+window closes at pass 5388; the scripted player's at 5088, 300 passes sooner because its `CROSS` taps turn the pages earlier, and at pass 6200 it
+stands at z -11743 (hand path: z -9889).
 
 Tests: `tests/test_jev_play.py` (HTTP mocked, no key needed): request shape, key sources and file rules (symlinked ancestors, a mode changed before the open, a FIFO), redaction through the agent and the persisted files, retries, the three caps per attempt and the dollar reservation, the request log order and confinement, the partial script, the press-script
 round trip and the recording-to-presses conversion, the probe-log parser, stuck detection, the agent's replies and fall-backs, and that the

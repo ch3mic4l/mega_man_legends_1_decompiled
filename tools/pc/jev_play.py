@@ -223,7 +223,8 @@ def play(args):
     budget = jev_client.Budget(args.max_queries, args.max_seconds, args.max_dollars)
     reqlog = None
     if args.dry_run:
-        decider = jev_agent.CappedDecider(jev_agent.RandomDecider(args.seed), budget)
+        inner = jev_agent.TutorialDecider() if args.dry_decider == "tutorial" else jev_agent.RandomDecider(args.seed)
+        decider = jev_agent.CappedDecider(inner, budget)
     else:
         try:
             key = jev_client.load_key()
@@ -235,7 +236,7 @@ def play(args):
     end_pass = args.end_pass or args.from_pass + args.step * (args.max_queries + 2)
     t0 = time.monotonic()
     partial = {"text": None}          # None until Redux has run: a setup error leaves no partial script
-    mode = "dry run, seed %d" % args.seed if args.dry_run else "Jev"
+    mode = ("dry run, %s" % (f"seed {args.seed}" if args.dry_decider == "random" else "tutorial rule")) if args.dry_run else "Jev"
     done = False
     try:
         try:
@@ -272,6 +273,8 @@ def play(args):
     print(f"jev-play: ended at pass {end['pass']} ({end.get('reason')}) after {summ['steps']} steps; wall {wall:.0f} s")
     print(f"jev-play: asked {summ['asked']}, rule fall-backs {summ['fallbacks']}, escape overrides {summ['escape_overrides']}, "
           f"cells visited {summ['cells_visited']}, min health {summ['min_hp']}, died {summ['died']}, stop reason {summ['stop_reason']}")
+    print(f"jev-play: message windows: longest {summ['max_window_steps']} steps, code handled {summ['window_rule_steps']} steps, "
+          f"escape buttons {summ['window_escapes']}, answer flips {summ['answer_flips']}")
     print(f"jev-play: stage/window over time: {summ['timeline'][:12]}")
     print(f"jev-play: {'dry run (nothing sent, nothing spent)' if args.dry_run else 'spend'}: {budget.summary()}")
     print(f"jev-play: press script ({len(script_presses)} presses): {script_path}")
@@ -350,6 +353,8 @@ def main(argv=None):
     common(pl)
     pl.add_argument("--dry-run", action="store_true", help="a seeded random decider: no key, no network")
     pl.add_argument("--seed", type=int, default=1)
+    pl.add_argument("--dry-decider", choices=("random", "tutorial"), default="random",
+                    help="with --dry-run: the seeded random decider, or the rule 'confirm in a window, else forward'")
     pl.add_argument("--from-pass", type=int, default=DEFAULT_FROM, help="the pass the player takes over at (default 4500, the corridor)")
     pl.add_argument("--step", type=int, default=6, help="passes per decision (default 6)")
     pl.add_argument("--end-pass", type=int, default=0)
