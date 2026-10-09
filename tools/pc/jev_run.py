@@ -35,6 +35,7 @@ SetupError = redux_otmap.SetupError
 REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
 BOOT = ROOT / "redux" / "boot_smoke.lua"
 PROBE = ROOT / "redux" / "jev_probe.lua"
+WWATCH_LUA = ROOT / "redux" / "jev_wwatch.lua"
 BUILD = ROOT / "build"
 SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
@@ -209,7 +210,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     elf = Path(elf or ROOT / "build" / "us" / "main.elf").resolve()
     exe = Path(exe or ROOT / "build" / "us" / "ROCK_NEO.EXE")
     for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf), ("EXE (make)", exe),
-                    ("boot script", BOOT), ("probe script", PROBE)):
+                    ("boot script", BOOT), ("probe script", PROBE), ("write-watch module", WWATCH_LUA)):
         if not Path(p).is_file():
             raise SetupError(f"no {what}: {p}")
     out = redux_otmap.under_build(out, "the output directory")
@@ -298,7 +299,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                            MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
                            MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
                            MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
-                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
+                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_WWATCH_LIB", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
                     env.pop(k, None)
                 if presses:
                     env["MML_JEV_PRESS"] = pressscript.press_env(presses)
@@ -312,6 +313,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                 if wwatch:
                     env["MML_JEV_WWATCH"] = wwatch
                     env["MML_JEV_WWATCH_OUT"] = str(work / "wwatch.txt")
+                    env["MML_JEV_WWATCH_LIB"] = str(WWATCH_LUA)
                     env["MML_JEV_WWATCH_FROM"] = str(wwatch_from)
                     env["MML_JEV_WWATCH_MAX"] = str(wwatch_max)
                 if shots:
