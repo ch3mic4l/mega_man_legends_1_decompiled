@@ -3915,7 +3915,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054874);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800548C4);
+/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
+ * reports the load done, set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
+ * sets flag 0x10000000; returns 0. */
+void Cd_enqueue_4_id(u32 arg0);
+s32 func_800548C4(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        Cd_enqueue_4_id(func_80054424(PS1_P(u8, arg0->w6C + 1)));
+    } else if (func_8001D878()) {
+        arg0->cnt = 5;
+        D_80098A58 |= 0x100000;
+        arg0->flags = (arg0->flags | 0x40000) & 0xFEFFFFFF;
+        arg0->w6C += 5;
+    }
+    arg0->flags |= 0x10000000;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005497C);
 
