@@ -64,7 +64,8 @@ void func_8003AC9C(s32, s32);
 s32 func_80048C60(s16 *);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest (src/pc/functest/st05_func_801008F4.c); compiled by make pc-check
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest: src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees: arguments,
+ * call order and count, the reloads of the entry byte, the two asm branches) and, as integration coverage with the real callees, st05_func_801008F4.c; compiled by make pc-check
  * (overlays are not in make nonmatching-check). The match attempt (and 12 min of the permuter) stopped at 5 differing lines, the operand
  * order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the index is written); the same shape
  * as st01's func_80100098 and st07's func_801000B0. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in

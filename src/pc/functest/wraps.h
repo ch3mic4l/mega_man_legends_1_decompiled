@@ -13,6 +13,27 @@ typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
+/* st05_func_801008F4_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
+typedef s32 FtFlagQuery(s32 n);                  /* func_8001DA58 */
+typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
+typedef s32 FtCell(s16 *p);                      /* func_80048C60 */
+typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
+typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
+typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
+typedef void FtMode(s32 arg);                    /* func_8005DC10 */
+typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
+typedef void FtNone(void);                       /* st05__func_80107DB4 */
+
+extern FtFlagQuery *ft_hook_func_8001DA58;
+extern FtStore54 *ft_hook_func_80022FD4;
+extern FtCell *ft_hook_func_80048C60;
+extern FtSwap *ft_hook_func_8003AC9C;
+extern FtSpawn *ft_hook_func_8002EA50;
+extern FtEnv *ft_hook_func_800371A0;
+extern FtMode *ft_hook_func_8005DC10;
+extern FtRow *ft_hook_func_8001E4C4;
+extern FtNone *ft_hook_st05__func_80107DB4;
+
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;

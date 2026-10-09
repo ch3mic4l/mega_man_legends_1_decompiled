@@ -1,5 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801008F4` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_801008F4): the set-up of the
+/* SUPPLEMENTARY integration coverage (the primary equivalence test, with recording doubles for every callee, is st05_func_801008F4_dbl.c): the real callees on one fixture family.
+ * Equivalence test of the FUNCTIONAL `func_801008F4` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_801008F4): the set-up of the
  * Downtown stage's draw parameters and objects for the entry i = D_800C1B61. The expectation comes from the original asm (func_801008F4.s of the matching build's split):
  *
  *   - func_80022FD4(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
