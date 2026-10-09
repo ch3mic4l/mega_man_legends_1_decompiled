@@ -1375,7 +1375,26 @@ s32 func_80040574(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800405F4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040630);
+/* Like func_800402C4 for the pad word of func_8004030C: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
+ * +9 = 6, +0xA = 0 and 1. */
+s32 func_80040630(u8 *rec, s32 arg1) {
+    u16 pad;
+
+    if (D_800C4C48[0] != 0 || arg1 == 0) {
+        pad = *(u16 *)(rec + 0x11C);
+    } else {
+        pad = *(u16 *)(rec + 0x11E);
+    }
+    if ((pad & *(u16 *)(rec + 0x134)) == 0) {
+        return 0;
+    }
+    if ((pad & (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132))) == 0) {
+        return 0;
+    }
+    rec[9] = 6;
+    *(u16 *)(rec + 0xA) = 0;
+    return 1;
+}
 
 s32 func_800406A8(u8 *arg0) {
     if (*(u16 *) (arg0 + 0x11E) & *(u16 *) (arg0 + 0x138)) {
