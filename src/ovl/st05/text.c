@@ -284,13 +284,46 @@ void func_80102374(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801023AC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010249C);
+extern s32 D_800B55E0;
+extern s16 D_800B55EC;
+extern s8 D_800B55F8;
+
+void func_8010249C(StgRec *arg0) {
+    u8 *temp_a1;
+    StgRec *temp_a2;
+
+    temp_a1 = D_800B51B0;
+    temp_a2 = PS1_P(StgRec, arg0->f24);
+    if (arg0->f10 == 0) {
+        D_800B55F8 = 0;
+        *temp_a1 &= 0xFD;
+        D_800B55E0 = (s32) ((u32) D_800B55EC << 0x10);
+        *(s16 *)((u8 *)arg0 + 0x6) = 0; /* PS1-layout */
+    }
+    if (arg0->f10 == 0x46) {
+        temp_a2->f09 = 7;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801024FC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102588);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102854);
+void func_80102854(StgRec *arg0) {
+    StgRec *temp_a1;
+    StgRec *temp_s0;
+
+    temp_a1 = PS1_P(StgRec, arg0->f2C);
+    temp_s0 = PS1_P(StgRec, arg0->f30);
+    if (arg0->f10 == 0) {
+        temp_a1->f0D = 1;
+        temp_a1->f0E = (u8) (temp_a1->f0E + 1);
+    }
+    if (arg0->f10 == 0x122) {
+        func_8003187C((u8 *)temp_a1);
+        temp_s0->f0F = 1;
+    }
+}
 
 extern s8 D_800B5318;
 extern s8 D_800B5319;
@@ -456,7 +489,20 @@ void func_80106524(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106564);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106670);
+void func_80017C30(u32);
+void func_8001F158(void);
+extern u32 D_80098A58;
+
+void func_80106670(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_80053A08(0, 0x78);
+    }
+    if (!(D_80098A58 & 0x08000000)) {
+        func_80017C30(9);
+        arg0->state = 0;
+        func_8001F158();
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801066D4);
 
@@ -464,7 +510,18 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801067A0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801067D0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106840);
+
+void func_80017C30(u32);
+void func_8001F158(void);
+extern u32 D_80098A58;
+
+void func_80106840(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000) && (arg0->f10 >= 0xB6)) {
+        func_80017C30(9);
+        arg0->state = 0;
+        func_8001F158();
+    }
+}
 
 void func_8010689C(void) {}
 
@@ -2008,7 +2065,19 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118090);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011822C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801183FC);
+void func_801183FC(StgRec *arg0) {
+    u8 temp_v0;
+
+    temp_v0 = arg0->f0F + 1;
+    arg0->f0F = temp_v0;
+    if ((s8) temp_v0 == 8) {
+        func_80053A08(0, 4);
+        arg0->f0C = 0;
+        arg0->f0E = 0;
+        arg0->f0F = 0U;
+        arg0->f09 = (u8) (arg0->f09 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118460);
 
@@ -2032,7 +2101,17 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801188C0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118BD0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D1C);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032488(void *rec);
+
+void func_80118D1C(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_800322A8((u8 *)arg0, 0x11, 0);
+        arg0->f09 = (u8) (arg0->f09 + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D74);
 
@@ -2395,7 +2474,15 @@ void func_80124C8C(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80124CAC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80124E28);
+void func_80124E28(u8 *arg0, s16 arg1) {
+    VECTOR sc;
+
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)(arg0 + 0x8C)); /* PS1-layout */
+    sc.vx = arg1;
+    sc.vy = arg1;
+    sc.vz = arg1;
+    ScaleMatrix((MATRIX *)(arg0 + 0x8C), &sc); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80124E88);
 
