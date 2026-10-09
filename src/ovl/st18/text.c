@@ -75,9 +75,9 @@ void func_8010023C(StgRec *arg0) {
     }
 }
 
-void func_80100288(void) {}
+void func_80100288(StgRec *arg0) {}
 
-void func_80100290(void) {}
+void func_80100290(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100298);
 

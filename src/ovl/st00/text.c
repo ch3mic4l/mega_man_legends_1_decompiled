@@ -943,7 +943,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103654);
 extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];
 extern s16 D_800B51C4[];
-s16 func_80031BEC(StgPos *, s16 *, s16, s32);
+s16 func_80031BEC(SVECTOR *, SVECTOR *, s16, s16);
 s32 func_8004B414(u8 *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 
@@ -1029,7 +1029,7 @@ void func_8010388C(StgRec *arg0) {
             *(u16 *)s |= 9;
             return;
         }
-        *(s16 *)(s + 0x44) = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x80);
+        *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
         arg0->f56 = (arg0->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
         break;
     }

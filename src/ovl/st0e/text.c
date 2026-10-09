@@ -56,31 +56,31 @@ void func_8010031C(void) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100370);
 
-void func_80100474(void) {
+void func_80100474(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_801004A4(void) {
+void func_801004A4(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_801004D4(void) {
+void func_801004D4(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_80100504(void) {
+void func_80100504(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_80100534(void) {
+void func_80100534(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }

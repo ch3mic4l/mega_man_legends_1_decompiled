@@ -101,11 +101,11 @@ void func_801005E4(u8 *arg0) {
     }
 }
 
-void func_80100674(void) {}
+void func_80100674(StgRec *arg0) {}
 
-void func_8010067C(void) {}
+void func_8010067C(StgRec *arg0) {}
 
-void func_80100684(void) {}
+void func_80100684(StgRec *arg0) {}
 
 int rand(void);
 extern u32 D_80114A68[];

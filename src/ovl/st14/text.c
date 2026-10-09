@@ -52,13 +52,13 @@ void func_801003F4(void) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100448);
 
-void func_801004B4(void) {
+void func_801004B4(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_801004E4(void) {
+void func_801004E4(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
