@@ -845,8 +845,8 @@ the pictures stay under `build/pc/jev-shots/`, never committed):
   "one corridor, all of the area", which was wrong).** The first nav runs saw a strip x 2593..4063, z -4833 down to a dead end at -11743, and the
   r1 agent's wall memory (see "Why the strip looked closed" below) made it look closed. Across the eight retained trajectories (`nav-f1`, `nav-f2`,
   `nav-r1..3`, and the three r2 frontier runs) the player stood in **55 distinct 512-unit cells**: x from -4575 to 4532, z from -12255 to -4129
-  (the five nav runs alone: 20, 21 with `real-3` and `real-4`, the r1 review's count: the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last
-  at x = 4532). This is **observed coverage, not a measured boundary**: no run stopped because nothing was left to visit. The cells form a "U"
+  (the five nav runs alone: 21, the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last at x = 4532, and (5,-21), which `nav-f1`
+  stood in at pass 5298; `real-3` and `real-4` add no cell). This is **observed coverage, not a measured boundary**: no run stopped because nothing was left to visit. The cells form a "U"
   with a crossbar: the strip at cell x 5 (z -10..-23), a mirror strip at x -7 (z -10..-23), a crossbar along z -20 between them, and a centre
   column at x -1 going north to z -24 (-12255). A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, enemies (green
   robots) enter around pass 5500.
@@ -865,15 +865,14 @@ and when no reachable cell is unvisited it gives `FIGHT_STEPS` = 12 steps of loc
 that fighting, or the events it causes, is what opens the way on; nothing measured says so). `play --dry-run --dry-decider frontier` is the
 decider that follows `unexplored_is` (`tutorial` and `random` remain).
 
-*Why the strip looked closed, and the r2 fix (m7-jevnav r2, review of r1 P1).* The game does **not** slide along a wall: any component of a
-move that points into a wall blocks the whole move (measured at the `nav-f2` dead end, x 2593, yaw 2627). The r1 memory counted every failed walk out of a cell as evidence
+*Why the strip looked closed, and the r2 fix (m7-jevnav r2, review of r1 P1).* The game does **not** slide along a wall for a steep heading: any component of a
+move that points into a wall blocks the whole move (measured at the `nav-f2` dead end, x 2593, yaw 2627; a shallow heading does slide, see r3 below). The r1 memory counted every failed walk out of a cell as evidence
 against that cell edge, so the two oblique `sidestep_left` presses of `nav-f2` at passes 5778..5790 (world direction (-0.62, +0.78), half of it
 along the x = 2593 wall: the game stood still) made `z_plus` of the dead-end cell (5,-23) a "wall" although the player had walked in through it.
 The way out was then gone from the map and the agent reported `nowhere_reachable`, and began its fight bursts, with the rest of the area
 unseen. Now (`Agent.failure`, `note_crossing`, `walk_action`): a failure is evidence only for the edge along the move's dominant axis, and
-only when the move was *aligned* (minor component at most `ALIGN_TAN` = 0.35 of the major) or was a second failure with the minor component
-on the other side (a move whose minor part points away from a flush wall would have succeeded), so oblique failures only produce the word
-`blocked_from_here` for that option; an **observed crossing** of an edge (the player was in one cell, then in its neighbour) is never a
+only when the edge failed `WALL_AFTER` = 2 times and the failures rule out a side wall as the cause (r3 below: one *exactly* cardinal, or two with
+the minor component on opposite sides from the same spot), so oblique failures only produce the word `blocked_from_here` for that option; an **observed crossing** of an edge (the player was in one cell, then in its neighbour) is never a
 wall and clears that edge's failures; and the code's own walk turns the player to line a move up (at most `ALIGN_TURNS_MAX` = 6 turns, never
 reversing within a run, `ALIGN_EPISODES` = 2 per edge) before it presses it, which is where a cardinal wall comes from. Regressions:
 `nav-f2`'s retained states (passes 5574..5802, the corridor behind the dead end stays searchable), an independent no-slide collision model
@@ -921,5 +920,33 @@ No run reported `nowhere_reachable` or began a fight burst, and none left (0, 0x
 (the strip's enemies reach the same spot where the hand play path dies at ~6590); with five walls found, all at z -22/-23 (the dead end's box),
 the way back stayed open in its map. The two other runs walked the crossbar and both side strips (the grid they covered is the "U" above).
 
-After the walk-out the player oscillates between two points of the dead end, health constant, no state change: the next real run is the test of
-the fight rule.
+No r2 run reports a walk-out of the dead end or starts a fight burst (the default run dies in the dead end), so the fight rule has not been exercised
+and nothing here recommends a keyed run to test it. What is missing is the exit itself (see "Not established" above): the only location to investigate is the
+centre column's north end (x about -33, z -12255), where the retained 4506 trajectory stood still at the farthest point reached. A key-free measurement of it
+would be a scripted dry run (`play --dry-run` or `replay` of a press script that gets the player there) with `MML_JEV_WATCH` on the same three regions, to see
+whether anything near that point moves a progress word; it establishes no exit or kill condition, and a keyed run waits for such evidence.
+
+*Side walls and nearly cardinal heads (m7-jevnav r3, review of r2 P1).* The r2 rule took a minor component under 0.02 of the major (about one degree) as
+proof that a failure was the major edge's. It is not: with no slide, even 0.0046 of minor component into a flush side wall (the review's start (3473, -4167,
+3793): yaw 4093 at (4063, -7551), `forward` = (+0.0046, -0.99999), 0.7 units of 160) stops the whole move, so the open edge ((7,-15), z_minus) was walled.
+Now `EXACT_TAN` = 0.001 (0.06 degrees: a heading on the axis to within the rounding of a step), and two failures with the minor component on opposite sides
+count only when made from the same spot (their positions along the minor axis within `SAME_SPOT` = 64 units, which a turn on the spot leaves at 0): a side wall
+within reach can stop only one of them, whereas the same two failures at opposite walls of a passage prove nothing. A one-sided failure keeps the line-up turn
+coming (`ALIGN_EPISODES`), toward the axis and past it; the turn (26 degrees) overshoots the 19-degree window for a nearly cardinal head, the walk then tries that
+oblique heading at once, and if it fails from the same spot the edge is a wall, if it moves the player the failures are forgotten. Two more rules came from
+the first live check of this fix (the 4506 dry run stood in the dead end for 750 steps with 16 cells): **the game does slide along a wall for a shallow
+heading** (`sidestep_left` at yaw 1865, (-0.96, -0.28), at x = 2593: x unchanged, z moved 44 a step; the steeper (-0.62, +0.78) at the same wall stood still, so
+"no slide" holds only for steep headings), so a move that went nowhere along its edge's axis but slid along the other one, in the commanded direction and by at
+most `SLIDE_MAX` = 200 units, counts as a failure of that edge, conclusive at once (the other component got through); and when the escape override is due
+(`ESCAPE_AFTER` blocked presses) while the edge the walk wants has one-sided failures and line-up runs left, the walk's turn (`confirm`) comes before the
+escape sequence, which would otherwise lead the player away from the spot for ever. Regression: the review's start in the independent no-slide property (both
+deciders, 900 steps, every wall found borders the outside of the box), its stationary states (`SIDE_WALL_STATE`), the cardinal and the far-apart cases, the
+turn-past-the-axis confirmation, the slide rule with its three negatives, the escape-before-confirm test, a 5,000-step no-slide walk from that start (no wall
+inside the box, 25 or more edges found, 50 or more cells) and a sliding model (`noslide=False`) from three starts (no wall inside the box, 30 or more cells).
+Measured in the two models (cells covered after 2,500 steps; the box has 69 cells; false walls 0 in all 40 runs), starts (2822,-4833,0), (2593,-11743,2627),
+(4063,-1,1100), (3000,-8000,2627), (3473,-4167,3793), the frontier decider then the tutorial decider: no-slide 69 69 34 69 58 | 34 51 32 50 34, sliding
+69 69 69 54 36 | 34 61 60 55 33. **Not solved:** several starts stall below 69 (an edge whose failures stay one-sided, or a decider that keeps pressing into a
+wall); r2 reached 69 from (3473,-4167,3793) only through the false wall. Live key-free dry runs of the final code (`play --dry-run --dry-decider frontier
+--end-pass 10000`, replay 1/1 MATCH each): from pass 4506 **24 cells**, 39 walls, no death (r2: 50 cells; the first r3 commit: 16), the last ~340 steps spent
+alternating between (1493,-10024) and (1550,-10207) on the crossbar after reaching its west end (cell x 2, z -20); from 4530 **41 cells**, 63 walls (r2: 46). So
+the live walk covers less than r2's did from 4506: the false-wall-free map is also a less lucky one, and the oscillation on the crossbar is an open walker defect.
