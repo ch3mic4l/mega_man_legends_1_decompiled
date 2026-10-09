@@ -39,6 +39,8 @@ EXACT_TAN = 0.001       # ... and exact when at most this (0.06 degrees: a headi
                         # does not slide, so even 0.7 units of minor component into a flush side wall stops the whole move (m7-jevnav r2 review, P1)
 SAME_SPOT = 64          # units along the minor axis: failures this close together (a turn on the spot leaves them at 0) were made from the same place, where
                         # the player cannot be within reach (<= ALIGN_TAN * 160 = 56 units) of the side walls on both sides of a passage
+SPOTS_MAX = 16          # failed positions kept per sign of the minor component (the newest; an opposite pair within SAME_SPOT makes the edge conclusive
+                        # when its second half arrives, so a dropped old position only loses a pair that could still come)
 ALIGN_TURNS_MAX = 6     # consecutive turns the code's walk makes to line a blocked oblique move up with its axis before it tries the move anyway
 ALIGN_EPISODES = 2      # such runs of turns for one edge of one cell, until a walk or a crossing there clears the count (a coarse turn may never line up)
 TURN_STREAK_MAX = 12    # consecutive turn-on-the-spot answers (L1/R1; a turn ramps up to ~430 yaw units a step: about a full circle in 10 steps) before the
@@ -250,7 +252,7 @@ class Agent:
         self.max_code_run = 0
         self.blocked = collections.Counter()   # (cell, compass4) -> failed aligned attempts to walk out of the cell that way; >= WALL_AFTER is a wall
         self.oblique = collections.Counter()   # (cell, compass4) -> failed oblique attempts (evidence about the position and heading, not about the edge)
-        self.pending = {}                      # (cell, compass4) -> [failures, {sign of the minor component: [lowest, highest position along the minor axis]}, an exact one seen]
+        self.pending = {}                      # (cell, compass4) -> [failures, {sign of the minor component: [the positions along the minor axis of its failed attempts]}, an exact one seen]
         self.crossed = set()                   # (cell, compass4): edges the player was seen to cross (either way); these are never walls
         self.align_episodes = collections.Counter()   # (cell, compass4) -> runs of line-up turns made for that edge
         self.align_dir = None                  # the direction of that run of turns
@@ -375,9 +377,10 @@ class Agent:
     @staticmethod
     def slid(wx, wz, dx, dz, sx, sz):
         """True when a move commanded along (wx, wz) went nowhere along the edge's axis (sx, sz) but along the other one, in the commanded
-        direction and by no more than a step (SLIDE_MAX): a slide along a wall, not a carry (a knock-down, a cutscene) or a teleport."""
+        direction and by no more than a step (SLIDE_MAX), the axis displacement itself below MOVE_EPS in either direction (a carry backwards
+        along the axis is not a slide): a slide along a wall, not a carry (a knock-down, a cutscene) or a teleport."""
         lat_c, lat = (wz, dz) if sx else (wx, dx)
-        return dx * sx + dz * sz < MOVE_EPS and lat * lat_c > 0 and abs(lat) <= SLIDE_MAX
+        return abs(dx * sx + dz * sz) < MOVE_EPS and lat * lat_c > 0 and abs(lat) <= SLIDE_MAX
 
     def can_judge(self, s):
         """True when the previous action's effect says something about the map: the game takes no pad input while knocked down or in a window."""
@@ -396,8 +399,10 @@ class Agent:
         if slid or abs(minor) <= EXACT_TAN * abs(major):
             ev[2] = True
         else:
-            span = ev[1].setdefault(minor > 0, [lateral, lateral])
-            span[0], span[1] = min(span[0], lateral), max(span[1], lateral)
+            seen = ev[1].setdefault(minor > 0, [])
+            if lateral not in seen:
+                seen.append(lateral)
+                del seen[:-SPOTS_MAX]
         if not aligned(wx, wz):
             self.oblique[key] += 1
         if ev[0] >= WALL_AFTER and self.conclusive(ev):
@@ -411,8 +416,7 @@ class Agent:
             return True
         if len(ev[1]) < 2:
             return False
-        (lo_a, hi_a), (lo_b, hi_b) = ev[1][True], ev[1][False]
-        return max(lo_a - hi_b, lo_b - hi_a, 0) <= SAME_SPOT
+        return any(abs(a - b) <= SAME_SPOT for a in ev[1][True] for b in ev[1][False])
 
     def note_crossing(self, a, b):
         """An observed move from one cell into the one next to it: that edge is open (either way), whatever failed there before or fails later."""

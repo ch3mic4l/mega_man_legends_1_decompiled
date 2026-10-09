@@ -2583,6 +2583,28 @@ def test_a_nearly_cardinal_failure_beside_a_side_wall_is_no_wall_but_a_cardinal_
     assert not c.is_wall(*key) and not ja.Agent.conclusive(c.pending[key])
 
 
+def test_opposite_sign_failures_interleaved_between_unsampled_positions_are_no_confirmation():
+    # the r3 review: `forward` at yaw 4093 (+0.0046 minor) at lateral 3100 and 3300, then yaw 3 (the other side) at 3200: the nearest opposite pair is
+    # 100 units apart (> SAME_SPOT), whatever lies between the two failures of one sign
+    key = ((6, -15), "z_minus")
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)]))
+    for yaw, lat in ((4093, 3100), (4093, 3300), (3, 3200)):
+        wx, wz = ja.world_dir("forward", yaw)
+        a.failure(key, wx, wz, lat)
+    assert a.pending[key][0] == 3 and not ja.Agent.conclusive(a.pending[key]) and not a.is_wall(*key) and a.blocked[key] == 0
+    assert a.pending[key][1] == {True: [3100, 3300], False: [3200]}
+    # an observed pair within SAME_SPOT is the confirmation, wherever the other failures were
+    wx, wz = ja.world_dir("forward", 3)
+    a.failure(key, wx, wz, 3300 - ja.SAME_SPOT)
+    assert ja.Agent.conclusive(a.pending[key]) and a.is_wall(*key)
+    # the kept positions are bounded
+    b = ja.Agent(ja.ScriptedDecider([("wait", 1.0)]))
+    wx, wz = ja.world_dir("forward", 4093)
+    for lat in range(0, 100 * 50, 100):
+        b.failure(key, wx, wz, lat)
+    assert len(b.pending[key][1][True]) == ja.SPOTS_MAX and not b.is_wall(*key)
+
+
 def test_the_walk_confirms_a_nearly_cardinal_failure_with_a_turn_past_the_axis():
     # the corridor cell (7, -15) with its sides walled, the way on at z_minus; two failed `forward` from the side-wall state
     a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 400))
@@ -2647,6 +2669,22 @@ def test_a_move_that_slides_along_a_wall_counts_against_the_edge_it_pointed_at_b
     for i in range(3):
         c.decide(state(1 + 6 * i, x=2593 - 150 * i, z=-11200 - 44 * i, yaw=1865))
     assert c.blocked[key] == 0
+
+
+def test_a_carry_backwards_along_the_axis_is_no_slide():
+    # the r3 review: `sidestep_left` at yaw 1865 is (-0.96, -0.28); a player carried (+100, -44) each step moves 100 units AGAINST the edge x_minus
+    # while its lateral component matches the command. The measured slide (dx=0, dz=-44) stays one.
+    key = ((0, 0), "x_minus")
+    a = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i in range(3):
+        a.decide(state(1 + 6 * i, x=100 + 100 * i, z=300 - 44 * i, yaw=1865))
+    assert a.blocked[key] == 0 and not a.is_wall(*key) and a.walls == 0 and key not in a.pending
+    assert not ja.Agent.slid(-0.96, -0.28, +100, -44, -1, 0) and not ja.Agent.slid(-0.96, -0.28, +10000, -44, -1, 0)
+    assert ja.Agent.slid(-0.96, -0.28, 0, -44, -1, 0) and ja.Agent.slid(-0.96, -0.28, -10, -44, -1, 0)     # no movement along the axis: a slide
+    b = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i in range(3):                                     # a large carry, dx=10000 each step
+        b.decide(state(1 + 6 * i, x=100 + 10000 * i, z=300 - 44 * i, yaw=1865))
+    assert b.blocked[key] == 0 and not b.is_wall(*key) and key not in b.pending
 
 
 def test_the_escape_override_first_turns_past_the_axis_for_an_edge_with_one_sided_failures():

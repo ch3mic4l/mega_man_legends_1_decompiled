@@ -930,14 +930,14 @@ whether anything near that point moves a progress word; it establishes no exit o
 proof that a failure was the major edge's. It is not: with no slide, even 0.0046 of minor component into a flush side wall (the review's start (3473, -4167,
 3793): yaw 4093 at (4063, -7551), `forward` = (+0.0046, -0.99999), 0.7 units of 160) stops the whole move, so the open edge ((7,-15), z_minus) was walled.
 Now `EXACT_TAN` = 0.001 (0.06 degrees: a heading on the axis to within the rounding of a step), and two failures with the minor component on opposite sides
-count only when made from the same spot (their positions along the minor axis within `SAME_SPOT` = 64 units, which a turn on the spot leaves at 0): a side wall
+count only when made from the same spot (an actual failed attempt of each sign, their positions along the minor axis within `SAME_SPOT` = 64 units, which a turn on the spot leaves at 0; the failed positions are kept, at most `SPOTS_MAX` = 16 per sign, and nothing between two of them counts as observed (r4)): a side wall
 within reach can stop only one of them, whereas the same two failures at opposite walls of a passage prove nothing. A one-sided failure keeps the line-up turn
 coming (`ALIGN_EPISODES`), toward the axis and past it; the turn (26 degrees) overshoots the 19-degree window for a nearly cardinal head, the walk then tries that
 oblique heading at once, and if it fails from the same spot the edge is a wall, if it moves the player the failures are forgotten. Two more rules came from
 the first live check of this fix (the 4506 dry run stood in the dead end for 750 steps with 16 cells): **the game does slide along a wall for a shallow
 heading** (`sidestep_left` at yaw 1865, (-0.96, -0.28), at x = 2593: x unchanged, z moved 44 a step; the steeper (-0.62, +0.78) at the same wall stood still, so
 "no slide" holds only for steep headings), so a move that went nowhere along its edge's axis but slid along the other one, in the commanded direction and by at
-most `SLIDE_MAX` = 200 units, counts as a failure of that edge, conclusive at once (the other component got through); and when the escape override is due
+most `SLIDE_MAX` = 200 units, the displacement along the edge's axis itself below `MOVE_EPS` in absolute value (a carry backwards along the axis is not a slide; r4), counts as a failure of that edge, conclusive at once (the other component got through); and when the escape override is due
 (`ESCAPE_AFTER` blocked presses) while the edge the walk wants has one-sided failures and line-up runs left, the walk's turn (`confirm`) comes before the
 escape sequence, which would otherwise lead the player away from the spot for ever. Regression: the review's start in the independent no-slide property (both
 deciders, 900 steps, every wall found borders the outside of the box), its stationary states (`SIDE_WALL_STATE`), the cardinal and the far-apart cases, the
