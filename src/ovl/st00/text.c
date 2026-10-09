@@ -847,7 +847,7 @@ extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, void *);
 void func_80047228(void *, void *, s32);
 void func_80103FAC(StgRec *);
-void func_801041B0(StgRec *);
+s32 func_801041B0(StgRec *);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
@@ -950,7 +950,88 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103FAC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104078);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801041B0);
+extern StgPos D_8011BF08;
+s16 func_80031198(StgPos *, u8 *);
+
+/* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
+ * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
+ * 0 the group flag 2 is cleared and 0x48 set and the tick becomes the step length of the descriptor (D_80098844 by the byte +2, the halfword group +6, byte +9).
+ * With group flag 8 the step counter +0xA runs up by the tick: below the length (and bit 0x20000000 clear) the sound is 0xA0 (the first descriptor sets the
+ * animation 6), else, unless the animation is 5, sound 0xA2 and the turn: func_80031198 gives the angle to the target (the position, or D_8011BF08 when group
+ * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
+ * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
+s32 func_801041B0(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    u32 w = *(u32 *)(s + 0x14);
+    s32 a = w & 0xFFFFFF;
+    u16 sum;
+    s16 id;
+
+    if (a != 0) {
+        if (w & 0x38000000) {
+            *(u16 *)((u8 *)arg0 + 0xB2) = *(u16 *)((u8 *)arg0 + 0x6E);
+            *(u16 *)((u8 *)arg0 + 0x6E) -= a;
+            if ((s16)*(u16 *)((u8 *)arg0 + 0x6E) <= 0) {
+                *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
+                a = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9];
+            }
+            if (*(u16 *)s & 8) {
+                sum = *(u16 *)(s + 0xA) + a;
+                *(u16 *)(s + 0xA) = sum;
+                if (!(*(u32 *)(s + 0x14) & 0x20000000)
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
+                    if (*(s16 *)(s + 6) == 0) {
+                        if (arg0->f09 != 6) {
+                            *(u16 *)&arg0->state = 0;
+                        }
+                        arg0->f09 = 6;
+                    }
+                    goto call_a0;
+                }
+                if (arg0->f09 == 5) {
+                    goto call_a0;
+                }
+                func_8001A050(0xA2, &arg0->pos);
+                if (*(u16 *)(s + 0x22) & 1) {
+                    *(s16 *)(s + 0x44) = func_80031198(&arg0->pos, s + 0x1C);
+                    if ((((arg0->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
+                        arg0->f09 = 7;
+                        arg0->f56 = *(u16 *)(s + 0x44);
+                    } else {
+                        arg0->f09 = 8;
+                        arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                    }
+                } else {
+                    *(s16 *)(s + 0x44) = func_80031198(&D_8011BF08, s + 0x1C);
+                    if ((((*(s16 *)(s + 0x44) - arg0->f56) + 0x400) & 0xFFF) < 0x800) {
+                        arg0->f09 = 8;
+                        arg0->f56 = *(u16 *)(s + 0x44);
+                    } else {
+                        arg0->f09 = 7;
+                        arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                    }
+                }
+                *(u16 *)&arg0->state = 0;
+                *(u16 *)(s + 0xA) = 0;
+            } else {
+                if ((*(u32 *)(s + 0x14) & 0x20000000)
+                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
+                    id = 0xA2;
+                    if (arg0->f09 == 5) {
+call_a0:
+                        id = 0xA0;
+                    }
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+            arg0->f03 &= 0xBF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104474);
 
