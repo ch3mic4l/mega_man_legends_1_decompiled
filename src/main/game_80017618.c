@@ -819,7 +819,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800198C0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019918);
+extern s16 D_8008222C;
+
+/* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
+void func_80019918(void) {
+    s16 v;
+
+    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+        v = 0x39;
+    } else {
+        if (func_8001DA58(0x212) == 0 || func_8001DA58(0x213) != 0) {
+            v = 7;
+        } else {
+            v = 0x39;
+        }
+    }
+    D_8008222C = v;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001997C);
 
