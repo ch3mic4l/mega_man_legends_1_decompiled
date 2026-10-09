@@ -582,6 +582,7 @@ static void sweep(u32 n) {
         case 5: cs.rec = RR + (cs.t & 15u) * 0x10u + 8u - 0x6Eu + ((r3 >> 8) & 1u); break;
         default: cs.rec = ent - 0x1Au + 2u * ((r3 >> 8) % 8u); break;     /* the entry lies on the 16.16 words and +0x18 */
         }
+        cs.rec &= ~3u; /* the real record is a word-aligned struct (UBSan alignment); an overlapping placement stays 4-aligned */
         if (cs.rec + SZ_R >= PS1_RAM_SIZE) {
             cs.rec = 0x00140000u;
         }
@@ -637,6 +638,11 @@ void functest_st05_func_80118FF8(void) {
     }
     printf("\n");
     for (i = F_C_UNSIGNED; i < F_NFLAW; i++) {
+        if (i == F_E1_BEFORE_X) {
+            /* with a 4-aligned record (what the game has) the halfword store at +0x14 can only land on the entry's first halfword, so reading the second one early
+             * is unobservable; it was rejected while unaligned placements were swept (UBSan forbids them), and stays as a documented equivalent */
+            continue;
+        }
         if (rejected[i] == 0) {
             fprintf(stderr, "func_80118FF8: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
