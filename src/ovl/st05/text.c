@@ -359,7 +359,82 @@ void func_80106C08(void) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106CCC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106E38);
+extern s8 D_800C4C4C;
+extern s32 D_80130A2C, D_80130A34;
+extern s16 D_80130A3C[];
+void func_80107CEC(void);
+
+/* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
+ * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
+ * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
+void func_80106E38(TitleCtl *c) {
+    s32 st = c->state;
+    if (st == 3) {
+        goto s3;
+    }
+    if (st < 4) {
+        if (st == 1) {
+            goto s1;
+        }
+        if (st < 2) {
+            if (st == 0) {
+                goto s0;
+            }
+            return;
+        }
+        goto s2;
+    }
+    if (st == 5) {
+        goto s5;
+    }
+    if (st < 5) {
+        goto s4;
+    }
+    return;
+s0:
+    func_8003AC9C(func_80048C60(D_80130A3C), 0xB0E00);
+    if (func_8001DA58(0x59) != 0) {
+        c->state = 5;
+    } else if (func_8001DA58(9) != 0) {
+        c->state = 3;
+    } else {
+        func_8001DDE4(0xE);
+        func_8001E4C4(&D_801309B4, &D_80130A2C);
+        D_800C4C4C = 1;
+        func_80107CEC();
+        c->state++;
+    }
+    return;
+s1:
+    if (func_8001DA58(0x611) != 0) {
+        func_8001DDE4(0xE);
+        D_800C4C4C = 2;
+        c->state++;
+    }
+    return;
+s2:
+    if (func_8001DA58(0x620) != 0) {
+        func_8001DA8C(0x621);
+        func_8001DDE4(6);
+        c->state++;
+    }
+    return;
+s3:
+    func_8001E4C4(&D_801309B4, &D_80130A2C);
+    c->state++;
+    return;
+s4:
+    if (func_8001DA58(0x660) != 0) {
+        func_8001DA8C(0x59);
+        func_8001DDE4(7);
+        c->state++;
+    }
+    return;
+s5:
+    func_80105C18(6);
+    func_8001E4C4(&D_801309B4, &D_80130A34);
+    c->state = 0xFF;
+}
 
 void func_80107010(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -470,7 +545,12 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107950);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801079D0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107CC8);
+/* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
+s32 func_80107CC8(TitleCtl *c) {
+    c->state = 0;
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107CEC);
 
