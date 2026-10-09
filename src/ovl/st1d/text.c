@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 
@@ -22,7 +23,23 @@ void func_80031824(u8 *arg0);
 
 void func_8003187C(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100288);
+extern s8 D_800B5320;
+extern s32 D_801140A4;
+extern s32 D_80114244;
+extern s32 D_801142A4;
+extern s32 D_801142CC;
+extern s32 D_8011430C;
+extern s32 D_80114394;
+
+void func_80100288(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_801140A4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80114244);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801142A4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_801142CC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011430C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_80114394);
+    D_800B5320 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801002F8);
 
@@ -40,7 +57,27 @@ void func_80100470(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114A28[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801004C4);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+
+/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
+void func_801004C4(u8 *arg0) {
+    switch (arg0[0x4]) {
+    case 0:
+        if (func_8001DA58(0x66U) == 0) {
+            func_8001E460(0, 1, 0);
+            arg0[0x4] = arg0[0x4] + 1;
+        } else {
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x616U) != 0) {
+            func_8001E460(0, 0, 0);
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100554);
 
@@ -90,7 +127,25 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801029F4);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102A84);
+void func_80102A84(u8 *arg0) {
+    u16 temp_v1;
+    u32 t16;
+
+    /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
+    if ((s8)arg0[0xA7] == -1) {
+        arg0[0xAC] = 1;
+        func_800322A8(arg0, 1, 0);
+        *(s16 *)&arg0[0x44] = 0xC;
+        temp_v1 = *(u16 *)&arg0[0x426];
+        arg0[0x0A] = 0;
+        arg0[0x0B] = 0;
+        arg0[0x43B] = 0;
+        *(s16 *)&arg0[0x42E] = 0;
+        t16 = (u32)temp_v1 << 0x10;
+        arg0[0x0C] &= 0x3F;
+        *(u16 *)&arg0[0x426] = (u16)((((s32)t16 >> 0x10) + (s32)(t16 >> 0x1F)) >> 1);
+    }
+}
 
 void func_80102B08(StgRec *arg0) {
     if (arg0->fA7 == -1) {
@@ -523,7 +578,20 @@ void func_8010F02C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010F074);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010F110);
+void func_8010F110(u8 *arg0) {
+    /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
+    if ((s8)arg0[0xA7] == -1) {
+        arg0[0xAC] = 1;
+        func_800322A8(arg0, 1, 0);
+        *(s16 *)&arg0[0x44] = 0x80;
+        arg0[0x09] = 0;
+        arg0[0x0A] = 0;
+        arg0[0x0F] = 0;
+        arg0[0x385] = 0x78;
+        arg0[0x384] = 0;
+        arg0[0xCA] &= 0xFC;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010F180);
 
@@ -542,7 +610,18 @@ void func_8010F690(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010F6D0);
+void func_8010F6D0(u8 *arg0) {
+    /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
+    arg0[0xAC] = 2;
+    func_800322A8(arg0, 2, 0);
+    arg0[0x0A] = 3;
+    *(s16 *)&arg0[0x44] = 0x2D0;
+    *(s16 *)&arg0[0x382] = 0x10;
+    arg0[0x387] = 0xF;
+    arg0[0x64] = 0x10;
+    arg0[0x65] = 0x10;
+    arg0[0x66] = 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010F738);
 
