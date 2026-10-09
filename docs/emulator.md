@@ -950,3 +950,49 @@ wall); r2 reached 69 from (3473,-4167,3793) only through the false wall. Live ke
 --end-pass 10000`, replay 1/1 MATCH each): from pass 4506 **24 cells**, 39 walls, no death (r2: 50 cells; the first r3 commit: 16), the last ~340 steps spent
 alternating between (1493,-10024) and (1550,-10207) on the crossbar after reaching its west end (cell x 2, z -20); from 4530 **41 cells**, 63 walls (r2: 46). So
 the live walk covers less than r2's did from 4506: the false-wall-free map is also a less lucky one, and the oscillation on the crossbar is an open walker defect.
+
+### What leaves the first area? A key-free measurement (m7-jevexit r1, 2026-10-09)
+
+**Result: nothing found.** No scripted or walked state of the first area, reached through the 21-press hand path or the walker's `fight-d1` run, writes the
+stage-change request byte (`Game_work`+0x81, 0x800C1B91), `Game_stage` (0x800C1B60), the area byte (0x800C1B61), `Sce_flag` (0x800BE378..), or the spawn
+record (`D_800C3558..`) after the title/tutorial set-up (passes about 4300-4502) and, in the hand run, the death path (6495-6496: state byte 0x103 -> 0x203 ->
+0x209 by `func_80041AB0`, `func_80016798` at 6496). There is no goal signal to put in the state line, so `jev_agent` is unchanged.
+
+*Tools added (diagnostics only, `replay`; the probe stays passive and the end picture is identical with them on: a replay with the write watch had the
+same end picture SHA-1 as one without).* `--wwatch 0xADDR:0xLEN[,...]` (`MML_JEV_WWATCH`): Write breakpoints on the ranges, one line
+`wr <pass> 0x<addr> w<width> pc= ra= old= new=` for a store that **changes** the word (a store of the same value is not logged), from `--wwatch-from`, at most
+`--wwatch-max` (default 20000) lines, to `<out>/wwatch.txt`. `--shots P,P,...`: the display area of those passes as `<out>/shot<P>.raw` (game output under
+`build/`, never committed). `--watch`/`--watch-every`/`--watch-from` (existing probe options) are now reachable from `replay`. A wide 30-pass RAM diff was too
+noisy (animation, primitive buffers, texture staging); a change-only write watch on the few game-state ranges with the writer's pc/ra was what worked.
+
+*What was tried.* (1) The hand path to the centre column's north end, (x, z) = (-33, -12255) from pass 6468 (the stand-still point of the retained 4506
+trajectory), with `MML_JEV_WATCH` on the three regions. A dead-end corner: the Π-shaped minimap (it reveals the explored area as the player moves) ends there,
+two round green enemies come in from the south-east. (2) An interaction script (`exit-r1-e1`, 339 presses to pass 6900) from that spot: face
+north, CROSS, walk into the wall (x -117 / -51 after the push), CIRCLE/TRIANGLE, turns (yaw 3752 -> 3864 -> 3552 -> 3320), a lock-on and fire (lock = fire = 1
+at pass 6732), then back out through the corridor (end at (-460, -11425), hp 2). Over passes 6400-6900 the write watch on the request byte, `Game_stage`, area,
+`Sce_flag` and the spawn record logged **nothing**; the only Game_work store was 0x800C1B1A (`func_80016BF4`+0x104, once at
+6400). Nothing in the picture changed either (screens at 6486, 6520, 6600, 6700: wall, then two enemies). (3) The walker's `fight-d1` run to pass 6700,
+with 24 screens (4620 .. 6690) and a write watch on 0x800B0000..0x800CFFFF from 5815: the minimap grows from a bar to a U/L shape and the player moves east
+then south-west (x 3463 -> -3074); no store to the request byte, the stage, the area or `Sce_flag`. A Redux run of the same script with the screenshots
+requested diverged from the unrequested run from pass 5562 (the probe's screenshot call is not free of the game's timing); the screenshot runs are for
+looking only, the watch runs (no shots) are the ones that compare.
+
+*Does killing an enemy set a flag?* Not one that shows. In the `fight-d1` run, the only Game_work words that change around the hits and the kill (passes
+5815-5885) are: the frame counter (+0xC), **0x800C1B2C** (+0x1C), written by `func_80043294` (still `INCLUDE_ASM`, `src/main/game_800426F8.c`) from
+`func_80046A0C`+0xe8 at passes 5833, 5835, 5868 with the values 0 -> 0 -> 5 -> 0xA, and 0x800C1D12/14/16 (half words written by `func_8001A834`+0x108, values that
+look like map/screen positions, 0x04A9, 0x02C0, 0x0296: not a flag). `func_80043294(amount, k, which)` adds `amount` to 0x800C1B2C and clamps it to 0xF423F
+(999,999) or, for `k` = 0, subtracts it from 0x800C1B30/0x800C1B34: so 0x800C1B2C is a money-style counter (Zenny: the enemy's drop), 0x800C1B30/34 its
+siblings. It rises with a pickup; it is not a progress or exit signal. The hand path's attack (about 5995-6060) did not change it. No `Sce_flag` word and no
+spawn-record word changed at a kill.
+
+*Where an exit would show.* Static reading of `src/main/game_800155A4.c` (`func_800158F0`, state 2 sub 2): the request byte 0x800C1B91 = 1 gives state 5, = 2 gives
+state 6; state 6 sub 6 loads the new stage when the spawn record's `b16` (`D_800C3558`) differs from `Game_stage` (b50). The other stage
+overlays set it from event scripts (st03 `func_80104B80`), and `data.data.s` holds a table pointer to 0x800C1B91. If a real run ever leaves the area, the first
+words to change are therefore **0x800C1B91** (request), **0x800C1B10** (state byte; 2 -> 5/6), **0x800C1B60/61** (stage/area) and the window word (0x80100000), and
+those are the fields to add to the state line (`req`, state byte) when something sets them. EBD event data is still undecoded (`docs/formats/ebd.md`), so what
+raises the request in st00 is unknown; the first area is "Ocean Tower" per `docs/stages.md`.
+
+*Remains.* (a) Other places than the centre column's north end: the crossbar's ends and the legs of the Π (the walker covers 24-41 cells of 69; none of its runs
+stood anywhere that has an event); (b) a write watch on the stage window and the actor/enemy table to see an enemy-count word (here only the money counter and
+the position words were found); (c) decode the st00 EBD records (what an event trigger looks like), which would say where the request is raised; (d) a keyed run
+cannot be justified by this evidence: with no goal signal it would only explore.
