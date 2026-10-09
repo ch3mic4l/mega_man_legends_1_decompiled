@@ -24,10 +24,10 @@ s32 func_80107110(s32 arg0);
 void func_801022DC(s32 arg0, s32 arg1);
 
 void func_80017C30(s32);
-void func_8002F9C4(StgRec *, u8 *);
-void func_800322A8(StgRec *, s32, s32);
+void func_8002F9C4(u8 *, u8 *);
+void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002FEA4(StgRec *, s16, s16, s16);
+void func_8002FEA4(u8 *, s16, s16, s16);
 
 
 void func_800319F4(u8 *arg0);
@@ -1070,7 +1070,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801123AC);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80112420);
 
 void func_80112494(StgRec *arg0) {
-    func_8002FEA4(arg0, arg0->f44, arg0->f46, 0);
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
     func_80032488(arg0);
 }
 
@@ -1271,7 +1271,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80117950);
 
 void func_80117AB4(StgRec *arg0) {
     arg0->f00 = (u8) (arg0->f00 | 2);
-    func_8002F9C4(arg0, 0);
+    func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
     *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
     arg0->f15E = 0x4210;
@@ -1766,7 +1766,7 @@ void func_801279E8(StgRec *arg0) {
     arg0->f02 = 0x16;
     arg0->f03 = 1;
     arg0->f00 |= 6;
-    func_8002F9C4(arg0, &arg0->f03);
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
     arg0->f02 = 0x37;
     arg0->f03 = 3;
     arg0->f40 = 0x2C808080;
