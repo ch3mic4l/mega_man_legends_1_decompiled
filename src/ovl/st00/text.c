@@ -940,7 +940,100 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103554);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103654);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010388C);
+extern u8 D_8011BEEC[];
+extern u8 D_8011BEF8[];
+extern s16 D_800B51C4[];
+s16 func_80031BEC(StgPos *, s16 *, s16, s32);
+s32 func_8004B414(u8 *);
+void func_8002FEA4(u8 *, s32, s32, s32);
+
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with
+ * record flag bit 6 of +3, the step table D_8011BEF8 (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
+ * or else D_8011BEEC (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
+ * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
+ * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
+ * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
+void func_8010388C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s32 v;
+    s32 r;
+    s32 t;
+    u8 *tab;
+    u8 b;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xC;
+        *(s16 *)(s + 8) = 0;
+        *(u16 *)s &= 0xFFF7;
+        if (arg0->f03 & 0x40) {
+            arg0->f44 = 8;
+            tab = D_8011BEF8;
+            *(u32 *)(s + 0x3C) = PS1_A(tab);
+            b = *tab;
+            *(s16 *)(s + 2) = 7;
+            *(u16 *)(s + 4) = b;
+            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xB];
+        } else {
+            arg0->f44 = 0x10;
+            *(u32 *)(s + 0x3C) = PS1_A(D_8011BEEC);
+            *(u16 *)(s + 4) = D_8011BEEC[0];
+        }
+        if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
+            *(u16 *)s &= 0xFFFB;
+        }
+    case 1:
+        if (*(s16 *)(s + 4) < 0) {
+            arg0->state = 2;
+        }
+    case 2:
+        t = *(u16 *)(s + 4) - 1;
+        *(s16 *)(s + 4) = t;
+        v = PS1_P(u8, *(u32 *)(s + 0x3C))[arg0->f0B + 1] - t;
+        arg0->f46 = v * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 16, arg0->f46 * 16, 0);
+        r = func_8004B414((u8 *)arg0);
+        *(s32 *)(s + 0x48) = r;
+        if (r == 0) {
+            return;
+        }
+        if (r & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (*(s32 *)(s + 0x48) & 0x1000) {
+            func_8001A050(0xDE, &arg0->pos);
+            arg0->f0B += 2;
+            if (arg0->f0B < 0xA) {
+                arg0->state = 1;
+                arg0->fAC += 1;
+                if (arg0->f03 & 0x40) {
+                    arg0->f44 = 8;
+                } else {
+                    arg0->f44 = 0x10;
+                }
+                *(s16 *)(s + 4) = PS1_P(u8, *(u32 *)(s + 0x3C))[arg0->f0B];
+                *(u16 *)s |= 8;
+            } else if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
+                *(u16 *)s |= 1;
+            } else {
+                arg0->state = 3;
+                arg0->fAC = 0x11;
+                *(s16 *)(s + 4) = 0x12;
+            }
+        }
+        break;
+    case 3:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            *(u16 *)s |= 9;
+            return;
+        }
+        *(s16 *)(s + 0x44) = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x80);
+        arg0->f56 = (arg0->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103B58);
 
@@ -1246,7 +1339,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801053B8);
 
 s32 func_8001DA58(u32);
 s32 func_8004B414(u8 *);
-void func_8002FEA4(u8 *, s16, s16, s16);
+void func_8002FEA4(u8 *, s32, s32, s32);
 
 void func_80105740(StgRec *arg0) {
     StgSub *s = &arg0->sub;
