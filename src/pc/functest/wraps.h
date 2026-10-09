@@ -52,7 +52,13 @@ typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
-    FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C, FTG_N
+    FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
+    /* st05_func_80118DE0.c (the stage object's step driver) */
+    FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C, FTG_N
 };
+
+/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
+typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+extern FtEffect41BC *ft_hook_func_800341BC;
 
 #endif

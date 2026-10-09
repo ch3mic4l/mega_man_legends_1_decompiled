@@ -167,3 +167,19 @@ FTG_V(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
+
+/* the callees of func_80118DE0 (st05_func_80118DE0.c): the generic hook again, and func_800341BC's own */
+FTG_R(FTG_RAND, psyq_rand, (void), (), 0, 0, 0)
+FTG_V(FTG_22A8, func_800322A8, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_2304, func_80032304, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_2488, func_80032488, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_2538, func_80032538, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
+FTG_R(FTG_B414, func_8004B414, (u8 * a), (a), a, 0, 0)
+FTG_R(FTG_8E6C, func_80048E6C, (u8 * a), (a), a, 0, 0)
+
+FtEffect41BC *ft_hook_func_800341BC;
+s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
+}

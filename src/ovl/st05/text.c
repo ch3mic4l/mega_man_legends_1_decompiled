@@ -1385,7 +1385,83 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D1C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D74);
 
+extern u32 D_801318F4[];
+void func_800322A8(u8 *, s32, s32);
+void func_80032304(u8 *, s32, s32);
+void func_80032488(u8 *);
+void func_80032538(u8 *);
+void func_8003346C(u8 *);
+s32 func_8004B414(u8 *);
+s32 func_80048E6C(u8 *);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+
+typedef void St05ObjFn(u8 *, u8 *);
+
+/* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
+ * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
+ * the kind handler D_801318F4[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
+ * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (func_80032304 or func_80032538), puts the
+ * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
+ * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
+ * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
+ * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
+ * src/pc/functest/st05_func_80118DE0.c. */
+#ifdef NON_MATCHING
+void func_80118DE0(u8 *rec) {
+    u8 *s = rec + 0x328;
+    s32 r;
+    s32 a1;
+    s16 t;
+    s32 u;
+    u16 *sp;
+
+    rec[0xAD] = rec[0xAC];
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    *(u16 *)(rec + 0x15E) = 0x4210;
+    *(u16 *)(rec + 0x32A) = rand();
+    PS1_FN(St05ObjFn, D_801318F4[rec[8]])(rec, s);
+    if ((*(u16 *)s & 0x200) || rec[0xAC] == 1) {
+        a1 = rec[0xAC];
+        if (rec[0xAD] != a1) {
+            func_800322A8(rec, a1, 0);
+        } else {
+            func_80032488(rec);
+        }
+    } else {
+        sp = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        a1 = rec[0xAC];
+        if (rec[0xAD] != a1) {
+            func_80032304(rec, a1, 0);
+        } else {
+            func_80032538(rec);
+        }
+        sp[0] = *(u16 *)(rec + 0x54);
+        t = 0;
+        if (*(s16 *)(rec + 0x54) == 0) {
+            t = *(u16 *)(rec + 0x58);
+        }
+        sp[2] = t;
+        func_8003346C(rec);
+    }
+    *(s32 *)(s + 0x1C) = 0;
+    r = func_8004B414(rec);
+    *(s32 *)(s + 0x18) = r;
+    if (!(r & 0x1000)) {
+        t = (s16)func_80048E6C(rec); /* the call first, then the read of +0x16, as the asm */
+        if (*(s16 *)(rec + 0x16) == t) {
+            *(s32 *)(s + 0x1C) = 1;
+        }
+    }
+    t = (*(u16 *)s >> 2) & 0x80;
+    u = *(u16 *)(s + 0x10) | 0x05880000;
+    func_800341BC(rec + 0x180, 0xC0, 0, 0x8000, rec[1], s + 0x20, u, 0x800000, t);
+    *(s32 *)(s + 0x20) = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118DE0);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118FF8);
 
