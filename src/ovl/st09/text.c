@@ -37,7 +37,12 @@ void func_80100330(void) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100398);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801005F4);
+extern s32 D_800989FC;
+
+void func_801005F4(void) {
+    func_8001DA8C(0x16U);
+    D_800989FC = 0;
+}
 
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -204,7 +209,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80107A14);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80107C28);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80107CDC);
+extern u32 D_8011DF34[];
+
+void func_80107CDC(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011DF34[arg0->f08])(arg0);
+    *(s32 *)&arg0->f35C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80107D28);
 
@@ -637,7 +647,12 @@ void func_80114394(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801143B4);
+extern u32 D_8011E2D8[];
+
+void func_801143B4(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011E2D8[arg0->f08])(arg0);
+    *(u32 *)((u8 *)arg0 + 0xD0) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80114400);
 
@@ -659,7 +674,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80115014);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801157F0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80115898);
+extern u32 D_8011E304[];
+
+void func_80115898(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011E304[arg0->f08])(arg0);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801158E4);
 
@@ -842,7 +862,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80118A68);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80118B04);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80118B30);
+extern u32 D_8011E4D8[];
+
+void func_80118B30(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011E4D8[arg0->f08])(arg0);
+    arg0->f30 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80118B7C);
 
