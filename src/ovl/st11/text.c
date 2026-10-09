@@ -347,7 +347,44 @@ void func_80102298(StgRec *arg0) {
     arg0->state = state;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801022CC);
+extern u8 D_8010A304[][16];
+extern u8 D_8010A2F4[];
+void func_801022CC(StgRec *arg0) {
+    StgSubTail *t;
+    u8 *row = D_8010A304[0];
+    u8 sel = D_8010A2F4[rand() & 0xF];
+
+    t = (StgSubTail *)&arg0->sub;
+    switch (sel) {
+    case 0:
+        if (arg0->f35E == 0) {
+            arg0->state++;
+        } else {
+            arg0->state += 2;
+        }
+        if ((u8)arg0->f0D & 8) {
+            arg0->f44 = func_80103F0C(arg0, 2);
+            arg0->fAC = 2;
+        } else {
+            arg0->f44 = func_80103F0C(arg0, 1);
+            arg0->fAC = func_80103ECC(arg0->f02);
+        }
+        row = D_8010A304[0];
+        break;
+    case 1:
+        arg0->fAC = func_80103EBC(arg0->f02);
+        row = D_8010A304[1];
+        arg0->state += 3;
+        break;
+    case 2:
+        arg0->fAC = func_80103ECC(arg0->f02);
+        row = D_8010A304[2];
+        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->state += 4;
+        break;
+    }
+    t->f8 = row[rand() & 0xF];
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80102438);
 
