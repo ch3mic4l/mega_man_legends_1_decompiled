@@ -4112,7 +4112,36 @@ s32 func_80055660(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055688);
+extern s8 D_800987D4[]; /* unsized: absolute addressing */
+extern u8 D_80097F60[]; /* unsized: its address is an argument */
+void func_8001FE38(s32 arg0, u8 *arg1);
+
+/* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
+ * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
+ * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and func_8001FE38 gets the window's origin (x and y less 4, 12-pixel cells
+ * added) packed as x | (y << 9) and D_80097F60. Returns 0. */
+s32 func_80055688(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = 0xA;
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        if (!(arg0->flags & 0x40000) && !(arg0->hB8 & 0xF000)) {
+            if ((D_80098960 & 0xF) < 8U) {
+                D_800987D4[0] = 0;
+                func_8001FE38(((s16)arg0->x + arg0->wcells * 0xC - 4) | (((s16)arg0->y + arg0->hcells * 0xC - 4) << 9), D_80097F60);
+            }
+        } else {
+            D_80098A58 |= 0x80000;
+            arg0->flags &= 0xFEFFFFFF;
+            arg0->w6C += 1;
+        }
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 
