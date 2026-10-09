@@ -1111,7 +1111,45 @@ restart:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103DFC);
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80103B58's tail): phase 0 sets +0xAC = 4, the group's +0x4 = 0x2D and +0x8 =
+ * the descriptor byte +0xA of D_80098844 (by the byte +2, then the group's halfword +6) and falls into phase 1, which plays sound 0xB5 when +0xA6 is 1, counts the group's
+ * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
+ * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
+void func_80103DFC(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s16 step;
+    s32 h;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        *(s16 *)((u8 *)arg0 + 0x32C) = 0x2D;
+        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
+    case 1:
+        if (arg0->fA6 == 1) {
+            func_8001A050(0xB5, &arg0->pos);
+        }
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) <= 0) {
+            *(s16 *)(s + 0x36) = 0x2D;
+            *(u16 *)s |= 1;
+        }
+        step = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x20);
+        *(s16 *)(s + 0x44) = step;
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x34, 0, 0);
+        *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103FAC);
 
