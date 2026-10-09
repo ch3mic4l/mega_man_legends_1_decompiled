@@ -350,7 +350,7 @@ extern s32 D_80098A58, D_80098824;
 extern s8 D_800987D4, D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
-s32 func_800207F8(u32 flags, s32 value, u32 buf, s32 width);
+s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor: the cursor is stored before the byte */
 #define DBG_PUT(v)                                                                                                                                             \
@@ -734,7 +734,79 @@ void func_800203A8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800203A8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800207F8);
+/* The number formatter (the debug text's %d %x ...): writes value in base (flags & 0xF) + 1 at buf, least significant digit first into a 32-byte stack buffer
+ * (so at most 32 digits and prefix: a longer number overruns the buffer, in the original too), then the prefix character (flags bits 4..11, flag 0x4000000 set) after the
+ * digits, then copies them back to front: flag 0x8000000 takes the absolute value, 0x80000000 pads with spaces on the right, 0x40000000 with zeros on the left (the prefix
+ * first), else with spaces on the left. Returns the width when it padded, else the number of characters written. */
+extern u8 D_80097C64[]; /* the digit characters */
+
+s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
+    u8 tmp[32];
+    u8 *dst = PS1_P(u8, buf);
+    s16 n;
+    s16 pad;
+    s16 save;
+    u32 base;
+
+    if (flags & 0x8000000) {
+        if ((s32)value < 0) {
+            value = ~value + 1;
+        }
+    }
+    n = 0;
+    base = (flags & 0xF) + 1;
+    do {
+        tmp[n++] = D_80097C64[value % base];
+        value = value / base;
+    } while (value != 0);
+    if (flags & 0xFF0) {
+        tmp[n++] = (flags & 0xFF0) >> 4;
+        flags |= 0x4000000;
+    }
+    if (width - n > 0) {
+        if ((s32)flags < 0) {
+            save = n;
+            if (n > 0) {
+                do {
+                    *dst++ = tmp[--n];
+                } while (n > 0);
+            }
+            while (n++ < width - save) {
+                *dst++ = ' ';
+            }
+            return width;
+        }
+        pad = width - n;
+        if (flags & 0x40000000) {
+            if (flags & 0x4000000) {
+                *dst++ = tmp[--n];
+            }
+            save = pad;
+            while (save-- > 0) {
+                *dst++ = '0';
+            }
+        } else {
+            save = pad;
+            while (save-- > 0) {
+                *dst++ = ' ';
+            }
+        }
+        if (n > 0) {
+            do {
+                *dst++ = tmp[--n];
+            } while (n > 0);
+        }
+        return width;
+    }
+    width = 0;
+    if (n > 0) {
+        do {
+            *dst++ = tmp[--n];
+            width++;
+        } while (n > 0);
+    }
+    return width;
+}
 
 extern s32 D_80097C3C;
 
