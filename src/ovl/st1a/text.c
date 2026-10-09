@@ -466,7 +466,18 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80109954);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801099C4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80109A38);
+void func_80109A38(StgRec *arg0) {
+    if (arg0->f350 == 0 || --arg0->f350 == 0) {
+        if (arg0->fA7 < 0) {
+            if (arg0->f02 == 0x49) {
+                arg0->fAC = 9;
+                arg0->state++;
+            } else {
+                arg0->state = 0;
+            }
+        }
+    }
+}
 
 void func_80109AA0(StgRec *arg0) {
     if (arg0->fA7 < 0) {
