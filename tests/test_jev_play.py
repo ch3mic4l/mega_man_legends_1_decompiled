@@ -1456,7 +1456,32 @@ DRIVER = textwrap.dedent('''
     jev_run.SCRATCH_PARENT = root / "build" / "pc" / ("jev-work-" + variant)
     os.environ["MARKER"] = str(tmp / "marker")
     os.environ["VARIANT"] = variant
-    if variant == "join":
+    if variant == "settle":
+        # a real client over a mocked transport that blocks until the budget is cancelled; the signal arrives during the cancellation and
+        # the worker is slow to settle the reservation and write the outcome: both must still be in the artifacts
+        jev_client.load_key = lambda *a, **k: "sk-test-0123456789abcdef"
+        def https(self, data, headers, timeout):
+            ev = threading.Event()
+            unhook = self.budget.on_cancel(ev.set)
+            Path(os.environ["MARKER"]).write_text("x")
+            try:
+                ev.wait(60)
+            finally:
+                unhook()
+            raise TimeoutError("cancelled")
+        jev_client.JevClient._https = https
+        real_settle = jev_client.Budget.settle
+        def settle(self, *a, **k):
+            time.sleep(0.5)
+            return real_settle(self, *a, **k)
+        jev_client.Budget.settle = settle
+        real_cancel = jev_client.Budget.cancel
+        def cancel(self, *a, **k):
+            os.kill(os.getpid(), 15)
+            time.sleep(0.2)                          # the guard has recorded it; the cancellation goes on
+            return real_cancel(self, *a, **k)
+        jev_client.Budget.cancel = cancel
+    elif variant == "join":
         def blocking(self, state, instructions, criteria):
             Path(os.environ["MARKER"]).write_text("x")
             threading.Event().wait(60)
@@ -1476,7 +1501,7 @@ DRIVER = textwrap.dedent('''
                 time.sleep(0.2)                      # the handler runs; a process without a guard is dead here
             return real_publish(*a, **k)
         buildpath.publish_confined = publish
-    rc = jev_play.main(["play", "--dry-run", "--seed", "1", "--out", out, "--redux", str(tmp / "redux"), "--cue", str(tmp / "cue"),
+    rc = jev_play.main(["play"] + ([] if variant == "settle" else ["--dry-run"]) + ["--seed", "1", "--out", out, "--redux", str(tmp / "redux"), "--cue", str(tmp / "cue"),
                         "--elf", str(tmp / "elf"), "--exe", str(tmp / "exe"), "--check-replay", "0", "--max-queries", "5",
                         "--end-pass", "5000", "--preamble", "none"])
     print("RC", rc, flush=True)
@@ -1488,7 +1513,7 @@ CHILD = textwrap.dedent('''
     from pathlib import Path
     fd = os.open(os.environ["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
     os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n")
-    if os.environ["VARIANT"] == "join":
+    if os.environ["VARIANT"] in ("join", "settle"):
         for _ in range(200):
             if Path(os.environ["MARKER"]).exists():
                 break
@@ -1503,7 +1528,7 @@ CHILD = textwrap.dedent('''
                 pass
             time.sleep(0.05)
     log = "jev mode=live\\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\nact pass=4500 buttons=UP hold=6\\n"
-    if os.environ["VARIANT"] != "join":
+    if os.environ["VARIANT"] not in ("join", "settle"):
         log += "end pass=4506 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n"
     Path(os.environ["MML_JEV_LOG"]).write_text(log)
     Path(os.environ["MML_SMOKE_RESULT"]).write_text("jev-probe ok\\n")
@@ -1552,6 +1577,40 @@ def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path):
     assert json.loads((base / "result.json").read_text())["complete"] is False
     assert "act pass=4500" in (base / "probe.log").read_text() and (base / "redux.log").is_file()
     assert not scratch.exists() or not list(scratch.iterdir())                  # the scratch directory went after the publication
+
+
+def test_sigterm_during_the_cancellation_keeps_the_unknown_outcome_in_the_log_and_the_result(tmp_path):
+    """The r3 reproduction through `jev_play.main`, the real client and a real RequestLog (HTTP mocked, no key): a real SIGTERM arrives during
+    `Budget.cancel`, the worker's exchange ends as a timeout and it is slow to settle (0.5 s). Shutdown must wait for the settlement and the
+    outcome record: `requests.jsonl` holds the request and its outcome, `result.json` the 65,536-token reservation of the unknown outcome."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, "settle")
+    assert rc == 143, (rc, out, err)
+    recs = [json.loads(l) for l in (base / "requests.jsonl").read_text().splitlines()]
+    assert [(r["event"], r.get("result")) for r in recs] == [("request", None), ("outcome", "timeout")], recs
+    res = json.loads((base / "result.json").read_text())
+    assert res["complete"] is False
+    assert "0 input tokens reported + 65536 reserved for 1 attempts without usage = $0.0028" in res["budget"], res["budget"]
+    assert "act pass=4500" in (base / "probe.log").read_text() and (base / "script.txt").is_file()
+
+
+def test_a_successful_answer_is_pending_until_it_is_settled_and_logged():
+    """The send counter covers the answer's own settlement and outcome record: a shutdown that starts while they are under way waits."""
+    inside, release, logged = threading.Event(), threading.Event(), []
+    b = jc.Budget()
+
+    def log(rec):
+        if rec["event"] == "outcome":
+            inside.set()
+            release.wait(5)
+        logged.append(rec["event"])
+    c = jc.JevClient(KEY, b, transport=Transport(reply("forward")), log=log)
+    t = threading.Thread(target=lambda: c.choose({}, "i", OPTIONS), daemon=True)
+    t.start()
+    assert inside.wait(5)
+    assert b.cancel(wait=0.2) is False and logged == ["request"]         # the outcome record is still being written
+    release.set()
+    t.join(5)
+    assert b.cancel(wait=5) is True and logged == ["request", "outcome"] and b.confirmed == 700 and b.inflight == 0
 
 
 @pytest.mark.parametrize("n, complete", [(1, False), (3, True)])
@@ -1612,6 +1671,48 @@ def test_a_signal_publishes_the_collected_logs_before_the_scratch_directory_goes
         assert targets["tee"].read_text() == "redux line 1\nredux line 2\n"
     assert not scratch.exists() or not list(scratch.iterdir())
     for t in targets.values():
+        t.unlink(missing_ok=True)
+
+
+def test_a_signal_during_a_publication_that_the_destination_refuses_still_publishes_the_other_logs(monkeypatch, tmp_path):
+    """The two events together: the normal publication's first destination (probe.log) is swapped for a link and a real SIGTERM arrives
+    inside that publication. The refusal ends the strict call; the cleanup still publishes redux.log and the --log copy, then the signal's
+    status propagates."""
+    out = Path("build/pc/jev/test-sig-pub-link")
+    tee = Path("build/pc/jev/test-sig-pub-link-tee/redux.tee")
+    root = jev_run.ROOT
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    for d in (out, tee.parent):
+        (root / d).mkdir(parents=True, exist_ok=True)
+    probe, redux_log = root / out / "probe.log", root / out / "redux.log"
+    for t in (probe, redux_log, root / tee):
+        t.unlink(missing_ok=True)
+    scratch = root / "build" / "pc" / "jev-work-test-sig-pub-link"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", scratch)
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux line 1\nredux line 2\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nS pass=1 cd=0 stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        return FakeRun()
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    real, calls = buildpath.publish_confined, []
+
+    def publish(dest, text, what, **k):
+        calls.append(what)
+        if what == "the probe log" and len(calls) == 1:
+            probe.symlink_to(victim)
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(0.2)                                    # the guard records it; the publication goes on and is refused
+        return real(dest, text, what, **k)
+    monkeypatch.setattr(buildpath, "publish_confined", publish)
+    with pytest.raises(smoke.Terminated) as e:
+        jev_run.run_probe("replay", [], out, end_pass=5, log=tee, **kw)
+    assert e.value.signum == 15 and victim.read_text() == "precious" and probe.is_symlink()
+    assert redux_log.read_text() == "redux line\n"                # r.tail of the finished run
+    assert (root / tee).read_text() == "redux line 1\nredux line 2\n"
+    assert not scratch.exists() or not list(scratch.iterdir())
+    for t in (probe, redux_log, root / tee):
         t.unlink(missing_ok=True)
 
 

@@ -271,7 +271,8 @@ class Budget:
 
     def cancel(self, wait=SHUTDOWN_WAIT):
         """End the budget for good, synchronized with dispatch: from here `begin_send` refuses, the exchanges in flight are cancelled, and the
-        call returns when every send that had started has ended (True), or after `wait` real seconds (False). The same lock orders it against
+        call returns when every send that had started has finished (True), settlement of its reservation and its outcome record included, or
+        after `wait` real seconds (False). The same lock orders it against
         `begin_send`, so a send either began before this call (and is waited for) or never begins."""
         with self._lock:
             self._cancelled.set()
@@ -303,7 +304,8 @@ class Budget:
 
     def begin_send(self):
         """The last check before a request goes out, after its record is flushed: raises BudgetStop when the run was cancelled or the time is
-        up (the caller releases its reservation), else counts a send in progress for `cancel` to wait for."""
+        up (the caller releases its reservation), else counts a send in progress for `cancel` to wait for. The caller calls `end_send` only
+        after it settled the reservation and wrote the outcome record."""
         with self._lock:
             self.check_time()
             self._sending += 1
@@ -535,26 +537,29 @@ class JevClient:
                 raise
             status, rh, raw, kind = None, {}, b"", None
             try:
-                timeout = max(0.001, min(HTTP_TIMEOUT, self.budget.remaining_seconds()))
-                status, rh, raw = self.transport(data, headers, timeout)
-                if not isinstance(status, int) or isinstance(status, bool) or not isinstance(raw, bytes):
-                    status, rh, raw, kind = None, {}, b"", "bad_transport_result"
-            except TimeoutError:
-                kind = "timeout"
-            except OSError:
-                kind = "connection_error"
-            except Exception:                                  # noqa: BLE001 - its text could hold the Authorization header
-                kind = "transport_error"
+                # the send stays pending for `Budget.cancel` until the reservation is settled and the outcome is written (the answer's
+                # path included), so a shutdown waits for the accounting and the log record of an attempt that was cut short
+                try:
+                    timeout = max(0.001, min(HTTP_TIMEOUT, self.budget.remaining_seconds()))
+                    status, rh, raw = self.transport(data, headers, timeout)
+                    if not isinstance(status, int) or isinstance(status, bool) or not isinstance(raw, bytes):
+                        status, rh, raw, kind = None, {}, b"", "bad_transport_result"
+                except TimeoutError:
+                    kind = "timeout"
+                except OSError:
+                    kind = "connection_error"
+                except Exception:                                  # noqa: BLE001 - its text could hold the Authorization header
+                    kind = "transport_error"
+                if status == 200:
+                    return self._answer(raw, aid, reserved, criteria, question)
+                self.budget.settle(reserved, None)                 # not a usable answer: the reservation stays spent
+                self._outcome({"event": "outcome", "attempt": aid, "result": kind or f"http_{status}"})
             finally:
                 self.budget.end_send()
-            if status == 200:
-                return self._answer(raw, aid, reserved, criteria, question)
-            self.budget.settle(reserved, None)                 # not a usable answer: the reservation stays spent
             if status is None:
                 last, last_status = kind.replace("_", " "), None
             else:
                 last, last_status = f"HTTP {status}", status
-            self._outcome({"event": "outcome", "attempt": aid, "result": kind or f"http_{status}"})
             if status is not None and status not in RETRY_STATUS:
                 raise ApiFailure(last, status)
             if attempt == MAX_ATTEMPTS:

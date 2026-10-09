@@ -230,7 +230,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     stop = threading.Event()
     service = None
     fds = []
-    run = {"r": None, "attempted": False}
+    run = {"r": None, "done": set()}
     probe_log, tee = work / "probe.log", work / "redux-tee.log"
 
     def read_text(path):
@@ -242,8 +242,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     def publish_logs(strict):
         """probe.log, redux.log and the optional --log, from what the scratch directory holds, through the confined publisher. `strict`
         (the run went to its end): a refusal is a SetupError. Otherwise (a signal, a failure, a join that timed out) the run's own outcome
-        is already on its way and a refusal is only a note on stderr: every destination is tried, none replaces the outcome."""
-        run["attempted"] = True
+        is already on its way and a refusal is only a note on stderr: every destination not yet published (`run["done"]` holds the finished
+        ones) is tried, none replaces the outcome. A strict call that raised at one destination leaves the later ones to the cleanup's call."""
         r = run["r"]
         items = [(final_log, read_text(probe_log), "the probe log")]
         if r is not None:
@@ -257,10 +257,11 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
             except OSError:
                 pass
         for dest, text, what in items:
-            if text is None:
+            if text is None or dest in run["done"]:
                 continue
             try:
                 buildpath.publish_confined(dest, text, what, build=BUILD, error=SetupError)
+                run["done"].add(dest)
             except (SetupError, OSError) as e:
                 if strict:
                     raise
@@ -362,13 +363,12 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                 res.message = text.strip()
                 res.steps = service.steps if service else 0
             except BaseException:
-                # whatever ends the run (a signal, a failed join, a failure): the logs collected so far are published before the scratch
-                # directory goes, and the outcome in flight is the one that propagates
-                if not run["attempted"]:
-                    try:
-                        publish_logs(strict=False)
-                    except BaseException as e:           # noqa: BLE001 - never replaces the outcome
-                        print(f"jev-run: could not publish the logs: {jev_client.safe_text(e)}", file=sys.stderr)
+                # whatever ends the run (a signal, a failed join, a failure, a refusal of the normal publication): every log not yet
+                # published is published before the scratch directory goes, and the outcome in flight is the one that propagates
+                try:
+                    publish_logs(strict=False)
+                except BaseException as e:               # noqa: BLE001 - never replaces the outcome
+                    print(f"jev-run: could not publish the logs: {jev_client.safe_text(e)}", file=sys.stderr)
                 raise
             finally:
                 for fd in fds:

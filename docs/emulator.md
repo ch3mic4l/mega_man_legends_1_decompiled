@@ -704,7 +704,9 @@ server that trickles headers; the key never leaves the machine unencrypted.
 lock, refuses (`BudgetStop`) when the run was cancelled or the time is up; the attempt's reservation is released and an `outcome` record
 `not_sent` is written (best effort). `Budget.cancel()` takes the same lock, so a send either began before it (and `cancel` waits for it: it
 first cancels the exchanges in flight, which end within milliseconds, and returns when no send is running, `SHUTDOWN_WAIT` 10 s at most) or
-never begins. Once `cancel` has returned no request can start, whatever a worker was doing; `jev_play.py` cancels the budget before the
+never begins. A send counts as running until its reservation is settled and its `outcome` record is written (the successful answer's
+settlement too), so the spend `result.json` snapshots and the request log both include the attempt that was cut short (an unknown outcome
+keeps its 65,536-token reservation, and its record is in `requests.jsonl`). Once `cancel` has returned no request can start, whatever a worker was doing; `jev_play.py` cancels the budget before the
 request log is closed, so the outcome of a send that was cut short is still written.
 
 *The dollar bound.* Cost = input tokens x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>). Each attempt first
@@ -739,7 +741,9 @@ waits 2 s at most when the run is already ending on one): the budget is cancelle
 On **every** path out of `run_probe` (normal, a signal, a join that timed out, a failure) the logs collected so far are published before the
 scratch directory goes: `probe.log`, `redux.log` (Redux's output tail, from the scratch tee when the run was cut off) and the optional
 `--log` copy, each through the confined publisher. On the normal path a refused destination is a setup error as before; on the others it is
-a note on stderr, every destination is tried, and the outcome in flight (the signal, the `RunFailed`) is what propagates.
+a note on stderr, every destination is tried, and the outcome in flight (the signal, the `RunFailed`) is what propagates. The finished
+destinations are tracked: a normal publication that raised at one destination (a refused link, a signal inside it) leaves the later ones to
+the cleanup's call, which publishes them before the scratch directory goes.
 
 **The key.** Read from `JEV_API_TOKEN` first, then `TYPESAFE_API_KEY`, then `~/.config/typesafe/api_key`; the first that holds something wins
 (an empty or whitespace-only value counts as absent; one trailing newline is stripped; a value with other whitespace or non-ASCII is refused
