@@ -1716,7 +1716,16 @@ s32 func_800410D4(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041158);
+extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A88, byte +2 */
+
+s32 func_80041158(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+
+    if ((a == 0x40 && D_80089A8A[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A8A[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
 
 #ifdef NON_MATCHING
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
