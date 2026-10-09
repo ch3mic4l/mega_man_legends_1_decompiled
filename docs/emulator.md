@@ -845,7 +845,7 @@ the pictures stay under `build/pc/jev-shots/`, never committed):
   "one corridor, all of the area", which was wrong).** The first nav runs saw a strip x 2593..4063, z -4833 down to a dead end at -11743, and the
   r1 agent's wall memory (see "Why the strip looked closed" below) made it look closed. Across the eight retained trajectories (`nav-f1`, `nav-f2`,
   `nav-r1..3`, and the three r2 frontier runs) the player stood in **55 distinct 512-unit cells**: x from -4575 to 4532, z from -12255 to -4129
-  (the five nav runs alone: 20, as the r1 review counted: the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last
+  (the five nav runs alone: 20, 21 with `real-3` and `real-4`, the r1 review's count: the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last
   at x = 4532). This is **observed coverage, not a measured boundary**: no run stopped because nothing was left to visit. The cells form a "U"
   with a crossbar: the strip at cell x 5 (z -10..-23), a mirror strip at x -7 (z -10..-23), a crossbar along z -20 between them, and a centre
   column at x -1 going north to z -24 (-12255). A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, enemies (green
