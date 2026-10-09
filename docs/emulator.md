@@ -664,13 +664,17 @@ Jev call.
 
 **What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
 `step`, `message_window_open` (msg != 0), `question_open` (ask != 0), `steps_in_window`, `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
-`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `neighbour_cell_visits` (the four neighbours' visit counts on a 512-unit grid of
-(x, z); the raw coordinates are not sent), `recent_actions` (our option names, last 6) and `what_each_action_did_last_time` (our option
-name to `x_plus`/`z_minus`/`x_plus_z_minus`.../`turned_in_place`/`no_movement`). Arithmetic (cells, displacement, stuck) is done in code,
-because Jev is weak at counting. One Choice question `step` per request with the instructions
+`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `unexplored_is` (where the nearest never-visited cell lies relative to the way the player
+faces: `ahead`, `ahead_left`, `left`, `behind_left`, `behind`, `behind_right`, `right`, `ahead_right`, or `nowhere_reachable`),
+`unexplored_cells_away`, `what_each_move_leads_to` (for `forward`, `back`, `sidestep_left`, `sidestep_right`: `wall`, `unvisited` or
+`visited_N_times`; m7-jevnav, "The first corridor" below; it replaced `neighbour_cell_visits`, four world-compass visit counts), `recent_actions`
+(our option names, last 6) and `what_each_action_did_last_time` (our option name to `moved`/`turned`/`blocked`). The raw coordinates
+and the yaw are not sent. Arithmetic (cells, displacement, walls, the search for the nearest unvisited cell, stuck) is done in code, because Jev is
+weak at counting. One Choice question `step` per request with the instructions
 (`jev_agent.INSTRUCTIONS`: "explore new places ... advance tutorials, text windows and doors, and avoid dying") and 13 options:
-`forward`, `forward_left`, `forward_right`, `left`, `right`, `back`, `confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE),
-`lock_on_attack` (R2+SQUARE), `sidestep_left` (L1), `sidestep_right` (R1), `wait`; START/SELECT are never offered. A direction or lock-on
+`forward`, `back`, `sidestep_left` (d-pad LEFT), `sidestep_right` (d-pad RIGHT), `forward_left`, `forward_right`, `turn_left` (L1), `turn_right` (R1),
+`confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE), `lock_on_attack` (R2+SQUARE), `wait`; START/SELECT are never offered (until
+m7-jevnav the d-pad LEFT/RIGHT were `left`/`right` "turn or move left" and L1/R1 `sidestep_*`: the other way round from what they do). A direction or lock-on
 is held for the step; a tap is held 4 passes, so the pad is released before the next step. The request body is
 `{state, model: "jev-latest", questions: {step: {type: "choice", instructions, criteria: {option: description}}}}`, about 2.1 KB (~700 input
 tokens). Before **every HTTP attempt** (a retry is one) a key-free `request` record with an attempt id is written to `<out>/requests.jsonl` and
@@ -680,7 +684,7 @@ attempts included. The file is opened through directory descriptors that follow 
 truncated (`buildpath.open_confined_log`).
 
 **Decisions.** Jev answers `{choice, probabilities, confidence}`. Below `--min-confidence` (default 0.15; the code rule: confirm in a window,
-the escape sequence when stuck, else the action whose last effect points at the least-visited neighbour) the code decides instead. Stuck =
+the escape sequence when stuck, else the d-pad direction toward the nearest unvisited cell) the code decides instead. Stuck =
 3 consecutive movement actions with no displacement (below 40 units) and no turn, not counted while a text window is open or changing; after
 5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
 `gmode` 9 ends the run (`Q the player died`).
@@ -826,3 +830,53 @@ boolean `knocked_down` and the instructions say so (`summary` gains `stun_steps`
 *Key-free check* (`play --dry-run --seed N --end-pass 7000`, the random decider; no key, nothing sent): see the report of m7-jevfight-r1 for the
 numbers. With the old constants (3 steps, 12 max, no knock-down awareness) the same seeds gave: seed 1 min health 12, seed 2 **died at pass
 5976**, seed 3 min health 32. With the fix: seed 1 min health 8, seed 2 min health 20, seed 3 min health 64, none dead at pass 7000.
+
+### The first corridor (m7-jevnav, 2026-10-09) and what it showed
+
+real-4 survived the first fight but visited 16 cells, as real-2 and real-3 had, and answered `left` 838 times in 1,502 steps. Evidence
+(`real-4/probe.log`, replays under `build/pc/jev/expA`, 13 screenshots of the hand play path with `redux_frame.py --moments`, two identical runs;
+the pictures stay under `build/pc/jev-shots/`, never committed):
+
+* **The controls were mislabelled.** Replays of one press at a time: the d-pad `UP`/`DOWN` walk along the facing (~160 units per 6-pass step);
+  d-pad `LEFT`/`RIGHT` **strafe** (the yaw does not change); `L1`/`R1` **turn on the spot** (L1 lowers the yaw, R1 raises it, ramping to ~430 units
+  a step; 4096 units a turn; the facing is `(-sin, -cos)` of the yaw and its left `(cos, -sin)`; position x/z, yaw 0 walks toward -z). Jev's
+  `left` ("turn or move left") was a strafe into the wall of the corridor, `sidestep_left` (L1) a turn that moves nothing.
+* **The first area is one corridor.** x lies in 2593..4063 (three 512-unit cells wide), z from the start -4833 down to the dead end at
+  -11743 (a bit over 14 cells long): about 16 cells in all, so 16 is **all of the area, not a plateau Jev failed to climb**. The minimap in the
+  screenshots shows the same vertical strip. A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, the corridor
+  is entered by enemies (green robots, two in one picture, coming from the far end) around pass 5500. A frontier walker (no fighting) reaches the dead end by step ~150 (pass ~5400) and has nothing left to visit.
+* **Why `left` for 838 steps.** The cell grid was in world compass directions and counted the cell behind the wall (`x_minus`) as 0 visits, so
+  "move toward the fewest-visits neighbour" meant pressing into the wall; the alternating `left` and `forward` kept `nomove_streak` from
+  reaching the escape; nothing remembered a wall; and the options were not relative to the heading.
+
+*Fix* (`tools/pc/jev_agent.py`; every number sent is derived from RAM, the rest is our own words): options renamed to what they do
+(`sidestep_left`/`sidestep_right` d-pad, `turn_left`/`turn_right` L1/R1); a wall memory (`WALL_AFTER` = 2 failed walks out of one cell in one
+direction, not counted while knocked down or in a window, forgotten by a walk that went through); a BFS over visited cells to the nearest
+unvisited one, told as `unexplored_is` (a heading-relative sector or `nowhere_reachable`) and `unexplored_cells_away`; `what_each_move_leads_to`
+(`wall` / `unvisited` / `visited_N_times` per walking option) replaces `neighbour_cell_visits`. The code owns three more bounded rules, all
+through `code_owned_step` and counted in the summary: a turn streak longer than `TURN_STREAK_MAX` = 12 is replaced by a step toward the
+unvisited cell; after `STALL_STEPS` = 45 steps with no new cell the code walks to it (`EXPLORE_MAX` = 30 steps, `EXPLORE_COOLDOWN` = 40);
+and when no reachable cell is unvisited it gives `FIGHT_STEPS` = 12 steps of lock-on fire every `FIGHT_COOLDOWN` = 40 steps (**guess**:
+that fighting, or the events it causes, is what opens the way on; nothing measured says so). `play --dry-run --dry-decider frontier` is the
+decider that follows `unexplored_is` (`tutorial` and `random` remain).
+
+*Not established*: what leaves the corridor. `Sce_flag` (`0x800BE378`) is a candidate progress signal and is **not** measured. If the fight
+does not open the way, the next measurement is `Sce_flag` and the stage/window words across a kill.
+
+*Key-free check* (`play --dry-run --end-pass 10000`, Redux headless, nothing sent; each run replayed twice, every replay MATCH):
+
+| decider | steps | asked | cells | walls | min health | died | code walks / fight bursts |
+|---|---|---|---|---|---|---|---|
+| frontier (r1 code, no fight rule) | 917 | 797 | 16 | 8 | 6 | no | 60 steps in 2 walks / - |
+| frontier (with the fight rule) | 917 | 652 | 16 | 8 | 14 | no | 60 in 2 / 156 steps in 13 |
+| random seed 1 | 917 | 579 | 13 | 8 | 42 | no | 284 in 12 / 0 |
+| random seed 2 | 917 | 556 | 13 | 8 | 26 | no | 304 in 12 / 0 |
+| random seed 3 | 917 | 583 | 11 | 8 | 64 | no | 299 in 13 / 0 |
+
+(replay 1/2 and 2/2: `MATCH (917 state lines, end pass 10000, ...)` for all five; one seed-3 attempt stalled in the BIOS at the logo, frame 660, a
+Redux flake before any agent code ran, and was rerun.) The frontier walker is in the dead end at z = -11743 by about pass 5400; the 16 cells are the
+whole corridor, so **"more than 16 cells" cannot be shown in this area and the stage and window words never left (0, 0x13) in any run**. The
+check shows the controls, wall memory and direction words working (the frontier walker covers the corridor in ~150 steps where real-4 needed
+1,502 and never finished it; the random decider's turns no longer run on: longest turn run 2). It does not show a way out of the corridor.
+After the walk-out the player oscillates between two points of the dead end, health constant, no state change: the next real run is the test of
+the fight rule.
