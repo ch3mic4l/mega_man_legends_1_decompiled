@@ -51,7 +51,20 @@ void func_80100DE8(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100E34);
+extern u8 D_800989F8[];
+extern u32 D_8010C848[];
+extern u32 D_8010C888[];
+extern s8 D_800C1B61;
+s32 func_8001DA58(u32 arg0);
+
+void func_80100E34(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        PS1_FN(StgFn, D_8010C888[D_800C1B61])((StgRec *)D_800989F8);
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(StgFn, PS1_P(u32, D_8010C848[D_800C1B62])[D_800C1B61])((StgRec *)D_800989F8);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100ED4);
 
