@@ -428,7 +428,20 @@ s32 func_8010546C(u8 arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801054AC);
+extern u8 D_801137F8[];
+
+s16 func_801054AC(StgRec *arg0, s32 arg1) {
+    if ((u8)arg1 != 1) {
+        if (arg0->f02 == 0x2A) {
+            return 0x40;
+        }
+        if (arg0->f02 == 5) {
+            return 0x140;
+        }
+        return 0x180;
+    }
+    return D_801137F8[arg0->f02];
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801054FC);
 

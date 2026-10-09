@@ -689,7 +689,20 @@ s32 func_8010BC20(u8 arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BC60);
+extern u8 D_80124E7C[];
+
+s16 func_8010BC60(StgRec *arg0, s32 arg1) {
+    if ((u8)arg1 != 1) {
+        if (arg0->f02 == 0x2A) {
+            return 0x40;
+        }
+        if (arg0->f02 == 5) {
+            return 0x140;
+        }
+        return 0x180;
+    }
+    return D_80124E7C[arg0->f02];
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010BCB0);
 
