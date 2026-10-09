@@ -1745,7 +1745,92 @@ void func_80118FF8(St05Obj *o, St05Sub *s) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118FF8);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119188);
+extern u32 D_80131900[];
+void func_801193C8(u8 *, u16 *);
+void func_8011948C(u8 *, u16 *);
+void func_80119718(u8 *, u16 *);
+void func_80119A90(u8 *, u16 *);
+void func_80119BE0(u8 *, u16 *);
+typedef void St05PhaseFn(u8 *, u16 *);
+
+/* A stage object's per-frame handler (PS1-layout: rec byte +9 is the phase, +0xAC the animation index, +0xA7 a signed counter; s the flag halfword of the sub-block, bit 1 = set
+ * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
+ * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
+ * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
+void func_80119188(u8 *rec, u16 *s) {
+    u16 a;
+
+    if (*s & 2) {
+        func_801193C8(rec, s);
+    }
+    func_8011948C(rec, s);
+    if (!(*s & 0x200)) {
+        func_80119718(rec, s);
+        func_80119A90(rec, s);
+        func_80119BE0(rec, s);
+    }
+    switch (rec[0xAC]) {
+    case 0:
+        if (*s & 4) {
+            rec[0xAC] = 1;
+        }
+        if (*s & 0x400) {
+            rec[0xAC] = 2;
+        }
+        break;
+    case 1:
+        if ((s8)rec[0xA7] == -1) {
+            if (*s & 4) {
+                rec[0xAC] = 1;
+                rec[0xAD] = 0xFF;
+            } else {
+                rec[0xAC] = 0;
+            }
+        }
+        if (*s & 0x400) {
+            rec[0xAC] = 2;
+        }
+        break;
+    case 2:
+        if ((s8)rec[0xA7] == -1) {
+            rec[0xAC] = 3;
+        }
+        break;
+    }
+    PS1_FN(St05PhaseFn, D_80131900[rec[9]])(rec, s);
+    a = *s;
+    if (a & 1) {
+        switch (rec[9]) {
+        case 0:
+            if (a & 0x200) {
+                rec[9] = 3;
+            } else {
+                rec[9] = 1;
+            }
+            break;
+        case 1:
+            if (a & 0x200) {
+                rec[9] = 3;
+            } else {
+                rec[9] = 2;
+            }
+            break;
+        case 2:
+            if (a & 0x200) {
+                rec[9] = 3;
+            } else {
+                rec[9] = 1;
+            }
+            break;
+        case 3:
+            rec[8] = 2;
+            rec[9] = 0;
+            break;
+        }
+        *(u16 *)(rec + 0xA) = 0;
+        *s &= 0xFFFE;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801193C8);
 
