@@ -4054,7 +4054,11 @@ done:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
+/* A text-script command: steps the draw position by the signed byte at +0x72 plus 2. */
+void func_80055304(MojiSlot *arg0) {
+    s32 t = (s8)arg0->b72 + 2;
+    arg0->draw += t;
+}
 
 /* A MojiCmdFn: clears flag bit 0x08000000 and steps the parse position by 1. */
 s32 func_8005531C(MojiSlot *arg0) {
