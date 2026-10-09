@@ -229,7 +229,22 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102F58);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103028);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+extern u32 D_80115948[];
+
+/* The second argument: a record whose s16 at 0x02 is tested (PS1-layout). */
+typedef struct {
+    u8 pad0[0x2];
+    s16 f02;
+} StgArg2;
+STATIC_ASSERT(sizeof(StgArg2) == 4, stgarg2_size);
+
+void func_80103028(StgRec *arg0, void *arg1, StgArg2 *arg2) {
+    PS1_FN(StgFn, D_80115948[arg0->f08])(arg0);
+    if (arg2->f02 != 0) {
+        func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103098);
 
@@ -237,13 +252,43 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103168);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103384);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801034B4);
+/* The byte at 0x110 of the record (PS1-layout; StgRec's padding there has no field yet). */
+typedef struct {
+    u8 pad0[0x110];
+    u8 f110;
+} StgRecF110;
+STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
+
+void func_801034B4(StgRec *arg0, void *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAC = 0x12;
+        ((StgRecF110 *)arg0)->f110 = 8;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (*arg2 < 0x39) {
+            (*arg2)++;
+            return;
+        }
+        arg0->f09 = 0;
+        arg0->f08++;
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103530);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103630);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010387C);
+extern u32 D_80115960[];
+
+void func_8010387C(StgRec *arg0, void *arg1, StgArg2 *arg2) {
+    PS1_FN(StgFn, D_80115960[arg0->f08])(arg0);
+    if (arg2->f02 != 0) {
+        func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801038EC);
 
