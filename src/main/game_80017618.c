@@ -842,9 +842,46 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001997C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800199A4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800199F8);
+extern u8 D_800C1B63[];
+extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019A34);
+/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down. */
+void func_800199F8(void) {
+    s16 val = 0x108;
+    s16 *p;
+    s32 n;
+
+    if ((s8)D_800C1B63[0] == 1) {
+        val = 0x17;
+    }
+    n = 5;
+    p = D_800822A6;
+    do {
+        *p = val;
+        n--;
+        p--;
+    } while (n >= 0);
+}
+
+extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in the asm: [] */
+
+/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to five halfwords, from D_800822B0 down. */
+void func_80019A34(void) {
+    s16 val = 0x108;
+    s16 *p;
+    s32 n;
+
+    if ((s8)D_800C1B63[0] == 1) {
+        val = 0x17;
+    }
+    n = 4;
+    p = D_800822B0;
+    do {
+        *p = val;
+        n--;
+        p--;
+    } while (n >= 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019A70);
 
