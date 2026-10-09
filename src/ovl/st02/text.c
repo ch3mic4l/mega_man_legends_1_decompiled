@@ -513,7 +513,11 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010554C);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80105618);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801056E8);
+extern u32 D_80107B44[];
+
+void func_801056E8(StgFx *arg0) {
+    PS1_FN(StgFxFn, D_80107B44[arg0->f3])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80105724);
 

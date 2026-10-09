@@ -549,7 +549,11 @@ void func_801091B4(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801091E4);
+extern u32 D_8010D6FC[];
+
+void func_801091E4(StgFx *arg0) {
+    PS1_FN(StgFxFn, D_8010D6FC[arg0->f3])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80109220);
 
