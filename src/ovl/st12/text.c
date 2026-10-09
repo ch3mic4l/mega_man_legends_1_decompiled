@@ -344,7 +344,9 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801042C8);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80104330);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801043D0);
+s32 func_801043D0(s32 arg0) {
+    return (arg0 & 0xFF) == 0x11;
+}
 
 s32 func_801043E0(u8 arg0) {
     switch (arg0) {
