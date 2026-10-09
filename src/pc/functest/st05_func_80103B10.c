@@ -46,11 +46,11 @@ void st05__func_80103B10(void *c);
 #define O_C1B11 0x000C1B11u  /* D_800C1B11 */
 #define O_REC 0x00131000u    /* the callback record of the cases */
 #define O_REC0 0x00130224u   /* D_80130224: where state 0 points the controller; the cases mirror their record here */
-#define A_30224 0x80130224u
-#define A_302AC 0x801302ACu
+#define A_30224 (PS1_KSEG0_BASE | 0x130224U)
+#define A_302AC (PS1_KSEG0_BASE | 0x1302ACU)
 #define CTL_DEFAULT 0x000989F8u /* D_800989F8 */
-#define CB_A 0x80012340u        /* the callback addresses in the private table */
-#define CB_B 0x80012380u
+#define CB_A (PS1_KSEG0_BASE | 0x12340U)        /* the callback addresses in the private table */
+#define CB_B (PS1_KSEG0_BASE | 0x12380U)
 #define SZ_C 0xA8u
 
 #define K_DA58 100
@@ -427,7 +427,7 @@ static void setup(const Case *cs) {
     wb(cs->c + 6, cs->f06);
     wb(O_C1B11, cs->c1b11);
     rec = cs->cbmode == 1 ? cs->c + 0x10 : cs->cbmode == 2 ? O_REC0 : O_REC;
-    wr32(cs->c + 0xA4, 0x80000000u | rec);
+    wr32(cs->c + 0xA4, PS1_KSEG0_BASE | rec);
     /* the record, in every place a cb can point at: its own, and D_80130224's (state 0 repoints the controller there) */
     {
         u32 places[2], k;
@@ -808,7 +808,7 @@ static void literal_rows(void) {
 
 /* ---- the sweep ---- */
 static const u32 PLACE[] = {CTL_DEFAULT, 0x00140000u, PW + 0x428u - 6u, O_A395C - 6u, O_C1B11 - 0xCu, 0x00160000u};
-static const s32 RETV[] = {0, 1, 0x100, (s32)0x80000000u, -1, 0x7F, 0x10000};
+static const s32 RETV[] = {0, 1, 0x100, (s32)PS1_KSEG0_BASE, -1, 0x7F, 0x10000};
 
 static void sweep(u32 n) {
     u32 i;
@@ -826,7 +826,7 @@ static void sweep(u32 n) {
         case 0: cs.f0c = 1; break;
         case 1: cs.f0c = 2; break;
         case 2: cs.f0c = 0; break;
-        case 3: cs.f0c = 0x80000000u; break;
+        case 3: cs.f0c = PS1_KSEG0_BASE; break;
         case 4: cs.f0c = 0x1E; break;
         default: cs.f0c = rng(); break;
         }

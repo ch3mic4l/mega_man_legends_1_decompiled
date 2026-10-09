@@ -28,7 +28,7 @@ void st05__func_80118FF8(u8 *o, u8 *s);
 
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type */
-#define RR 0x001B0000u   /* the type records, 16 of 0x10 bytes; PT[i] = 0x801B0000 + (i & 15) * 0x10 */
+#define RR 0x001B0000u   /* the type records, 16 of 0x10 bytes; PT[i] = (PS1_KSEG0_BASE | 0x1B0000U) + (i & 15) * 0x10 */
 #define ENT 0x00131910u  /* D_80131910: the start entries, 8 bytes each */
 #define SZ_R 0x360u
 #define MAXCALL 6
@@ -268,7 +268,7 @@ static void model(u32 o) {
     if (flaw != F_H_EARLY) {
         h = rb(type_rec(t) + 8);
     }
-    wr32(o + 0x78, flaw == F_78_WRONG ? 0x80131928u : 0x80131920u);
+    wr32(o + 0x78, flaw == F_78_WRONG ? (PS1_KSEG0_BASE | 0x131928U) : (PS1_KSEG0_BASE | 0x131920U));
     wb(o + 8, flaw == F_08_ZERO ? 0 : 1);
     wb(o + 9, 0);
     wb(o + 0xA, 0);
@@ -288,9 +288,9 @@ static void setup(const Case *cs) {
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     /* the fixtures first, the record over them: an overlapping placement sees the record's bytes */
-    wr32(TAB1, 0x80000000u | PT);
+    wr32(TAB1, PS1_KSEG0_BASE | PT);
     for (i = 0; i < 0x140; i++) {
-        wr32(PT + i * 4, 0x80000000u | (RR + (i & 15u) * 0x10u));
+        wr32(PT + i * 4, PS1_KSEG0_BASE | (RR + (i & 15u) * 0x10u));
     }
     wb(RR + (cs->t & 15u) * 0x10u + 8, cs->h8);
     wb(RR + (cs->t & 15u) * 0x10u + 0xA, cs->hA);
@@ -527,7 +527,7 @@ static void row(Lit *l, const char *name, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x
     st(l, 0x18, 2, z, 1);
     st(l, 0x20, 4, (u32)((s32)(s16)y << 16), 1);
     st(l, 0x24, 4, (u32)((s32)(s16)z << 16), 1);
-    st(l, 0x78, 4, 0x80131920u, 1);
+    st(l, 0x78, 4, (PS1_KSEG0_BASE | 0x131920U), 1);
     st(l, 0x08, 1, 1, 1);
     st(l, 0x09, 1, 0, 1);
     st(l, 0x0A, 1, 0, 1);

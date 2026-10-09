@@ -35,9 +35,9 @@ void st05__func_80118DE0(u8 *rec);
 #define SZ_R 0x350u
 #define SCR 0x128u
 #define SCR_N 0x10u
-#define H_A 0x80012340u
-#define H_B 0x80012380u
-#define H_C 0x800123C0u
+#define H_A (PS1_KSEG0_BASE | 0x12340U)
+#define H_B (PS1_KSEG0_BASE | 0x12380U)
+#define H_C (PS1_KSEG0_BASE | 0x123C0U)
 #define K_H0 100 /* the handler of table index 0..2: K_H0 + index */
 #define K_N 104
 #define MAXCALL 20
