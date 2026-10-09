@@ -738,7 +738,40 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102018);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102058);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010226C);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+extern u32 D_8011BE9C[];
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
+ * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
+ * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
+ * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
+ * on them. Clears the word +0x33C. */
+void func_8010226C(StgRec *arg0) {
+    u8 *s;
+
+    arg0->padAD[0] = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x32A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011BE9C[arg0->f08])(arg0);
+    s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+        func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC(arg0, 0x30, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (*(u16 *)s & 4)) {
+        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC(s + 0xC, 0x50, 0, 0x8000, ((u8 *)arg0)[1], s + 0x14, *(u16 *)(s + 8) | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)(s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102410);
 
@@ -796,8 +829,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010478C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104808);
 
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 extern u32 D_8011BF2C[];
 
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
