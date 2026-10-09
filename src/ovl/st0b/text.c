@@ -242,7 +242,20 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80102BDC);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80102CB4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80102D90);
+extern u32 D_8011A520[];
+extern u32 D_8011A548[];
+
+void func_80102D90(void *arg0, u8 *arg1, s32 arg2) {
+    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
+    *(s16 *)(arg1 + 0x4) = 0;
+    *(s16 *)(arg1 + 0x0) = 0;
+    *(s16 *)(arg1 + 0xA) = 0;
+    *(s16 *)(arg1 + 0x6) = 0;
+    *(s16 *)(arg1 + 0x8) = -1;
+    *(s16 *)(arg1 + 0x2) = -1;
+    *(u32 *)(arg1 + 0xC) = D_8011A520[arg2];
+    *(u32 *)(arg1 + 0x10) = D_8011A548[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80102DD8);
 
@@ -260,7 +273,20 @@ void func_80103238(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80103240);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801033C8);
+extern u32 D_8011A6E4[];
+extern u32 D_8011A720[];
+
+void func_801033C8(void *arg0, u8 *arg1, s32 arg2) {
+    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
+    *(s16 *)(arg1 + 0x4) = 0;
+    *(s16 *)(arg1 + 0x0) = 0;
+    *(s16 *)(arg1 + 0xA) = 0;
+    *(s16 *)(arg1 + 0x6) = 0;
+    *(s16 *)(arg1 + 0x8) = -1;
+    *(s16 *)(arg1 + 0x2) = -1;
+    *(u32 *)(arg1 + 0xC) = D_8011A6E4[arg2];
+    *(u32 *)(arg1 + 0x10) = D_8011A720[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80103410);
 
@@ -320,7 +346,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801048FC);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80105118);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801053B0);
+void func_8003187C(u8 *arg0);
+
+void func_801053B0(void *arg0) {
+    /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
+    func_8003187C(arg0);
+    func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x450)));
+}
 
 void func_801053E4(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1234,7 +1266,25 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010B4BC);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010B6D8);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010B8D4);
+void func_8010B8D4(StgRec *arg0, s16 arg1) {
+    s32 n;
+    u8 *p;
+
+    /* PS1-layout: halfword at +0x186 of each 8-byte entry (three, from +0), halfword at +0x19E */
+    n = 0;
+    if (arg0->f03 == 0) {
+        arg0->f15E = arg1;
+        return;
+    }
+    arg0->f15E = 0;
+    p = (u8 *)arg0;
+    do {
+        *(s16 *)(p + 0x186) = arg1;
+        n += 1;
+        p += 8;
+    } while (n < 3);
+    *(s16 *)((u8 *)arg0 + 0x19E) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010B914);
 
@@ -1476,7 +1526,12 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8011180C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80111884);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80111934);
+extern u32 D_8011BB84[];
+
+void func_80111934(StgRec *arg0) {
+    /* PS1-layout: the second argument is the record's bytes from +0xCC on */
+    PS1_FN(StgFn2, D_8011BB84[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0xCC));
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80111970);
 
