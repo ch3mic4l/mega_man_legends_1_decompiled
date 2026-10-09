@@ -1,5 +1,7 @@
 #include "common.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "ps1ptr.h"
 
 #include "psyq/libc.h"
@@ -34,9 +36,93 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010088C);
+extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
 
+void func_8010088C(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8012D9C4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8012DB04);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8012DB2C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8012DBEC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8012DC1C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8012DC30);
+}
+
+extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
+extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
+extern s16 D_8012E44C[];
+extern s8 D_800C1B61[], D_800C356D[];
+extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
+extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
+extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
+s32 func_8001DA58(s32);
+void func_80022FD4(void *);
+void func_8002EA50(void *, s32);
+void func_800371A0(void *, void *);
+void func_8005DC10(s32);
+void func_80106B28(void);
+void func_8003AC9C(s32, s32);
+s32 func_80048C60(s16 *);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest: src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees: arguments,
+ * call order and count, the reloads of the entry byte, the two asm branches) and, as integration coverage with the real callees, st05_func_801008F4.c; compiled by make pc-check
+ * (overlays are not in make nonmatching-check). The match attempt (and 12 min of the permuter) stopped at 5 differing lines, the operand
+ * order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the index is written); the same shape
+ * as st01's func_80100098 and st07's func_801000B0. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in
+ * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, the stage-specific flags for
+ * entries 0 and 1, then the draw and func_80106B28. */
+void func_801008F4(void) {
+    s32 o;
+    s32 x, y, w, h;
+    u32 word;
+    func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
+    o = D_800C1B61[0] * 8;
+    w = *(o + D_80164006);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = *(o + D_80164007);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = *(o + D_80164004);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = *(o + D_80164005);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    word = *(u32 *)(o + D_80164008);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
+    switch (D_800C1B61[0]) {
+    case 0:
+        if (func_8001DA58(0x208) != 0) {
+            D_800B5320[0] = 4;
+            D_800B5321[0] = 0;
+            D_800B55FE[0] = -1;
+        } else if (func_8001DA58(0x235) != 0) {
+            D_800B5321[0] = 1;
+            D_800B5320[0] = 0;
+            D_800B55FE[0] = -1;
+        } else {
+            D_800B55FE[0] = 0;
+        }
+        if (func_8001DA58(0x214) != 0 && func_8001DA58(0x24A) == 0) {
+            func_8003AC9C(func_80048C60(D_8012E44C), 0xF0000);
+            func_8003AC9C(func_80048C60(D_8012E44C + 4), 0xF0100);
+        }
+        break;
+    case 1:
+        if (func_8001DA58(9) == 0) {
+            D_800B55FE[0] = 1;
+        }
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
+    func_800371A0(&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], &D_8012E208[D_800C1B61[0] * 10]);
+    func_8005DC10(0);
+    func_80106B28();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801008F4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100B5C);
 
@@ -152,7 +238,35 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801037CC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801038C4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103A58);
+/* An 8-entry table of 12-byte object slots at D_80137E18: the flag byte, bit 0 = live, and the address of the slot's per-frame code (PS1-layout). */
+typedef struct {
+    u8 flags;
+    u8 pad1[3];
+    u32 fn;
+    u8 pad8[4];
+} ObjSlot;
+PS1_LAYOUT(ObjSlot, 12);
+typedef void SlotFn(ObjSlot *);
+extern ObjSlot D_80137E18[8];
+extern u32 D_8012F458[];
+void func_8001DCD0(u32 n);
+
+/* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+ * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+void func_80103A58(TitleCtl *c) {
+    ObjSlot *s;
+
+    PS1_FN(TitleFn, D_8012F458[c->state])(c);
+    for (s = D_80137E18; s < D_80137E18 + 8; s++) {
+        if (s->flags & 1) {
+            PS1_FN(SlotFn, s->fn)(s);
+        }
+    }
+    func_8001DCD0(0x619);
+    func_8001DCD0(0x61A);
+    func_8001DCD0(0x61B);
+    func_8001DCD0(0x61C);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
 
@@ -231,13 +345,126 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801068F4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106934);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106B28);
+extern s32 D_801309B4;
+extern StgEnt8 D_801309BC[];
+extern s32 D_800989FC;
+extern s8 D_800C1B62[];
+void func_8001E4C4(void *, void *);
+void func_80107DB4(void);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106C08);
+void func_80106B28(void) {
+    func_8001E4C4(&D_801309B4, &D_801309BC[D_800C1B62[0]]);
+    if (D_800C1B62[0] == 0) {
+        if (func_8001DA58(1) != 0) {
+            func_8001E4C4(&D_801309B4, &D_801309BC[13]);
+        } else if (func_8001DA58(2) != 0) {
+            func_8001E4C4(&D_801309B4, &D_801309BC[12]);
+        }
+    }
+    if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
+        func_80107DB4();
+    }
+    D_800989FC = 0;
+}
+
+extern u32 D_80130970[], D_80130930[];
+extern TitleCtl D_800989F8;
+
+/* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
+ * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
+ * once the flag is set. */
+void func_80106C08(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        if (D_800C1B62[0] != 0xB) {
+            PS1_FN(TitleFn, D_80130970[D_800C1B61[0]])(&D_800989F8);
+        } else {
+            func_8001DA8C(0x1FF);
+        }
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_80130930[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106CCC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106E38);
+extern s8 D_800C4C4C;
+extern s32 D_80130A2C, D_80130A34;
+extern s16 D_80130A3C[];
+void func_80107CEC(void);
+u8 *func_80031418(void);
+
+/* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
+ * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
+ * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
+void func_80106E38(TitleCtl *c) {
+    s32 st = c->state;
+    if (st == 3) {
+        goto s3;
+    }
+    if (st < 4) {
+        if (st == 1) {
+            goto s1;
+        }
+        if (st < 2) {
+            if (st == 0) {
+                goto s0;
+            }
+            return;
+        }
+        goto s2;
+    }
+    if (st == 5) {
+        goto s5;
+    }
+    if (st < 5) {
+        goto s4;
+    }
+    return;
+s0:
+    func_8003AC9C(func_80048C60(D_80130A3C), 0xB0E00);
+    if (func_8001DA58(0x59) != 0) {
+        c->state = 5;
+    } else if (func_8001DA58(9) != 0) {
+        c->state = 3;
+    } else {
+        func_8001DDE4(0xE);
+        func_8001E4C4(&D_801309B4, &D_80130A2C);
+        D_800C4C4C = 1;
+        func_80107CEC();
+        c->state++;
+    }
+    return;
+s1:
+    if (func_8001DA58(0x611) != 0) {
+        func_8001DDE4(0xE);
+        D_800C4C4C = 2;
+        c->state++;
+    }
+    return;
+s2:
+    if (func_8001DA58(0x620) != 0) {
+        func_8001DA8C(0x621);
+        func_8001DDE4(6);
+        c->state++;
+    }
+    return;
+s3:
+    func_8001E4C4(&D_801309B4, &D_80130A2C);
+    c->state++;
+    return;
+s4:
+    if (func_8001DA58(0x660) != 0) {
+        func_8001DA8C(0x59);
+        func_8001DDE4(7);
+        c->state++;
+    }
+    return;
+s5:
+    func_80105C18(6);
+    func_8001E4C4(&D_801309B4, &D_80130A34);
+    c->state = 0xFF;
+}
 
 void func_80107010(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -348,9 +575,31 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107950);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801079D0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107CC8);
+/* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
+s32 func_80107CC8(TitleCtl *c) {
+    c->state = 0;
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107CEC);
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+ * A full pool skips the object. */
+void func_80107CEC(void) {
+    s8 i = 0;
+    u8 *o;
+
+    do {
+        o = func_80031418();
+        if (o != 0) {
+            o[0] = 1;
+            o[2] = 0x32;
+            o[4] = 0;
+            o[3] = 0;
+            o[0xC] = i;
+        }
+        i++;
+    } while (i < 2);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107D68);
 

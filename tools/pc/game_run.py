@@ -388,7 +388,7 @@ def main(argv=None):
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
         saves = [*(["--save-at", *a.save_at] if a.save_at else []), *(["--save-card", a.save_card] if a.save_card is not None else []),
                  *(["--save-stage", a.save_stage] if a.save_stage is not None else [])]
-        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves else card_args([*a.args, *cards], "game_run")),
+        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves or any(o in a.args for o in ("--save-at", "--save-card")) else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)

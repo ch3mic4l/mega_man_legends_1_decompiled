@@ -141,7 +141,11 @@ DOUBLE_NOINLINE = ["-fno-inline"]
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_800320B8.c", "func_80033F04", "real")]
+FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_800320B8.c", "func_80033F04", "real"),
+                    ("src/main/game_80037534.c", "func_8003AC24")]
+# a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
+# body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
+FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",
@@ -277,10 +281,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # func_800207F8 (the number formatter) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c: the formatter is defined in the
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
-    n.rule("weaken", command="objcopy --weaken-symbol=$sym $real $in $out", description="WEAKEN $sym in $in")
-    # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18: it lives in its callers' translation unit): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
+    n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
+    # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) and the nine callees of st05's func_801008F4 (st05_func_801008F4_dbl.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=st05__func_80107DB4 -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
@@ -434,8 +438,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                 dbl = edge(f"{b}/functest/{Path(rel).stem}.dbl.o", "cc", rel,
                            variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))})
                 wvars = {"sym": sym}
-                if keep:
-                    wvars["real"] = f"--add-symbol __real_{sym}=.text.{sym}:0,global,function"
+                alias = f"__real_{sym}" if keep else FUNCTEST_REAL_ALIAS.get(sym)
+                if alias:
+                    wvars["alias"] = f"--add-symbol {alias}=.text.{sym}:0,global,function"
                 ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables=wvars))
         progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD],
                           variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))

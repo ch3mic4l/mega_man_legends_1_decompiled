@@ -274,7 +274,50 @@ INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F8DC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F9AC);
+extern s16 D_800981E2;
+extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+extern s32 func_8001DA58(s32 flag);
+void func_8001F9AC(void) {
+    s16 v;
+
+    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+        v = 0x4F;
+    } else if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+        v = 0x4E;
+    } else if (func_8001DA58(0x200) != 0) {
+        v = 0x4C;
+    } else {
+        switch (D_800C1B62[0]) {
+        case 0:
+            if (func_8001DA58(2) != 0 && func_8001DA58(1) == 0) {
+                v = 0x4B;
+            } else {
+                v = 0x4A;
+            }
+            break;
+        case 1:
+            v = 0x4D;
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            v = 0x50;
+            break;
+        case 6:
+        case 7:
+            v = 0x51;
+            break;
+        case 11:
+            v = 0x53;
+            break;
+        default:
+            v = 0x52;
+            break;
+        }
+    }
+    D_800981E2 = v;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FA94);
 

@@ -2978,9 +2978,45 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E390);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E3F0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E460);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2) {
+    if (arg1 != 0) {
+        func_8001DA8C(arg0 + 0x7E0);
+        if (arg2 != 0) {
+            func_8001DA8C(arg0 + 0x7C0);
+            return;
+        }
+    } else {
+        func_8001DCD0(arg0 + 0x7E0);
+    }
+    func_8001DCD0(arg0 + 0x7C0);
+}
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest (src/pc/functest/func_8001E4C4.c). The match attempt (and 5 min of the
+ * permuter) stopped at 6 differing lines: the counter is in s2 and the second pointer in s1, where the original has them the other way round. Applies
+ * the eight pairs of bytes (a, b) of two tables to func_8001E460 (a, b & 1, (b >> 1) & 1) for b != 0xFF, up to the first zero byte of the first table. */
+void func_8001E4C4(u8 *arg0, u8 *arg1) {
+    s32 i = 0;
+
+    do {
+        u8 a = *arg0;
+        u8 b;
+
+        if (a == 0) {
+            return;
+        }
+        b = *arg1;
+        if (b != 0xFF) {
+            func_8001E460(a, b & 1, (b >> 1) & 1);
+        }
+        arg1++;
+        i++;
+        arg0++;
+    } while (i < 8);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E4C4);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */

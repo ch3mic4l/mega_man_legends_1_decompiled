@@ -36,3 +36,91 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
         __real_func_80047228(rec, pos, arg);
     }
 }
+
+/* the callees of st05's func_801008F4 (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
+FtFlagQuery *ft_hook_func_8001DA58;
+FtStore54 *ft_hook_func_80022FD4;
+FtCell *ft_hook_func_80048C60;
+FtSwap *ft_hook_func_8003AC9C;
+FtSpawn *ft_hook_func_8002EA50;
+FtEnv *ft_hook_func_800371A0;
+FtMode *ft_hook_func_8005DC10;
+FtRow *ft_hook_func_8001E4C4;
+FtNone *ft_hook_st05__func_80107DB4;
+
+s32 __real_func_8001DA58(s32 n);
+void __real_func_80022FD4(u32 *tab);
+s32 __real_func_80048C60(s16 *p);
+s32 __real_func_8003AC9C(s32 slot, s32 key);
+void __real_func_8002EA50(u8 *list, s32 place);
+void __real_func_800371A0(u8 *src, u8 *p);
+void __real_func_8005DC10(s32 arg);
+void __real_func_8001E4C4(void *a, void *b);
+void __real_st05__func_80107DB4(void);
+
+s32 __wrap_func_8001DA58(s32 n) {
+    return ft_hook_func_8001DA58 != NULL ? ft_hook_func_8001DA58(n) : __real_func_8001DA58(n);
+}
+
+void __wrap_func_80022FD4(u32 *tab) {
+    if (ft_hook_func_80022FD4 != NULL) {
+        ft_hook_func_80022FD4(tab);
+    } else {
+        __real_func_80022FD4(tab);
+    }
+}
+
+s32 __wrap_func_80048C60(s16 *p) {
+    return ft_hook_func_80048C60 != NULL ? ft_hook_func_80048C60(p) : __real_func_80048C60(p);
+}
+
+s32 __wrap_func_8003AC9C(s32 slot, s32 key) {
+    return ft_hook_func_8003AC9C != NULL ? ft_hook_func_8003AC9C(slot, key) : __real_func_8003AC9C(slot, key);
+}
+
+void __wrap_func_8002EA50(u8 *list, s32 place) {
+    if (ft_hook_func_8002EA50 != NULL) {
+        ft_hook_func_8002EA50(list, place);
+    } else {
+        __real_func_8002EA50(list, place);
+    }
+}
+
+void __wrap_func_800371A0(u8 *src, u8 *p) {
+    if (ft_hook_func_800371A0 != NULL) {
+        ft_hook_func_800371A0(src, p);
+    } else {
+        __real_func_800371A0(src, p);
+    }
+}
+
+void __wrap_func_8005DC10(s32 arg) {
+    if (ft_hook_func_8005DC10 != NULL) {
+        ft_hook_func_8005DC10(arg);
+    } else {
+        __real_func_8005DC10(arg);
+    }
+}
+
+void __wrap_func_8001E4C4(void *a, void *b) {
+    if (ft_hook_func_8001E4C4 != NULL) {
+        ft_hook_func_8001E4C4(a, b);
+    } else {
+        __real_func_8001E4C4(a, b);
+    }
+}
+
+void __wrap_st05__func_80107DB4(void) {
+    if (ft_hook_st05__func_80107DB4 != NULL) {
+        ft_hook_st05__func_80107DB4();
+    } else {
+        __real_st05__func_80107DB4();
+    }
+}
+
+/* the HED lookup: the strong definition over the weakened one of the functest-only copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
+FtLookup *ft_hook_func_8003AC24;
+
+s32 func_8003AC24(s32 key) {
+    return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
+}

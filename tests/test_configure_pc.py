@@ -670,10 +670,11 @@ def test_the_cardtest_program_links_the_runtime_and_the_arena(tmp_path):
 
 
 @pytest.mark.parametrize("sanitize", [False, True])
-def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize):
+@pytest.mark.parametrize("index", range(len(configure_pc.FUNCTEST_DOUBLES)))
+def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize, index):
     """-fno-inline and the weakened symbol belong to a copy of the unit that FUNCTEST_DOUBLES names, linked into pc_functest only: the game's
     own objects (libgame.a, the overlays' libpcovl.a) keep the flags they had."""
-    rel, sym = configure_pc.FUNCTEST_DOUBLES[0]
+    rel, sym, *keep = configure_pc.FUNCTEST_DOUBLES[index]
     stem = Path(rel).stem
     b = "build/pc-san" if sanitize else "build/pc"
     text, _ = generate(tmp_path, [*TREE, rel], build=b, sanitize=sanitize)
@@ -688,6 +689,8 @@ def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize)
     assert normal[2]["cflags"].split() == [f for f in dbl[2]["cflags"].split() if f != "-fno-inline"]      # the copy differs by that flag only
     weak = e[f"{b}/functest/{stem}.weak.o"]
     assert weak[0] == "weaken" and weak[1].split()[0] == f"{b}/functest/{stem}.dbl.o" and weak[2]["sym"] == sym
+    alias = f"__real_{sym}" if keep else configure_pc.FUNCTEST_REAL_ALIAS.get(sym)   # a double that forwards to the production body keeps it under a second name, added in this edge only
+    assert weak[2].get("alias") == (f"--add-symbol {alias}=.text.{sym}:0,global,function" if alias else None)
     ft = e[f"{b}/pc_functest"]
     assert f"{b}/functest/{stem}.weak.o" in ft[2]["objs"].split() and f"{b}/obj/{rel[:-2]}.o" not in ft[2]["objs"].split()
     for prog, (rule, _inputs, variables) in e.items():                           # nothing else links the copy
