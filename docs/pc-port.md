@@ -3026,6 +3026,12 @@ without the second CROSS), the user path and the scripted path reach 20,000 / 40
 `pc_functest` timeout raised: sanitized, the 145 functions take about 15 minutes (the old 900 s per program fired; the whole run passes in 1,038 s); `san_test.py` gives it four times the
 per-program timeout.
 
+m7-userpath15 (decomp lane, r1): the play path's stops from `func_80055344` on, six functions matched (`func_80055344`, `func_80054694`, `func_80055C1C`,
+`func_80054450` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
+23,651,681 checks as before). `func_80055C1C` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
+stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; the user, scripted and Continue paths still reach `frames 40000`.
+`func_80039E18` (asm) is called by the matched `func_80055C1C`; it becomes a stop when the path enters that command.
+
 **Not yet tested** (every FUNCTIONAL function but the 140 with a test: 118 of 258). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 255 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **258 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 236 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
