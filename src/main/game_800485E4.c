@@ -3878,7 +3878,39 @@ u32 func_80054424(u8 *arg0) {
     return (u32)arg0[0] + ((u32)arg0[1] << 8) + ((u32)arg0[2] << 16) + ((u32)arg0[3] << 24);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054450);
+extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
+
+/* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag
+ * 0x10000000 is set; the counter runs down by 1 a call and the call returns 0. With the counter spent flag 0x20000 is set and, with flag
+ * 0x4000000, flag 0x100000 too and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (returns 0, the window stays on the
+ * command); else the flags 0x80000000, 0x1000000 and 0x20000 are cleared, the parse position steps by 3, a text still running on the CD side
+ * (flag 0x40000) is stopped with Cd_enqueue_2(0, 1, 0), the halfword +0xC2 becomes 0xFF and flag 0x40000 is cleared. Returns 0. */
+s32 func_80054450(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        arg0->flags |= 0x20000;
+        if (arg0->flags & 0x4000000) {
+            arg0->flags |= 0x100000;
+            PS1_FN(MojiDrawFn, D_8008AAC0[arg0->endIdx])(arg0);
+            return 0;
+        }
+        arg0->flags &= 0xFFFDFFFF;
+        arg0->flags &= 0x7EFFFFFF;
+        arg0->w6C += 3;
+        if (arg0->flags & 0x40000) {
+            Cd_enqueue_2(0, 1, 0);
+        }
+        arg0->sC2 = 0xFF;
+        arg0->flags &= 0xFFFBFFFF;
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 1. */
 s32 func_8005457C(MojiSlot *arg0) {
@@ -3928,7 +3960,11 @@ s32 func_800545C8(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054694);
+/* A MojiDrawFn: the colour (+0x3E) becomes the byte after the command byte at the draw position (+0x14), which steps by 2. */
+void func_80054694(MojiSlot *arg0) {
+    arg0->color = PS1_P(u8, arg0->draw)[1];
+    arg0->draw += 2;
+}
 
 /* A MojiCmdFn: the speed (byte +0x3F) and the delay counter (+4) become the byte after the command byte (read as a halfword, kept in 8 bits
  * for the counter), and the parse position steps by 3. */
@@ -3998,8 +4034,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054AB4);
-
-extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
 
 /* A MojiCmdFn: drops the flag bit 0x02000000 (clearing +0x7D with it), keeps the byte after the command byte at +0x7C and calls the draw
  * handler it indexes in D_8008AAC0; never ends the stretch. */
@@ -4279,7 +4313,25 @@ s32 func_8005531C(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055344);
+extern u32 D_8008CACC[];
+
+/* A MojiCmdFn: the text request command [cmd, slot, entry]. Starts the message in slot (a signed byte) with func_8005382C: with the window's text
+ * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
+ * steps by 3. */
+s32 func_80055344(MojiSlot *arg0) {
+    s32 pos = arg0->w6C;
+    u8 *p = PS1_P(u8, pos);
+    u8 slot = p[1];
+    u8 entry = p[2];
+    u32 text = arg0->w44;
+    arg0->w6C = pos + 3;
+    if (text != 0) {
+        func_8005382C((s8)slot, text, entry);
+    } else {
+        func_8005382C((s8)slot, D_8008CACC[entry], 0xFF);
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553A8);
 
@@ -4370,7 +4422,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055B14);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055C1C);
+s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+
+/* A MojiCmdFn: if flag 0x10000 is set, calls func_80039E18 and clears it; the parse position steps by 1. */
+s32 func_80055C1C(MojiSlot *arg0) {
+    if (arg0->flags & 0x10000) {
+        func_80039E18();
+        arg0->flags &= 0xFFFEFFFF;
+    }
+    arg0->w6C = arg0->w6C + 1;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055C80);
 
