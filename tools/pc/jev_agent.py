@@ -33,7 +33,11 @@ WALL_AFTER = 2          # failed ALIGNED attempts (the move lies along the cell 
                         # knocked down, no window) before that edge is a wall; an edge the player was seen to cross is never one (m7-jevnav r2: a failed
                         # oblique sidestep into the side wall of the dead end was read as a wall on the corridor behind it)
 ALIGN_TAN = 0.35        # a move is aligned when its minor world component is at most this fraction of its major one (about 19 degrees off the axis)
-EXACT_TAN = 0.02        # ... and exact when at most this (about 1 degree): then its failure cannot be the minor component hitting some other wall
+EXACT_TAN = 0.001       # ... and exact when at most this (0.06 degrees: a heading on the axis to within the rounding of a step, ~0.2 units of a 160-unit step):
+                        # then its failure cannot be the minor component hitting some other wall. A heading a degree or two off the axis is not exact: the game
+                        # does not slide, so even 0.7 units of minor component into a flush side wall stops the whole move (m7-jevnav r2 review, P1)
+SAME_SPOT = 64          # units along the minor axis: failures this close together (a turn on the spot leaves them at 0) were made from the same place, where
+                        # the player cannot be within reach (<= ALIGN_TAN * 160 = 56 units) of the side walls on both sides of a passage
 ALIGN_TURNS_MAX = 6     # consecutive turns the code's walk makes to line a blocked oblique move up with its axis before it tries the move anyway
 ALIGN_EPISODES = 2      # such runs of turns for one edge of one cell, until a walk or a crossing there clears the count (a coarse turn may never line up)
 TURN_STREAK_MAX = 12    # consecutive turn-on-the-spot answers (L1/R1; a turn ramps up to ~430 yaw units a step: about a full circle in 10 steps) before the
@@ -245,7 +249,7 @@ class Agent:
         self.max_code_run = 0
         self.blocked = collections.Counter()   # (cell, compass4) -> failed aligned attempts to walk out of the cell that way; >= WALL_AFTER is a wall
         self.oblique = collections.Counter()   # (cell, compass4) -> failed oblique attempts (evidence about the position and heading, not about the edge)
-        self.pending = {}                      # (cell, compass4) -> [aligned failures, signs of the minor component seen, an exact one seen]
+        self.pending = {}                      # (cell, compass4) -> [failures, {sign of the minor component: [lowest, highest position along the minor axis]}, an exact one seen]
         self.crossed = set()                   # (cell, compass4): edges the player was seen to cross (either way); these are never walls
         self.align_episodes = collections.Counter()   # (cell, compass4) -> runs of line-up turns made for that edge
         self.align_dir = None                  # the direction of that run of turns
@@ -305,7 +309,7 @@ class Agent:
                     if not self.prev.get("stun", 0) and not s.get("stun", 0) and self.prev["msg"] == 0 and s["msg"] == 0:
                         wx, wz = world_dir(self.prev_action, self.prev["yaw"])
                         key = (cell_of(self.prev["x"], self.prev["z"]), dominant(wx, wz))
-                        self.failure(key, wx, wz)
+                        self.failure(key, wx, wz, self.prev["z"] if abs(wx) >= abs(wz) else self.prev["x"])
             elif self.prev_action is not None:
                 self.nomove_streak = 0
         self.max_streak = max(self.max_streak, self.nomove_streak)
@@ -361,23 +365,35 @@ class Agent:
         self.pending.pop(key, None)
         self.align_episodes.pop(key, None)
 
-    def failure(self, key, wx, wz):
-        """One failed move whose world direction (wx, wz) mostly points along the edge `key`. The game does not slide along a wall, so a move
-        with a component into some other wall (the player stands flush against it, or against the side of a dead end) fails too. The edge is
-        a wall only after WALL_AFTER failures of which one was exact (no minor component) or two had the minor component on opposite sides
-        (the one pointing away from a flush wall would have succeeded); a slanted move is also counted in `oblique`, which the walk reads to
-        line it up."""
+    def failure(self, key, wx, wz, lateral=0):
+        """One failed move whose world direction (wx, wz) mostly points along the edge `key`, made at position `lateral` along the other axis.
+        The game does not slide along a wall, so a move with ANY component into some other wall (the player stands flush against it, or against
+        the side of a dead end) fails too, however small the component. The edge is a wall after WALL_AFTER failures of which one was exact (a
+        heading on the axis: no minor component at all) or two, with the minor component on opposite sides, were made from the same spot (a
+        side wall can stop only one of them); a slanted move is also counted in `oblique`, which the walk reads to line it up."""
         major, minor = (wx, wz) if abs(wx) >= abs(wz) else (wz, wx)
-        ev = self.pending.setdefault(key, [0, set(), False])
+        ev = self.pending.setdefault(key, [0, {}, False])
         ev[0] += 1
         if abs(minor) <= EXACT_TAN * abs(major):
             ev[2] = True
         else:
-            ev[1].add(minor > 0)
+            span = ev[1].setdefault(minor > 0, [lateral, lateral])
+            span[0], span[1] = min(span[0], lateral), max(span[1], lateral)
         if not aligned(wx, wz):
             self.oblique[key] += 1
-        if ev[0] >= WALL_AFTER and (ev[2] or len(ev[1]) == 2):
+        if ev[0] >= WALL_AFTER and self.conclusive(ev):
             self.blocked[key] = max(self.blocked[key], WALL_AFTER)
+
+    @staticmethod
+    def conclusive(ev):
+        """True when the failures of `ev` rule out that a side wall alone stopped them: an exact one, or failures with the minor component on
+        both sides from (nearly) the same spot."""
+        if ev[2]:
+            return True
+        if len(ev[1]) < 2:
+            return False
+        (lo_a, hi_a), (lo_b, hi_b) = ev[1][True], ev[1][False]
+        return max(lo_a - hi_b, lo_b - hi_a, 0) <= SAME_SPOT
 
     def note_crossing(self, a, b):
         """An observed move from one cell into the one next to it: that edge is open (either way), whatever failed there before or fails later."""
@@ -429,8 +445,10 @@ class Agent:
         """The action that takes the player toward the nearest unvisited cell, or forward when there is none. The code walks along the grid
         axes: when the d-pad move nearest the first step's compass direction is more than ~19 degrees off that direction (a slanted move
         that fails says nothing about the edge: the game does not slide along a wall), a turn on the spot comes first, at most
-        ALIGN_TURNS_MAX in a row. Aligned failures that are not yet telling (one side of the minor component only) get up to ALIGN_EPISODES
-        more runs of turns per edge, toward the axis and past it, so that the next attempt has the minor component on the other side."""
+        ALIGN_TURNS_MAX in a row. Failures that are not yet telling (one side of the minor component only, however small: a flush side wall
+        stops a nearly cardinal move too) get up to ALIGN_EPISODES more runs of turns per edge, toward the axis and past it, so that the next
+        attempt has the minor component on the other side (a turn is 26 degrees: for a nearly cardinal head it lands outside the aligned
+        window, and that oblique attempt is made at once; its failure from the same spot is what makes the edge a wall)."""
         f = self.frontier(s)
         if not f:
             return "forward"
@@ -442,7 +460,7 @@ class Agent:
         want = abs(err) > math.degrees(math.atan(ALIGN_TAN))
         episode = False
         ev = self.pending.get(key)
-        if not want and ev is not None and not (ev[2] or len(ev[1]) == 2) and abs(err) > math.degrees(math.atan(EXACT_TAN)):
+        if not want and ev is not None and not self.conclusive(ev) and abs(err) > math.degrees(math.atan(EXACT_TAN)):
             vx, vz = world_dir(move, s["yaw"])
             minor = vx if abs(vz) >= abs(vx) else vz
             want = episode = (minor > 0) in ev[1]

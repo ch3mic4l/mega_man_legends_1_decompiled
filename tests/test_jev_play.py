@@ -2530,7 +2530,7 @@ def test_nav_f2_two_failed_oblique_sidesteps_do_not_wall_off_the_corridor_behind
     assert a.nowhere_steps == 0 and a.fight_episodes == 0 and a.align_turns == 0
 
 
-@pytest.mark.parametrize("start", [(2822, -4833, 0), (2593, -11743, 2627), (4063, -1, 1100), (3000, -8000, 2627)])
+@pytest.mark.parametrize("start", [(2822, -4833, 0), (2593, -11743, 2627), (4063, -1, 1100), (3000, -8000, 2627), (3473, -4167, 3793)])
 @pytest.mark.parametrize("decider", [ja.FrontierDecider, ja.TutorialDecider])
 def test_an_independent_no_slide_collision_model_never_reports_nowhere_reachable_or_fights_while_cells_remain(start, decider):
     # the corridor box is 3 x 23 = 69 cells, every one reachable. The model does not slide: a move with a component into a wall stands
@@ -2551,6 +2551,69 @@ def test_an_independent_no_slide_collision_model_never_reports_nowhere_reachable
         if v >= ja.WALL_AFTER and (cell, d) not in a.crossed:
             nx, nz = cell[0] + ja.COMPASS4[d][0], cell[1] + ja.COMPASS4[d][1]
             assert not (5 <= nx <= 7 and -23 <= nz <= -1), (cell, d, v)
+
+
+# the r2 review's states (m7-jevnav r3): the player stands flush against the side wall x = 4063 of the corridor at (4063, -7551) with yaw 4093 (3 units
+# off -z: `forward` is (+0.0046, -0.99999)); the model does not slide, so the 0.0046 into the side wall stops the whole move although (7, -16) is open
+SIDE_WALL_STATE = dict(x=4063, z=-7551, yaw=4093)
+
+
+def test_a_nearly_cardinal_failure_beside_a_side_wall_is_no_wall_but_a_cardinal_or_a_confirming_one_is():
+    key = ((7, -15), "z_minus")
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(4):                                     # the three stationary failures of the review (passes 4902 4908 4914), and one more
+        a.decide(state(4896 + 6 * i, **SIDE_WALL_STATE))
+    assert a.pending[key][0] == 3 and a.blocked[key] == 0 and not a.is_wall(*key) and a.walls == 0
+    assert not ja.Agent.conclusive(a.pending[key]) and 0.001 < 0.0046 / 0.99999 < 0.02       # inside the old EXACT_TAN, the old wall
+    # the same spot, the heading a turn on the spot later (minor component on the other side): one of the two cannot be the side wall
+    a.decide(state(4930, x=4063, z=-7551, yaw=(4093 + 300) % 4096))
+    a.decide(state(4936, x=4063, z=-7551, yaw=(4093 + 300) % 4096))
+    assert ja.Agent.conclusive(a.pending[key]) and a.is_wall(*key)
+    # a heading exactly on the axis has no minor component to blame
+    b = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(3):
+        b.decide(state(1 + 6 * i, x=4063, z=-7551, yaw=0))
+    assert b.is_wall(*key) and b.pending[key][2]
+    # opposite sides from different places prove nothing: a passage with a wall on each side can fail both ways
+    c = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(2):
+        c.decide(state(1 + 6 * i, x=4063, z=-7551, yaw=4093))
+    for i in range(2, 4):
+        c.decide(state(1 + 6 * i, x=3600, z=-7551, yaw=300))
+    assert not c.is_wall(*key) and not ja.Agent.conclusive(c.pending[key])
+
+
+def test_the_walk_confirms_a_nearly_cardinal_failure_with_a_turn_past_the_axis():
+    # the corridor cell (7, -15) with its sides walled, the way on at z_minus; two failed `forward` from the side-wall state
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 400))
+    cell, key = (7, -15), ((7, -15), "z_minus")
+    a.visited[cell] = 1
+    a.blocked[(cell, "x_minus")] = a.blocked[(cell, "x_plus")] = a.blocked[(cell, "z_plus")] = ja.WALL_AFTER
+    s = state(1, **SIDE_WALL_STATE)
+    a.observe(s)
+    vx, vz = ja.world_dir("forward", s["yaw"])
+    for _ in range(2):
+        a.failure(key, vx, vz, s["x"])
+    assert a.blocked[key] == 0 and a.frontier(s) == ("z_minus", 1)
+    turn = a.walk_action(s)                                # asks for the other side of the minor component, not the same press again
+    assert turn in ("turn_left", "turn_right") and a.align_episodes[key] == 1
+    yaw = (s["yaw"] + (-300 if turn == "turn_left" else 300)) % 4096
+    s2 = state(7, x=s["x"], z=s["z"], yaw=yaw)
+    assert a.walk_action(s2) == "forward"                  # the turn overshot the window: the heading is tried, whatever its angle
+    wx, wz = ja.world_dir("forward", yaw)
+    assert (wx > 0) != (vx > 0)                            # the minor component is on the other side
+    a.failure(key, wx, wz, s["x"])                         # and its failure, from the same place, is the confirmation
+    assert a.is_wall(*key)
+
+
+def test_the_corridor_walker_from_the_side_wall_start_finds_no_false_wall_and_still_covers_the_box():
+    # the r2 review's start (3473, -4167, 3793): the old rule walled ((7, -15), z_minus); every wall found is an edge of the box and the walk
+    # still covers all 69 cells and records the 52 true edges of the box
+    a, r = _sim(ja.FrontierDecider(), 5000, start=(3473, -4167, 3793), noslide=True)
+    assert r is None and len(a.visited) == 69
+    found = {k for k, v in a.blocked.items() if v >= ja.WALL_AFTER and k not in a.crossed}
+    assert not any(5 <= c[0] + ja.COMPASS4[d][0] <= 7 and -23 <= c[1] + ja.COMPASS4[d][1] <= -1 for c, d in found)
+    assert a.walls == len(found) == 52
 
 
 def test_an_aligned_failure_is_a_wall_unless_the_edge_was_crossed_and_a_crossing_clears_it():
