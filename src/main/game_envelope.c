@@ -1,4 +1,24 @@
 #include "common.h"
+#include "ps1ptr.h"
+
+/* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
+ * state, and the addresses of three sub-records at +0x24, +0x28, +0x2C. */
+typedef struct {
+    u8 pad0[0x10];
+    s32 busy;
+    u8 pad14[0x24 - 0x14];
+    u32 sub24, sub28, sub2C;
+} StateRec;
+PS1_LAYOUT(StateRec, 0x30);
+
+/* Prefix of a sub-record: two state bytes at +9 and +0xA and a halfword at +0x56 (PS1-layout). */
+typedef struct {
+    u8 pad0[9];
+    u8 b9, bA;
+    u8 padB[0x56 - 0xB];
+    s16 h56;
+} StateSub;
+PS1_LAYOUT(StateSub, 0x58);
 
 extern s16 D_800C3560[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800C3562[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -46,13 +66,41 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068760);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_800687D8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006885C);
+/* Sets the sub-record at +0x2C to state 4 with its halfword at +0x56 = 0x800, while the record is idle. */
+void func_8006885C(StateRec *arg0) {
+    StateSub *sub;
+
+    if (arg0->busy == 0) {
+        sub = PS1_P(StateSub, arg0->sub2C);
+        sub->b9 = 4;
+        sub->bA = 0;
+        sub->h56 = 0x800;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006888C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_800688BC);
+/* Sets the sub-record at +0x2C to state 5, while the record is idle. */
+void func_800688BC(StateRec *arg0) {
+    StateSub *sub;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_800688E4);
+    if (arg0->busy == 0) {
+        sub = PS1_P(StateSub, arg0->sub2C);
+        sub->b9 = 5;
+        sub->bA = 0;
+    }
+}
+
+/* Sets the sub-record at +0x28 to state 7, while the record is idle. */
+void func_800688E4(StateRec *arg0) {
+    StateSub *sub;
+
+    if (arg0->busy == 0) {
+        sub = PS1_P(StateSub, arg0->sub28);
+        sub->b9 = 7;
+        sub->bA = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006890C);
 
@@ -64,11 +112,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068AB0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068B3C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068BC0);
+/* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
+void func_80068BC0(StateRec *arg0) {
+    if (arg0->busy == 0) {
+        PS1_P(StateSub, arg0->sub24)->bA = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068BE4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CB8);
+/* Sets the sub-record at +0x2C to state 7, while the record is idle. */
+void func_80068CB8(StateRec *arg0) {
+    StateSub *sub;
+
+    if (arg0->busy == 0) {
+        sub = PS1_P(StateSub, arg0->sub2C);
+        sub->b9 = 7;
+        sub->bA = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CE0);
 
