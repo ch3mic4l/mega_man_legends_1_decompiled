@@ -2334,14 +2334,14 @@ typedef struct {
 PS1_LAYOUT(St05Fx, 0x4C);
 typedef void St05FxFn(St05Fx *);
 extern u32 D_80137658[];
-void func_80051B68(St05Fx *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, s32);
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
 void func_80127C48(St05Fx *rec) {
     StgPos p;
 
-    func_80051B68(rec, 7, 0, 0);
+    func_80051B68((u8 *)rec, 7, 0, 0);
     PS1_FN(St05FxFn, D_80137658[rec->f08])(rec);
     p = rec->f38;
     p.y -= 0x50;

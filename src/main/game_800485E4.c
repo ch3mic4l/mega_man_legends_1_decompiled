@@ -3289,7 +3289,34 @@ void func_80051B40(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B40);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B68);
+/* A queued test of one object against the targets: the object's address, the kind 0..7, an argument and a value. */
+typedef struct {
+    u32 obj;
+    s16 kind;
+    s16 arg;
+    u32 val;
+} HitRec;
+PS1_LAYOUT(HitRec, 12);
+
+/* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *D_80098894, which advances. */
+/* (pp is loaded before the test and reassigned, as in func_80051BAC: that makes the final store reload the address, as the asm does.) */
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
+    u32 *pp;
+
+    pp = D_80098894;
+    if ((rec[0] & 3) != 0U) {
+        u32 w = pp[0];
+        HitRec *q;
+
+        pp = PS1_P(u32, w);
+        q = (HitRec *)pp;
+        q->obj = PS1_A(rec);
+        q->kind = kind;
+        q->arg = arg;
+        q->val = val;
+        D_80098894[0] = w + 12;
+    }
+}
 
 /* Queues the record (a pointer-sized word at *D_80098898, which then advances) when its flag byte has bit 0 or 1, and clears its halfword +0x7C. */
 void func_80051BAC(u8 *rec) {
@@ -3317,15 +3344,6 @@ void func_80051BAC(u8 *rec) {
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode);
 s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
-
-/* A queued test of one object against the targets: the object's address, the kind 0..7, an argument and a value. */
-typedef struct {
-    u32 obj;
-    s16 kind;
-    s16 arg;
-    u32 val;
-} HitRec;
-PS1_LAYOUT(HitRec, 12);
 
 /* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
  * a record about the target itself is skipped; kinds 0 and 2 call func_80052970 (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
