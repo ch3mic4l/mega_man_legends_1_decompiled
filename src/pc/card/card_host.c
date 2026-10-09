@@ -22,6 +22,7 @@
 
 typedef struct {
     int planned;                   /* resolved and validated, not attached yet (pc_cardhost_plan) */
+    int pinned;                    /* a new card in a directory reached from a root without a link (pc_cardhost_plan_new): never resolved by name */
     int used;
     int scratch;
     int exists;                    /* the card file existed when it was planned ... */
@@ -786,6 +787,108 @@ int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, si
     return rc;
 }
 
+/* A new card file `name` in the directory `subdir` ("a/b/c", relative) of `root`, planned without ever resolving a name: `root` is opened, then
+ * each component of `subdir` through the descriptor of the one before it, with O_NOFOLLOW|O_DIRECTORY, so nothing on the way is a link and the
+ * descriptor of the deepest existing one is the directory from then on (a component that does not exist yet is kept in `rest`, made at commit
+ * through that descriptor and reopened no-follow). realpath() and every path open are absent from this card's life: the plan's look at `name`
+ * (fstatat, no follow), the lock, the temporary file, the creation and the write-backs all go through the descriptor. `name` is one plain file
+ * name (no "/", not "." or "..", not the temporary prefix or a foreign format) and must not exist: a card that is there is refused. */
+static int plan_new_inner(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t err_size) {
+    Host *h;
+    struct stat st;
+    char buf[PATH_ROOM], *tok, *save = NULL;
+    size_t lb, len;
+    int fd;
+
+    if (slot >= PC_CARDHOST_SLOTS) {
+        set_err(err, err_size, "no card slot %u", slot);
+        return -1;
+    }
+    h = &hosts[slot];
+    if (slot_holds(h)) {
+        set_err(err, err_size, "card %u is already open", slot + 1);
+        return -1;
+    }
+    lb = strlen(name);
+    if (lb == 0 || strchr(name, '/') != NULL || strcmp(name, ".") == 0 || strcmp(name, "..") == 0 || pc_out_name_reserved(name) ||
+        lb + sizeof(".lock") > NAME_MAX + 1 || foreign_ext(name) != NULL || has_ext(name, ".tmp") || has_ext(name, ".lock")) {
+        set_err(err, err_size, "%s: not a card file name (one plain name, no \"/\", not a temporary, lock or foreign-format name)", name);
+        return -1;
+    }
+    len = strlen(root) + strlen(subdir) + lb + 8;
+    if (len >= PATH_MAX || strlen(subdir) >= sizeof(buf)) {
+        set_err(err, err_size, "the card path is too long");
+        return -1;
+    }
+    memset(h, 0, sizeof(*h));
+    h->lock_fd = -1;
+    h->dirfd = open(root, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (h->dirfd < 0) {
+        set_err(err, err_size, "%s: cannot open the directory: %s", root, strerror(errno));
+        return -1;
+    }
+    h->pinned = 1;
+    snprintf(h->anc, sizeof(h->anc), "%s", root);
+    memcpy(buf, subdir, strlen(subdir) + 1);
+    for (tok = strtok_r(buf, "/", &save); tok != NULL; tok = strtok_r(NULL, "/", &save)) {
+        if (h->rest[0] == 0) {
+            fd = openat(h->dirfd, tok, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+            if (fd >= 0) {
+                close(h->dirfd);
+                h->dirfd = fd;
+                snprintf(h->anc + strlen(h->anc), sizeof(h->anc) - strlen(h->anc), "/%s", tok);
+                continue;
+            }
+            if (errno != ENOENT) {
+                set_err(err, err_size, "%s/%s: not a plain directory (%s): no link is followed", h->anc, tok, strerror(errno));
+                return -1;
+            }
+        }
+        if (strlen(tok) > NAME_MAX || strcmp(tok, ".") == 0 || strcmp(tok, "..") == 0) {
+            set_err(err, err_size, "%s: not a plain directory name: %s", subdir, tok);
+            return -1;
+        }
+        snprintf(h->rest + strlen(h->rest), sizeof(h->rest) - strlen(h->rest), "%s%s", h->rest[0] != 0 ? "/" : "", tok);
+    }
+    if (fstat(h->dirfd, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        set_err(err, err_size, "%s: not a directory", h->anc);
+        return -1;
+    }
+    h->ddev = st.st_dev;
+    h->dino = st.st_ino;
+    snprintf(h->dir, sizeof(h->dir), "%s/%s", root, subdir);
+    snprintf(h->name, sizeof(h->name), "%s/%s/%s", root, subdir, name);
+    snprintf(h->path, sizeof(h->path), "%s/%s/%s", root, subdir, name);
+    snprintf(h->tmp, sizeof(h->tmp), "%s/%s/%s.tmp", root, subdir, name);
+    snprintf(h->lock, sizeof(h->lock), "%s/%s/%s.lock", root, subdir, name);
+    copy_str(h->base, sizeof(h->base), name);
+    snprintf(h->tmpbase, sizeof(h->tmpbase), "%s.tmp", name);
+    snprintf(h->lockbase, sizeof(h->lockbase), "%s.lock", name);
+    h->planned = 1;
+    if (check_overlap(slot, err, err_size) != 0) {
+        return -1;
+    }
+    if (h->rest[0] == 0 && fstatat(h->dirfd, h->base, &st, AT_SYMLINK_NOFOLLOW) == 0) {
+        set_err(err, err_size, "%s: the card file exists already (a generated card is never overwritten)", h->path);
+        return -1;
+    }
+    if (check_card_files(slot, 0, err, err_size) != 0) {
+        return -1;
+    }
+    mcd_make_fresh(h->img);
+    return 0;
+}
+
+int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t err_size) {
+    int rc = plan_new_inner(slot, root, subdir, name, err, err_size);
+
+    if (rc != 0 && slot < PC_CARDHOST_SLOTS && !hosts[slot].used) {
+        hosts[slot].planned = 0;
+        release_pin(&hosts[slot]);
+    }
+    return rc;
+}
+
 /* "<dir>/<name>" for a name `base` of the card's own directory, the directory as the kernel names the open descriptor now (what its path is
  * today, if it was moved), into `out`; 0, or -1 when that cannot be told */
 static int pinned_name(const Host *h, const char *base, char *out, size_t size) {
@@ -842,6 +945,33 @@ int pc_cardhost_reserved(PcOutName *out, int max) {
 
 /* ---- committing: directories, locks, the files ---- */
 
+/* The first file of a pinned card: created through the directory descriptor, exclusively and without following a link (a name planted since the
+ * look is EEXIST, never a file of ours), the blank image written, synced, then the directory. The file is ours from the create on; a failure
+ * removes it. 0, or -1 with the message. */
+static int create_new(Host *h, char *err, size_t err_size) {
+    int fd = openat(h->dirfd, h->base, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644), e;
+
+    if (fd < 0) {
+        set_err(err, err_size, "%s: creating the card file: %s", h->path, strerror(errno));
+        return -1;
+    }
+    if (write_all(fd, h->img, MCD_SIZE) != 0 || fsync(fd) != 0) {
+        e = errno;
+        close(fd);
+        (void)unlinkat(h->dirfd, h->base, 0);
+        set_err(err, err_size, "%s: writing the card file: %s", h->path, strerror(e));
+        return -1;
+    }
+    if (close(fd) != 0 || fsync(h->dirfd) != 0) {
+        e = errno;
+        (void)unlinkat(h->dirfd, h->base, 0);
+        set_err(err, err_size, "%s: syncing the card file: %s", h->path, strerror(e));
+        return -1;
+    }
+    return 0;
+}
+
+
 static void drop_plan(Host *h) {
     if (h->lock_fd >= 0) {
         close(h->lock_fd);
@@ -879,7 +1009,7 @@ int pc_cardhost_commit(char *err, size_t err_size) {
         if (!h->planned || h->used || h->scratch) {
             continue;
         }
-        if (pinned_dir_unchanged(h, err, err_size) != 0 || check_overlap(s, err, err_size) != 0) {
+        if ((!h->pinned && pinned_dir_unchanged(h, err, err_size) != 0) || check_overlap(s, err, err_size) != 0) {
             goto fail;
         }
     }
@@ -904,8 +1034,8 @@ int pc_cardhost_commit(char *err, size_t err_size) {
             set_err(err, err_size, "%s: cannot create the lock file %s: %s; %s", h->path, h->lock, strerror(errno), scratch_hint(s));
             goto fail;
         }
-        if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
-            set_err(err, err_size, "%s: %s is not a plain file (the lock of the card)", h->path, h->lock);
+        if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || (h->pinned && st.st_nlink != 1)) {
+            set_err(err, err_size, "%s: %s is not a plain file with one name (the lock of the card)", h->path, h->lock);
             close(fd);
             goto fail;
         }
@@ -933,6 +1063,7 @@ int pc_cardhost_commit(char *err, size_t err_size) {
         }
     }
     /* 3. the missing card files, blank */
+    point("creating");
     for (s = 0; s < PC_CARDHOST_SLOTS; s++) {
         Host *h = &hosts[s];
         char msg[PATH_ROOM + 128];
@@ -941,7 +1072,7 @@ int pc_cardhost_commit(char *err, size_t err_size) {
             continue;
         }
         mcd_make_fresh(h->img);
-        if (write_image(h, msg, sizeof(msg)) != 0) {
+        if (h->pinned ? create_new(h, msg, sizeof(msg)) != 0 : write_image(h, msg, sizeof(msg)) != 0) {
             set_err(err, err_size, "cannot create the card file: %s; %s", msg, scratch_hint(s));
             goto fail;
         }

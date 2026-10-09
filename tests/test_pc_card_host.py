@@ -206,56 +206,107 @@ def test_a_card_notice_before_the_stop_line_is_still_a_stop():
     assert not ok                                          # after the stop line only the stub's own lines are allowed: the notice comes first
 
 
-# --- the card generator (T9a): --save-at confines its card to this repository's build/ ----------------------------------------------------
+# --- the card generator (T9a): --save-at --save-card NAME, one plain name in build/pc/cards/ -------------------------------------------------
+# The program opens build/, pc/, cards/ from the repository root one component at a time without following a link and makes the card relative to
+# that descriptor (card_host.c pc_cardhost_plan_new). The cases that need a link on the way, a name planted between the plan and the create or a
+# swap after the plan are in pc_cardtest (host_test.c, test_plan_new, on a scratch root with deterministic hooks); here the real program and the
+# wrapper on the real build/: the names it refuses, an existing one, the option combinations, and that nothing is made outside build/pc/cards/.
 
 SAVE = ("--save-at", "pass:8000", "0", "--save-stage", "5", "--frames", "1")
+CARDS = ROOT / "build" / "pc" / "cards"
+TEST_NAME = "save-card-test.mcd"
 
 
-def tree(path):
-    return sorted((str(p.relative_to(path)), p.is_symlink()) for p in path.rglob("*"))
+def listing(path):
+    return sorted(p.name for p in path.iterdir()) if path.is_dir() else None
 
 
-@needs_game
-def test_save_at_refuses_a_card_outside_build_and_creates_nothing(home):
-    outside = home.parent.parent.parent.parent / "mml-save-at-outside"        # a sibling of the repository: not under build/
-    before = tree(home)
-    for card in (str(outside / "x.mcd"), "/tmp/mml-save-at-test.mcd", str(home / ".." / ".." / ".." / "x.mcd")):
-        p = run(home, "--card1", card, *SAVE)
-        assert p.returncode == 2 and "--save-at --card1" in p.stderr, (card, p.stderr)
-    assert tree(home) == before
-    assert not outside.exists() and not Path("/tmp/mml-save-at-test.mcd").exists()
+def outside_state():
+    """what a refused run must leave as it was: the repository root, build/, build/pc and build/pc/cards (names), and /tmp's test names"""
+    return (listing(ROOT), listing(ROOT / "build"), listing(ROOT / "build" / "pc"), listing(CARDS), Path("/tmp/mml-save-card-test.mcd").exists())
 
 
-@needs_game
-def test_save_at_refuses_a_path_redirected_out_of_build(home, tmp_path):
-    (home / "inside").mkdir()
-    target = tmp_path / "target"
-    target.mkdir()
-    (home / "redirect").symlink_to(target)                                    # a directory link out of build/
-    (home / "inside" / "card.mcd").symlink_to(tmp_path / "victim.mcd")        # a card file that is a link
-    before = tree(home)
-    for card in (home / "redirect" / "x.mcd", home / "inside" / "card.mcd"):
-        p = run(home, "--card1", str(card), *SAVE)
-        assert p.returncode == 2 and "--save-at --card1" in p.stderr, (card, p.stderr)
-    assert tree(home) == before                                              # no card, lock or temporary file anywhere
-    assert list(target.iterdir()) == [] and not (tmp_path / "victim.mcd").exists()
+@pytest.fixture
+def generated():
+    names = [TEST_NAME, TEST_NAME + ".lock", TEST_NAME + ".tmp"]
+    for n in names:
+        (CARDS / n).unlink(missing_ok=True)
+    yield
+    for n in names:
+        (CARDS / n).unlink(missing_ok=True)
 
 
 @needs_game
-def test_save_at_refuses_a_scratch_or_absent_card(home):
-    before = tree(home)
-    p = run(home, "--card1", str(home / "a.mcd"), "--card1-scratch", *SAVE)
-    assert p.returncode == 2 and "real card" in p.stderr
-    p = run(home, "--no-card1", *SAVE)
-    assert p.returncode == 2 and "real card" in p.stderr
-    p = run(home, *SAVE)                                                     # no --card1: the user's default card would be written
-    assert p.returncode == 2 and "real card" in p.stderr
-    assert tree(home) == before
+def test_save_card_refuses_anything_but_a_plain_name_and_creates_nothing(home, generated):
+    before = outside_state()
+    bad = ["../x.mcd", "a/b.mcd", "/tmp/mml-save-card-test.mcd", "..", ".", "build/pc/cards/x.mcd", "x.mcd.tmp", "x.mcd.lock", "x.gme", "", "sub/"]
+    for name in bad:
+        p = run(home, "--save-card", name, *SAVE)
+        assert p.returncode == 2 and "--save-card" in p.stderr, (name, p.returncode, p.stderr)
+    assert outside_state() == before
+    assert files(home) == []
 
 
 @needs_game
-def test_save_at_wrapper_declares_the_options_and_refuses_a_scratch_card(home):
-    p = subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--save-at", "pass:8000", "0", "--frames", "1"],
-                       capture_output=True, text=True, timeout=60, cwd=ROOT)
-    assert p.returncode == 2 and "unrecognized arguments" not in p.stderr, p.stderr          # the default scratch card is refused by the program
-    assert "pc-game: setup error" in p.stdout
+def test_save_card_refuses_an_existing_name_and_changes_nothing(home, generated):
+    CARDS.mkdir(parents=True, exist_ok=True)
+    (CARDS / TEST_NAME).write_bytes(b"not a card")
+    before = outside_state()
+    p = run(home, "--save-card", TEST_NAME, *SAVE)
+    assert p.returncode == 2 and "exists already" in p.stderr, p.stderr
+    assert (CARDS / TEST_NAME).read_bytes() == b"not a card" and outside_state() == before
+    (CARDS / TEST_NAME).unlink()
+    (CARDS / TEST_NAME).symlink_to(home / "elsewhere.mcd")                       # a link (here dangling) at the name: also an existing name
+    p = run(home, "--save-card", TEST_NAME, *SAVE)
+    assert p.returncode == 2 and "exists already" in p.stderr, p.stderr
+    assert not (home / "elsewhere.mcd").exists() and (CARDS / TEST_NAME).is_symlink()
+
+
+@needs_game
+def test_save_card_option_combinations(home, generated):
+    before = outside_state()
+    cases = [(["--save-at", "pass:8000", "0"], "--save-card"),                                      # no card named: the user's default would be written
+             (["--save-card", TEST_NAME], "needs --save-at"),
+             (["--save-card", TEST_NAME, "--card1", str(home / "a.mcd"), *SAVE], "no --card1"),
+             (["--save-card", TEST_NAME, "--card1-scratch", *SAVE], "no --card1"),
+             (["--save-card", TEST_NAME, "--no-card1", *SAVE], "no --card1")]
+    for args, text in cases:
+        p = run(home, *args, "--frames", "1")
+        assert p.returncode == 2 and text in p.stderr, (args, p.returncode, p.stderr)
+    assert outside_state() == before and files(home) == []
+
+
+@needs_game
+def test_save_card_makes_a_new_card_in_the_cards_directory_only(home, generated):
+    before = outside_state()
+    p = run(home, "--save-card", TEST_NAME, *SAVE)                    # --frames 1 ends before the moment: the blank card is the whole effect
+    assert p.returncode == 0, p.stderr
+    assert (CARDS / TEST_NAME).stat().st_size == 131072 and (CARDS / (TEST_NAME + ".lock")).is_file()
+    assert files(home) == []                                            # not the user's data directory
+    after = outside_state()
+    assert after[:3] == before[:3] and set(after[3]) - set(before[3] or []) == {TEST_NAME, TEST_NAME + ".lock"}
+    p = run(home, "--save-card", TEST_NAME, *SAVE)                    # the same name again: never overwritten
+    assert p.returncode == 2 and "exists already" in p.stderr
+
+
+def run_wrapper(*args):
+    return subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), *args], capture_output=True, text=True, timeout=120, cwd=ROOT)
+
+
+@needs_game
+def test_save_card_wrapper_passes_the_options_on_and_makes_no_directory(home, generated):
+    before = outside_state()
+    # a bare --save-at: the wrapper adds no default scratch card, the program asks for the card name
+    p = run_wrapper("--save-at", "pass:8000", "0", "--frames", "1")
+    assert p.returncode == 2 and "unrecognized arguments" not in p.stderr and "--save-card" in p.stdout, (p.stdout, p.stderr)
+    # names the wrapper once made directories for (a `..` path with an absent component, a new directory): the program refuses, nothing is made
+    for name in ("newdir/../x.mcd", "../review-outside/../build/pc/cards/y.mcd", "fresh/card.mcd", "build/pc/cards/z.mcd"):
+        p = run_wrapper("--save-at", "pass:8000", "0", "--save-card", name, "--frames", "1")
+        assert p.returncode == 2 and "pc-game: setup error" in p.stdout, (name, p.stdout, p.stderr)
+    p = run_wrapper("--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--card1-scratch", "--frames", "1")
+    assert p.returncode == 2 and "no --card1" in p.stdout
+    assert outside_state() == before
+    assert not (ROOT / "review-outside").exists() and not (CARDS / "newdir").exists() and not (CARDS / "fresh").exists()
+    # a good name goes through the wrapper unchanged
+    p = run_wrapper("--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--frames", "1")
+    assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)

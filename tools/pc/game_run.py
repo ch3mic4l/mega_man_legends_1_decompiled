@@ -42,9 +42,10 @@ are headless-only (`--press` is refused with `--window`). A run with presses and
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
-Card generator (docs/pc-card.md, "T9a"): `--save-at MOMENT INDEX [--save-stage N]` are the program's own options, passed on; they need
-`--card1 PATH` with PATH a file under build/ (the program refuses a scratch card, an absent one and a path outside build/ or through a symbolic
-link, exit 2, before it makes anything). The card's directory is made here when it lies under build/.
+Card generator (docs/pc-card.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N]` are the program's own options, passed on
+and nothing more (this wrapper makes no directory and checks no path for them): NAME is one plain file name, the new card in build/pc/cards/,
+which the program opens relative to a directory descriptor it walks to from the repository root without following a link; a name with a `/`
+(or `.`/`..`), a name that exists and any `--card1` option with it are refused (exit 2). With them the wrapper passes no default scratch card.
 
 Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
@@ -359,8 +360,9 @@ def main(argv=None):
     ap.add_argument("--card1-scratch", action="store_true", help="the program's own --card1-scratch (the default for an automated run)")
     ap.add_argument("--card2-scratch", action="store_true", help="the program's own --card2-scratch")
     ap.add_argument("--save-at", nargs=2, metavar=("MOMENT", "INDEX"),
-                    help="the program's own --save-at MOMENT INDEX (the card generator, docs/pc-card.md \"T9a\"): needs --card1 PATH under build/, "
-                         "a real card; a scratch or absent card is refused (exit 2)")
+                    help="the program's own --save-at MOMENT INDEX (the card generator, docs/pc-card.md \"T9a\"): needs --save-card NAME")
+    ap.add_argument("--save-card", metavar="NAME",
+                    help="the program's own --save-card NAME: the new card file, one plain name, made in build/pc/cards/ (an existing one is refused)")
     ap.add_argument("--save-stage", metavar="N", help="the program's own --save-stage N (with --save-at)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
@@ -384,16 +386,12 @@ def main(argv=None):
         cards = [*(["--card1", a.card1] if a.card1 else []), *(["--card2", a.card2] if a.card2 else []),
                  *(["--no-card1"] if a.no_card1 else []), *(["--no-card2"] if a.no_card2 else []),
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
-        saves = [*(["--save-at", *a.save_at] if a.save_at else []), *(["--save-stage", a.save_stage] if a.save_stage is not None else [])]
-        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *card_args([*a.args, *cards], "game_run"),
+        saves = [*(["--save-at", *a.save_at] if a.save_at else []), *(["--save-card", a.save_card] if a.save_card is not None else []),
+                 *(["--save-stage", a.save_stage] if a.save_stage is not None else [])]
+        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)
-        if a.save_at and a.card1:
-            # the generator's card directory must exist and lie under build/ (the program confines it and makes no directory itself)
-            card_dir = (ROOT / a.card1).parent
-            if build in card_dir.resolve().parents or card_dir.resolve() == build:
-                card_dir.mkdir(parents=True, exist_ok=True)
         ok, msg = run(program, a.timeout, log, extra)
     except SetupError as e:
         print(f"pc-game: {e}" if str(e).startswith("skipped") else f"pc-game: error: {e}", file=sys.stderr)
