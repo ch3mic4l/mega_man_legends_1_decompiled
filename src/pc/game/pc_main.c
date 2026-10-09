@@ -58,7 +58,7 @@
  * touch the user's card. Both cards are planned (looked at, nothing made) and checked against each other and against every output of the
  * run before anything is created; then the directories, locks and missing files are made (pc_cardhost_plan/commit).
  *
- * --save-at MOMENT INDEX (INDEX 0..4; needs --card1 PATH, a real card) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
+ * --save-at MOMENT INDEX (INDEX 0..4; needs --card1 PATH, a real card whose file lies under this repository's build/: confine_save_card) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer func_80065064 builds the
  * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and func_80064D74 writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (func_80067174, step 3); then the program ends (exit 0,
@@ -91,6 +91,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #ifndef PC_REPO_ROOT
 #error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
@@ -298,10 +299,56 @@ static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_
     return navoid;
 }
 
+/* --save-at writes the card it is given, so that card must be a generated one: its file confined to this repository's real build/ (outpath.h:
+ * every directory on the way a plain directory, no symbolic link, the real path under the real build/; the file absent or a plain file with
+ * one hard link). A relative path is made absolute from the current directory first (the card host resolves it there) and the name checked
+ * is the one the card host then gets, so nothing checked can differ from what is used. Nothing is created or opened. 0 (`out` holds the
+ * absolute path), or -1 with a message. */
+static int confine_save_card(const char *path, char *out, size_t out_size, char *err, size_t err_size) {
+    char abs[PATH_MAX], dir[PATH_MAX], normal[PATH_MAX];
+    PcOutState state;
+    const char *slash, *base;
+
+    if (path[0] == '/') {
+        if (snprintf(abs, sizeof(abs), "%s", path) >= (int)sizeof(abs)) {
+            snprintf(err, err_size, "path too long: %s", path);
+            return -1;
+        }
+    } else {
+        char cwd[PATH_MAX];
+
+        if (getcwd(cwd, sizeof(cwd)) == NULL || snprintf(abs, sizeof(abs), "%s/%s", cwd, path) >= (int)sizeof(abs)) {
+            snprintf(err, err_size, "cannot make the path absolute: %s", path);
+            return -1;
+        }
+    }
+    slash = strrchr(abs, '/');
+    base = slash + 1;
+    if (*base == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0 || pc_out_name_reserved(base)) {
+        snprintf(err, err_size, "not a card file name: %s", path);
+        return -1;
+    }
+    if (slash == abs) {
+        snprintf(dir, sizeof(dir), "/");
+    } else {
+        memcpy(dir, abs, (size_t)(slash - abs));
+        dir[slash - abs] = 0;
+    }
+    if (pc_out_confine_dir(PC_REPO_ROOT, dir, normal, sizeof(normal), err, err_size) != 0) {
+        return -1;
+    }
+    if (pc_out_join(out, out_size, normal, base) != 0) {
+        snprintf(err, err_size, "path too long: %s", path);
+        return -1;
+    }
+    return pc_out_final_state(out, &state, err, err_size);
+}
+
 int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
+    char save_card[PATH_MAX];       /* --save-at: card 1's confined, absolute path */
     PcOutName ram_names[PC_RAMHASH_NAMES];
     PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
     int nram_names = 0, navoid;
@@ -422,6 +469,13 @@ int main(int argc, char **argv) {
     }
     if (save_wanted && (card[0].path == NULL || card[0].none || card[0].scratch)) {
         return usage("--save-at needs --card1 PATH, a real card (not --card1-scratch): the save is its result");
+    }
+    if (save_wanted) {
+        /* before any card is planned or anything made: the generator's card is a file of this repository's build/ */
+        if (confine_save_card(card[0].path, save_card, sizeof(save_card), err, sizeof(err)) != 0) {
+            return setup_error("--save-at --card1", err);
+        }
+        card[0].path = save_card;
     }
     if (card[1].scratch && card[1].path == NULL) {
         return usage("--card2-scratch needs --card2 PATH (card 2 is empty by default)");
