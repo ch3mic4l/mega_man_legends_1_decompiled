@@ -6,6 +6,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
 #include "gte.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
@@ -926,7 +927,6 @@ void func_80102864(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102884);
 
-s32 func_80031BEC(StgPos *, s16 *, s16, s16);
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
@@ -938,8 +938,8 @@ void func_801029B4(StgRec *arg0) {
     case 0:
         arg0->state = 1;
         arg0->fAC = 1;
-        arg0->f66 = (u32)(func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x800) < 0 ? -func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x800)
-                                                                                      : func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x800)) >> 3;
+        arg0->f66 = (u32)(func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)) >> 3;
         *(s16 *)(s + 4) = 8;
         *(s16 *)(s + 8) = 0;
     case 1:
@@ -947,7 +947,7 @@ void func_801029B4(StgRec *arg0) {
         if ((s16)*(u16 *)(s + 4) < 0) {
             *(u16 *)s |= 1;
         }
-        step = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, arg0->f66);
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66);
         *(s16 *)(s + 0x44) = step;
         arg0->f56 = (arg0->f56 + step) & 0xFFF;
         break;
@@ -1130,7 +1130,7 @@ void func_8010388C(StgRec *arg0) {
             *(u16 *)s |= 9;
             return;
         }
-        *(s16 *)(s + 0x44) = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x80);
+        *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
         arg0->f56 = (arg0->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
         break;
     }
@@ -1164,7 +1164,7 @@ void func_80103B58(StgRec *arg0) {
             *(u16 *)&arg0->state = 0;
             return;
         }
-        step = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x20);
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
         *(s16 *)(s + 0x44) = step;
         arg0->f56 = (arg0->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)arg0, 0x34, 0, 0);
@@ -1236,7 +1236,7 @@ void func_80103DFC(StgRec *arg0) {
             *(s16 *)(s + 0x36) = 0x2D;
             *(u16 *)s |= 1;
         }
-        step = func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x20);
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
         *(s16 *)(s + 0x44) = step;
         arg0->f56 = (arg0->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)arg0, 0x34, 0, 0);

@@ -6,6 +6,7 @@
 #include "memmap.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
 #include "psyq/libetc.h"
 #include "gte.h"
 #include "playerpos.h"
@@ -5827,7 +5828,7 @@ void func_80031AA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031AA4);
 #endif
 
-s16 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
     u32 d = (func_80031198(a, b) - base) & 0xFFF;
 
@@ -5839,7 +5840,7 @@ s16 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     if (d < 0x801) {
         return step;
     }
-    return -step;
+    return (s16)-step;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031CA4);
