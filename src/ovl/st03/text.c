@@ -990,12 +990,12 @@ void func_80109CF8(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80109D34);
 
 extern u8 D_800B51B0[];
-s32 func_8003A13C();
+u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80109E94(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
-    if (func_8003A13C(arg0) == 0) {
+    if (func_8003A13C() == 0) {
         func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
         arg0->sub.cnt++;
     }
