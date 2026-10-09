@@ -84,7 +84,22 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80101024);
 
 void func_801010A0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801010A8);
+void func_801010A8(StgRec *arg0) {
+    StgRec *temp_a0;
+
+    switch (arg0->f10) {
+    case 0x0:
+        temp_a0 = PS1_P(StgRec, arg0->f24);
+        temp_a0->f09 = 3;
+        temp_a0->f0E = 0;
+        return;
+    case 0x64:
+        temp_a0 = PS1_P(StgRec, arg0->f24);
+        temp_a0->f09 = 4;
+        temp_a0->f0D = 0;
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801010F4);
 
