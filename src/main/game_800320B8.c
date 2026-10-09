@@ -1653,7 +1653,24 @@ void func_80036A78(s16 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036A88);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036B00);
+extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
+extern u16 D_8009A374[];
+
+/* Four halfwords copied from the bytes D_8009A370..72 and the halfword D_8009A374 (PS1-layout prefix of the record). */
+typedef struct {
+    s16 w0;
+    s16 w2;
+    s16 w4;
+    u16 w6;
+} CopyRec;
+PS1_LAYOUT(CopyRec, 8);
+
+void func_80036B00(CopyRec *arg0) {
+    arg0->w0 = D_8009A370[0];
+    arg0->w2 = D_8009A371[0];
+    arg0->w4 = D_8009A372[0];
+    arg0->w6 = D_8009A374[0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036B40);
 
