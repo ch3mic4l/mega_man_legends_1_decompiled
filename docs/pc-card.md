@@ -498,6 +498,27 @@ At the moment (`pass:8000` of the scripted New Game path: the opening scene, `Ga
 
 **Left for the rest of T9:** `st05:func_80103B10` (856 B, the next stop; FUNCTIONAL-first over 1,000 B does not apply) and what follows in the stage overlay's set-up, then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
+### T9d: the Continue-with-save path from the title controller's state handler on (m7-card-t9d: `st05:func_80103B10`, `st05:func_80118DE0`, `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0`, `st05:func_801272EC`)
+
+**What was converted** (six functions, the cap, in the order the PC reaches them; the path is the T9b recipe: the card made with `--save-at pass:8000 0 --save-card NAME --save-stage 5`, then the six Continue presses on a scratch copy).
+
+| function | size | tier | evidence |
+|---|---|---|---|
+| `st05:func_80103B10` | 856 B | FUNCTIONAL | the title controller's state handler; `src/pc/functest/st05_func_80103B10.c`, 22 mutants of the C killed |
+| `st05:func_80118DE0` | 536 B | FUNCTIONAL | the stage object's step driver (the kind handler `D_801318F4[+8]`, the two animation calls, the scratchpad halfwords 0x128/0x12C, the `func_80048E6C` compare); `st05_func_80118DE0.c`, PASS 20,139 checks, 25 flawed models each rejected, 27 mutants killed (one was equivalent, a truncated `s16` assignment, and was replaced by a variant that keeps the 32-bit value) |
+| `st05:func_80118FF8` | 400 B | FUNCTIONAL | the kind-0 handler (set-up run); `st05_func_80118FF8.c`, PASS 16,071 checks (4 literal rows with complete expected images and stray-byte controls, 4,000 sweep cases with the record laid over the start-entry table, the type record and the 16.16 words), 22 flawed models each rejected, 25 mutants killed, 1 equivalent (`(u16)x << 16` gives the same bits as `(s16)x << 16`). Matching was tried (45 min, 10 min permuter, best score 1,695, 41 lines differ: gcc's load hoisting of the struct members) and abandoned |
+| `func_80032304` | 72 B | MATCHING | `func_800322A8` without its second reload |
+| `st05:func_801272B0` | 60 B | MATCHING | dispatcher on record byte 8 through `D_80137618` |
+| `st05:func_801272EC` | 696 B | MATCHING | the colour-cube record's set-up: identity matrix turned about Y, then eight colour words picked by byte +3 into the entry `func_8002D22C` returns; the argument of `func_8002F9C4` is a pointer (`u8 *`, as main declares it) |
+
+The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm loads the third start-entry halfword before it stores the 16.16 x word, so with the start entry laid over the record the order is visible; the C loads it first now (`z = e->z`). The three functests' literal `0x80...` addresses were rewritten with `PS1_KSEG0_BASE` (`make pc-check` lint rule `addr`).
+
+**The new stop.** After the last commit the scripted Continue-with-save run (the six presses, `--frames 20000`, card 1 a scratch copy) stops at `pc-game: stopped at pc_missing_func: st05:func_80127C48 (0x80127C48, 192 bytes asm)`, all six presses down. The stops in between, in order: `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0` (its dispatch is the stage object's kind handler, so the objects of kinds 1.. are reached through the same table), `st05:func_801272EC`, `st05:func_80127C48`. Unchanged: Continue without a save (`--press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --frames 60000`) reaches `frames 60000`, New Game (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`) reaches `frames 9000`.
+
+**Not measured.** Redux's order of these functions was not captured in this task (no fncov re-run); the order above is the PC's. The doubled asm callees of the `func_80103B10` and `func_80118DE0` tests (the state-0 callees, `func_80032488`/`func_80032538`, `func_8003346C`, `func_8004B414`, `func_80048E6C`) were not individually observed to be reached on the path: the stops show `func_80118DE0` runs, its kind handler (`func_80118FF8`) runs, and `func_80032304` is reached; the other callees stay stubs until a stop names them.
+
+**Left for the rest of T9:** `st05:func_80127C48` (192 B, the next stop) and what follows in the stage's object set-up, then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
