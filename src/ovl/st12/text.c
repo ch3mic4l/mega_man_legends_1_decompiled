@@ -403,7 +403,28 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801041A8);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80104228);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801042C8);
+extern u32 D_800B5334;
+
+void func_801042C8(StgRec *arg0) {
+    StgRec *obj;
+    StgSub *sub;
+
+    obj = PS1_P(StgRec, D_800B5334);
+    sub = &arg0->sub;
+    if (obj == arg0) {
+        if (obj->f02 == 0x34) {
+            obj->f09 = 6;
+        } else if (obj->f02 == 0x11) {
+            obj->f09 = 7;
+        } else if (obj->f02 == 0x49) {
+            obj->f09 = 8;
+        } else {
+            obj->f09 = 4;
+        }
+        sub->cnt = 0;
+        sub->flags = (sub->flags | 4) & 0xFFFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80104330);
 
