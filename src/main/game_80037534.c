@@ -802,7 +802,16 @@ void func_80039CEC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039D38);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039DE8);
+extern s8 D_800C4C49[];
+extern s32 D_80098670, D_80098674;
+extern u8 D_800C4C48[];
+
+void func_80039DE8(void) {
+    D_80097D2C = 0x200;
+    D_800B55FD[0] = 0;
+    D_800C4C49[0] = (s8)D_80098674;
+    D_800C4C48[0] = (u8)D_80098670;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E18);
 
