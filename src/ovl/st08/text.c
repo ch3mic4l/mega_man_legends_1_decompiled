@@ -118,7 +118,15 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801010B0);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010116C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101228);
+s32 func_8001DA58(u32 arg0);
+
+s32 func_80101228(StgRec *arg0) {
+    if ((arg0->f04 == 0) && (func_8001DA58(0x22E) != 0) && (func_8001DA58(0x22F) == 0)) {
+        func_8001DA8C(0x22F);
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101280);
 
@@ -986,7 +994,16 @@ void func_801066D8(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AC4[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80106714);
+extern u8 D_800C4C4C;
+extern u32 D_80113ACC[];
+
+void func_80106714(StgRec *arg0) {
+    if (D_800C4C4C == 0xB) {
+        func_80031824((u8 *)arg0);
+        return;
+    }
+    PS1_FN(StgFn, D_80113ACC[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80106770);
 
@@ -1079,7 +1096,32 @@ void func_80107FA4(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80107FF8);
+/* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
+ * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
+typedef struct {
+    s8 f0;
+    u8 f1;
+    u8 f2;
+    u8 pad3[0x3BD];
+} StgPoolSlot0;
+PS1_LAYOUT(StgPoolSlot0, 0x3C0);
+
+extern StgPoolSlot0 D_8009F108[];
+
+/* The first slot in use with the marker 0x50; one past the pool's end when there is none. */
+StgPoolSlot0 *func_80107FF8(void) {
+    StgPoolSlot0 *p;
+    s32 i;
+
+    p = D_8009F108;
+    for (i = 0; i < 16; i++) {
+        if ((p->f0 != 0) && (p->f2 == 0x50)) {
+            return p;
+        }
+        p++;
+    }
+    return p;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80108040);
 
@@ -1244,7 +1286,15 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010C670);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010C784);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010CB24);
+u8 *func_80036294(u8 id);
+extern u32 D_801140F4[];
+
+/* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
+typedef void StgObjFn(StgRec *, u8 *);
+
+void func_8010CB24(StgRec *arg0) {
+    PS1_FN(StgObjFn, D_801140F4[arg0->f08])(arg0, func_80036294(arg0->f0F));
+}
 
 extern u32 D_801140FC[];
 
@@ -1427,7 +1477,12 @@ void func_80110BA0(StgRec *arg0) {
     PS1_FN(StgFn, D_80114394[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80110BDC);
+extern u32 D_801143A0[];
+
+void func_80110BDC(StgRec *arg0) {
+    PS1_FN(StgFn, D_801143A0[arg0->f08])(arg0);
+    *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80110C28);
 
