@@ -676,7 +676,7 @@ void func_80113858(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80113894);
 
 void func_80113A70(StgRec *arg0) {
-    s32 temp_v0;
+    u32 temp_v0;
 
     temp_v0 = arg0->f28 - 1;
     arg0->f28 = temp_v0;
