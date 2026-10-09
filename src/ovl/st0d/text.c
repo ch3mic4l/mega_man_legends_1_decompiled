@@ -44,7 +44,12 @@ void func_80100358(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801003A4);
+extern s8 D_800C1B61[];
+extern u32 D_8010C3FC[];
+extern u8 D_800989F8[];
+void func_801003A4(void) {
+    PS1_FN(StgFn, PS1_P(u32, D_8010C3FC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801003F8);
 
