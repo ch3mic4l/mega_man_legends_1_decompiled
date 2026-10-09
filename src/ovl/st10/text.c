@@ -245,7 +245,16 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80102BB8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80102C34);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80102CB0);
+s32 func_80104B60(s32);
+
+void func_80102CB0(StgRec *arg0) {
+    arg0->f350--;
+    if (arg0->f350 == 0) {
+        arg0->fAC = func_80104B60(arg0->f02);
+        arg0->f350 = 0x46;
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80102D14);
 
@@ -329,7 +338,17 @@ void func_80103A3C(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80103A64);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80103B0C);
+s16 func_80031D5C(s32, s32, s32);
+
+void func_80103B0C(StgRec *arg0) {
+    s16 delta;
+
+    delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+    if (delta == 0) {
+        arg0->state = arg0->f366;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
 
 void func_80103B70(StgRec *arg0) {
     arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
