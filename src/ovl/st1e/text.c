@@ -42,7 +42,14 @@ void func_8010029C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010440C[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801002F0);
+void func_8001DDE4(s8 arg0);
+
+void func_801002F0(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x4C);
+        arg0->f04 += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010033C);
 
@@ -78,11 +85,31 @@ void func_80100530(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100568);
+void func_80100568(StgRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f2C);
+        temp_v1->f00 &= 0xFD;
+        temp_v1_2 = PS1_P(StgRec, arg0->f28);
+        temp_v1_2->state += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801005B0);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010061C);
+void func_8010061C(StgRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f28);
+        temp_v1->state += 1;
+        temp_v1_2 = PS1_P(StgRec, arg0->f2C);
+        temp_v1_2->f00 &= 0xFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100664);
 
@@ -207,7 +234,11 @@ void func_80101B5C(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101B84);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101BAC);
+void func_80101BAC(StgRec *arg0) {
+    arg0->f20 += 0xFFFD38E4;
+    arg0->f56 += 0xA;
+    func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101BF4);
 
@@ -230,7 +261,12 @@ void func_80101CB8(StgRec *arg0) {
     func_80101E3C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101CF8);
+void func_80101CF8(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0x3B);
+        arg0->state++;
+    }
+}
 
 void func_80101D44(StgRec *arg0) {
     if (arg0->state == 0) {
