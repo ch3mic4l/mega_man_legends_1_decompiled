@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "stgqueue.h"
+#include "psyq/libc.h"
 
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
@@ -330,7 +331,15 @@ void func_80107678(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B1A0[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801076B4);
+extern u8 D_8011B1B0[][16];
+s32 func_80109B68(s32);
+void func_801076B4(StgRec *arg0) {
+    u8 *row = D_8011B1B0[arg0->f0E & 3];
+
+    arg0->fAC = func_80109B68(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_80109AC8(s32);
 

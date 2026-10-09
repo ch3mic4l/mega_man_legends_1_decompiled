@@ -4,6 +4,7 @@
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
+#include "psyq/libc.h"
 
 extern u16 Game_stage;
 
@@ -148,7 +149,15 @@ void func_8010124C(StgRec *arg0) {
     PS1_FN(StgFn, D_801177C4[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101288);
+extern u8 D_801177D4[][16];
+s32 func_8010373C(s32);
+void func_80101288(StgRec *arg0) {
+    u8 *row = D_801177D4[arg0->f0E & 3];
+
+    arg0->fAC = func_8010373C(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_8010369C(s32);
 

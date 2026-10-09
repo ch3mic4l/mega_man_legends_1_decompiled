@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "scene.h"
+#include "psyq/libc.h"
 
 void func_80101E68(s32);
 
@@ -503,7 +504,15 @@ void func_80102534(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C76C[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102570);
+extern u8 D_8010C77C[][16];
+s32 func_80104A24(s32);
+void func_80102570(StgRec *arg0) {
+    u8 *row = D_8010C77C[arg0->f0E & 3];
+
+    arg0->fAC = func_80104A24(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_80104984(s32);
 

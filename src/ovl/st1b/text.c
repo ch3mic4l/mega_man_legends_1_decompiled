@@ -314,7 +314,15 @@ void func_801028BC(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E4E4[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801028F8);
+extern u8 D_8010E4F4[][16];
+s32 func_80104DAC(s32);
+void func_801028F8(StgRec *arg0) {
+    u8 *row = D_8010E4F4[arg0->f0E & 3];
+
+    arg0->fAC = func_80104DAC(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_80104D0C(s32);
 

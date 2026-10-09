@@ -4,6 +4,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "scene.h"
+#include "psyq/libc.h"
 
 extern u8 D_80130610[];
 
@@ -465,7 +466,15 @@ void func_80109918(StgRec *arg0) {
     PS1_FN(StgFn, D_80131BC0[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80109954);
+extern u8 D_80131BD0[][16];
+s32 func_8010BE08(s32);
+void func_80109954(StgRec *arg0) {
+    u8 *row = D_80131BD0[arg0->f0E & 3];
+
+    arg0->fAC = func_8010BE08(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_8010BD68(s32);
 

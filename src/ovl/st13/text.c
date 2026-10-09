@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "scene.h"
+#include "psyq/libc.h"
 
 void func_8010D718(u8 *);
 
@@ -550,7 +551,15 @@ void func_801092EC(StgRec *arg0) {
     PS1_FN(StgFn, D_80118238[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80109328);
+extern u8 D_80118248[][16];
+s32 func_8010B7DC(s32);
+void func_80109328(StgRec *arg0) {
+    u8 *row = D_80118248[arg0->f0E & 3];
+
+    arg0->fAC = func_8010B7DC(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
 
 s32 func_8010B73C(s32);
 
