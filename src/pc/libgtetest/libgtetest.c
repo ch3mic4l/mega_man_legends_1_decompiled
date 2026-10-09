@@ -30,6 +30,8 @@
 
 /* the library's table (src/pc/psyq/libgte.c): 1,025 halfwords of the first quarter turn */
 extern s16 D_80092348[1025];
+extern s32 D_80092B64[12];   /* catan's arctangent words (the HLE reads them from ps1ram) */
+extern s32 D_80092B4C[6];    /* ccos's */
 
 #define TABLE_OFFSET 0x92348u       /* its place in ps1ram: the offset of the PS1 address in main.elf */
 
@@ -718,6 +720,103 @@ static void test_rotations_and_numbers(void) {
     EQ(ratan2(0, 0), 0);   /* [M] returns 0 (the title scene calls it with a still camera) */
 }
 
+/* catan / ccos: the two CORDIC functions (src/pc/psyq/libgte.c). They read their arctangent tables from ps1ram, at the library's data symbols
+ * D_80092B64 (catan, 12 words, ten used) and D_80092B4C (ccos, 6 words), as rsin/rcos read D_80092348; the repository holds no copy of the real words, so this test
+ * places SYNTHETIC tables there (a made-up one for the hand-traced rows, a formula one for the properties) and `make pc-gtemat` compares with the real library.
+ * Hand-derived rows on the made-up tables T = 1000 500 250 125 60 30 15 8 4 2 (words 10 and 11 are 7, never read) and C = 1000 500 250 125 60 30:
+ * catan(0): vector (X, Y) = (4096, 0), z = 0; step i: Y >= 0: X += Y >> i, Y -= X_old >> i, z += T[i], else the mirror (X -= Y >> i, Y += X_old >> i, z -= T[i]):
+ * i=0: X 4096, Y -4096, z 1000; i=1: X 6144, Y -2048, z 500; i=2: X 6656, Y -512, z 250; i=3: X 6720, Y 320, z 125; i=4: X 6740, Y -100, z 185;
+ * i=5: X 6744, Y 110, z 155; i=6: X 6745, Y 5, z 170; i=7: X 6745, Y -47, z 178; i=8: X 6746, Y -21, z 174; i=9: X 6747, Y -8, z 172: catan(0) = 172.
+ * ccos(0): q = 0, l = 0, C(0): vector (2487, 0), z = 0; z >= 0: X -= Y >> i, Y += X_old >> i, z -= C[i], else the mirror:
+ * i=0: X 2487, Y 2487, z -1000; i=1: X 3730, Y 1244, z -500; i=2: X 4041, Y 312, z -250; i=3: X 4080, Y -193, z -125; i=4: X 4067, Y -448, z -65;
+ * i=5: X 4053, Y -575, z -35; result X - ((Y * z) >> 12) = 4053 - (20125 >> 12) = 4053 - 4 = 4049. The other rows are traced the same way. */
+static void fill_cordic_tables(const s32 *t12, const s32 *t6) {
+    int i;
+
+    for (i = 0; i < 12; i++) {
+        D_80092B64[i] = t12[i];
+    }
+    for (i = 0; i < 6; i++) {
+        D_80092B4C[i] = t6[i];
+    }
+}
+
+static void test_cordic(void) {
+    static const s32 tcat[12] = {1000, 500, 250, 125, 60, 30, 15, 8, 4, 2, 7, 7};
+    static const s32 tcos[6] = {1000, 500, 250, 125, 60, 30};
+    static const s32 at[][2] = {{0, 172},     {1, 172},        {-1, -172},     {100, 194},     {2048, 646},
+                                {4096, 1034}, {-4096, -966},   {32767, 1698},  {-32768, -1698}};
+    static const s32 cc[][2] = {{0, 4049},    {100, 4082},     {1023, 2901},   {1024, -2901},  {2048, -4049},
+                                {3000, -2908}, {4095, 4049},   {5000, 3073},   {-1, 4049},     {-100, 4082}};
+    double tf[12], sum = 0.0;
+    s32 formula[12], formula6[6];
+    int i;
+    s32 a;
+
+    fill_cordic_tables(tcat, tcos);
+    for (i = 0; i < (int)(sizeof(at) / sizeof(at[0])); i++) {
+        EQ(catan(at[i][0]), at[i][1]);
+    }
+    for (i = 0; i < (int)(sizeof(cc) / sizeof(cc[0])); i++) {
+        EQ(ccos(cc[i][0]), cc[i][1]);
+    }
+    /* the tables are read at the call, not copied once: a different table gives different results at once; and only ten (six) words are used */
+    {
+        static const s32 t2[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 99, 99};
+        static const s32 c2[6] = {0, 0, 0, 0, 0, 0};
+
+        fill_cordic_tables(t2, c2);
+        EQ(catan(0), 0);
+        EQ(catan(-5000), 0);
+        EQ(ccos(0), -575);   /* z stays 0, so every step turns counter-clockwise: X 2487, 2487-... after six steps X = -575, Y = 4053; the correction term is 0 */
+    }
+    /* the made-up table again after a change: catan reads D_80092B64[0..9] only */
+    fill_cordic_tables(tcat, tcos);
+    EQ(catan(0), 172);
+    D_80092B64[10] = -12345;
+    D_80092B64[11] = 54321;
+    EQ(catan(0), 172);
+
+    /* properties on a table from the formula round(4096 / (2 pi) * atan(2^-i)) (computed here, an independent derivation): the result is within the sum
+     * of the ten entries, and for |x| <= 4096 within 7 of the real arctangent (the residual after ten steps is atan(2^-9), 1.3 units, plus the rounding of ten entries) */
+    for (i = 0; i < 12; i++) {
+        tf[i] = lround(4096.0 / (2.0 * 3.14159265358979323846) * atan(pow(2.0, -(double)i)));
+        formula[i] = (s32)tf[i];
+    }
+    for (i = 0; i < 10; i++) {
+        sum += tf[i];
+    }
+    for (i = 0; i < 6; i++) {
+        formula6[i] = formula[i];
+    }
+    fill_cordic_tables(formula, formula6);
+    for (a = -70000; a <= 70000; a++) {
+        s32 r = catan(a);
+
+        if (r > (s32)sum || r < -(s32)sum) {
+            EQ(r, 0);
+        }
+        if (a >= -4096 && a <= 4096) {
+            double ref = atan((double)a / 4096.0) * 4096.0 / (2.0 * 3.14159265358979323846);
+
+            if (fabs((double)r - ref) > 7.0) {
+                EQ(r, (s32)ref);
+            }
+        }
+    }
+    /* ccos: within 130 of the real cosine over the whole turn, periodic with 4096 for a >= 0, even (the angle is made non-negative first, so the negative side is the mirror, not the shifted one) */
+    for (a = 0; a < 4096; a++) {
+        double ref = cos((double)a * 2.0 * 3.14159265358979323846 / 4096.0) * 4096.0;
+
+        if (fabs((double)ccos(a) - ref) > 130.0) {
+            EQ(ccos(a), (s32)ref);
+        }
+        EQ(ccos(a + 4096), ccos(a));
+        EQ(ccos(-(a + 4096 * 3)), ccos(a));
+        EQ(ccos(-a), ccos(a));
+    }
+}
+
 /* SetRotMatrix / SetTransMatrix / RotTrans / OuterProduct12, the calls the play path adds (docs/pc-port.md, "libgte set-up and libsys"): hand-derived
  * cases; the recording comparison is `make pc-gtemat` */
 static void test_play_calls(void) {
@@ -1019,6 +1118,8 @@ static u32 rp_VectorNormal(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; retur
 static u32 rp_VectorNormalS(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; VectorNormalS(H(VECTOR, a), H(SVECTOR, b)); return 0; }
 static u32 rp_SquareRoot0(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; return (u32)SquareRoot0((s32)a); }
 static u32 rp_ratan2(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return (u32)ratan2((s32)a, (s32)b); }
+static u32 rp_catan(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; return (u32)catan((s32)a); }
+static u32 rp_ccos(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; return (u32)ccos((s32)a); }
 
 static const ReplayFn replay_fns[] = {
     {"SetBackColor", 3, 0, 'v', rp_SetBackColor},         {"SetFarColor", 3, 0, 'v', rp_SetFarColor},
@@ -1030,7 +1131,8 @@ static const ReplayFn replay_fns[] = {
     {"RotMatrixZ", 2, 2, 'p', rp_RotMatrixZ},             {"MulMatrix", 2, 3, 'p', rp_MulMatrix},
     {"ApplyMatrix", 3, 7, 'p', rp_ApplyMatrix},           {"ApplyMatrixLV", 3, 7, 'p', rp_ApplyMatrixLV},
     {"ScaleMatrix", 2, 3, 'p', rp_ScaleMatrix},           {"SquareRoot0", 1, 0, 'i', rp_SquareRoot0},
-    {"ratan2", 2, 0, 'i', rp_ratan2},
+    {"ratan2", 2, 0, 'i', rp_ratan2},                     {"catan", 1, 0, 'i', rp_catan},
+    {"ccos", 1, 0, 'i', rp_ccos},
     {"OuterProduct0", 3, 7, 'v', rp_OuterProduct0},
     {"OuterProduct12", 3, 7, 'v', rp_OuterProduct12},
     {"SetRotMatrix", 1, 1, 'v', rp_SetRotMatrix},
@@ -1232,6 +1334,7 @@ int main(int argc, char **argv) {
     test_rotations_and_numbers();
     test_stage_calls();
     test_play_calls();
+    test_cordic();
     test_fatal_paths();
     if (n_failed != 0) {
         printf("pc-libgtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

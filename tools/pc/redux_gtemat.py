@@ -91,6 +91,8 @@ FUNCTIONS = {
     "TransposeMatrix": (2, "ptr"),
     "SquareRoot0": (1, "int"),
     "ratan2": (2, "int"),
+    "catan": (1, "int"),
+    "ccos": (1, "int"),
     "OuterProduct0": (3, "void"),
     "VectorNormal": (2, "int"),
     "NormalColorCol": (3, "void"),
@@ -646,6 +648,27 @@ def build_atan(fn, count, rng):
         for mx in (t, t + 1, t * 2, t * 2 + 1023, t * 3 // 2):
             pairs += [(t - 1, mx), (t, mx), (t + 1, mx), (mx, t)]
     return [call(fn, f"a{i}", fn, y, x) for i, (y, x) in enumerate(pairs)]
+
+
+@builder("catan")
+def build_catan(fn, count, rng):
+    """Every 16-bit input (the ratio is a 4.12 number: -8.0 .. +8.0), then both sides of the table's sum beyond it (the CORDIC saturates; the 32-bit
+    wrap-around at the extremes) and random values of every bit length."""
+    xs = list(range(-0x8000, 0x8000))
+    xs += [I32_MIN, I32_MIN + 1, I32_MAX, I32_MAX - 1, 0x8000, 0x8001, 0xFFFF, 0x10000, 0x10001, -0x8001, -0x10000, -0x10001, 0x3FFFFFFF, -0x40000000,
+           0x40000000, 0x7FFFFFF, -0x8000000, 0x1FFFFFFF, -0x20000000]
+    xs += [k << s for s in range(16, 31) for k in (1, -1, 3, -3, 5, -5) if I32_MIN <= k << s <= I32_MAX]
+    xs += [rng.randrange(-(1 << rng.randrange(1, 32)), 1 << rng.randrange(1, 32)) for _ in range(count * 30)]
+    return [call(fn, f"x{i}", fn, x) for i, x in enumerate(xs)]
+
+
+@builder("ccos")
+def build_ccos(fn, count, rng):
+    """Three turns of angles (-4096 .. 8191: both signs and past one turn), the 32-bit extremes and random angles of every bit length."""
+    xs = list(range(-0x1000, 0x2000))
+    xs += [I32_MIN, I32_MIN + 1, I32_MAX, I32_MAX - 1, 0x7FFFF000, 0x7FFFF800, -0x7FFFF000, 0x10000, 0xFFFF, 0x8000, -0x8000, -0x8001, 0x2000, -0x2000]
+    xs += [rng.randrange(-(1 << rng.randrange(1, 32)), 1 << rng.randrange(1, 32)) for _ in range(count * 10)]
+    return [call(fn, f"a{i}", fn, x) for i, x in enumerate(xs)]
 
 
 # --- running the tool ------------------------------------------------------------------------------------------------------------
