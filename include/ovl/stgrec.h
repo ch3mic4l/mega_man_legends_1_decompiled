@@ -94,6 +94,19 @@ typedef struct {
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
 
+/* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
+ * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
+typedef struct {
+    u8 pad0[0x8];
+    u8 f08;         /* 0x08 */
+    u8 pad9[0x9B];
+    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
+} StgHdlRec;
+STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+
+/* A handler called through StgHdlRec's table, with the record it was found in. */
+typedef void StgHdlFn(StgHdlRec *);
+
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {

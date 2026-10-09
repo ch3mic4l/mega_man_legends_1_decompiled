@@ -1323,6 +1323,10 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80118B38);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80118C34);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80118D00);
+void func_80118D00(StgHdlRec *arg0) {
+    if (arg0->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80118D40);
