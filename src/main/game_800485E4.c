@@ -3878,7 +3878,39 @@ u32 func_80054424(u8 *arg0) {
     return (u32)arg0[0] + ((u32)arg0[1] << 8) + ((u32)arg0[2] << 16) + ((u32)arg0[3] << 24);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054450);
+extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
+
+/* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag
+ * 0x10000000 is set; the counter runs down by 1 a call and the call returns 0. With the counter spent flag 0x20000 is set and, with flag
+ * 0x4000000, flag 0x100000 too and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (returns 0, the window stays on the
+ * command); else the flags 0x80000000, 0x1000000 and 0x20000 are cleared, the parse position steps by 3, a text still running on the CD side
+ * (flag 0x40000) is stopped with Cd_enqueue_2(0, 1, 0), the halfword +0xC2 becomes 0xFF and flag 0x40000 is cleared. Returns 0. */
+s32 func_80054450(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        arg0->flags |= 0x20000;
+        if (arg0->flags & 0x4000000) {
+            arg0->flags |= 0x100000;
+            PS1_FN(MojiDrawFn, D_8008AAC0[arg0->endIdx])(arg0);
+            return 0;
+        }
+        arg0->flags &= 0xFFFDFFFF;
+        arg0->flags &= 0x7EFFFFFF;
+        arg0->w6C += 3;
+        if (arg0->flags & 0x40000) {
+            Cd_enqueue_2(0, 1, 0);
+        }
+        arg0->sC2 = 0xFF;
+        arg0->flags &= 0xFFFBFFFF;
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 1. */
 s32 func_8005457C(MojiSlot *arg0) {
@@ -4002,8 +4034,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054AB4);
-
-extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
 
 /* A MojiCmdFn: drops the flag bit 0x02000000 (clearing +0x7D with it), keeps the byte after the command byte at +0x7C and calls the draw
  * handler it indexes in D_8008AAC0; never ends the stretch. */
