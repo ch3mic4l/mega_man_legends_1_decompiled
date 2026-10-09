@@ -71,7 +71,32 @@ void func_80100598(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80119814[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801005EC);
+s32 func_8001DA58(u32 arg0);
+void func_8001DDE4(s8 arg0);
+
+void func_801005EC(StgRec *arg0) {
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x1C) == 0) {
+            arg0->f04 = 1;
+        } else {
+            arg0->f04 = 2;
+        }
+        return;
+    case 1:
+        if (func_8001DA58(0x1B) != 0) {
+            func_8001DDE4(0x21);
+            arg0->f04 = 0xFF;
+        }
+        return;
+    case 2:
+        if (func_8001DA58(0x1F) != 0) {
+            func_8001DDE4(0x26);
+            arg0->f04 = 0xFF;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010069C);
 
@@ -604,11 +629,47 @@ void func_80103FC4(StgRec *arg0) {
     arg0->f0D = (u8) arg0->f0D + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010403C);
+void func_8010403C(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_80104404(arg0, temp_s1, 4);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0x14:
+        func_80104404(arg0, temp_s1, 5);
+        return;
+    case 0xC3:
+        func_80104404(arg0, temp_s1, 4);
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801040E8);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801041A8);
+void func_801041A8(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 5, 0);
+        func_80104404(arg0, temp_s1, 8);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0xA:
+        func_80104404(arg0, temp_s1, 9);
+        return;
+    case 0x4B:
+        func_80104404(arg0, temp_s1, 0xA);
+        return;
+    }
+}
 
 void func_80104254(StgRec *arg0) {
     void *temp_s1;
