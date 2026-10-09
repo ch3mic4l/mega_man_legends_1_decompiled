@@ -284,13 +284,46 @@ void func_801018E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101920);
+void func_80101920(StgRec *arg0) {
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f28);
+        *(u32 *)temp_v1->pad1C = 0xF0920000;
+        temp_v1->f24 = 0xFD120000;
+        temp_v1->f09 = 0;
+        temp_v1->state = 0;
+        temp_v1->f56 = 0x320;
+        temp_v1 = PS1_P(StgRec, arg0->f2C);
+        temp_v1->f09 = 2;
+        *(u32 *)temp_v1->pad1C = 0xF0600000;
+        temp_v1->f24 = 0xFD440000;
+        temp_v1->state = 0;
+        temp_v1->f56 = 0x258;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101984);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101A1C);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101A9C);
+void func_80101A9C(StgRec *arg0) {
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f30);
+        temp_v1->f09 = 3;
+        temp_v1->state = 0;
+        temp_v1->padCB[0x31] = 0xC;
+        temp_v1 = PS1_P(StgRec, arg0->f30);
+        temp_v1->f0C = 1;
+        temp_v1->f0E = 1;
+    }
+    if (arg0->f10 == 0x55) {
+        temp_v1 = PS1_P(StgRec, arg0->f30);
+        temp_v1->f0C = 0;
+    }
+}
 
 void func_80101AF8(StgRec *arg0) {
     StgRec *temp_v1;
@@ -1144,7 +1177,17 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105178);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801051F4);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105290);
+void func_80030150(s32 *, s16 *);
+void func_80032488(void *);
+extern u32 D_8010E6F8[];
+
+void func_80105290(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010E6F8[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80032488(arg0);
+    }
+}
 
 /* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801052F8(ObjHdr *h) {
@@ -1217,7 +1260,15 @@ void func_801060AC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801060F8);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010617C);
+extern u32 D_8010E71C[];
+
+void func_8010617C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010E71C[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80032488(arg0);
+    }
+}
 
 /* An object-loop handler (D_8010C608[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801061E4(ObjHdr *h) {
@@ -1526,7 +1577,13 @@ void func_801097F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109844);
+void func_80109844(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->state++;
+    }
+    func_8002FEA4(arg0, 0x3D, 0, 0);
+}
 
 void func_801098A4(StgRec *arg0) {
     if (arg0->state == 0) {
