@@ -333,7 +333,156 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800497CC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C24);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
+ * Not a match candidate (docs/hard.md): the asm shares tails the C cannot express without a different block order. */
+#define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+/* The move probe, the sibling of func_800497CC and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
+ * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
+ * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (func_80048C60) is 0.
+ * Else the cells func_8004B1E0 lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
+ * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
+ * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
+ * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
+ * scratchpad offsets), taken when the table D_8008AA24 accepts its first part's type (< 0x100), runs its parts (a part is skipped when its flag halfword has a bit
+ * outside `flip ^ 0x8000`; box[4], box[5] = the record's height + the part's two heights, cut by func_8004A060); the first part whose heights hold the point's height
+ * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop). */
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
+    s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
+    u16 org[3]; /* the cell record's position */
+    s32 n, k, flip;
+    u32 p0, p4, q0, q4;
+    u32 xa, xb, za, zb;
+
+    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host); both words are loaded before either store */
+    memcpy(&p4, pos + 4, 4);
+    PS1_ORDER();
+    SP32(0xC0) = p0;
+    SP32(0xC4) = p4;
+    memcpy(&q0, pos2, 4); /* loaded after the first two stores (pos2 can lie on 0xBC..0xC7), both before the next two */
+    memcpy(&q4, pos2 + 4, 4);
+    PS1_ORDER();
+    SP32(0xC8) = q0;
+    SP32(0xCC) = q4;
+    xa = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    xb = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+    if ((xa ^ xb) & 0x8000) {
+        s32 m = (s16)xa;
+
+        if (m < 0) {
+            m = -m;
+        }
+        if (m >= 0x4001) {
+            return (s32)(1u << 31);
+        }
+    }
+    za = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    zb = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+    if ((za ^ zb) & 0x8000) {
+        s32 m = (s16)za;
+
+        if (m < 0) {
+            m = -m;
+        }
+        if (m >= 0x4001) {
+            return (s32)(1u << 31);
+        }
+    }
+    if (func_80048C60((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) == 0) {
+        return 0x40000000;
+    }
+    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
+    func_8004B3C0((Vec3i *)vec);
+    flip = (func_8002FE74(arg3) == 0) << 15;
+    if (n == 0) {
+        return 0;
+    }
+    k = n - 1;
+    do {
+        s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+        s32 tile = func_80048CEC(cell);
+
+        if (tile <= 0) {
+            s16 again = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]; /* the asm loads the cell again after the call */
+            s32 here = func_80048BEC(MEMMAP_PTR(SCRATCHPAD(0xC0)));
+
+            if (again == here) {
+                s32 base = -((tile & 0x1F00) >> 1);
+                s32 off = SP16(0x12E);
+                s32 low = SP16(0xC2);
+                s32 steps;
+
+                if (base - 1 - off < low) {
+                    return tile & 0xFFFF;
+                }
+                steps = tile & 0x6000;
+                if (steps != 0) {
+                    s32 off2 = SP16(0x12C);
+
+                    if (low < base - (steps >> 13) * 0x180 + 1 - off2) {
+                        return tile & 0xFFFF;
+                    }
+                }
+            }
+        } else {
+            u8 *rec = PS1_P(u8, SP32(0x4C)) + tile * 0xC;
+            u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+
+            if (*(u16 *)(rec + 6) & 0xFFF) {
+                ent = PS1_P(u8, *(u32 *)(ent + 4));
+            } else {
+                ent = PS1_P(u8, *(u32 *)(ent + 8));
+            }
+            org[0] = *(u16 *)(rec + 0);
+            org[1] = *(u16 *)(rec + 2);
+            org[2] = *(u16 *)(rec + 4);
+            if (*(u32 *)(ent + 8) != 0) {
+                do {
+                    u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                    u16 type;
+
+                    box[0] = org[0] + *(u16 *)(ent + 0);
+                    box[1] = org[0] + *(u16 *)(ent + 2);
+                    box[2] = org[2] + *(u16 *)(ent + 4);
+                    box[3] = org[2] + *(u16 *)(ent + 6);
+                    type = *(u16 *)(part + 4);
+                    if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+                        u8 *q = part + 4;
+                        s32 cnt = *(s32 *)(ent + 0xC);
+
+                        do {
+                            u16 param = *(u16 *)(q + 2);
+
+                            if (!(param & (flip ^ 0x8000))) {
+                                s32 c2;
+
+                                box[4] = org[1] + *(u16 *)(part + 0);
+                                box[5] = org[1] + *(u16 *)(q - 2);
+                                func_8004A060(box, *(u16 *)q);
+                                c2 = SP16(0xC2);
+                                if (box[4] < c2 && c2 < box[5]) {
+                                    return (tile & 0xFFFF) | ((param & 0xF) << 16);
+                                }
+                            }
+                            cnt--;
+                            q += 8;
+                            part += 8;
+                        } while (cnt != 0);
+                    }
+                    ent += 0x10;
+                } while (*(u32 *)(ent + 8) != 0);
+            }
+        }
+    } while (k-- != 0);
+    return 0;
+}
+#undef SP16
+#undef SP32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
+#endif
 
 #ifdef NON_MATCHING
 #define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -3464,7 +3613,10 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053A08);
+/* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
+s32 func_80053A08(s32 slot, u8 entry) {
+    return func_8005382C(slot, STAGE_MSG_DATA, entry);
+}
 
 
 void func_80053A30(void) {
@@ -3731,7 +3883,35 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005457C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005459C);
 
+#ifdef NON_MATCHING
+/* A MojiCmdFn (a timed wait that then switches the colour set): the first call sets flag 0x01000000 and reads the counter from the halfword at the parse
+ * position + 1; every call sets flag 0x10000000; while the counter is positive it counts down; when it is not, flag 0x01000000 is cleared, the counter becomes
+ * 5, the parse position steps by 3 (and is also the text start), the colour set takes the colour, +0x71..+0x73 are cleared and D_80098A58 |= 0x200000.
+ * Always returns 0. */
+s32 func_800545C8(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt > 0) {
+        arg0->cnt--;
+        return 0;
+    }
+    arg0->flags &= 0xFEFFFFFF;
+    arg0->cnt = 5;
+    arg0->b71 = 0;
+    arg0->b72 = 0;
+    arg0->b73 = 0;
+    arg0->w6C += 3;
+    arg0->w48 = arg0->w6C;
+    arg0->colorSet = arg0->color;
+    D_80098A58 |= 0x200000;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054694);
 
@@ -3763,7 +3943,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054874);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800548C4);
+/* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
+ * reports the load done, set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
+ * sets flag 0x10000000; returns 0. */
+void Cd_enqueue_4_id(u32 arg0);
+s32 func_800548C4(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        Cd_enqueue_4_id(func_80054424(PS1_P(u8, arg0->w6C + 1)));
+    } else if (func_8001D878()) {
+        arg0->cnt = 5;
+        D_80098A58 |= 0x100000;
+        arg0->flags = (arg0->flags | 0x40000) & 0xFEFFFFFF;
+        arg0->w6C += 5;
+    }
+    arg0->flags |= 0x10000000;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005497C);
 
@@ -3849,7 +4045,28 @@ s32 func_80055660(MojiSlot *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055688);
 
+#ifdef NON_MATCHING
+/* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
+ * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
+ * zeroes the counter and returns 1. */
+s32 func_800557B8(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt > 0 && (arg0->flags & 0x40000) != 0) {
+        arg0->cnt--;
+        return 0;
+    }
+    arg0->flags &= 0xEEFFFFFF;
+    arg0->w6C += 3;
+    arg0->cnt = 0;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
 
@@ -4013,7 +4230,75 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A858);
 
+/* The message window's open/close animation step (b7D = the phase 0..2): phase 0 saves bit 27 of the flags at +0x80, sets the step (+0x85) to 8 and the frame
+ * (quad) to a strip of height 6 * hcells whose half-width is the margin byte at +2 of the parse position; phase 1 moves the strip's top and bottom edges apart
+ * by the step until the top reaches the margin (then D_80098A58 |= 0x200000, the frame is the whole window, the saved bit is restored and the parse position
+ * moves on 3); phase 2 closes them again (flags 0x10000000, 0x06000000 cleared when the edges cross). FUNCTIONAL: the best C is 2,080 permuter points from the
+ * asm (a different register allocation and load order); docs/hard.md. */
+#ifdef NON_MATCHING
+void func_8005A874(MojiSlot *m) {
+    u8 *step = &m->pad80[5];                   /* PS1-layout: the byte at +0x85 */
+    u32 *saved = (u32 *)m->pad80;              /* PS1-layout: the word at +0x80 */
+
+    switch (m->b7D) {
+    case 0:
+        *step = 8;
+        m->flags |= 0x14000000;
+        *saved = m->flags & 0x08000000;
+        m->flags |= 0x08000000;
+        {
+            u16 v = PS1_P(u8, m->w6C)[2];
+
+            m->b7D++;
+            m->quad[1] = m->hcells * 6;
+            m->hB4 = v;
+            m->quad[3] = m->hcells * 6;
+            m->quad[5] = m->hcells * 6;
+            m->quad[7] = m->hcells * 6;
+            m->quad[0] = -m->hB4;
+            m->hB6 = v;
+            m->quad[2] = m->hB4 + m->wcells * 12;
+            m->quad[4] = -m->hB4;
+            m->quad[6] = m->hB4 + m->wcells * 12;
+        }
+        break;
+    case 1:
+        m->flags |= 0x10000000;
+        m->quad[1] -= *step;
+        m->quad[3] -= *step;
+        m->quad[5] += *step;
+        m->quad[7] += *step;
+        if ((s16)m->y - m->hB6 >= (s16)m->y + m->quad[1]) {
+            D_80098A58 |= 0x200000;
+            m->quad[0] = -m->hB4;
+            m->quad[1] = -m->hB6;
+            m->b7D++;
+            m->quad[3] = -m->hB6;
+            m->quad[4] = -m->hB4;
+            m->flags |= 0x12000000;
+            m->flags = (m->flags & 0xF7FFFFFF) | *saved;
+            m->w6C += 3;
+            m->quad[2] = m->hB4 + m->wcells * 12;
+            m->quad[5] = m->hB6 + m->hcells * 12;
+            m->quad[6] = m->hB4 + m->wcells * 12;
+            m->quad[7] = m->hB6 + m->hcells * 12;
+        }
+        break;
+    case 2:
+        m->flags |= 0x10000000;
+        m->quad[1] += *step;
+        m->quad[3] += *step;
+        m->quad[5] -= *step;
+        m->quad[7] -= *step;
+        if (m->quad[5] < m->quad[1]) {
+            m->flags &= 0xF9FFFFFF;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A874);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
@@ -5366,7 +5651,6 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
-void func_80053A08(s32 a, s32 b);
 void func_80053A30(void);
 
 /* Steps the two-phase request in the block D_800987B0 (PS1-layout bytes: +0 active, +1 flags, +2 phase 0..3, +4 and +5 the arguments for

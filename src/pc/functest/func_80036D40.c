@@ -9,9 +9,11 @@
  *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
- * The callees: func_80036294 is C (the real one: id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 and func_80049C54 are asm (stubs on the PC),
- * called directly, so this test links its own definitions (the stubs are weak): **labelled stand-ins, not the production callees**: func_80033F04 leaves the
- * velocity as it was (out = cur); func_80049C54 reports no collision (0) and records its two calls. VectorNormalS is the real HLE (its result is overwritten
+ * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 is asm (a weak
+ * stub on the PC), called directly, so this test links its own definition: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
+ * func_80049C54 runs on a scene of this test (every cell of the 16 x 16 grid the tile 1, the origin 62 / 62, record 1 with an empty box list: it answers 0 on both calls; the third
+ * argument D_80097D18 is the three vector words, which it copies to S+0x124..0x12F, and the mask 0xFFFF; the second call's position (1009, 1985, 3019) is in S+0xC0 and S+0xC8 afterwards;
+ * the first call's does not survive the second, the record's final position 1019, 1970, 3039 shows the full step). VectorNormalS is the real HLE (its result is overwritten
  * by the next call). The scene is built so the asm's arithmetic arrives: position (1000, 2000, 3000), velocity (800, -1200, 1600) -> step (19, -30, 39) ->
  * (1019, 1970, 3039), the object at (1020, 1970, 3040).
  *
@@ -19,6 +21,7 @@
  * Cases: the flagged word is an ordinary record; the flagged word is the counter's own neighbour (blk+0x10 = 0x0009855C, so [v1+4] is D_80098560). Data is
  * synthetic, in `ps1ram`. */
 #include "functest.h"
+#include "trigscene.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -42,11 +45,7 @@ s32 func_80036D40(u8 *blk);
 #define GUARD 0x10u
 #define ID 5u
 
-static int hit_calls, steer_calls;
-static u8 *hit_dst[2];
-static u8 *hit_tab[2];
-static u32 hit_mask[2];
-static s16 hit_vec[2][3];
+static int steer_calls;
 static u8 *steer_cur;
 static s32 steer_a, steer_b;
 
@@ -58,20 +57,6 @@ void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     steer_a = a;
     steer_b = b;
     *out = *cur;
-}
-
-/* stand-in: no collision; records the call and the position it was asked about */
-s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask) {
-    if (hit_calls < 2) {
-        hit_dst[hit_calls] = (u8 *)dst;
-        hit_tab[hit_calls] = tab;
-        hit_mask[hit_calls] = mask;
-        hit_vec[hit_calls][0] = src->vx;
-        hit_vec[hit_calls][1] = src->vy;
-        hit_vec[hit_calls][2] = src->vz;
-    }
-    hit_calls++;
-    return 0;
 }
 
 static void put32(u8 *p, u32 v) {
@@ -100,6 +85,8 @@ static void run_case(int alias, u32 counter) {
     u8 *blk = ps1ram + BLK_OFF, *obj = ps1ram + OBJ_OFF, *flg = ps1ram + FLG_OFF;
     u32 flag_addr = alias ? CNT_OFF - 4u : FLG_OFF; /* the masked address (no 0x80000000) */
     u32 want_cnt = counter - 1, k, cnt_after;
+    static TsScene scene;
+    static const s16 vecw[6] = {3, 0, 4, 0, 5, 0}; /* the three vector words D_80097D18 holds */
     s32 ret;
     int ok;
 
@@ -150,7 +137,15 @@ static void run_case(int alias, u32 counter) {
     memcpy(obj, obj0, OBJ_LEN);
     memcpy(flg, flg0, FLG_LEN);
     put32(ps1ram + CNT_OFF, counter);
-    hit_calls = steer_calls = 0;
+    steer_calls = 0;
+    memset(&scene, 0, sizeof(scene));
+    scene.orgx = 62;
+    scene.orgz = 62;
+    for (k = 0; k < TS_W * TS_H; k++)
+        scene.tile[k] = 1;
+    ts_write(&scene);
+    memcpy(ps1ram + TAB_OFF, vecw, 12);
+    memset(g_scratch + 0xC0, 0xA6, 0x10);
 
     ret = func_80036D40(blk);
 
@@ -170,17 +165,27 @@ static void run_case(int alias, u32 counter) {
             }
     }
     FT_CHECK(ok);
-    /* the callees as the asm calls them: the steering once, the collision check twice (the object comes from the real func_80036294) */
-    FT_CHECK(steer_calls == 1 && hit_calls == 2);
+    /* the callees as the asm calls them: the steering once; the real collision check ran twice on the scene: the second call's position is in S+0xC0 and S+0xC8, the vector words in
+     * S+0x124..0x12F (the half step: 1000 + (19 >> 1), 2000 + (-30 >> 1), 3000 + (39 >> 1)) */
+    FT_CHECK(steer_calls == 1);
     FT_CHECK(steer_cur == blk + 8 && steer_a == 0x424 && steer_b == 0xF746EA4);
-    FT_CHECK(hit_dst[0] == blk && hit_tab[0] == ps1ram + TAB_OFF && hit_mask[0] == 0xFFFF && hit_tab[1] == ps1ram + TAB_OFF && hit_mask[1] == 0xFFFF);
-    FT_CHECK(hit_vec[0][0] == 1019 && hit_vec[0][1] == 1970 && hit_vec[0][2] == 3039);
-    /* the half step: 1000 + (19 >> 1), 2000 + (-30 >> 1), 3000 + (39 >> 1) */
-    FT_CHECK(hit_vec[1][0] == 1009 && hit_vec[1][1] == 1985 && hit_vec[1][2] == 3019);
+    {
+        static const s16 half[3] = {1009, 1985, 3019};
+
+        FT_CHECK(memcmp(g_scratch + 0xC0, half, 6) == 0 && memcmp(g_scratch + 0xC8, half, 6) == 0);
+        FT_CHECK(memcmp(g_scratch + 0x124, vecw, 12) == 0);
+    }
     FT_CHECK(get32(blk + 0x10) == flag_addr); /* the stored address word is not touched */
 }
 
 void functest_func_80036D40(void) {
+    static u8 sp_save[PS1_SCRATCH_SIZE], area_save[TS_AREA_LEN], tab_save[12];
+    u32 hi_save[8];
+
+    memcpy(sp_save, g_scratch, sizeof(sp_save));
+    memcpy(area_save, ps1ram + TS_AREA, sizeof(area_save));
+    memcpy(tab_save, ps1ram + TAB_OFF, sizeof(tab_save));
+    memcpy(hi_save, D_8008AA24, sizeof(hi_save));
     run_case(0, 7);
     run_case(0, 1);
     run_case(1, 2); /* old 2: the asm ends at 3, a re-read after the store would end at 1 */
@@ -189,4 +194,8 @@ void functest_func_80036D40(void) {
     memset(ps1ram + OBJ_OFF, 0, OBJ_LEN);
     memset(ps1ram + FLG_OFF, 0, FLG_LEN);
     memset(ps1ram + CNT_OFF, 0, 4);
+    memcpy(g_scratch, sp_save, sizeof(sp_save));
+    memcpy(ps1ram + TS_AREA, area_save, sizeof(area_save));
+    memcpy(ps1ram + TAB_OFF, tab_save, sizeof(tab_save));
+    memcpy(D_8008AA24, hi_save, sizeof(hi_save));
 }
