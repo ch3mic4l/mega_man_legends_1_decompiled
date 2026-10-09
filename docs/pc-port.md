@@ -436,7 +436,7 @@ fields and can be natively defined; objects that are DMA or CD-read targets or r
 
 ### The walk tool and the checksum
 
-`tools/pc/datawalk.py` (CLAUDE.md row; `tests/test_datawalk.py` on synthetic chunks, including planted-value controls) loads an
+`tools/pc/datawalk.py` (`docs/commands.md` row; `tests/test_datawalk.py` on synthetic chunks, including planted-value controls) loads an
 archive's type-0 chunks into a 2 MiB image and walks each format from its root, printing per chunk
 
     <archive> <KIND>@<load address> <node type>=<count> ... nodes=<distinct addresses> fnv1a32=0x........
@@ -689,7 +689,7 @@ pointers were wrong: `0x801F2000` and `0x8015BC00` are **not** OT or primitive b
 
 ### The measurement tool
 
-`.venv/bin/python tools/pc/redux_otmap.py [--frames N] [--timeout S] [--out DIR]` (needs `make disc` and `make redux`; `CLAUDE.md`
+`.venv/bin/python tools/pc/redux_otmap.py [--frames N] [--timeout S] [--out DIR]` (needs `make disc` and `make redux`; `docs/commands.md`
 has the command row): the boot smoke (`redux/boot_smoke.lua`: title, New Game menu, first stage, `--frames` live frames, headless,
 interpreter, `nice -n 10`, own process group, timeout) with `redux/otmap_probe.lua` loaded through `MML_SMOKE_PROBE`. The probe is
 passive: Exec breakpoints on `ClearOTag`, `ClearOTagR`, `AddPrim`, `DrawOTag`, `PutDrawEnv`, `PutDispEnv` (addresses from the ELF,
@@ -1823,7 +1823,7 @@ command the original drops, the stub plays.
 ## Function coverage
 
 Which functions the game executes on its way to the title screen, the New Game menu and the first stage, as a repo tool
-(`tools/pc/redux_fncov.py`, `redux/fncov_probe.lua`; `CLAUDE.md` has the command row, `docs/emulator.md` "Function coverage probe" the
+(`tools/pc/redux_fncov.py`, `redux/fncov_probe.lua`; `docs/commands.md` has the command row, `docs/emulator.md` "Function coverage probe" the
 mechanics). It exists so the D4' choice of the first PC milestone (`docs/PLAN.md`) rests on a count anyone can repeat, and so a later run
 can be compared with this one (`--json`). Tags: **[M]** measured by the committed command; **[S]** read from the built ELFs and the C
 sources. Names, counts, sizes and addresses only.
@@ -2599,7 +2599,7 @@ mocked, the real `pc_game`'s `--dump-at` argument errors, static checks of the p
 
 ## GPU input capture
 
-Measured for M7 task r9cloud-r1 ("is the cloud-edge difference at `cd:12+1100` gpu_soft's R9 residual?"). The tool is `.venv/bin/python tools/pc/redux_gpucap.py` (a row in `CLAUDE.md`'s command table);
+Measured for M7 task r9cloud-r1 ("is the cloud-edge difference at `cd:12+1100` gpu_soft's R9 residual?"). The tool is `.venv/bin/python tools/pc/redux_gpucap.py` (a row in `docs/commands.md`);
 nothing it writes leaves `build/pc/gpucap/` (captures, scenes, VRAM images and pictures are game output, never committed).
 
 **Method.** (1) `pc_game --dump-gpu-at MOMENT FILE [--gpu-lead N]` (default lead 3 passes; `src/pc/gpu/gpucap.c`) records every GP0/GP1 word `gpu_soft` receives from the first pass of the lead to the
