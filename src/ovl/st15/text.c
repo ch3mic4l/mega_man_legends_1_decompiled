@@ -29,7 +29,11 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100034);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010009C);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100200);
+extern s32 D_800989FC;
+
+void func_80100200(void) {
+    D_800989FC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100210);
 
