@@ -4,6 +4,8 @@
 
 #include "ps1ptr.h"
 
+void func_8001DDE4(s8 arg0);
+
 extern u32 D_801078BC;
 extern s16 D_801078C0;
 
@@ -39,7 +41,12 @@ INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801001D8);
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801001E8);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_8010023C);
+void func_8010023C(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x30);
+        arg0->f04 += 1;
+    }
+}
 
 void func_80100288(void) {}
 
