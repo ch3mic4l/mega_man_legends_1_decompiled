@@ -146,8 +146,8 @@ FtGenHook *ft_gen_hook;
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-FTG_R(FTG_42238, func_80042238, (void *p), (p), p, 0, 0)
-FTG_V(FTG_42314, func_80042314, (void *p), (p), p, 0, 0)
+FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
+FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_A008, func_8001A008, (s16 a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -156,7 +156,7 @@ FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, func_80063BA8, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
-FTG_V(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_R(FTG_53A08, func_80053A08, (s32 a, u8 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, func_80053A30, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
@@ -172,14 +172,14 @@ FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_RAND, psyq_rand, (void), (), 0, 0, 0)
 FTG_V(FTG_22A8, func_800322A8, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_2304, func_80032304, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
-FTG_V(FTG_2488, func_80032488, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_2488, func_80032488, (void *a), (a), a, 0, 0)
 FTG_V(FTG_2538, func_80032538, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 FTG_R(FTG_B414, func_8004B414, (u8 * a), (a), a, 0, 0)
 FTG_R(FTG_8E6C, func_80048E6C, (u8 * a), (a), a, 0, 0)
 
 /* the callees of func_80118FF8 (st05_func_80118FF8.c) */
-FTG_V(FTG_6478, func_80036478, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
 FtEffect41BC *ft_hook_func_800341BC;

@@ -30,6 +30,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/titlectl.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "r4.h"
@@ -38,7 +39,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80103B10(void *c);
+void st05__func_80103B10(TitleCtl *c);
 
 #define PW 0x000B51B0u       /* D_800B51B0, the player record */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
@@ -528,7 +529,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80103B10(ps1ram + cs->c);
+    st05__func_80103B10((TitleCtl *)(ps1ram + cs->c));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);

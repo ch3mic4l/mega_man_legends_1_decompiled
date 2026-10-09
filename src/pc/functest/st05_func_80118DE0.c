@@ -21,6 +21,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "objhdr.h"
 #include "ps1ptr.h"
 #include "r4.h"
 #include "runtime.h"
@@ -29,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80118DE0(u8 *rec);
+void st05__func_80118DE0(ObjHdr *h); /* main calls it through ObjCall */
 
 #define TAB 0x001318F4u /* D_801318F4: the handler table (3 entries) */
 #define SZ_R 0x350u
@@ -491,7 +492,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80118DE0(ps1ram + cs->rec);
+    st05__func_80118DE0((ObjHdr *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);

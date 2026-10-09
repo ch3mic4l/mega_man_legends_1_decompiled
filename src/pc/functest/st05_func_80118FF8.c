@@ -79,12 +79,12 @@ typedef struct {
 
 enum {
     F_NONE, F_C_UNSIGNED, F_STRIDE4, F_CALL_ORDER, F_C0_EARLY, F_T_STALE, F_15C_AFTER, F_X32_SHIFT15, F_Y_FROM_ENT, F_Z_FROM_ENT, F_78_WRONG, F_08_ZERO, F_SHIFT3, F_10_BYTE,
-    F_56_E2, F_AD_FE, F_0C_ZERO, F_STRAY, F_H_EARLY, F_E1_BEFORE_X, F_NO_64, F_NO_AC, F_HA_AFTER, F_NFLAW
+    F_56_E2, F_AD_FE, F_0C_ZERO, F_STRAY, F_H_EARLY, F_E1_BEFORE_X, F_NO_64, F_NO_AC, F_HA_AFTER, F_HA_LATE, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xC read unsigned", "entry stride 4", "callees swapped", "+0 read before the callee", "stale +2 for the height", "+0x15C stored after +0x15E",
                                                "x32 shifted by 15", "y32 from the entry", "z32 from the entry", "+0x78 wrong", "+8 not 1", "height << 3", "+0x10 stored as a byte",
                                                "+0x56 from the third halfword", "+0xAD = 0xFE", "sub +0xC = 0", "stray RAM store", "height read before the stores", "entry +2 read before +0x14 is stored",
-                                               "+0x64 not cleared", "+0xAC not cleared", "type byte +0xA read after the callee"};
+                                               "+0x64 not cleared", "+0xAC not cleared", "type byte +0xA read after the callee", "type byte +0xA read after the sub-block stores (the r1 C order)"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
@@ -190,7 +190,7 @@ static void model(u32 o) {
     wr16(s + 8, 0);
     wr16(s + 0xC, flaw == F_0C_ZERO ? 0 : 0xFFFF);
     t = rb(o + 2);
-    a2 = flaw == F_HA_AFTER ? 0 : rb(type_rec(t) + 0xA);
+    a2 = (flaw == F_HA_AFTER || flaw == F_HA_LATE) ? 0 : rb(type_rec(t) + 0xA); /* lbu 0xA(v0): after the stores to +0xC, before +0x14, +0x12, +0x20.. */
     h = 0;
     if (flaw == F_H_EARLY) {
         h = rb(type_rec(rb(o + 2)) + 8);
@@ -202,6 +202,9 @@ static void model(u32 o) {
     wr32(s + 0x24, 0);
     wr32(s + 0x18, 0);
     wr32(s + 0x1C, 0);
+    if (flaw == F_HA_LATE) {
+        a2 = rb(type_rec(t) + 0xA);
+    }
     if (flaw == F_10_BYTE) {
         wb(s + 0x10, a2);
     } else {
@@ -484,10 +487,10 @@ static void ex(Lit *l, int kind, long long a, long long b, long long c) {
     e->v[2] = c;
 }
 /* a row on the 0xA5 image: all the stores of the function as numbers */
-static void row(Lit *l, const char *name, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x, u16 y, u16 z, u16 e56) {
+static void row_at(Lit *l, const char *name, u32 rec, u32 height, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x, u16 y, u16 z, u16 e56) {
     memset(l, 0, sizeof(*l));
     l->cs.name = name;
-    l->cs.rec = O0;
+    l->cs.rec = rec;
     l->cs.c = c;
     l->cs.t = t;
     l->cs.c0 = c0;
@@ -497,8 +500,8 @@ static void row(Lit *l, const char *name, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x
     l->cs.ey = y;
     l->cs.ez = z;
     l->cs.e56 = e56;
-    ex(l, FTG_6478, O0 + 0x350, 0xB, 0);
-    ex(l, FTG_F9C4, O0, 0, 0);
+    ex(l, FTG_6478, rec + 0x350, 0xB, 0);
+    ex(l, FTG_F9C4, rec, 0, 0);
     st(l, 0x328, 2, 0xA, 1);
     st(l, 0x32C, 2, 0, 1);
     st(l, 0x32E, 2, 0, 1);
@@ -531,9 +534,12 @@ static void row(Lit *l, const char *name, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x
     st(l, 0x08, 1, 1, 1);
     st(l, 0x09, 1, 0, 1);
     st(l, 0x0A, 1, 0, 1);
-    st(l, 0x6E, 2, (u32)h8 << 4, 1);
-    st(l, 0xB0, 2, (u32)h8 << 4, 1);
-    st(l, 0xB2, 2, (u32)h8 << 4, 1);
+    st(l, 0x6E, 2, height, 1);
+    st(l, 0xB0, 2, height, 1);
+    st(l, 0xB2, 2, height, 1);
+}
+static void row(Lit *l, const char *name, s8 c, u8 t, u8 c0, u8 h8, u8 hA, u16 x, u16 y, u16 z, u16 e56) {
+    row_at(l, name, O0, (u32)h8 << 4, c, t, c0, h8, hA, x, y, z, e56);
 }
 
 static void literal_rows(void) {
@@ -548,6 +554,16 @@ static void literal_rows(void) {
     check_case(&l.cs, 1, &l);
     row(&l, "entry 0, type 16 (wraps to record 0)", 0, 16, 0x01, 0x80, 0x01, 0x1234, 0x8765, 0x0001, 0x00FF);
     check_case(&l.cs, 1, &l);
+    /* the r1 finding: the record at 0x1AFD20 puts its sub-block's halfword +0x12 (the store of 8) on the byte +0xA of type 5's record (0x1B0050), which the asm has already read (0x7F) and
+     * the halfword +0x10 (stored from it, as 0x007F) on the byte +8 the height is read from later: the height is 0x7F << 4 = 0x7F0, and the sub-block's +0x10 holds 0x7F, not the 8 a
+     * late read of the byte gives (that C stored 8 and a height of 0x80) */
+    {
+        int before = rejected[F_HA_LATE];
+
+        row_at(&l, "sub-block +0x12 on the type record's +0xA (aligned)", 0x001AFD20u, 0x7F0u, 0, 5, 0x04, 0x21, 0x7F, 0x1111, 0x2222, 0x3333, 0x4444);
+        check_case(&l.cs, 1, &l);
+        FT_CHECK(rejected[F_HA_LATE] == before + 1); /* this row alone tells the two orders apart: the model with the late read (the r1 C) is rejected by it */
+    }
 }
 
 /* ---- the sweep ---- */
@@ -573,13 +589,20 @@ static void sweep(u32 n) {
         cs.e56 = (u16)(r >> 24 | r2 << 8);
         ent = ENT + (u32)((s32)cs.c * 8);
         /* placements: far away, or overlapping the start entry or the type record the function reads later */
-        switch ((r2 >> 28) % 8u) {
+        switch ((r2 >> 28) % 9u) {
         case 0: cs.rec = 0x00140000u; break;
         case 1: cs.rec = 0x00100000u; break;
         case 2: cs.rec = ent - 0x14u + ((r3 >> 8) & 6u); break;            /* +0x14.. lands on the entry */
         case 3: cs.rec = ent - 0x54u + ((r3 >> 8) & 6u); break;            /* +0x54.. lands on the entry */
         case 4: cs.rec = RR + (cs.t & 15u) * 0x10u + 8u - 0x14u - ((r3 >> 8) & 1u); break; /* a store at +0x14 lands on the type record's +8 */
         case 5: cs.rec = RR + (cs.t & 15u) * 0x10u + 8u - 0x6Eu + ((r3 >> 8) & 1u); break;
+        case 8: {                                                        /* a sub-block store (+0x12 halfword, +0x18/+0x1C/+0x20/+0x24 words) lands on the type record's byte +0xA */
+            static const u32 SUBOFF[5] = {0x12u, 0x18u, 0x1Cu, 0x20u, 0x24u};
+            u32 k = (r3 >> 8) % 5u, tb = RR + (cs.t & 15u) * 0x10u + 0xAu;
+
+            cs.rec = tb - (k == 0u ? 0u : 2u) - 0x328u - SUBOFF[k];
+            break;
+        }
         default: cs.rec = ent - 0x1Au + 2u * ((r3 >> 8) % 8u); break;     /* the entry lies on the 16.16 words and +0x18 */
         }
         cs.rec &= ~3u; /* the real record is a word-aligned struct (UBSan alignment); an overlapping placement stays 4-aligned */
