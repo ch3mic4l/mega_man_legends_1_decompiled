@@ -34,6 +34,12 @@ extern FtMode *ft_hook_func_8005DC10;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 
+/* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
+ * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
+typedef s32 FtLookup(s32 key);
+extern FtLookup *ft_hook_func_8003AC24;
+s32 ft_real_func_8003AC24(s32 key);
+
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;

@@ -115,3 +115,10 @@ void __wrap_st05__func_80107DB4(void) {
         __real_st05__func_80107DB4();
     }
 }
+
+/* the HED lookup: the strong definition over the weakened one of the functest-only copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
+FtLookup *ft_hook_func_8003AC24;
+
+s32 func_8003AC24(s32 key) {
+    return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
+}
