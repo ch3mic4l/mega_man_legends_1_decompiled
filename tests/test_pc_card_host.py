@@ -2,6 +2,8 @@
 `pc_game` (tools/pc/game_run.py's `card_args`), and the real `pc_game` with `HOME`/`XDG_DATA_HOME` pointed at a scratch directory under build/: a
 run that names card 1 as a scratch card, or none, creates nothing; the default creates the user's card there; the option errors exit 2. The file
 and write-back cases are in `pc_cardtest` (src/pc/cardtest/host_test.c). Needs `make pc-game`'s program (skipped without it); no game data."""
+import builtins
+import os
 import shutil
 import subprocess
 import sys
@@ -320,11 +322,18 @@ FS_METHODS = ("stat", "lstat", "exists", "is_file", "is_dir", "is_symlink", "is_
               "iterdir", "glob", "rglob", "walk", "open", "read_text", "read_bytes", "write_text", "write_bytes", "owner", "group", "expanduser")
 
 
+# the `os` functions that reach the filesystem; during `capture_forwarded` each one raises and is recorded
+RAW_FS_CALLS = ("stat", "lstat", "fstat", "open", "access", "listdir", "scandir", "mkdir", "makedirs", "unlink", "remove", "rmdir", "rename", "replace",
+                "readlink", "symlink", "link", "chmod", "utime", "truncate", "realpath", "getcwd")
+
+
 def capture_forwarded(monkeypatch, argv):
     """`game_run.main(argv)` on a synthetic root with no filesystem at all: the program/file checks, the path resolution, the directory creation and the log read are
     scoped mocks (recorded in `fs`), every other pathlib filesystem method raises, `disc_args` returns nothing and `run` only records the arguments it is given
-    (it writes no log); returns the forwarded arguments and the list of mocked operations"""
-    seen, fs = [], []
+    (it writes no log); argparse's translation lookup (`gettext`, which would `os.stat` the locale catalog) is the identity, and the `os` and `open` calls
+    underneath are refused and recorded for the whole call, so the call makes no filesystem operation of any kind; returns the forwarded arguments and the list
+    of mocked operations"""
+    seen, fs, raw = [], [], []
     program, log = SYNTH_ROOT / "build" / "pc" / "pc_game", SYNTH_ROOT / "build" / "pc" / "pc_game.log"
 
     def forbidden(name):
@@ -353,6 +362,12 @@ def capture_forwarded(monkeypatch, argv):
         assert self == log
         return ""
 
+    def raw_forbidden(name):
+        def refuse(*a, **kw):
+            raw.append((name, a[:1]))
+            raise AssertionError(f"unexpected filesystem access: {name}{a[:1]}")
+        return refuse
+
     def fake_run(program_, timeout, log_, extra, *rest, **kw):
         seen.append(list(extra))
         return True, "pc-game: exited with status 0"
@@ -368,7 +383,14 @@ def capture_forwarded(monkeypatch, argv):
         m.setattr(game_run, "ROOT", SYNTH_ROOT)
         m.setattr(game_run, "disc_args", lambda cue, extra, root=None: [])
         m.setattr(game_run, "run", fake_run)
+        m.setattr(game_run.argparse, "_", lambda text: text)
+        m.setattr(game_run.argparse, "ngettext", lambda one, many, n: one if n == 1 else many)
+        for name in RAW_FS_CALLS:
+            if hasattr(os, name):
+                m.setattr(os, name, raw_forbidden("os." + name))
+        m.setattr(builtins, "open", raw_forbidden("open"))
         assert game_run.main(argv) == 0
+    assert not raw, raw                                 # nothing reached the operating system, even if `main` swallowed the refusal
     assert len(seen) == 1
     assert {op for op, _ in fs} <= {"is_file", "resolve", "is_symlink", "mkdir", "read_text"}
     assert all(str(p).startswith(str(SYNTH_ROOT)) for _, p in fs)       # nothing outside the synthetic root was even asked about
@@ -383,6 +405,21 @@ def test_the_forwarding_helper_touches_no_filesystem(monkeypatch):
         m.setattr(Path, "exists", lambda self: (_ for _ in ()).throw(AssertionError("unexpected filesystem access")))
         with pytest.raises(AssertionError, match="unexpected filesystem access"):
             SYNTH_ROOT.exists()
+
+
+def test_the_forwarding_helper_refuses_the_underlying_os_and_open_calls(monkeypatch):
+    """the no-filesystem control below the Path mocks: a stray `os.stat` or `open` inside `main` (here a stand-in for the locale lookup argparse
+    makes when its translation is not mocked) fails the helper and is recorded, and the guards are gone again afterwards"""
+    real_stat, real_open = os.stat, builtins.open
+    for name, call in (("os.stat", lambda: os.stat("/")), ("open", lambda: open("/dev/null"))):
+        def stray(self, *a, **kw):
+            call()
+            return None
+        with monkeypatch.context() as m:
+            m.setattr(game_run, "card_args", lambda *a, **kw: stray(None))
+            with pytest.raises(AssertionError, match="unexpected filesystem access"):
+                capture_forwarded(monkeypatch, ["--frames", "5"])
+    assert os.stat is real_stat and builtins.open is real_open
 
 
 def test_the_ordinary_invocation_gets_the_default_scratch_card(monkeypatch):
