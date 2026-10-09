@@ -5,6 +5,7 @@
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
+ *             [--save-at MOMENT INDEX --save-card NAME [--save-stage N]]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -57,6 +58,17 @@
  * touch the user's card. Both cards are planned (looked at, nothing made) and checked against each other and against every output of the
  * run before anything is created; then the directories, locks and missing files are made (pc_cardhost_plan/commit).
  *
+ * --save-at MOMENT INDEX --save-card NAME (INDEX 0..4; NAME one plain file name, the new card file in this repository's build/pc/cards/: opened from the
+ * root one directory at a time without following a link and made relative to that descriptor, card_host.h pc_cardhost_plan_new; an existing name, a
+ * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
+ * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer func_80065064 builds the
+ * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and func_80064D74 writes it to slot 0 as the file named
+ * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (func_80067174, step 3); then the program ends (exit 0,
+ * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
+ * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
+ * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
+ * never committed.
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
@@ -81,6 +93,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #ifndef PC_REPO_ROOT
 #error "PC_REPO_ROOT must be defined (tools/pc/configure_pc.py passes it)"
@@ -109,7 +122,8 @@ static int usage(const char *why) {
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
-                    "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n");
+                    "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--save-at MOMENT INDEX --save-card NAME [--save-stage N]]\n");
     return 2;
 }
 
@@ -164,6 +178,33 @@ static void on_cd_finish(void) {
 
 static int trace_state;                  /* --trace-state */
 
+/* --save-at: the game's save code, on the state of the moment */
+static int save_wanted;
+static PcMoment save_moment;
+static int save_index;
+static int save_stage = -1;              /* --save-stage: Game_stage for the save, -1 = the live one */
+extern u8 Cd_sector_ring[];              /* the save image's buffer */
+extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
+void func_80065064(void);                /* the packer */
+void func_80065384(void);                /* the checksums */
+s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n);
+
+static void save_now(const PcPassEvent *ev) {
+    const char *name = PS1_P(const char, D_800980AC[save_index]);
+    s32 r;
+
+    if (save_stage >= 0) {
+        Game_stage = (s8)save_stage;
+    }
+    func_80065064();
+    func_80065384();
+    r = func_80064D74(0, name, Cd_sector_ring, 0x1F00);
+    printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
+           ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
+    fflush(stdout);
+    exit(r == 0 ? 0 : 1);
+}
+
 /* one line with the game's state words, for the press, release and state lines */
 static void print_state(const char *what, const PcPassEvent *ev) {
     printf("pc_game: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", what, ev->pass, ev->cd, ev->since,
@@ -176,6 +217,10 @@ static void on_input_pass(const PcPassEvent *ev) {
     static s8 last_stage = 127;
     static u32 last_window = 0xFFFFFFFFu;
     int changed = 0;
+
+    if (save_wanted && pc_moment_met(&save_moment, ev)) {
+        save_now(ev);
+    }
 
     if (pc_pad_script_count() != 0) {
         u16 mask = pc_pad_script_step(ev, &changed);
@@ -260,6 +305,7 @@ int main(int argc, char **argv) {
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
+    const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     PcOutName ram_names[PC_RAMHASH_NAMES];
     PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
     int nram_names = 0, navoid;
@@ -340,6 +386,30 @@ int main(int argc, char **argv) {
             card[0].scratch = 1;
         } else if (strcmp(argv[i], "--card2-scratch") == 0) {
             card[1].scratch = 1;
+        } else if (strcmp(argv[i], "--save-at") == 0 && i + 2 < argc) {
+            char *end;
+            long idx = strtol(argv[i + 2], &end, 10);
+
+            if (pc_moment_parse(argv[i + 1], &save_moment, err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            if (*argv[i + 2] == 0 || *end != 0 || idx < 0 || idx > 4) {
+                return usage("--save-at INDEX is not 0..4");
+            }
+            save_index = (int)idx;
+            save_wanted = 1;
+            i += 2;
+        } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
+            save_card = argv[++i];
+        } else if (strcmp(argv[i], "--save-stage") == 0 && i + 1 < argc) {
+            char *end;
+            long n = strtol(argv[i + 1], &end, 10);
+
+            if (*argv[i + 1] == 0 || *end != 0 || n < 0 || n > 127) {
+                return usage("--save-stage is not 0..127");
+            }
+            save_stage = (int)n;
+            i += 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -352,6 +422,18 @@ int main(int argc, char **argv) {
         if (card[i].none && (card[i].path != NULL || card[i].scratch)) {
             return usage(i == 0 ? "--no-card1 excludes --card1 and --card1-scratch" : "--no-card2 excludes --card2 and --card2-scratch");
         }
+    }
+    if (save_stage >= 0 && !save_wanted) {
+        return usage("--save-stage needs --save-at");
+    }
+    if (save_card != NULL && !save_wanted) {
+        return usage("--save-card needs --save-at");
+    }
+    if (save_wanted && save_card == NULL) {
+        return usage("--save-at needs --save-card NAME, the new card file it writes (in build/pc/cards/)");
+    }
+    if (save_wanted && (card[0].path != NULL || card[0].none || card[0].scratch)) {
+        return usage("--save-at takes card 1 from --save-card: no --card1, --no-card1 or --card1-scratch with it");
     }
     if (card[1].scratch && card[1].path == NULL) {
         return usage("--card2-scratch needs --card2 PATH (card 2 is empty by default)");
@@ -402,7 +484,13 @@ int main(int argc, char **argv) {
         return setup_error("--ramhash/--ramlines", err);
     }
     pc_card_reset();
-    if (plan_card(0, &card[0], 1, err, sizeof(err)) != 0) {
+    if (save_wanted) {
+        /* the generator's card: a new file named in build/pc/cards/, planned and later made relative to that directory's descriptor, which is
+         * opened from the repository root one component at a time without following a link (card_host.h: pc_cardhost_plan_new) */
+        if (pc_cardhost_plan_new(0, PC_REPO_ROOT, "build/pc/cards", save_card, err, sizeof(err)) != 0) {
+            return setup_error("--save-card", err);
+        }
+    } else if (plan_card(0, &card[0], 1, err, sizeof(err)) != 0) {
         return setup_error("--card1", err);
     }
     if (plan_card(1, &card[1], 0, err, sizeof(err)) != 0) {
@@ -441,7 +529,7 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
-    if (pc_pad_script_count() != 0 || trace_state) {
+    if (pc_pad_script_count() != 0 || trace_state || save_wanted) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);

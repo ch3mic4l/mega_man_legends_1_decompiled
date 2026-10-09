@@ -22,8 +22,10 @@ WINDOW_MAX_STEPS = 300  # steps a window may stay open (the first tutorial's is 
 WINDOW_RESTARTS = 4     # text restarts in one window episode before the code tries things
 RESTART_BACK = 0x10     # bytes: a parse position that moves back by more than this is the text starting again
 WINDOW_RECOVERY_STEPS = 80   # decisions of the window code (question actions and escape buttons alike; ~480 passes) with no progress before the run quits
-HURT_FIRE_STEPS = 3     # steps of lock-on fire after a step in which health was lost (the second real run: 9 hits, Jev never shot)
-HURT_FIRE_MAX = 12      # fire steps in all between two queries, however often health falls (r7 review: loss/recovery renewed the fire for ever)
+HURT_FIRE_STEPS = 10    # steps of lock-on fire after a hit, counted once the knock-down is over (the first fight, docs/emulator.md: a hit knocks the player
+                        # down for ~26 passes, ~5 steps, the game takes no pad input then, and one enemy took ~100 passes of R2+SQUARE held to kill)
+HURT_FIRE_MAX = 30      # fire steps in all between two queries, knocked down or not, however often health falls (r7 review: loss/recovery renewed
+                        # the fire for ever); the stun steps count here, so a stun flag that never cleared cannot hold the fire either
 CODE_IDLE_MAX = 100     # consecutive steps decided by a code-owned rule (window, escape, hurt fire) with no progress: the run quits
 CODE_RUN_MAX = 200      # consecutive steps decided by a code-owned rule, progress or not (the hard bound): the run quits
 
@@ -54,7 +56,8 @@ INSTRUCTIONS = (
     "You are controlling the player character, a robot hero, in a 3D action-adventure game with a gamepad. Choose the next action. "
     "The goal: explore new places by walking into map cells that have not been visited (the neighbour_cell_visits numbers count past visits; "
     "0 means never visited), advance tutorials, text windows and doors, and avoid dying (health is health; when health_lost_last_step is "
-    "above 0 something is hurting the player, and the code then shoots the nearest enemy for a few steps by itself). "
+    "above 0 an enemy is hurting the player, and the code then shoots the nearest enemy by itself for about a minute, as soon as the "
+    "player can move again; knocked_down is true while the player is knocked down and cannot act). "
     "If message_window_open is true, choose confirm to turn the page (the code answers questions by itself). "
     "Otherwise pick the action whose entry in what_each_action_did_last_time moves toward the neighbour cell with the fewest visits; an "
     "action that is not listed there has not been tried yet. If stuck is true the last actions did not move the player: choose a different "
@@ -130,7 +133,10 @@ class Agent:
         self.window_escapes = 0
         self.answer_flips = 0
         self.max_win_steps = 0
-        self.hurt_left = 0                 # steps of code-owned lock-on fire still to go
+        self.hurt_left = 0                 # steps of code-owned lock-on fire still to go (the knock-down steps are not counted)
+        self.stunned = False               # this step's state: the player is knocked down (the game takes no pad input)
+        self.fire_seen = 0                 # states in which the game said the shot button was accepted (`fire`): the evidence the fire worked
+        self.stun_steps = 0                # states in which the player was knocked down
         self.hurt_steps = 0
         self.hurt_since_query = 0          # fire steps since the decider was last asked
         self.progressed = True             # this step's state shows progress: the player moved, health changed, a new cell, the window closed or the text got further
@@ -151,6 +157,9 @@ class Agent:
             self.timeline.append((s["pass"], s["stage"], s["win"]))
         self.min_hp = s["hp"] if self.min_hp is None else min(self.min_hp, s["hp"])
         self.hp_lost = 0
+        self.stunned = bool(s.get("stun", 0))
+        self.stun_steps += self.stunned
+        self.fire_seen += bool(s.get("fire", 0))
         self.progressed = self.prev is None or self.new_cell_last
         if self.prev is not None:
             self.hp_lost = max(0, self.prev["hp"] - s["hp"])
@@ -243,6 +252,7 @@ class Agent:
             "new_cell_last_step": self.new_cell_last,
             "steps_since_new_cell": self.since_new,
             "stuck": self.stuck,
+            "knocked_down": bool(s.get("stun", 0)),
             "neighbour_cell_visits": self.neighbours(s),
             "recent_actions": list(self.recent),
             "what_each_action_did_last_time": dict(self.effects),
@@ -341,9 +351,12 @@ class Agent:
             action, how = window, "window"
             self.window_rule_steps += 1
         elif self.hurt_left > 0 and self.hurt_since_query < HURT_FIRE_MAX:
-            # health is going: the code shoots the nearest enemy (lock-on) for a few steps, as Jev never did (damage comes in single steps
-            # a few steps apart; a step where it shows is one of ten); at most HURT_FIRE_MAX such steps until the decider has been asked
-            self.hurt_left -= 1
+            # an enemy hit the player: the code shoots the nearest enemy (lock-on), as Jev never did. The hit knocks the player down and the
+            # game ignores the pad until the player is up again (the first fight: every R2+SQUARE of the real-3 run was pressed inside that
+            # window and no shot left), so a step spent knocked down is fired but not counted; at most HURT_FIRE_MAX such steps until the
+            # decider has been asked
+            if not self.stunned:
+                self.hurt_left -= 1
             self.hurt_steps += 1
             self.hurt_since_query += 1
             action, how = "lock_on_attack", "hurt fire"
@@ -383,7 +396,7 @@ class Agent:
         return {"steps": self.steps, "asked": self.asked, "fallbacks": self.fallbacks, "escape_overrides": self.overrides,
                 "cells_visited": len(self.visited), "min_hp": self.min_hp, "died": self.dead, "max_nomove_streak": self.max_streak,
                 "timeline": self.timeline[:40], "actions": dict(self.actions), "stop_reason": self.stop_reason,
-                "window_rule_steps": self.window_rule_steps, "hurt_fire_steps": self.hurt_steps,
+                "window_rule_steps": self.window_rule_steps, "hurt_fire_steps": self.hurt_steps, "stun_steps": self.stun_steps, "fire_seen": self.fire_seen,
                 "window_escapes": self.window_escapes, "answer_flips": self.answer_flips,
                 "max_window_steps": self.max_win_steps, "max_code_run": self.max_code_run}
 

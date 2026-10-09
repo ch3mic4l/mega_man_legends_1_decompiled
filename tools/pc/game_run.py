@@ -42,6 +42,11 @@ are headless-only (`--press` is refused with `--window`). A run with presses and
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
 
+Card generator (docs/pc-card.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N]` are the program's own options, passed on
+and nothing more (this wrapper makes no directory and checks no path for them): NAME is one plain file name, the new card in build/pc/cards/,
+which the program opens relative to a directory descriptor it walks to from the repository root without following a link; a name with a `/`
+(or `.`/`..`), a name that exists and any `--card1` option with it are refused (exit 2). With them the wrapper passes no default scratch card.
+
 Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
 (`card_args`; the tools that start the program themselves do the same with their own file name): card 1 is played from memory, a blank
@@ -354,6 +359,11 @@ def main(argv=None):
     ap.add_argument("--no-card2", action="store_true", help="the program's own --no-card2")
     ap.add_argument("--card1-scratch", action="store_true", help="the program's own --card1-scratch (the default for an automated run)")
     ap.add_argument("--card2-scratch", action="store_true", help="the program's own --card2-scratch")
+    ap.add_argument("--save-at", nargs=2, metavar=("MOMENT", "INDEX"),
+                    help="the program's own --save-at MOMENT INDEX (the card generator, docs/pc-card.md \"T9a\"): needs --save-card NAME")
+    ap.add_argument("--save-card", metavar="NAME",
+                    help="the program's own --save-card NAME: the new card file, one plain name, made in build/pc/cards/ (an existing one is refused)")
+    ap.add_argument("--save-stage", metavar="N", help="the program's own --save-stage N (with --save-at)")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -376,7 +386,9 @@ def main(argv=None):
         cards = [*(["--card1", a.card1] if a.card1 else []), *(["--card2", a.card2] if a.card2 else []),
                  *(["--no-card1"] if a.no_card1 else []), *(["--no-card2"] if a.no_card2 else []),
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
-        extra = [*a.args, *dumps, *presses, *more, *disc_args(a.cue, a.args), *cards, *card_args([*a.args, *cards], "game_run"),
+        saves = [*(["--save-at", *a.save_at] if a.save_at else []), *(["--save-card", a.save_card] if a.save_card is not None else []),
+                 *(["--save-stage", a.save_stage] if a.save_stage is not None else [])]
+        extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:
             (ROOT / DUMP_DIR).mkdir(parents=True, exist_ok=True)

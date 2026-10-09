@@ -7,6 +7,7 @@ import json
 import os
 import stat
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,61 @@ import jev_run  # noqa: E402
 import pressscript as ps  # noqa: E402
 
 KEY = "sk-test-0123456789abcdef"
+
+
+def _isolate_key(monkeypatch, tmp_path):
+    for name in jc.KEY_ENVS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(jc, "KEY_FILE", tmp_path / "no-key-file-here")
+
+
+@pytest.fixture(autouse=True)
+def _no_key_no_emulator_no_network(monkeypatch, tmp_path):
+    """Every test runs as if the machine had no key, no emulator and no network, whatever the parent environment holds: every name in
+    jc.KEY_ENVS is removed (a real JEV_API_TOKEN of the person running the suite must not turn a test into live play), the key file is
+    an absent path, and the ways out of the process (the Redux launcher; an http.client connection to any host but the loopback, which the socket tests'
+    own servers use) fail at once and are also recorded, so a caller that swallows the exception still fails the test at teardown. A test that needs one of
+    them replaces it with its own mock (a later monkeypatch wins) and is not affected."""
+    _isolate_key(monkeypatch, tmp_path)
+    reached = []
+
+    def boundary(what):
+        def refuse(*a, **k):
+            reached.append(what)
+            raise AssertionError(f"a test reached {what} without a mock")
+        return refuse
+
+    monkeypatch.setattr(jev_run.smoke, "run_group", boundary("the Redux launcher (smoke.run_group)"))
+
+    def connection(real, what):
+        def make(host, *a, **k):                                     # the socket tests talk to a server of their own on the loopback
+            if host not in ("127.0.0.1", "localhost", "::1"):
+                reached.append(what)
+                raise AssertionError(f"a test reached {what} to {host!r} without a mock")
+            return real(host, *a, **k)
+        return make
+
+    # jev_client's own view of http.client is replaced, not the stdlib module: http.client's classes look themselves up by module
+    # global (super(HTTPSConnection, self)), so a function put in their place would break them
+    real = jc.http.client
+    shim = types.SimpleNamespace(**{cls: connection(getattr(real, cls), f"http.client.{cls}") for cls in ("HTTPSConnection", "HTTPConnection")})
+    monkeypatch.setattr(jc, "http", types.SimpleNamespace(client=shim))
+
+    # the default transport opens its TCP socket (name lookup, connect) and wraps it in TLS before it constructs any http.client object, so
+    # the real way out is jc._open_socket: refuse and record every host but the loopback there, before any DNS/TCP/TLS (the TLS wrap needs
+    # a socket, so it is never reached either); the loopback goes to the real opener
+    real_open = [jc._open_socket]                                     # a cell, so a test can put a recorder behind the guard
+
+    def open_socket(host, port, timeout):
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            reached.append("jev_client._open_socket")
+            raise AssertionError(f"a test reached jev_client._open_socket to {host!r}:{port} without a mock")
+        return real_open[0](host, port, timeout)
+
+    open_socket.real_open = real_open
+    monkeypatch.setattr(jc, "_open_socket", open_socket)
+    yield reached
+    assert not reached, reached
 
 
 # --- the key --------------------------------------------------------------------------------------------------------------
@@ -471,9 +527,9 @@ def test_trajectory_comparison():
 
 # --- the agent ------------------------------------------------------------------------------------------------------------
 
-def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0):
+def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0, stun=0, lock=0, fire=0):
     return {"pass": p, "cd": 19, "stage": 0, "win": 19, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": hp, "gmode": gmode, "mode": 0, "msg": msg,
-            "ask": ask, "sel": sel, "txt": txt}
+            "ask": ask, "sel": sel, "txt": txt, "stun": stun, "lock": lock, "fire": fire}
 
 
 def test_agent_reply_lines_and_hold_rules():
@@ -809,7 +865,7 @@ def test_r7_review_repeated_hits_cannot_renew_the_fire_for_ever():
 def test_a_single_hit_keeps_its_short_fire_and_a_query_gives_the_allowance_back():
     a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
     a.decide(state(1, hp=80))
-    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(3)] == ["A R2+SQUARE 6"] * 3
+    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(ja.HURT_FIRE_STEPS)] == ["A R2+SQUARE 6"] * ja.HURT_FIRE_STEPS
     assert a.hurt_steps == ja.HURT_FIRE_STEPS and a.hurt_since_query == ja.HURT_FIRE_STEPS and a.asked == 1
     assert a.decide(state(40, hp=70)) == "A UP 6" and a.asked == 2 and a.hurt_since_query == 0     # asked again: the count is back to zero
 
@@ -847,6 +903,19 @@ def test_every_code_owned_step_checks_the_dollar_cap_too():
     assert r.startswith("Q --max-dollars") and a.stop_reason.startswith("--max-dollars") and a.asked == 1
 
 
+def _flag(rng, mode, i, phase, period):
+    """One step of a 0/1 diagnostic flag: stuck low/high, flickering every step (`flicker`) or in runs of `period` steps, or random."""
+    if mode == "high":
+        return 1
+    if mode == "flicker":
+        return (i + phase) % 2
+    if mode == "slow-flicker":
+        return ((i + phase) // period) % 2
+    if mode == "mixed":
+        return rng.randrange(2)
+    return 0
+
+
 def _random_stream(seed, n):
     import random
     rng = random.Random(seed)
@@ -857,14 +926,37 @@ def _random_stream(seed, n):
     x0, z0 = rng.randrange(-5000, 5000), rng.randrange(-5000, 5000)
     hp = 100
     p = 1
-    for _ in range(n):
+    # the knock-down flag the probe reads: absent, stuck low, stuck high, flickering every step or every few, or random per step; and the
+    # diagnostic lock / fire words, constant or random (the agent reads them for evidence only, but they ride on every state)
+    stun_mode = rng.choice(["none", "low", "high", "flicker", "slow-flicker", "mixed"])
+    stun_phase = rng.randrange(2)
+    stun_period = rng.randrange(2, 9)
+    lock_mode = rng.choice(["low", "high", "mixed"])
+    fire_mode = rng.choice(["low", "high", "mixed"])
+    for i in range(n):
         p += rng.choice([6, 6, 6, 7])
         if rng.random() < pdmg:
             hp = max(1, rng.choice([hp - rng.randrange(1, 20), hp + rng.randrange(0, 5), 100]))
         msg = rng.randrange(1, 4) if rng.random() < pmsg else 0
         yield state(p, x=x0 if still else rng.randrange(-5000, 5000), z=z0 if still else rng.randrange(-5000, 5000),
                     hp=hp, msg=msg, yaw=rng.randrange(4096), gmode=rng.choice([1, 3, 3, 3, 5]),
-                    ask=rng.randrange(2) if rng.random() < pask else 0, sel=rng.randrange(2), txt=rng.randrange(0, 2000))
+                    ask=rng.randrange(2) if rng.random() < pask else 0, sel=rng.randrange(2), txt=rng.randrange(0, 2000),
+                    stun=_flag(rng, stun_mode, i, stun_phase, stun_period), lock=_flag(rng, lock_mode, i, 0, 2),
+                    fire=_flag(rng, fire_mode, i, 0, 2))
+
+
+FIRE_REPLY = "A R2+SQUARE 6"                       # what a code-owned lock-on fire step sends (the TutorialDecider never chooses it)
+
+
+def test_the_random_streams_cover_every_stun_pattern():
+    modes = set()
+    for seed in range(60):
+        v = [s["stun"] for s in _random_stream(seed, 40)]
+        modes.add("high" if set(v) == {1} else "low" if set(v) == {0} else "flicker" if v[:8] in ([0, 1] * 4, [1, 0] * 4) else "other")
+        assert set(v) <= {0, 1}
+    assert modes == {"high", "low", "flicker", "other"}
+    assert {s["lock"] for seed in range(60) for s in _random_stream(seed, 10)} == {0, 1}
+    assert {s["fire"] for seed in range(60) for s in _random_stream(seed, 10)} == {0, 1}
 
 
 def test_property_every_state_stream_queries_often_or_quits():
@@ -873,7 +965,7 @@ def test_property_every_state_stream_queries_often_or_quits():
     for seed in range(60):
         dec = ja.TutorialDecider()
         a = ja.Agent(dec)
-        gap = worst = 0
+        gap = worst = fires = worst_fires = 0
         quit_at = None
         for i, s in enumerate(_random_stream(seed, 3000)):
             before = dec.queries
@@ -885,8 +977,11 @@ def test_property_every_state_stream_queries_often_or_quits():
             gap = 0 if dec.queries > before else gap + 1
             worst = max(worst, gap)
             assert gap <= bound, (seed, i, gap, a.code_rule)
+            fires = 0 if dec.queries > before else fires + (a.code_rule == "hurt fire" and r == FIRE_REPLY and dec.queries == before)
+            worst_fires = max(worst_fires, fires)
+            assert fires <= ja.HURT_FIRE_MAX and a.hurt_since_query <= ja.HURT_FIRE_MAX, (seed, i, fires, s["stun"])
         ended += quit_at is not None
-        assert worst <= bound
+        assert worst <= bound and worst_fires <= ja.HURT_FIRE_MAX
     assert ended > 0                                                # some of the streams do quit (windows that never go away)
 
 
@@ -898,22 +993,88 @@ def test_property_the_same_with_a_budget_and_a_still_player():
         n = 0
         for s in _random_stream(seed, 3000):
             n += 1
-            if a.decide(s).startswith("Q"):
+            spent = budget.queries >= 40
+            r = a.decide(s)
+            assert r.startswith("Q") or not spent, (seed, n, r, a.code_rule, s["stun"])   # a spent cap ends the run on the very next step, code-owned or not
+            if r.startswith("Q"):
                 break
         assert a.stop_reason and budget.queries <= 40
         assert n < 3000 or a.stop_reason                              # a stream of 3,000 steps ends in a stop, never exhausts silently
 
 
+@pytest.mark.parametrize("stun", ["high", "low", "flicker-from-high", "flicker-from-low", "mixed"])
+def test_an_exhausted_query_cap_ends_a_stunned_hurt_fire_too(stun):
+    # review r1 P2: skipping code_owned_step while the player is knocked down emitted R2+SQUARE after the budget was spent. The cap is judged
+    # on the knocked-down step, on every step of a flickering flag and when the flag is stuck either way.
+    import random
+    rng = random.Random(7)
+    flags = {"high": lambda i: 1, "low": lambda i: 0, "flicker-from-high": lambda i: 1 - i % 2, "flicker-from-low": lambda i: i % 2,
+             "mixed": lambda i: rng.randrange(2)}[stun]
+    budget = _ticking_budget(max_queries=1)
+    a = ja.Agent(jc_capped(budget, ja.ScriptedDecider([("forward", 1.0)] * 5)), budget=budget)
+    assert a.decide(state(1, hp=80)) == "A UP 6" and budget.queries == 1                         # the one query is spent
+    replies = [a.decide(state(7 + 6 * i, hp=60 - i, stun=flags(i))) for i in range(40) if not a.stop_reason]
+    assert replies[0].startswith("Q --max-queries") and len(replies) == 1                        # the hit's own step already ends the run
+    assert a.stop_reason.startswith("--max-queries 1")
+    # a cap that falls later, in the middle of a fire run, ends it on the next step whatever the flag says
+    budget = _ticking_budget(max_queries=2)
+    a = ja.Agent(jc_capped(budget, ja.ScriptedDecider([("forward", 1.0)] * 5)), budget=budget)
+    assert a.decide(state(1, hp=80)) == "A UP 6"
+    assert a.decide(state(7, hp=60, stun=flags(0))) == FIRE_REPLY
+    budget.attempts += 1                                                                          # (another query was made: max 2 reached)
+    assert a.decide(state(13, hp=60, stun=flags(1))).startswith("Q --max-queries 2")
+
+
 def test_a_message_window_comes_before_the_hurt_fire():
     a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
     a.decide(state(1, hp=80))
-    assert a.decide(state(7, hp=72, msg=1, ask=1, sel=0, txt=5)) == "A RIGHT 6" and a.hurt_steps == 0
+    assert a.decide(state(7, hp=72, msg=1, ask=1, sel=0, txt=5)) == "A RIGHT 6"
 
 
 def test_the_tutorial_decider_confirms_in_windows_and_walks_otherwise():
     d = ja.TutorialDecider()
     assert d.choose({"message_window_open": True}, "", {})[0] == "confirm"
     assert d.choose({"message_window_open": False}, "", {})[0] == "forward" and d.queries == 2
+
+
+def test_the_fire_after_a_hit_starts_when_the_knock_down_is_over():
+    # the first fight (real-3): every R2+SQUARE was pressed while the player lay knocked down, the game took no pad input and no shot left.
+    # The knock-down steps are fired but not counted, so HURT_FIRE_STEPS full steps follow once the player can act again.
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 60))
+    a.decide(state(1, hp=80))
+    assert a.decide(state(7, hp=60, stun=1)) == "A R2+SQUARE 6" and a.hurt_left == ja.HURT_FIRE_STEPS     # the hit's own step
+    for i in range(5):                                                                                    # ~26 passes knocked down
+        assert a.decide(state(13 + 6 * i, hp=60, stun=1)) == "A R2+SQUARE 6"
+    assert a.hurt_left == ja.HURT_FIRE_STEPS and a.stun_steps == 6
+    free = [a.decide(state(43 + 6 * i, hp=60, fire=1)) for i in range(ja.HURT_FIRE_STEPS)]
+    assert free == ["A R2+SQUARE 6"] * ja.HURT_FIRE_STEPS and a.hurt_left == 0 and a.fire_seen == ja.HURT_FIRE_STEPS
+    assert a.decide(state(103, hp=60)) == "A UP 6" and a.asked == 2                                       # then Jev again
+    s = a.summary()
+    assert s["stun_steps"] == 6 and s["fire_seen"] == ja.HURT_FIRE_STEPS and s["hurt_fire_steps"] == 6 + ja.HURT_FIRE_STEPS
+    assert a.request_state(state(109, stun=1))["knocked_down"] is True and a.request_state(state(109))["knocked_down"] is False
+
+
+def test_a_knock_down_flag_that_never_clears_cannot_hold_the_fire():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 200))
+    a.decide(state(1, hp=80))
+    replies = [a.decide(state(7 + 6 * i, hp=60, stun=1)) for i in range(ja.HURT_FIRE_MAX + 5)]
+    assert replies[:ja.HURT_FIRE_MAX] == ["A R2+SQUARE 6"] * ja.HURT_FIRE_MAX
+    assert replies[ja.HURT_FIRE_MAX:] == ["A UP 6"] * 5 and a.asked == 6 and a.hurt_left == 0     # the decider is asked again, and stays asked
+
+
+def test_a_hit_in_the_fire_renews_it_but_a_state_without_the_new_fields_still_works():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 200))
+    a.decide(state(1, hp=80))
+    a.decide(state(7, hp=70))
+    for i in range(4):
+        a.decide(state(13 + 6 * i, hp=70))
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 5                                  # the hit's own step and four more
+    a.decide(state(40, hp=60))                                                    # a second hit: the count starts again (and its own step is spent)
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 1
+    old = state(46, hp=60)
+    for k in ("stun", "lock", "fire"):
+        del old[k]                                                                # a log of the r8 probe has no such keys
+    assert a.decide(old) == "A R2+SQUARE 6" and a.stunned is False
 
 
 def test_the_new_state_fields_parse_and_are_compared():
@@ -923,6 +1084,11 @@ def test_the_new_state_fields_parse_and_are_compared():
     other = jev_run.parse_probe_log(t.replace("txt=1388582", "txt=1388583"))
     assert any("pass 4500" in d for d in jev_run.compare_trajectories(log, other) if "end" not in d)
     assert {"ask", "sel", "txt"} <= set(jev_run.STATE_KEYS)
+    t2 = t.replace("txt=1388582", "txt=0 stun=1 lock=0 fire=0")
+    log2 = jev_run.parse_probe_log(t2)
+    assert log2["states"][0]["stun"] == 1 and {"stun", "lock", "fire"} <= set(jev_run.STATE_KEYS)
+    assert any("pass 4500" in d for d in jev_run.compare_trajectories(log2, jev_run.parse_probe_log(t2.replace("stun=1", "stun=0")))
+               if "end" not in d)
 
 
 def test_effect_of_movement_and_turning_is_recorded():
@@ -991,11 +1157,67 @@ def test_the_jev_options_are_a_few_dozen_at_most_and_buttons_are_real():
 # --- the command line -----------------------------------------------------------------------------------------------------
 
 def test_play_without_a_key_exits_2_with_a_message(tmp_path, monkeypatch, capsys):
-    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-    monkeypatch.setattr(jc, "KEY_FILE", tmp_path / "absent")
+    # the parent environment of the run holds a synthetic token under every name; the isolation (the same helper the autouse fixture
+    # uses) must remove all of them, and the command must stop at the missing-key diagnostic without ever reaching the probe
+    for name in jc.KEY_ENVS:
+        monkeypatch.setenv(name, "sk-synthetic-parent-environment")
+    _isolate_key(monkeypatch, tmp_path)
+    assert not [n for n in jc.KEY_ENVS if n in os.environ] and not jc.KEY_FILE.exists()
+    probes = []
+    monkeypatch.setattr(jev_run, "run_probe", lambda *a, **k: probes.append(a) or pytest.fail("the probe was called without a key"))
     assert jev_play.main(["play", "--out", "build/pc/jev/test-nokey"]) == 2
     out = capsys.readouterr().out
-    assert "TYPESAFE_API_KEY" in out and "setup error" in out
+    assert all(n in out for n in jc.KEY_ENVS) and "setup error" in out and not probes
+    assert "sk-synthetic" not in out
+
+
+def test_the_isolation_boundary_fails_at_once_and_is_recorded(_no_key_no_emulator_no_network):
+    # the autouse fixture's boundary: an unmocked launcher / transport raises, and the attempt is recorded for the teardown check
+    with pytest.raises(AssertionError, match="without a mock"):
+        jev_run.smoke.run_group(["redux"], cwd=".", env={}, timeout=1)
+    with pytest.raises(AssertionError, match="without a mock"):
+        jc.http.client.HTTPSConnection("example.invalid")
+    with pytest.raises(AssertionError, match="without a mock"):
+        jc.JevClient(KEY, jc.Budget())._https(b"", {}, 1.0)               # the default transport, to the real API host
+    for name in jc.KEY_ENVS:
+        assert name not in os.environ
+    reached = _no_key_no_emulator_no_network
+    # the default transport's first step is the socket opener: it is refused there, before any connection object exists
+    assert len(reached) == 3 and "Redux launcher" in reached[0] and reached[2] == "jev_client._open_socket"
+    reached.clear()                                                  # the teardown check would fail the test for what it provoked
+
+
+def test_the_real_socket_opener_is_never_invoked_for_a_non_loopback_default_transport(monkeypatch, _no_key_no_emulator_no_network):
+    # the r2 review's case: the guard sits in front of the real opener, so a refusal is recorded even when the caller swallows its exception,
+    # and the real opener (and TLS) is never reached
+    reached = _no_key_no_emulator_no_network
+    real_calls, tls_calls = [], []
+    cell = jc._open_socket.real_open                                  # the fixture's wrapper keeps the real opener in a cell
+    real = cell[0]
+    assert real.__name__ == "_open_socket" and real is not jc._open_socket
+
+    def recorder(host, port, timeout):                               # behind the guard: a transport error, as the reviewer's reproduction
+        real_calls.append((host, port))
+        raise OSError("synthetic")
+
+    cell[0] = recorder
+    monkeypatch.setattr(jc, "_wrap_tls", lambda sock, host: tls_calls.append(host))
+    try:
+        c = jc.JevClient(KEY, jc.Budget())
+        for _ in range(2):
+            try:
+                c._https(b"", {}, 1.0)                                 # the exception is caught: the record must still hold the attempt
+            except AssertionError:
+                pass
+        assert real_calls == [] and tls_calls == []
+        assert reached == ["jev_client._open_socket"] * 2
+        # a loopback host is delegated to the real opener
+        with pytest.raises(OSError, match="synthetic"):
+            jc._open_socket("127.0.0.1", 9, 0.1)
+        assert real_calls == [("127.0.0.1", 9)]
+    finally:
+        cell[0] = real
+        reached.clear()                                              # the teardown check would fail the test for what it provoked
 
 
 def test_outputs_outside_build_are_refused(tmp_path, capsys):

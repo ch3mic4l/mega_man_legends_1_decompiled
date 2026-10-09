@@ -4554,7 +4554,46 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800587F8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058AEC);
+/* A MojiCmdFn (the choice with an answer): the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5; every call
+ * clears flag 0x400000 and copies "a window is waiting for the answer" (D_80098A58 bit 27) to bit 17. Once the counter has run out, the slot's
+ * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
+ * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `new_var`, `new_var2` and the
+ * split of `v` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
+s32 func_80058AEC(MojiSlot *arg0) {
+    s8 new_var2;
+    int new_var;
+    s32 v;
+
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags = (arg0->flags | 0x1000000) & 0xFFFF7FFF;
+        arg0->cnt = 5;
+    }
+    arg0->flags &= 0xFFBFFFFF;
+    if (D_80098A58 & 0x8000000) {
+        D_80098A58 |= 0x20000;
+    } else {
+        D_80098A58 &= 0xFFFDFFFF;
+    }
+    if (arg0->cnt <= 0) {
+        if (arg0->hBA & 0x4000) {
+            v = D_80098A58 & ~0xFF;
+            D_80098A58 = v;
+            v = v | 0x40000000;
+            D_80098A58 = v | ((u8)arg0->b71);
+        } else if (arg0->hBA & 0x1000) {
+            new_var = D_80098A58 & ~0xFF;
+            v = new_var;
+            D_80098A58 = v;
+            new_var2 = (s8)arg0->b72;
+            new_var = v | 0x20000000;
+            D_80098A58 = new_var | ((new_var2 - 1) & 0xFF);
+        }
+    } else {
+        arg0->cnt--;
+    }
+    arg0->shade = 0x80;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C08);
 
@@ -4562,7 +4601,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C28);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058CC8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058D64);
+/* A MojiDrawFn: the glyph cursor (+0x10, +0x12) is the two halfwords after the command byte, and the draw position steps by 5. */
+void func_80058D64(MojiSlot *arg0) {
+    arg0->cx = func_80054410(PS1_P(u8, arg0->draw + 1));
+    arg0->cy = func_80054410(PS1_P(u8, arg0->draw + 3));
+    arg0->draw += 5;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DB4);
 

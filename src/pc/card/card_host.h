@@ -58,6 +58,15 @@ int pc_cardhost_default_path(char *out, size_t size, char *err, size_t err_size)
  * or written. */
 int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, size_t err_size);
 
+/* A NEW card for the card generator (docs/pc-card.md, "T9a"), planned without any name resolution: `name` is one plain file name that must not exist
+ * (a generated card is never overwritten), in the directory `subdir` ("build/pc/cards", relative, plain names) of `root`. `root` is opened, then every
+ * component of `subdir` through the descriptor of the one before, O_DIRECTORY|O_NOFOLLOW (a link, a file or anything else on the way is a refusal; a
+ * component that does not exist yet is made at commit through the descriptor and reopened no-follow). From then on the directory is the descriptor:
+ * the plan's look at `name` (fstatat, no follow), the lock, the temporary file, the exclusive creation (O_CREAT|O_EXCL|O_NOFOLLOW; a name planted since
+ * the look is a refusal, as is a lock file with more than one name) and every write-back are relative to it, and neither realpath() nor an open of a
+ * path is ever made for this card, so a change of any name after the plan has nothing to redirect. Otherwise as pc_cardhost_plan. */
+int pc_cardhost_plan_new(uint32_t slot, const char *root, const char *subdir, const char *name, char *err, size_t err_size);
+
 /* The file names of the planned/open cards (see above) as outpath.h names (both spellings the same: they are resolved), at most `max`
  * (PC_CARDHOST_NAMES fit); returns the count. */
 #define PC_CARDHOST_NAMES 6
@@ -100,7 +109,7 @@ void pc_cardhost_set_step_hook(void (*hook)(int step));
 /* Test hook: called by name at "call-end" (the end hook of a card call, before the poll), "poll-generation" (the poll saw a changed card, before
  * it marks the card dirty), "polled" (after the poll, before the write-back) and "flush" (a flush of normal control flow, before the write); in
  * the commit at "commit-start" (before anything is looked at again), "revalidated" (the directories were found unchanged, before any is made),
- * "dirs-made" (after each card's directories, before its lock) and "locked" (every lock taken, before the second look). A test raises a signal
+ * "dirs-made" (after each card's directories, before its lock) and "locked" (every lock taken, before the second look) and "creating" (the second look done, before the missing card files are made). A test raises a signal
  * or changes the file system in it. NULL removes it. */
 void pc_cardhost_set_point_hook(void (*hook)(const char *point));
 

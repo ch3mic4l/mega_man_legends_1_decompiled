@@ -37,7 +37,18 @@ void func_80037534(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037594);
+extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
+extern u8 D_800B51B0[]; /* Player_work */
+
+/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as func_80037534 makes for all 16 slots, for the one slot). */
+void func_80037594(void) {
+    u8 *p;
+    s32 i;
+
+    i = D_800B5322[0];
+    p = D_800B51B0 + (i << 3);
+    *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800375D4);
 

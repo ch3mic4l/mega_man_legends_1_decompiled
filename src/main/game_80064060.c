@@ -567,7 +567,87 @@ void func_80065384(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065AA8.c (pc_functest). The match stops at the compiler's choice of address registers: it
+ * keeps D_800C1B74's address in a register for the word store and the halfword store (and the two counters' for load and store), the original reads each with its own lui.
+ * The load's unpacker, the inverse of func_80065064: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
+ * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); D_800C1B74's low
+ * halfword is cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
+ * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2. */
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
+extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
+extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B48[], D_800C1B4C[], D_800C1B5C[];
+extern s32 D_800C1B74[];
+extern u8 D_800C1B76[], D_800C1B77[];
+extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
+extern u8 D_800C3570[];
+extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
+extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
+extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
+extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
+extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[], D_800C1B61[];
+extern u8 D_800C1B62[], D_800C1B63[], D_800C1B64[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B88[], D_800C1B89[], D_800C1B8A[], D_800C1B8B[], D_800C1B8C[], D_800C1B8D[], D_800C356E[], D_800C356F[];
+extern s8 D_800C356D[];
+
+void func_80065AA8(void) {
+    D_800C1B20[0] = D_800B5ED8[0];
+    D_800C1B24[0] = D_800B5EDC[0];
+    D_800C1B28[0] = D_800B5EE0[0];
+    D_800C1B2A[0] = D_800B5EE2[0];
+    D_800C1B1C[0] = D_800B5F30[0];
+    D_800C1B2C[0] = D_800B5F34[0];
+    D_800C1B30[0] = D_800B5F38[0];
+    D_800C1B34[0] = D_800B5F3C[0];
+    D_800C1B38[0] = D_800B7AB0[0];
+    D_800C1B3C[0] = D_800B7AB4[0];
+    D_800C1B40[0] = D_800B7AB8[0];
+    D_800C1B44[0] = D_800B7ABC[0];
+    D_800C1B48[0] = D_800B7AC0[0];
+    D_800C1B4C[0] = D_800B7AC4[0];
+    D_800C1B50[0] = D_800B7AC8[0];
+    D_800C1B52[0] = D_800B7ACA[0];
+    D_800C1B54[0] = D_800B7ACC[0];
+    D_800C1B56[0] = D_800B7ACE[0];
+    D_800C1B58[0] = D_800B7AD0[0];
+    D_800C1B5A[0] = D_800B7AD2[0];
+    D_800C1B5C[0] = D_800B5F40[0];
+    Game_stage[0] = D_800C356E[0] = D_800B5F44[0];
+    D_800C1B61[0] = D_800C356F[0] = D_800B5F45[0];
+    D_800C1B62[0] = D_800B5F46[0];
+    D_800C1B63[0] = D_800B5F47[0];
+    D_800C1B70[0] = D_800B5F80[0];
+    D_800C1B88[0] = D_800B5FB4[0];
+    D_800C1B89[0] = D_800B5FB5[0];
+    D_800C1B8A[0] = D_800B5FB6[0];
+    D_800C1B8B[0] = D_800B5FB7[0];
+    D_800C1B8C[0] = D_800B5FB0[0];
+    D_800C1B8D[0] = D_800B5FB1[0];
+    D_800C1B72[0] = D_800B5F82[0];
+    D_800C1B74[0] = D_800B5F90[0];
+    *(u16 *)D_800C1B74 = 0; /* the low halfword of the word just stored (PS1-layout) */
+    if (D_800C1B76[0] >= 0x18) {
+        D_800C1B76[0] = 0;
+    }
+    if (D_800C1B77[0] >= 6) {
+        D_800C1B77[0] = 0;
+    }
+    *(Raw8 *)D_800C3560 = *(Raw8 *)D_800B5F70;
+    D_800C3570[0] = 2;
+    D_800C356D[0] = 0;
+    D_800C1B64[0] = D_800B5F48[0];
+    D_800C1B65[0] = D_800B5F49[0];
+    D_800C1B66[0] = D_800B5F4A[0];
+    D_800C1B68[0] = D_800B5F4C[0];
+    D_800C1B69[0] = D_800B5F4D[0];
+    D_800C1B6A[0] = D_800B5F4E[0];
+    D_800C1B6B[0] = D_800B5F4F[0];
+    D_800C356A[0] = D_800B5F78[0];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065E08.c (pc_functest; the model is in savesum.h, written from the asm). */
