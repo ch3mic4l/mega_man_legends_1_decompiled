@@ -10,7 +10,7 @@
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
  * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 is asm (a weak
- * stub on the PC), called directly, so this test links its own definition: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
+ * stub on the PC), called directly, so this test installs its own definition through the hook of wraps.h: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
  * func_80049C54 runs on a scene of this test (every cell of the 16 x 16 grid the tile 1, the origin 62 / 62, record 1 with an empty box list: it answers 0 on both calls; the third
  * argument D_80097D18 is the three vector words, which it copies to S+0x124..0x12F, and the mask 0xFFFF; the second call's position (1009, 1985, 3019) is in S+0xC0 and S+0xC8 afterwards;
  * the first call's does not survive the second, the record's final position 1019, 1970, 3039 shows the full step). VectorNormalS is the real HLE (its result is overwritten
@@ -22,6 +22,7 @@
  * synthetic, in `ps1ram`. */
 #include "functest.h"
 #include "trigscene.h"
+#include "wraps.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -49,8 +50,8 @@ static int steer_calls;
 static u8 *steer_cur;
 static s32 steer_a, steer_b;
 
-/* stand-in: the velocity stays as it was */
-void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+/* stand-in: the velocity stays as it was (installed as the hook of func_80033F04 for this test's run, wraps.h) */
+static void stand_in_33F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     (void)dir;
     steer_calls++;
     steer_cur = (u8 *)cur;
@@ -186,6 +187,7 @@ void functest_func_80036D40(void) {
     memcpy(area_save, ps1ram + TS_AREA, sizeof(area_save));
     memcpy(tab_save, ps1ram + TAB_OFF, sizeof(tab_save));
     memcpy(hi_save, D_8008AA24, sizeof(hi_save));
+    ft_hook_func_80033F04 = stand_in_33F04;
     run_case(0, 7);
     run_case(0, 1);
     run_case(1, 2); /* old 2: the asm ends at 3, a re-read after the store would end at 1 */
@@ -198,4 +200,5 @@ void functest_func_80036D40(void) {
     memcpy(ps1ram + TS_AREA, area_save, sizeof(area_save));
     memcpy(ps1ram + TAB_OFF, tab_save, sizeof(tab_save));
     memcpy(D_8008AA24, hi_save, sizeof(hi_save));
+    ft_hook_func_80033F04 = NULL;
 }

@@ -3038,6 +3038,19 @@ m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`fun
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 
+m7-userpath17 (decomp lane, r1-r2): the play path's stops from `st00:func_80102600` on. `st00:func_80102600`, `func_8003648C` and `func_80030628`
+matched, `func_800364B0` (1,228 B) FUNCTIONAL with a `pc_functest` test. The test replaces `func_80030628`, `func_80033F04` and `func_80049C54` by recording
+doubles through linker `--wrap` hooks (`src/pc/functest/wraps.{h,c}`; the hooks forward to the real function when unset; `func_80036D40`'s test uses them
+too; a callee defined in its caller's translation unit takes lane 3's `FUNCTEST_DOUBLES` instead, as `func_800207F8` does). The doubles record both vectors
+of the probe and whether it is called with one object twice, and the memory the record shows at entry (the flag byte `func_8005D4C0` stores before
+`func_80030628`); the record and the actor record are parameters of a case, with the placements that overlap the helpers' storage (timer byte =
+`D_800BBD84`, timer/height bytes = `D_800BBD96`); the model follows the asm's access order; scripted callee writes are in both expected images. 65 literal
+rows; 8,000 baseline cases; all 50 flawed models rejected by the rows and by 800 cases per flawed model; 50 of 51 selected-set mutants of the production C
+killed (the survivor, `(s16)` to `(u16)` into an `s16` parameter, is equivalent). `st00:func_80102600` has its own test (`st00_func_80102600`: the word at
+actor record +0x368 is a 4-byte PS1 address, `func_80047228` is hooked; r1's host-pointer store fails it). With lane 3's T9a: 148 entries / 24,207,098
+checks. The play path now stops at `pc_missing_lib: SetRotMatrix` (9 of 21 presses down): `func_80030628` calls `SetRotMatrix`, `SetTransMatrix` and
+`RotTrans`, which have no HLE yet; the user, scripted and Continue paths still reach `frames 40000`.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
@@ -3045,11 +3058,11 @@ that card (Load Data with a filled slot, the Yes/No question, the unpacker `func
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
 
-**Not yet tested** (every FUNCTIONAL function but the 140 with a test: 118 of 258). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 255 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **258 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 236 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
-blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 236 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 145 with a test are 140 FUNCTIONAL functions (131 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), three MATCHING ones, `func_80040E00`, `func_80040E9C` and `st00:func_80111CD0`, which have native
+**Not yet tested** (every FUNCTIONAL function but the 142 with a test: 118 of 260). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 257 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **260 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 238 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 238 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
+`-DNON_MATCHING` in that tree). The 148 with a test are 142 FUNCTIONAL functions (133 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
