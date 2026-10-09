@@ -4271,7 +4271,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A598);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A858);
+/* A text-script command: steps the glyph column by 12 and the draw position by 1. */
+void func_8005A858(MojiSlot *arg0) {
+    arg0->cx += 0xC;
+    arg0->draw++;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A874);
 
