@@ -45,10 +45,10 @@ void func_80044A80(u8 *arg0) {
     func_80031988(arg0);
 }
 
-void func_80044AA0(void) {
+void func_80044AA0(u8 *arg0) {
 }
 
-void func_80044AA8(void) {
+void func_80044AA8(u8 *arg0) {
 }
 
 void func_80044AB0(u8 *arg0) {
@@ -62,7 +62,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
 extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
 
 void func_80044C58(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A258[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+    PS1_FN(StgFxFn, D_8008A258[arg0[8]])((StgFx *)arg0); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
 #ifdef NON_MATCHING
