@@ -312,28 +312,81 @@ def test_save_card_wrapper_passes_the_options_on_and_makes_no_directory(home, ge
     assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)
 
 
-def capture_forwarded(monkeypatch, tmp_path, argv):
-    """`game_run.main(argv)` with no program, disc or file: ROOT is a scratch tree holding a dummy program, `disc_args` returns nothing and `run` only
-    records the arguments it is given (and writes an empty log); returns the forwarded arguments"""
-    (tmp_path / "build" / "pc").mkdir(parents=True)
-    (tmp_path / "build" / "pc" / "pc_game").write_text("")
-    seen = []
+# a root that does not exist and is never created: `game_run.main` is given it, and every filesystem method of pathlib it could use is replaced for the duration of one call
+SYNTH_ROOT = Path("/synthetic-game-run-root")
+# the filesystem methods of pathlib.Path; those `main` needs are answered below without touching anything, every other one fails the test
+FS_METHODS = ("stat", "lstat", "exists", "is_file", "is_dir", "is_symlink", "is_mount", "is_junction", "is_socket", "is_fifo", "is_block_device", "is_char_device",
+              "resolve", "absolute", "readlink", "mkdir", "touch", "unlink", "rmdir", "rename", "replace", "chmod", "lchmod", "symlink_to", "hardlink_to", "samefile",
+              "iterdir", "glob", "rglob", "walk", "open", "read_text", "read_bytes", "write_text", "write_bytes", "owner", "group", "expanduser")
 
-    def fake_run(program, timeout, log, extra, *rest, **kw):
+
+def capture_forwarded(monkeypatch, argv):
+    """`game_run.main(argv)` on a synthetic root with no filesystem at all: the program/file checks, the path resolution, the directory creation and the log read are
+    scoped mocks (recorded in `fs`), every other pathlib filesystem method raises, `disc_args` returns nothing and `run` only records the arguments it is given
+    (it writes no log); returns the forwarded arguments and the list of mocked operations"""
+    seen, fs = [], []
+    program, log = SYNTH_ROOT / "build" / "pc" / "pc_game", SYNTH_ROOT / "build" / "pc" / "pc_game.log"
+
+    def forbidden(name):
+        def refuse(self, *a, **kw):
+            raise AssertionError(f"unexpected filesystem access: Path.{name}({self})")
+        return refuse
+
+    def is_file(self):
+        fs.append(("is_file", self))
+        return self == program
+
+    def resolve(self, strict=False):
+        fs.append(("resolve", self))
+        assert self.is_absolute() and ".." not in self.parts
+        return self
+
+    def is_symlink(self):
+        fs.append(("is_symlink", self))
+        return False
+
+    def mkdir(self, *a, **kw):
+        fs.append(("mkdir", self))
+
+    def read_text(self, *a, **kw):
+        fs.append(("read_text", self))
+        assert self == log
+        return ""
+
+    def fake_run(program_, timeout, log_, extra, *rest, **kw):
         seen.append(list(extra))
-        Path(log).write_text("")
         return True, "pc-game: exited with status 0"
 
-    monkeypatch.setattr(game_run, "ROOT", tmp_path)
-    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=None: [])
-    monkeypatch.setattr(game_run, "run", fake_run)
-    assert game_run.main(argv) == 0
+    with monkeypatch.context() as m:
+        for name in FS_METHODS:
+            m.setattr(Path, name, forbidden(name))
+        m.setattr(Path, "is_file", is_file)
+        m.setattr(Path, "resolve", resolve)
+        m.setattr(Path, "is_symlink", is_symlink)
+        m.setattr(Path, "mkdir", mkdir)
+        m.setattr(Path, "read_text", read_text)
+        m.setattr(game_run, "ROOT", SYNTH_ROOT)
+        m.setattr(game_run, "disc_args", lambda cue, extra, root=None: [])
+        m.setattr(game_run, "run", fake_run)
+        assert game_run.main(argv) == 0
     assert len(seen) == 1
-    return seen[0]
+    assert {op for op, _ in fs} <= {"is_file", "resolve", "is_symlink", "mkdir", "read_text"}
+    assert all(str(p).startswith(str(SYNTH_ROOT)) for _, p in fs)       # nothing outside the synthetic root was even asked about
+    return seen[0], fs
 
 
-def test_the_ordinary_invocation_gets_the_default_scratch_card(monkeypatch, tmp_path):
-    extra = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5"])
+def test_the_forwarding_helper_touches_no_filesystem(monkeypatch):
+    """the helper's own control: the synthetic root is never made, the mocked operations are the ones main performs, and a stray filesystem call fails"""
+    _, fs = capture_forwarded(monkeypatch, ["--frames", "5"])
+    assert {op for op, _ in fs} == {"is_file", "resolve", "is_symlink", "mkdir", "read_text"}
+    with monkeypatch.context() as m:
+        m.setattr(Path, "exists", lambda self: (_ for _ in ()).throw(AssertionError("unexpected filesystem access")))
+        with pytest.raises(AssertionError, match="unexpected filesystem access"):
+            SYNTH_ROOT.exists()
+
+
+def test_the_ordinary_invocation_gets_the_default_scratch_card(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5"])
     assert extra[extra.index("--card1") + 1].endswith("/build/pc/cards/game_run.mcd")
     assert extra.count("--card1") == 1 and extra.count("--card1-scratch") == 1
 
@@ -344,8 +397,8 @@ def test_the_ordinary_invocation_gets_the_default_scratch_card(monkeypatch, tmp_
     ["--save-at", "pass:8000", "0", "--save-card", "x.mcd"],
     ["--save-card", "x.mcd", "--save-at", "pass:8000", "0"],
 ])
-def test_save_options_after_the_separator_get_no_default_card_and_pass_on_unchanged(monkeypatch, tmp_path, forwarded):
-    extra = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5", "--", *forwarded])
+def test_save_options_after_the_separator_get_no_default_card_and_pass_on_unchanged(monkeypatch, forwarded):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--", *forwarded])
     assert "--card1" not in extra and "--card1-scratch" not in extra
     start = extra.index(forwarded[0])
     assert extra[start:start + len(forwarded)] == forwarded
@@ -355,10 +408,10 @@ def test_save_options_after_the_separator_get_no_default_card_and_pass_on_unchan
     ["--save-at", "pass:8000", "0"],
     ["--save-card", "x.mcd"],
 ])
-def test_each_save_option_alone_suppresses_the_default_card_in_both_spellings(monkeypatch, tmp_path, own):
-    after = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5", "--", *own])
+def test_each_save_option_alone_suppresses_the_default_card_in_both_spellings(monkeypatch, own):
+    after, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--", *own])
     assert "--card1" not in after and "--card1-scratch" not in after
-    parsed = capture_forwarded(monkeypatch, tmp_path / "p", ["--frames", "5", *own])
+    parsed, _ = capture_forwarded(monkeypatch, ["--frames", "5", *own])
     assert "--card1" not in parsed and "--card1-scratch" not in parsed
     assert all(w in parsed for w in own)
 
