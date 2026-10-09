@@ -723,7 +723,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033D80);
 
 extern s32 D_80098560, D_80098564, D_80098568;
 extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside the gp window) */
-extern s8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
+extern u8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
@@ -1456,7 +1456,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036B00);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036B40);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80036C50);
+extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
+
+/* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
+ * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
+ * (+0xF) toggled and raises the count. */
+void func_80036C50(u32 id, u32 addr) {
+    u8 *b = D_8009A306;
+    u8 *p;
+    s8 *f;
+    s32 off;
+    u32 i;
+    s8 one; /* a local: with a literal 1 cc1 loads the constant after the loop pointers instead of before them */
+
+    if (b[0] == (id & 0xFF) || D_8009A31A[0] == (id & 0xFF) || D_8009A32E[0] == (id & 0xFF) || D_8009A342[0] == (id & 0xFF)) {
+        return;
+    }
+    if ((u32)D_80098560 >= 4) {
+        return;
+    }
+    i = 0;
+    one = 1;
+    f = (s8 *)b + 9;
+    p = b;
+    off = 0;
+    for (; i < 4; i++) {
+        if (p[0] == 0) {
+            p[0] = id;
+            *(u32 *)(D_8009A310 + off) = addr;
+            if (f[0] != 0) {
+                f[0] = 0;
+            } else {
+                f[0] = one;
+            }
+            D_80098560++;
+            return;
+        }
+        f += 0x14;
+        p += 0x14;
+        off += 0x14;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */

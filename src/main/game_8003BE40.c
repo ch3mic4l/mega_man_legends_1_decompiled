@@ -970,7 +970,7 @@ s32 func_800402C4(u8 *rec);
 s32 func_80040630(u8 *rec, s32 arg1);
 s32 func_8004030C(u8 *rec, s32 arg1);
 s32 func_80041158(u8 *rec);
-void func_800405F4(u8 *rec);
+s32 func_800405F4(u8 *rec);
 s32 func_80040574(u8 *rec);
 
 /* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
@@ -1373,7 +1373,15 @@ s32 func_80040574(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800405F4);
+/* Of an actor record (PS1-layout): while a button of the masks +0x128 / +0x12A is held, +9 = 4, +0xA = 0 and the answer is 1. */
+s32 func_800405F4(u8 *rec) {
+    if (*(u16 *)(rec + 0x11C) & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A))) {
+        rec[9] = 4;
+        *(s16 *)(rec + 0xA) = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* Like func_800402C4 for the pad word of func_8004030C: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
  * +9 = 6, +0xA = 0 and 1. */
@@ -1716,7 +1724,16 @@ s32 func_800410D4(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041158);
+extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A88, byte +2 */
+
+s32 func_80041158(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+
+    if ((a == 0x40 && D_80089A8A[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A8A[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
 
 #ifdef NON_MATCHING
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
