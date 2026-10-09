@@ -905,7 +905,31 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80108980);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80108A44);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80108AE4);
+void func_8010D9F8(s32, s32, s32, void *);
+
+extern u8 D_80110524[];
+
+void func_80108AE4(StgRec *arg0) {
+    Bytes8 buf;
+    s32 temp_s0;
+    u32 var_s1;
+
+    var_s1 = 0;
+    do {
+        buf = *(Bytes8 *)((u8 *)arg0 + 0x14);
+        temp_s0 = var_s1 + 7;
+        ((u16 *)&buf)[0] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
+        func_8010D9F8(0, temp_s0, 1, &buf);
+        buf = *(Bytes8 *)((u8 *)arg0 + 0x14);
+        var_s1 += 1;
+        ((u16 *)&buf)[0] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
+        ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
+        func_8010D9F8(0, temp_s0, 1, &buf);
+    } while (var_s1 < 3U);
+}
 
 void func_80108C94(u8 *arg0) {
     func_800318D8(arg0);
