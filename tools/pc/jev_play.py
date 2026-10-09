@@ -274,7 +274,7 @@ def play(args):
     print(f"jev-play: asked {summ['asked']}, rule fall-backs {summ['fallbacks']}, escape overrides {summ['escape_overrides']}, "
           f"cells visited {summ['cells_visited']}, min health {summ['min_hp']}, died {summ['died']}, stop reason {summ['stop_reason']}")
     print(f"jev-play: message windows: longest {summ['max_window_steps']} steps, code handled {summ['window_rule_steps']} steps, "
-          f"escape buttons {summ['window_escapes']}, answer flips {summ['answer_flips']}")
+          f"escape buttons {summ['window_escapes']}, answer flips {summ['answer_flips']}; lock-on fire after damage {summ['hurt_fire_steps']} steps")
     print(f"jev-play: stage/window over time: {summ['timeline'][:12]}")
     print(f"jev-play: {'dry run (nothing sent, nothing spent)' if args.dry_run else 'spend'}: {budget.summary()}")
     print(f"jev-play: press script ({len(script_presses)} presses): {script_path}")

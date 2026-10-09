@@ -495,6 +495,7 @@ def test_agent_stops_cleanly_when_the_decider_ends():
 def test_agent_stops_on_death():
     a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))
     assert a.decide(state(4500, hp=-3)) == "Q the player died" and a.dead and a.asked == 0
+    assert a.stop_reason == "the player died" and a.summary()["stop_reason"] == "the player died"
     a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))
     assert a.decide(state(4500, gmode=9)).startswith("Q") and a.dead
 
@@ -584,6 +585,75 @@ def test_a_window_that_keeps_restarting_gets_the_escape_buttons():
     assert a.win_restarts >= ja.WINDOW_RESTARTS and a.window_escapes >= 1
 
 
+def test_a_constant_open_window_ends_the_run_after_the_recovery_allowance():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    replies = [a.decide(state(1 + 6 * i, msg=1, txt=1389009)) for i in range(1500)]
+    q = [i for i, r in enumerate(replies) if r.startswith("Q ")]
+    assert q and q[0] == ja.WINDOW_IDLE_AFTER + ja.WINDOW_RECOVERY_STEPS            # idle threshold, then the allowance, then the quit
+    assert replies[q[0]].startswith("Q stuck in a message window") and a.stop_reason.startswith("stuck in a message window")
+    assert a.window_escapes == ja.WINDOW_RECOVERY_STEPS and len(set(replies[ja.WINDOW_IDLE_AFTER:q[0]])) >= 6
+
+
+def test_progress_resets_the_recovery_allowance():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    n = ja.WINDOW_IDLE_AFTER + ja.WINDOW_RECOVERY_STEPS - 5
+    for i in range(n):
+        assert not a.decide(state(1 + 6 * i, msg=1, txt=700)).startswith("Q")
+    assert a.win_recovery == ja.WINDOW_RECOVERY_STEPS - 5
+    a.decide(state(1000, msg=1, txt=701))                                           # the text got further than ever: progress
+    assert a.win_recovery == 0 and a.stop_reason is None
+    for i in range(ja.WINDOW_IDLE_AFTER + 3):
+        a.decide(state(1006 + 6 * i, msg=1, txt=701))
+    assert a.win_recovery == 4                                                      # (the 30th idle step is the first escape)
+    a.decide(state(2000, x=900, msg=1, txt=701))                                    # the player moved: the count restarts (this step escapes)
+    assert a.win_recovery == 1
+
+
+def test_a_looping_text_is_not_progress():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    out = []
+    for i in range(1500):
+        out.append(a.decide(state(1 + 6 * i, msg=1, txt=1000 + (i % 40) * 8)))      # forward, then back to the start, again and again
+        if out[-1].startswith("Q"):
+            break
+    assert out[-1].startswith("Q stuck in a message window") and len(out) < 400
+
+
+def test_a_question_after_an_escape_threshold_is_answered_before_any_escape():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    for i in range(ja.WINDOW_MAX_STEPS - 1):
+        a.decide(state(1 + 6 * i, msg=1, txt=1000 + i * 3))                          # 299 open pages, the text advancing
+    assert a.win_steps == ja.WINDOW_MAX_STEPS - 1 and a.window_escapes == 0
+    t = 1000 + 299 * 3
+    r1 = a.decide(state(2000, msg=1, ask=1, sel=0, txt=t))                           # past the threshold now, and a question appears
+    assert r1 == "A RIGHT 6" and a.window_escapes == 0                               # select the wanted (second) answer, no escape
+    assert a.decide(state(2006, msg=1, ask=1, sel=1, txt=t)) == "A CROSS 4"          # confirm it
+    assert a.window_escapes == 0 and a.confirmed_question and a.confirmed_sel == 1
+    a.decide(state(2012, msg=1, txt=t - 400))                                        # the text began again: the answer flips
+    assert a.want_sel == 0 and a.answer_flips == 1
+    assert a.decide(state(2018, msg=1, ask=1, sel=1, txt=t)) == "A LEFT 6"           # the other answer now, still before any escape
+    assert a.decide(state(2024, msg=1, ask=1, sel=0, txt=t)) == "A CROSS 4"
+
+
+def test_a_question_after_restarts_is_answered_before_any_escape():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    t = 3000
+    for i in range(10):
+        a.decide(state(1 + 6 * i, msg=1, txt=t - (i % 2) * 300))
+    assert a.win_restarts >= ja.WINDOW_RESTARTS
+    esc = a.window_escapes
+    assert a.decide(state(500, msg=1, ask=1, sel=1, txt=t)) == "A CROSS 4" and a.window_escapes == esc
+
+
+def test_an_escape_mode_confirm_of_a_question_counts_for_the_flip():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    r = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=1, txt=900)) for i in range(ja.WINDOW_IDLE_AFTER + 2)]  # a question that never changes
+    assert r[:ja.WINDOW_IDLE_AFTER - 1] == ["A CROSS 4"] * (ja.WINDOW_IDLE_AFTER - 1)       # the code's own confirms, until the idle rule
+    assert r[-2:] == ["A CIRCLE 4", "A CROSS 4"] and a.confirmed_question and a.confirmed_sel == 1  # then the escape sequence: its confirm answers
+    a.decide(state(1100, msg=1, txt=300))
+    assert a.want_sel == 0 and a.answer_flips == 1
+
+
 def test_the_window_memory_resets_when_the_window_closes():
     a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 100))
     for i in range(ja.WINDOW_IDLE_AFTER + 2):
@@ -592,6 +662,24 @@ def test_the_window_memory_resets_when_the_window_closes():
     a.decide(state(500, x=300))
     assert (a.win_steps, a.win_idle, a.win_restarts, a.win_escape) == (0, 0, 0, 0)
     assert a.decide(state(506, x=300, msg=1, txt=5)) == "A CROSS 4"             # a new window starts clean
+
+
+def test_a_health_loss_gets_lock_on_fire_from_the_code_for_a_few_steps():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    assert a.decide(state(1, hp=80)) == "A UP 6"                                    # Jev's choice while nothing hurts
+    fire = ja.OPTIONS["lock_on_attack"]
+    want = f"A {fire[0]} 6"
+    assert [a.decide(state(7 + 6 * i, hp=72)) for i in range(ja.HURT_FIRE_STEPS)] == [want] * ja.HURT_FIRE_STEPS
+    assert a.asked == 1 and a.hurt_steps == ja.HURT_FIRE_STEPS
+    assert a.decide(state(40, hp=72)) == "A UP 6" and a.asked == 2                  # then Jev again
+    a.decide(state(46, hp=64))                                                      # a second hit starts the fire again
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 1 and a.summary()["hurt_fire_steps"] == ja.HURT_FIRE_STEPS + 1
+
+
+def test_a_message_window_comes_before_the_hurt_fire():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, hp=80))
+    assert a.decide(state(7, hp=72, msg=1, ask=1, sel=0, txt=5)) == "A RIGHT 6" and a.hurt_steps == 0
 
 
 def test_the_tutorial_decider_confirms_in_windows_and_walks_otherwise():
