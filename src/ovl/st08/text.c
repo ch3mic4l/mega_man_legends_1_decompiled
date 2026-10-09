@@ -644,7 +644,20 @@ void func_80104EA4(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + func_80031BEC(&arg0->pos, &pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80104F2C);
+void func_80039E18(void);
+void func_80104F2C(StgRec *arg0) {
+    do {
+        arg0->f56 = (arg0->f56 + func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    } while (0);
+    if (D_800987B0 == 0) {
+        arg0->sub.flags &= 0xFFFB;
+        arg0->sub.cnt += 2;
+        arg0->fAC = func_8010545C(arg0->f02);
+        func_80039E18();
+    } else if (D_800C1B10 == 6) {
+        arg0->sub.cnt++;
+    }
+}
 
 void func_80104FE4(StgRec *arg0) {
     if (D_800C1B10 == 3) {
