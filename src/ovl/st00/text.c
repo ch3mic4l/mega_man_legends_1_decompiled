@@ -1206,7 +1206,33 @@ void func_801066D8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010673C);
+/* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
+ * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
+ * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
+void func_8010673C(u8 *rec) {
+    u8 *sub = rec + 0x348;
+
+    switch (rec[0xA]) {
+    case 0:
+        rec[0xA] = 1;
+        rec[0xAC] = 0;
+        rec[0xFF] = 0;
+        *(s16 *)(rec + 0x34C) = 8;
+        *(s16 *)(rec + 0x350) = 0;
+        /* fall through */
+    case 1:
+        *(s16 *)(sub + 4) -= 1;
+        if (*(s16 *)(sub + 4) < 0) {
+            func_8002FEA4(rec, 0x200, 0, 0);
+            *(u32 *)(sub + 0x3C) += 0x800;
+            *(u16 *)sub |= 1;
+        } else {
+            func_8002FEA4(rec, 0x40, 0, 0);
+            *(u32 *)(sub + 0x3C) += 0x100;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80106800);
 
