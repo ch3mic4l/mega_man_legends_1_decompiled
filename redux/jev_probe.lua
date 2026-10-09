@@ -30,7 +30,7 @@
 -- Environment: MML_JEV_LOG (log, required), MML_JEV_OUT (existing directory), MML_JEV_SYMS (a Lua chunk returning { Game_stage, Main_gp,
 -- Main_entry, Loop_top, Cd_request_finish }), MML_JEV_MODE, MML_JEV_PRESS, MML_JEV_SYNTH, MML_JEV_END_PASS, MML_JEV_FROM, MML_JEV_STEP,
 -- MML_JEV_STATE_FIFO / MML_JEV_ACTION_FIFO / MML_JEV_WAIT_S (live), MML_JEV_WATCH (`ADDR:LEN[,ADDR:LEN...]`), MML_JEV_WATCH_OUT,
--- MML_JEV_WATCH_EVERY (diagnostics: raw RAM ranges to a local file, never sent anywhere).
+-- MML_JEV_WATCH_EVERY, MML_JEV_WATCH_FROM (diagnostics: raw RAM ranges to a local file, never sent anywhere).
 --
 -- Log lines:
 --   jev 1 mode=<mode>
@@ -123,6 +123,13 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --          It is also what func_80053B40 ors into D_80098B2C (the answer word)
 --   txt    the RAM offset of the parse position (+0x6C) of the first open slot: it moves while the text is typed, stops while the window
 --          waits, and jumps back when the text restarts
+--   stun   1 when the low halfword of the word at Player_work+0x168 (0x800B5318) is not 0: the player's hit reaction (knocked down). Measured
+--          on the first fight (docs/emulator.md "The first fight"): it is 0x0101 from the pass a hit lands for ~26 passes (and for one knock-
+--          down that took no health), and the game takes no pad input then: in the real-3 run all 42 sampled passes with R2+SQUARE held lay
+--          inside such a window and the fire bit below never came on. GUESS beyond that: what the word is called
+--   lock   bit 1 (0x02) of the byte at Player_work+0x174 (0x800B5324), fire: bit 7 (0x80) of it. Measured with R2+SQUARE held at the
+--          first enemies: 0x782 (both) while shots left, 0x780 (fire only) or 0x700 (neither) while no target was in front; SQUARE alone
+--          gives 0x780. GUESS: fire = "the shot button is accepted", lock = "a target is locked"; both are logged, only `stun` is used
 local PLAYER = 0x800B51B0
 local MOJI = 0x800BB6B8
 local function state_pairs()
@@ -143,6 +150,8 @@ local function state_pairs()
         { "stage", s8(GAME_STAGE) }, { "win", u32(WINDOW_ADDR) }, { "x", s16(0x800B51C4) }, { "y", s16(0x800B51C6) },
         { "z", s16(0x800B51C8) }, { "yaw", s16(0x800B5206) }, { "hp", s16(0x800B521E) }, { "gmode", mem[off(0x800C1B10)] },
         { "mode", s8(0x800B5320) }, { "msg", msg }, { "ask", ask }, { "sel", sel }, { "txt", txt },
+        { "stun", u16(0x800B5318) ~= 0 and 1 or 0 }, { "lock", bit.band(mem[off(0x800B5324)], 0x02) ~= 0 and 1 or 0 },
+        { "fire", bit.band(mem[off(0x800B5324)], 0x80) ~= 0 and 1 or 0 },
     }
 end
 
@@ -348,6 +357,7 @@ end
 -- --- diagnostics: raw RAM ranges (local file) -----------------------------------------------------------------------------
 local WATCH = env("MML_JEV_WATCH", nil)
 local WATCH_EVERY = tonumber(env("MML_JEV_WATCH_EVERY", "6")) or 6
+local WATCH_FROM = tonumber(env("MML_JEV_WATCH_FROM", "0")) or 0
 local WATCH_FILE = nil
 local WATCH_RANGES = {}
 if WATCH then
@@ -355,7 +365,7 @@ if WATCH then
     for a, l in string.gmatch(WATCH, "(0x%x+):(0x%x+)") do WATCH_RANGES[#WATCH_RANGES + 1] = { tonumber(a), tonumber(l) } end
 end
 local function watch_dump()
-    if not WATCH_FILE or P.pass % WATCH_EVERY ~= 0 then return end
+    if not WATCH_FILE or P.pass < WATCH_FROM or P.pass % WATCH_EVERY ~= 0 then return end
     for _, r in ipairs(WATCH_RANGES) do
         WATCH_FILE:write(string.format("w %d 0x%08x ", P.pass, r[1]), ffi.string(mem + off(r[1]), r[2]):gsub(".", function(c)
             return string.format("%02x", c:byte())
@@ -376,15 +386,26 @@ local function finish_run(reason)
     P.end_at = P.pass
 end
 
-local function take_end()
+local function take_shot(name)
     local ss = PCSX.GPU.takeScreenShot()
     local w, h, bpp = tonumber(ss.width), tonumber(ss.height), tonumber(ss.bpp)
     if bpp == 0 then bpp = 16 elseif bpp == 1 then bpp = 24 end
     local data = tostring(ss.data)
-    local f = assert(io.open(OUT_DIR .. "/end.raw", "wb"))
+    local f = assert(io.open(OUT_DIR .. "/" .. name, "wb"))
     f:write(data)
     assert(f:close())
-    P.end_shot = string.format("w=%d h=%d bpp=%d bytes=%d", w, h, bpp, #data)
+    return string.format("w=%d h=%d bpp=%d bytes=%d", w, h, bpp, #data)
+end
+
+local function take_end()
+    P.end_shot = take_shot("end.raw")
+end
+
+-- diagnostics: MML_JEV_SHOTS=`P,P,...` takes the display area at the top of those passes (<MML_JEV_OUT>/shot<P>.raw; local files)
+local SHOTS = {}
+for p in string.gmatch(env("MML_JEV_SHOTS", ""), "%d+") do SHOTS[tonumber(p)] = true end
+local function shot_dump()
+    if SHOTS[P.pass] then take_shot(string.format("shot%d.raw", P.pass)) end
 end
 
 local function decide()
@@ -425,6 +446,7 @@ local function on_top()
         if P.want_end then return end
     end
     watch_dump()
+    shot_dump()
     press_tops()
 end
 
