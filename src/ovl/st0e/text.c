@@ -403,7 +403,20 @@ void func_80105490(StgRec *arg0) {
     func_80105228(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801054F0);
+s32 func_80031BEC(StgPos *arg0, s16 *arg1, s16 arg2, s32 arg3);
+void func_80105580(u8 *);
+extern s16 D_800B51C4[];
+
+void func_801054F0(StgRec *arg0) {
+    arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x60)) & 0xFFF);
+    func_8002FEA4((u8 *) arg0, arg0->f44, arg0->f46, arg0->f48);
+    func_80105798(arg0);
+    if (arg0->state == 0) {
+        func_80105414((u8 *) arg0);
+        return;
+    }
+    func_80105580((u8 *) arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105580);
 
