@@ -260,7 +260,21 @@ void func_80101B98(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101BDC);
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C18);
+void func_80101C18(StgRec *arg0) {
+    u8 state = arg0->state;
+    u8 e = arg0->f0E;
+    s16 v;
+    arg0->f35C = 0;
+    arg0->f35E = 0;
+    arg0->f362 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    state++;
+    v = e << 3;
+    arg0->f366 = v;
+    arg0->f360 = v;
+    arg0->state = state;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
 
