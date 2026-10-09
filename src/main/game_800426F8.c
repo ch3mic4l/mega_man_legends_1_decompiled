@@ -1,8 +1,19 @@
 #include "common.h"
+#include "ps1ptr.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800426F8);
+typedef void ObjFn(void *rec);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042734);
+extern u32 D_8008A08C[]; /* per record byte, PS1 code address of its handler */
+
+void func_800426F8(s8 *arg0) {
+    PS1_FN(ObjFn, D_8008A08C[(s8)arg0[0x170]])(arg0); /* PS1-layout: the signed byte +0x170 of the record */
+}
+
+extern u32 D_8008A0C4[]; /* per record byte, PS1 code address of its handler */
+
+void func_80042734(s8 *arg0) {
+    PS1_FN(ObjFn, D_8008A0C4[(s8)arg0[0x171]])(arg0); /* PS1-layout: the signed byte +0x171 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042770);
 
@@ -30,7 +41,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043294);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043340);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433C0);
+extern u32 D_8008A0CC[]; /* per record byte, PS1 code address of its handler */
+
+void func_800433C0(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A0CC[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433FC);
 
