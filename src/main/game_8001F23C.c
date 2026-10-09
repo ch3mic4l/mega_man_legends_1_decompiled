@@ -4564,7 +4564,11 @@ void func_8002DE20(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = *arg2;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002DE34);
+void func_8002DE34(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
+    arg0[arg1][1] = arg2[0];
+    arg0[arg1][2] = arg2[1];
+    arg0[arg1][3] = arg2[2];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002DE5C);
 
