@@ -667,3 +667,30 @@ def test_the_cardtest_program_links_the_runtime_and_the_arena(tmp_path):
     assert "build/pc/obj/src/pc/card/card_model.o" in e["build/pc/libpcrt.a"][1].split()
     assert "build/pc/obj/src/pc/psyq/libcard.o" in e["build/pc/libpcrt.a"][1].split()
     assert "-Ibuild/pc/sdl3/install/include" not in e["build/pc/obj/src/pc/cardtest/cardtest.o"][2]["cflags"]
+
+
+@pytest.mark.parametrize("sanitize", [False, True])
+def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize):
+    """-fno-inline and the weakened symbol belong to a copy of the unit that FUNCTEST_DOUBLES names, linked into pc_functest only: the game's
+    own objects (libgame.a, the overlays' libpcovl.a) keep the flags they had."""
+    rel, sym = configure_pc.FUNCTEST_DOUBLES[0]
+    stem = Path(rel).stem
+    b = "build/pc-san" if sanitize else "build/pc"
+    text, _ = generate(tmp_path, [*TREE, rel], build=b, sanitize=sanitize)
+    e = edges(text)
+    normal = e[f"{b}/obj/{rel[:-2]}.o"]
+    assert "-fno-inline" not in normal[2]["cflags"].split()                      # the game object: unchanged flags
+    for out, (rule, _inputs, variables) in e.items():
+        if rule == "cc" and out != f"{b}/functest/{stem}.dbl.o":
+            assert "-fno-inline" not in variables["cflags"].split(), out          # no other object has it (the overlays' included)
+    dbl = e[f"{b}/functest/{stem}.dbl.o"]
+    assert dbl[0] == "cc" and dbl[1].split()[0] == rel and "-fno-inline" in dbl[2]["cflags"].split()
+    assert normal[2]["cflags"].split() == [f for f in dbl[2]["cflags"].split() if f != "-fno-inline"]      # the copy differs by that flag only
+    weak = e[f"{b}/functest/{stem}.weak.o"]
+    assert weak[0] == "weaken" and weak[1].split()[0] == f"{b}/functest/{stem}.dbl.o" and weak[2]["sym"] == sym
+    ft = e[f"{b}/pc_functest"]
+    assert f"{b}/functest/{stem}.weak.o" in ft[2]["objs"].split() and f"{b}/obj/{rel[:-2]}.o" not in ft[2]["objs"].split()
+    for prog, (rule, _inputs, variables) in e.items():                           # nothing else links the copy
+        if prog != f"{b}/pc_functest" and rule.startswith("link"):
+            assert f"{stem}.weak.o" not in variables.get("objs", "")
+    assert f"{b}/obj/{rel[:-2]}.o" in e[f"{b}/libgame.a"][1].split()

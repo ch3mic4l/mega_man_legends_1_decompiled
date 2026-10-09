@@ -132,11 +132,13 @@ JOBS = 3
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
 PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
-# -fno-inline for the game's own objects: a game function stays a call to its symbol, so the test doubles (func_800207F8 in
-# func_8001FE38's test) see every call, also those inside the defining translation unit (gcc at -O2 inlines a global function into a caller
-# of the same file, which no test double can reach)
-GAME_NOINLINE = ["-fno-inline"]
-# (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/)
+# -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
+# symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
+# -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
+# libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
+DOUBLE_NOINLINE = ["-fno-inline"]
+# (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
+# links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8")]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
@@ -271,8 +273,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # func_800207F8 (the number formatter) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c: the formatter is defined in the
-    # same object as its caller, which `ld --wrap` does not reach, so that object goes into the test link with the symbol weakened (objcopy) and the
-    # test file's strong definition wins
+    # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
+    # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $in $out", description="WEAKEN $sym in $in")
     n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
@@ -305,12 +307,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         return objs
 
     main_game, overlay_game = split_overlays(game)
-    game_objs = objects(main_game, lambda rel: pc_flags + GAME_NOINLINE + GAME_WARN + flags_of(rel))
+    game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
     ovl_objs, ovl_elfs = [], []
     for oid in sorted(overlay_game):
-        src_objs = objects(overlay_game[oid], lambda rel: pc_flags + GAME_NOINLINE + GAME_WARN + flags_of(rel))
+        src_objs = objects(overlay_game[oid], lambda rel: pc_flags + GAME_WARN + flags_of(rel))
         ovl_elf = f"{ovl_dir}/{oid}.elf"
         ovl_elfs.append(ovl_elf)
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
@@ -423,10 +425,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if functest:
         ft_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         ft_objs = list(fnt_objs)
-        for rel, sym in FUNCTEST_DOUBLES:       # the object that defines a function the tests replace, with that symbol weakened
-            obj = f"{b}/obj/{rel[:-2]}.o"
-            if obj in game_objs:
-                ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", obj, variables={"sym": sym}))
+        for rel, sym in FUNCTEST_DOUBLES:       # a functest-only compilation of the source that defines a function the tests replace, symbol weakened
+            if f"{b}/obj/{rel[:-2]}.o" in game_objs:
+                dbl = edge(f"{b}/functest/{Path(rel).stem}.dbl.o", "cc", rel,
+                           variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))})
+                ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables={"sym": sym}))
         progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD],
                           variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:
