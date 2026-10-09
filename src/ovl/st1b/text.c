@@ -486,7 +486,19 @@ void func_80103654(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + delta) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801036FC);
+u8 func_80104E4C(StgRec *, s32, s32);
+void func_801036FC(StgRec *arg0) {
+    if (--arg0->f350 == 0) {
+        if (func_80104E4C(arg0, 0x40, 0x64)) {
+            arg0->fAC = func_80104DBC(arg0->f02);
+            arg0->f350 = 0x64;
+            arg0->state = 5;
+            arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+        } else {
+            arg0->state = 1;
+        }
+    }
+}
 
 extern u32 D_8010E62C[];
 
