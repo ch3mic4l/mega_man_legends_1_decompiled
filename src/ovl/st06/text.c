@@ -169,7 +169,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103164);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801031C4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103238);
+void func_80103238(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103240);
 
@@ -177,7 +177,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103280);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103304);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103384);
+void func_80103384(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010338C);
 

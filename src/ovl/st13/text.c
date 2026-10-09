@@ -48,7 +48,7 @@ void func_801007D0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100800);
+void func_80100800(void) {}
 
 void func_8001DF10(void *);
 extern u8 D_80117294[];
@@ -398,7 +398,7 @@ void func_80107114(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80107134);
+void func_80107134(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010713C);
 
@@ -410,7 +410,7 @@ void func_80107318(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80107338);
+void func_80107338(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80107340);
 

@@ -153,7 +153,7 @@ void func_801035E4(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80103604);
+void func_80103604(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_8010360C);
 
@@ -165,7 +165,7 @@ void func_801037E8(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80103808);
+void func_80103808(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80103810);
 

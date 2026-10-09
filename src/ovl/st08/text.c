@@ -144,7 +144,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102158);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801021D8);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102320);
+void func_80102320(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102328);
 

@@ -42,7 +42,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801006FC);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_8010079C);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100838);
+void func_80100838(void) {}
 
 void func_80100840(StgRec *arg0) {
     if (arg0->f04 == 0) {

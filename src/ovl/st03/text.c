@@ -73,7 +73,7 @@ void func_80101114(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101158);
+void func_80101158(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101160);
 

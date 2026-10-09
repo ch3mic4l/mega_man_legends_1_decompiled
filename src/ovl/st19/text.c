@@ -1046,11 +1046,11 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115260);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801152BC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115310);
+void func_80115310(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115318);
+void func_80115318(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115320);
+void func_80115320(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115328);
 
