@@ -182,11 +182,38 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102008);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801020B4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102130);
+/* A halfword at 0x0A of a StgRec, written by the handlers below (PS1-layout: overlaps StgRec's state byte and f0B, so it is its own type). */
+typedef struct {
+    u8 pad0[0xA];
+    s16 fA;         /* 0x0A */
+} StgHalfA;
+STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102150);
+void func_80102130(StgRec *arg0) {
+    StgRec *obj = PS1_P(StgRec, arg0->f2C);
+    StgHalfA *half = PS1_P(StgHalfA, arg0->f2C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010216C);
+    if (arg0->f10 == 0) {
+        obj->f09 = 0;
+        half->fA = 2;
+    }
+}
+
+void func_80102150(StgRec *arg0) {
+    StgHalfA *half = PS1_P(StgHalfA, arg0->f2C);
+
+    if (arg0->f10 == 0) {
+        half->fA = 3;
+    }
+}
+
+void func_8010216C(StgRec *arg0) {
+    StgHalfA *half = PS1_P(StgHalfA, arg0->f2C);
+
+    if (arg0->f10 == 0) {
+        half->fA = 4;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102188);
 
@@ -206,7 +233,13 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102588);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102854);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801028B8);
+extern s8 D_800B5318;
+extern s8 D_800B5319;
+
+void func_801028B8(void) {
+    D_800B5318 = 0;
+    D_800B5319 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801028D0);
 
@@ -2250,7 +2283,9 @@ void func_80125C84(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125C8C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125D5C);
+void func_80125D5C(StgRec *arg0) {
+    arg0->f09 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125D68);
 
