@@ -5,6 +5,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "mojislot.h"
+#include "debugtext.h"
 #include "playerpos.h"
 #include "scene.h"
 
@@ -4114,7 +4115,6 @@ s32 func_80055660(MojiSlot *arg0) {
 
 extern s8 D_800987D4[]; /* unsized: absolute addressing */
 extern u8 D_80097F60[]; /* unsized: its address is an argument */
-void func_8001FE38(s32 arg0, u8 *arg1);
 
 /* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
