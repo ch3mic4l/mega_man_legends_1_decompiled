@@ -514,7 +514,20 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100F8C);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010117C);
+void func_8010117C(StgRec *arg0) {
+    StgFx *fx;
+
+    if (arg0->f10 == 0) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 2;
+        fx->f0A = 0;
+    }
+    if (arg0->f10 == 0x96) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 3;
+        fx->f0A = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801011C4);
 
@@ -540,17 +553,47 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101810);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801018CC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101A54);
+void func_80101A54(StgRec *arg0) {
+    StgFx *fx;
+
+    if (arg0->f10 == 0) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f0C = 0;
+    }
+    if (arg0->f10 == 0x50) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 7;
+        fx->f0A = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101A98);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101AFC);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101BB8);
+void func_80101BB8(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, arg0->f2C);
+        fx->f09 = 6;
+        fx->f0A = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101BE0);
+void func_80101BE0(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 9;
+        fx->f0A = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101C08);
+void func_80101C08(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        StgFx *fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 10;
+        fx->f0A = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101C30);
 
