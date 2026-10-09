@@ -5,6 +5,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "mojislot.h"
+#include "debugtext.h"
 #include "playerpos.h"
 #include "scene.h"
 
@@ -3879,9 +3880,23 @@ u32 func_80054424(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054450);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005457C);
+/* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 1. */
+s32 func_8005457C(MojiSlot *arg0) {
+    arg0->b3B++;
+    arg0->w6C++;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005459C);
+/* A text-script command: restarts the glyph column at the window origin, takes the colour from +0x70, steps the draw position by 1 and the glyph row by 12. */
+void func_8005459C(MojiSlot *arg0) {
+    u8 c = arg0->color70;
+    s32 d = arg0->draw;
+
+    arg0->cx = arg0->x;
+    arg0->cy += 0xC;
+    arg0->color = c;
+    arg0->draw = d + 1;
+}
 
 #ifdef NON_MATCHING
 /* A MojiCmdFn (a timed wait that then switches the colour set): the first call sets flag 0x01000000 and reads the counter from the halfword at the parse
@@ -3926,7 +3941,22 @@ s32 func_800546B0(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054700);
+/* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag 0x10000000 is set;
+ * the counter runs down by 1 a call, and when it is spent the flag 0x1000000 is cleared and the parse position steps by 3. Returns 0 (the window stays on the command until then). */
+s32 func_80054700(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        arg0->flags &= 0xFEFFFFFF;
+        arg0->w6C += 3;
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn: the window origin x and y (+8, +0xA) are the halfwords after the command byte, the window size in cells (+0x7E, +0x7F) the two
  * bytes after them, and the parse position steps by 7. */
@@ -4002,13 +4032,245 @@ int func_80054BAC(MojiSlot *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054BB4);
+/* A MojiCmdFn: sets flag bits 0x400800, clears the halfword +0xBC, bumps the byte at +0x72 and steps the parse position by 3. */
+s32 func_80054BB4(MojiSlot *arg0) {
+    arg0->flags |= 0x400800;
+    arg0->hBC = 0;
+    arg0->b72++;
+    arg0->w6C += 3;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054BEC);
+/* A MojiDrawFn: the choice cursor of a menu script. The script bytes at the draw position (+0x14) hold the cursor targets for the pad directions (the
+ * bytes at +1 and +2, high nibble for one direction and low for the other); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and
+ * the held word (+0xB8, with the edge half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC). Writes the draw byte +3 (0xED, then 0x60),
+ * sets flag bit 0x800000 and, when the cursor moved, plays sound 0x81. Ends with the draw position stepping by 3. */
+void func_80054BEC(MojiSlot *arg0) {
+    s16 old;
+    s32 cur;
+    u32 held;
+    u16 edge;
+    u32 v;
 
+    PS1_P(u8, arg0->draw)[3] = 0xED;
+    cur = arg0->b71;
+    arg0->shade = 0;
+    if (cur == (s8)arg0->b73 && (arg0->flags & 0xC00000) == 0) {
+        old = cur;
+        edge = arg0->hBA;
+        if (!(edge & 0x4000)) {
+            if (edge & 0x10) {
+                arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
+                arg0->hBC = 0;
+            } else {
+                held = *(u32 *)&arg0->hB8; /* PS1-layout: +0xB8 word */
+                if ((held & 0x100010) == 0x10) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x40) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
+                    arg0->hBC = 0;
+                } else if ((held & 0x400040) == 0x40) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x80) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
+                    arg0->hBC = 0;
+                } else if ((held & 0x800080) == 0x80) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                } else if (edge & 0x20) {
+                    arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
+                    arg0->hBC = 0;
+                } else if ((held & 0x200020) == 0x20) {
+                    if (arg0->hBC >= 13) {
+                        arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
+                        arg0->hBC = 12;
+                    } else {
+                        arg0->hBC++;
+                    }
+                }
+            }
+        }
+        PS1_P(u8, arg0->draw)[3] = 0x60;
+        arg0->shade += 0x30;
+        arg0->w74 = arg0->draw + 3;
+        arg0->flags |= 0x800000;
+        if (old != arg0->b71) {
+            func_8001A008(0x81, 1, 0);
+        }
+    }
+    arg0->shade += 0x50;
+    arg0->b73++;
+    arg0->draw += 3;
+}
+
+#ifdef NON_MATCHING
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
+extern u8 D_800BE2F8[];
+extern u32 D_8008CACC[];
+extern u8 D_800988F4, D_8009899C;
+void func_80060F84(u8 *arg0);
+void func_80061064(u8 *arg0);
+void func_80061144(u8 *arg0);
+void func_80061224(u8 *arg0);
+
+/* A MojiCmdFn: the choice command of a menu window (the title's Continue and the card screens), the script bytes being [0xE8..0xEA, flags, one
+ * target byte per entry]. The first call (flag 0x01000000 not yet set) sets the delay counter (+4) to 5 and picks the cursor +0x71 from the
+ * remembered cursors +0x79/+0x7A/+0x7B (flags byte bits 0x40/0x20/0x10) or its low six bits, bit 0x80 of the flags byte setting window flag 0x8000.
+ * Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0, counts it down and returns 0. With the counter at 0 the pad edge
+ * halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the
+ * game state byte D_800C1B10 = 4) chooses the last entry (cursor = count - 1, +0x72, sound 0x83), a choice otherwise plays sound 0x82; no such press
+ * returns 0, as does the window flag 0x4000 with the cursor off the last entry and no triangle. A choice stores the cursor (or, for 0xE8, its byte in
+ * D_800BE2F8) in D_80098A58 with bit 30, and for 0xEA calls func_80060F84/80061064/80061144/80061224 for the cursors 1..4 (returns 0); else it
+ * remembers the cursor, sets the parse position to the entry's target script (through +0x44 or D_8008CACC, or past the list when the byte is
+ * 0xFF) and returns 1. Not matched, FUNCTIONAL: docs/hard.md; equivalence test: src/pc/functest/func_80054E54.c. */
+s32 func_80054E54(MojiSlot *arg0) {
+    u32 flags;
+    u8 t;
+    s32 sel;
+    s32 next;
+    s32 snd;
+    u8 *p;
+
+    flags = arg0->flags;
+    if (!(flags & 0x1000000)) {
+        arg0->flags = (flags | 0x1000000) & 0xFFFF7FFF;
+        arg0->cnt = 5;
+        t = PS1_P(u8, arg0->w6C)[1];
+        if (t & 0x40) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b79;
+        } else if (t & 0x20) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b7A;
+        } else if (t & 0x10) {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = arg0->b7B;
+        } else {
+            if (t & 0x80) {
+                arg0->flags |= 0x8000;
+            }
+            arg0->b71 = PS1_P(u8, arg0->w6C)[1] & 0x3F;
+        }
+    }
+    arg0->flags = (arg0->flags | 0x10000000) & 0xFFBFFFFF;
+    D_80098A58 |= 0x40000;
+    if (arg0->cnt > 0) {
+        goto dec;
+    }
+    if ((arg0->flags & 0x4000) && arg0->b71 != (s8)arg0->b72 - 1 && !(arg0->hBA & 0x1000)) {
+        goto done;
+    }
+    if (!(arg0->hBA & 0x4000)) {
+        if (!(arg0->hBA & 0x1000) || !(arg0->flags & 0x8000)) {
+            if (!(arg0->hBA & 8)) {
+                goto done;
+            }
+            if (D_800C1B10[0] != 4) {
+                goto done;
+            }
+        }
+    }
+    if ((arg0->hBA & 0x1000) && (arg0->flags & 0x8000)) {
+        arg0->b71 = arg0->b72 - 1;
+        func_8001A008(0x83, 1, 0);
+    } else if ((arg0->hBA & 8) && D_800C1B10[0] == 4) {
+        arg0->b71 = arg0->b72 - 1;
+        func_8001A008(0x83, 1, 0);
+    } else {
+        func_8001A008(0x82, 1, 0);
+    }
+    p = PS1_P(u8, arg0->w6C);
+    D_80098A58 &= ~0xFF;
+    if (p[0] == 0xEA && arg0->b71 != 5 && arg0->b71 != 0) {
+        switch (arg0->b71) {
+        case 1:
+            func_80060F84(p);
+            break;
+        case 2:
+            func_80061064(p);
+            break;
+        case 3:
+            func_80061144(p);
+            break;
+        case 4:
+            func_80061224(p);
+            break;
+        }
+        goto done;
+    }
+    if (PS1_P(u8, arg0->w6C)[0] == 0xE8) {
+        D_80098A58 = D_80098A58 | 0x40000000 | D_800BE2F8[arg0->b71];
+    } else {
+        D_80098A58 = D_80098A58 | 0x40000000 | (u8)arg0->b71;
+    }
+    *PS1_P(u8, arg0->w74) = 0xED;
+    arg0->cnt = 5;
+    arg0->flags = (arg0->flags | 0x400000) & 0xEEFF97FF;
+    sel = arg0->b71;
+    p = PS1_P(u8, arg0->w6C);
+    next = p[sel + 2];
+    if (p[1] & 0x40) {
+        arg0->b79 = sel;
+        D_800988F4 = D_8009899C;
+    }
+    if (PS1_P(u8, arg0->w6C)[1] & 0x20) {
+        arg0->b7A = arg0->b71;
+    }
+    if (PS1_P(u8, arg0->w6C)[1] & 0x10) {
+        arg0->b7B = arg0->b71;
+    }
+    if (next == 0xFF) {
+        arg0->w6C += (s8)arg0->b72 + 2;
+    } else {
+        arg0->sC2 = next;
+        if (arg0->w44 != 0) {
+            sel = arg0->w44 + *PS1_P(u16, arg0->w44 + next * 2);
+        } else {
+            sel = D_8008CACC[next];
+        }
+        arg0->w48 = sel;
+        arg0->w6C = sel;
+        arg0->color = 0;
+        arg0->colorSet = 0;
+        arg0->b72 = 0;
+    }
+    arg0->shade = 0x80;
+    return 1;
+dec:
+    arg0->cnt--;
+done:
+    arg0->shade = 0x80;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055304);
+/* A text-script command: steps the draw position by the signed byte at +0x72 plus 2. */
+void func_80055304(MojiSlot *arg0) {
+    s32 t = (s8)arg0->b72 + 2;
+    arg0->draw += t;
+}
 
 /* A MojiCmdFn: clears flag bit 0x08000000 and steps the parse position by 1. */
 s32 func_8005531C(MojiSlot *arg0) {
@@ -4027,7 +4289,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055438);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800555F4);
+/* A MojiDrawFn: the glyph cursor x (+0x10) advances by the halfword after the command byte at the draw position (+0x14), which steps by 3. */
+void func_800555F4(MojiSlot *arg0) {
+    arg0->cx += func_80054410(PS1_P(u8, arg0->draw + 1));
+    arg0->draw += 3;
+}
 
 /* A MojiCmdFn: sets flag bits 0x20000000 and steps the parse position by 1. */
 s32 func_8005563C(MojiSlot *arg0) {
@@ -4043,7 +4309,35 @@ s32 func_80055660(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055688);
+extern s8 D_800987D4[]; /* unsized: absolute addressing */
+extern u8 D_80097F60[]; /* unsized: its address is an argument */
+
+/* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
+ * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
+ * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and func_8001FE38 gets the window's origin (x and y less 4, 12-pixel cells
+ * added) packed as x | (y << 9) and D_80097F60. Returns 0. */
+s32 func_80055688(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = 0xA;
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        if (!(arg0->flags & 0x40000) && !(arg0->hB8 & 0xF000)) {
+            if ((D_80098960 & 0xF) < 8U) {
+                D_800987D4[0] = 0;
+                func_8001FE38(((s16)arg0->x + arg0->wcells * 0xC - 4) | (((s16)arg0->y + arg0->hcells * 0xC - 4) << 9), D_80097F60);
+            }
+        } else {
+            D_80098A58 |= 0x80000;
+            arg0->flags &= 0xFEFFFFFF;
+            arg0->w6C += 1;
+        }
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 #ifdef NON_MATCHING
 /* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
@@ -4086,9 +4380,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CFC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800560D0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056128);
+/* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 2. */
+s32 func_80056128(MojiSlot *arg0) {
+    arg0->b3B++;
+    arg0->w6C += 2;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056148);
+/* A text-script command: restarts the glyph column at the window origin, takes the colour from +0x70, adds the byte after the command to the glyph row and steps the draw position by 2. */
+void func_80056148(MojiSlot *arg0) {
+    u32 t;
+
+    arg0->cx = arg0->x;
+    t = PS1_P(u8, arg0->draw)[1];
+    arg0->color = arg0->color70;
+    arg0->cy += t;
+    arg0->draw += 2;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056180);
 
@@ -4228,7 +4536,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A598);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A858);
+/* A text-script command: steps the glyph column by 12 and the draw position by 1. */
+void func_8005A858(MojiSlot *arg0) {
+    arg0->cx += 0xC;
+    arg0->draw++;
+}
 
 /* The message window's open/close animation step (b7D = the phase 0..2): phase 0 saves bit 27 of the flags at +0x80, sets the step (+0x85) to 8 and the frame
  * (quad) to a strip of height 6 * hcells whose half-width is the margin byte at +2 of the parse position; phase 1 moves the strip's top and bottom edges apart
@@ -4337,7 +4649,97 @@ void func_8005AB78(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005ACA8.c. */
+extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
+
+/* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
+ * the margin + the width in 12-pixel cells), func_8005BCE4 builds the six primitives for the colour entry of the end index, and the four gradient
+ * quads (the frame's edges, prim[2..5], one pixel around the corners), the two flat quads (prim[0], prim[1]: the window's area at the origin
+ * plus the corners) are placed and linked into the layer's ordering table; each of the flat quads is followed by a DR_MODE that sets the draw mode
+ * (the texture page at 0x3C0, 0x100). */
+void func_8005ACA8(MojiSlot *r) {
+    DR_MODE *mode;
+    MojiDB *db;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 pp;
+    s32 yv;
+
+    r->quad[2] = r->hB4 + r->wcells * 12;
+    r->quad[6] = r->hB4 + r->wcells * 12;
+    func_8005BCE4(r, D_8008AF18[r->endIdx]);
+    PS1_P(POLY_G4, r->prim[2])->x0 = r->x + r->quad[0] - 1;
+    PS1_P(POLY_G4, r->prim[2])->y0 = r->y + r->quad[1] - 1;
+    PS1_P(POLY_G4, r->prim[2])->x1 = r->x + r->quad[2] + 1;
+    PS1_P(POLY_G4, r->prim[2])->y1 = r->y + r->quad[3] - 1;
+    PS1_P(POLY_G4, r->prim[2])->x2 = r->x + r->quad[0];
+    PS1_P(POLY_G4, r->prim[2])->y2 = r->y + r->quad[1];
+    PS1_P(POLY_G4, r->prim[2])->x3 = r->x + r->quad[2];
+    PS1_P(POLY_G4, r->prim[2])->y3 = r->y + r->quad[3];
+    PS1_P(POLY_G4, r->prim[3])->x0 = r->x + r->quad[4];
+    PS1_P(POLY_G4, r->prim[3])->y0 = r->y + r->quad[5];
+    PS1_P(POLY_G4, r->prim[3])->x1 = r->x + r->quad[6];
+    PS1_P(POLY_G4, r->prim[3])->y1 = r->y + r->quad[7];
+    PS1_P(POLY_G4, r->prim[3])->x2 = r->x + r->quad[4] - 1;
+    PS1_P(POLY_G4, r->prim[3])->y2 = r->y + r->quad[5] + 1;
+    PS1_P(POLY_G4, r->prim[3])->x3 = r->x + r->quad[6] + 1;
+    PS1_P(POLY_G4, r->prim[3])->y3 = r->y + r->quad[7] + 1;
+    PS1_P(POLY_G4, r->prim[4])->x0 = r->x + r->quad[0] - 1;
+    PS1_P(POLY_G4, r->prim[4])->y0 = r->y + r->quad[1] - 1;
+    PS1_P(POLY_G4, r->prim[4])->x1 = r->x + r->quad[0];
+    PS1_P(POLY_G4, r->prim[4])->y1 = r->y + r->quad[1];
+    PS1_P(POLY_G4, r->prim[4])->x2 = r->x + r->quad[4] - 1;
+    PS1_P(POLY_G4, r->prim[4])->y2 = r->y + r->quad[5] + 1;
+    PS1_P(POLY_G4, r->prim[4])->x3 = r->x + r->quad[4];
+    PS1_P(POLY_G4, r->prim[4])->y3 = r->y + r->quad[5];
+    PS1_P(POLY_G4, r->prim[5])->x0 = r->x + r->quad[2];
+    PS1_P(POLY_G4, r->prim[5])->y0 = r->y + r->quad[3];
+    PS1_P(POLY_G4, r->prim[5])->x1 = r->x + r->quad[2] + 1;
+    PS1_P(POLY_G4, r->prim[5])->y1 = r->y + r->quad[3] - 1;
+    PS1_P(POLY_G4, r->prim[5])->x2 = r->x + r->quad[6];
+    PS1_P(POLY_G4, r->prim[5])->y2 = r->y + r->quad[7];
+    PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
+    yv = r->y + r->quad[7] + 1;
+    db = PS1_P(MojiDB, D_80098934[0]); /* the asm loads the buffer pointer BEFORE the last vertex store (t8g r4: a primitive over the variable shows it) */
+    PS1_P(POLY_G4, r->prim[5])->y3 = yv;
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[2]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[3]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[4]));
+    addPrim(&db->ot[r->layer], PS1_P(POLY_G4, r->prim[5]));
+    PS1_P(POLY_F4, r->prim[0])->x0 = r->x + r->quad[0];
+    PS1_P(POLY_F4, r->prim[0])->y0 = r->y + r->quad[1];
+    PS1_P(POLY_F4, r->prim[0])->x1 = r->x + r->quad[2];
+    PS1_P(POLY_F4, r->prim[0])->y1 = r->y + r->quad[3];
+    PS1_P(POLY_F4, r->prim[0])->x2 = r->x + r->quad[4];
+    PS1_P(POLY_F4, r->prim[0])->y2 = r->y + r->quad[5];
+    PS1_P(POLY_F4, r->prim[0])->x3 = r->x + r->quad[6];
+    PS1_P(POLY_F4, r->prim[0])->y3 = r->y + r->quad[7];
+    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
+    pp = *prim_ptr;
+    *prim_ptr = pp + 0xC;
+    mode = PS1_P(DR_MODE, pp);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], mode);
+    PS1_P(POLY_F4, r->prim[1])->x0 = r->x + r->quad[0];
+    PS1_P(POLY_F4, r->prim[1])->y0 = r->y + r->quad[1];
+    PS1_P(POLY_F4, r->prim[1])->x1 = r->x + r->quad[2];
+    PS1_P(POLY_F4, r->prim[1])->y1 = r->y + r->quad[3];
+    PS1_P(POLY_F4, r->prim[1])->x2 = r->x + r->quad[4];
+    PS1_P(POLY_F4, r->prim[1])->y2 = r->y + r->quad[5];
+    PS1_P(POLY_F4, r->prim[1])->x3 = r->x + r->quad[6];
+    PS1_P(POLY_F4, r->prim[1])->y3 = r->y + r->quad[7];
+    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[1]));
+    pp = *prim_ptr;
+    *prim_ptr = pp + 0xC;
+    mode = PS1_P(DR_MODE, pp);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], mode);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B454);
 
@@ -4347,9 +4749,79 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BC90);
+extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
+/* Draws the stretch of text of a slot (func_8005ACA8) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
+ * leaves it at 7. */
+void func_8005BC90(MojiSlot *arg0) {
+    if (D_80098912[0] == 1) {
+        arg0->endIdx = 0;
+    } else {
+        arg0->endIdx = 4;
+    }
+    func_8005ACA8(arg0);
+    arg0->endIdx = 7;
+}
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
+extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
+extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
+
+#define MOJI_PRIM_PTR ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+/* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
+ * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
+ * (a colour store may land on the slot's own pointer word, and the next store then follows the changed pointer), so no primitive struct is formed
+ * here: the byte lvalue is always defined, and a char store forces the reload of the slot word as the asm does. */
+#define MOJI_PB(w, off) (PS1_P(u8, (w))[(off)])
+
+/* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
+ * code 0x28 with the semi-transparent bit, the colour of the entry arg1 of the table at D_80097F6C) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
+ * 0x38, the intensities 4 per quad from the table at D_80097F78). */
+void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
+    u32 p;
+    s32 i;
+
+    p = *MOJI_PRIM_PTR;
+    *MOJI_PRIM_PTR = p + 0x18;
+    arg0->prim[0] = p;
+    *MOJI_PRIM_PTR = p + 0x30;
+    arg0->prim[1] = p + 0x18;
+    MOJI_PB(arg0->prim[0], 3) = 5;
+    MOJI_PB(arg0->prim[0], 7) = 0x28;
+    MOJI_PB(arg0->prim[0], 7) |= 2;
+    MOJI_PB(arg0->prim[0], 4) = D_80097F6C[arg1 * 6];
+    MOJI_PB(arg0->prim[0], 5) = D_80097F6C[arg1 * 6 + 1];
+    MOJI_PB(arg0->prim[0], 6) = D_80097F6C[arg1 * 6 + 2];
+    MOJI_PB(arg0->prim[1], 3) = 5;
+    MOJI_PB(arg0->prim[1], 7) = 0x28;
+    MOJI_PB(arg0->prim[1], 7) |= 2;
+    MOJI_PB(arg0->prim[1], 4) = D_80097F6C[arg1 * 6 + 3];
+    MOJI_PB(arg0->prim[1], 5) = D_80097F6C[arg1 * 6 + 4];
+    MOJI_PB(arg0->prim[1], 6) = D_80097F6C[arg1 * 6 + 5];
+    for (i = 0; i < 4; i++) {
+        p = *MOJI_PRIM_PTR;
+        *MOJI_PRIM_PTR = p + 0x24;
+        arg0->prim[2 + i] = p;
+        MOJI_PB(p, 3) = 8; /* the allocated pointer, kept for this store */
+        MOJI_PB(arg0->prim[2 + i], 7) = 0x38;
+        MOJI_PB(arg0->prim[2 + i], 4) = D_80097F79[i * 4 - 1];
+        MOJI_PB(arg0->prim[2 + i], 5) = D_80097F79[i * 4 - 1];
+        MOJI_PB(arg0->prim[2 + i], 6) = D_80097F79[i * 4 - 1];
+        MOJI_PB(arg0->prim[2 + i], 0xC) = D_80097F79[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0xD) = D_80097F79[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0xE) = D_80097F79[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x14) = D_80097F7A[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x15) = D_80097F7A[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x16) = D_80097F7A[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x1C) = D_80097F7B[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x1D) = D_80097F7B[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 0x1E) = D_80097F7B[i * 4];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BF10);
 

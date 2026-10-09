@@ -32,15 +32,16 @@ typedef struct {
     s8 b71;
     u8 b72;
     u8 b73;
-    u8 pad74[4];
+    s32 w74;
     u8 shade;
-    u8 pad79[3];
+    u8 b79, b7A, b7B; /* the cursor memory of func_80054E54 (one per direction flag) */
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
     u8 pad80[8];
-    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up */
-    u8 pad98[0xB4 - 0x98];
+    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: func_8005A874's asm compares +0x8A and +0x92 with lh (slt);
+                  * the other loads are lhu but only feed halfword stores (func_8005ACA8, func_8005A874's updates), where the signedness does not show */
+    u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
     u16 hB4, hB6;
     u16 hB8, hBA;
     u16 hBC;
@@ -53,5 +54,12 @@ PS1_LAYOUT(MojiSlot, 0xC4);
 /* The message-window frame draw handler (a MojiDrawFn) of src/main/game_800485E4.c; shared with its native test (src/pc/functest) so that the declaration is
  * the one type. */
 void func_8005AB78(MojiSlot *arg0);
+
+/* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
+void func_8005ACA8(MojiSlot *arg0);
+s32 func_80054E54(MojiSlot *arg0);
+
+/* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
+void func_8005BCE4(MojiSlot *arg0, s32 arg1);
 
 #endif
