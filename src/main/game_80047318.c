@@ -2,7 +2,7 @@
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
 
-typedef void ObjFn(void *rec);
+typedef void ObjFn(u8 *rec);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
