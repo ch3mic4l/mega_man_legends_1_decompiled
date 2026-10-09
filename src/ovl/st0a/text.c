@@ -319,7 +319,21 @@ void func_80104FD0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80105028);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010518C);
+void func_8002FEA4(StgRec *, s32, s32, s32);
+u8 func_80107380(StgRec *, s32, s32);
+void func_8010518C(StgRec *arg0) {
+    func_8002FEA4(arg0, arg0->f44, 0, 0);
+    if (--arg0->f35E == 0) {
+        arg0->f64 = ((arg0->f35C != 0) ? ((u8)arg0->f0F & 0xF) : ((u8)arg0->f0F >> 4)) << 8;
+        arg0->state = 5;
+    } else if (--arg0->f350 == 0) {
+        arg0->state = 1;
+    } else if (func_80107380(arg0, 0x40, 0x64) != 0) {
+        arg0->fAC = func_801072E0(arg0->f02);
+        arg0->f350 = 0x3C;
+        arg0->state = 9;
+    }
+}
 
 void func_80105270(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
