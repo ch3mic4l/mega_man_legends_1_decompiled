@@ -24,6 +24,9 @@ void func_8003187C(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
+void func_80030150(s32 *fix, s16 *pos);
+extern u32 D_801066D4[], D_801066E4[];
+
 extern u8 D_801054D4[], D_80105584[], D_801055B4[], D_801055B8[], D_801055F0[], D_80105604[];
 
 void func_80100048(void) {
@@ -531,7 +534,20 @@ void func_8010117C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801011C4);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101258);
+void func_80101258(StgRec *arg0) {
+    StgFx *fx;
+
+    if (arg0->f10 == 0) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 4;
+        fx->f0A = 0;
+    }
+    if (arg0->f10 == 0x3C) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 5;
+        fx->f0A = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801012A0);
 
@@ -819,9 +835,22 @@ void func_801027AC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801027F8);
+void func_801027F8(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pad109[7] = 9;
+        arg0->padCB[0x35] = 0xC;
+        func_800322A8(arg0, 2, 0);
+        arg0->state += 1;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102854);
+void func_80102854(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pad109[7] = 9;
+        func_800322A8(arg0, 3, 0);
+        arg0->state += 1;
+    }
+}
 
 void func_801028A8(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -918,7 +947,11 @@ void func_80102C80(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102CCC);
+void func_80102CCC(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066D4[arg0->f09])(arg0);
+    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+    func_80032488(arg0);
+}
 
 void func_80102D28(u8 *arg0) {
     func_8003187C(arg0);
@@ -1001,7 +1034,11 @@ void func_80103034(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103080);
+void func_80103080(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066E4[arg0->f09])(arg0);
+    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+    func_80032488(arg0);
+}
 
 void func_801030DC(u8 *arg0) {
     func_8003187C(arg0);
