@@ -364,6 +364,7 @@ extern s8 D_800C4C4C;
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void func_80107CEC(void);
+u8 *func_80031418(void);
 
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
@@ -553,7 +554,24 @@ s32 func_80107CC8(TitleCtl *c) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107CEC);
+/* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
+ * A full pool skips the object. */
+void func_80107CEC(void) {
+    s8 i = 0;
+    u8 *o;
+
+    do {
+        o = func_80031418();
+        if (o != 0) {
+            o[0] = 1;
+            o[2] = 0x32;
+            o[4] = 0;
+            o[3] = 0;
+            o[0xC] = i;
+        }
+        i++;
+    } while (i < 2);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80107D68);
 
