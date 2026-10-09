@@ -152,7 +152,7 @@ static void link_slot(SfImg *m, u32 r, u32 soff, u32 dbp, int fl, int skip) {
     ent = sf_ld32(m, ea1);
     sf_st32(m, MP_OFF(p1), (tag & TOPB) | (ent & (u32)PSX_TAG_ADDR_MASK));
     l2 = (fl == 14 || fl == 19) ? l1 : sf_ld8(m, r + O_LAYER);
-    p2 = fl == 18 ? p1 : sf_ld32(m, r + soff);
+    p2 = (fl == 18 || (fl == 23 && soff == 0xACu)) ? p1 : sf_ld32(m, r + soff);
     ea2 = ot_ea(dbp, l2, fl);
     ent2 = sf_ld32(m, ea2);
     sf_st32(m, ea2, (ent2 & TOPB) | (p2 & (u32)PSX_TAG_ADDR_MASK));
@@ -606,7 +606,7 @@ static void alias_e_literal(void) {
  *      keeps the first layer (flawed model 19) stores to the entry of the old layer.
  * The second load of the pointer in a slot link (flawed model 18) is NOT pinned (the r3 text said it was, wrongly; the review of r3 showed a valid run): a vertex store
  * can make the pointer point at its own word, the link's tag store then replaces it, and the second load sees the new value. `self_ptr_directed` is the reviewer's case,
- * V has a self-pointer mode for a quarter of its cases and S enumerates every self-pointer shape; 18 must differ there. The valid-run filter (sf_oob) also rejects a
+ * V has a self-pointer mode for about half of its cases (one selector bit) and S enumerates every self-pointer shape; 18 must differ there. The valid-run filter (sf_oob) also rejects a
  * misaligned halfword or word access (an address error on the R3000); byte accesses are unrestricted. */
 #define OV_LO 0x000BB600u
 #define OV_LEN 0x600u
@@ -664,7 +664,7 @@ static u32 ov_sweep(u32 n, int fl, u32 fam) {
             /* any write pointer r + 0x40 .. r + 0xFC; a quarter at any byte (a misaligned halfword or word access is not a valid run, but byte stores are) */
             P = (sel & 0x6000u) == 0 ? r + 0x40u + (sf_rng() >> 3) % 0xBDu : r + 0x40u + 4u * ((sf_rng() >> 3) % 0x30u);
         } else if (fam == 1) {
-            self = (sel & 0x2000u) != 0; /* a quarter of V points the moved pointer at its own word */
+            self = (sel & 0x2000u) != 0; /* about half of V (one selector bit) points the moved pointer at its own word */
             P = v_setup(&pre, r, t, (sf_rng() >> 9) & 3u, sel, 4u * (1u + (sf_rng() >> 5) % 0x60u), self);
         } else {
             P = r + 0x3Cu - kPrimOff[t];
@@ -733,11 +733,15 @@ static u32 ov_self_sweep(int fl) {
     return bad;
 }
 
-/* What S2 shows (valid runs per link t, printed by the test): only t = 0 (the first flat quad) has valid self-pointer runs that separate flawed 18, because a self-pointer
- * on link t needs a vertex store of a primitive u whose vertex word lies on the pointer word and that is stored BEFORE the link: the gradient quads' vertices (u = 2..5)
- * are the only ones stored before the four gradient links, and the six pointer words (24 bytes) lie under those quads' vertex and intensity words, whose stores rewrite or
- * damage the other pointers; no valid run was found for a self-pointer on the gradient links or on the second flat quad (t = 1..5: the production mutants that cache ONE
- * link's pointer for those links survive, the mutant that caches every link's is killed by t = 0). This is a coverage limit of the search, NOT a proof that no such run exists.
+/* What S2 shows (valid runs per link t, printed by the test): the sweeps S and S2 only find valid self-pointer runs that separate flawed 18 for t = 0 (the first flat quad).
+ * A self-pointer on link t needs a vertex store of a primitive u whose vertex word lies on the pointer word and that is stored BEFORE the link: for the four gradient links
+ * that is a gradient quad (u = 2..5) whose vertex and intensity words, which lie over the six pointer words (24 bytes), rewrite or damage the other pointers, and with
+ * random fills of everything else the run is almost never valid. S2 has valid runs for the other links too (the counts are printed), but none that separates 18.
+ * That is NOT a proof that none exists: the review of r4 found one by a table-aware construction (zeroed memory, the entry and the colour table byte set so that the
+ * pointers the later stores need stay valid): the gradient quad G4#5's link (the slot word +0xAC), written by the first gradient quad's x0/y0 vertex word. It is
+ * `self_ptr_g4_5_directed`, with absolute expectations; flawed 23 (18 for that link alone) and the production mutant that caches only that link's pointer are rejected by it.
+ * The single-link production mutants for G4#2, G4#3, G4#4 and the second flat quad (F4#1) still SURVIVE (the review's 111,142-case table-aware probe found no separator for
+ * them either): a coverage limit of the search, not an equivalence proof.
  *
  * family S2 (r4, the o4 mutants survived S): ANY primitive u's vertex pair (x and y halfword of the vertex word wi) on the pointer word of ANY primitive t, both corner
  * halfwords set so that the word becomes its own address (low half from x, high half from y: the top byte can be rebuilt even if a later primitive's bytes damaged it).
@@ -841,6 +845,55 @@ static void self_ptr_directed(void) {
             FT_CHECK(run_case(&pre, slot, sp70, 18) != 0);
             sf_quiet = 0;
         }
+    }
+}
+
+/* The reviewer's directed case of r4 (finding 1): a valid self-pointer on the LAST gradient quad's link (G4#5, the slot word +0xAC), which the families S and S2 never
+ * reach (the production mutant that keeps only that link's primitive pointer survived them). Zero windows; slot 0 (r = 0x800BB6B8); the write pointer 0x800BB72C (the
+ * scratchpad word +0x70); D_80098934 = 0x80140000; the entry 0x80140070 = 0x000BB700; the slot's +0x88 halfword = 0xB765 and +0x8A = 0x800C (0xA00C in the KSEG1 form);
+ * the colour table's byte +4 (0x80097F70) = 0xBB. The first gradient quad (prim[2] at 0x800BB75C) has its x0/y0 vertex word at 0x800BB764, the slot word +0xAC, the pointer of the LAST gradient
+ * quad G4#5: the two vertex stores replace it by its own address 0x800BB764 (low half 0xB764 = x0, high half 0x800B = y0). G4#5's link then stores its tag word at that very
+ * word, which becomes 0x800BB7A4 (the entry's low 24 bits), the asm's second pointer load reads it and the entry becomes 0x000BB7A4, so the first flat quad's tag word (the
+ * word at 0x800BB72C) ends 0x050BB7A4. A function that keeps the link's first pointer (flawed 23: flawed 18 for this link alone) leaves 0x050BB764 there. The scratchpad pointer
+ * ends 0x800BB804 in both. All four KSEG0/KSEG1 forms of the write pointer and the buffer pointer; the model must be a valid run (sf_oob == 0) in every form, for the
+ * asm's model and for both flawed ones. */
+static void self_ptr_g4_5_directed(void) {
+    u32 form, slot = 0, r = SF_REC;
+
+    for (form = 0; form < 4; form++) {
+        SfImg pre, m;
+        u32 hs = (form & 1u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, hd = (form & 2u) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE, sp70, k, fl;
+
+        sf_reset(&pre);
+        ov_windows(&pre);
+        memset(pre.buf, 0, pre.used);
+        sf_st32(&pre, 0x00098934u, hd | kDb[0]);
+        sf_st32(&pre, kDb[0] + 0x70u, 0x000BB700u);
+        sf_st16(&pre, r + O_QUAD, 0xB765u);
+        sf_st16(&pre, r + O_QUAD + 2u, (u16)((hs >> 16) | 0x0Cu));
+        sf_st8(&pre, MP_TBL + 4u, 0xBBu);
+        sp70 = hs | 0x000BB72Cu;
+        for (fl = 0; fl < 3; fl++) {
+            static const int kFlaw[3] = {0, 18, 23};
+
+            m = pre;
+            k = sp70;
+            sf_quiet = 1;
+            sf_oob = 0;
+            model(&m, r, &k, kFlaw[fl]);
+            sf_quiet = 0;
+            FT_CHECK(sf_oob == 0); /* a valid run for the asm and for both flawed models */
+            FT_CHECK(k == (hs | 0x000BB804u));
+            FT_CHECK(sf_ld32(&m, 0x000BB72Cu) == (fl == 0 ? 0x050BB7A4u : 0x050BB764u));
+            FT_CHECK(sf_ld32(&m, r + 0xACu) == (hs | 0x000BB7A4u));
+        }
+        FT_CHECK(run_case(&pre, slot, sp70, 0) == 0);
+        FT_CHECK(*(u32 *)(ps1ram + 0x000BB72Cu) == 0x050BB7A4u);
+        FT_CHECK(*(u32 *)(ps1ram + 0x000BB764u) == (hs | 0x000BB7A4u));
+        sf_quiet = 1;
+        FT_CHECK(run_case(&pre, slot, sp70, 18) != 0);
+        FT_CHECK(run_case(&pre, slot, sp70, 23) != 0);
+        sf_quiet = 0;
     }
 }
 
@@ -1114,6 +1167,7 @@ void functest_func_8005ACA8(void) {
     FT_CHECK(alias_e_sweep(0, &c_alias_e) == 0);
     FT_CHECK(c_alias_e == 87u * 4u);
     self_ptr_directed();
+    self_ptr_g4_5_directed();
     buffer_load_directed();
     memset(c_ov_try, 0, sizeof(c_ov_try));
     memset(c_ov_ok, 0, sizeof(c_ov_ok));
