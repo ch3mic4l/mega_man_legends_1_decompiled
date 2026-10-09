@@ -347,7 +347,16 @@ void func_80103BC8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80103C18);
+s32 func_801043D0(s32);
+
+void func_80103C18(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = func_801043D0(arg0->f02);
+        arg0->fAC = arg0->sub.f2;
+        arg0->sub.flags |= 2;
+        arg0->f09 = arg0->f0D & 7;
+    }
+}
 
 extern u32 D_80109358[];
 
