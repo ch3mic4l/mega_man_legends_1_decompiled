@@ -29,7 +29,13 @@ HURT_FIRE_MAX = 30      # fire steps in all between two queries, knocked down or
                         # the fire for ever); the stun steps count here, so a stun flag that never cleared cannot hold the fire either
 CODE_IDLE_MAX = 100     # consecutive steps decided by a code-owned rule (window, escape, hurt fire) with no progress: the run quits
 CODE_RUN_MAX = 200      # consecutive steps decided by a code-owned rule, progress or not (the hard bound): the run quits
-WALL_AFTER = 2          # failed attempts to walk out of a cell in one direction (nothing moved, not knocked down, no window) before that edge is a wall
+WALL_AFTER = 2          # failed ALIGNED attempts (the move lies along the cell edge's axis) to walk out of a cell in one direction (nothing moved, not
+                        # knocked down, no window) before that edge is a wall; an edge the player was seen to cross is never one (m7-jevnav r2: a failed
+                        # oblique sidestep into the side wall of the dead end was read as a wall on the corridor behind it)
+ALIGN_TAN = 0.35        # a move is aligned when its minor world component is at most this fraction of its major one (about 19 degrees off the axis)
+EXACT_TAN = 0.02        # ... and exact when at most this (about 1 degree): then its failure cannot be the minor component hitting some other wall
+ALIGN_TURNS_MAX = 6     # consecutive turns the code's walk makes to line a blocked oblique move up with its axis before it tries the move anyway
+ALIGN_EPISODES = 2      # such runs of turns for one edge of one cell, until a walk or a crossing there clears the count (a coarse turn may never line up)
 TURN_STREAK_MAX = 12    # consecutive turn-on-the-spot answers (L1/R1; a turn ramps up to ~430 yaw units a step: about a full circle in 10 steps) before the
                         # code replaces the next one (m7-jevnav: real-4 spent 838 steps on `left`, which strafes into a wall)
 STALL_STEPS = 45        # steps with no new cell (~270 passes) before the code walks the path to the nearest unvisited cell itself
@@ -73,6 +79,7 @@ COMPASS4 = {"x_plus": (1, 0), "x_minus": (-1, 0), "z_plus": (0, 1), "z_minus": (
 OPPOSITE = {"x_plus": "x_minus", "x_minus": "x_plus", "z_plus": "z_minus", "z_minus": "z_plus"}
 SECTORS = ("ahead", "ahead_left", "left", "behind_left", "behind", "behind_right", "right", "ahead_right")
 NOWHERE = "nowhere_reachable"
+BLOCKED_WORDS = ("wall", "blocked_from_here")
 
 INSTRUCTIONS = (
     "You are controlling the player character, a robot hero, in a 3D action-adventure game with a gamepad. Choose the next action. "
@@ -83,8 +90,8 @@ INSTRUCTIONS = (
     "where the nearest cell never visited lies, relative to the way the player faces (ahead, ahead_left, left, behind_left, behind, "
     "behind_right, right, ahead_right), and unexplored_cells_away how many cells away it is; nowhere_reachable means every cell that can be "
     "reached has been visited: the area is walked out, so what is left is to fight the enemies in it (lock_on_attack shoots the nearest one) "
-    "and to advance any window or door. what_each_move_leads_to says where each walking action goes: wall (blocked, do not choose it), unvisited, or "
-    "visited_N_times. The d-pad moves the player without turning: forward/back walk the way the player faces, sidestep_left/sidestep_right "
+    "and to advance any window or door. what_each_move_leads_to says where each walking action goes: wall (blocked, do not choose it), blocked_from_here (this "
+    "slanted move just failed here; turn a little, or choose another), unvisited, or visited_N_times. The d-pad moves the player without turning: forward/back walk the way the player faces, sidestep_left/sidestep_right "
     "step sideways, so to reach something on the left take sidestep_left, no turning needed. turn_left/turn_right only change the facing and "
     "never move the player: do not turn for more than a few steps in a row. "
     "If message_window_open is true, choose confirm to turn the page (the code answers questions by itself). "
@@ -158,6 +165,20 @@ def pure_move_toward(direction, yaw):
     return "back"
 
 
+def aligned(vx, vz):
+    """True when a ground-plane vector lies along its dominant axis (minor component <= ALIGN_TAN of the major one)."""
+    major, minor = max(abs(vx), abs(vz)), min(abs(vx), abs(vz))
+    return minor <= ALIGN_TAN * major
+
+
+def misalignment(direction, yaw, move=None):
+    """Degrees by which the d-pad move nearest a compass4 direction (or `move`) is off that direction, positive when the direction lies to the
+    left of the move: a positive value is cured by turning left."""
+    a = angle_to(direction, yaw)
+    base = {"forward": 0.0, "sidestep_left": 90.0, "back": 180.0, "sidestep_right": -90.0}[move or pure_move_toward(direction, yaw)]
+    return (a - base + 180.0) % 360.0 - 180.0
+
+
 def stop_text(e):
     """Why the decider ended, for the summary, the reply line and the logs: the exception's `.reason` (a fixed text: BudgetStop, ApiFailure,
     the scripted decider's end), else only the exception's class name. Never the exception's own text, which could hold anything."""
@@ -222,7 +243,14 @@ class Agent:
         self.code_idle = 0                 # of those, the steps since the last progress
         self.code_rule = None
         self.max_code_run = 0
-        self.blocked = collections.Counter()   # (cell, compass4) -> failed attempts to walk out of the cell that way; >= WALL_AFTER is a wall
+        self.blocked = collections.Counter()   # (cell, compass4) -> failed aligned attempts to walk out of the cell that way; >= WALL_AFTER is a wall
+        self.oblique = collections.Counter()   # (cell, compass4) -> failed oblique attempts (evidence about the position and heading, not about the edge)
+        self.pending = {}                      # (cell, compass4) -> [aligned failures, signs of the minor component seen, an exact one seen]
+        self.crossed = set()                   # (cell, compass4): edges the player was seen to cross (either way); these are never walls
+        self.align_episodes = collections.Counter()   # (cell, compass4) -> runs of line-up turns made for that edge
+        self.align_dir = None                  # the direction of that run of turns
+        self.align_streak = 0                  # consecutive turns the code's walk made to line a move up
+        self.align_turns = 0
         self.turn_streak = 0               # consecutive steps whose action was a turn on the spot
         self.max_turn_streak = 0
         self.turn_overrides = 0            # Jev's turn answers the code replaced after TURN_STREAK_MAX turns in a row
@@ -250,6 +278,7 @@ class Agent:
         self.progressed = self.prev is None or self.new_cell_last
         if self.prev is not None:
             self.hp_lost = max(0, self.prev["hp"] - s["hp"])
+            self.note_crossing(self.prev, s)           # by any means: a walk, or the slide of a knock-down
             if self.hp_lost > 0:
                 # a hit renews the fire, but never beyond HURT_FIRE_MAX fire steps between two queries
                 self.hurt_left = min(HURT_FIRE_STEPS, max(0, HURT_FIRE_MAX - self.hurt_since_query))
@@ -264,15 +293,19 @@ class Agent:
                     self.effects[self.prev_action] = "blocked"
                     if self.prev["msg"] == 0 and s["msg"] == 0:
                         self.nomove_streak += 1
-                if self.prev_action in TRANSLATIONS:
-                    # the walls: a walk out of a cell that moved nothing (the game takes no input while knocked down, and none in a window)
-                    # counts against that edge; a walk that went that way clears it
+                if self.prev_action in TRANSLATIONS and moved:
                     wx, wz = world_dir(self.prev_action, self.prev["yaw"])
                     key = (cell_of(self.prev["x"], self.prev["z"]), dominant(wx, wz))
-                    if moved and dominant(dx, dz) == key[1]:
-                        self.blocked.pop(key, None)
-                    elif not moved and not self.prev.get("stun", 0) and not s.get("stun", 0) and self.prev["msg"] == 0 and s["msg"] == 0:
-                        self.blocked[key] += 1
+                    if dominant(dx, dz) == key[1]:           # a walk that went that way takes the failures away
+                        self.forget(key)
+                elif self.prev_action in TRANSLATIONS:
+                    # a walk out of a cell that moved nothing (the game takes no input while knocked down, and none in a window). The game does not
+                    # slide along a wall (a sidestep into the side wall stands still although its other component is free), so an oblique failure
+                    # says nothing about the edge it points at: only a move along the edge's axis counts against it
+                    if not self.prev.get("stun", 0) and not s.get("stun", 0) and self.prev["msg"] == 0 and s["msg"] == 0:
+                        wx, wz = world_dir(self.prev_action, self.prev["yaw"])
+                        key = (cell_of(self.prev["x"], self.prev["z"]), dominant(wx, wz))
+                        self.failure(key, wx, wz)
             elif self.prev_action is not None:
                 self.nomove_streak = 0
         self.max_streak = max(self.max_streak, self.nomove_streak)
@@ -322,15 +355,52 @@ class Agent:
         if s.get("ask", 0) and not self.prev.get("ask", 0):
             self.confirmed_question = False        # a question appears with no restart in between: the confirmed answer led somewhere else
 
+    def forget(self, key):
+        self.blocked.pop(key, None)
+        self.oblique.pop(key, None)
+        self.pending.pop(key, None)
+        self.align_episodes.pop(key, None)
+
+    def failure(self, key, wx, wz):
+        """One failed move whose world direction (wx, wz) mostly points along the edge `key`. The game does not slide along a wall, so a move
+        with a component into some other wall (the player stands flush against it, or against the side of a dead end) fails too. The edge is
+        a wall only after WALL_AFTER failures of which one was exact (no minor component) or two had the minor component on opposite sides
+        (the one pointing away from a flush wall would have succeeded); a slanted move is also counted in `oblique`, which the walk reads to
+        line it up."""
+        major, minor = (wx, wz) if abs(wx) >= abs(wz) else (wz, wx)
+        ev = self.pending.setdefault(key, [0, set(), False])
+        ev[0] += 1
+        if abs(minor) <= EXACT_TAN * abs(major):
+            ev[2] = True
+        else:
+            ev[1].add(minor > 0)
+        if not aligned(wx, wz):
+            self.oblique[key] += 1
+        if ev[0] >= WALL_AFTER and (ev[2] or len(ev[1]) == 2):
+            self.blocked[key] = max(self.blocked[key], WALL_AFTER)
+
+    def note_crossing(self, a, b):
+        """An observed move from one cell into the one next to it: that edge is open (either way), whatever failed there before or fails later."""
+        ca, cb = cell_of(a["x"], a["z"]), cell_of(b["x"], b["z"])
+        for d, (dx, dz) in COMPASS4.items():
+            if (ca[0] + dx, ca[1] + dz) == cb:
+                self.crossed.add((ca, d))
+                self.crossed.add((cb, OPPOSITE[d]))
+                for key in ((ca, d), (cb, OPPOSITE[d])):
+                    self.forget(key)
+
     def is_wall(self, cell, direction):
-        """True when walking out of `cell` toward `direction` failed WALL_AFTER times (from this cell, or into it from the other side)."""
+        """True when walking out of `cell` toward `direction` failed WALL_AFTER aligned times (from this cell, or into it from the other side)
+        and the player was never seen to cross that edge."""
+        if (cell, direction) in self.crossed:
+            return False
         dx, dz = COMPASS4[direction]
         other = (cell[0] + dx, cell[1] + dz)
         return self.blocked[(cell, direction)] >= WALL_AFTER or self.blocked[(other, OPPOSITE[direction])] >= WALL_AFTER
 
     @property
     def walls(self):
-        return sum(1 for v in self.blocked.values() if v >= WALL_AFTER)
+        return sum(1 for k, v in self.blocked.items() if v >= WALL_AFTER and k not in self.crossed)
 
     def frontier(self, s):
         """The nearest never-visited cell the player may walk to: a breadth-first search over the visited cells, across edges that are not
@@ -355,19 +425,51 @@ class Agent:
                 queue.append((nxt, step, dist + 1))
         return None
 
-    def walk_action(self, s):
-        """The d-pad direction that takes the player toward the nearest unvisited cell, or forward when there is none."""
+    def walk_action(self, s, align=True):
+        """The action that takes the player toward the nearest unvisited cell, or forward when there is none. The code walks along the grid
+        axes: when the d-pad move nearest the first step's compass direction is more than ~19 degrees off that direction (a slanted move
+        that fails says nothing about the edge: the game does not slide along a wall), a turn on the spot comes first, at most
+        ALIGN_TURNS_MAX in a row. Aligned failures that are not yet telling (one side of the minor component only) get up to ALIGN_EPISODES
+        more runs of turns per edge, toward the axis and past it, so that the next attempt has the minor component on the other side."""
         f = self.frontier(s)
-        return pure_move_toward(f[0], s["yaw"]) if f else "forward"
+        if not f:
+            return "forward"
+        move = pure_move_toward(f[0], s["yaw"])
+        if not align:
+            return move
+        key = (cell_of(s["x"], s["z"]), f[0])
+        err = misalignment(f[0], s["yaw"])
+        want = abs(err) > math.degrees(math.atan(ALIGN_TAN))
+        episode = False
+        ev = self.pending.get(key)
+        if not want and ev is not None and not (ev[2] or len(ev[1]) == 2) and abs(err) > math.degrees(math.atan(EXACT_TAN)):
+            vx, vz = world_dir(move, s["yaw"])
+            minor = vx if abs(vz) >= abs(vx) else vz
+            want = episode = (minor > 0) in ev[1]
+        turn = "turn_left" if err > 0 else "turn_right"
+        if self.align_streak > 0 and turn != self.align_dir:
+            want = False                     # the last turn overshot the window: take the heading, a turn back would only swing round again
+        if want and self.align_streak < ALIGN_TURNS_MAX and (self.align_streak > 0 or not episode or self.align_episodes[key] < ALIGN_EPISODES):
+            if self.align_streak == 0 and episode:
+                self.align_episodes[key] += 1
+            self.align_streak += 1
+            self.align_turns += 1
+            self.align_dir = turn
+            return turn
+        self.align_streak = 0
+        return move
 
     def moves_lead_to(self, s):
         """For each of the four d-pad directions: wall, unvisited or visited_N_times, for the cell the move leads into."""
         cell = cell_of(s["x"], s["z"])
         out = {}
         for a in PURE_MOVES:
-            d = dominant(*world_dir(a, s["yaw"]))
+            vx, vz = world_dir(a, s["yaw"])
+            d = dominant(vx, vz)
             if self.is_wall(cell, d):
                 out[a] = "wall"
+            elif self.oblique[(cell, d)] >= WALL_AFTER and not aligned(vx, vz):
+                out[a] = "blocked_from_here"
             else:
                 n = self.visited[(cell[0] + COMPASS4[d][0], cell[1] + COMPASS4[d][1])]
                 out[a] = "unvisited" if n == 0 else f"visited_{n}_times"
@@ -563,7 +665,7 @@ class Agent:
                 self.fallbacks += 1
             elif option in TURNS and self.turn_streak >= TURN_STREAK_MAX:
                 # turning moves nothing: after a full circle of it the code takes the next step toward an unvisited cell itself
-                action, how = self.walk_action(s), "turn limit"
+                action, how = self.walk_action(s, align=False), "turn limit"
                 self.turn_overrides += 1
             else:
                 action, how = option, "jev"
@@ -582,7 +684,7 @@ class Agent:
                 "window_rule_steps": self.window_rule_steps, "hurt_fire_steps": self.hurt_steps, "stun_steps": self.stun_steps, "fire_seen": self.fire_seen,
                 "window_escapes": self.window_escapes, "answer_flips": self.answer_flips,
                 "max_window_steps": self.max_win_steps, "max_code_run": self.max_code_run,
-                "walls": self.walls, "turn_overrides": self.turn_overrides, "max_turn_streak": self.max_turn_streak,
+                "walls": self.walls, "crossed_edges": len(self.crossed) // 2, "align_turns": self.align_turns, "turn_overrides": self.turn_overrides, "max_turn_streak": self.max_turn_streak,
                 "explore_steps": self.explore_steps, "explore_episodes": self.explore_episodes, "nowhere_steps": self.nowhere_steps,
                 "fight_steps": self.fight_steps, "fight_episodes": self.fight_episodes}
 
@@ -636,8 +738,12 @@ class FrontierDecider:
             return "confirm", 1.0, {"confirm": 1.0}
         leads = state["what_each_move_leads_to"]
         option = self.TOWARD.get(state["unexplored_is"])
-        if option is None or leads.get(option) == "wall":
-            option = next((m for m in ("forward", "sidestep_left", "sidestep_right", "back") if leads.get(m) != "wall"), "wait")
+        if option is not None and leads.get(option) == "blocked_from_here":
+            # a slanted move that failed here: turn toward the side the unexplored cell lies on, then it is lined up
+            side = state["unexplored_is"]
+            option = "turn_right" if "right" in side else "turn_left"
+        elif option is None or leads.get(option) in BLOCKED_WORDS:
+            option = next((m for m in ("forward", "sidestep_left", "sidestep_right", "back") if leads.get(m) not in BLOCKED_WORDS), "wait")
         return option, 1.0, {option: 1.0}
 
 

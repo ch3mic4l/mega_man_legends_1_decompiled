@@ -276,7 +276,7 @@ def play(args):
           f"cells visited {summ['cells_visited']}, min health {summ['min_hp']}, died {summ['died']}, stop reason {summ['stop_reason']}")
     print(f"jev-play: message windows: longest {summ['max_window_steps']} steps, code handled {summ['window_rule_steps']} steps, "
           f"escape buttons {summ['window_escapes']}, answer flips {summ['answer_flips']}; lock-on fire after damage {summ['hurt_fire_steps']} steps")
-    print(f"jev-play: map: {summ['cells_visited']} cells, {summ['walls']} walls found, turn answers replaced {summ['turn_overrides']} "
+    print(f"jev-play: map: {summ['cells_visited']} cells, {summ['walls']} walls found ({summ['crossed_edges']} edges seen crossed, {summ['align_turns']} turns to line a move up), turn answers replaced {summ['turn_overrides']} "
           f"(longest turn run {summ['max_turn_streak']}), code walks to an unvisited cell {summ['explore_steps']} steps in "
           f"{summ['explore_episodes']} walks, steps with nothing left to visit {summ['nowhere_steps']}, "
           f"fight bursts when the area was walked out {summ['fight_steps']} steps in {summ['fight_episodes']}")
