@@ -1,5 +1,7 @@
 #include "common.h"
+#include "actoranim.h"
 #include "memmap.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "ps1ptr.h"
@@ -25,7 +27,7 @@ void func_801168C0(StgRec *);
 s16 func_8010FD18(StgRec *, s32);
 
 void func_80053A30(void);
-void func_80053A08(s32, s32);
+s32 func_80053A08(s32, u8);
 extern s8 D_800C1B10;
 
 void func_80112284(void *arg0);
@@ -56,7 +58,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-s32 func_8001DA58(s32);
+s32 func_8001DA58(u32);
 void func_80022FD4(void *);
 void func_8002EA50(void *, s32);
 void func_800371A0(void *, void *);
@@ -287,8 +289,8 @@ extern u32 D_800BC7F0;
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-s32 func_80042238(void *);
-void func_80042314(void *);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001A008(s16, s32, s32);
@@ -1980,7 +1982,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D74);
 extern u32 D_801318F4[];
 void func_800322A8(u8 *, s32, s32);
 void func_80032304(u8 *, s32, s32);
-void func_80032488(u8 *);
 void func_80032538(u8 *);
 void func_8003346C(u8 *);
 s32 func_8004B414(u8 *);
@@ -1999,7 +2000,8 @@ typedef void St05ObjFn(u8 *, u8 *);
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
  * src/pc/functest/st05_func_80118DE0.c. */
 #ifdef NON_MATCHING
-void func_80118DE0(u8 *rec) {
+void func_80118DE0(ObjHdr *h) {
+    u8 *rec = (u8 *)h;
     u8 *s = rec + 0x328;
     s32 r;
     s32 a1;
@@ -2057,7 +2059,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118DE0);
 
 extern u32 D_80098844;
 extern u8 D_80131920[];
-void func_80036478(u8 *, s32, s32);
+void func_80036478(u8 *, u8, u32);
 void func_8002F9C4(u8 *, u8 *);
 
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
@@ -2130,24 +2132,30 @@ extern St05Start D_80131910[];
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_func_80118FF8.c. */
 #ifdef NON_MATCHING
-void func_80118FF8(St05Obj *o, St05Sub *s) {
+void func_80118FF8(u8 *rec, u8 *sub) {
+    St05Obj *o = (St05Obj *)rec;
+    St05Sub *s = (St05Sub *)sub;
     St05Start *e;
+    u32 cur;
     u16 z;
+    u8 ty;
     s32 v;
 
+    cur = PS1_A(D_80131910) + (u32)((s32)o->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
     s->f00 = 0xA;
     s->f04 = 0;
     s->f06 = 0;
     s->f08 = 0;
     s->f0C = -1;
+    ty = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
     s->f14 = 8;
     s->f12 = 8;
-    e = D_80131910 + o->f0C;
+    e = PS1_P(St05Start, cur);
     s->f20 = 0;
     s->f24 = 0;
     s->f18 = 0;
     s->f1C = 0;
-    s->f10 = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA];
+    s->f10 = ty;
     func_80036478((u8 *)s + 0x28, 0xB, 0);
     o->f00 |= 2;
     func_8002F9C4((u8 *)o, 0);
@@ -2211,7 +2219,8 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * up the object, 2 = restart, 4 = key 1, 0x200 = hold, 0x400 = key 2, 1 = phase change). Runs the helpers, steps the animation index (0 -> 1 or 2 on the keys, 1 -> 0, 1 or 2 when
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
-void func_80119188(u8 *rec, u16 *s) {
+void func_80119188(u8 *rec, u8 *sub) {
+    u16 *s = (u16 *)sub;
     u16 a;
 
     if (*s & 2) {
@@ -2798,7 +2807,9 @@ u8 *func_8002D22C(u32, u32);
 
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the byte at +0xC, the colour 0x808080 at +0x40, and
  * (after the counter at +8 goes up by one) the table entry of the model at +0x14, whose words are filled with the colour pattern of kind +3 (0..3). */
-void func_801272EC(St05Cube *o) {
+void func_801272EC(StgRec *arg0) {
+    St05Cube *o = (St05Cube *)arg0;
+
     o->f00 |= 6;
     func_8002F9C4((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
@@ -2904,17 +2915,17 @@ typedef struct {
     u32 f48;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
-typedef void St05FxFn(St05Fx *);
 extern u32 D_80137658[];
-void func_80051B68(u8 *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
-void func_80127C48(St05Fx *rec) {
+void func_80127C48(ObjHdr *h) {
+    St05Fx *rec = (St05Fx *)h;
     StgPos p;
 
     func_80051B68((u8 *)rec, 7, 0, 0);
-    PS1_FN(St05FxFn, D_80137658[rec->f08])(rec);
+    PS1_FN(StgFn, D_80137658[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x50;
     func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)&rec->f48, 0x4000000, 0, 0x80);
@@ -2949,47 +2960,51 @@ PS1_LAYOUT(St05Orb, 0x50);
 
 extern u8 D_80137674[];
 
+/* The two set-ups view their StgRec parameter as the orb record through a macro, not a local: a pointer local changes the register allocation of the target (a second pseudo
+ * for the same register). */
+#define ORB ((St05Orb *)arg0)
+
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
-void func_80127D08(St05Orb *o) {
+void func_80127D08(StgRec *arg0) {
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
-    o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
-    o->m[0] = 0x1000;
-    o->m[1] = 0;
-    o->m[2] = 0x1000;
-    o->m[3] = 0;
-    o->m[4] = 0x1000;
-    o->m[5] = 0;
-    o->m[6] = 0;
-    o->m[7] = 0;
-    RotMatrixY((o->f03 & 3) << 10, (MATRIX *)o->m);
-    o->f40 = 0x808080;
-    o->f10 = PS1_A(D_80137674);
-    o->f48 = 0;
-    o->f4C = 0;
-    o->f09 = 0;
-    o->f0A = 0;
-    o->f0C = 0;
-    o->f0F = 0x28;
-    o->f08 = o->f08 + 1;
+    ORB->f00 |= 6;
+    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    ORB->m[0] = 0x1000;
+    ORB->m[1] = 0;
+    ORB->m[2] = 0x1000;
+    ORB->m[3] = 0;
+    ORB->m[4] = 0x1000;
+    ORB->m[5] = 0;
+    ORB->m[6] = 0;
+    ORB->m[7] = 0;
+    RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
+    ORB->f40 = 0x808080;
+    ORB->f10 = PS1_A(D_80137674);
+    ORB->f48 = 0;
+    ORB->f4C = 0;
+    ORB->f09 = 0;
+    ORB->f0A = 0;
+    ORB->f0C = 0;
+    ORB->f0F = 0x28;
+    ORB->f08 = ORB->f08 + 1;
     if (Game_stage == 0x105) {
-        t = o->f0D << 2;
+        t = ORB->f0D << 2;
         if (func_8001DA58(t + 0x681) != 0) {
-            func_80031A4C((u8 *)o);
+            func_80031A4C((u8 *)ORB);
             return;
         }
         if (func_8001DA58(t + 0x682) != 0) {
-            o->f0C |= 2;
-            o->f03 += 4;
-            func_8002F9C4((u8 *)o, (u8 *)o + 3);
+            ORB->f0C |= 2;
+            ORB->f03 += 4;
+            func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
         if (func_8001DA58(t + 0x683) != 0) {
-            o->f0C |= 1;
+            ORB->f0C |= 1;
         }
     }
 }
@@ -3032,32 +3047,33 @@ extern u8 D_801376B4[];
 
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
-void func_80128B0C(St05Orb *o) {
+void func_80128B0C(StgRec *arg0) {
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
-    o->f00 |= 6;
-    if (o->f03 == 0) {
-        h = o->f3E;
-        o->f3E = 0;
-        o->f44 = h;
+    ORB->f00 |= 6;
+    if (ORB->f03 == 0) {
+        h = ORB->f3E;
+        ORB->f3E = 0;
+        ORB->f44 = h;
     }
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
-    o->m[0] = 0x1000;
-    o->m[1] = 0;
-    o->m[2] = 0x1000;
-    o->m[3] = 0;
-    o->m[4] = 0x1000;
-    o->m[5] = 0;
-    o->m[6] = 0;
-    o->m[7] = 0;
-    RotMatrixY(o->f0F << 6, (MATRIX *)o->m);
-    o->f40 = 0x808080;
-    o->f10 = PS1_A(D_801376B4);
-    o->f48 = 0;
-    o->f4C = 0;
-    o->f08 = o->f08 + 1;
+    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    ORB->m[0] = 0x1000;
+    ORB->m[1] = 0;
+    ORB->m[2] = 0x1000;
+    ORB->m[3] = 0;
+    ORB->m[4] = 0x1000;
+    ORB->m[5] = 0;
+    ORB->m[6] = 0;
+    ORB->m[7] = 0;
+    RotMatrixY(ORB->f0F << 6, (MATRIX *)ORB->m);
+    ORB->f40 = 0x808080;
+    ORB->f10 = PS1_A(D_801376B4);
+    ORB->f48 = 0;
+    ORB->f4C = 0;
+    ORB->f08 = ORB->f08 + 1;
 }
+#undef ORB
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128BBC);
 
