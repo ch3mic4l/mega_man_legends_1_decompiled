@@ -4017,7 +4017,28 @@ s32 func_80055660(MojiSlot *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055688);
 
+#ifdef NON_MATCHING
+/* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
+ * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
+ * zeroes the counter and returns 1. */
+s32 func_800557B8(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt > 0 && (arg0->flags & 0x40000) != 0) {
+        arg0->cnt--;
+        return 0;
+    }
+    arg0->flags &= 0xEEFFFFFF;
+    arg0->w6C += 3;
+    arg0->cnt = 0;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
 
