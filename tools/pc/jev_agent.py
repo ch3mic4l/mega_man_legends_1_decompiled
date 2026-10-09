@@ -13,6 +13,7 @@ import math
 import random
 
 CELL = 512              # the coarse grid: world units per cell (the player moved ~800 units in a 100-pass walk on the play path)
+SLIDE_MAX = 200         # units: the farthest along a wall a blocked move can slide in one step and still count as a slide (a step is ~160)
 MOVE_EPS = 40           # units: a displacement below this is "no movement"
 TURN_EPS = 100          # yaw units (4096 a turn): a yaw change above this with no movement is "turned"
 STUCK_AFTER = 3         # consecutive steps with a movement action and no effect
@@ -300,13 +301,19 @@ class Agent:
                 if self.prev_action in TRANSLATIONS and moved:
                     wx, wz = world_dir(self.prev_action, self.prev["yaw"])
                     key = (cell_of(self.prev["x"], self.prev["z"]), dominant(wx, wz))
+                    sx, sz = COMPASS4[key[1]]
                     if dominant(dx, dz) == key[1]:           # a walk that went that way takes the failures away
                         self.forget(key)
+                    elif self.slid(wx, wz, dx, dz, sx, sz) and self.can_judge(s):
+                        # a shallow move into a wall slides along it (m7-jevnav r3, the live 4506 dry run: `sidestep_left` at yaw 1865, (-0.96, -0.28),
+                        # at the x = 2593 wall moved z by 44 and x not at all): it "moved", but not along the edge it was meant for, and its other
+                        # component got through, so that component is not what stopped it
+                        self.failure(key, wx, wz, self.prev["z"] if abs(wx) >= abs(wz) else self.prev["x"], slid=True)
                 elif self.prev_action in TRANSLATIONS:
                     # a walk out of a cell that moved nothing (the game takes no input while knocked down, and none in a window). The game does not
                     # slide along a wall (a sidestep into the side wall stands still although its other component is free), so an oblique failure
                     # says nothing about the edge it points at: only a move along the edge's axis counts against it
-                    if not self.prev.get("stun", 0) and not s.get("stun", 0) and self.prev["msg"] == 0 and s["msg"] == 0:
+                    if self.can_judge(s):
                         wx, wz = world_dir(self.prev_action, self.prev["yaw"])
                         key = (cell_of(self.prev["x"], self.prev["z"]), dominant(wx, wz))
                         self.failure(key, wx, wz, self.prev["z"] if abs(wx) >= abs(wz) else self.prev["x"])
@@ -365,16 +372,28 @@ class Agent:
         self.pending.pop(key, None)
         self.align_episodes.pop(key, None)
 
-    def failure(self, key, wx, wz, lateral=0):
+    @staticmethod
+    def slid(wx, wz, dx, dz, sx, sz):
+        """True when a move commanded along (wx, wz) went nowhere along the edge's axis (sx, sz) but along the other one, in the commanded
+        direction and by no more than a step (SLIDE_MAX): a slide along a wall, not a carry (a knock-down, a cutscene) or a teleport."""
+        lat_c, lat = (wz, dz) if sx else (wx, dx)
+        return dx * sx + dz * sz < MOVE_EPS and lat * lat_c > 0 and abs(lat) <= SLIDE_MAX
+
+    def can_judge(self, s):
+        """True when the previous action's effect says something about the map: the game takes no pad input while knocked down or in a window."""
+        return not self.prev.get("stun", 0) and not s.get("stun", 0) and self.prev["msg"] == 0 and s["msg"] == 0
+
+    def failure(self, key, wx, wz, lateral=0, slid=False):
         """One failed move whose world direction (wx, wz) mostly points along the edge `key`, made at position `lateral` along the other axis.
         The game does not slide along a wall, so a move with ANY component into some other wall (the player stands flush against it, or against
         the side of a dead end) fails too, however small the component. The edge is a wall after WALL_AFTER failures of which one was exact (a
         heading on the axis: no minor component at all) or two, with the minor component on opposite sides, were made from the same spot (a
-        side wall can stop only one of them); a slanted move is also counted in `oblique`, which the walk reads to line it up."""
+        side wall can stop only one of them), or one that slid (moved along the wall with its other component: that component got through); a
+        slanted move is also counted in `oblique`, which the walk reads to line it up."""
         major, minor = (wx, wz) if abs(wx) >= abs(wz) else (wz, wx)
         ev = self.pending.setdefault(key, [0, {}, False])
         ev[0] += 1
-        if abs(minor) <= EXACT_TAN * abs(major):
+        if slid or abs(minor) <= EXACT_TAN * abs(major):
             ev[2] = True
         else:
             span = ev[1].setdefault(minor > 0, [lateral, lateral])
@@ -476,6 +495,16 @@ class Agent:
             return turn
         self.align_streak = 0
         return move
+
+    def confirm_due(self, s):
+        """True when the walk toward the nearest unvisited cell has unconfirmed one-sided failures at its first edge and line-up runs left for it."""
+        f = self.frontier(s)
+        if not f:
+            return False
+        key = (cell_of(s["x"], s["z"]), f[0])
+        ev = self.pending.get(key)
+        return (ev is not None and not self.conclusive(ev) and self.align_episodes[key] < ALIGN_EPISODES
+                and abs(misalignment(f[0], s["yaw"])) > math.degrees(math.atan(EXACT_TAN)))
 
     def moves_lead_to(self, s):
         """For each of the four d-pad directions: wall, unvisited or visited_N_times, for the cell the move leads into."""
@@ -651,6 +680,10 @@ class Agent:
             self.hurt_steps += 1
             self.hurt_since_query += 1
             action, how = "lock_on_attack", "hurt fire"
+        elif self.nomove_streak >= ESCAPE_AFTER and self.confirm_due(s):
+            # the failures are one-sided so far (a flush side wall or the edge itself): turn past the axis and try that heading before the escape
+            # sequence takes the player away from the spot, or the edge could never become a wall (m7-jevnav r3)
+            action, how = self.walk_action(s), "confirm"
         elif self.nomove_streak >= ESCAPE_AFTER:
             action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape override"
             self.overrides += 1
