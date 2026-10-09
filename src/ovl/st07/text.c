@@ -549,7 +549,52 @@ void func_80101258(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801012A0);
+/* A stage object reached through its word at +0x44 (or +0x3C) by func_801012A0: the bytes +9, +0xA, +0xC and +0x110 (PS1-layout). */
+typedef struct {
+    u8 pad0[0x9];
+    u8 f09;   /* 0x09 */
+    u8 f0A;   /* 0x0A */
+    u8 pad0B;
+    u8 f0C;   /* 0x0C */
+    u8 pad0D[0x103];
+    u8 f110;  /* 0x110 */
+} StgObjX;
+
+void func_801012A0(StgRec *arg0) {
+    StgObjX *o;
+    StgFx *fx;
+
+    if (arg0->f10 == 0) {
+        PS1_P(StgObjX, *(u32 *)&arg0->f38.z)->f110 = 0xA;
+        o = PS1_P(StgObjX, *(u32 *)&arg0->f44);
+        o->f0C = 1;
+        o->f09 = 6;
+        o->f0A = 0;
+        fx = PS1_P(StgFx, *(u32 *)&arg0->f48);
+        fx->f38.x = 0x180;
+        fx->f38.y = -0xC8;
+        fx->f38.z = 0;
+        fx->f09 = 0;
+    }
+    if (arg0->f10 == 0x1E) {
+        fx = PS1_P(StgFx, *(u32 *)&arg0->f48);
+        fx->f38.x = -0x80;
+        fx->f38.y = -0xC8;
+        fx->f38.z = 0;
+        fx->f09 = 1;
+        fx->f0A = 0;
+    }
+    if (arg0->f10 == 0x28) {
+        o = PS1_P(StgObjX, *(u32 *)&arg0->f44);
+        o->f110 = 9;
+        o->f0C = 0;
+    }
+    if (arg0->f10 == 0x3C) {
+        fx = PS1_P(StgFx, *(u32 *)&arg0->f38);
+        fx->f09 = 2;
+        fx->f0A = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010136C);
 
@@ -585,7 +630,34 @@ void func_80101A54(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101A98);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101AFC);
+void func_80101AFC(StgRec *arg0) {
+    StgFx *fx;
+    StgRec *r;
+
+    if (arg0->f10 == 0) {
+        *PS1_P(u8, arg0->f30) &= 0xFD;
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f09 = 8;
+        fx->f0A = 0;
+        fx->f0C = 1;
+        r = PS1_P(StgRec, arg0->f2C);
+        r->f09 = 5;
+        r->state = 0;
+    }
+    r = PS1_P(StgRec, arg0->f2C);
+    if (*PS1_P(u8, r->f98) == 9) {
+        fx = PS1_P(StgFx, arg0->f28);
+        fx->f0C = 0;
+    }
+    if (arg0->f10 == 0xA) {
+        r = PS1_P(StgRec, arg0->f2C);
+        r->f0C = 1;
+    }
+    if (arg0->f10 == 0xC1) {
+        r = PS1_P(StgRec, arg0->f2C);
+        r->f0C = 0;
+    }
+}
 
 void func_80101BB8(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -1072,7 +1144,30 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801031F0);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103318);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103460);
+extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
+extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
+void func_8010377C(StgRec *);
+
+/* The same set-up as func_80103EDC with the other two tables: the words D_80108C20 and D_80108C24 get the table addresses, then the
+ * counter +8 steps and func_8010377C runs on the record. */
+void func_80103460(StgRec *arg0) {
+    u32 var;
+
+    func_8002F9C4(arg0, 0);
+    func_800322A8(arg0, 0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    if (D_800C1B62[0] == 6) {
+        D_80108C20 = PS1_A(D_8010687C);
+        var = PS1_A(D_801068AC);
+    } else {
+        D_80108C20 = PS1_A(D_8010682C);
+        var = PS1_A(D_80106844);
+    }
+    D_80108C24 = var;
+    arg0->f08 = arg0->f08 + 1;
+    func_8010377C(arg0);
+}
 
 void func_8010351C(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1280,7 +1375,30 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C6C);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103D94);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103EDC);
+extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
+extern u32 D_80108C38, D_80108C3C; /* two addresses (PS1-layout words) */
+void func_80104320(StgRec *);
+
+/* Set-up of the actor slot whose stage byte D_800C1B62 is 6 or not: flag group, animation 0, the two words of the size and colour; the words
+ * D_80108C38 and D_80108C3C get the addresses of the two tables, then the handler func_80104320 runs on it after the counter +8 steps. */
+void func_80103EDC(StgRec *arg0) {
+    u32 var;
+
+    func_8002F9C4(arg0, 0);
+    func_800322A8(arg0, 0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    if (D_800C1B62[0] == 6) {
+        var = PS1_A(D_80106B7C);
+        D_80108C38 = PS1_A(D_80106B7C);
+    } else {
+        D_80108C38 = PS1_A(D_80106B0C);
+        var = PS1_A(D_80106B20);
+    }
+    D_80108C3C = var;
+    arg0->f08 = arg0->f08 + 1;
+    func_80104320(arg0);
+}
 
 void func_80103F90(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1542,7 +1660,28 @@ void func_80104CD4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104CF4);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104D34);
+void func_80104D34(StgFx *arg0) {
+    StgFx *fx;
+    u8 n;
+
+    n = arg0->f0D - 1;
+    arg0->f0D = n;
+    if (((u32)n << 24) == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0xD;
+            fx->f3 = 1;
+            fx->f0C = 0xD;
+            fx->f28 = (s32)PS1_A(arg0);
+            fx->f06 = fx->f06 | 0x20;
+            fx->f2C = (s32)((u32)arg0->f1C << 16);
+            *(u32 *)&fx->pad30[0] = (s32)((u32)arg0->f1E << 16);
+            *(u32 *)&fx->pad30[4] = (s32)((u32)arg0->f20 << 16);
+        }
+        arg0->f0D = (u8)((rand() & 7) + 0x1E);
+    }
+}
 
 void func_80104DF0(u8 *arg0) {
     func_80031988(arg0);
