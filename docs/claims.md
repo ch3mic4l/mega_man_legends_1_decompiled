@@ -2,7 +2,7 @@
 
 Who works on what, so two lanes do not take the same function. One line per claim: lane, scope, state. Update it in the
 same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3`, branch `lane3`), the decomp lane is
-`~/MML1-decomp` (branch `decomp`).
+`~/MML1-decomp` (branch `decomp`). Lane 4 is `~/MML1-lane4` (branch `lane4`): main, MATCHING only, easiest first.
 
 | lane | scope | state |
 |---|---|---|
@@ -22,6 +22,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | the play path from `func_80041158` on (m7-userpath16; `src/main/game_8003BE40.c` and the next stops that are not lane 3's; at most 6 functions; any stop over 1,000 B FUNCTIONAL-first) | done 2026-10-09 (m7-userpath16 r1): six matched (`func_80041158`, `func_800405F4` in `src/main/game_8003BE40.c`; `func_8010673C`, `func_8010226C`, `func_80102410` in `src/ovl/st00/text.c`; `func_80036C50` in `src/main/game_800320B8.c`); the play path now stops at `st00:func_80102600` (612 B), not touched (the cap) |
 | decomp | the play path from `st00:func_80102600` on (m7-userpath17; `src/ovl/st00/text.c` and the next stops that are not lane 3's; at most 6 functions; any stop over 1,000 B FUNCTIONAL-first) | done 2026-10-09 (m7-userpath17 r1): four converted (`st00:func_80102600`, `func_8003648C`, `func_80030628` matched; `func_800364B0` FUNCTIONAL with a test); the play path now stops at `pc_missing_lib: SetRotMatrix` (no HLE), not touched (stop and report) |
 | decomp | libgte HLEs for the play path (m7-gtemat2; `src/pc/psyq/libgte.c`, `tools/pc/redux_gtemat.py`, `src/pc/libgtetest/`; no `src/main`): `SetRotMatrix`, `SetTransMatrix`, `RotTrans`, `OuterProduct12` | done 2026-10-09 (m7-gtemat2 r1): four HLEs, 1,955 cases `MATCH` in `make pc-gtemat`; the play path now stops at `st00:func_801041B0` (708 B asm), not touched (stop and report) |
+| 4 | main, MATCHING only, easiest first (m7-lane4m1): `func_80037664`, `func_80039B80`, `func_80039BA4`, `func_800375D4`, `func_80037634`, `func_800395E8` (`game_80037534.c`), `func_8005D4D4`, `func_80056180`, `func_80057124`, `func_80058C08`, `func_80057708`, `func_80057A94`, `func_80054AB4` (`game_800485E4.c`), `func_80012FA4`, `func_80012FC8` (`game.c`), `func_8002DE04`, `func_8002DE34` (`game_8001F23C.c`), `func_8004594C` (`game_80043F34.c`), `func_8006885C`, `func_800688BC`, `func_800688E4`, `func_80068CB8`, `func_80068BC0` (`game_envelope.c`), `func_8001DEE4` (`game_80017618.c`) | done 2026-10-09 (m7-lane4m1 r1): 24 functions MATCHING |
 
 ## Coordination point: `game_80037534.c`
 
