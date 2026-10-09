@@ -2560,7 +2560,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8012BEC4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8012C03C);
 
-void func_8012C1B4(StgRec *arg0) {
+void func_8012C1B4(StgFx *arg0) {
     arg0->f08 = 1;
 }
 
