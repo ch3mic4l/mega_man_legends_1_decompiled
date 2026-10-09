@@ -38,6 +38,18 @@ static __attribute__((unused)) u32 mp_off(u32 a) {
     return a & 0x1FFFFFFFu;
 }
 #define MP_OFF(a) mp_off(a)
+/* the image offset of a pointer the C dereferences as a primitive struct (POLY_F4, POLY_G4): under the sanitizer build (make pc-san-test) a misaligned one is not a valid run, because UBSan's
+ * alignment check flags the member access although the R3000 executes the byte stores (the normal build keeps those runs) */
+static __attribute__((unused)) int mp_c_follows = 1; /* 0 around a model-only audit (no C runs, so no alignment filter) */
+static __attribute__((unused)) u32 mp_prim(u32 a) {
+#ifdef __SANITIZE_ADDRESS__
+    if (mp_c_follows && (a & 3u) != 0) {
+        sf_oob++;
+    }
+#endif
+    return mp_off(a);
+}
+#define MP_PRIM(a) mp_prim(a)
 #define MP_FLAW_BCE4 12
 #define MP_FLAW_ORDER_COLOUR 13 /* flawed orders only an alias with the tables shows (func_8005BCE4.c) */
 #define MP_FLAW_ORDER_GRAD 14
@@ -68,12 +80,12 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
     if (fl == MP_FLAW_LOAD98) {
         p = sf_ld32(m, r + 0x98u);
     }
-    sf_st8(m, MP_OFF(p) + 3u, fl == 1 ? 4u : 5u);
+    sf_st8(m, MP_PRIM(p) + 3u, fl == 1 ? 4u : 5u);
     p = sf_ld32(m, r + 0x98u);
-    sf_st8(m, MP_OFF(p) + 7u, 0x28u);
+    sf_st8(m, MP_PRIM(p) + 7u, 0x28u);
     p = sf_ld32(m, r + 0x98u);
-    b = sf_ld8(m, MP_OFF(p) + 7u);
-    sf_st8(m, MP_OFF(p) + 7u, b | (fl == 2 ? 0u : 2u));
+    b = sf_ld8(m, MP_PRIM(p) + 7u);
+    sf_st8(m, MP_PRIM(p) + 7u, b | (fl == 2 ? 0u : 2u));
     idx = arg1 * (fl == 3 ? 3u : 6u);
     if (fl == MP_FLAW_ORDER_COLOUR) {
         /* flawed order: the three source bytes are loaded before the first store (only an overlap of the quad with its own table shows it) */
@@ -84,7 +96,7 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
         }
         for (i = 0; i < 3; i++) {
             p = sf_ld32(m, r + 0x98u);
-            sf_st8(m, MP_OFF(p) + 4u + i, (u8)s3[i]);
+            sf_st8(m, MP_PRIM(p) + 4u + i, (u8)s3[i]);
         }
     } else {
         for (i = 0; i < 3; i++) {
@@ -92,22 +104,22 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
                 p = sf_ld32(m, r + 0x98u); /* the destination pointer, then the table byte, then the store */
             }
             src = sf_ld8(m, MP_TBL + idx + i);
-            sf_st8(m, MP_OFF(p) + 4u + i, (u8)src);
+            sf_st8(m, MP_PRIM(p) + 4u + i, (u8)src);
         }
     }
     p = sf_ld32(m, r + 0x9Cu);
-    sf_st8(m, MP_OFF(p) + 3u, 5u);
+    sf_st8(m, MP_PRIM(p) + 3u, 5u);
     p = sf_ld32(m, r + 0x9Cu);
-    sf_st8(m, MP_OFF(p) + 7u, 0x28u);
+    sf_st8(m, MP_PRIM(p) + 7u, 0x28u);
     p = sf_ld32(m, r + 0x9Cu);
-    b = sf_ld8(m, MP_OFF(p) + 7u);
-    sf_st8(m, MP_OFF(p) + 7u, b | (fl == 4 ? 0u : 2u));
+    b = sf_ld8(m, MP_PRIM(p) + 7u);
+    sf_st8(m, MP_PRIM(p) + 7u, b | (fl == 4 ? 0u : 2u));
     for (i = 0; i < 3; i++) {
         if (fl != MP_FLAW_KEEP_FLAT1 || i == 0) {
             p = sf_ld32(m, r + 0x9Cu);
         }
         src = sf_ld8(m, MP_TBL + idx + (fl == 5 ? 0u : 3u) + i);
-        sf_st8(m, MP_OFF(p) + 4u + i, (u8)src);
+        sf_st8(m, MP_PRIM(p) + 4u + i, (u8)src);
     }
     for (i = 0; i < 4; i++) {
         u32 j, c, q;
@@ -118,9 +130,9 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
         if (fl == MP_FLAW_RELOAD_V0) {
             v0 = sf_ld32(m, r + 0xA0u + 4u * i);
         }
-        sf_st8(m, MP_OFF(v0) + 3u, fl == 7 ? 9u : 8u); /* the allocated pointer v0 is kept for this store (no reload) */
+        sf_st8(m, MP_PRIM(v0) + 3u, fl == 7 ? 9u : 8u); /* the allocated pointer v0 is kept for this store (no reload) */
         q = sf_ld32(m, r + 0xA0u + 4u * i);
-        sf_st8(m, MP_OFF(q) + 7u, fl == 10 ? 0x3Au : 0x38u);
+        sf_st8(m, MP_PRIM(q) + 7u, fl == 10 ? 0x3Au : 0x38u);
         if (fl == MP_FLAW_ORDER_GRAD) {
             /* flawed order: the four intensities are loaded before the first channel store */
             u32 g4[4];
@@ -131,7 +143,7 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
             for (j = 0; j < 4; j++) {
                 for (c = 0; c < 3; c++) {
                     q = sf_ld32(m, r + 0xA0u + 4u * i);
-                    sf_st8(m, MP_OFF(q) + GOFF[j] + c, (u8)g4[j]);
+                    sf_st8(m, MP_PRIM(q) + GOFF[j] + c, (u8)g4[j]);
                 }
             }
             continue;
@@ -153,7 +165,7 @@ static __attribute__((unused)) void mp_bce4(SfImg *m, u32 r, u32 arg1, u32 *sp, 
                 if (fl == MP_FLAW_BCE4 && j == 3 && c == 2) {
                     continue; /* a missing store */
                 }
-                sf_st8(m, MP_OFF(q) + GOFF[j] + c, (u8)src);
+                sf_st8(m, MP_PRIM(q) + GOFF[j] + c, (u8)src);
             }
         }
     }

@@ -504,7 +504,9 @@ void functest_func_8005BCE4(void) {
         }
         FT_CHECK(bad > 0);
     }
+    mp_c_follows = 0; /* model against model: no C, so the sanitizer build's alignment filter (mojiprim.h) does not apply */
     pin_audit(400000);
+    mp_c_follows = 1;
     fprintf(stderr, "func_8005BCE4: pin audit: %u valid of 400000 (%u directed, %u of them valid); separations 15:%u 16:%u 17:%u 18:%u 19:%u 20:%u\n", audit_valid, audit_dir, audit_dir_valid, audit_sep[15], audit_sep[16], audit_sep[17], audit_sep[18], audit_sep[19], audit_sep[20]);
     FT_CHECK(audit_valid > 200000 && audit_dir_valid > 80000 && audit_sep[15] > 1000);
     FT_CHECK(audit_sep[16] == 0 && audit_sep[17] == 0 && audit_sep[18] == 0 && audit_sep[19] == 0 && audit_sep[20] == 0);
