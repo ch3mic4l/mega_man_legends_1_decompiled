@@ -28,7 +28,10 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801000AC);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010011C);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010028C);
+extern u32 D_800989FC;
+void func_8010028C(void) {
+    D_800989FC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010029C);
 
