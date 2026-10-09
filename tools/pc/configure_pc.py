@@ -276,7 +276,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $in $out", description="WEAKEN $sym in $in")
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    # --wrap=func_80049C54, func_80030628, func_80033F04, func_80047228: hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
+    # real function, so every other test sees the callee as before
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80033F04 -Wl,--wrap=func_80047228 -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game

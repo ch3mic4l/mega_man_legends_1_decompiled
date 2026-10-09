@@ -718,6 +718,112 @@ static void test_rotations_and_numbers(void) {
     EQ(ratan2(0, 0), 0);   /* [M] returns 0 (the title scene calls it with a still camera) */
 }
 
+/* SetRotMatrix / SetTransMatrix / RotTrans / OuterProduct12, the calls the play path adds (docs/pc-port.md, "libgte set-up and libsys"): hand-derived
+ * cases; the recording comparison is `make pc-gtemat` */
+static void test_play_calls(void) {
+    u32 before[NCREGS];
+    int i;
+    MATRIX m, id;
+    SVECTOR sv;
+    VECTOR a, b, out;
+    s32 flag;
+    static const s16 v[9] = {1, -2, 3, -4, 5, -6, 7, -8, -9};
+    static const s16 ident[9] = {0x1000, 0, 0, 0, 0x1000, 0, 0, 0, 0x1000};
+    static const int rot[5] = {0, 1, 2, 3, 4}, trans[3] = {5, 6, 7};
+
+    for (i = 0; i < NCREGS; i++) {
+        pc_gte_ctc2((u32)i, 0x00030005u * (u32)(i + 1));
+    }
+    /* SetRotMatrix: the nine halfwords in RT's packing (control registers 0 .. 4); the translation is not used and nothing else changes */
+    {
+        const u32 vals[5] = {0xFFFE0001u, 0xFFFC0003u, 0xFFFA0005u, 0xFFF80007u, 0xFFFFFFF7u};
+
+        set_matrix(&m, v, 0x11111111, 0x22222222, 0x33333333);
+        snapshot(before);
+        SetRotMatrix(&m);
+        expect_changed(before, rot, vals, 5, __LINE__);
+    }
+    /* SetTransMatrix: the three translation words in control registers 5 .. 7; the rotation part is not used */
+    {
+        const u32 vals[3] = {0x11111111u, 0x22222222u, 0xFFFFFFFDu};
+
+        set_matrix(&m, v, 0x11111111, 0x22222222, -3);
+        snapshot(before);
+        SetTransMatrix(&m);
+        expect_changed(before, trans, vals, 3, __LINE__);
+    }
+    /* RotTrans(v0, v1, flag): v1 = RT * v0 >> 12 + TR (32-bit words), *flag and the result = FLAG; v1's fourth word is not written */
+    set_matrix(&id, ident, -100, 200, -300);
+    SetRotMatrix(&id);
+    SetTransMatrix(&id);
+    sv = (SVECTOR){1, 2, 3, 0};
+    out = (VECTOR){7, 7, 7, 0x55};
+    flag = 99;
+    EQ(RotTrans(&sv, &out, &flag), 0);
+    EQ(out.vx, -99);
+    EQ(out.vy, 202);
+    EQ(out.vz, -297);
+    EQ(out.pad, 0x55);
+    EQ(flag, 0);
+    EQ(pc_gte_mfc2(9), 0xFFFFFF9Du);        /* IR1 .. IR3 = the results (they fit 16 bits) */
+    EQ(pc_gte_mfc2(10), 0xCAu);
+    EQ(pc_gte_mfc2(11), 0xFFFFFED7u);
+    EQ(pc_gte_mfc2(0), 0x00020001u);        /* VXY0 / VZ0 = v0 */
+    EQ(pc_gte_mfc2(1), 3u);
+    EQ(CREG(0), 0x1000u);                   /* RT and TR are not touched */
+    EQ(CREG(5), 0xFFFFFF9Cu);
+    sv = (SVECTOR){-1, -2, -3, 0};          /* the RT * v0 term is floored: -4096 >> 12 = -1 */
+    RotTrans(&sv, &out, &flag);
+    EQ(out.vx, -101);
+    EQ(out.vy, 198);
+    EQ(out.vz, -303);
+    /* a result beyond 16 bits saturates IR (FLAG bits 24 .. 22 for IR1 .. IR3) while MAC and v1 keep the 32-bit value; the error bit 31 is the OR */
+    set_matrix(&m, ident, 0x7FFFFFFF, 0x7FFFFFFF, 0x7FFFFFFF);
+    SetTransMatrix(&m);
+    sv = (SVECTOR){-1, -2, -3, 0};
+    EQ((u32)RotTrans(&sv, &out, &flag), 0x81C00000u);
+    EQ(out.vx, 0x7FFFFFFE);
+    EQ(out.vy, 0x7FFFFFFD);
+    EQ(out.vz, 0x7FFFFFFC);
+    EQ((u32)flag, 0x81C00000u);
+    EQ(pc_gte_mfc2(9), 0x7FFFu);
+    EQ(CREG(31), 0x81C00000u);
+
+    /* OuterProduct12(v0, v1, v2): the cross product shifted right by 12 (floor); RT is put back, FLAG is the command's */
+    for (i = 0; i < NCREGS; i++) {
+        pc_gte_ctc2((u32)i, 0x00050003u * (u32)(i + 1));
+    }
+    snapshot(before);
+    a = (VECTOR){0x2000, 0x3000, 0x4000, 0};
+    b = (VECTOR){5, 6, 7, 0};
+    out = (VECTOR){7, 7, 7, 0x55};
+    OuterProduct12(&a, &b, &out);
+    EQ(out.vx, 3 * 7 - 4 * 6);
+    EQ(out.vy, 4 * 5 - 2 * 7);
+    EQ(out.vz, 2 * 6 - 3 * 5);
+    EQ(out.pad, 0x55);
+    for (i = 0; i < NCREGS; i++) {
+        if (i != 31) {
+            EQ(CREG(i), before[i]);
+        }
+    }
+    a = (VECTOR){1, 0, 0, 0};               /* 1 * -1 >> 12 = -1: an arithmetic shift, not a division */
+    b = (VECTOR){0, -1, 0, 0};
+    OuterProduct12(&a, &b, &out);
+    EQ(out.vx, 0);
+    EQ(out.vy, 0);
+    EQ(out.vz, -1);
+    b = (VECTOR){0, 1, 0, 0};
+    OuterProduct12(&a, &b, &out);
+    EQ(out.vz, 0);
+    a = (VECTOR){0x7FFF, 0x7FFF, 0x7FFF, 0};    /* the products are 32 bit: 0x7FFF * 0x7FFF - 0x7FFF * -0x8000 = 0x7FFF * 0xFFFF, shifted */
+    b = (VECTOR){0x7FFF, -0x8000, 0x7FFF, 0};
+    OuterProduct12(&a, &b, &out);
+    EQ(out.vx, (0x7FFF * 0x7FFF - 0x7FFF * -0x8000) >> 12);
+    EQ(out.vy, 0);
+    EQ(out.vz, (0x7FFF * -0x8000 - 0x7FFF * 0x7FFF) >> 12);
+}
+
 static void test_stage_calls(void) {
     VECTOR a, b, out;
     SVECTOR sn, so;
@@ -904,6 +1010,10 @@ static u32 rp_MulMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return p
 static u32 rp_ApplyMatrixLV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrixLV(H(MATRIX, a), H(VECTOR, b), H(VECTOR, c))); }
 static u32 rp_ScaleMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(ScaleMatrix(H(MATRIX, a), H(VECTOR, b))); }
 static u32 rp_OuterProduct0(u32 a, u32 b, u32 c, u32 d) { (void)d; OuterProduct0(H(VECTOR, a), H(VECTOR, b), H(VECTOR, c)); return 0; }
+static u32 rp_OuterProduct12(u32 a, u32 b, u32 c, u32 d) { (void)d; OuterProduct12(H(VECTOR, a), H(VECTOR, b), H(VECTOR, c)); return 0; }
+static u32 rp_SetRotMatrix(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; SetRotMatrix(H(MATRIX, a)); return 0; }
+static u32 rp_SetTransMatrix(u32 a, u32 b, u32 c, u32 d) { (void)b; (void)c; (void)d; SetTransMatrix(H(MATRIX, a)); return 0; }
+static u32 rp_RotTrans(u32 a, u32 b, u32 c, u32 d) { (void)d; return (u32)RotTrans(H(SVECTOR, a), H(VECTOR, b), H(s32, c)); }
 static u32 rp_NormalColorCol(u32 a, u32 b, u32 c, u32 d) { (void)d; NormalColorCol(H(SVECTOR, a), H(CVECTOR, b), H(CVECTOR, c)); return 0; }
 static u32 rp_VectorNormal(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return (u32)VectorNormal(H(VECTOR, a), H(VECTOR, b)); }
 static u32 rp_VectorNormalS(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; VectorNormalS(H(VECTOR, a), H(SVECTOR, b)); return 0; }
@@ -922,6 +1032,10 @@ static const ReplayFn replay_fns[] = {
     {"ScaleMatrix", 2, 3, 'p', rp_ScaleMatrix},           {"SquareRoot0", 1, 0, 'i', rp_SquareRoot0},
     {"ratan2", 2, 0, 'i', rp_ratan2},
     {"OuterProduct0", 3, 7, 'v', rp_OuterProduct0},
+    {"OuterProduct12", 3, 7, 'v', rp_OuterProduct12},
+    {"SetRotMatrix", 1, 1, 'v', rp_SetRotMatrix},
+    {"SetTransMatrix", 1, 1, 'v', rp_SetTransMatrix},
+    {"RotTrans", 3, 7, 'i', rp_RotTrans},
     {"NormalColorCol", 3, 7, 'v', rp_NormalColorCol},
     {"VectorNormal", 2, 3, 'i', rp_VectorNormal},
     {"VectorNormalS", 2, 3, 'v', rp_VectorNormalS},
@@ -1117,6 +1231,7 @@ int main(int argc, char **argv) {
     test_matrix_math();
     test_rotations_and_numbers();
     test_stage_calls();
+    test_play_calls();
     test_fatal_paths();
     if (n_failed != 0) {
         printf("pc-libgtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

@@ -5321,7 +5321,77 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030418);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030604);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030628);
+void SetRotMatrix(MATRIX *m);
+void SetTransMatrix(MATRIX *m);
+s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
+
+/* Where the player work pl lies seen from the actor record obj turned by arg4 (the angle is 0x800 - arg4): b := the offset rotated by that angle. The answer
+ * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
+ * when b.z >= 0; y: |z|; z: |x|). */
+s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 arg4) {
+    MATRIX m;
+    SVECTOR d;
+    s32 flag;
+    s32 r;
+    s32 x;
+    s32 dy;
+
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
+    d.vx = *(u16 *)(pl + 0x14) - *(u16 *)(obj + 0x14);
+    dy = *(u16 *)(pl + 0x16) - *(u16 *)(obj + 0x16);
+    ((s32 *)&m)[0] = 0x1000;
+    d.vy = dy;
+    d.vz = *(u16 *)(pl + 0x18) - *(u16 *)(obj + 0x18);
+    RotMatrixY(0x800 - arg4, &m);
+    SetRotMatrix(&m);
+    SetTransMatrix(&m);
+    RotTrans(&d, b, &flag);
+    x = b->vx;
+    r = (u32)x >> 31;
+    if (b->vy < 0) {
+        r |= 4;
+    }
+    if (b->vz < 0) {
+        r |= 0x10;
+    } else {
+        s32 sh = 9 - a->vx;
+
+        if (x >= 0 ? (x << sh) < b->vz : (-x << sh) < b->vz) {
+            r |= 2;
+        }
+    }
+    {
+        s32 t, sh = 9 - a->vy;
+
+        if (b->vy >= 0) {
+            t = b->vy << sh;
+        } else {
+            t = -b->vy << sh;
+        }
+        if (b->vz >= 0 ? t < b->vz : t < -b->vz) {
+            r |= 8;
+        }
+    }
+    {
+        s32 t, sh = 9 - a->vz;
+
+        if (b->vz >= 0) {
+            t = b->vz << sh;
+        } else {
+            t = -b->vz << sh;
+        }
+        if (b->vx >= 0 ? t < b->vx : t < -b->vx) {
+            r |= 0x20;
+        }
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8003081C);
 

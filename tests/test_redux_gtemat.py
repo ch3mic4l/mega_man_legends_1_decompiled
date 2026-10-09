@@ -24,6 +24,8 @@ TITLE_RUNG = ["SetBackColor", "SetFarColor", "SetColorMatrix", "SetLightMatrix",
               "TransposeMatrix", "MulMatrix0", "ApplyMatrix", "ApplyMatrixLV", "ScaleMatrix", "SquareRoot0", "ratan2"]
 STAGE_RUNG = ["OuterProduct0", "NormalColorCol", "VectorNormal", "VectorNormalS", "ApplyMatrixSV", "RotMatrixX", "RotMatrixZ", "MulMatrix"]
 
+PLAY_RUNG = ["SetRotMatrix", "SetTransMatrix", "RotTrans", "OuterProduct12"]
+
 W = " ".join(f"{i:08x}" for i in range(64))
 
 
@@ -94,10 +96,10 @@ def test_structure_layouts():
 
 def test_plan_covers_the_title_rung_deterministically():
     a = rg.make_steps(None, 20, 1)
-    assert {s["fn"] for s in a} == set(TITLE_RUNG + STAGE_RUNG)
+    assert {s["fn"] for s in a} == set(TITLE_RUNG + STAGE_RUNG + PLAY_RUNG)
     assert a == rg.make_steps(None, 20, 1) and a != rg.make_steps(None, 20, 2)
     assert {s["fn"] for s in rg.make_steps({"ratan2"}, 5, 1)} == {"ratan2"}
-    for fn in TITLE_RUNG + STAGE_RUNG:
+    for fn in TITLE_RUNG + STAGE_RUNG + PLAY_RUNG:
         tags = [s["tag"] for s in a if s["fn"] == fn]
         assert len(tags) == len(set(tags)) > 20 and all(re.fullmatch(r"\S+", t) for t in tags)
     assert set(rg.BUILDERS) <= set(rg.FUNCTIONS)
@@ -599,3 +601,27 @@ def test_recorded_bios_reads_the_sidecar_and_says_unknown_when_it_is_missing(tmp
     assert gc.recorded_bios(f) == "SCPH-7001 (US) (502224b6)"
     f.write_text("something else\n")
     assert gc.recorded_bios(f) == "?"
+
+
+def test_play_path_plan_reaches_the_flag_and_saturation_cases():
+    """RotTrans: the matrix and translation come from the control registers (`pre`), the translations reach the 32-bit extremes (the IR
+    saturation FLAG bits), the flag word and the vector are looked at; OuterProduct12: products around 2**12 and the 32-bit extremes; the
+    two setters load a matrix with its translation different from zero."""
+    steps = rg.make_steps(set(PLAY_RUNG), 50, 1)
+    rt = [s for s in steps if s["fn"] == "RotTrans"]
+    assert all(set(s["pre"]) == set(range(32, 40)) for s in rt)
+    assert {tuple(s["pre"][37 + k] for k in range(3)) for s in rt} >= {(0xFFFFFFFF & ((1 << 31) - 1),) * 3, (1 << 31,) * 3}
+    assert all({t for t, _, _ in s["look"]} == {"o", "f", "i"} for s in rt)
+    op = [s for s in steps if s["fn"] == "OuterProduct12"]
+    firsts = {struct.unpack("<3i", dict(s["mem"])[s["args"][0]][:12]) for s in op}
+    assert (0x1000, 0x1000, 0x1000) in firsts and (0x7FFF,) * 3 in firsts and (-0x8000,) * 3 in firsts
+    for fn in ("SetRotMatrix", "SetTransMatrix"):
+        ms = [s for s in steps if s["fn"] == fn]
+        assert len({dict(s["mem"])[s["args"][0]] for s in ms}) == len(ms)
+        assert any(struct.unpack("<3i", dict(s["mem"])[s["args"][0]][20:32]) != (0, 0, 0) for s in ms)
+
+
+def test_rt_pre_lays_out_the_control_registers():
+    pre = rg.rt_pre(((1, -2, 3), (-4, 5, -6), (7, -8, -9)), (10, -1, 1 << 31))
+    assert [pre[32 + k] for k in range(5)] == [0xFFFE0001, 0xFFFC0003, 0xFFFA0005, 0xFFF80007, 0xFFFFFFF7]
+    assert [pre[37 + k] for k in range(3)] == [10, 0xFFFFFFFF, 0x80000000]

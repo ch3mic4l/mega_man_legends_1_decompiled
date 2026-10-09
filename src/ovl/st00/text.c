@@ -843,7 +843,82 @@ void func_80102410(StgRec *arg0) {
     arg0->f15E = 0x4210;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102600);
+extern u32 D_8011BEA8[];
+s32 func_8003648C(void *, void *);
+void func_80047228(void *, void *, s32);
+void func_80103FAC(StgRec *);
+void func_801041B0(StgRec *);
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
+ * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
+ * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else func_80103FAC; any other: 9 or func_80103FAC), clears +0xA, flag
+ * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
+ * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
+void func_80102600(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    StgFx *fx;
+
+    if (!(arg0->f03 & 0x20) && func_8003648C((u8 *)arg0 + 0x34C, arg0) != 0) {
+        *(u16 *)((u8 *)arg0 + 0x328) |= 0x10;
+    } else {
+        *(u16 *)s &= 0xFFEF;
+    }
+    if (*(u16 *)s & 2) {
+        func_801041B0(arg0);
+    }
+    PS1_FN(StgFn, D_8011BEA8[arg0->f09])(arg0);
+    if (*(u16 *)s & 1) {
+        switch (arg0->f09) {
+        case 1:
+            arg0->f09 = arg0->f0E;
+            break;
+        case 6:
+            if (*(s16 *)((u8 *)arg0 + 0x6E) < 0x33) {
+                arg0->f09 = 5;
+            } else if (*(u16 *)s & 0x10) {
+                arg0->f09 = 9;
+            } else {
+                func_80103FAC(arg0);
+            }
+            break;
+        default:
+            if (*(u16 *)s & 0x10) {
+                arg0->f09 = 9;
+            } else {
+                func_80103FAC(arg0);
+            }
+            break;
+        }
+        *(u16 *)&arg0->state = 0;
+        arg0->f03 &= 0xBF;
+        *(u16 *)s &= 0xFFFE;
+    }
+    if (*(s16 *)(s + 0x34) != 0) {
+        *(s16 *)(s + 0x34) -= 1;
+    }
+    if (*(s16 *)(s + 0x36) != 0) {
+        *(s16 *)(s + 0x36) -= 1;
+    }
+    if (*(s16 *)(s + 0xA) != 0) {
+        *(s16 *)(s + 0xA) -= 1;
+    }
+    if (*(u16 *)s & 0x40) {
+        *(u16 *)(s + 0x38) -= 1;
+        if (*(s16 *)(s + 0x38) < 0) {
+            fx = (StgFx *)func_80031618();
+            *(u32 *)(s + 0x40) = PS1_A(fx);
+            if (fx != 0) {
+                fx->kind = 5;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = arg0->pos;
+            }
+            func_80031824((u8 *)arg0);
+            func_80047228(arg0, (u8 *)arg0 + 0x180, *(s16 *)(s + 6));
+            func_8001A050(0xA1, (StgPos *)((u8 *)arg0 + 0x180));
+        }
+    }
+}
 
 void func_80102864(u8 *arg0) {
     func_80031824(arg0);
