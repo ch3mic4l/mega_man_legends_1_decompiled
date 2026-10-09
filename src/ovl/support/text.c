@@ -1,12 +1,24 @@
 #include "common.h"
 #include "actoranim.h"
+#include "ps1ptr.h"
 
 void func_801D9C74(void);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
+typedef void SupFn(void);
+extern u32 D_801DC174[];
+extern u8 D_801DC208;
+extern s16 D_801DC210;
+extern s16 D_801DC29C;
 
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8130);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D816C);
+/* Calls the handler the table D_801DC174 gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
+s16 func_801D816C(void) {
+    PS1_FN(SupFn, D_801DC174[D_801DC208])();
+    return D_801DC210;
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
 
@@ -36,7 +48,18 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D86C4);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8704);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D87CC);
+/* Once the timer D_801DC29C is set, runs func_800322A8 with it and clears it; otherwise the animation tick. */
+void func_801D87CC(void *arg0) {
+    s16 *timer;
+
+    timer = &D_801DC29C;
+    if (*timer != 0) {
+        func_800322A8((u8 *)arg0, *timer, 0);
+        *timer = 0;
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_801D881C(void) {}
 
