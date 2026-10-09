@@ -575,7 +575,9 @@ void func_80111D4C(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111D6C);
+void func_80111D6C(StgRec *arg0) {
+    arg0->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111D78);
 

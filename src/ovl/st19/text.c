@@ -619,7 +619,9 @@ void func_80108018(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80108038);
+void func_80108038(StgRec *arg0) {
+    arg0->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80108044);
 
