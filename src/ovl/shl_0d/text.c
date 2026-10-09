@@ -1,11 +1,17 @@
 #include "common.h"
+#include "ps1ptr.h"
+#include "ovl/stgrec.h"
 
 extern u8 D_800B51B0[]; /* Player_work: the player's actor record (PS1-layout; game_8003BE40.c) */
 extern u16 D_800B52CC;
 extern u16 D_800B52EC;
 s32 func_8004324C(void *rec);
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8804);
+extern u32 D_800D92B4[];
+
+void func_800D8804(StgRec *arg0) {
+    PS1_FN(StgFn, D_800D92B4[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8840);
 

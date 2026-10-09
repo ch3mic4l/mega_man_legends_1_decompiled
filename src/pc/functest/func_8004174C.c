@@ -32,10 +32,11 @@
  * func_8005D938 returns D_800BBD87 unless D_800BBD94 > 0; func_8005D98C sets D_800BBD87 = 1 and calls func_8005D4F8 unless D_800BBD94 > 0; func_80041A44(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
  * func_80031198: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
- * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) = 0 counts), every byte of the three windows not listed stays as it was:
+ * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
  * model == literal image == C on the complete image. (2) `model()`, the asm with its registers over `ps1ram` (every load sees the stores before it, the real
- * callee chain: the production func_8005D8C4, func_8005D938, func_8005D98C, func_80041A44, func_80031198, ratan2 and rand; the library arctangent catan has no
- * HLE, so `psyq_catan` below is the test's own stand-in, 0 for 0); on seeded random scenes the C and the model must agree on the image; path counters assert that the
+ * callee chain: the production func_8005D8C4, func_8005D938, func_8005D98C, func_80041A44, func_80031198, ratan2, rand and the library arctangent psyq_catan, whose HLE
+ * since m7-catan is the real one; it reads its arctangent table from ps1ram (D_80092B64), which is zero in the test's RAM: the test writes a table from the
+ * formula round(4096 / (2 pi) * atan(2^-i)) there and restores it); on seeded random scenes the C and the model must agree on the image; path counters assert that the
  * scenes reach every path of the function and of its callee inputs (the model counts them); the record place B is a share of the scenes. The collateral-store control
  * applies a stray store to both results of every row, and four flawed models (the multiplier byte loaded unsigned, the final rec[0x71] byte read after the
  * angle/switch block but before the state-helper calls (only the place-C row fails it), the rec[0x73] load hoisted before the calls, ratan2's arguments swapped)
@@ -50,6 +51,7 @@
 #include "kernel.h"
 #include "psyq/libgte.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -182,13 +184,19 @@ static u32 sra(u32 x, int n) {
     return r;
 }
 
-/* the test's own arctangent: deterministic, 0 for 0 (the library's catan has no HLE) */
+extern s32 D_80092B64[12]; /* libgte's arctangent words: catan reads them, they are zero in the test's RAM until filled */
+
+/* the arctangent argument func_80031198 passes to the library's catan (the real psyq_catan runs, docs/pc-port.md "libgte set-up and libsys"): counted at the model's
+ * call of func_80031198 from the same two vectors, so that the scenes are known to reach a nonzero argument */
 static unsigned catan_calls, catan_nonzero;
-s32 psyq_catan(s32 x) {
-    catan_calls++;
-    if (x != 0)
-        catan_nonzero++;
-    return (x >> 5) % 1000;
+static void count_catan(u32 a, u32 b) {
+    s32 dz = (s32)((u32)(ld16s(b + 4) - ld16s(a + 4)) << 4), dx = (s32)((u32)(ld16s(b) - ld16s(a)) << 16);
+
+    if (dz != 0) {
+        catan_calls++;
+        if ((dz > 0 ? dx / dz : -dx / dz) != 0)
+            catan_nonzero++;
+    }
 }
 
 enum {
@@ -260,6 +268,7 @@ L800417C4:
     if (v0 == 0)
         goto L800417FC;
     cov[C_V_ZERO_P6]++;
+    count_catan(a0, s0 + 0x14);
     v0 = (u32)func_80031198(PS1_P(SVECTOR, a0), PS1_P(SVECTOR, s0 + 0x14));
     a0 = v0;
     goto L80041810;
@@ -587,7 +596,7 @@ static const Row rows[] = {
     {"v 0, +6 != 0, dz > 0, dx 0: catan(0) + 0x800, 71 = 3", 0, 0,
      {VINIT, RF(0x190, 2, 10), RF(0x194, 2, 50), RF(0x196, 2, 7), RF(0x14, 2, 10), RF(0x18, 2, 60)},
      {VWANT, RF(0x71, 1, 3), RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
-    {"v 0, +6 != 0, dz < 0, dx 0: 0, 71 = 1", 0, 0,
+    {"v 0, +6 != 0, dz < 0, dx 0: (0x1000 - catan(0)) & 0xFFF, 71 = 1", 0, 0,
      {VINIT, RF(0x190, 2, 10), RF(0x194, 2, 50), RF(0x196, 2, 1), RF(0x14, 2, 10), RF(0x18, 2, 40)},
      {VWANT, RF(0x71, 1, 1), RF(0x56, 2, 0xFF80), RF(0xB, 1, 1)}},
     {"v 0x81: 116 += 0x800, no case, B 1", 0, 0,
@@ -885,7 +894,11 @@ void functest_func_8004174C(void) {
     int i, k, layout;
     u32 seed;
     unsigned before, layoutB = 0;
+    s32 old_table[12];
 
+    memcpy(old_table, D_80092B64, sizeof(old_table));
+    for (i = 0; i < 12; i++)
+        D_80092B64[i] = (s32)lround(4096.0 / (2.0 * M_PI) * atan(pow(2.0, -(double)i)));
     find_seeds();
     for (i = 0; i < NROWS; i++)
         run_row(&rows[i]);
@@ -935,4 +948,5 @@ void functest_func_8004174C(void) {
     }
     FT_CHECK(catan_calls > 300 && catan_nonzero > 100);
     FT_CHECK(fails == 0);
+    memcpy(D_80092B64, old_table, sizeof(old_table));
 }

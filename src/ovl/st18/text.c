@@ -247,7 +247,7 @@ void func_80101988(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801019CC);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A38);
+void func_80101A38(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
 
