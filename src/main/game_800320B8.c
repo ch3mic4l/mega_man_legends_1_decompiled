@@ -581,7 +581,12 @@ void func_8003346C(u8 *arg0) {
     func_80033598(arg0, &m);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800334C4);
+void func_800334C4(u8 *arg0) {
+    MATRIX m;
+
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), &m);
+    func_80033598(arg0, &m);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033500);
 
