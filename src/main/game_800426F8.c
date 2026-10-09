@@ -1,7 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-typedef void ObjFn(void *rec);
+typedef void ObjFn(u8 *rec);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800426F8);
 
