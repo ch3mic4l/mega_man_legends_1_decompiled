@@ -1,6 +1,6 @@
 # Agent team (Herdr)
 
-Up to eight Herdr panes (plus the optional automater, below) share this repo and this CLAUDE.md:
+Up to seven Herdr panes (plus the optional automater, below: eight in all) share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coders, and routes every diff to the reviewer before it's committed.
@@ -42,16 +42,17 @@ automater    | coder2 | coder4 | reviewer2
 ```
 
 The tree is a chain of right splits, orchestrator column | (coder column | (coder3 column | (reviewer column))), so with C worker columns
-the root split gives the orchestrator column 1 of C+1 (`0.25` for the six-worker grid, `0.3333` for four or five) and the split between worker
-column j and the ones after it keeps 1 of C-j for column j (`0.5` for the last two columns); every down split (orchestrator over
+the root split gives the orchestrator column 1 of C+1 (`0.25` for five or six workers, three worker columns; `0.3333` for three or four, two columns; `0.5` for one) and the split between
+worker column j (numbered from 0) and the ones after it keeps 1 of C-j for column j (`0.5` for the last two columns); every down split (orchestrator over
 automater, the two workers of a column) is `0.5`. The orchestrator is the pane running the script and
 cannot be moved, and `herdr pane split` splits only the pane it is given, so a root right split exists only
 while the automater is out of the tab: the script **parks** it (`herdr pane move <pane> --new-tab --label ...
 --no-focus`; the pane id, its terminal and the running session stay as they are) and builds the columns first: the
-coder is split right of the orchestrator (`--ratio 0.3333`, the orchestrator's share), the top of the next column
-right of the coder (`0.5`, the coder's share of the two worker columns); then the second pane of each column down
-from its top (`0.5`). That is the creation order (coder, coder3, reviewer, then coder2, coder4, reviewer2 with all six; the state file lists
-the panes in it). Then it **puts the automater back** below the orchestrator
+coder is split right of the orchestrator (`--ratio` the orchestrator's share, `0.25` with six workers), the top of
+the next column right of the coder (the coder's share of the worker columns still to come: `0.3333` with three
+columns), the top of the last column right of that one (`0.5`); then the second pane of each column down from its top
+(`0.5`). With four workers (two columns) the shares are `0.3333` and `0.5`. That is the creation order (coder, coder3,
+reviewer, then coder2, coder4, reviewer2 with all six; the state file lists the panes in it). Then it **puts the automater back** below the orchestrator
 (`herdr pane move <pane> --tab <our tab> --target-pane <orchestrator> --split down --ratio 0.5 --no-focus`; the
 temporary tab disappears when it empties) before any agent is started: the automater is out of our tab for a few
 herdr calls only. A move counts only if herdr answers `changed: true` (a refused move, `changed: false`
@@ -83,7 +84,7 @@ After the splits the script reads `herdr pane layout` and fixes any split whose 
 one (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal. The expected
 ratio follows from where a split sits, keyed by the split's direction and its origin (the top-left pane): a down
 split is `0.5`; the right split whose origin is the orchestrator holds 1 of C+1, the one whose origin is the top pane
-of worker column j holds 1 of C-j. Only splits made of our own panes (the orchestrator, the workers, and the automater
+of worker column j (from 0) holds 1 of C-j. Only splits made of our own panes (the orchestrator, the workers, and the automater
 when it sat alone below us) are judged: a split that also holds another pane of the tab (the automater beside us, a
 third pane) is the user's and is left alone. Measured on herdr
 (2026-10-02): `--ratio` is the share of the *existing* pane (the first child); `pane resize --amount` is a
@@ -121,7 +122,7 @@ brief, close-by-name and orphan-pass rules. It is briefed with the "Coder brief"
 act on whichever reviewer is selected), role and agent `mml-reviewer2`, `MML_REVIEWER2=0` to leave it out (its
 pane, if the user has one, is then not touched either, and the record is kept). It has no worktree. Unlike the
 reviewer its failure is not fatal: bringing it up runs in a subshell, a start, `/rename` or brief that fails is a
-WARN (`WARN: mml-reviewer2: ... (non-fatal)`), the closing `EXIT` trap does not run for it, and its pane stays
+WARN (`WARN: mml-reviewer2: ... (non-fatal)`; this includes a `/rename` after which the session title does not read `MML Reviewer 2`: the script reads `herdr agent get` → `terminal_title_stripped` back (`MML Reviewer 2 | <directory>`), sends `/rename` again up to 3 times with 5 reads each, and only then gives up; the reviewer's own `/rename` is not read back: its title is cosmetic, it has run unverified since 2026-10-01, and a new fatal condition on the required reviewer's path is not worth it), the closing `EXIT` trap does not run for it, and its pane stays
 recorded for the next run's orphan pass.
 
 **Test seam.** `MML_TEAM_PREFIX` (default `mml`) is the prefix of every agent name the script looks up, closes
@@ -129,7 +130,7 @@ and creates; `tests/test_team_sh.py` and any throwaway-workspace run use another
 the live team by name. The state file, lock and log are per prefix too (`$CACHE_DIR/<prefix>-team.panes`,
 `.lock`, `.log`; the default prefix keeps `mml-team.*`), so a prefixed run neither closes nor rewrites the live
 team's recorded panes. `should_run()` still refuses the real `mml-*` worker names, and the real `mml-automater`
-is never closed, whatever the prefix.
+is never closed, whatever the prefix. `MML_TEAM_TITLE_SLEEP` (default 1) is the seconds between the title reads after reviewer2's `/rename`; the tests set it to 0.
 
 ## Report files and `tools/await.sh`
 

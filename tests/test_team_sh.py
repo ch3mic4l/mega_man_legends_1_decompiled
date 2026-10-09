@@ -34,7 +34,9 @@ ratio herdr "stores" instead of the one asked for; `bad_origin` shifts every spl
 worktree (a real git repo as the project dir, the worktree next to it at $HOME/MML1-decomp on `decomp` / $HOME/MML1-lane3
 on `lane3` / $HOME/MML1-lane4 on `lane4`), `reviewer2` (default off: the script runs with MML_REVIEWER2=0 so the older
 cases keep their layout) enables the second reviewer, `start_fail_names` makes `agent start` of those names fail and
-`start_failures2` is `start_failures` for mml-reviewer2.
+`start_failures2` is `start_failures` for mml-reviewer2. A started Codex has the title "Codex"; `/rename X` makes
+`agent get` answer `terminal_title_stripped` "X | MML1", except that `rename_ignore` ({agent name: n}) makes the
+first n renames of that agent leave it unchanged.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
@@ -351,7 +353,8 @@ STUB = textwrap.dedent(
             if a["name"] == name:
                 fail("agent_name_taken", "already used")
         st["agents"] = [a for a in st["agents"] if a["pane_id"] != pane]
-        st["agents"].append({"name": name, "pane_id": pane, "terminal_id": st["panes"][pane]})
+        st["agents"].append({"name": name, "pane_id": pane, "terminal_id": st["panes"][pane],
+                             "terminal_title_stripped": "Codex"})
         out({"agent": {"name": name}})
     elif cmd == ["agent", "prompt"]:
         if args[2] in st["brief_fail_names"]:
@@ -381,6 +384,12 @@ STUB = textwrap.dedent(
                 if sc.get("pane_get_mode"):  # what `pane get <reviewer pane>` answers from now on
                     st["pane_get_mode"], st["pane_get_pane"] = sc["pane_get_mode"], pane
                 fail(sc["code"])
+        a = by_target(args[2])
+        if a and args[3].startswith("/rename "):  # the title shows what /rename set, unless told to ignore it
+            if st["rename_ignore"].get(args[2], 0) > 0:
+                st["rename_ignore"][args[2]] -= 1
+            else:
+                a["terminal_title_stripped"] = args[3][len("/rename "):] + " | MML1"
         out({"ok": True})
     else:
         fail("stub_unhandled", " ".join(args))
@@ -423,7 +432,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              bad_origin=False, ratio_override=None, move_fails=None, move_noop=None, third_pane=False,
              coder2=None, coder3=None, coder4=None, reviewer2=False, start_failures2=(), start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
              get_fails_after_move=(), signal_on_move=False, reuse_after_move=None, cache_files=None,
-             get_fail_n=-1, clear_failures=()):
+             get_fail_n=-1, clear_failures=(), rename_ignore=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -473,6 +482,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "split_fails": list(split_fails),
         "start_failures": list(start_failures), "start_failures2": list(start_failures2), "prompt_failures": list(prompt_failures),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
+        "rename_ignore": dict(rename_ignore or {}),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -482,6 +492,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "HERDR_PANE_ID": "w9:p1",
         "CLAUDE_PROJECT_DIR": str(project),
         "STUB_STATE": str(state),
+        "MML_TEAM_TITLE_SLEEP": "0",
     }
     if not reviewer2:
         env["MML_REVIEWER2"] = "0"
@@ -1921,6 +1932,55 @@ def test_reviewer2_failure_is_not_fatal(tmp_path, scenario):
     assert "mml-reviewer briefed" in proc.stderr and "team setup complete" in proc.stderr
     assert "mml-reviewer2 w9:p16" in (tmp_path / "cache" / "mml-team.panes").read_text()
     assert tab_shape(st) == ("right", 0.25, LEFT, GRID6)
+
+
+def _calls_of(st, name):
+    return [(i, c) for i, c in enumerate(st["calls"]) if c[2:3] == [name] and c[:2] in (["agent", "prompt"], ["agent", "get"])]
+
+
+def test_reviewer2_is_accepted_only_once_its_title_is_observed(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True)
+    assert proc.returncode == 0, proc.stderr
+    calls = _calls_of(st, "mml-reviewer2")
+    kinds = [("rename" if c[0] == "agent" and c[1] == "prompt" and "/rename" in c[3] else
+              "brief" if c[1] == "prompt" else "get") for _, c in calls]
+    assert kinds == ["rename", "get", "brief"]  # read back before the brief
+    assert 'mml-reviewer2 title is "MML Reviewer 2"' in proc.stderr
+
+
+def test_reviewer2_rename_is_sent_again_while_the_title_is_unchanged(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, rename_ignore={"mml-reviewer2": 2})
+    assert proc.returncode == 0, proc.stderr
+    renames = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer2"] and "/rename" in c[3]]
+    assert len(renames) == 3 and proc.stderr.count('title is not "MML Reviewer 2" after /rename') == 2
+    assert "WARN: mml-reviewer2" not in proc.stderr and "mml-reviewer2 briefed" in proc.stderr
+    assert next(a for a in st["agents"] if a["name"] == "mml-reviewer2")["terminal_title_stripped"] == "MML Reviewer 2 | MML1"
+    # nothing was briefed before the title was seen
+    last_rename = max(i for i, c in enumerate(st["calls"])
+                      if c[:3] == ["agent", "prompt", "mml-reviewer2"] and "/rename" in c[3])
+    first_brief = min(i for i, c in enumerate(st["calls"])
+                      if c[:3] == ["agent", "prompt", "mml-reviewer2"] and "/rename" not in c[3])
+    assert last_rename < first_brief
+
+
+def test_reviewer2_title_never_changing_is_a_non_fatal_warning(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True,
+                        rename_ignore={"mml-reviewer2": 99})
+    assert proc.returncode == 0, proc.stderr
+    renames = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer2"] and "/rename" in c[3]]
+    assert len(renames) == 3  # TITLE_RENAMES, then it gives up
+    assert 'WARN: mml-reviewer2: mml-reviewer2: session title is still not "MML Reviewer 2"' in proc.stderr
+    assert "WARN: mml-reviewer2 could not be brought up (non-fatal)" in proc.stderr and "FAILED" not in proc.stderr
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer2"] and "/rename" not in c[3]]  # not briefed
+    assert not closes(st) and "mml-reviewer briefed" in proc.stderr and "team setup complete" in proc.stderr
+    assert "mml-reviewer2 w9:p16" in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+def test_the_reviewers_own_rename_is_not_title_checked(tmp_path):
+    proc, st = run_team(tmp_path, rename_ignore={"mml-reviewer": 99})
+    assert proc.returncode == 0, proc.stderr
+    assert len([c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer"] and "/rename" in c[3]]) == 1
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "get", "mml-reviewer"]]
 
 
 def test_a_reviewer_failure_is_still_fatal_with_reviewer2_on(tmp_path):
