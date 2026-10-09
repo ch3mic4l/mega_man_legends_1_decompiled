@@ -906,12 +906,12 @@ void func_80102600(StgRec *arg0) {
         *(u16 *)(s + 0x38) -= 1;
         if (*(s16 *)(s + 0x38) < 0) {
             fx = (StgFx *)func_80031618();
-            *(StgFx **)(s + 0x40) = fx;
+            *(u32 *)(s + 0x40) = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                (*(StgFx **)(s + 0x40))->f2 = 0x80;
-                (*(StgFx **)(s + 0x40))->f3 = 0x41;
-                (*(StgFx **)(s + 0x40))->f38 = arg0->pos;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
+                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = arg0->pos;
             }
             func_80031824((u8 *)arg0);
             func_80047228(arg0, (u8 *)arg0 + 0x180, *(s16 *)(s + 6));
