@@ -1,4 +1,5 @@
 #include "common.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 
@@ -25,7 +26,18 @@ void func_8002F9C4(u8 *, u8 *);
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801000AC);
+extern s8 D_800B5320;
+extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
+
+void func_801000AC(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103DC8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103F3C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80103F58);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010403C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801040C8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801040E4);
+    D_800B5320 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010011C);
 
@@ -97,7 +109,23 @@ void func_80100568(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801005B0);
+void func_801005B0(StgRec *arg0) {
+    StgRec *temp;
+
+    if (arg0->f10 == 0) {
+        temp = PS1_P(StgRec, arg0->f2C);
+        temp->f09 = 0;
+        temp->state = 0;
+        temp->f00 = (u8)(temp->f00 | 2);
+        temp = PS1_P(StgRec, arg0->f30);
+        temp->f09 = 2;
+        temp->state = 0;
+    }
+    if (arg0->f10 == 0x8C) {
+        temp = PS1_P(StgRec, arg0->f2C);
+        temp->state = (u8)(temp->state + 1);
+    }
+}
 
 void func_8010061C(StgRec *arg0) {
     StgRec *temp_v1;
@@ -242,7 +270,17 @@ void func_80101BAC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101BF4);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101C0C);
+void func_80030150(s32 *, s16 *);
+void func_80032488(void *);
+extern u32 D_80104A24[];
+
+void func_80101C0C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80104A24[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80032488((void *)arg0);
+    }
+}
 
 /* An object-loop handler (D_80103DC8[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101C74(ObjHdr *h) {
@@ -291,7 +329,15 @@ void func_80101DDC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101E28);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101E3C);
+extern u32 D_80104A38[];
+
+void func_80101E3C(StgRec *arg0) {
+    if ((s8) arg0->f0E != (s8) arg0->f0F) {
+        func_8002F9C4(&arg0->f00, &arg0->f0E);
+    }
+    arg0->f0F = arg0->f0E;
+    PS1_FN(StgFn, D_80104A38[arg0->f09])(arg0);
+}
 
 void func_80101EA4(u8 *arg0) {
     func_80031824(arg0);
@@ -330,7 +376,17 @@ void func_8010264C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102698);
+void func_80102134(StgRec *);
+extern u32 D_80104E1C[];
+
+void func_80102698(StgRec *arg0) {
+    PS1_FN(StgFn, D_80104E1C[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80032488((void *)arg0);
+    }
+    func_80102134(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102708);
 
