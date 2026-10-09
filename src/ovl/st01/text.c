@@ -134,15 +134,15 @@ void func_8010022C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002BC);
+void func_801002BC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002C4);
+void func_801002C4(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002CC);
+void func_801002CC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002D4);
+void func_801002D4(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002DC);
+void func_801002DC(void) {}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
@@ -261,7 +261,7 @@ void func_8010049C(TitleCtl *c) {
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010049C);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801006A0);
+void func_801006A0(void) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
  * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */

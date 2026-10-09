@@ -39,7 +39,7 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100210);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100264);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801002B0);
+void func_801002B0(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801002B8);
 
@@ -214,7 +214,7 @@ void func_80101B20(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B64);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B8C);
+void func_80101B8C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
 
