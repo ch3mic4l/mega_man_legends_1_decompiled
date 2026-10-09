@@ -38,18 +38,9 @@ static __attribute__((unused)) u32 mp_off(u32 a) {
     return a & 0x1FFFFFFFu;
 }
 #define MP_OFF(a) mp_off(a)
-/* the image offset of a pointer the C dereferences as a primitive struct (POLY_F4, POLY_G4): under the sanitizer build (make pc-san-test) a misaligned one is not a valid run, because UBSan's
- * alignment check flags the member access although the R3000 executes the byte stores (the normal build keeps those runs) */
-static __attribute__((unused)) int mp_c_follows = 1; /* 0 around a model-only audit (no C runs, so no alignment filter) */
-static __attribute__((unused)) u32 mp_prim(u32 a) {
-#ifdef __SANITIZE_ADDRESS__
-    if (mp_c_follows && (a & 3u) != 0) {
-        sf_oob++;
-    }
-#endif
-    return mp_off(a);
-}
-#define MP_PRIM(a) mp_prim(a)
+/* the image offset of a pointer the builder stores a primitive byte through: any address is valid (the asm stores bytes, and the production C does too, through
+ * byte lvalues, so an odd pointer is defined behaviour in every build, the sanitizers included) */
+#define MP_PRIM(a) mp_off(a)
 #define MP_FLAW_BCE4 12
 #define MP_FLAW_ORDER_COLOUR 13 /* flawed orders only an alias with the tables shows (func_8005BCE4.c) */
 #define MP_FLAW_ORDER_GRAD 14

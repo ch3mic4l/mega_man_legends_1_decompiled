@@ -141,7 +141,8 @@ static s32 model(SfImg *m, u32 r, int fl) {
     CV(c_first);
     v0 = (flags | 0x1000000u) & (fl == 3 ? 0xFFFFFFFFu : 0xFFFF7FFFu);
     if (fl == 12) {
-        t = sf_ld8(m, po(sf_ld32(m, r + O_W6C)) + 1); /* flawed: the script byte before the stores */
+        a0 = sf_ld32(m, r + O_W6C);
+        t = sf_ld8(m, po(a0) + 1); /* flawed: the script byte before the stores */
     }
     v1 = sf_ld32(m, r + O_W6C);
     sf_st32(m, r + O_FLAGS, v0);
@@ -155,19 +156,22 @@ static s32 model(SfImg *m, u32 r, int fl) {
             CV(c_first_flag);
             set_flag(m, r);
         }
-        sf_st8(m, r + O_B71, sf_ld8(m, r + (fl == 4 ? O_B7A : O_B79)));
+        v0 = sf_ld8(m, r + (fl == 4 ? O_B7A : O_B79));
+        sf_st8(m, r + O_B71, (u8)v0);
     } else if ((t & 0x20u) != 0) {
         CV(c_first_br[1]);
         if ((t & 0x80u) != 0) {
             set_flag(m, r);
         }
-        sf_st8(m, r + O_B71, sf_ld8(m, r + (fl == 4 ? O_B79 : O_B7A)));
+        v0 = sf_ld8(m, r + (fl == 4 ? O_B79 : O_B7A));
+        sf_st8(m, r + O_B71, (u8)v0);
     } else if ((t & 0x10u) != 0) {
         CV(c_first_br[2]);
         if ((t & 0x80u) != 0) {
             set_flag(m, r);
         }
-        sf_st8(m, r + O_B71, sf_ld8(m, r + O_B7B));
+        v0 = sf_ld8(m, r + O_B7B);
+        sf_st8(m, r + O_B71, (u8)v0);
     } else {
         CV(c_first_br[3]);
         if ((t & 0x80u) != 0) {
@@ -341,21 +345,24 @@ L55150:
         CV(c_m40);
         sf_st8(m, r + O_B79, (u8)a1);
         if (fl != 14) {
-            sf_st8(m, A_88F4, sf_ld8(m, A_899C));
+            v0 = sf_ld8(m, A_899C);
+            sf_st8(m, A_88F4, (u8)v0);
         }
     }
     v0 = sf_ld32(m, r + O_W6C);
     v0 = sf_ld8(m, po(v0) + 1) & (fl == 22 ? 0x10u : 0x20u);
     if (v0 != 0) {
         CV(c_m20);
-        sf_st8(m, r + O_B7A, sf_ld8(m, r + O_B71));
+        v0 = sf_ld8(m, r + O_B71);
+        sf_st8(m, r + O_B7A, (u8)v0);
     }
     v0 = sf_ld32(m, r + O_W6C);
     v0 = sf_ld8(m, po(v0) + 1) & (fl == 22 ? 0x20u : 0x10u);
     a0 = a2 & 0xFFu;
     if (v0 != 0) {
         CV(c_m10);
-        sf_st8(m, r + O_B7B, sf_ld8(m, r + O_B71));
+        v0 = sf_ld8(m, r + O_B71);
+        sf_st8(m, r + O_B7B, (u8)v0);
     }
     if (a0 != 0xFFu) {
         goto L55280;

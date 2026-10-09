@@ -155,7 +155,10 @@ static void model(SfImg *m, u32 arg0, u32 fs, const s32 *V, int fl) {
         return;
     }
     CV(c_hdr);
-    pre22 = sf_ld8(m, po(fs));
+    pre22 = 0;
+    if (fl == 22) {
+        pre22 = sf_ld8(m, po(fs)); /* only flawed model 22 reads the format byte before the header stores; the asm's first load of it is at 0x8001FF40 */
+    }
     v0 = v1 + 1;
     sf_st32(m, A_CUR, v0);
     v0 = (a0 & (fl == 2 ? 0x300u : 0x100u)) >> 8;

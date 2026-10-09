@@ -353,6 +353,58 @@ static void overlay_literal(void) {
     FT_CHECK(run_case(&pre, 0, 0, sp70, 0) == 0);
 }
 
+/* The odd-pointer regression (m7-card-t8h r2, the review of r1): the same set-up as overlay_literal with the intensity of column 1 of quad 0 (0x80097F79) = 0x31. The
+ * first channel store of column 1 replaces the low byte of the quad's own pointer word (0x800BB74C) by 0x31, so the pointer is ODD (0x800BB731); the asm loads it again
+ * for each store and puts the second and third channel at 0x800BB73E and 0x800BB73F, the columns 2 and 3 at 0x800BB745.. and 0x800BB74D.. (the last of them over the
+ * length byte 8 at 0x800BB74F), and the quad's first bytes (the three 0x10 of column 0, the code 0x38) land on the slot's word +0x98. These are byte accesses at odd
+ * addresses: defined in the asm, so the production C must run them in every build (the sanitizer build included) with no alignment rejection. The expectations are
+ * written by hand and checked against the C's result in ps1ram and the scratchpad, and against the model; the model that keeps the pointer (flawed 15) must differ. */
+static void overlay_literal_odd(void) {
+    SfImg pre, w;
+    u32 r = SF_REC, P = r + 0x64u, sp70 = PS1_KSEG0_BASE | P, sp = sp70, k, sp_end;
+
+    FT_CHECK(r == 0x000BB6B8u && P == 0x000BB71Cu);
+    sf_reset(&pre);
+    overlay_windows(&pre);
+    memset(pre.buf, 0xA5, pre.used);
+    for (k = 0; k < 16; k++) {
+        sf_st8(&pre, MP_GRAD + k, (u8)(0x10 + k));
+    }
+    sf_st8(&pre, MP_GRAD + 1, 0x31u);
+    w = pre;
+    sf_quiet = 1;
+    sf_oob = 0;
+    mp_bce4(&w, r, 0, &sp, 0);
+    sf_quiet = 0;
+    FT_CHECK(sf_oob == 0);
+    sp_end = PS1_KSEG0_BASE | 0x000BB7DCu;
+    FT_CHECK(sp == sp_end);
+    FT_CHECK(sf_ld32(&w, r + 0xA0u) == (PS1_KSEG0_BASE | 0x000BB731u));
+    FT_CHECK(sf_ld8(&w, 0x000BB73Eu) == 0x31u && sf_ld8(&w, 0x000BB73Fu) == 0x31u);
+    FT_CHECK(sf_ld8(&w, 0x000BB745u) == 0x12u && sf_ld8(&w, 0x000BB746u) == 0x12u && sf_ld8(&w, 0x000BB747u) == 0x12u);
+    FT_CHECK(sf_ld8(&w, 0x000BB74Du) == 0x13u && sf_ld8(&w, 0x000BB74Eu) == 0x13u && sf_ld8(&w, 0x000BB74Fu) == 0x13u);
+    FT_CHECK(sf_ld32(&w, r + 0x98u) == 0x38101010u);
+    /* the production C on the same image: the full comparison with the model (run_case), then the hand-derived words in its own result */
+    FT_CHECK(run_case(&pre, 0, 0, sp70, 0) == 0);
+    sf_to_ram(&pre);
+    scratch_random(sp70);
+    call(r, 0);
+    {
+        u32 v;
+
+        memcpy(&v, ps1ram + r + 0xA0u, 4);
+        FT_CHECK(v == (PS1_KSEG0_BASE | 0x000BB731u));
+        memcpy(&v, ps1ram + r + 0x98u, 4);
+        FT_CHECK(v == 0x38101010u);
+        memcpy(&v, g_scratch + MP_SP70, 4);
+        FT_CHECK(v == sp_end);
+    }
+    FT_CHECK(ps1ram[0x000BB73Eu] == 0x31u && ps1ram[0x000BB73Fu] == 0x31u);
+    FT_CHECK(ps1ram[0x000BB745u] == 0x12u && ps1ram[0x000BB746u] == 0x12u && ps1ram[0x000BB747u] == 0x12u);
+    FT_CHECK(ps1ram[0x000BB74Du] == 0x13u && ps1ram[0x000BB74Eu] == 0x13u && ps1ram[0x000BB74Fu] == 0x13u);
+    FT_CHECK(run_case(&pre, 0, 0, sp70, MP_FLAW_KEEP_GRAD) != 0);
+}
+
 /* ---- the literal rows ---- */
 typedef struct {
     u32 slot, entry, sp_off;
@@ -504,13 +556,12 @@ void functest_func_8005BCE4(void) {
         }
         FT_CHECK(bad > 0);
     }
-    mp_c_follows = 0; /* model against model: no C, so the sanitizer build's alignment filter (mojiprim.h) does not apply */
     pin_audit(400000);
-    mp_c_follows = 1;
     fprintf(stderr, "func_8005BCE4: pin audit: %u valid of 400000 (%u directed, %u of them valid); separations 15:%u 16:%u 17:%u 18:%u 19:%u 20:%u\n", audit_valid, audit_dir, audit_dir_valid, audit_sep[15], audit_sep[16], audit_sep[17], audit_sep[18], audit_sep[19], audit_sep[20]);
     FT_CHECK(audit_valid > 200000 && audit_dir_valid > 80000 && audit_sep[15] > 1000);
     FT_CHECK(audit_sep[16] == 0 && audit_sep[17] == 0 && audit_sep[18] == 0 && audit_sep[19] == 0 && audit_sep[20] == 0);
     overlay_literal();
+    overlay_literal_odd();
     c_ovl_try = c_ovl_valid = c_ovl_dir = c_ovl_dir_valid = 0;
     FT_CHECK(overlay_sweep(6000, 0) == 0);
     fprintf(stderr, "func_8005BCE4: overlay sweep: %u tried, %u valid, %u directed, %u of them valid\n", c_ovl_try, c_ovl_valid, c_ovl_dir, c_ovl_dir_valid);
