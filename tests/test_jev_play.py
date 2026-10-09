@@ -471,9 +471,9 @@ def test_trajectory_comparison():
 
 # --- the agent ------------------------------------------------------------------------------------------------------------
 
-def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0):
+def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0, stun=0, lock=0, fire=0):
     return {"pass": p, "cd": 19, "stage": 0, "win": 19, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": hp, "gmode": gmode, "mode": 0, "msg": msg,
-            "ask": ask, "sel": sel, "txt": txt}
+            "ask": ask, "sel": sel, "txt": txt, "stun": stun, "lock": lock, "fire": fire}
 
 
 def test_agent_reply_lines_and_hold_rules():
@@ -809,7 +809,7 @@ def test_r7_review_repeated_hits_cannot_renew_the_fire_for_ever():
 def test_a_single_hit_keeps_its_short_fire_and_a_query_gives_the_allowance_back():
     a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
     a.decide(state(1, hp=80))
-    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(3)] == ["A R2+SQUARE 6"] * 3
+    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(ja.HURT_FIRE_STEPS)] == ["A R2+SQUARE 6"] * ja.HURT_FIRE_STEPS
     assert a.hurt_steps == ja.HURT_FIRE_STEPS and a.hurt_since_query == ja.HURT_FIRE_STEPS and a.asked == 1
     assert a.decide(state(40, hp=70)) == "A UP 6" and a.asked == 2 and a.hurt_since_query == 0     # asked again: the count is back to zero
 
@@ -916,6 +916,46 @@ def test_the_tutorial_decider_confirms_in_windows_and_walks_otherwise():
     assert d.choose({"message_window_open": False}, "", {})[0] == "forward" and d.queries == 2
 
 
+def test_the_fire_after_a_hit_starts_when_the_knock_down_is_over():
+    # the first fight (real-3): every R2+SQUARE was pressed while the player lay knocked down, the game took no pad input and no shot left.
+    # The knock-down steps are fired but not counted, so HURT_FIRE_STEPS full steps follow once the player can act again.
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 60))
+    a.decide(state(1, hp=80))
+    assert a.decide(state(7, hp=60, stun=1)) == "A R2+SQUARE 6" and a.hurt_left == ja.HURT_FIRE_STEPS     # the hit's own step
+    for i in range(5):                                                                                    # ~26 passes knocked down
+        assert a.decide(state(13 + 6 * i, hp=60, stun=1)) == "A R2+SQUARE 6"
+    assert a.hurt_left == ja.HURT_FIRE_STEPS and a.stun_steps == 6
+    free = [a.decide(state(43 + 6 * i, hp=60, fire=1)) for i in range(ja.HURT_FIRE_STEPS)]
+    assert free == ["A R2+SQUARE 6"] * ja.HURT_FIRE_STEPS and a.hurt_left == 0 and a.fire_seen == ja.HURT_FIRE_STEPS
+    assert a.decide(state(103, hp=60)) == "A UP 6" and a.asked == 2                                       # then Jev again
+    s = a.summary()
+    assert s["stun_steps"] == 6 and s["fire_seen"] == ja.HURT_FIRE_STEPS and s["hurt_fire_steps"] == 6 + ja.HURT_FIRE_STEPS
+    assert a.request_state(state(109, stun=1))["knocked_down"] is True and a.request_state(state(109))["knocked_down"] is False
+
+
+def test_a_knock_down_flag_that_never_clears_cannot_hold_the_fire():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 200))
+    a.decide(state(1, hp=80))
+    replies = [a.decide(state(7 + 6 * i, hp=60, stun=1)) for i in range(ja.HURT_FIRE_MAX + 5)]
+    assert replies[:ja.HURT_FIRE_MAX] == ["A R2+SQUARE 6"] * ja.HURT_FIRE_MAX
+    assert replies[ja.HURT_FIRE_MAX:] == ["A UP 6"] * 5 and a.asked == 6 and a.hurt_left == 0     # the decider is asked again, and stays asked
+
+
+def test_a_hit_in_the_fire_renews_it_but_a_state_without_the_new_fields_still_works():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 200))
+    a.decide(state(1, hp=80))
+    a.decide(state(7, hp=70))
+    for i in range(4):
+        a.decide(state(13 + 6 * i, hp=70))
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 5                                  # the hit's own step and four more
+    a.decide(state(40, hp=60))                                                    # a second hit: the count starts again (and its own step is spent)
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 1
+    old = state(46, hp=60)
+    for k in ("stun", "lock", "fire"):
+        del old[k]                                                                # a log of the r8 probe has no such keys
+    assert a.decide(old) == "A R2+SQUARE 6" and a.stunned is False
+
+
 def test_the_new_state_fields_parse_and_are_compared():
     t = "S pass=4500 cd=14 stage=0 win=19 x=1 y=-1 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=1 ask=1 sel=1 txt=1388582\n"
     log = jev_run.parse_probe_log(t)
@@ -923,6 +963,11 @@ def test_the_new_state_fields_parse_and_are_compared():
     other = jev_run.parse_probe_log(t.replace("txt=1388582", "txt=1388583"))
     assert any("pass 4500" in d for d in jev_run.compare_trajectories(log, other) if "end" not in d)
     assert {"ask", "sel", "txt"} <= set(jev_run.STATE_KEYS)
+    t2 = t.replace("txt=1388582", "txt=0 stun=1 lock=0 fire=0")
+    log2 = jev_run.parse_probe_log(t2)
+    assert log2["states"][0]["stun"] == 1 and {"stun", "lock", "fire"} <= set(jev_run.STATE_KEYS)
+    assert any("pass 4500" in d for d in jev_run.compare_trajectories(log2, jev_run.parse_probe_log(t2.replace("stun=1", "stun=0")))
+               if "end" not in d)
 
 
 def test_effect_of_movement_and_turning_is_recorded():
