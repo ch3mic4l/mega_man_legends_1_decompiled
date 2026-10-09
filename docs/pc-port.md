@@ -1823,7 +1823,7 @@ command the original drops, the stub plays.
 ## Function coverage
 
 Which functions the game executes on its way to the title screen, the New Game menu and the first stage, as a repo tool
-(`tools/pc/redux_fncov.py`, `redux/fncov_probe.lua`; `CLAUDE.md` has the command row, `docs/emulator.md` "Function coverage probe" the
+(`tools/pc/redux_fncov.py`, `redux/fncov_probe.lua`; `docs/commands.md` has the command row, `docs/emulator.md` "Function coverage probe" the
 mechanics). It exists so the D4' choice of the first PC milestone (`docs/PLAN.md`) rests on a count anyone can repeat, and so a later run
 can be compared with this one (`--json`). Tags: **[M]** measured by the committed command; **[S]** read from the built ELFs and the C
 sources. Names, counts, sizes and addresses only.
