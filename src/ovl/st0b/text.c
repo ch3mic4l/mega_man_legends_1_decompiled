@@ -1128,7 +1128,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010F34C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010F3B8);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010F498);
+extern u32 D_8011B634[];
+void func_8010F498(StgRec *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_8011B634[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010F534);
 
