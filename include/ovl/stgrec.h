@@ -15,7 +15,7 @@ STATIC_ASSERT(sizeof(StgEnt8) == 8, stgent8_size);
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
     u16 flags;   /* 0 */
-    u8 pad2;
+    u8 f2;       /* 2 */
     u8 cnt;      /* 3 */
     s16 f4;      /* 4 */
     s16 f6;      /* 6 */
