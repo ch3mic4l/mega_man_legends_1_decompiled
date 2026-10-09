@@ -30,9 +30,11 @@ signed ratio delta (right/down +, left/up -); `resize_fails` fails it, `resize_n
 anything. `ratio_override` maps the index of a `pane split` call (0 = the coder's) or "move" (a pane moved back) to the
 ratio herdr "stores" instead of the one asked for; `bad_origin` shifts every split's reported rect off any pane.
 `orphans` seeds the orchestrator's state file; `agent_get_modes` maps a pane to a malformed `agent get` answer;
-`coder2` / `coder3` ("ok"|"missing"|"not_worktree"|"wrong_branch") set up the second / third coder's worktree (a real
-git repo as the project dir, the worktree next to it at $HOME/MML1-decomp on `decomp` / $HOME/MML1-lane3 on `lane3`),
-`start_fail_names` makes `agent start` of those names fail.
+`coder2` / `coder3` / `coder4` ("ok"|"missing"|"not_worktree"|"wrong_branch") set up the second / third / fourth coder's
+worktree (a real git repo as the project dir, the worktree next to it at $HOME/MML1-decomp on `decomp` / $HOME/MML1-lane3
+on `lane3` / $HOME/MML1-lane4 on `lane4`), `reviewer2` (default off: the script runs with MML_REVIEWER2=0 so the older
+cases keep their layout) enables the second reviewer, `start_fail_names` makes `agent start` of those names fail and
+`start_failures2` is `start_failures` for mml-reviewer2.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
@@ -330,12 +332,13 @@ STUB = textwrap.dedent(
         pane = args[args.index("--pane") + 1]
         if name in st["start_fail_names"]:
             fail("agent_start_failed", "simulated")
-        if name == "mml-reviewer":
-            sc = st["start_failures"].pop(0) if st["start_failures"] else None
+        if name in ("mml-reviewer", "mml-reviewer2"):
+            sc = st["start_failures" if name == "mml-reviewer" else "start_failures2"]
+            sc = sc.pop(0) if sc else None
             if sc:
                 if sc.get("stale"):
                     st["agents"] = [a for a in st["agents"] if a["pane_id"] != pane]
-                    st["agents"].append({"name": "mml-reviewer", "pane_id": pane,
+                    st["agents"].append({"name": name, "pane_id": pane,
                                          "terminal_id": st["panes"][pane]})
                 if sc["code"] == "agent_name_taken":
                     holder = sc.get("holder")
@@ -385,12 +388,12 @@ STUB = textwrap.dedent(
 ).lstrip()
 
 
-WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3")}
+WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4")}
 
 
 def make_worktree(tmp_path, kind, which="coder2"):
     """The project dir (a real git repo, `main`, made on first use) and, per `kind`, the worktree of coder `which`
-    at $HOME/MML1-decomp (branch decomp) or $HOME/MML1-lane3 (branch lane3)."""
+    at $HOME/MML1-decomp (branch decomp), $HOME/MML1-lane3 (branch lane3) or $HOME/MML1-lane4 (branch lane4)."""
     main = tmp_path / "main"
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C"]
 
@@ -418,7 +421,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              resize_fails=False, resize_noop=False, orphans=(), own_name="",
              automater_below=True, env_extra=None, split_returns=(), agent_get_modes=None,
              bad_origin=False, ratio_override=None, move_fails=None, move_noop=None, third_pane=False,
-             coder2=None, coder3=None, start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
+             coder2=None, coder3=None, coder4=None, reviewer2=False, start_failures2=(), start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
              get_fails_after_move=(), signal_on_move=False, reuse_after_move=None, cache_files=None,
              get_fail_n=-1, clear_failures=()):
     stub_dir = tmp_path / "bin"
@@ -457,6 +460,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         project, _ = make_worktree(tmp_path, coder2, "coder2")
     if coder3:
         project, _ = make_worktree(tmp_path, coder3, "coder3")
+    if coder4:
+        project, _ = make_worktree(tmp_path, coder4, "coder4")
     state.write_text(json.dumps({
         "calls": [], "next": 10, "next_tab": len(tabs), "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -466,7 +471,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "reuse_after_move": reuse_after_move, "get_fail_n": get_fail_n, "move_fails": move_fails, "move_noop": move_noop, "start_fail_names": list(start_fail_names),
         "brief_fail_names": list(brief_fail_names),
         "split_fails": list(split_fails),
-        "start_failures": list(start_failures), "prompt_failures": list(prompt_failures),
+        "start_failures": list(start_failures), "start_failures2": list(start_failures2), "prompt_failures": list(prompt_failures),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
     }))
     env = {
@@ -478,6 +483,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "CLAUDE_PROJECT_DIR": str(project),
         "STUB_STATE": str(state),
     }
+    if not reviewer2:
+        env["MML_REVIEWER2"] = "0"
     if env_extra:
         env.update(env_extra)
     if signal_on_move:  # SIGTERM the whole group while the park's move is awaiting its answer
@@ -973,8 +980,8 @@ def test_several_off_splits_are_each_corrected(tmp_path):
 def test_resize_that_changes_nothing_is_bounded_then_warns(tmp_path):
     proc, st = run_team(tmp_path, automater="same", ratio_override={0: 0.25}, resize_noop=True)
     assert proc.returncode == 0, proc.stderr
-    assert len(resizes(st)) == 5  # LAYOUT_PASSES
-    assert "WARN: layout: splits are still off their expected ratios after 5 passes" in proc.stderr
+    assert len(resizes(st)) == 8  # LAYOUT_PASSES
+    assert "WARN: layout: splits are still off their expected ratios after 8 passes" in proc.stderr
     assert len(splits_of(st)) == 2 and any(a["name"] == "mml-coder" for a in st["agents"])
 
 
@@ -1565,10 +1572,367 @@ def test_cleanup_paths_still_close_a_proven_non_automater(tmp_path, mode):
     assert "w9:p999" in closes(st)
 
 
-@pytest.mark.parametrize("role_name", ["mml-coder", "mml-coder2", "mml-coder3", "mml-reviewer", "mml-automater"])
+@pytest.mark.parametrize("role_name", ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-reviewer", "mml-reviewer2",
+                                       "mml-automater"])
 def test_should_run_refuses_from_worker_panes(tmp_path, role_name):
     proc, st = run_team(tmp_path, own_name=role_name)
     assert proc.returncode == 0
     assert not splits_of(st)
     assert not closes(st)
     assert not [c for c in st["calls"] if c[:2] == ["agent", "rename"]]
+
+
+# ---- coder4 (matching lane 4, worktree $HOME/MML1-lane4 on lane4) and reviewer2 (a second Codex reviewer)
+
+# The panes of the larger grids. The tops of the columns are created first (p11 coder, p12 the third worker, p13 the
+# fifth), then the seconds (p14 under p11, p15 under p12, p16 under p13): with five workers (the four coders and the
+# reviewer) the reviewer is alone in the last column; with six, reviewer2 is under it.
+def grid_of_three_columns(last):
+    return ("right", 0.3333, ("down", 0.5, "w9:p11", "w9:p14"), ("right", 0.5, ("down", 0.5, "w9:p12", "w9:p15"), last))
+
+
+GRID5 = grid_of_three_columns("w9:p13")
+GRID6 = grid_of_three_columns(("down", 0.5, "w9:p13", "w9:p16"))
+ORDER = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-reviewer", "mml-reviewer2"]
+
+
+def test_coder4_goes_under_the_coder_and_gets_its_worktree(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder4="ok")
+    assert proc.returncode == 0, proc.stderr
+    coder, reviewer, coder4 = splits_of(st)
+    assert opt(coder, "--cwd") == str(tmp_path / "main") and opt(coder, "--env") == "MML_ROLE=coder"
+    assert (opt(coder4, "--pane"), opt(coder4, "--direction"), opt(coder4, "--ratio")) == ("w9:p11", "down", "0.5")
+    assert opt(coder4, "--cwd") == str(tmp_path / "MML1-lane4") and opt(coder4, "--env") == "MML_ROLE=coder"
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)
+    assert not resizes(st)
+    (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder4"]]
+    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
+    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 4",
+                                            "--remote-control", "MML Coder 4"]
+    (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder4"]]
+    assert "'Coder brief' and 'Coder 4 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
+    roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
+    assert roles == ["mml-coder", "mml-reviewer", "mml-coder4"]
+    assert "mml-coder4 will work in" in proc.stderr and "coder4=w9:p13" in proc.stderr and "reviewer2=<none>" in proc.stderr
+
+
+def test_the_full_team_is_a_grid_of_three_worker_columns(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True)
+    assert proc.returncode == 0, proc.stderr
+    # the column tops first (coder, coder3, reviewer), then each column's second pane (coder2, coder4, reviewer2)
+    tops_and_seconds = splits_of(st)
+    assert [(opt(c, "--pane"), opt(c, "--direction"), opt(c, "--ratio")) for c in tops_and_seconds] == [
+        ("w9:p1", "right", "0.25"), ("w9:p11", "right", "0.3333"), ("w9:p12", "right", "0.5"),
+        ("w9:p11", "down", "0.5"), ("w9:p12", "down", "0.5"), ("w9:p13", "down", "0.5")]
+    cwds = [opt(c, "--cwd") for c in tops_and_seconds]
+    main = str(tmp_path / "main")
+    assert cwds == [main, str(tmp_path / "MML1-lane3"), main, str(tmp_path / "MML1-decomp"), str(tmp_path / "MML1-lane4"), main]
+    assert tab_shape(st) == ("right", 0.25, LEFT, GRID6)
+    assert not resizes(st) and "WARN" not in proc.stderr
+    for name, pane in zip(ORDER, ["w9:p11", "w9:p14", "w9:p12", "w9:p15", "w9:p13", "w9:p16"]):
+        assert any(a["name"] == name and a["pane_id"] == pane for a in st["agents"]), name
+    roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
+    assert roles == ["mml-coder", "mml-coder3", "mml-reviewer", "mml-coder2", "mml-coder4", "mml-reviewer2"]
+    briefs = {c[2]: c[3] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
+    assert "'Coder 4 brief'" in briefs["mml-coder4"] and "'Coder 3 brief'" not in briefs["mml-coder4"]
+    assert "'Reviewer brief'" in briefs["mml-reviewer2"] and briefs["mml-reviewer2"] == briefs["mml-reviewer"]
+
+
+@pytest.mark.parametrize("workers,grid", [(5, GRID5), (6, GRID6)])
+def test_five_and_six_worker_trees(tmp_path, workers, grid):
+    proc, st = run_team(tmp_path, coder2="ok", coder3="ok", coder4="ok", reviewer2=workers == 6)
+    assert proc.returncode == 0, proc.stderr
+    assert tab_shape(st) == ("right", 0.25, "w9:p1", grid)  # no automater: a full-height orchestrator
+    assert not resizes(st)
+
+
+COMBOS = [(c2, c3, c4, r2) for c2 in (False, True) for c3 in (False, True) for c4 in (False, True) for r2 in (False, True)]
+
+
+@pytest.mark.parametrize("coder2,coder3,coder4,reviewer2", COMBOS)
+def test_the_grid_has_equal_panes_in_order_for_every_combination(tmp_path, coder2, coder3, coder4, reviewer2):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok" if coder2 else None, coder3="ok" if coder3 else None,
+                        coder4="ok" if coder4 else None, reviewer2=reviewer2)
+    assert proc.returncode == 0, proc.stderr
+    present = [n for n, on in zip(ORDER, [True, coder2, coder3, coder4, True, reviewer2]) if on]
+    n = len(present)
+    assert len(splits_of(st)) == n and not resizes(st) and "WARN: layout" not in proc.stderr  # (a missing worktree is a WARN)
+    panes = rects(st["tabs"]["w9:t1"], (0, 0, 187, 60))
+    by_pane = {a["pane_id"]: a["name"] for a in st["agents"]}
+    # read column by column, top to bottom: the workers come in the order coder, coder2, coder3, coder4, reviewer, reviewer2
+    workers = sorted((r[0], r[1], by_pane[p]) for p, r in panes.items() if p not in ("w9:p1", "w9:p50"))
+    assert [name for _, _, name in workers] == present
+    # every column the same width (the orchestrator's too), every pane of a column the same height, two to a column
+    columns = {}
+    for x, y, w, h in panes.values():
+        columns.setdefault(x, []).append((w, h))
+    assert len(columns) == (n + 1) // 2 + 1
+    widths = [ws[0][0] for ws in columns.values()]
+    assert max(widths) - min(widths) <= 1
+    for col in columns.values():
+        assert max(h for _, h in col) - min(h for _, h in col) <= 1
+    sizes = sorted(len(col) for x, col in columns.items() if x != 0)
+    assert sizes == ([1] + [2] * (n // 2) if n % 2 else [2] * (n // 2))
+    assert len(columns[0]) == 2  # the orchestrator over the automater
+
+
+# the stub's split indexes for the full grid: 0 coder (right of the orchestrator), 1 coder3, 2 reviewer, 3 coder2,
+# 4 coder4, 5 reviewer2 (under the tops p11, p12, p13); "move" is the automater put back below the orchestrator
+@pytest.mark.parametrize("override,pane,direction,amount", [
+    ({0: 0.5}, "w9:p1", "left", 0.25),          # the orchestrator's column came out as a half, not a quarter
+    ({0: 0.1}, "w9:p1", "right", 0.15),
+    ({1: 0.8}, "w9:p11", "left", 0.4667),       # the coder's column too wide: 1 of 3 columns
+    ({2: 0.2}, "w9:p12", "right", 0.3),         # coder3's column too narrow: 1 of 2
+    ({3: 0.7}, "w9:p11", "up", 0.2),            # coder too tall against coder2
+    ({4: 0.3}, "w9:p12", "down", 0.2),          # coder3 too short against coder4
+    ({5: 0.9}, "w9:p13", "up", 0.4),            # the reviewer too tall against reviewer2
+    ({"move": 0.3}, "w9:p1", "down", 0.2),      # orchestrator too short against the automater
+])
+def test_a_six_worker_grid_is_equalised(tmp_path, override, pane, direction, amount):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True,
+                        ratio_override=override)
+    assert proc.returncode == 0, proc.stderr
+    (resize,) = resizes(st)
+    assert opt(resize, "--pane") == pane and opt(resize, "--direction") == direction
+    assert float(opt(resize, "--amount")) == pytest.approx(amount, abs=1e-3)
+    assert tab_shape(st) == ("right", 0.25, LEFT, GRID6)
+    assert "resizing pane" in proc.stderr and "WARN: layout" not in proc.stderr
+
+
+def test_every_off_split_of_the_six_worker_grid_is_corrected(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True,
+                        ratio_override={0: 0.5, 1: 0.8, 2: 0.2, 3: 0.7, 4: 0.3, 5: 0.9, "move": 0.3})
+    assert proc.returncode == 0, proc.stderr
+    assert len(resizes(st)) == 7
+    assert tab_shape(st) == ("right", 0.25, LEFT, GRID6)
+    assert "WARN: layout" not in proc.stderr
+
+
+@pytest.mark.parametrize("kind,warning", [
+    ("missing", "does not exist"),
+    ("not_worktree", "is not a worktree of this repository"),
+    ("wrong_branch", "is on branch 'other', not lane4"),
+])
+def test_coder4_worktree_problems_build_the_team_without_it(tmp_path, kind, warning):
+    proc, st = run_team(tmp_path, automater="same", coder4=kind)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: " in proc.stderr and warning in proc.stderr and "without mml-coder4" in proc.stderr
+    assert tab_shape(st) == ("right", 0.5, LEFT, COLUMN2)
+    assert not [c for c in st["calls"] if "mml-coder4" in c]
+
+
+def test_a_coder4_problem_leaves_the_others_in_the_team(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="wrong_branch", reviewer2=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "without mml-coder4" in proc.stderr and "without mml-coder2" not in proc.stderr
+    names = {a["name"] for a in st["agents"]}
+    assert {"mml-coder2", "mml-coder3", "mml-reviewer2"} <= names and "mml-coder4" not in names
+    # five workers (coder, coder2, coder3, reviewer, reviewer2): reviewer2 is alone in the last column, full height
+    # (tops p11 coder, p12 coder3, p13 reviewer2; seconds p14 coder2, p15 reviewer)
+    assert tab_shape(st) == ("right", 0.25, LEFT, grid_of_three_columns("w9:p13")[:3]
+                             + (("right", 0.5, ("down", 0.5, "w9:p12", "w9:p15"), "w9:p13"),))
+
+
+def test_coder4_worktree_directory_can_be_chosen(tmp_path):
+    proc, st = run_team(tmp_path, coder4="ok", env_extra={"MML_CODER4_DIR": str(tmp_path / "nowhere")})
+    assert proc.returncode == 0, proc.stderr
+    assert "nowhere does not exist" in proc.stderr and tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN2)
+
+
+def test_coder4_worktree_that_is_our_own_directory_is_refused(tmp_path):
+    main = make_worktree(tmp_path, "missing", "coder4")[0]
+    subprocess.run(["git", "-C", str(main), "checkout", "-q", "-b", "lane4"], check=True, capture_output=True)
+    proc, st = run_team(tmp_path, env_extra={"MML_CODER4_DIR": str(main), "CLAUDE_PROJECT_DIR": str(main)})
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: the coder4 worktree is our own working directory; building the team without mml-coder4" in proc.stderr
+    assert not [c for c in st["calls"] if "mml-coder4" in c]
+
+
+def test_coder4_can_be_switched_off_and_its_pane_is_then_left_alone(tmp_path):
+    proc, st = run_team(tmp_path, coder4="ok", env_extra={"MML_CODER4": "0"}, extra_agents=[("mml-coder4", "w9:p70")])
+    assert proc.returncode == 0, proc.stderr
+    assert "mml-coder4 disabled (MML_CODER4=0)" in proc.stderr
+    assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN2)
+    assert "w9:p70" not in closes(st)
+    assert any(a["name"] == "mml-coder4" and a["pane_id"] == "w9:p70" for a in st["agents"])
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder4"]]
+
+
+def test_a_disabled_coder4_keeps_its_recorded_pane_and_record(tmp_path):
+    proc, st = run_team(tmp_path, coder4="ok", env_extra={"MML_CODER4": "0"}, extra_agents=[("mml-coder4", "w9:p70")],
+                        orphans=[("mml-coder4", "w9:p70", "term_70"), ("mml-coder", "w9:p999", "term_999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p70" not in closes(st) and "w9:p999" in closes(st)  # a real orphan is still closed
+    assert "leaving recorded mml-coder4 pane w9:p70 alone (mml-coder4 is not part of this run)" in proc.stderr
+    records = (tmp_path / "cache" / "mml-team.panes").read_text()
+    assert "mml-coder4 w9:p70 term_70\n" in records and "mml-coder w9:p999" not in records
+
+
+@pytest.mark.parametrize("kind", ["missing", "not_worktree", "wrong_branch"])
+def test_a_coder4_worktree_problem_keeps_its_recorded_pane_and_record(tmp_path, kind):
+    proc, st = run_team(tmp_path, coder4=kind, extra_agents=[("mml-coder4", "w9:p70")],
+                        orphans=[("mml-coder4", "w9:p70", "term_70")])
+    assert proc.returncode == 0, proc.stderr
+    assert "without mml-coder4" in proc.stderr and "w9:p70" not in closes(st)
+    assert "mml-coder4 w9:p70 term_70\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+def test_an_existing_coder4_is_closed_by_name_when_it_is_part_of_the_run(tmp_path):
+    proc, st = run_team(tmp_path, coder4="ok", extra_agents=[("mml-coder4", "w9:p70")])
+    assert proc.returncode == 0, proc.stderr
+    assert "closing existing mml-coder4 pane w9:p70" in proc.stderr and "w9:p70" in closes(st)
+    assert any(a["name"] == "mml-coder4" and a["pane_id"] == "w9:p13" for a in st["agents"])
+
+
+def test_coder4_start_and_brief_failures_are_not_fatal(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder4="ok", start_fail_names=["mml-coder4"])
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not start mml-coder4 (non-fatal)" in proc.stderr
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder4"]]
+    assert "mml-coder4 w9:p13" in (tmp_path / "cache" / "mml-team.panes").read_text()
+    (tmp_path / "b").mkdir()
+    proc, st = run_team(tmp_path / "b", coder4="ok", brief_fail_names=["mml-coder4"])
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not brief mml-coder4 (non-fatal)" in proc.stderr and "mml-reviewer briefed" in proc.stderr
+    assert not closes(st)
+
+
+def test_orphaned_coder4_pane_from_a_previous_run_is_closed(tmp_path):
+    proc, st = run_team(tmp_path, coder4="ok", orphans=[("mml-coder4", "w9:p999", "term_999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "closing orphaned mml-coder4 pane w9:p999" in proc.stderr and "w9:p999" in closes(st)
+
+
+def test_a_failure_closes_every_worker_and_never_the_automater(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True,
+                        start_failures=[{"code": "agent_start_failed"}])
+    assert proc.returncode != 0
+    assert set(closes(st)) == {"w9:p11", "w9:p12", "w9:p13", "w9:p14", "w9:p15", "w9:p16"}
+    assert tab_shape(st) == LEFT
+
+
+@pytest.mark.parametrize("index,who,created", [
+    (3, "coder2", {"w9:p11", "w9:p12", "w9:p13"}),
+    (4, "coder4", {"w9:p11", "w9:p12", "w9:p13", "w9:p14"}),
+    (5, "reviewer2", {"w9:p11", "w9:p12", "w9:p13", "w9:p14", "w9:p15"}),
+])
+def test_a_failed_split_of_the_full_grid_closes_what_the_run_created(tmp_path, index, who, created):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True,
+                        split_fails=[index])
+    assert proc.returncode != 0
+    assert f"FAILED: herdr pane split ({who})" in proc.stderr and "mml-automater is back in tab w9:t1" in proc.stderr
+    assert set(closes(st)) == created and "w9:p50" not in closes(st)
+    assert tab_shape(st) == LEFT
+
+
+def test_a_prefixed_run_with_coder4_and_reviewer2_leaves_the_live_ones_alone(tmp_path):
+    live = "mml-coder4 w9:p73 term_73\nmml-reviewer2 w9:p74 term_74\n"
+    proc, st = run_team(tmp_path, env_extra={"MML_TEAM_PREFIX": "zz"}, coder4="ok", reviewer2=True,
+                        extra_agents=[("mml-coder4", "w9:p73"), ("mml-reviewer2", "w9:p74")],
+                        cache_files={"mml-team.panes": live})
+    assert proc.returncode == 0, proc.stderr
+    assert not {"w9:p73", "w9:p74"} & set(closes(st))
+    cache = tmp_path / "cache"
+    assert (cache / "mml-team.panes").read_text() == live
+    mine = (cache / "zz-team.panes").read_text()
+    assert "zz-coder4 " in mine and "zz-reviewer2 " in mine and "mml-" not in mine
+
+
+# ---- reviewer2
+
+def test_reviewer2_is_started_renamed_and_briefed_like_the_reviewer(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", reviewer2=True)
+    assert proc.returncode == 0, proc.stderr
+    # three workers: coder over the reviewer, reviewer2 alone (full height) in the second column
+    coder, reviewer2, reviewer = splits_of(st)
+    assert (opt(reviewer2, "--pane"), opt(reviewer2, "--direction"), opt(reviewer2, "--ratio")) == ("w9:p11", "right", "0.5")
+    assert (opt(reviewer, "--pane"), opt(reviewer, "--direction"), opt(reviewer, "--ratio")) == ("w9:p11", "down", "0.5")
+    assert opt(reviewer2, "--cwd") == str(tmp_path) and opt(reviewer2, "--env") == "MML_ROLE=reviewer"
+    assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)
+    (start1,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer"]]
+    (start2,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]
+    assert opt(start2, "--kind") == "codex" and opt(start2, "--pane") == "w9:p12"
+    assert start2[start2.index("--") + 1:] == start1[start1.index("--") + 1:]  # the same Codex flags
+    prompts_ = [c for c in st["calls"] if c[:2] == ["agent", "prompt"] and c[2] == "mml-reviewer2"]
+    assert [c[3] for c in prompts_][0] == "/rename MML Reviewer 2"
+    assert "'Reviewer brief'" in prompts_[1][3] and len(prompts_) == 2
+    (rename1,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer"] and "/rename" in c[3]]
+    assert rename1[3] == "/rename MML Reviewer"  # the reviewer's title is unchanged
+    assert any(a["name"] == "mml-reviewer2" and a["pane_id"] == "w9:p12" for a in st["agents"])
+    assert "reviewer2=w9:p12" in proc.stderr and "mml-reviewer2 briefed" in proc.stderr
+
+
+def test_reviewer2_can_be_switched_off_and_its_pane_is_then_left_alone(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, env_extra={"MML_REVIEWER2": "0"}, extra_agents=[("mml-reviewer2", "w9:p70")])
+    assert proc.returncode == 0, proc.stderr
+    assert "mml-reviewer2 disabled (MML_REVIEWER2=0)" in proc.stderr
+    assert tab_shape(st) == ("right", 0.5, "w9:p1", COLUMN2)
+    assert "w9:p70" not in closes(st)
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]
+
+
+def test_a_disabled_reviewer2_keeps_its_recorded_pane_and_record(tmp_path):
+    proc, st = run_team(tmp_path, env_extra={"MML_REVIEWER2": "0"}, extra_agents=[("mml-reviewer2", "w9:p70")],
+                        orphans=[("mml-reviewer2", "w9:p70", "term_70"), ("mml-coder", "w9:p999", "term_999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p70" not in closes(st) and "w9:p999" in closes(st)
+    assert "leaving recorded mml-reviewer2 pane w9:p70 alone (mml-reviewer2 is not part of this run)" in proc.stderr
+    assert "mml-reviewer2 w9:p70 term_70\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+def test_an_existing_reviewer2_is_closed_by_name_and_its_orphan_pane_too(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, extra_agents=[("mml-reviewer2", "w9:p70")],
+                        orphans=[("mml-reviewer2", "w9:p999", "term_999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "closing existing mml-reviewer2 pane w9:p70" in proc.stderr
+    assert "closing orphaned mml-reviewer2 pane w9:p999" in proc.stderr
+    assert {"w9:p70", "w9:p999"} <= set(closes(st))
+    assert any(a["name"] == "mml-reviewer2" and a["pane_id"] == "w9:p12" for a in st["agents"])
+
+
+def test_reviewer2_gets_the_same_self_update_retry(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, start_failures2=[{"code": "agent_not_running"}])
+    assert proc.returncode == 0, proc.stderr
+    assert len([c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]) == 2
+    assert "mml-reviewer2 process exited before it could start" in proc.stderr and "mml-reviewer2 briefed" in proc.stderr
+
+
+def test_reviewer2_stale_name_is_cleared_on_its_own_pane(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, start_failures2=[{"code": "agent_name_taken", "holder": "own", "stale": True}])
+    assert proc.returncode == 0, proc.stderr
+    assert clears(st) == [["agent", "rename", "w9:p12", "--clear"]]
+    assert len([c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]) == 2
+
+
+@pytest.mark.parametrize("scenario", [
+    {"start_fail_names": ["mml-reviewer2"]},                                 # the start fails outright
+    {"start_failures2": [{"code": "agent_not_running"}] * 3},                # a self-update on every attempt
+    {"brief_fail_names": ["mml-reviewer2"]},                                 # /rename (and the brief) time out
+], ids=["start", "self-update-bound", "rename"])
+def test_reviewer2_failure_is_not_fatal(tmp_path, scenario):
+    proc, st = run_team(tmp_path, automater="same", coder2="ok", coder3="ok", coder4="ok", reviewer2=True, **scenario)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: mml-reviewer2: " in proc.stderr and "(non-fatal)" in proc.stderr
+    assert "WARN: mml-reviewer2 could not be brought up (non-fatal)" in proc.stderr and "FAILED" not in proc.stderr
+    assert not closes(st)  # the EXIT trap closed nothing: the run is a success
+    # everything else is up, and the next run finds reviewer2's pane through the state file
+    names = {a["name"] for a in st["agents"]}
+    assert {"mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-reviewer", "mml-automater"} <= names
+    assert "mml-reviewer briefed" in proc.stderr and "team setup complete" in proc.stderr
+    assert "mml-reviewer2 w9:p16" in (tmp_path / "cache" / "mml-team.panes").read_text()
+    assert tab_shape(st) == ("right", 0.25, LEFT, GRID6)
+
+
+def test_a_reviewer_failure_is_still_fatal_with_reviewer2_on(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, start_failures=[{"code": "agent_start_failed"}])
+    assert proc.returncode != 0 and "FAILED:" in proc.stderr
+    assert not [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]
+    assert set(closes(st)) == {"w9:p11", "w9:p12", "w9:p13"}
+
+
+def test_a_failed_reviewer2_leaves_the_reviewer_briefed_and_the_orchestrator_named(tmp_path):
+    proc, st = run_team(tmp_path, reviewer2=True, start_fail_names=["mml-reviewer2"])
+    assert proc.returncode == 0, proc.stderr
+    assert "orchestrator name still intact" in proc.stderr or "orchestrator name re-applied" in proc.stderr
+    briefs_ = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer"] and "Reviewer brief" in c[3]]
+    assert len(briefs_) == 1

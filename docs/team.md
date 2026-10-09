@@ -1,6 +1,6 @@
 # Agent team (Herdr)
 
-Five Herdr panes (plus an optional sixth, below) share this repo and this CLAUDE.md:
+Up to eight Herdr panes (plus the optional automater, below) share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coders, and routes every diff to the reviewer before it's committed.
@@ -10,8 +10,14 @@ Five Herdr panes (plus an optional sixth, below) share this repo and this CLAUDE
   `decomp`) on batched decompilation, managed by the orchestrator. Its plan: `.team/decomp-lane-plan.md`.
 - **mml-coder3** — the same model and flags again, working in a third git worktree (`~/MML1-lane3`, branch
   `lane3`) on the PC port, managed by the orchestrator.
+- **mml-coder4** — the same model and flags again, working in a fourth git worktree (`~/MML1-lane4`, branch
+  `lane4`): lane 4 converts main's functions to byte-matching C, easiest first (the rules are in the task
+  briefs), managed by the orchestrator.
 - **mml-reviewer** — Codex (`gpt-6.1-sol`, high effort). Reviews diffs for all the coders; never edits or
   commits.
+- **mml-reviewer2** — a second Codex reviewer, started with the same flags and renamed `MML Reviewer 2`; it
+  works in the orchestrator's checkout like the reviewer, follows the same "Reviewer brief", and takes the
+  reviews the orchestrator sends it (the reviews of lane 4 and the other matching lane today).
 
 Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.claude/settings.json` for the
 Claude sessions (orchestrator, coders, automater), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
@@ -22,29 +28,29 @@ for the reviewer.
   `tools/team.sh` never creates, briefs or closes it.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
-briefs the coder, coder2, coder3 and reviewer panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
+briefs the coder, coder2, coder3, coder4, reviewer and reviewer2 panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
 wired up.
 
 **Layout.** A grid of equal panes: the orchestrator's column on the left, then the workers filling columns of two,
-top to bottom and left to right, in the order coder, coder2, coder3, reviewer; every column has the same width and
+top to bottom and left to right, in the order coder, coder2, coder3, coder4, reviewer, reviewer2; every column has the same width and
 every pane of a column the same height. With `mml-automater` alone below the orchestrator in its tab it is the
 orchestrator column's lower half:
 
 ```
-orchestrator | coder  | coder3
-automater    | coder2 | reviewer
+orchestrator | coder  | coder3 | reviewer
+automater    | coder2 | coder4 | reviewer2
 ```
 
-The tree is a chain of right splits, orchestrator column | (coder column | (coder3 column)), so with C worker columns
-the root split gives the orchestrator column 1 of C+1 (`0.3333` for the four-worker grid) and the split between worker
-column j and the ones after it keeps 1 of C-j for column j (`0.5` for two columns); every down split (orchestrator over
+The tree is a chain of right splits, orchestrator column | (coder column | (coder3 column | (reviewer column))), so with C worker columns
+the root split gives the orchestrator column 1 of C+1 (`0.25` for the six-worker grid, `0.3333` for four or five) and the split between worker
+column j and the ones after it keeps 1 of C-j for column j (`0.5` for the last two columns); every down split (orchestrator over
 automater, the two workers of a column) is `0.5`. The orchestrator is the pane running the script and
 cannot be moved, and `herdr pane split` splits only the pane it is given, so a root right split exists only
 while the automater is out of the tab: the script **parks** it (`herdr pane move <pane> --new-tab --label ...
 --no-focus`; the pane id, its terminal and the running session stay as they are) and builds the columns first: the
 coder is split right of the orchestrator (`--ratio 0.3333`, the orchestrator's share), the top of the next column
 right of the coder (`0.5`, the coder's share of the two worker columns); then the second pane of each column down
-from its top (`0.5`). That is the creation order (coder, coder3, coder2, reviewer with all four; the state file lists
+from its top (`0.5`). That is the creation order (coder, coder3, reviewer, then coder2, coder4, reviewer2 with all six; the state file lists
 the panes in it). Then it **puts the automater back** below the orchestrator
 (`herdr pane move <pane> --tab <our tab> --target-pane <orchestrator> --split down --ratio 0.5 --no-focus`; the
 temporary tab disappears when it empties) before any agent is started: the automater is out of our tab for a few
@@ -60,17 +66,18 @@ created. If it still cannot be put back it stays in its own temporary tab, and t
 the `herdr pane move` command that fixes it; it is never closed.
 
 Without an automater in our tab (none, one in another tab, or a failed or ambiguous lookup) the root split is
-the same right split and the worker columns stand next to a full-height orchestrator. If coder2 or coder3 is
-left out (below), the workers present fill the same columns in the same order; an odd count leaves the last column
-with one pane, full height. The trees by combination (`O` the orchestrator column, which is orchestrator over
-automater when the automater is there):
+the same right split and the worker columns stand next to a full-height orchestrator. If coder2, coder3, coder4 or
+reviewer2 is left out (below), the workers present fill the same columns in the same order; an odd count leaves the
+last column with one pane, full height. The trees by number of workers (`O` the orchestrator column, which is
+orchestrator over automater when the automater is there; the names are the workers present, in order):
 
-| coder2 | coder3 | workers | columns | root split (O's share) | tree |
-|---|---|---|---|---|---|
-| no | no | coder, reviewer | 1 | `0.5` | O \| (coder over reviewer) |
-| yes | no | coder, coder2, reviewer | 2 | `0.3333` | O \| ((coder over coder2) \| reviewer) |
-| no | yes | coder, coder3, reviewer | 2 | `0.3333` | O \| ((coder over coder3) \| reviewer) |
-| yes | yes | all four | 2 | `0.3333` | O \| ((coder over coder2) \| (coder3 over reviewer)) |
+| workers | columns | root split (O's share) | tree |
+|---|---|---|---|
+| 2 (coder, reviewer) | 1 | `0.5` | O \| (coder over reviewer) |
+| 3 (coder, coder2, reviewer) | 2 | `0.3333` | O \| ((coder over coder2) \| reviewer) |
+| 4 (coder, coder2, coder3, reviewer) | 2 | `0.3333` | O \| ((coder over coder2) \| (coder3 over reviewer)) |
+| 5 (the four coders, reviewer) | 3 | `0.25` | O \| ((coder over coder2) \| ((coder3 over coder4) \| reviewer)) |
+| 6 (all) | 3 | `0.25` | O \| ((coder over coder2) \| ((coder3 over coder4) \| (reviewer over reviewer2))) |
 
 After the splits the script reads `herdr pane layout` and fixes any split whose stored ratio is off its expected
 one (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal. The expected
@@ -91,7 +98,7 @@ the worktree, `-n "MML Coder 2" --remote-control "MML Coder 2"`, and recorded in
 is missing, is not a worktree of this repository (same git common dir, and its own top level), is on another
 branch than `decomp` or is the orchestrator's own checkout, the run logs a WARN and builds the team without
 coder2. A coder2 that fails to start or to take its brief is a WARN too: the team is usable without it, the
-run carries on, and the pane is left for the next run's orphan pass (a failure of the coder or the reviewer is fatal; coder3's is a WARN like coder2's, below).
+run carries on, and the pane is left for the next run's orphan pass (a failure of the coder or the reviewer is fatal; coder3's, coder4's and reviewer2's are WARNs like coder2's, below).
 Closing coder2 by name only happens when it is part of the run, and so does the orphan pass: while coder2 is
 disabled or unusable, a live pane matching its recorded `pane_id` and `terminal_id` is left open and its record
 is kept in the state file for a later run (a record whose pane is gone is dropped).
@@ -103,6 +110,19 @@ is unaffected), non-fatal start and brief, close-by-name and orphan-pass rules. 
 and "Coder 3 brief" sections. Its lane is the PC port (`docs/pc-port.md`), not decompilation. A pane made by hand
 before the script knew coder3 has no record in the state file, but it is found by its agent name and closed with
 the other workers at the next run.
+
+**coder4.** The same mechanism again: role and agent `mml-coder4`, `-n "MML Coder 4" --remote-control "MML Coder 4"`,
+worktree `MML_CODER4_DIR` (default `$HOME/MML1-lane4`), branch `lane4`, `MML_CODER4=0` to leave it out; the same
+worktree checks and WARNs (the team is then built without coder4, the others are unaffected), non-fatal start and
+brief, close-by-name and orphan-pass rules. It is briefed with the "Coder brief" and "Coder 4 brief" sections.
+
+**reviewer2.** Started like the reviewer (Codex with the same flags, the self-update retry, the stale-name handling,
+`/rename MML Reviewer 2`, the "Reviewer brief"; all of "Orphan pane cleanup" below holds for it, the helpers
+act on whichever reviewer is selected), role and agent `mml-reviewer2`, `MML_REVIEWER2=0` to leave it out (its
+pane, if the user has one, is then not touched either, and the record is kept). It has no worktree. Unlike the
+reviewer its failure is not fatal: bringing it up runs in a subshell, a start, `/rename` or brief that fails is a
+WARN (`WARN: mml-reviewer2: ... (non-fatal)`), the closing `EXIT` trap does not run for it, and its pane stays
+recorded for the next run's orphan pass.
 
 **Test seam.** `MML_TEAM_PREFIX` (default `mml`) is the prefix of every agent name the script looks up, closes
 and creates; `tests/test_team_sh.py` and any throwaway-workspace run use another prefix so they can never find
@@ -145,7 +165,7 @@ would tell the orchestrator the worker is done when it may still be editing.
 
 ## Loop
 
-1. Orchestrator gives a coder (`mml-coder`, `mml-coder2` for work in the `decomp` worktree, or `mml-coder3` for PC-port work in the `lane3` worktree) one task, naming the report path with a fresh attempt number (e.g.
+1. Orchestrator gives a coder (`mml-coder`, `mml-coder2` for work in the `decomp` worktree, `mml-coder3` for PC-port work in the `lane3` worktree, or `mml-coder4` for matching work in the `lane4` worktree) one task, naming the report path with a fresh attempt number (e.g.
    `.team/foo-r1-report.md`), and starts `tools/await.sh .team/foo-r1-report.md
    '^STATUS: (DONE|BLOCKED)$' mml-coder` in the background.
 2. Coder implements it, runs relevant checks, leaves it uncommitted, writes the report file, then
@@ -162,13 +182,13 @@ would tell the orchestrator the worker is done when it may still be editing.
 ## Herdr restarts
 
 Herdr restarts its server occasionally and restores every pane via `claude --resume` / `codex
-resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-reviewer`, `mml-automater`) survive a restart; per-pane env
+resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-automater`) survive a restart; per-pane env
 set with `pane split --env` (`MML_ROLE`) does not. Inside Codex this is worse than a simple loss: the
 env a worker sees belongs to whichever Codex process started the shared `app-server` daemon, which
 may be a pane from a different project entirely. So `MML_ROLE` is only ever a fast-path hint, never
 load-bearing: `tools/team.sh`'s `should_run()` checks our own pane's Herdr agent name
 (`herdr agent get "$HERDR_PANE_ID"` → `.result.agent.name`) and refuses to act as orchestrator from a
-pane named `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-reviewer` or `mml-automater` (the automater's `MML_TEAM=0` is lost the same way), or if that lookup itself fails — ambiguity must block, not
+pane named `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2` or `mml-automater` (the automater's `MML_TEAM=0` is lost the same way), or if that lookup itself fails — ambiguity must block, not
 default through, since acting as orchestrator from a worker pane is destructive (it closes and
 recreates the whole team).
 
@@ -185,7 +205,8 @@ name `mml-coder2` is what protects it, restart or not.
 
 The same holds for **coder3** and the `lane3` branch: its worktree's copy of `tools/team.sh` is whatever `lane3` has,
 so keep `lane3` rebased onto a master that has the `mml-coder3` refusal; until then a `/clear` in a coder3 pane whose
-`MML_ROLE=coder` hint was lost to a Herdr restart would run the old script as an orchestrator.
+`MML_ROLE=coder` hint was lost to a Herdr restart would run the old script as an orchestrator. And for **coder4** and
+`lane4`: keep `lane4` rebased onto a master that has the `mml-coder4` and `mml-reviewer2` refusal.
 
 ## Orphan pane cleanup
 
@@ -229,7 +250,7 @@ malformed entry or field makes the lookup ambiguous (not vacant, no restart), wh
 array stays vacant. A qualifying failure redoes the whole
 reviewer bring-up in the same pane (start, with the usual stale-name handling, then `/rename`) and briefs
 again; if the brief keeps failing, the run dies after the bound and the cleanup trap closes only the panes it
-created. The coder (and coder2, coder3) start and brief have no such retry: nothing observed shows Claude Code exiting under us
+created. The coder (and coder2, coder3, coder4) start and brief have no such retry: nothing observed shows Claude Code exiting under us
 (the 2026-10-01 coder started and was briefed normally), so there is no evidence of a herdr error code
 that would tell such an exit from a real failure. Add one only if it is ever seen. Each retry is logged.
 
@@ -280,6 +301,17 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your lane is the PC port (`docs/pc-port.md`, `docs/PLAN.md` M6/M7), not decompilation. The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane3` when (and only when) a task
+says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
+Coder brief says.
+
+## Coder 4 brief
+
+Read after the Coder brief (the same rules apply; this section only changes where things are). You work
+**only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
+Your lane converts main's functions to byte-matching C, easiest first (the rules are in the task briefs; the
+per-function loop is in `CLAUDE.md`). The orchestrator's tasks
+name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
+write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
 Coder brief says.
 
