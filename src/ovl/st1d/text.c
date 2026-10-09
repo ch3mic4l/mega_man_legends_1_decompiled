@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 
@@ -520,7 +521,11 @@ void func_80110850(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80110870);
+extern u32 D_80114F24[];
+
+void func_80110870(StgRec *arg0) {
+    PS1_FN(StgFn, D_80114F24[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801108AC);
 
@@ -554,7 +559,11 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111D6C);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111D78);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112258);
+extern u32 D_801152A0[];
+
+void func_80112258(StgRec *arg0) {
+    PS1_FN(StgFn, D_801152A0[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112294);
 
@@ -573,7 +582,11 @@ void func_8011266C(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801126C0);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112730);
+extern u32 D_8011557C[];
+
+void func_80112730(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011557C[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8011276C);
 

@@ -942,7 +942,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801171D0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80117300);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80117344);
+extern u32 D_80131830[];
+
+void func_80117344(StgRec *arg0) {
+    PS1_FN(StgFn, D_80131830[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80117380);
 
@@ -1362,7 +1366,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125400);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012551C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125600);
+extern u32 D_801322B8[];
+
+void func_80125600(StgRec *arg0) {
+    PS1_FN(StgFn, D_801322B8[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012563C);
 
@@ -1423,7 +1431,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80126F10);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127054);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127154);
+extern u32 D_80132408[];
+
+void func_80127154(StgRec *arg0) {
+    PS1_FN(StgFn, D_80132408[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127190);
 

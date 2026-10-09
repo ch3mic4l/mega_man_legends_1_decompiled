@@ -1028,7 +1028,11 @@ void func_801037F0(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103810);
+extern u32 D_80106908[];
+
+void func_80103810(StgRec *arg0) {
+    PS1_FN(StgFn, D_80106908[arg0->f08])(arg0);
+}
 
 extern u8 D_800C4C50, D_800C4C51;
 

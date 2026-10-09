@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "scene.h"
 
@@ -725,7 +726,11 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010528C);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801053BC);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105474);
+extern u32 D_8010C9AC[];
+
+void func_80105474(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010C9AC[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
 

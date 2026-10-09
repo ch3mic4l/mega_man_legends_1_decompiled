@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 
@@ -392,7 +393,11 @@ void func_80104244(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80104264);
+extern u32 D_80107AB8[];
+
+void func_80104264(StgRec *arg0) {
+    PS1_FN(StgFn, D_80107AB8[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801042A0);
 

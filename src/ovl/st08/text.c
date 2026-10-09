@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
 #include "psyq/libc.h"
@@ -540,7 +541,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80109530);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801095A0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80109710);
+extern u32 D_80113FC4[];
+
+void func_80109710(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113FC4[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010974C);
 
@@ -798,7 +803,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111420);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8011154C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111608);
+extern u32 D_8011833C[];
+
+void func_80111608(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011833C[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111644);
 
