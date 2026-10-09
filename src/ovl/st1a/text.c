@@ -170,7 +170,11 @@ void func_8010194C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101954);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101A8C);
+void func_80101A8C(StgRec *arg0) {
+    if (arg0->f10 >= 5) {
+        func_801022DC((s32)PS1_A(arg0), 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101AC0);
 
@@ -196,7 +200,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101DC0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101E54);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101FFC);
+void func_80101FFC(StgRec *arg0) {
+    if (arg0->f10 < 0x55) {
+        func_801022DC((s32)PS1_A(arg0), 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102030);
 
@@ -415,7 +423,13 @@ void func_80105BA8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105BB0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105BE0);
+extern u8 D_800B51B0[];
+
+void func_80105BE0(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        D_800B51B0[0] |= 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105C10);
 
@@ -1623,7 +1637,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80112F48);
 
 void func_801130A0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801130A8);
+extern u32 D_8013231C[];
+
+void func_801130A8(void *arg0, StgRec *arg1, s32 arg2) {
+    arg1->state = 0;
+    arg1->f08 = 0;
+    *(s8 *)&arg1->f09 = -1;
+    *(u32 *)&arg1->f04 = D_8013231C[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801130D0);
 
@@ -2520,7 +2541,15 @@ void func_801295C0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801295FC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80129648);
+void func_80129648(StgRec *arg0) {
+    u16 temp_v0;
+
+    temp_v0 = *(u16 *)&arg0->f28 - 1;
+    *(u16 *)&arg0->f28 = temp_v0;
+    if ((temp_v0 << 0x10) == 0) {
+        arg0->f08 = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80129670);
 
