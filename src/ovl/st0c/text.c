@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
 #include "psyq/libc.h"
@@ -142,7 +143,11 @@ void func_80103070(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103090);
+extern u32 D_8010D444[];
+
+void func_80103090(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D444[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801030CC);
 
@@ -156,7 +161,11 @@ void func_80103218(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103234);
+extern u32 D_8010D494[];
+
+void func_80103234(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D494[arg0->state])(arg0);
+}
 
 s16 func_801055D0(StgRec *, s32);
 
@@ -201,7 +210,11 @@ void func_801038DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80103920);
+extern u32 D_8010D530[];
+
+void func_80103920(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D530[arg0->state])(arg0);
+}
 
 void func_8010395C(StgRec *arg0) {
     u8 state = arg0->state;
@@ -269,7 +282,11 @@ void func_801044F0(StgRec *arg0) {
     arg0->state = 5;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104540);
+extern u32 D_8010D5F8[];
+
+void func_80104540(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D5F8[arg0->sub.cnt])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010457C);
 
@@ -281,7 +298,11 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801047E0);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104864);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104928);
+extern u32 D_8010D608[];
+
+void func_80104928(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D608[arg0->sub.cnt])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104964);
 
@@ -329,7 +350,11 @@ void func_80105108(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105160);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105234);
+extern u32 D_8010D640[];
+
+void func_80105234(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010D640[arg0->sub.cnt])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105270);
 
