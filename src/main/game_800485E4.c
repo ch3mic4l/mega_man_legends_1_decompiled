@@ -4279,7 +4279,25 @@ s32 func_8005531C(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055344);
+extern u32 D_8008CACC[];
+
+/* A MojiCmdFn: the text request command [cmd, slot, entry]. Starts the message in slot (a signed byte) with func_8005382C: with the window's text
+ * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
+ * steps by 3. */
+s32 func_80055344(MojiSlot *arg0) {
+    s32 pos = arg0->w6C;
+    u8 *p = PS1_P(u8, pos);
+    u8 slot = p[1];
+    u8 entry = p[2];
+    u32 text = arg0->w44;
+    arg0->w6C = pos + 3;
+    if (text != 0) {
+        func_8005382C((s8)slot, text, entry);
+    } else {
+        func_8005382C((s8)slot, D_8008CACC[entry], 0xFF);
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553A8);
 
