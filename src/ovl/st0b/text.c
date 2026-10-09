@@ -670,7 +670,17 @@ void func_80109940(StgRec *arg0) {
     } while (0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801099C0);
+void func_801099C0(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->sub.f4, arg0->f56, arg0->sub.f6);
+
+    if (arg0->fA7 < 0 && delta == 0) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->fAC = arg0->sub.f2;
+        arg0->sub.flags |= 2;
+        arg0->f09 = arg0->f0D & 7;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
 
 extern u32 D_800B5334;
 
