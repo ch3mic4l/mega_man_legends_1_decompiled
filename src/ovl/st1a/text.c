@@ -552,7 +552,16 @@ void func_80109DC0(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + delta) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80109E3C);
+void func_80109E3C(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+
+    if (delta == 0) {
+        arg0->f350 = 0x14;
+        arg0->fAC = func_8010BE08(arg0->f02);
+        arg0->state++;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
 
 s32 func_8010BD68(s32);
 
