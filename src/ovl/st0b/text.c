@@ -171,7 +171,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801024DC);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010255C);
 
-void func_801026E4(void) {
+void func_801026E4(StgHdlRec *arg0) {
     func_8001F158();
 }
 

@@ -75,7 +75,7 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801007B4);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100828);
 
-void func_80100878(void) {}
+void func_80100878(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100880);
 

@@ -157,12 +157,12 @@ void func_80100BD4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100C10);
 
-void func_80100E38(void) {
+void func_80100E38(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
 
-void func_80100E60(void) {}
+void func_80100E60(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100E68);
 

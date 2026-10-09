@@ -109,7 +109,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010130C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101470);
 
-void func_80101A38(void) {
+void func_80101A38(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
@@ -124,7 +124,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101F1C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010205C);
 
-void func_80102124(void) {
+void func_80102124(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
@@ -153,7 +153,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010263C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801026CC);
 
-void func_80102878(void) {
+void func_80102878(StgHdlRec *arg0) {
     func_8001EC0C();
 }
 
@@ -193,7 +193,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103164);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801031C4);
 
-void func_80103238(void) {}
+void func_80103238(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103240);
 
@@ -225,7 +225,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103904);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103998);
 
-void func_80103A84(void) {}
+void func_80103A84(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103A8C);
 
@@ -253,7 +253,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103EA4);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103ED0);
 
-void func_80103F34(void) {}
+void func_80103F34(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80103F3C);
 
@@ -295,7 +295,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80104BFC);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80104C98);
 
-void func_80104D20(void) {}
+void func_80104D20(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80104D28);
 
@@ -423,7 +423,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80107E08);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80107E8C);
 
-void func_80107F1C(void) {}
+void func_80107F1C(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80107F24);
 
