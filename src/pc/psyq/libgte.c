@@ -667,6 +667,89 @@ s32 ratan2(s32 y, s32 x) {
     return y < 0 ? -a : a;
 }
 
+/* [M] catan and ccos are CORDIC loops (shift-and-add rotations) over arctangent tables, atan(2^-i) in 4096ths of a turn, which the
+ * library reads as 32-bit words from its own data: catan twelve words at D_80092B64 (ten are used), ccos six at D_80092B4C (found
+ * in PCSX-Redux with a Read breakpoint over the data section while the probe stub called the functions; no other data was read).
+ * Like rsin/rcos and D_80092348, the HLE reads those words from ps1ram at run time (the loaded EXE's data; the repository holds no copy
+ * of them: docs/legal.md). The native tests place a synthetic table at the symbols; `make pc-gtemat` compares with the real one.
+ * The GTE is not touched (all 64 registers after the call equal the ones before). The loops were fitted to the results, not read
+ * from the library: see the two functions. */
+extern s32 D_80092B64[12];
+extern s32 D_80092B4C[6];
+
+/* [M] catan(x): the arctangent of the 4.12 ratio x as an angle, 4096ths of a turn. The vector (X, Y) = (4096, x) is rotated towards Y = 0
+ * for ten steps i = 0 .. 9: with Y >= 0 (zero included) it turns clockwise (X += Y >> i, Y -= X >> i, angle += table[i]), else the other
+ * way (angle -= table[i]); all in wrapping 32-bit arithmetic with arithmetic right shifts. The result is the sum of ten signed table
+ * entries, so with the library's table it is always odd and lies within +-1133 (the sum of the ten entries); a large |x| saturates, and an
+ * input so large that X or Y wraps gives whatever the wrapped arithmetic gives. Measured on Redux's copy of the library: `make pc-gtemat`
+ * runs every 16-bit input, the 32-bit extremes and random values of every bit length (bit for bit). */
+s32 catan(s32 x) {
+    u32 X = 4096u, Y = (u32)x;
+    s32 z = 0;
+    int i;
+
+    for (i = 0; i < 10; i++) {
+        u32 xs = (u32)((s32)X >> i), ys = (u32)((s32)Y >> i);
+
+        if ((s32)Y >= 0) {
+            X += ys;
+            Y -= xs;
+            z += D_80092B64[i];
+        } else {
+            X -= ys;
+            Y += xs;
+            z -= D_80092B64[i];
+        }
+    }
+    return z;
+}
+
+/* One cosine of a first-quadrant angle 0 .. 1023 (4096ths of a turn): six CORDIC steps from (X, Y) = (2487, 0), 2487 = floor(4096 / the
+ * steps' gain), the gain being the product of sqrt(1 + 2^(-2i)) for i = 0 .. 5, 1.6468, the angle z = a rotated away with the table's
+ * six entries (z >= 0: counter-clockwise, X -= Y >> i, Y += X >> i, z -= table[i]; else the other way), then the leftover angle z (|z| <= 20 or so) is applied as a small-angle correction,
+ * X - ((Y * z) >> 12). The angle 1023 or so is the end of what six steps reach. */
+static s32 cordic_cos_quadrant(s32 a) {
+    s32 X = 2487, Y = 0, z = a;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        s32 xs = X >> i, ys = Y >> i;
+
+        if (z >= 0) {
+            X -= ys;
+            Y += xs;
+            z -= D_80092B4C[i];
+        } else {
+            X += ys;
+            Y -= xs;
+            z += D_80092B4C[i];
+        }
+    }
+    return X - ((Y * z) >> 12);
+}
+
+/* [M] ccos(a): the integer cosine of the angle a (4096ths of a turn, result 4096 = 1.0), the library's second cosine and a coarser one than
+ * rcos: it is within 122 of 4096 * cos(a) (a few near the peaks, up to 121 near the zero crossings; rcos is exact to a rounding).
+ * The angle is first made non-negative (|a|; the 32-bit absolute value, so -2147483648 stays at 2^31) and cut to
+ * 12 bits, s; the quadrant q = s >> 10 and the rest l = s & 1023 give q 0: C(l), 1: -C(1023 - l), 2: -C(l), 3: C(1023 - l) with C
+ * cordic_cos_quadrant. Measured on Redux's copy of the library: `make pc-gtemat` runs three turns of angles, the 32-bit
+ * extremes and random angles of every bit length (bit for bit). */
+s32 ccos(s32 a) {
+    u32 s = (a < 0 ? 0u - (u32)a : (u32)a) & 0xFFFu;
+    u32 q = s >> 10, l = s & 1023u;
+
+    switch (q) {
+    case 0:
+        return cordic_cos_quadrant((s32)l);
+    case 1:
+        return -cordic_cos_quadrant((s32)(1023u - l));
+    case 2:
+        return -cordic_cos_quadrant((s32)l);
+    default:
+        return cordic_cos_quadrant((s32)(1023u - l));
+    }
+}
+
 /* [M] MulMatrix: m0 = m0 * m1 */
 MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1) {
     return MulMatrix0(m0, m1, m0);

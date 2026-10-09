@@ -24,7 +24,7 @@ TITLE_RUNG = ["SetBackColor", "SetFarColor", "SetColorMatrix", "SetLightMatrix",
               "TransposeMatrix", "MulMatrix0", "ApplyMatrix", "ApplyMatrixLV", "ScaleMatrix", "SquareRoot0", "ratan2"]
 STAGE_RUNG = ["OuterProduct0", "NormalColorCol", "VectorNormal", "VectorNormalS", "ApplyMatrixSV", "RotMatrixX", "RotMatrixZ", "MulMatrix"]
 
-PLAY_RUNG = ["SetRotMatrix", "SetTransMatrix", "RotTrans", "OuterProduct12"]
+PLAY_RUNG = ["SetRotMatrix", "SetTransMatrix", "RotTrans", "OuterProduct12", "catan", "ccos"]
 
 W = " ".join(f"{i:08x}" for i in range(64))
 
@@ -152,6 +152,25 @@ def test_ratan2_plan_covers_every_table_ratio():
     """ratan2 indexes a 1,025-entry table of its own computation: the plan must reach every entry through (i, 1024), i = 0 .. 1024."""
     pairs = {tuple(v if v < 1 << 31 else v - (1 << 32) for v in st["args"][:2]) for st in rg.make_steps({"ratan2"}, 5, 1)}
     assert {i for i in range(1025) if (i, 1024) in pairs} == set(range(1025))
+
+
+def signed(v):
+    return v if v < 1 << 31 else v - (1 << 32)
+
+
+def test_catan_plan_covers_every_16_bit_input_and_the_wrap_edges():
+    xs = [signed(st["args"][0]) for st in rg.make_steps({"catan"}, 5, 1)]
+    assert set(range(-0x8000, 0x8000)) <= set(xs)
+    assert {I32_MIN, I32_MIN + 1, 0x7FFFFFFF, 0x10000, -0x10000, 0x3FFFFFFF} <= set(xs)
+    assert max(x.bit_length() for x in xs) >= 31 and all(len(st["args"]) == 4 and st["args"][1:] == [0, 0, 0] for st in rg.make_steps({"catan"}, 5, 1))
+    assert len(xs) == len(set(st["tag"] for st in rg.make_steps({"catan"}, 5, 1)))
+
+
+def test_ccos_plan_covers_three_turns_of_angles_and_the_extremes():
+    xs = [signed(st["args"][0]) for st in rg.make_steps({"ccos"}, 5, 1)]
+    assert set(range(-0x1000, 0x2000)) <= set(xs)
+    assert {I32_MIN, 0x7FFFFFFF, -0x8000, 0x8000, 0x7FFFF800} <= set(xs)
+    assert rg.FUNCTIONS["ccos"] == (1, "int") and rg.FUNCTIONS["catan"] == (1, "int")
 
 
 def test_vnorm_plan_covers_every_scale_index():
