@@ -835,7 +835,7 @@ static void lit_copy(const In *in, u8 *out) {
 
 /* the expected image of a fixture row: the initial image with exactly these changes, every other byte as it was */
 static void build_want(const Fx *fx, const In *in, const Img *init, Img *want) {
-    u8 *sp = want->b - SP_LO; /* scratchpad offset -> image */
+    u8 *sp = want->b; /* the image of the scratchpad window: index = scratchpad offset - SP_LO */
     u8 cp[16];
     u32 k;
     int j, early = fx->ret == RET_JUMP || fx->ret == RET_NOCELL;
@@ -843,25 +843,25 @@ static void build_want(const Fx *fx, const In *in, const Img *init, Img *want) {
 
     memcpy(want, init, sizeof(Img));
     lit_copy(in, cp);
-    memcpy(sp + 0xC0, cp, 16);
+    memcpy(sp + (0xC0 - SP_LO), cp, 16);
     if (early)
         return;
     for (j = 0; j < fx->ncell; j++)
-        wr16(sp + 0x118, 2u * (u32)j, (u16)fx->cells[j]);
+        wr16(sp + (0x118 - SP_LO), 2u * (u32)j, (u16)fx->cells[j]);
     for (j = 0; j < 3; j++) {
         u32 v = fx->hasvec ? fx->vw[j] : 0;
 
         for (k = 0; k < 4; k++)
-            sp[w_at[j] + k] = (u8)(v >> (8 * k));
+            sp[w_at[j] + k - SP_LO] = (u8)(v >> (8 * k));
     }
     if (fx->box_taken) {
-        wr16(sp + 0xF0, 0, (u16)fx->bto[0]);
-        wr16(sp + 0xF4, 0, (u16)fx->bto[2]);
-        wr16(sp + 0xF8, 0, (u16)fx->bto[1]);
-        wr16(sp + 0xFC, 0, (u16)fx->bto[3]);
+        wr16(sp + (0xF0 - SP_LO), 0, (u16)fx->bto[0]);
+        wr16(sp + (0xF4 - SP_LO), 0, (u16)fx->bto[2]);
+        wr16(sp + (0xF8 - SP_LO), 0, (u16)fx->bto[1]);
+        wr16(sp + (0xFC - SP_LO), 0, (u16)fx->bto[3]);
     }
     if (fx->fe != 0xA6)
-        sp[0xFE] = fx->fe;
+        sp[0xFE - SP_LO] = fx->fe;
 }
 
 #define RK(c)                                                                                                                                                 \
