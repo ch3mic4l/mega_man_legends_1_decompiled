@@ -374,6 +374,38 @@ local function watch_dump()
     WATCH_FILE:flush()
 end
 
+-- diagnostics: MML_JEV_WWATCH=`0xADDR:0xLEN[,...]` logs the writes (CPU or DMA) that change a byte range, one line each, to MML_JEV_WWATCH_OUT:
+-- `wr <pass> 0x<addr> w<width> pc=0x<pc> ra=0x<ra> old=0x<old> new=0x<new> <cause>` (the word at the address, before and after; a write that
+-- leaves the word as it was is not logged); from pass MML_JEV_WWATCH_FROM, at most MML_JEV_WWATCH_MAX lines (default 20000). Local file.
+local WWATCH = env("MML_JEV_WWATCH", nil)
+if WWATCH then
+    local wfile = assert(io.open(assert(os.getenv("MML_JEV_WWATCH_OUT"), "MML_JEV_WWATCH_OUT not set"), "w"))
+    local wfrom = tonumber(env("MML_JEV_WWATCH_FROM", "0")) or 0
+    local wmax = tonumber(env("MML_JEV_WWATCH_MAX", "20000")) or 20000
+    local wn, last = 0, {}
+    P.wfile = wfile
+    for a, l in string.gmatch(WWATCH, "(0x%x+):(0x%x+)") do
+        local lo, len = tonumber(a), tonumber(l)
+        local ok, h = pcall(PCSX.addBreakpoint, lo, "Write", len, "jev-wwatch", function(address, width, cause)
+            local pok, err = pcall(function()
+                if P.pass < wfrom or wn >= wmax then return end
+                local base = bit.band(address, 0xFFFFFFFC)
+                local new = u32(base)
+                if last[base] == new then return end
+                local old = last[base]
+                last[base] = new
+                wn = wn + 1
+                wfile:write(string.format("wr %d 0x%08x w%d pc=0x%08x ra=0x%08x old=%s new=0x%08x %s\n", P.pass, address, width,
+                                          R.pc, R.GPR.n.ra, old and string.format("0x%08x", old) or "?", new, cause))
+                wfile:flush()
+            end)
+            if not pok then note_error("wwatch: " .. tostring(err)) end
+            return true
+        end)
+        if ok and h then P.handles[#P.handles + 1] = h else note_error(string.format("write watch 0x%08x not set: %s", lo, tostring(h))) end
+    end
+end
+
 -- --- the loop top -----------------------------------------------------------------------------------------------------------
 local function at_step()
     return P.pass >= FROM and (P.pass - FROM) % STEP == 0

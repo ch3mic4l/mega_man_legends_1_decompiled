@@ -185,7 +185,7 @@ class PipeService(threading.Thread):
 
 
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
-              cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(),
+              cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6, watch_from=0, shots=(), wwatch=None, wwatch_from=0, wwatch_max=20000,
               on_log=None, on_stop=None, join_s=40.0):
     """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
     under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
@@ -253,6 +253,15 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
             items.append((final_redux_log, "\n".join(lines) + "\n" if lines else None, "the Redux log"))
         if watch:
             items.append((final_log.parent / "watch.txt", read_text(work / "watch.txt"), "the watch dump"))
+        if wwatch:
+            items.append((final_log.parent / "wwatch.txt", read_text(work / "wwatch.txt"), "the write watch log"))
+        for p in shots:
+            shot = work / "raw" / f"shot{p}.raw"
+            try:
+                if shot.is_file():
+                    items.append((final_log.parent / shot.name, shot.read_bytes(), "a diagnostic screenshot"))
+            except OSError:
+                pass
         if log is not None and tee.is_file():
             try:
                 items.append((log, tee.read_bytes(), "--log"))
@@ -289,7 +298,7 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                            MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
                            MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
                            MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
-                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
+                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_JEV_WATCH_FROM", "MML_JEV_WWATCH", "MML_JEV_WWATCH_FROM", "MML_JEV_WWATCH_MAX", "MML_JEV_SHOTS", "MML_FRAME_PRESS"):
                     env.pop(k, None)
                 if presses:
                     env["MML_JEV_PRESS"] = pressscript.press_env(presses)
@@ -300,6 +309,11 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                     env["MML_JEV_WATCH_OUT"] = str(work / "watch.txt")
                     env["MML_JEV_WATCH_EVERY"] = str(watch_every)
                     env["MML_JEV_WATCH_FROM"] = str(watch_from)
+                if wwatch:
+                    env["MML_JEV_WWATCH"] = wwatch
+                    env["MML_JEV_WWATCH_OUT"] = str(work / "wwatch.txt")
+                    env["MML_JEV_WWATCH_FROM"] = str(wwatch_from)
+                    env["MML_JEV_WWATCH_MAX"] = str(wwatch_max)
                 if shots:
                     env["MML_JEV_SHOTS"] = ",".join(str(p) for p in shots)
                 if mode == "live":

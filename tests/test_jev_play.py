@@ -3155,3 +3155,56 @@ def test_the_new_dry_decider_is_selectable_and_summarised(monkeypatch, capsys):
     assert "jev-play: map:" in text and "walls found" in text and "code walks to an unvisited cell" in text
     result = json.loads((jev_play.ROOT / out / "result.json").read_text())
     assert {"walls", "turn_overrides", "max_turn_streak", "explore_steps", "explore_episodes", "nowhere_steps", "fight_steps", "fight_episodes"} <= set(result["agent"])
+
+
+# --- replay diagnostics: --watch / --wwatch / --shots (m7-jevexit) ---------------------------------------------------------
+
+def test_parse_shots():
+    assert jev_play.parse_shots(None) == () and jev_play.parse_shots("") == ()
+    assert jev_play.parse_shots("6486, 6520,6600") == (6486, 6520, 6600)
+    with pytest.raises(jev_play.SetupError):
+        jev_play.parse_shots("6486,x")
+
+
+def test_replay_passes_the_diagnostics_to_the_probe(monkeypatch, tmp_path):
+    seen = {}
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4500 UP,6\n")
+
+    def fake_run(mode, presses, out, **kw):
+        seen.update(mode=mode, kw=kw)
+        raise jev_run.RunFailed("stop here", "")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    rc = jev_play.main(["replay", str(script), "--end-pass", "5000", "--out", "build/pc/jev/test-replay-diag", "--wwatch", "0x800c1b91:1",
+                        "--wwatch-from", "4400", "--wwatch-max", "50", "--watch", "0x800c1b10:0x40", "--shots", "4600,4700"])
+    assert rc == 1 and seen["mode"] == "replay"
+    kw = seen["kw"]
+    assert kw["wwatch"] == "0x800c1b91:1" and kw["wwatch_from"] == 4400 and kw["wwatch_max"] == 50
+    assert kw["watch"] == "0x800c1b10:0x40" and kw["watch_every"] == 6 and kw["shots"] == (4600, 4700)
+
+
+def test_run_probe_sets_the_write_watch_environment_and_publishes_its_files(monkeypatch, tmp_path):
+    seen = {}
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        seen["env"] = dict(env)
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        if "MML_JEV_WWATCH_OUT" in env:
+            Path(env["MML_JEV_WWATCH_OUT"]).write_text("wr 5 0x800c1b91 w1 pc=0x1 ra=0x2 old=0x00 new=0x01 Lua Breakpoint\n")
+        raw = Path(env["MML_JEV_OUT"])
+        raw.mkdir(parents=True, exist_ok=True)
+        (raw / "shot5.raw").write_bytes(b"\x01\x02")
+        return FakeRun()
+
+    monkeypatch.setenv("MML_JEV_WWATCH", "0xdead:1")                  # an ambient value never leaks into a run that did not ask
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    out = Path("build/pc/jev/test-wwatch")
+    jev_run.run_probe("replay", [], out, end_pass=5, **kw)
+    assert "MML_JEV_WWATCH" not in seen["env"]
+    jev_run.run_probe("replay", [], out, end_pass=5, wwatch="0x800c1b91:1", wwatch_from=3, wwatch_max=9, shots=(5,), **kw)
+    e = seen["env"]
+    assert e["MML_JEV_WWATCH"] == "0x800c1b91:1" and e["MML_JEV_WWATCH_FROM"] == "3" and e["MML_JEV_WWATCH_MAX"] == "9" and e["MML_JEV_SHOTS"] == "5"
+    assert (jev_run.ROOT / out / "wwatch.txt").read_text().startswith("wr 5 0x800c1b91")
+    assert (jev_run.ROOT / out / "shot5.raw").read_bytes() == b"\x01\x02"
