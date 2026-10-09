@@ -134,7 +134,11 @@ s32 func_80100BB4(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100BD4);
+extern u32 D_80110138[];
+
+void func_80100BD4(StgRec *arg0) {
+    PS1_FN(StgFn, D_80110138[arg0->f04])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100C10);
 

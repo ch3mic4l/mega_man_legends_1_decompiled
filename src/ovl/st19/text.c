@@ -859,7 +859,11 @@ void func_80110380(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801103A0);
+extern u32 D_80118510[];
+
+void func_801103A0(StgRec *arg0) {
+    PS1_FN(StgFn, D_80118510[arg0->f04])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801103DC);
 

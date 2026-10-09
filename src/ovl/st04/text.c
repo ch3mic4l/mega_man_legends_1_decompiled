@@ -462,7 +462,11 @@ s32 func_80101B24(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101B44);
+extern u32 D_8010AFC0[];
+
+void func_80101B44(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010AFC0[arg0->f04])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101B80);
 
