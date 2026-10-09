@@ -37,7 +37,14 @@ void func_80100200(void) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100210);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100264);
+void func_8001DDE4(s8 arg0);
+
+void func_80100264(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x4A);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
 void func_801002B0(void) {}
 
