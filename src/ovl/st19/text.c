@@ -1182,13 +1182,40 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801125AC);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801126CC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80112738);
+void func_80112738(StgRec *arg0) {
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f28);
+        temp_v1->f09 = 0xB;
+        temp_v1->state = 0;
+    }
+    if (arg0->f10 == 0xA) {
+        PS1_P(StgRec, arg0->f28)->state = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8011277C);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801128E8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801129C8);
+void func_801129C8(StgRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+    StgRec *temp_v1_3;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f28);
+        temp_v1->f09 = 0xF;
+        temp_v1->state = 0;
+        temp_v1_2 = PS1_P(StgRec, arg0->f2C);
+        temp_v1_2->f09 = 7;
+        temp_v1_2->state = 0;
+        temp_v1_3 = PS1_P(StgRec, arg0->f30);
+        temp_v1_3->f09 = 3;
+        temp_v1_3->state = 0;
+    }
+}
 
 void func_80112A10(StgRec *arg0) {
     StgRec *temp_v1;
