@@ -820,6 +820,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800198C0);
 
 extern s16 D_8008222C;
+s32 func_8001DA58(u32 arg0);
 
 /* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
 void func_80019918(void) {
