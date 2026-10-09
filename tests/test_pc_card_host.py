@@ -312,6 +312,57 @@ def test_save_card_wrapper_passes_the_options_on_and_makes_no_directory(home, ge
     assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)
 
 
+def capture_forwarded(monkeypatch, tmp_path, argv):
+    """`game_run.main(argv)` with no program, disc or file: ROOT is a scratch tree holding a dummy program, `disc_args` returns nothing and `run` only
+    records the arguments it is given (and writes an empty log); returns the forwarded arguments"""
+    (tmp_path / "build" / "pc").mkdir(parents=True)
+    (tmp_path / "build" / "pc" / "pc_game").write_text("")
+    seen = []
+
+    def fake_run(program, timeout, log, extra, *rest, **kw):
+        seen.append(list(extra))
+        Path(log).write_text("")
+        return True, "pc-game: exited with status 0"
+
+    monkeypatch.setattr(game_run, "ROOT", tmp_path)
+    monkeypatch.setattr(game_run, "disc_args", lambda cue, extra, root=None: [])
+    monkeypatch.setattr(game_run, "run", fake_run)
+    assert game_run.main(argv) == 0
+    assert len(seen) == 1
+    return seen[0]
+
+
+def test_the_ordinary_invocation_gets_the_default_scratch_card(monkeypatch, tmp_path):
+    extra = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5"])
+    assert extra[extra.index("--card1") + 1].endswith("/build/pc/cards/game_run.mcd")
+    assert extra.count("--card1") == 1 and extra.count("--card1-scratch") == 1
+
+
+@pytest.mark.parametrize("forwarded", [
+    ["--save-at", "pass:8000", "0"],
+    ["--save-card", "x.mcd"],
+    ["--save-at", "pass:8000", "0", "--save-card", "x.mcd"],
+    ["--save-card", "x.mcd", "--save-at", "pass:8000", "0"],
+])
+def test_save_options_after_the_separator_get_no_default_card_and_pass_on_unchanged(monkeypatch, tmp_path, forwarded):
+    extra = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5", "--", *forwarded])
+    assert "--card1" not in extra and "--card1-scratch" not in extra
+    start = extra.index(forwarded[0])
+    assert extra[start:start + len(forwarded)] == forwarded
+
+
+@pytest.mark.parametrize("own", [
+    ["--save-at", "pass:8000", "0"],
+    ["--save-card", "x.mcd"],
+])
+def test_each_save_option_alone_suppresses_the_default_card_in_both_spellings(monkeypatch, tmp_path, own):
+    after = capture_forwarded(monkeypatch, tmp_path, ["--frames", "5", "--", *own])
+    assert "--card1" not in after and "--card1-scratch" not in after
+    parsed = capture_forwarded(monkeypatch, tmp_path / "p", ["--frames", "5", *own])
+    assert "--card1" not in parsed and "--card1-scratch" not in parsed
+    assert all(w in parsed for w in own)
+
+
 @needs_game
 def test_save_card_options_after_the_separator_get_no_default_card(home, generated):
     """the program's own --save-at/--save-card given after `--` (forwarded arguments, not the wrapper's parsed options) also suppress the
