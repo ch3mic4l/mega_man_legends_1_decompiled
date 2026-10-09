@@ -1,6 +1,9 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
+
+typedef void ObjFn(u8 *rec);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F34);
 
@@ -22,7 +25,12 @@ void func_8004493C(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004495C);
+extern u32 D_8008A220[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 D_8008A250[]; /* the same for the second table */
+
+void func_8004495C(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A220[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044998);
 
@@ -39,13 +47,13 @@ void func_80044AA0(void) {
 void func_80044AA8(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044AB0);
+void func_80044AB0(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A250[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044AEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
-
-typedef void ObjFn(u8 *rec);
 
 extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
 
@@ -197,13 +205,21 @@ void func_80045038(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045074);
+extern u32 D_8008A288[]; /* per f08 of the record: PS1 code address of its handler */
+
+void func_80045074(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A288[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800450B0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045238);
+extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
+
+void func_80045238(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A290[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045274);
 
@@ -259,7 +275,10 @@ void func_800459A0(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800459C0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045A7C);
+void func_80045A7C(u8 *arg0) {
+    func_8001A050(0xCF, (StgPos *)(arg0 + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    func_80031988(arg0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045AB4);
 
