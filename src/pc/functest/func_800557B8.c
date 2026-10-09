@@ -44,13 +44,17 @@ static s32 model(SfImg *m, u32 r, int fl) {
     if ((f & bit) == 0) {
         p = sf_ld32(m, r + O_W6C);
         if (fl == 15) { /* a flawed order: the script bytes read before the flags store */
-            v0 = sf_ld8(m, p - PS1_KSEG0_BASE + 1u) | (sf_ld8(m, p - PS1_KSEG0_BASE + 2u) << 8);
+            u32 hi = sf_ld8(m, p - PS1_KSEG0_BASE + 2u); /* func_80054410 reads 1(a0), then 0(a0), a0 = pos + 1 */
+            u32 lo = sf_ld8(m, p - PS1_KSEG0_BASE + 1u);
+
+            v0 = lo | (hi << 8);
         } else {
             v0 = 0;
         }
         sf_st32(m, r + O_FLAGS, f | (fl == 1 ? 0x02000000u : 0x01000000u));
         if (fl != 15) {
-            u32 b1 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 0u : 1u)), b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u));
+            u32 b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u)); /* the high byte first, as func_80054410 does */
+            u32 b1 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 0u : 1u));
 
             v0 = fl == 4 ? (b1 << 8) | b2 : b1 | (b2 << 8);
         }
