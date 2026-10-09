@@ -1395,7 +1395,7 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
  * (157 differing lines) was not pursued: the size rule of the task puts it FUNCTIONAL-first. */
 extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
 extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
-s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
+s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
 void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 s16 func_8005EBD4(void);
