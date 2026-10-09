@@ -860,7 +860,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010F11C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010F148);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010F248);
+extern u32 D_80131EDC[];
+
+void func_8010F248(StgRec *arg0) {
+    PS1_FN(StgFn, D_80131EDC[arg0->f09])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010F284);
 
