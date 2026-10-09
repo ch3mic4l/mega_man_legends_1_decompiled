@@ -7,7 +7,7 @@
  *   - the counter C is the group halfword +4 (record +0x32C), counted down in each block (lhu, -1, sh) and tested as a signed halfword;
  *   - state 0: +0xA = 1, +0xAC = 0x15, C = 0xD, the group +8 (+0x330) = 0 (stored in the delay slot of the call, so before it), func_8001A050(0xB1, record + 0x14), then block 1;
  *   - block 1: C - 1; >= 0: func_8002FEA4(record, -0x70, 0, 0) and the height block; else +0xA = 2 and C = (group +6 nonzero ? 0 : 0x10), then block 2;
- *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3, +0xAC += 1, C = 0xB (stored in the delay slot of the call, before it), func_80104078(record);
+ *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3, +0xAC += 1, C = 0xB (stored in the delay slot of the call, before it), func_80104078(record), which asks func_80031518 for an actor (the double: none) and stores 0 to +0x374;
  *   - block 3: C - 1; >= 0: func_8002FEA4(record, -(C) << 5, 0, 0) and the height block; else +0xA = 4, C = 6, then block 4;
  *   - block 4: C - 1; >= 0: func_8002FEA4(record, 0xE0, 0, 0) and the height block; else the byte at (the word at D_80098844)[byte +2] + (group +6) * 16 + 0xC is loaded (lbu,
  *     before the flag store), the group flags |= 1 and the group +0x34 = the byte;
@@ -15,7 +15,7 @@
  *     reloaded, lh) - (+0x2E); d >= 0x21 or d <= -0x21 (a signed compare with 0x21 on d, or on -d for a negative d) copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at
  *     +0x34 to +0x1C.
  *
- * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C and the overlay's func_80104078): each call is logged with the
+ * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C and, as the call inside the real func_80104078, func_80031518): each call is logged with the
  * arguments and a snapshot of the record's state byte, +0xAC, the counter, the group +8, the group flags and the group +0x34 at the call, so a store moved across a call shows.
  * func_80048E6C returns the case's height (all 32 bits, also values beyond a halfword).
  *
@@ -134,12 +134,13 @@ static s32 h_height(u8 *rec) {
     ev_add(&g_log, EV_HEIGHT, 0, 0, 0, s);
     return g_height;
 }
-static void h_f4078(void *rec) {
+/* func_80104078 runs for real: its first act is func_80031518, whose double answers 0 (no actor), so it stores 0 to +0x374 and returns; its own test: st00_func_80104078.c */
+static u8 *h_alloc(void) {
     u32 s[6];
 
-    g_hook_rec_ok &= rec == ps1ram + REC;
     snap_ram(s);
     ev_add(&g_log, EV_F4078, 0, 0, 0, s);
+    return NULL;
 }
 
 static void build(SfImg *m, const Case *c) {
@@ -259,6 +260,7 @@ static void model(SfImg *m, const Case *c, Log *lg) {
         }
         sf_st16(m, G + 4, 0xB);
         m_ev(m, lg, EV_F4078, 0, 0, 0);
+        sf_st32(m, REC + 0x374, 0);
         return;
     }
     if (ph == 3) {
@@ -364,6 +366,9 @@ static unsigned check_row(const Row *r, SfImg *m, SfImg *pre, const Log *lg, con
         fixy = sf_ld32(m, REC + 0x20);
         RK(fixy == r->fix_y);
     }
+    if (r->nev != 0 && r->kind[r->nev - 1] == EV_F4078) {
+        RK(sf_ld32(m, REC + 0x374) == 0);
+    }
     RK(lg->n == r->nev);
     for (i = 0; i < r->nev && i < lg->n; i++) {
         RK(lg->e[i].kind == r->kind[i]);
@@ -432,7 +437,7 @@ void functest_st00_func_80102FC0(void) {
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
-    ft_hook_st00__func_80104078 = h_f4078;
+    ft_hook_func_80031518 = h_alloc;
 
     /* (1) the literal rows against the model, and the C == the model on each */
     for (i = 0; i < nrows; i++) {
@@ -501,7 +506,7 @@ void functest_st00_func_80102FC0(void) {
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
-    ft_hook_st00__func_80104078 = NULL;
+    ft_hook_func_80031518 = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

@@ -1254,7 +1254,39 @@ void func_80103DFC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103FAC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80104078);
+u8 *func_80031518(void);
+void func_8002FFC4(u8 *, u8 *, s32, s32, s32, s32);
+
+/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
+ * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and func_8002FFC4 (yaw, 0x6E0). */
+void func_80104078(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    u8 *o = func_80031518();
+
+    *(u32 *)((u8 *)arg0 + 0x374) = PS1_A(o);
+    if (o != 0) {
+        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[0] = 1;
+        if (*(s16 *)((u8 *)arg0 + 0x32E) == 0) {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 6;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 0;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFC40000;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x9C) = 0x20;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0xA0) = 0x10;
+            func_8001A050(0xB2, &arg0->pos);
+        } else {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 9;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 3;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFB00000;
+        }
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)arg0 + 0x1C);
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)arg0 + 0x24);
+        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = arg0->f56;
+        func_80030150(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C, PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14);
+        func_8002FFC4(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14, PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C,
+                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+    }
+}
 
 extern StgPos D_8011BF08;
 s16 func_80031198(StgPos *, u8 *);
