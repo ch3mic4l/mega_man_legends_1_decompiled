@@ -3032,6 +3032,12 @@ m7-userpath15 (decomp lane, r1): the play path's stops from `func_80055344` on, 
 stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; the user, scripted and Continue paths still reach `frames 40000`.
 `func_80039E18` (asm) is called by the matched `func_80055C1C`; it becomes a stop when the path enters that command.
 
+m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
+`func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_800320B8.c`), no FUNCTIONAL function and no new test (145 entries /
+23,651,681 checks as before). `func_80036C50` needs `u8` externs for the four id bytes `D_8009A306`... and a local `s8 one = 1`. The play path now stops at
+`st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
+and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
+
 **Not yet tested** (every FUNCTIONAL function but the 140 with a test: 118 of 258). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 255 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **258 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 236 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
