@@ -236,7 +236,7 @@ void func_80068CB8(StateRec *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CE0);
 
-typedef void ObjFn(void *rec);
+typedef void ObjFn(u8 *rec);
 
 /* Calls the handler whose PS1 code address is the word at +4 of the record at +0xA4, while byte 8 is not 0xFF (PS1-layout: the address is followed with PS1_P). */
 void func_80068D64(u8 *arg0) {
