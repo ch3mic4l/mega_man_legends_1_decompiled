@@ -229,7 +229,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800456D8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045750);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045918);
+/* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
+void func_80045918(u8 *arg0) {
+    u8 temp_v0;
+
+    temp_v0 = arg0[0xB] - 1;
+    arg0[0xB] = temp_v0;
+    if (!(temp_v0 & 0xFF)) {
+        arg0[8] = (u8)(arg0[8] + 2);
+    }
+}
 
 void func_8004594C(u8 *arg0) {
     arg0[0xB]--;
