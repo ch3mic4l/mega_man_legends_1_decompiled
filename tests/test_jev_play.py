@@ -61,6 +61,20 @@ def _no_key_no_emulator_no_network(monkeypatch, tmp_path):
     real = jc.http.client
     shim = types.SimpleNamespace(**{cls: connection(getattr(real, cls), f"http.client.{cls}") for cls in ("HTTPSConnection", "HTTPConnection")})
     monkeypatch.setattr(jc, "http", types.SimpleNamespace(client=shim))
+
+    # the default transport opens its TCP socket (name lookup, connect) and wraps it in TLS before it constructs any http.client object, so
+    # the real way out is jc._open_socket: refuse and record every host but the loopback there, before any DNS/TCP/TLS (the TLS wrap needs
+    # a socket, so it is never reached either); the loopback goes to the real opener
+    real_open = [jc._open_socket]                                     # a cell, so a test can put a recorder behind the guard
+
+    def open_socket(host, port, timeout):
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            reached.append("jev_client._open_socket")
+            raise AssertionError(f"a test reached jev_client._open_socket to {host!r}:{port} without a mock")
+        return real_open[0](host, port, timeout)
+
+    open_socket.real_open = real_open
+    monkeypatch.setattr(jc, "_open_socket", open_socket)
     yield reached
     assert not reached, reached
 
@@ -1168,8 +1182,42 @@ def test_the_isolation_boundary_fails_at_once_and_is_recorded(_no_key_no_emulato
     for name in jc.KEY_ENVS:
         assert name not in os.environ
     reached = _no_key_no_emulator_no_network
-    assert len(reached) == 3 and "Redux launcher" in reached[0]
+    # the default transport's first step is the socket opener: it is refused there, before any connection object exists
+    assert len(reached) == 3 and "Redux launcher" in reached[0] and reached[2] == "jev_client._open_socket"
     reached.clear()                                                  # the teardown check would fail the test for what it provoked
+
+
+def test_the_real_socket_opener_is_never_invoked_for_a_non_loopback_default_transport(monkeypatch, _no_key_no_emulator_no_network):
+    # the r2 review's case: the guard sits in front of the real opener, so a refusal is recorded even when the caller swallows its exception,
+    # and the real opener (and TLS) is never reached
+    reached = _no_key_no_emulator_no_network
+    real_calls, tls_calls = [], []
+    cell = jc._open_socket.real_open                                  # the fixture's wrapper keeps the real opener in a cell
+    real = cell[0]
+    assert real.__name__ == "_open_socket" and real is not jc._open_socket
+
+    def recorder(host, port, timeout):                               # behind the guard: a transport error, as the reviewer's reproduction
+        real_calls.append((host, port))
+        raise OSError("synthetic")
+
+    cell[0] = recorder
+    monkeypatch.setattr(jc, "_wrap_tls", lambda sock, host: tls_calls.append(host))
+    try:
+        c = jc.JevClient(KEY, jc.Budget())
+        for _ in range(2):
+            try:
+                c._https(b"", {}, 1.0)                                 # the exception is caught: the record must still hold the attempt
+            except AssertionError:
+                pass
+        assert real_calls == [] and tls_calls == []
+        assert reached == ["jev_client._open_socket"] * 2
+        # a loopback host is delegated to the real opener
+        with pytest.raises(OSError, match="synthetic"):
+            jc._open_socket("127.0.0.1", 9, 0.1)
+        assert real_calls == [("127.0.0.1", 9)]
+    finally:
+        cell[0] = real
+        reached.clear()                                              # the teardown check would fail the test for what it provoked
 
 
 def test_outputs_outside_build_are_refused(tmp_path, capsys):
