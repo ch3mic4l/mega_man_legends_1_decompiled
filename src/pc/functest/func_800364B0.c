@@ -257,7 +257,7 @@ static s32 m_30628(Logs *l, s32 c30, s32 init) {
 static void m_norm(VECTOR *v, SVECTOR *out, int zero_ok) {
     long long x = (s16)v->vx, y = (s16)v->vy, z = (s16)v->vz, s = x * x + y * y + z * z;
 
-    if (s == 0 || s >= 0x80000000LL) {
+    if (s == 0 || s >= (1LL << 31)) {
         FT_CHECK(zero_ok);
         out->vx = out->vy = out->vz = 0;
         return;
