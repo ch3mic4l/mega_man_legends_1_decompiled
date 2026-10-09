@@ -943,7 +943,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103654);
 extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];
 extern s16 D_800B51C4[];
-s16 func_80031BEC(StgPos *, s16 *, s16, s32);
+s16 func_80031BEC(StgPos *, s16 *, s16, s16);
 s32 func_8004B414(u8 *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 
