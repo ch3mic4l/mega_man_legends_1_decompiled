@@ -659,7 +659,8 @@ def test_real_main_blocked_functions_are_the_4_mod_8_tables_and_strings_behind_a
     blocked = [c for c in top if c.blocked]
     assert len(blocked) == info["blocked"] and blocked
     assert all("T8" in r or "INCLUDE_RODATA blob" in r for c in blocked for r in c.blocked)
-    assert [c.name for c in top][: len(top) - len(blocked)] == [c.name for c in top if not c.blocked]   # blocked last
+    marked = [c for c in top if c.blocked or c.hard]        # `rank` puts the blocked and the HARD ones after the rest
+    assert [c.name for c in top][: len(top) - len(marked)] == [c.name for c in top if not (c.blocked or c.hard)]
     assert "func_8001FCE4" not in [c.name for c in top]
 
 
