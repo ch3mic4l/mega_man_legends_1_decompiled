@@ -17,9 +17,9 @@
  * 0 plain (the format, the arguments' strings and the buffer apart), 1 the format over the buffer (ahead of, at and behind the cursor), 2 the cursor over its own variable,
  * 3 the cursor over the globals' window, 4 the `%s` source over the buffer or the cursor, 5 the cursor at the buffer's end; a family 1..5 case is kept only if the model's
  * run is valid (it stays in the windows and dereferences KSEG0/KSEG1 pointers only: sf_oob; and ends within a step bound), counted.
- * func_800207F8 (the number formatter, an asm stub) is replaced by a test double through the linker's --wrap (tools/pc/configure_pc.py, FUNCTEST_WRAPS): it records its four
- * arguments, returns the next value of a script and writes that many bytes (0x30 + i) at its buffer argument; the model has the same double. NOT COVERED: the real
- * func_800207F8 (its digits, padding and sign are its own function's test when it is converted). */
+ * func_800207F8 (the number formatter, MATCHING since m7-card-t9a) is replaced by a test double (tools/pc/configure_pc.py, FUNCTEST_DOUBLES: the object that defines it goes into
+ * this link with the symbol weakened, the definition below is the strong one): it records its four arguments, returns the next value of a script and writes that many bytes
+ * (0x30 + i) at its buffer argument; the model has the same double. The real formatter is not tested here: it is byte-identical to the original (make check). */
 #include "functest.h"
 #include "screenfix.h"
 #include "debugtext.h"
@@ -80,7 +80,7 @@ typedef struct {
 static CallLog log_c, log_m;
 static s32 g_script[NCALL];
 
-s32 __wrap_func_800207F8(u32 flags, s32 value, u32 buf, s32 width) {
+s32 func_800207F8(u32 flags, s32 value, u32 buf, s32 width) {
     s32 r = g_script[log_c.n % NCALL];
     s32 i;
 

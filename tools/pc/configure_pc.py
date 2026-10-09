@@ -132,6 +132,14 @@ JOBS = 3
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
 PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
+# -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
+# symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
+# -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
+# libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
+DOUBLE_NOINLINE = ["-fno-inline"]
+# (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
+# links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
+FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8")]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",
@@ -264,8 +272,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("linkpcgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
-    # --wrap=func_800207F8: the number formatter (still an asm stub) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_800207F8 -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    # func_800207F8 (the number formatter) is replaced by func_8001FE38's test double, src/pc/functest/func_8001FE38.c: the formatter is defined in the
+    # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
+    # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
+    n.rule("weaken", command="objcopy --weaken-symbol=$sym $in $out", description="WEAKEN $sym in $in")
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
@@ -413,8 +424,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms}))
     if functest:
         ft_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
-        progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", fnt_objs, implicit=[*ft_libs, syms, ARENA_LD],
-                          variables={"objs": " ".join(fnt_objs), "libs": " ".join(ft_libs), "syms": syms}))
+        ft_objs = list(fnt_objs)
+        for rel, sym in FUNCTEST_DOUBLES:       # a functest-only compilation of the source that defines a function the tests replace, symbol weakened
+            if f"{b}/obj/{rel[:-2]}.o" in game_objs:
+                dbl = edge(f"{b}/functest/{Path(rel).stem}.dbl.o", "cc", rel,
+                           variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))})
+                ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables={"sym": sym}))
+        progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD],
+                          variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:
         progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
                           variables={"objs": " ".join(vdt_objs), "libs": f"{libpcsdl} {libpcrt}"}))

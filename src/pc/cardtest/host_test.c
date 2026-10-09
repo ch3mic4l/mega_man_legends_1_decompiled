@@ -1398,6 +1398,210 @@ static void test_pinned_directories(void) {
     fresh_model();
 }
 
+
+/* ---- the generator's card: pc_cardhost_plan_new (docs/pc-card.md, "T9a"): a plain name in a directory reached from a root without a link ---- */
+
+static const char *plant_point, *plant_target, *plant_at;
+static int plant_hard, plant_done;
+
+/* at the commit's point `plant_point`: a symbolic link (or a hard link) to `plant_target` appears at `plant_at` */
+static void plant_hook(const char *point) {
+    if (!plant_done && strcmp(point, plant_point) == 0) {
+        plant_done = 1;
+        CHECK_EQ(plant_hard ? link(plant_target, plant_at) : symlink(plant_target, plant_at), 0);
+    }
+}
+
+static void arm_plant(const char *point, const char *target, const char *where, int hard) {
+    plant_point = point;
+    plant_target = target;
+    plant_at = where;
+    plant_hard = hard;
+    plant_done = 0;
+    pc_cardhost_set_point_hook(plant_hook);
+}
+
+#define GEN_SUB "build/pc/cards"
+
+static void test_plan_new(void) {
+    static uint8_t blank[MCD_SIZE], victim[MCD_SIZE], want[MCD_SIZE], buf[MCD_SIZE];
+    const char *root = at("gen/root"), *out = at("gen/outside"), *vic = at("gen/outside/victim.mcd");
+    const char *names[] = {"a/b.mcd", "../x.mcd", "..", ".", "", "x.mcd.tmp", "x.mcd.lock", "x.gme", "x.vmp", "x.psv", PC_OUT_TMP_PREFIX "abc",
+                           "/tmp/x.mcd", "sub/"};
+    const char *cards = at("gen/root/" GEN_SUB), *pc = at("gen/root/build/pc"), *build = at("gen/root/build");
+    const char *card = at("gen/root/" GEN_SUB "/n.mcd"), *lock = at("gen/root/" GEN_SUB "/n.mcd.lock"), *tmp = at("gen/root/" GEN_SUB "/n.mcd.tmp");
+    size_t i;
+
+    mcd_make_fresh(blank);
+    pattern(victim, 5, MCD_SIZE);
+    memcpy(want, blank, MCD_SIZE);
+    mcd_format(want);
+#define GEN_RESET()                                                                                                       \
+    do {                                                                                                                  \
+        clean("gen");                                                                                                     \
+        make_dirs(root);                                                                                                  \
+        make_dirs(out);                                                                                                   \
+        write_file(vic, victim, MCD_SIZE);                                                                                \
+        fresh_model();                                                                                                    \
+    } while (0)
+
+    /* the happy path from a root with nothing in it: planning looks only, the commit makes the three directories through the descriptor, the
+     * lock and the blank card; a write-back later goes through the pinned directory */
+    GEN_RESET();
+    CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+    CHECK_EQ(count_entries(root), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK(file_is(card, blank) && exists(lock) && !exists(tmp) && pc_cardhost_is_open(0) && !pc_cardhost_is_scratch(0));
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(card, want) && !exists(tmp));
+    fresh_model();
+
+    /* the file name is one plain name */
+    GEN_RESET();
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, names[i], err, sizeof(err)), -1);
+        CHECK(!pc_cardhost_is_open(0));
+    }
+    CHECK_EQ(count_entries(root), 0);
+    CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "m.mcd", err, sizeof(err)), -1);           /* the slot is taken */
+    fresh_model();
+
+    /* a name that exists: a plain file, a link to a file outside, a dangling link, a hard link to a file outside: refused at the plan, and
+     * nothing is made, changed or opened */
+    for (i = 0; i < 4; i++) {
+        GEN_RESET();
+        make_dirs(cards);
+        if (i == 0) {
+            write_file(card, blank, MCD_SIZE);
+        } else if (i == 1) {
+            CHECK_EQ(symlink(vic, card), 0);
+        } else if (i == 2) {
+            CHECK_EQ(symlink(at("gen/outside/nothing.mcd"), card), 0);
+        } else {
+            CHECK_EQ(link(vic, card), 0);
+        }
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), -1);
+        CHECK(HAS(err, "exists already"));
+        CHECK(!exists(lock) && !exists(tmp) && file_is(vic, victim) && !exists(at("gen/outside/nothing.mcd")) && count_entries(out) == 1);
+        CHECK(!pc_cardhost_is_open(0));
+    }
+    fresh_model();
+
+    /* a link, or a file, on the way: build, build/pc or build/pc/cards; nothing outside is created or changed, nothing inside either */
+    for (i = 0; i < 4; i++) {
+        const char *link_at = i == 0 ? build : i == 1 ? pc : cards;
+
+        GEN_RESET();
+        if (i == 3) {
+            make_dirs(pc);
+            write_file(cards, victim, 16);                                    /* cards is a plain file */
+        } else {
+            make_dirs(i == 0 ? root : i == 1 ? build : pc);
+            CHECK_EQ(symlink(out, link_at), 0);
+        }
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), -1);
+        CHECK(HAS(err, "not a plain directory"));
+        CHECK(file_is(vic, victim) && count_entries(out) == 1 && !pc_cardhost_is_open(0));
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);                    /* nothing is planned: nothing to do, nothing made */
+        CHECK(file_is(vic, victim) && count_entries(out) == 1 && !exists(at("gen/outside/n.mcd")) && !exists(at("gen/outside/n.mcd.lock")));
+        fresh_model();
+    }
+
+    /* a link appears at the card's name between the plan and the commit (every commit point): refused, the file it leads to is untouched */
+    {
+        const char *points[] = {"commit-start", "revalidated", "dirs-made", "locked", "creating"};
+
+        for (i = 0; i < 10; i++) {
+            int hard = (int)(i & 1);
+
+            GEN_RESET();
+            make_dirs(cards);
+            CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+            arm_plant(points[i >> 1], vic, card, hard);
+            CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+            CHECK(plant_done);
+            CHECK(file_is(vic, victim) && count_entries(out) == 1 && !pc_cardhost_is_open(0));
+            if (hard) {
+                struct stat st;
+
+                CHECK(stat(vic, &st) == 0 && st.st_nlink == 2);                /* still the one planted link, nothing else */
+            }
+            fresh_model();
+        }
+    }
+
+    /* the same with a dangling symbolic link at the card's name, at the point after the last look (only the exclusive, no-follow create is left
+     * to refuse it): the file it names outside is not made */
+    for (i = 0; i < 5; i++) {
+        GEN_RESET();
+        make_dirs(cards);
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+        arm_plant(i == 4 ? "creating" : i == 3 ? "locked" : i == 2 ? "dirs-made" : i == 1 ? "revalidated" : "commit-start", at("gen/outside/nothing.mcd"), card, 0);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(plant_done && !exists(at("gen/outside/nothing.mcd")) && file_is(vic, victim) && count_entries(out) == 1 && !pc_cardhost_is_open(0));
+        fresh_model();
+    }
+
+    /* a link to a file outside at the lock's name (a symbolic one, a hard one, a dangling one): refused, the file is not locked, opened for
+     * writing, changed or made */
+    for (i = 0; i < 3; i++) {
+        GEN_RESET();
+        make_dirs(cards);
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+        arm_plant("commit-start", i == 2 ? at("gen/outside/nothing.mcd") : vic, lock, (int)(i == 1));
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), -1);
+        CHECK(plant_done && HAS(err, "lock") && !exists(card) && !exists(at("gen/outside/nothing.mcd")));
+        CHECK(file_is(vic, victim) && count_entries(out) == 1);
+        fresh_model();
+    }
+
+    /* a link at the temporary name: the write-back unlinks the name and makes its own file; the file the link led to is untouched */
+    GEN_RESET();
+    CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+    CHECK_EQ(symlink(vic, tmp), 0);
+    pc_cardhost_install();
+    CHECK_EQ(format("bu00:"), 1);
+    CHECK(file_is(card, want) && !exists(tmp) && file_is(vic, victim) && count_entries(out) == 1);
+    fresh_model();
+
+    /* the directory is replaced by a link after the plan: the card is made in the directory that was opened (moved away, now cards.old),
+     * and nothing at all in the one the link leads to */
+    for (i = 0; i < 2; i++) {
+        const char *old = i == 0 ? at("gen/root/build/pc/cards.old") : at("gen/root/build/pc.old");
+
+        GEN_RESET();
+        make_dirs(i == 0 ? cards : pc);                                      /* i == 1: cards itself is still to be made below build/pc */
+        CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+        arm_swap("revalidated", i == 0 ? cards : pc, old, out);
+        CHECK_EQ(pc_cardhost_commit(err, sizeof(err)), 0);
+        CHECK(swap_done);
+        CHECK(file_is(vic, victim) && count_entries(out) == 1);
+        if (i == 0) {
+            CHECK(file_is(at("gen/root/build/pc/cards.old/n.mcd"), blank) && exists(at("gen/root/build/pc/cards.old/n.mcd.lock")));
+        } else {
+            CHECK(file_is(at("gen/root/build/pc.old/cards/n.mcd"), blank));
+        }
+        pc_cardhost_set_point_hook(NULL);
+        pc_cardhost_install();
+        CHECK_EQ(format("bu00:"), 1);
+        CHECK(read_file(i == 0 ? at("gen/root/build/pc/cards.old/n.mcd") : at("gen/root/build/pc.old/cards/n.mcd"), buf, MCD_SIZE) == 0 &&
+              memcmp(buf, want, MCD_SIZE) == 0 && file_is(vic, victim) && count_entries(out) == 1);
+        fresh_model();
+    }
+
+    /* the card is not found where a second card of this process (an ordinary one) names the same file: the names are reserved */
+    GEN_RESET();
+    make_dirs(cards);
+    CHECK_EQ(pc_cardhost_plan_new(0, root, GEN_SUB, "n.mcd", err, sizeof(err)), 0);
+    CHECK_EQ(pc_cardhost_plan(1, card, 0, err, sizeof(err)), -1);
+    CHECK(HAS(err, "same card file"));
+    fresh_model();
+#undef GEN_RESET
+}
+
 static const char *locked_path;
 static int locked_mode;                 /* 0: make a directory of the path, else chmod it to this mode */
 
@@ -1719,6 +1923,7 @@ void card_host_tests(int *checks_out, int *failures_out) {
     test_stale_temporary();
     test_names_on_the_way();
     test_pinned_directories();
+    test_plan_new();
     test_commit_checks_every_card();
     test_signal_points();
     test_missing_stub_path();
