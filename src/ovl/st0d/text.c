@@ -21,6 +21,12 @@ void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
+void func_80017C30(u32);
+void func_8001DDE4(s8 arg0);
+s32 func_8001DA58(u32 arg0);
+void func_8001DA8C(u32);
+void func_8001E390(s32);
+
 extern u8 D_8010BC98[];
 extern u8 D_8010BDF0[];
 extern u8 D_8010BE2C[];
@@ -63,7 +69,13 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801005B8);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100668);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801006EC);
+void func_801006EC(void) {
+    if (func_8001DA58(0x11) == 0) {
+        func_8001DA8C(0x11);
+        func_8001DDE4(0x20);
+        func_8001E390(0x2EA);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010072C);
 
@@ -115,17 +127,44 @@ void func_801011C4(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801011CC);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101268);
+void func_80101268(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_80031824(PS1_P(u8, arg0->f34));
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010129C);
+void func_8010129C(StgRec *arg0) {
+    if (arg0->f10 == 0x1E) {
+        arg0->state = (u8)(arg0->state | 0x80);
+        func_80017C30(0xA);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801012DC);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010134C);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010146C);
+void func_8010146C(StgRec *arg0) {
+    u8 *temp_v1;
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801014A8);
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(u8, arg0->f28);
+        *temp_v1 &= 0xFD;
+        PS1_P(StgRec, arg0->f2C)->f56 = 0x872;
+    }
+}
+
+void func_801014A8(StgRec *arg0) {
+    u8 *temp_v1;
+    u8 *temp_v1_2;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(u8, arg0->f28);
+        *temp_v1 |= 2;
+        temp_v1_2 = PS1_P(u8, arg0->f2C);
+        *temp_v1_2 &= 0xFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801014F0);
 
