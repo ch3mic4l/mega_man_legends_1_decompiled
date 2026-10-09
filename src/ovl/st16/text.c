@@ -23,11 +23,23 @@ void func_80100270(void) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100280);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801002D4);
+void func_8001DDE4(s8 arg0);
+
+void func_801002D4(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x31);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
 void func_80100320(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100328);
+void func_80100328(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x32);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100374);
 
