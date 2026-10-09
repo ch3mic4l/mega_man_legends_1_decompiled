@@ -2,7 +2,7 @@
 
 Who works on what, so two lanes do not take the same function. One line per claim: lane, scope, state. Update it in the
 same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3`, branch `lane3`), the decomp lane is
-`~/MML1-decomp` (branch `decomp`). The match lane (`~/MML1-match`, branch `match`) converts overlay functions (every overlay except st00) to byte-matching C, easiest first. Lane 4 is `~/MML1-lane4` (branch `lane4`): main, MATCHING only, easiest first.
+`~/MML1-decomp` (branch `decomp`). The match lane (`~/MML1-match`, branch `match`) converts overlay functions (every overlay except st00) to byte-matching C, easiest first. Lane 4 is `~/MML1-lane4` (branch `lane4`): main, MATCHING only, easiest first. Lane 6 is `~/MML1-lane6` (branch `lane6`): the overlays st18 to st1e, single functions only (no copies in other overlays), MATCHING only, easiest first.
 
 | lane | scope | state |
 |---|---|---|
@@ -27,6 +27,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | the play path from `st00:func_801041B0` on (m7-userpath18; `src/ovl/st00/text.c` and the next stops that are not lane 3's, which has `game_8001F23C.c`/`game_800485E4.c` Continue-path functions; at most 6 functions; any stop over 1,000 B FUNCTIONAL-first) | done 2026-10-09 (m7-userpath18 r1): five converted (`st00:func_801041B0`, `st00:func_8010388C`, `func_8003081C`, `func_80033F04` FUNCTIONAL, `func_8001E83C`); the play path now stops at `pc_missing_lib: psyq_catan` (no HLE: task rule) |
 | match | overlays except st00, duplicate families (m7-match1): `func_8010108C` (18 copies), the empty `void f(void)` (65), the `+8` state dispatchers (37), `func_800989FC` clear (3), and the dispatchers on `state`, `sub.cnt`, `f04`, `f09`, `StgFx f3` (79) | done 2026-10-09 (m7-match1 r1): 202 functions MATCHING in `src/ovl/st*/text.c` (5 commits, one C body per family) |
 | 4 | main, MATCHING only, easiest first (m7-lane4m1): `func_80037664`, `func_80039B80`, `func_80039BA4`, `func_800375D4`, `func_80037634`, `func_800395E8` (`game_80037534.c`), `func_8005D4D4`, `func_80056180`, `func_80057124`, `func_80058C08`, `func_80057708`, `func_80057A94`, `func_80054AB4` (`game_800485E4.c`), `func_80012FA4`, `func_80012FC8` (`game.c`), `func_8002DE04`, `func_8002DE34` (`game_8001F23C.c`), `func_8004594C` (`game_80043F34.c`), `func_8006885C`, `func_800688BC`, `func_800688E4`, `func_80068CB8`, `func_80068BC0` (`game_envelope.c`), `func_8001DEE4` (`game_80017618.c`) | done 2026-10-09 (m7-lane4m1 r1): 24 functions MATCHING |
+| 6 | overlays st18 to st1e, single functions, MATCHING only, easiest first (m7-lane6m1): `st18:func_801005D0`, `st18:func_801019CC`, `st19:func_80106AC0`, `st19:func_80108044`, `st19:func_8010714C`, `st19:func_80115260`, `st1a:func_80102290`, `st1a:func_80112494`, `st1a:func_80117AB4`, `st1a:func_8011E9D0`, `st1a:func_801283CC`, `st1a:func_8012673C`, `st1a:func_80127850`, `st1a:func_8012788C`, `st1a:func_80127A68`, `st1a:func_801279E8`, `st1d:func_8010B75C`, `st1d:func_80102B08`, `st1d:func_80111BA8`, `st1e:func_80101AF0` | done 2026-10-09 (m7-lane6m1 r1): 20 functions MATCHING |
 
 ## Coordination point: `game_80037534.c`
 
