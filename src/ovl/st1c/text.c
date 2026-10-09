@@ -317,7 +317,21 @@ void func_80101C70(StgRec *arg0) {
     PS1_FN(StgFn, D_8010440C[arg0->sub.cnt])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80101CAC);
+extern u8 D_800B51C4;
+s16 func_80031BEC(StgPos *, void *, s32, s32);
+void func_80063BC8(StgPos *, s32, s32, s32);
+void func_80101CAC(StgRec *arg0) {
+    StgSub *sub;
+
+    arg0->sub.cnt++;
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    arg0->fAC = func_80102CB0(arg0->f02);
+    sub = &arg0->sub;
+    sub->f6 = (func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : (func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) >> 3);
+    func_80063BC8(&arg0->pos, 0, 0, (u8)arg0->f0C);
+}
 
 extern u8 D_800B51B0[];
 s16 func_80031BEC(StgPos *, void *, s32, s32);
@@ -379,7 +393,18 @@ void func_80102058(StgRec *arg0) {
     PS1_FN(StgFn, D_8010441C[arg0->sub.cnt])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102094);
+void func_80102094(StgRec *arg0) {
+    StgSub *sub;
+
+    arg0->sub.cnt++;
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    arg0->fAC = func_80102CB0(arg0->f02);
+    sub = &arg0->sub;
+    sub->f6 = (func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : (func_80031BEC(&arg0->pos, &D_800B51C4, arg0->f56, 0x800) >> 3);
+    func_80063BC8(&arg0->pos, 0, 0, (u8)arg0->f0C);
+}
 
 void func_80102180(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
