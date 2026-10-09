@@ -1645,7 +1645,7 @@ void func_80036C50(u32 id, u32 addr) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern u8 D_80097D18[];
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s32 d);
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 
