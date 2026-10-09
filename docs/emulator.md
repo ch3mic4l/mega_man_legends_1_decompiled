@@ -841,10 +841,15 @@ the pictures stay under `build/pc/jev-shots/`, never committed):
   d-pad `LEFT`/`RIGHT` **strafe** (the yaw does not change); `L1`/`R1` **turn on the spot** (L1 lowers the yaw, R1 raises it, ramping to ~430 units
   a step; 4096 units a turn; the facing is `(-sin, -cos)` of the yaw and its left `(cos, -sin)`; position x/z, yaw 0 walks toward -z). Jev's
   `left` ("turn or move left") was a strafe into the wall of the corridor, `sidestep_left` (L1) a turn that moves nothing.
-* **The first area is one corridor.** x lies in 2593..4063 (three 512-unit cells wide), z from the start -4833 down to the dead end at
-  -11743 (a bit over 14 cells long): about 16 cells in all, so 16 is **all of the area, not a plateau Jev failed to climb**. The minimap in the
-  screenshots shows the same vertical strip. A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, the corridor
-  is entered by enemies (green robots, two in one picture, coming from the far end) around pass 5500. A frontier walker (no fighting) reaches the dead end by step ~150 (pass ~5400) and has nothing left to visit.
+* **The first area is larger than the 16 cells every early run saw (corrected in m7-jevnav r2; the first version of this paragraph called it
+  "one corridor, all of the area", which was wrong).** The first nav runs saw a strip x 2593..4063, z -4833 down to a dead end at -11743, and the
+  r1 agent's wall memory (see "Why the strip looked closed" below) made it look closed. Across the eight retained trajectories (`nav-f1`, `nav-f2`,
+  `nav-r1..3`, and the three r2 frontier runs) the player stood in **55 distinct 512-unit cells**: x from -4575 to 4532, z from -12255 to -4129
+  (the five nav runs alone: 20, as the r1 review counted: the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last
+  at x = 4532). This is **observed coverage, not a measured boundary**: no run stopped because nothing was left to visit. The cells form a "U"
+  with a crossbar: the strip at cell x 5 (z -10..-23), a mirror strip at x -7 (z -10..-23), a crossbar along z -20 between them, and a centre
+  column at x -1 going north to z -24 (-12255). A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, enemies (green
+  robots) enter around pass 5500.
 * **Why `left` for 838 steps.** The cell grid was in world compass directions and counted the cell behind the wall (`x_minus`) as 0 visits, so
   "move toward the fewest-visits neighbour" meant pressing into the wall; the alternating `left` and `forward` kept `nomove_streak` from
   reaching the escape; nothing remembered a wall; and the options were not relative to the heading.
@@ -860,10 +865,37 @@ and when no reachable cell is unvisited it gives `FIGHT_STEPS` = 12 steps of loc
 that fighting, or the events it causes, is what opens the way on; nothing measured says so). `play --dry-run --dry-decider frontier` is the
 decider that follows `unexplored_is` (`tutorial` and `random` remain).
 
-*Not established*: what leaves the corridor. `Sce_flag` (`0x800BE378`) is a candidate progress signal and is **not** measured. If the fight
-does not open the way, the next measurement is `Sce_flag` and the stage/window words across a kill.
+*Why the strip looked closed, and the r2 fix (m7-jevnav r2, review of r1 P1).* The game does **not** slide along a wall: any component of a
+move that points into a wall blocks the whole move (measured at the `nav-f2` dead end, x 2593, yaw 2627). The r1 memory counted every failed walk out of a cell as evidence
+against that cell edge, so the two oblique `sidestep_left` presses of `nav-f2` at passes 5778..5790 (world direction (-0.62, +0.78), half of it
+along the x = 2593 wall: the game stood still) made `z_plus` of the dead-end cell (5,-23) a "wall" although the player had walked in through it.
+The way out was then gone from the map and the agent reported `nowhere_reachable`, and began its fight bursts, with the rest of the area
+unseen. Now (`Agent.failure`, `note_crossing`, `walk_action`): a failure is evidence only for the edge along the move's dominant axis, and
+only when the move was *aligned* (minor component at most `ALIGN_TAN` = 0.35 of the major) or was a second failure with the minor component
+on the other side (a move whose minor part points away from a flush wall would have succeeded), so oblique failures only produce the word
+`blocked_from_here` for that option; an **observed crossing** of an edge (the player was in one cell, then in its neighbour) is never a
+wall and clears that edge's failures; and the code's own walk turns the player to line a move up (at most `ALIGN_TURNS_MAX` = 6 turns, never
+reversing within a run, `ALIGN_EPISODES` = 2 per edge) before it presses it, which is where a cardinal wall comes from. Regressions:
+`nav-f2`'s retained states (passes 5574..5802, the corridor behind the dead end stays searchable), an independent no-slide collision model
+(`_sim(noslide=True)`, 69 cells: no `nowhere_reachable` and no fight burst while a cell remains), the crossing and alignment rules; with the r1 behaviour restored four of them fail. The new rules are under the run bounds like the old ones:
+a spent query or dollar cap ends each of walk, line-up turn, wall-walk and fight burst without a query (8 cases) and the turn cut (2), mixed-rule seeded
+streams assert the shared `code_run` / `code_idle` counters, the idle and run stops and that every rule ran, streams of sustained turn answers
+must trigger the turn cut within `TURN_STREAK_MAX`, and the review's mutation (`code_owned_step` returning at once for `explore` and `fight`)
+fails 11 tests (it is also a test: `test_the_guard_bypass_mutation_is_caught`).
 
-*Key-free check* (`play --dry-run --end-pass 10000`, Redux headless, nothing sent; each run replayed twice, every replay MATCH):
+*Not established*: what leaves the area. The hand play path (`docs/hard.md`, "The play path"; Redux, 2,600 passes of walking, a window, turning,
+lock-on and shooting, to pass 7000; the player dies at ~6500 and the Game Over screen follows) and a scripted frontier walk with lock-on fire (`r2-front`, to pass 6600; and the 4506 run
+to 10000) were replayed with `MML_JEV_WATCH` on `Sce_flag` (`0x800BE378`, 0x80 bytes), `Game_work` (`0x800C1B10`, 0x210) and `Scene_work`
+(`0x800C4C48`, 0x100) every 30 passes (`jev_run.run_probe(..., watch=...)`, now published as `watch.txt` beside the probe log):
+**nothing leaves the area.** `Game_stage` stays 0 and the window word 0x13 the whole time; the only game-mode changes (the hand path, logged from pass 4400) are 3 -> 2 -> 3
+at passes 4424..4484 (the first text) and 9 at pass 6500 (Game Over); the three frontier runs, logged from 4500, stay in mode 3; the only `Sce_flag` byte that changes is +0x70
+(0 -> 0x40 at pass 4440, the first tutorial text; +0x3F 2 -> 0 at pass 6870 in the hand path is after the Game Over), and `Scene_work`'s only
+changes are at the same pass (+0x0, four bytes 95 -> 105). A walk over 50 cells, with the hurt fire and the lock-on, changes neither. So **nobody knows the exit yet**:
+no kill, no cell and no text so far moves a progress word. The only lead is the centre column (x ~ -33, z = -12255, the north end of the
+x -1 column, where the 4506 run stood still and fought at health 4 -> 0 in its last 160 passes): the farthest point any run reached.
+That is a lead, not a finding.
+
+*Key-free check, r1 code* (`play --dry-run --end-pass 10000`, Redux headless, nothing sent; each run replayed twice, every replay MATCH; **superseded**: the 16 cells, the 8 walls and the 13 fight bursts of the frontier rows came from the false walls above):
 
 | decider | steps | asked | cells | walls | min health | died | code walks / fight bursts |
 |---|---|---|---|---|---|---|---|
@@ -874,9 +906,20 @@ does not open the way, the next measurement is `Sce_flag` and the stage/window w
 | random seed 3 | 917 | 583 | 11 | 8 | 64 | no | 299 in 13 / 0 |
 
 (replay 1/2 and 2/2: `MATCH (917 state lines, end pass 10000, ...)` for all five; one seed-3 attempt stalled in the BIOS at the logo, frame 660, a
-Redux flake before any agent code ran, and was rerun.) The frontier walker is in the dead end at z = -11743 by about pass 5400; the 16 cells are the
-whole corridor, so **"more than 16 cells" cannot be shown in this area and the stage and window words never left (0, 0x13) in any run**. The
-check shows the controls, wall memory and direction words working (the frontier walker covers the corridor in ~150 steps where real-4 needed
-1,502 and never finished it; the random decider's turns no longer run on: longest turn run 2). It does not show a way out of the corridor.
+Redux flake before any agent code ran, and was rerun.) What this table shows is the controls and the direction words working (the frontier walker needed ~150 steps for the strip where real-4 needed 1,502; the random decider's turns no longer run on). Its conclusion that the 16 cells were the whole area is withdrawn.
+
+*Key-free check, r2 code* (`play --dry-run --dry-decider frontier --end-pass 10000`, same machine; the `--from-pass` values differ only to show that
+the result is not one lucky timing):
+
+| from pass | steps | asked | cells | walls (edges seen crossed) | min health | died | code walks / fight bursts | replay |
+|---|---|---|---|---|---|---|---|---|
+| 4500 (default) | 348 | 202 | 16 | 5 (15) | -10 | yes, pass 6588, in the dead end at z -11297 | 75 in 3 / 0 | 2/2 MATCH |
+| 4506 | 916 | 649 | 50 | 67 (49) | 0 | no | 181 in 7 / 0 | 1/1 MATCH |
+| 4530 | 912 | 626 | 46 | 61 (45) | 2 | no | 200 in 7 / 0 | 1/1 MATCH |
+
+No run reported `nowhere_reachable` or began a fight burst, and none left (0, 0x13). The 4500 run died before it had returned from the dead end
+(the strip's enemies reach the same spot where the hand play path dies at ~6590); with five walls found, all at z -22/-23 (the dead end's box),
+the way back stayed open in its map. The two other runs walked the crossbar and both side strips (the grid they covered is the "U" above).
+
 After the walk-out the player oscillates between two points of the dead end, health constant, no state change: the next real run is the test of
 the fight rule.

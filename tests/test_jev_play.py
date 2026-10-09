@@ -2567,7 +2567,7 @@ def test_an_aligned_failure_is_a_wall_unless_the_edge_was_crossed_and_a_crossing
     c.decide(state(7, x=100, z=100))                       # (0, -1) -> (0, 0) by `back`
     assert ((0, 0), "z_minus") in c.crossed and ((0, -1), "z_plus") in c.crossed
     for i in range(4):
-        c.decide(state(13 + 6 * i, x=100, z=ja.CELL - 50))     # now (0, 0) -> (0, 1)? no: stays in (0, 0) near its far edge; back fails, aligned
+        c.decide(state(13 + 6 * i, x=100, z=ja.CELL - 50))     # in (0, 0) near its +z edge, `back` moves nothing, aligned: failures at the far edge
     assert c.blocked[((0, 0), "z_plus")] >= ja.WALL_AFTER and c.is_wall((0, 0), "z_plus")      # an edge that was never crossed: a wall
     assert not c.is_wall((0, 0), "z_minus") and not c.is_wall((0, -1), "z_plus")                # the crossed one is not
     d = ja.Agent(ja.ScriptedDecider([("back", 1.0)] * 30))
@@ -2584,10 +2584,9 @@ def test_the_walk_lines_an_oblique_blocked_move_up_with_a_turn_then_tries_it_and
     cell = (0, 0)
     for k in (0, 1):
         a.visited[(0, k)] = 1
-    a.blocked[((0, 0), "x_minus")] = a.blocked[((0, 1), "x_minus")] = a.blocked[((0, 0), "z_minus")] = ja.WALL_AFTER
-    a.blocked[((0, 0), "x_plus")] = a.blocked[((0, 1), "x_plus")] = a.blocked[((0, 1), "z_plus")] = ja.WALL_AFTER
-    # the only unvisited cell lies at (0, 2)?? no: (0, 1)'s z_plus is a wall, so open (0, 0) -> z_minus instead
-    a.blocked.pop(((0, 0), "z_minus"))
+    for k in (0, 1):                                       # a corridor along z: walls on both x sides, closed at (0, 1)'s +z end; (0, -1) is the way on
+        a.blocked[((0, k), "x_minus")] = a.blocked[((0, k), "x_plus")] = ja.WALL_AFTER
+    a.blocked[((0, 1), "z_plus")] = ja.WALL_AFTER
     s = state(1, x=100, z=100, yaw=300)                    # facing 26 degrees off -z: the move toward z_minus is oblique
     a.observe(s)
     a.oblique[(cell, "z_minus")] = ja.WALL_AFTER
@@ -2596,7 +2595,7 @@ def test_the_walk_lines_an_oblique_blocked_move_up_with_a_turn_then_tries_it_and
         seen.append(a.walk_action(s))
     assert seen[:ja.ALIGN_TURNS_MAX] == ["turn_left"] * ja.ALIGN_TURNS_MAX and seen[ja.ALIGN_TURNS_MAX] == "forward"
     assert a.walk_action(state(1, x=100, z=100, yaw=0)) == "forward"      # lined up: the move itself (aligned, so its failure counts)
-    assert a.walk_action(state(1, x=100, z=100, yaw=3796)) in ("forward", "turn_right")
+    assert a.walk_action(state(1, x=100, z=100, yaw=3796)) in ("forward", "turn_right")      # 20 degrees the other way: lined up by a turn, or tried at once
 
 
 def test_the_unexplored_direction_is_told_relative_to_the_facing():
@@ -2614,8 +2613,7 @@ def test_the_unexplored_direction_is_told_relative_to_the_facing():
     assert rs["unexplored_is"] == "ahead"
     rs = a.request_state(state(1, x=10, z=3 * ja.CELL + 10, yaw=1024))               # facing -x (a wall): +z lies to the right
     assert rs["unexplored_is"] == "right"
-    assert rs["what_each_move_leads_to"] == {"forward": "wall", "back": "wall", "sidestep_left": "unvisited", "sidestep_right": "visited_1_times"} \
-        or rs["what_each_move_leads_to"]["forward"] == "wall"
+    assert rs["what_each_move_leads_to"]["forward"] == "wall"
     # every reachable cell visited: nowhere_reachable and no distance
     a.visited[(0, 4)] = a.visited[(0, -1)] = 1
     for k in (4, -1):
