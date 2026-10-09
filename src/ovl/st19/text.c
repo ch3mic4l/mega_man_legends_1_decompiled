@@ -1092,9 +1092,23 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801073CC);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801074A4);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107560);
+void func_80107560(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.y = -0x50;
+        func_80032538(arg0);
+        func_800334C4(arg0);
+        arg0->state += 1;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801075B4);
+void func_801075B4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.y = 0;
+        func_80032538(arg0);
+        func_800334C4(arg0);
+        arg0->state += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107608);
 
@@ -1142,7 +1156,20 @@ void func_80108044(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010806C);
+void func_80108D18();
+
+void func_8010806C(StgRec *arg0) {
+    u16 temp_v1;
+
+    temp_v1 = (u16)arg0->f35E;
+    arg0->f35E = (s16)(temp_v1 + 1);
+    if (temp_v1 != 0) {
+        func_80108D18();
+        if (arg0->fA7 < 0) {
+            arg0->f08 = 1;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801080C0);
 
@@ -1616,7 +1643,17 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110D14);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110DAC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110DF0);
+extern s32 D_800B55D8;
+extern s16 D_800B55E8;
+
+void func_80110DF0(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        D_800B55E8 = -0xB4;
+        D_800B55D8 = 0xFF4C0000;
+        func_80111C08(0xE);
+    }
+    func_80111C6C(D_800B51B0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110E44);
 
@@ -1961,7 +1998,16 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80115154);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801151B8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8011520C);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+
+void func_8011520C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->state += 1;
+    }
+    func_80032488(arg0);
+}
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
