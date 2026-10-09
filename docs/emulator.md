@@ -950,3 +950,117 @@ wall); r2 reached 69 from (3473,-4167,3793) only through the false wall. Live ke
 --end-pass 10000`, replay 1/1 MATCH each): from pass 4506 **24 cells**, 39 walls, no death (r2: 50 cells; the first r3 commit: 16), the last ~340 steps spent
 alternating between (1493,-10024) and (1550,-10207) on the crossbar after reaching its west end (cell x 2, z -20); from 4530 **41 cells**, 63 walls (r2: 46). So
 the live walk covers less than r2's did from 4506: the false-wall-free map is also a less lucky one, and the oscillation on the crossbar is an open walker defect.
+
+### What leaves the first area? A key-free measurement (m7-jevexit r1, 2026-10-09; r2 corrects it)
+
+**Supported: no exit and no stage change found.** In the measured runs (the 21-press hand path, the walker's `fight-d1` run, the north-end interaction
+script `exit-r1-e1.txt`, and the r2 walks below) nothing wrote the stage-change request byte (`Game_work`+0x81, 0x800C1B91), `Game_stage` (0x800C1B60), the
+area byte (0x800C1B61), the spawn/request record (`D_800C3558..`, 0x1A bytes) or the window word (0x80100000) after the title/tutorial set-up (passes about
+4119-4502: the load of the stage and `func_80101260`, which fills the record once), and the hand run's death path (6495-6496) is a state-byte change only.
+**Not supported: that the area has no progress.** The scenario flags (below) do change in the first area; they are progress candidates (what the area's
+hint messages have been read), not an exit signal, and `jev_agent` still has no goal field: the flags that changed are bookkeeping of messages, and
+nothing in the evidence ties one of them to leaving (see "The lead").
+
+*Tools (diagnostics only, `replay`).* `--wwatch 0xADDR:0xLEN[,...]` (`MML_JEV_WWATCH`): Write breakpoints on the ranges, from `--wwatch-from`, at most
+`--wwatch-max` (default 20000) lines, to `<out>/wwatch.txt`. **r2 changed what a line means.** Redux calls a Write breakpoint *before* the store executes (the
+r1 money counter trailed the game's values by one store: the pre-store bytes were logged as `new`). The log is now `redux/jev_wwatch.lua` (tested under
+LuaJIT in `tests/test_jev_play.py`, four tests: consecutive changed/unchanged stores, the final store seen at the next pass or the end, widths, range edges,
+the start pass and the cap, and r3's eight-byte and 40-byte block writes whose every byte is asserted; old and new are formatted byte by byte, no numeric conversion): each store is kept pending with its pre-store bytes (the bytes of its width inside the watched ranges) and is settled at the
+next callback (every store touching a watched byte calls back first), at the top of the next pass or at the end of the run, when the post-store bytes are read.
+A line is `wr <pass> 0x<addr> w<width>[ n<observed>] pc= ra= old=<bytes> new=<bytes> <cause>` for a store that changed a byte it touches (old and new of the
+same store); stores that left the bytes as they were are counted only, and the file ends with `wsum stores= changed= unchanged= capped=`. A write that
+bypasses the breakpoints (a DMA the emulator does not report) would be attributed to the last store of the range. `--shots P,P,...`: the display area of those
+passes as `<out>/shot<P>.raw` (game output under `build/`, never committed). `--watch`/`--watch-every`/`--watch-from` are reachable from `replay`.
+
+*Non-perturbation, as measured.* With the r2 write watch on 0x800BE378..0x800BE477 (the flag region), 0x800C1B2C..37, 0x800C1B60..61, 0x800C1B91, 0x800C3558..71
+and 0x80100000..03, plus `--watch 0x800BE378:0x100 --watch-every 6`, the replays of the r1 scripts reproduce the r1 runs: `fight-d1` to pass 6700 `compare with
+exit-r1-d1/probe.log: MATCH`, end picture SHA-1 c21ed617...; the hand path `exit-r1-hand` MATCH, d4682461...; `exit-r1-e1.txt` to 6900 states identical to
+`exit-r1-e1`, befd0f0b.... That is a statement about those three runs and this watch set only (the Write breakpoints did not change the game's state line at
+any logged pass or the end picture); the screenshot runs are different: a Redux run with the screenshot call diverged from the unrequested run from pass 5562,
+so pictures are for looking and the watch runs (no shots) are what compares.
+
+*The flag region.* `func_8001D8C0` clears the whole scenario array `D_800BE378` (0x100 bytes, 0x800BE378..0x800BE477, 0x800 flags); flag n is bit `0x80 >> (n&7)`
+of byte `n >> 3` (`func_8001DA58` reads, `func_8001DA8C` sets, `func_8001DCD0` clears). The r1 watch covered 0x800BE378.. only partly; r2 watches all 0x100 bytes.
+Changes in the three runs (pass: flag, writer `ra`):
+ - 133-134 and again 4119-4120 (`func_8001D8C0(0)` from `func_800156B0`, then the stage set-up in `func_8001570C..15774` and `func_80067E5C`): flags 0x1FE, 0x38A,
+   0x3C7, 0x4C0, 0x527, 0x58A-0x58F, 0x5A3, 0x5A4, 0x5C0 cleared and set again (the default state of a stage start: nothing the player did).
+ - 4254 `ra=801004E8` (st00 loader code): 0x604 set; 4419 `ra=801012E0`: cleared; 4419 `ra=8001DA44`: **0x381** set (the tutorial's end).
+ - **0x610** (byte 0x800BE43A bit 0x80) at 5106 (`fight-d1`) / 5386 (hand), **0x612** (0x20) at 5308 / 6020, **0x613** (0x10) at 6206-6219 (`ra=801148DC`),
+   all three by the st00 box-trigger handlers below.
+ - **0x631, 0x636** at 5641, **0x635** at 5724, **0x633** at 5765 (`fight-d1`; byte 0x800BE43E, `ra=80111C34`, the second st00 system `func_80111810`), and,
+   in `exit-r1-e1`, **0x637, 0x634** at 6741-6758 and **0x638** at 6771 (0x800BE43F), the pads of the north-end script.
+ - Nothing wrote flag 0x7B0/0x7B1 (byte 0x800BE46E/F), the request/spawn record, or the request byte in any run.
+
+*Which st00 handlers set them.* `func_80114504` (st00) walks the stage's trigger list `D_8011CC9C[D_800C1B61[0]]` (indexed by the **area byte**: entries 1 and 2 are the first and second area of stage 0; 0x10-byte entries `{op, b1, ox, oy, w, h, ..., state@+8}`)
+and calls `D_8011CB24[op]`. Ops 1, 2, 3, 4, 7 and 8 have the same shape: while their flag (and 0x622) is clear, **state 0**: when `func_801159F8` says the player is in
+the box (the player's `s16` x and z shifted right by 9, so cells of 512 units: `(u16)(cx - ox) < w` and `(u16)(cz - oy) < h`) it sets state 1 and shows the message
+`b1` (`func_80053A08(0, b1)`); **state 1**: once the message window has closed (`D_80098A58` bit 0x08000000 clear) it sets the flag and may start a voice
+(`func_8001D648(n)`: a CD request kind 7) or a sound (`func_8002EE90`). So these flags mean "the player walked in the box and read its message". Ops 0 and 5 are voice triggers only (box entered: state 1 and `func_8001D648(0)` / `(0xA)`, no message, no flag), and op 6 is gated by flag 0x607. The box of cell
+(ox, oy, w, h) is x in [512 ox, 512 (ox+w) - 1], z in [512 oy, 512 (oy+h) - 1] in world coordinates (player fields x = 0x800B51C4, z = 0x800B51C8):
+
+| op | handler | b1 | box x | box z | flag (effect) |
+|---|---|---|---|---|---|
+| 0 | `func_801145F4` | 0 | 3072..3583 | -5120..-4609 | none: while 0x610 is clear, the box starts voice 0 once (state 1) |
+| 1 | `func_8011466C` | 0 | 2560..3071 | -6144..-5633 | **0x610** (+ voice 5, sound 0x27E, `D_800B526D |= 0x40` while the message is up) |
+| 2 | `func_80114774` | 2 | 2560..3071 | -9728..-9217 | **0x612** (+ voice 6) |
+| 3 | `func_80114838` | 3 | -512..-1 | -10240..-9729 | **0x613** |
+| 4 | `func_801148F4` | 4 | -3584..-3073 | -10240..-9217 | **0x614** (message 4 or 5 by the facing; sound 0x27E) |
+| 5 | `func_80114A34` | 6 | -3584..-3073 | -8192..-7681 | none: while 0x615 is clear, the box starts voice 0xA once |
+| 6 | `func_80114AAC` | 6 | -4096..-2561 | -5120..-4609 | needs 0x607 (else nothing); then message 6, **0x615** at once, message 7 and **0x61F** when no actor of the 16 slots is left in its box |
+| 7 | `func_80114C88` | 9 | -512..-1 | -9728..-9217 | **0x616** (voice 0xE) |
+| 8 | `func_80114D90` | 11 | -512..-1 | -8192..-7681 | **0x617** (voice 7) |
+
+(The positions of the changes agree with the boxes: 0x610 at pass 5400 stood in cell (5, -12) at (2822, -5633); 0x613 was set about 50 passes after the player left the
+op 3 box, once the message was closed. Area 2's list, ops 9-16, `func_80114E98`..`func_801156C8`, sets 0x618-0x61C; three of those handlers are still
+`INCLUDE_ASM`.) The second system, `func_80111810`, is pad-edge driven: its lists of 12-byte entries (a cell box, a key flag and a target record) set 0x631-0x643
+(key 0: boxes x 2560..3071 / z -5632..-4609 and x -512..-1 / z -9728..-9217; key 1: x -1536..1023 / z -8192..-7169 and z -6656..-5633), the 0x63x flags above.
+
+*Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `func_80050C2C` (called every frame for the player from `func_8003C4EC` while flag 0x200 is
+clear) asks `func_800514FC` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
+and, by the hit's type, searches the stage's door list `Stg_ent` (scratchpad 0x50, loaded by `func_8010038C` from `D_8011AC40[D_800C1B61[0]]`: the **area byte** indexes it, entries
+1 and 2 are the first and the second area of stage 0) for the entry with the hit's position. **Type 3 is the door.** In order: `rec+0xBD` must be 0 (else the function returns at once);
+the gate `func_80051970` (player state byte `+9` 0, 1 or 4, `+0x184` zero, `+0x11E & +0x136` non-zero, `func_8004324C()` zero); the entry's position equal to the hit's; the player's
+angle within 0x200 of the entry's angle or of that plus 0x800 (`((a - ent.ang + 0x200) & 0x400) == 0`), and by the quarter of the player's angle the player on the right side
+of the door's point (for the quarter 0 the player's z not below the door's, 2 not above it, 1 and 3 the same in x); then the lock test `func_800519E4`: it passes (returns 0) only when
+flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
+`func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
+record `D_800C3558`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `func_800158F0`) carries out: at state 3 / substate 2 a request byte of
+1 maps to state 5 (`func_80016160`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
+spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.
+
+Area 1's door list (stage 0, area byte 1): `(-256, 0, -9472, ang 0)` and `(-256, 0, -8448, 0)` (flags 0, so `0x8000` clear: **local doors**, not refusals) and **`(-256, 0, -5376,
+ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer to area 2, which keeps stage 0 and changes the area byte to 2; area 2's own doors lead to `(-256, -1, -5248)` and
+`(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
+hit's computed position with the entry's, which `func_800514FC` derives from the trigger data).
+
+*What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
+ - state 0 `func_801124B0`: set-up (identity matrix, the tile `func_80048C60` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
+   word's first word with bit 0x1000 cleared), state 1.
+ - state 1 `func_80112568` (waiting): with 0x7B1 set, **the player's tile equal to `+0x44`** and **flag `0x7E0 + (s8 +0xD)` clear** it goes to state 2 (`+0xB` = 0x10, sets event 0x7B2, sound 0x105 at the object's point). (A
+   kind-4 object also queues a 0x28-byte effect record while flag 0x7E1 is set.)
+ - state 2 `func_801126DC` (opening): 0x10 passes of the matrix turned about Y; at the end state 3, bit 2 of the object's flag byte cleared, sound 0x185, event 0x7B2 cleared and **the saved node
+   `+0x30` stored into the tile's IDX record** (the 12-byte records at `STAGE_IDX`, node word at `+8`, index `+0x44`): that tile's collision node is replaced.
+ - state 3 `func_801127A0` (open): with 0x7B0 set and 0x7B1 clear, or with 0x7B0 clear and the player's tile no longer `+0x44` (then also clearing 0x7B1), it starts the closing (state 4, `+0xB` = 0x10, 0x7B2 set,
+   sound 0x106); otherwise it stays open.
+ - state 4 `func_801128CC` (closing): 0x10 passes, then state 5, sound 0x186, 0x7B2 cleared; state 5 `func_80112968` puts `+0x2C` back into the tile's IDX record and the state to 0.
+So 0x7B1 is the request "open the door under the player's tile" and what it opens is local: it swaps the collision node of one tile; **it is not a refusal**, and absence of a stage change after it says
+nothing. That the swapped node removes the wall the walks met is **inferred, not measured** (no run set 0x7B1 or stood in a swapped tile).
+
+*The lead, and what was tried.* Flag 0x7E0 was clear in every run: no store to 0x800BE474 in the nine write-watched runs below (r2's from pass 0, r3's from 4000), so `func_800519E4` would pass the two flags-0 doors.
+The r2 walks (a) `exit-r2-sA.txt`, (b) `exit-r2-sB.txt` met a wall at z = -9761 and read as "a wall in front of the nearer doors": r3 shows the wall was met only at x >= 0 with a heading that pressed into it (UP+LEFT
+at yaw 2400: a move pointing into a wall blocks the whole move, `docs/emulator.md` above). **r3 (press scripts `exit-r3-C1.txt`..`C5.txt`, not committed: sB's presses to 6143, then `LEFT,6` repeated to 6270):** the pure strafe
+`LEFT` from (58, -9761, yaw 2400) moved the player at once to **(-106, -9712)**, a place no UP+LEFT walk reached, 49 units south of the wall line, inside x -512..-1, z >= -9728: the door column of the first door (cell x -512..-1, z -9728..-9217) and the box
+of op 7 (`func_80114C88`, message `b1` = 9, flag 0x616). At pass 6150 `msg` = 1 (a message window), the player record's `+0xBD` = 0x40 and `+9` 2 then 0, and the player then **stood still for the rest of every run** (to pass 7200). While a window is
+open `+0xBD` is non-zero, so `func_80050C2C` returns at its first test and no door hit can happen: 0x7B1 never set (no store to 0x800BE46E, by `wwatch`), no flag, record or request write after pass 6000. The window did not close: `UP` presses
+(C2, from 6276) did nothing, and `CROSS,4` every 12 passes from 6210 to 7200 (C5; three presses in C4) left `msg` = 1 for the whole run while the text pointer `txt` moved back and forth between 1389835 and 1389967 (typing, pages and restarts); a
+screenshot at pass 6300 (C6, picture only) shows the player facing a grey door-like wall with the window open and empty. **Why the window does not close, and whether it is op 7's, is not established** (the box test fits the position; the text and the
+button that closes it were not found). Every run of C1-C6 ends in the same state (x -106, z -9712, hp 46; the C6 run took a screenshot, which can change a run, and agrees). So the nearer door is **reached, not refused**; whether it opens, and whether a
+walk past it leads toward the transfer door at (-256, 0, -5376), is **unconfirmed**: no press script opens a door or reaches a request, and there is no goal field (`jev_agent` unchanged: a field from the flags would count message reads as progress).
+
+*Money, corrected.* The word 0x800C1B2C written by `func_80043294` (`func_80046A0C`+0xE8 at `pc=800432B8`, `ra=80046AF4`) goes 0 -> 5 at pass 5833, 5 -> 0xA at 5835, 0xA -> 0xF at 5868
+(old and new of the same store; r1 printed 0 -> 0 -> 5 -> 0xA because it logged the pre-store bytes of the next store as `new`). `func_80043294(amount, k, which)` adds `amount` to it (clamped to 999,999), or
+subtracts it from 0x800C1B30/34 for k = 0: a Zenny-style counter, not a progress or exit signal. The hand path's attack did not change it. No `Sce_flag` or record word changed at a kill.
+
+*Remains.* (a) Why the window at (-106, -9712) does not close with `CROSS` (which text it is, what closes it; a screenshot with the text drawn, or the window state words, would say); (b) whether, once it is closed, a hit
+(`UP` at yaw 2400 faces the door) sets 0x7B1 and the first door opens, and what a walk through it reaches (the second door at z = -8448 is the same kind; the transfer door at z = -5376 is the one that leaves the area); (c) an Exec trace of the return of
+`func_80050C2C`'s call in `func_8003C4EC` (the hit type and parameter per pass), which would say which cells are doors without walking; (d) the `INCLUDE_ASM` handlers of area 2. A keyed run still cannot be justified by this evidence.

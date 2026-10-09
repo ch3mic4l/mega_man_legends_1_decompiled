@@ -30,7 +30,8 @@
 -- Environment: MML_JEV_LOG (log, required), MML_JEV_OUT (existing directory), MML_JEV_SYMS (a Lua chunk returning { Game_stage, Main_gp,
 -- Main_entry, Loop_top, Cd_request_finish }), MML_JEV_MODE, MML_JEV_PRESS, MML_JEV_SYNTH, MML_JEV_END_PASS, MML_JEV_FROM, MML_JEV_STEP,
 -- MML_JEV_STATE_FIFO / MML_JEV_ACTION_FIFO / MML_JEV_WAIT_S (live), MML_JEV_WATCH (`ADDR:LEN[,ADDR:LEN...]`), MML_JEV_WATCH_OUT,
--- MML_JEV_WATCH_EVERY, MML_JEV_WATCH_FROM (diagnostics: raw RAM ranges to a local file, never sent anywhere).
+-- MML_JEV_WATCH_EVERY, MML_JEV_WATCH_FROM (diagnostics: raw RAM ranges to a local file, never sent anywhere), MML_JEV_WWATCH / _OUT / _FROM / _MAX /
+-- _LIB (diagnostics: the stores that change a byte range, with the old and the new bytes of each store; _LIB is redux/jev_wwatch.lua).
 --
 -- Log lines:
 --   jev 1 mode=<mode>
@@ -374,6 +375,34 @@ local function watch_dump()
     WATCH_FILE:flush()
 end
 
+-- diagnostics: MML_JEV_WWATCH=`0xADDR:0xLEN[,...]` logs the writes (CPU or DMA) that change a byte range, one line each, to MML_JEV_WWATCH_OUT, with
+-- the old and the new bytes of the same store (redux/jev_wwatch.lua, MML_JEV_WWATCH_LIB: the breakpoint runs before the store, so the new bytes
+-- are read once the store has executed, and the last store of a run when the run ends); from pass MML_JEV_WWATCH_FROM, at most MML_JEV_WWATCH_MAX
+-- lines (default 20000). Local file.
+local WWATCH = env("MML_JEV_WWATCH", nil)
+if WWATCH then
+    local wfile = assert(io.open(assert(os.getenv("MML_JEV_WWATCH_OUT"), "MML_JEV_WWATCH_OUT not set"), "w"))
+    local ranges = {}
+    for a, l in string.gmatch(WWATCH, "(0x%x+):(0x%x+)") do ranges[#ranges + 1] = { tonumber(a), tonumber(l) } end
+    local W = assert(dofile(assert(os.getenv("MML_JEV_WWATCH_LIB"), "MML_JEV_WWATCH_LIB not set")), "MML_JEV_WWATCH_LIB returned nothing")
+    P.wfile = wfile
+    P.wsink = W.new({
+        ranges = ranges,
+        from = tonumber(env("MML_JEV_WWATCH_FROM", "0")) or 0,
+        max = tonumber(env("MML_JEV_WWATCH_MAX", "20000")) or 20000,
+        read = function(addr, n) return ffi.string(mem + off(addr), n) end,
+        emit = function(line) wfile:write(line, "\n") wfile:flush() end,
+    })
+    for _, r in ipairs(ranges) do
+        local ok, h = pcall(PCSX.addBreakpoint, r[1], "Write", r[2], "jev-wwatch", function(address, width, cause)
+            local pok, err = pcall(function() P.wsink.store(P.pass, address, width, R.pc, R.GPR.n.ra, tostring(cause)) end)
+            if not pok then note_error("wwatch: " .. tostring(err)) end
+            return true
+        end)
+        if ok and h then P.handles[#P.handles + 1] = h else note_error(string.format("write watch 0x%08x not set: %s", r[1], tostring(h))) end
+    end
+end
+
 -- --- the loop top -----------------------------------------------------------------------------------------------------------
 local function at_step()
     return P.pass >= FROM and (P.pass - FROM) % STEP == 0
@@ -433,6 +462,7 @@ local function on_top()
     if R.GPR.n.gp ~= MAIN_GP or not P.got_main then return end
     P.pass = P.pass + 1
     P.since = P.since + 1
+    if P.wsink then pcall(P.wsink.settle) end
     if P.ended or P.want_end then return end
     if END_PASS > 0 and P.pass >= END_PASS then
         if at_step() then log(state_line()) end
@@ -497,6 +527,7 @@ P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
 end)
 
 SMOKE.on_finish = function()
+    if P.wsink then pcall(P.wsink.finish) end
     local ok, err = pcall(dump_end)
     if not ok then print("jev_probe: final dump failed: " .. tostring(err)) end
     pcall(function() LOG:close() end)

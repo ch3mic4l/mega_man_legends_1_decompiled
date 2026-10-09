@@ -311,11 +311,22 @@ def write_incomplete(args, out, presses, log_text, mode, agent, budget):
 
 # --- replay -------------------------------------------------------------------------------------------------------------------
 
+def parse_shots(text):
+    if not text:
+        return ()
+    try:
+        return tuple(int(p) for p in text.split(",") if p.strip())
+    except ValueError:
+        raise SetupError("--shots: passes `P,P,...`")
+
+
 def cmd_replay(args):
     out = out_dir(args, "replay")
     presses = load_script_file(args.script_file)
     res = jev_run.run_probe("replay", presses, out, end_pass=args.end_pass, from_pass=args.from_pass, step=args.step,
-                            timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe)
+                            timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe,
+                            watch=args.watch, watch_every=args.watch_every, watch_from=args.watch_from,
+                            shots=parse_shots(args.shots), wwatch=args.wwatch, wwatch_from=args.wwatch_from, wwatch_max=args.wwatch_max)
     end = res.log["end"]
     print(f"jev-play: replayed {len(presses)} presses to pass {end['pass']}: stage {end['stage']} window 0x{end['win']:x} "
           f"x {end['x']} z {end['z']} hp {end['hp']} end picture sha1 {res.end_sha1} [{res.seconds:.0f} s]")
@@ -377,6 +388,13 @@ def main(argv=None):
     rp.add_argument("--from-pass", type=int, default=0)
     rp.add_argument("--step", type=int, default=6)
     rp.add_argument("--compare", default=None, help="a probe.log of an earlier run to compare the state lines with")
+    rp.add_argument("--watch", default=None, help="diagnostics: raw RAM ranges `0xADDR:0xLEN[,...]` dumped to <out>/watch.txt (a local file)")
+    rp.add_argument("--watch-every", type=int, default=6, help="dump every N passes (default 6)")
+    rp.add_argument("--watch-from", type=int, default=0, help="first pass of the dump")
+    rp.add_argument("--wwatch", default=None, help="diagnostics: byte ranges `0xADDR:0xLEN[,...]` whose changing writes (pc, ra, old, new) go to <out>/wwatch.txt")
+    rp.add_argument("--wwatch-from", type=int, default=0, help="first pass of the write log")
+    rp.add_argument("--wwatch-max", type=int, default=20000, help="at most this many write lines")
+    rp.add_argument("--shots", default=None, help="diagnostics: passes `P,P,...` whose display area is saved as <out>/shot<P>.raw")
 
     args = ap.parse_args(argv)
     if args.cmd == "play" and args.timeout is None:

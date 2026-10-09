@@ -3155,3 +3155,209 @@ def test_the_new_dry_decider_is_selectable_and_summarised(monkeypatch, capsys):
     assert "jev-play: map:" in text and "walls found" in text and "code walks to an unvisited cell" in text
     result = json.loads((jev_play.ROOT / out / "result.json").read_text())
     assert {"walls", "turn_overrides", "max_turn_streak", "explore_steps", "explore_episodes", "nowhere_steps", "fight_steps", "fight_episodes"} <= set(result["agent"])
+
+
+# --- replay diagnostics: --watch / --wwatch / --shots (m7-jevexit) ---------------------------------------------------------
+
+def test_parse_shots():
+    assert jev_play.parse_shots(None) == () and jev_play.parse_shots("") == ()
+    assert jev_play.parse_shots("6486, 6520,6600") == (6486, 6520, 6600)
+    with pytest.raises(jev_play.SetupError):
+        jev_play.parse_shots("6486,x")
+
+
+def test_replay_passes_the_diagnostics_to_the_probe(monkeypatch, tmp_path):
+    seen = {}
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4500 UP,6\n")
+
+    def fake_run(mode, presses, out, **kw):
+        seen.update(mode=mode, kw=kw)
+        raise jev_run.RunFailed("stop here", "")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    rc = jev_play.main(["replay", str(script), "--end-pass", "5000", "--out", "build/pc/jev/test-replay-diag", "--wwatch", "0x800c1b91:1",
+                        "--wwatch-from", "4400", "--wwatch-max", "50", "--watch", "0x800c1b10:0x40", "--shots", "4600,4700"])
+    assert rc == 1 and seen["mode"] == "replay"
+    kw = seen["kw"]
+    assert kw["wwatch"] == "0x800c1b91:1" and kw["wwatch_from"] == 4400 and kw["wwatch_max"] == 50
+    assert kw["watch"] == "0x800c1b10:0x40" and kw["watch_every"] == 6 and kw["shots"] == (4600, 4700)
+
+
+def test_run_probe_sets_the_write_watch_environment_and_publishes_its_files(monkeypatch, tmp_path):
+    seen = {}
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        seen["env"] = dict(env)
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        if "MML_JEV_WWATCH_OUT" in env:
+            Path(env["MML_JEV_WWATCH_OUT"]).write_text("wr 5 0x800c1b91 w1 pc=0x1 ra=0x2 old=0x00 new=0x01 Lua Breakpoint\nwsum stores=1 changed=1 unchanged=0 capped=0\n")
+        raw = Path(env["MML_JEV_OUT"])
+        raw.mkdir(parents=True, exist_ok=True)
+        (raw / "shot5.raw").write_bytes(b"\x01\x02")
+        return FakeRun()
+
+    monkeypatch.setenv("MML_JEV_WWATCH", "0xdead:1")                  # an ambient value never leaks into a run that did not ask
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    out = Path("build/pc/jev/test-wwatch")
+    jev_run.run_probe("replay", [], out, end_pass=5, **kw)
+    assert "MML_JEV_WWATCH" not in seen["env"]
+    jev_run.run_probe("replay", [], out, end_pass=5, wwatch="0x800c1b91:1", wwatch_from=3, wwatch_max=9, shots=(5,), **kw)
+    e = seen["env"]
+    assert e["MML_JEV_WWATCH_LIB"] == str(jev_run.WWATCH_LUA) and jev_run.WWATCH_LUA.name == "jev_wwatch.lua"
+    assert e["MML_JEV_WWATCH"] == "0x800c1b91:1" and e["MML_JEV_WWATCH_FROM"] == "3" and e["MML_JEV_WWATCH_MAX"] == "9" and e["MML_JEV_SHOTS"] == "5"
+    assert (jev_run.ROOT / out / "wwatch.txt").read_text().startswith("wr 5 0x800c1b91")
+    assert (jev_run.ROOT / out / "shot5.raw").read_bytes() == b"\x01\x02"
+
+
+# --- the write log: old and new bytes of the same store (redux/jev_wwatch.lua, m7-jevexit r2) ---------------------------------
+import ctypes  # noqa: E402
+import ctypes.util  # noqa: E402
+
+WWATCH_LUA = ROOT / "redux" / "jev_wwatch.lua"
+LUAJIT = ctypes.util.find_library("luajit-5.1") or "libluajit-5.1.so.2"
+
+
+def _luajit_available():
+    try:
+        ctypes.CDLL(LUAJIT)
+        return True
+    except OSError:
+        return False
+
+
+def _run_lua(tmp_path, chunk):
+    (tmp_path / "t.lua").write_text(chunk)
+    child = (
+        "import ctypes, sys\n"
+        f"L = ctypes.CDLL({LUAJIT!r})\n"
+        "L.luaL_newstate.restype = ctypes.c_void_p\n"
+        "st = L.luaL_newstate(); L.luaL_openlibs(ctypes.c_void_p(st))\n"
+        "L.luaL_loadfile.argtypes = [ctypes.c_void_p, ctypes.c_char_p]\n"
+        "L.lua_pcall.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]\n"
+        "L.lua_tolstring.restype = ctypes.c_char_p; L.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]\n"
+        f"rc = L.luaL_loadfile(ctypes.c_void_p(st), {str(tmp_path / 't.lua').encode()!r})\n"
+        "rc = rc or L.lua_pcall(ctypes.c_void_p(st), 0, 0, 0)\n"
+        "if rc:\n"
+        "    sys.stderr.write((L.lua_tolstring(ctypes.c_void_p(st), -1, None) or b'?').decode()); sys.exit(3)\n"
+        "sys.stdout.flush()\n"
+    )
+    r = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip().splitlines()
+
+
+# A synthetic CPU: a Redux breakpoint callback runs BEFORE the store, so `step` calls the module and then applies the store to the memory.
+WWATCH_DRIVER = r"""
+local W = dofile(%(lib)s)
+local mem = {}
+local function byte(a) return mem[a] or 0 end
+local function read(addr, n) local t = {} for i = 0, n - 1 do t[#t + 1] = string.char(byte(addr + i)) end return table.concat(t) end
+local out = {}
+local w = W.new({ ranges = { { 0x800C1B2C, 8 }, { 0x800C2000, 2 }, { 0x800C3000, 40 } }, from = %(from)d, max = %(max)d, read = read, emit = function(l) out[#out + 1] = l end })
+local pc = 0x80043000
+local function step(pass, addr, width, value, cause)
+    pc = pc + 4
+    w.store(pass, addr, width, pc, 0x80046A0C, cause or "Lua Breakpoint")           -- the callback: before the store
+    for i = 0, width - 1 do mem[addr + i] = math.floor(value / 2 ^ (8 * i)) %% 256 end    -- the store
+end
+-- a store of explicit bytes (lowest address first), for widths beyond what a double holds
+local function stepb(pass, addr, bytes, cause)
+    pc = pc + 4
+    w.store(pass, addr, #bytes, pc, 0x80046A0C, cause or "Lua Breakpoint")
+    for i = 1, #bytes do mem[addr + i - 1] = bytes[i] end
+end
+%(body)s
+for _, l in ipairs(out) do print(l) end
+"""
+
+
+def _wwatch(tmp_path, body, from_pass=0, max_lines=20000):
+    return _run_lua(tmp_path, WWATCH_DRIVER % {"lib": json.dumps(str(WWATCH_LUA)), "from": from_pass, "max": max_lines, "body": body})
+
+
+@pytest.mark.skipif(not _luajit_available(), reason="libluajit-5.1 is not installed")
+def test_wwatch_logs_the_old_and_new_bytes_of_the_same_store(tmp_path):
+    """Consecutive changed and unchanged stores, a second change back to an earlier value, the final store and the summary. The money
+    counter of the r1 review (0 -> 5 -> 0xA, the last store seen only after it executed) and the case the r1 filter lost: a change
+    whose old value equals the value before the previous store."""
+    body = """
+    step(5833, 0x800C1B2C, 4, 0)           -- 0 -> 0: unchanged
+    step(5835, 0x800C1B2C, 4, 5)           -- 0 -> 5
+    step(5836, 0x800C1B2C, 4, 5)           -- 5 -> 5: unchanged
+    step(5868, 0x800C1B2C, 4, 0xA)         -- 5 -> 0xA
+    step(5869, 0x800C1B2C, 4, 5)           -- 0xA -> 5
+    step(5870, 0x800C1B2C, 4, 0xA)         -- 5 -> 0xA again (the pre-store sample of the store before was 0xA)
+    w.finish()
+    """
+    lines = _wwatch(tmp_path, body)
+    assert lines == [
+        "wr 5835 0x800c1b2c w4 pc=0x80043008 ra=0x80046a0c old=0x00000000 new=0x00000005 Lua Breakpoint",
+        "wr 5868 0x800c1b2c w4 pc=0x80043010 ra=0x80046a0c old=0x00000005 new=0x0000000a Lua Breakpoint",
+        "wr 5869 0x800c1b2c w4 pc=0x80043014 ra=0x80046a0c old=0x0000000a new=0x00000005 Lua Breakpoint",
+        "wr 5870 0x800c1b2c w4 pc=0x80043018 ra=0x80046a0c old=0x00000005 new=0x0000000a Lua Breakpoint",
+        "wsum stores=6 changed=4 unchanged=2 capped=0",
+    ]
+
+
+@pytest.mark.skipif(not _luajit_available(), reason="libluajit-5.1 is not installed")
+def test_wwatch_the_final_store_is_observed_at_the_next_pass_or_the_end(tmp_path):
+    """The last store of a run is logged by `finish`, a store before a pass top by `settle` (the top of the pass): not lost, not early."""
+    body = """
+    step(10, 0x800C1B2C, 4, 7)
+    assert(#out == 0)                      -- nothing is known yet: the store has just executed, no callback after it
+    w.settle()                             -- the top of the next pass
+    assert(#out == 1)
+    step(11, 0x800C1B30, 4, 9)
+    assert(#out == 1)
+    w.finish()
+    """
+    lines = _wwatch(tmp_path, body)
+    assert [l.split(" ")[1] for l in lines[:2]] == ["10", "11"]
+    assert lines[1].endswith("old=0x00000000 new=0x00000009 Lua Breakpoint") and lines[2] == "wsum stores=2 changed=2 unchanged=0 capped=0"
+
+
+@pytest.mark.skipif(not _luajit_available(), reason="libluajit-5.1 is not installed")
+def test_wwatch_widths_the_range_edges_the_start_pass_and_the_cap(tmp_path):
+    body = """
+    step(3, 0x800C1B2C, 4, 0x11223344)     -- before the first logged pass: not kept
+    step(5, 0x800C1B2D, 1, 0xAA)           -- a byte inside the word: 0x44 -> 0xAA (only that byte)
+    step(6, 0x800C1B2E, 2, 0xBBCC)         -- a halfword
+    step(7, 0x800C1F00, 4, 1)              -- outside every range: ignored
+    step(8, 0x800C2000, 4, 0x01020304)     -- 4 bytes, 2 inside the range 0x800C2000:2: observed n2, bytes 0x0304
+    step(9, 0x800C1B30, 4, 3)              -- the second word of the range (0x800C1B2C:8)
+    step(10, 0x800C1B30, 4, 4)             -- over the cap of 3 lines
+    w.finish()
+    """
+    lines = _wwatch(tmp_path, body, from_pass=5, max_lines=3)
+    assert lines == [
+        "wr 5 0x800c1b2d w1 pc=0x80043008 ra=0x80046a0c old=0x33 new=0xaa Lua Breakpoint",
+        "wr 6 0x800c1b2e w2 pc=0x8004300c ra=0x80046a0c old=0x1122 new=0xbbcc Lua Breakpoint",
+        "wr 8 0x800c2000 w4 n2 pc=0x80043014 ra=0x80046a0c old=0x0000 new=0x0304 Lua Breakpoint",
+        "wsum stores=5 changed=5 unchanged=0 capped=2",
+    ]
+
+
+@pytest.mark.skipif(not _luajit_available(), reason="libluajit-5.1 is not installed")
+def test_wwatch_formats_every_byte_of_an_eight_byte_and_a_longer_block_write(tmp_path):
+    """A DMA or block write wider than a double's 53 bits: old and new are formatted byte by byte (r2 review: 0x1122334455667788 came out as
+    ...6800)."""
+    body = """
+    stepb(1, 0x800C1B2C, { 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11 })                     -- 0x1122334455667788, from zero
+    stepb(2, 0x800C1B2C, { 0xFF, 0xFE, 0xFD, 0xFC, 0xFB, 0xFA, 0xF9, 0xF8 })                     -- then 0xF8F9FAFBFCFDFEFF
+    local blk, blk2 = {}, {}
+    for i = 1, 40 do blk[i] = i; blk2[i] = 0xFF - i end                                           -- 40 bytes, the whole third range
+    stepb(3, 0x800C3000, blk)
+    stepb(4, 0x800C3000, blk2)
+    w.finish()
+    """
+    lines = _wwatch(tmp_path, body)
+    hexof = lambda bs: "0x" + "".join("%02x" % b for b in reversed(bs))
+    blk = list(range(1, 41))
+    blk2 = [0xFF - i for i in range(1, 41)]
+    assert lines[0].endswith("old=0x0000000000000000 new=0x1122334455667788 Lua Breakpoint") and " w8 " in lines[0]
+    assert lines[1].endswith("old=0x1122334455667788 new=0xf8f9fafbfcfdfeff Lua Breakpoint")
+    assert lines[2].endswith(f"old={hexof([0] * 40)} new={hexof(blk)} Lua Breakpoint") and " w40 " in lines[2]
+    assert lines[3].endswith(f"old={hexof(blk)} new={hexof(blk2)} Lua Breakpoint")
+    assert lines[4] == "wsum stores=4 changed=4 unchanged=0 capped=0"
