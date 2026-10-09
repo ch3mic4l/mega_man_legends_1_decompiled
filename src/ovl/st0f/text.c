@@ -1034,7 +1034,7 @@ void func_80103C28(StgRec *arg0) {
 
     arg0->f64 = 0x80;
     *(s16 *)&arg0->pad58[0] = 0;
-    *(s16 *)&arg0->pad50[4] = 0;
+    *(s16 *)&arg0->pad52[2] = 0;
     arg0->f00 |= 2;
     arg0->sub.flags = (u16)arg0->f56;
     func_8002F9C4((u8 *)arg0, 0);
@@ -1087,7 +1087,7 @@ void func_801043CC(StgRec *arg0) {
     s32 temp_v0;
 
     arg0->f56 = 0xC00;
-    *(s16 *)&arg0->pad50[4] = 0;
+    *(s16 *)&arg0->pad52[2] = 0;
     *(s16 *)&arg0->pad58[0] = 0;
     arg0->f64 = 0x80;
     arg0->f48 = 0;
