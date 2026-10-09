@@ -95,6 +95,10 @@ FUNCTIONS = {
     "VectorNormal": (2, "int"),
     "NormalColorCol": (3, "void"),
     "VectorNormalS": (2, "void"),
+    "SetRotMatrix": (1, "void"),
+    "SetTransMatrix": (1, "void"),
+    "RotTrans": (3, "int"),
+    "OuterProduct12": (3, "void"),
 }
 
 
@@ -652,6 +656,58 @@ def build_outer(fn, count, rng):
             (I32_MAX, I32_MIN, -1), (0x12345678, 0x1000, -5)]
     cases = [(a, b) for a in edge for b in edge[:6] + edge[-3:]]
     cases += [(tuple(rnd32(rng) for _ in range(3)), tuple(rnd32(rng) for _ in range(3))) for _ in range(count)]
+    return [call(fn, f"o{i}", fn, IN0, IN1, OUT,
+                 mem=CLEAR + [(IN0, vector_bytes(*a, rnd32(rng))), (IN1, vector_bytes(*b, rnd32(rng)))], look=[("o", OUT, 0x10), ("a", IN0, 0x10)])
+            for i, (a, b) in enumerate(cases)]
+
+
+@builder("SetRotMatrix", "SetTransMatrix")
+def build_set_rt(fn, count, rng):
+    """The matrix is loaded into control registers 0..4 (SetRotMatrix) or its translation into 5..7 (SetTransMatrix); the other registers keep the
+    fingerprint, so a register the call also touches shows."""
+    cases = [(m, (0, 0, 0), 0) for m in EDGE_MATRICES]
+    cases += [(ID_M, t, 0) for t in ((1, 2, 3), (-1, -2, -3), (I32_MAX, I32_MIN, -1), (0x7FFF, -0x8000, 0x8000), (0x10000, 0xFFFF, -0x10000))]
+    cases += [(rnd_matrix(rng), rnd_trans(rng), rng.randrange(0x10000)) for _ in range(count)]
+    return [call(fn, f"m{i}", fn, IN0, mem=CLEAR + [(IN0, matrix_bytes(m, t, pad))]) for i, (m, t, pad) in enumerate(cases)]
+
+
+def rt_pre(m, t):
+    """The control registers 0..4 (RT) and 5..7 (TR) for a matrix and a translation, as the registers hold them."""
+    w = [(m[0][0] & 0xFFFF) | ((m[0][1] & 0xFFFF) << 16), (m[0][2] & 0xFFFF) | ((m[1][0] & 0xFFFF) << 16),
+         (m[1][1] & 0xFFFF) | ((m[1][2] & 0xFFFF) << 16), (m[2][0] & 0xFFFF) | ((m[2][1] & 0xFFFF) << 16), m[2][2]]
+    pre = {C + k: v & 0xFFFFFFFF for k, v in enumerate(w)}
+    for k in range(3):
+        pre[C + 5 + k] = t[k] & 0xFFFFFFFF
+    return pre
+
+
+@builder("RotTrans")
+def build_rottrans(fn, count, rng):
+    """RotTrans(v0, v1, flag): the rotation and translation come from the control registers (set per case by `pre`), v0 is a halfword vector,
+    v1 gets 32-bit results, *flag a word. Sensible matrices, extremes (the products saturate the 16-bit intermediate and the 32-bit sums
+    overflow with a large translation: FLAG bits) and random ones."""
+    vs = [(0, 0, 0), (1, 2, 3), (-1, -2, -3), (0x1000, -0x1000, 0), (0x7FFF,) * 3, (-0x8000,) * 3, (0x7FFF, -0x8000, 0x7FFF), (0x4000, -0x4000, 0x1234)]
+    ts = [(0, 0, 0), (1, 2, 3), (-100, 200, -300), (0x100000, -0x100000, 0x7FFF), (I32_MAX, I32_MIN, -1), (I32_MAX, I32_MAX, I32_MAX),
+          (I32_MIN, I32_MIN, I32_MIN), (0x7FFFFFFF - 0x7FFF * 0x7FFF // 0x1000, 0, 0)]
+    cases = [(m, t, v) for m in EDGE_MATRICES for t in ts[:3] for v in vs[:5]]
+    cases += [(ID_M, t, v) for t in ts for v in vs]
+    cases += [(m, t, v) for m in EDGE_MATRICES[2:4] for t in ts[3:] for v in vs[4:]]
+    cases += [(rnd_matrix(rng), rnd_trans(rng), tuple(rnd16(rng) for _ in range(3))) for _ in range(count)]
+    return [call(fn, f"r{i}", fn, IN0, OUT, IN2, pre=rt_pre(m, t),
+                 mem=CLEAR + [(IN0, svector_bytes(*v, pad=rng.randrange(0x8000))), (OUT, vector_bytes(*[rnd32(rng) for _ in range(4)])), (IN2, b"\xA5\xA5\xA5\xA5")],
+                 look=[("o", OUT, 0x10), ("f", IN2, 4), ("i", IN0, 8)]) for i, (m, t, v) in enumerate(cases)]
+
+
+@builder("OuterProduct12")
+def build_outer12(fn, count, rng):
+    """As OuterProduct0 (the same vectors in, the three results out); the shifted form may saturate or wrap differently, so the products are
+    chosen around 2**12 and 2**15 as well."""
+    edge = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (2, 3, 4), (-2, 3, -4), (0x7FFF, 0x7FFF, 0x7FFF), (-0x8000,) * 3, (0x8000, 0xFFFF, 0x10000),
+            (I32_MAX, I32_MIN, -1), (0x12345678, 0x1000, -5), (0x1000, 0x1000, 0x1000), (0x1000, -0x1000, 0x800), (0x4000, 0x4000, -0x4000),
+            (0xFFF, 0x1001, 0x1FFF), (-0xFFF, -0x1001, 1), (0x2000, -0x7FFF, 0x6000)]
+    cases = [(a, b) for a in edge for b in edge]
+    cases += [(tuple(rnd32(rng) for _ in range(3)), tuple(rnd32(rng) for _ in range(3))) for _ in range(count)]
+    cases += [(tuple(rnd16(rng) for _ in range(3)), tuple(rnd16(rng) for _ in range(3))) for _ in range(count)]
     return [call(fn, f"o{i}", fn, IN0, IN1, OUT,
                  mem=CLEAR + [(IN0, vector_bytes(*a, rnd32(rng))), (IN1, vector_bytes(*b, rnd32(rng)))], look=[("o", OUT, 0x10), ("a", IN0, 0x10)])
             for i, (a, b) in enumerate(cases)]

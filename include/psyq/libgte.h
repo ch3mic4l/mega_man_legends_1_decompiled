@@ -52,6 +52,10 @@ s32 SquareRoot0(s32 x);                              /* the integer square root 
 s32 ratan2(s32 y, s32 x);                            /* the angle of (x, y), 0x1000 a full turn, in -0x800 .. 0x800 */
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */
 void OuterProduct0(VECTOR *v0, VECTOR *v1, VECTOR *v2); /* v2 = v0 x v1 (cross product, 32-bit components) */
+void OuterProduct12(VECTOR *v0, VECTOR *v1, VECTOR *v2); /* v2 = (v0 x v1) >> 12 (the shifted form) */
+void SetRotMatrix(MATRIX *m); /* the rotation matrix of later GTE commands = m's rotation part */
+void SetTransMatrix(MATRIX *m); /* the translation vector of later GTE commands = m's translation */
+s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag); /* v1 = RT * v0 + TR (rotation and translation); *flag and the result: the GTE flag word */
 s32 VectorNormal(VECTOR *v0, VECTOR *v1); /* v1 = v0 scaled to length 0x1000 */
 void VectorNormalS(VECTOR *v0, SVECTOR *v1); /* the same with a halfword result */
 void NormalColorCol(SVECTOR *v0, CVECTOR *v1, CVECTOR *v2); /* v2 = the colour v1 lit by the normal v0 (light matrix, colour matrix, back colour) */

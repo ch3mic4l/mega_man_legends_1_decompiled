@@ -23,6 +23,7 @@
 /* control register numbers (psx-spx, "GTE Registers") */
 enum {
     CREG_RT = 0,        /* the rotation matrix: five words, RT11 | RT12 << 16 ... RT33 */
+    CREG_TR = 5,        /* the translation vector, three words */
     CREG_LLM = 8,       /* the light matrix, same layout */
     CREG_RBK = 13,      /* the back colour, three words */
     CREG_LCM = 16,      /* the colour matrix, same layout */
@@ -37,7 +38,7 @@ enum {
 };
 
 /* data register numbers */
-enum { DREG_VXY0 = 0, DREG_VZ0 = 1, DREG_IR1 = 9, DREG_MAC1 = 25, DREG_LZCS = 30, DREG_LZCR = 31 };
+enum { DREG_VXY0 = 0, DREG_VZ0 = 1, DREG_IR1 = 9, DREG_MAC1 = 25, DREG_LZCS = 30, DREG_LZCR = 31, CREG_FLAG = 31 };
 
 /* The library's quarter-wave table, a main data symbol (splat's name; the PC build's syms.ld places it in ps1ram at the PS1 offset).
  * 1,025 halfwords, entry i = round(4096 * sin(i * 2 pi / 4096)) for i = 0 .. 1024, so [1024] is 4096; 2 bytes of padding follow in the
@@ -394,6 +395,60 @@ void OuterProduct0(VECTOR *v0, VECTOR *v1, VECTOR *v2) {
     gte_mtc2(DREG_IR1 + 1, (u32)v1->vy);
     gte_mtc2(DREG_IR1 + 2, (u32)v1->vz);
     gte_op(0);
+    v2->vx = (s32)gte_mfc2(DREG_MAC1 + 0);
+    v2->vy = (s32)gte_mfc2(DREG_MAC1 + 1);
+    v2->vz = (s32)gte_mfc2(DREG_MAC1 + 2);
+    for (i = 0; i < 5; i++) {
+        gte_ctc2(CREG_RT + i, rt[i]);
+    }
+}
+
+/* [M] SetRotMatrix: RT (control registers 0 .. 4) = m's nine halfwords as the five words load_matrix_ctrl lays out; nothing else is touched (the
+ * translation, the pad and the other registers keep their values). */
+void SetRotMatrix(MATRIX *m) {
+    load_matrix_ctrl(CREG_RT, m);
+}
+
+/* [M] SetTransMatrix: TR (control registers 5 .. 7) = m's translation words; nothing else is touched. */
+void SetTransMatrix(MATRIX *m) {
+    gte_ctc2(CREG_TR + 0, (u32)m->t[0]);
+    gte_ctc2(CREG_TR + 1, (u32)m->t[1]);
+    gte_ctc2(CREG_TR + 2, (u32)m->t[2]);
+}
+
+/* [M] RotTrans: v1 = (RT * v0 >> 12) + TR with 32-bit results, through one MVMVA (sf 1, RT * V0, TR, lm 0) on the registers as they stand;
+ * v1 = MAC1 .. MAC3 as words (its fourth word is not written), *flag = the FLAG register and the same value is returned. Leaves VXY0 / VZ0 =
+ * v0, IR, MAC and FLAG as the command leaves them; RT and TR are not touched. */
+s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag) {
+    u32 f;
+
+    gte_mtc2(DREG_VXY0, (u32)(u16)v0->vx | ((u32)(u16)v0->vy << 16));
+    gte_mtc2(DREG_VZ0, (u32)(s32)v0->vz);
+    gte_mvmva(1, 0, 0, 0, 0);
+    v1->vx = (s32)gte_mfc2(DREG_MAC1 + 0);
+    v1->vy = (s32)gte_mfc2(DREG_MAC1 + 1);
+    v1->vz = (s32)gte_mfc2(DREG_MAC1 + 2);
+    f = gte_cfc2(CREG_FLAG);
+    *flag = (s32)f;
+    return (s32)f;
+}
+
+/* [M] OuterProduct12: OuterProduct0's computation with the shifted form of the command (OP sf 1): v2 = (v0 x v1) >> 12 per component, the
+ * halfword inputs as there. RT is put back as it was; IR, MAC and FLAG are the command's. */
+void OuterProduct12(VECTOR *v0, VECTOR *v1, VECTOR *v2) {
+    u32 rt[5];
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        rt[i] = gte_cfc2(CREG_RT + i);
+    }
+    gte_ctc2(CREG_RT + 0, (u32)(u16)v0->vx);
+    gte_ctc2(CREG_RT + 2, (u32)(u16)v0->vy);
+    gte_ctc2(CREG_RT + 4, (u32)(u16)v0->vz);
+    gte_mtc2(DREG_IR1 + 0, (u32)v1->vx);
+    gte_mtc2(DREG_IR1 + 1, (u32)v1->vy);
+    gte_mtc2(DREG_IR1 + 2, (u32)v1->vz);
+    gte_op(1);
     v2->vx = (s32)gte_mfc2(DREG_MAC1 + 0);
     v2->vy = (s32)gte_mfc2(DREG_MAC1 + 1);
     v2->vz = (s32)gte_mfc2(DREG_MAC1 + 2);
