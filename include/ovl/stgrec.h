@@ -107,6 +107,13 @@ STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
 /* A handler called through StgHdlRec's table, with the record it was found in. */
 typedef void StgHdlFn(StgHdlRec *);
 
+/* The record whose byte at 0x89 a setter writes (PS1-layout; overlaps StgRec's f88, so it is its own type). */
+typedef struct {
+    u8 pad0[0x89];
+    u8 f89;         /* 0x89 */
+} StgRec89;
+STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
+
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {

@@ -679,7 +679,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109CB0);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109DF4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109FA0);
+void func_80109FA0(StgRec89 *arg0, s32 arg1) {
+    arg0->f89 = arg1 & 0x3F;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109FAC);
 
