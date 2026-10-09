@@ -436,7 +436,25 @@ void func_80102E5C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80102EC0);
+s32 func_80104DBC(u8);
+void func_80102EC0(StgRec *arg0) {
+    StgSubTail *t = (StgSubTail *)&arg0->sub;
+
+    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
+        arg0->fAC = func_80104DAC(arg0->f02);
+    }
+    if (--t->f8 == 0) {
+        if (arg0->f02 == 0x49) {
+            arg0->fAC = 9;
+            arg0->state = 10;
+        } else {
+            arg0->fAC = func_80104DBC(arg0->f02);
+            arg0->state++;
+        }
+        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        t->f16 = t->f1E;
+    }
+}
 
 void func_80102FA8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;

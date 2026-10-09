@@ -532,7 +532,25 @@ void func_801084FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80108560);
+s32 func_8010A45C(u8);
+void func_80108560(StgRec *arg0) {
+    StgSubTail *t = (StgSubTail *)&arg0->sub;
+
+    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
+        arg0->fAC = func_8010A44C(arg0->f02);
+    }
+    if (--t->f8 == 0) {
+        if (arg0->f02 == 0x49) {
+            arg0->fAC = 9;
+            arg0->state = 10;
+        } else {
+            arg0->fAC = func_8010A45C(arg0->f02);
+            arg0->state++;
+        }
+        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        t->f16 = t->f1E;
+    }
+}
 
 void func_80108648(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
