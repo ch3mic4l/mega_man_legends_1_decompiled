@@ -39,7 +39,9 @@ typedef struct {
     u8 f0F;         /* 0x0F */
     s32 f10;        /* 0x10 */
     StgPos pos;     /* 0x14 */
-    u8 pad1C[0x1C];
+    u8 pad1C[0x4];
+    u32 f20;        /* 0x20 */
+    u8 pad24[0x14];
     StgPos f38;     /* 0x38 */
     u32 f40;        /* 0x40 */
     s16 f44;        /* 0x44 */
