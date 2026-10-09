@@ -206,6 +206,9 @@ typedef void StgFn(StgRec *);
 /* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
 typedef void StgFxFn(StgFx *);
 
+/* A stage-object handler that is also handed the address of the record's word at 0x88 (the second argument). */
+typedef void StgFn2(StgRec *, s32 *);
+
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *func_80031618(void);
 

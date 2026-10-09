@@ -1110,7 +1110,10 @@ void func_80109FA0(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109FAC);
+extern u32 D_8011B3A8[];
+void func_80109FAC(StgRec *arg0) {
+    PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, &arg0->f88);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80109FE8);
 
