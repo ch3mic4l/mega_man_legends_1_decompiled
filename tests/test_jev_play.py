@@ -352,48 +352,6 @@ def test_one_slow_request_is_bounded_by_the_remaining_time():
     assert seen[1] == pytest.approx(0.0001, abs=1e-6) or seen[1] <= 0.001
 
 
-def test_default_transport_gives_the_deadline_to_every_socket_read(monkeypatch):
-    import http.client as hc
-    ticks = []
-
-    class Sock:
-        def settimeout(self, t):
-            ticks.append(t)
-
-    class Resp:
-        status = 200
-
-        def __init__(self):
-            self.chunks = [b"a", b"b", b""]
-
-        def read1(self, n):
-            return self.chunks.pop(0)
-
-        def getheaders(self):
-            return []
-
-    class Conn:
-        def __init__(self, netloc, timeout):
-            self.sock = Sock()
-            ticks.append(("timeout", timeout))
-
-        def request(self, *a, **k):
-            pass
-
-        def getresponse(self):
-            return Resp()
-
-        def close(self):
-            ticks.append("closed")
-
-    monkeypatch.setattr(hc, "HTTPSConnection", Conn)
-    assert jc.JevClient._https(b"{}", {}, 5.0)[2] == b"ab"
-    assert ticks[0] == ("timeout", 5.0) and all(0 < t <= 5.0 for t in ticks[1:3]) and ticks[-1] == "closed"
-    monkeypatch.setattr(jc.time, "monotonic", iter([0.0, 6.0]).__next__)     # the deadline passed before the first read
-    with pytest.raises(TimeoutError):
-        jc.JevClient._https(b"{}", {}, 5.0)
-
-
 def test_the_escape_override_is_under_the_time_cap_too():
     now = [0.0]
     b = jc.Budget(max_seconds=10, clock=lambda: now[0])
@@ -1166,3 +1124,529 @@ def test_acts_from_a_cut_off_log_keep_the_valid_prefix():
     assert jev_play.acts_from_log_text(ACT_LOG) == [(4500, "UP", 6), (4512, "CROSS", 4)]
     p = jev_play.presses_from_acts([], [(1, "UP+BOGUS", 6), (2, "UP", 6)])
     assert p == [{"spec": "pass:2", "button": "UP", "hold": 6}]
+
+
+# ================================================================================================================================
+# Fix round r3 (review r2): the whole exchange under the deadline, dispatch against shutdown, the signal guard over the cleanup, the
+# logs published on every path
+# ================================================================================================================================
+
+import shutil  # noqa: E402
+import socket  # noqa: E402
+import subprocess  # noqa: E402
+import textwrap  # noqa: E402
+import time  # noqa: E402
+
+DEADLINE_SLOP = 0.5          # seconds the caller may take beyond the deadline (thread scheduling)
+
+
+class Loopback:
+    """A one-connection HTTP server on 127.0.0.1 whose `handler(conn, server)` plays the API. `closed` is set when the peer hung up."""
+
+    def __init__(self, handler, tls=None):
+        self.tls = tls
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen(1)
+        self.url = f"http://127.0.0.1:{self.sock.getsockname()[1]}/v1/systemone"
+        self.closed = threading.Event()
+        self.request = b""
+        self.handler = handler
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        conn, _ = self.sock.accept()
+        if self.tls:
+            try:
+                conn = self.tls.wrap_socket(conn, server_side=True)
+            except OSError:
+                return
+        with conn:
+            buf = b""
+            while b"\r\n\r\n" not in buf:
+                buf += conn.recv(4096)
+            head, _, body = buf.partition(b"\r\n\r\n")
+            m = re.search(rb"(?i)content-length: (\d+)", head)
+            while m and len(body) < int(m.group(1)):
+                body += conn.recv(4096)
+            self.request = head + b"\r\n\r\n" + body
+            self.handler(conn, self)
+
+    def close(self):
+        self.sock.close()
+
+
+def _ok_handler(option):
+    def handler(conn, srv):
+        data = reply(option)[2]
+        conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(data) + data)
+    return handler
+
+
+def _trickle_handler(conn, srv):
+    """A status line, then a header line every 0.15 s for 8 s: no single read ever times out."""
+    try:
+        conn.sendall(b"HTTP/1.1 200 OK\r\n")
+        for i in range(55):
+            time.sleep(0.15)
+            conn.sendall(b"X-Pad-%d: 1\r\n" % i)
+    except OSError:
+        srv.closed.set()
+
+
+def _stall_handler(conn, srv):
+    conn.settimeout(5)
+    try:
+        while conn.recv(1024):
+            pass
+    except OSError:
+        pass
+    srv.closed.set()
+
+
+def test_the_default_transport_talks_to_a_real_socket_with_the_key_in_the_header_only():
+    srv = Loopback(_ok_handler("forward"))
+    c = jc.JevClient(KEY, jc.Budget(), url=srv.url)
+    assert c.choose({"hp": 5}, "i", OPTIONS)[0] == "forward"
+    assert b"Authorization: Bearer " + KEY.encode() in srv.request and b'"hp":5' in srv.request.split(b"\r\n\r\n", 1)[1]
+    assert KEY.encode() not in srv.request.split(b"\r\n\r\n", 1)[1]
+
+
+def test_a_plain_http_url_is_accepted_for_loopback_only():
+    with pytest.raises(ValueError):
+        jc.JevClient(KEY, jc.Budget(), url="http://example.com/v1/systemone")
+    with pytest.raises(ValueError):
+        jc.JevClient(KEY, jc.Budget(), url="ftp://127.0.0.1/x")
+    jc.JevClient(KEY, jc.Budget(), url="https://api.typesafe.ai/v1/systemone")
+    jc.JevClient(KEY, jc.Budget(), url="http://127.0.0.1:9/x")
+
+
+def test_trickling_response_headers_end_at_the_deadline_through_the_agent():
+    """The r2 reproduction against the real http.client parser on a real socket: a header line every 0.15 s never trips a per-read timeout;
+    the whole exchange still ends at the deadline (1 s) plus the slop, the server sees the hang-up, and the agent answers with a quit."""
+    srv = Loopback(_trickle_handler)
+    b = jc.Budget(max_seconds=1.0)
+    agent = ja.Agent(jc.JevClient(KEY, b, url=srv.url), budget=b)
+    t0 = time.monotonic()
+    reply_line = agent.decide(state(4500))
+    took = time.monotonic() - t0
+    assert reply_line.startswith("Q") and took < 1.0 + DEADLINE_SLOP, took
+    assert srv.closed.wait(2.0), "the connection was not closed at the deadline"
+    assert b.inflight == 0 and b.held == b.unconfirmed * jc.MAX_INPUT_TOKENS                 # the unknown outcome keeps its reservation
+
+
+def test_a_server_that_never_answers_ends_at_the_deadline_and_the_socket_is_shut():
+    srv = Loopback(_stall_handler)
+    b = jc.Budget(max_seconds=0.6)
+    c = jc.JevClient(KEY, b, url=srv.url)
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):                         # the timed-out attempt is retried only if there is time: there is none
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 0.6 + DEADLINE_SLOP
+    assert srv.closed.wait(2.0)
+
+
+def test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline(monkeypatch):
+    """The lookup is the one step no socket can interrupt: the caller still returns at the deadline, and the worker, when the lookup finally
+    returns, finds the exchange cancelled, closes the socket and never sends."""
+    release = threading.Event()
+    sock_log = []
+
+    class Fake:
+        family, type, proto = socket.AF_INET, socket.SOCK_STREAM, 0
+
+        def fileno(self):
+            return 99
+
+        def sendall(self, data):
+            sock_log.append("sent")
+
+        def settimeout(self, t):
+            pass
+
+        def close(self):
+            sock_log.append("closed")
+
+    class Handle:
+        def shutdown(self, how):
+            sock_log.append("shutdown")
+
+        def close(self):
+            sock_log.append("handle closed")
+
+    def slow_open(host, port, timeout):
+        release.wait(10)
+        return Fake()
+
+    monkeypatch.setattr(jc, "_open_socket", slow_open)
+    monkeypatch.setattr(jc, "_shutdown_handle", lambda sock: Handle())
+    b = jc.Budget(max_seconds=0.5)
+    c = jc.JevClient(KEY, b, url="http://127.0.0.1:9/x")
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 0.5 + DEADLINE_SLOP
+    release.set()
+    for _ in range(100):
+        if "closed" in sock_log:
+            break
+        time.sleep(0.02)
+    assert "closed" in sock_log and "sent" not in sock_log
+
+
+def test_the_deadline_also_cuts_a_tls_exchange_whose_server_trickles(monkeypatch, tmp_path):
+    """The same over TLS (a throwaway certificate for localhost, trusted by the test only): the shutdown reaches the blocked TLS read through
+    the descriptor kept before the socket was wrapped."""
+    import ssl
+    if not shutil.which("openssl"):
+        pytest.skip("no openssl command to make a test certificate")
+    key, crt = tmp_path / "k.pem", tmp_path / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt), "-days", "1",
+                    "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], check=True, capture_output=True)
+    sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    sctx.load_cert_chain(crt, key)
+    cctx = ssl.create_default_context(cafile=str(crt))
+    monkeypatch.setattr(jc, "_wrap_tls", lambda sock, host: cctx.wrap_socket(sock, server_hostname=host))
+    srv = Loopback(_trickle_handler, tls=sctx)
+    b = jc.Budget(max_seconds=1.0)
+    c = jc.JevClient(KEY, b, url=srv.url.replace("http://127.0.0.1", "https://localhost"))
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 1.0 + DEADLINE_SLOP
+    assert srv.closed.wait(3.0)
+
+
+# --- finding 2: dispatch against shutdown ---------------------------------------------------------------------------------
+
+def test_a_request_logged_just_before_shutdown_is_not_sent_and_its_reservation_is_released():
+    """The r2 reproduction through the agent and a real RequestLog: the request record is flushed, then the budget is cancelled and the log
+    closed (what the main thread does at the end of a run) before the worker reaches the send."""
+    out = Path("build/pc/jev/test-race-log")
+    reqlog = jev_play.RequestLog(out / "requests.jsonl")
+    b = jc.Budget()
+    t = Transport(reply("forward"))
+
+    def log(rec):
+        reqlog(rec)
+        if rec["event"] == "request":
+            b.cancel()
+            reqlog.close()
+
+    agent = ja.Agent(jc.JevClient(KEY, b, transport=t, log=log), budget=b)
+    assert agent.decide(state(4500)).startswith("Q")
+    assert t.calls == [] and b.attempts == 0 and b.inflight == 0 and b.dollars == 0
+    recs = [json.loads(l) for l in (jev_play.ROOT / out / "requests.jsonl").read_text().splitlines()]
+    assert [r["event"] for r in recs] == ["request"]
+
+
+def test_the_time_running_out_after_the_log_stops_the_send_and_is_recorded():
+    now = [0.0]
+    b = jc.Budget(max_seconds=10, clock=lambda: now[0])
+    logged = []
+
+    def log(rec):
+        logged.append(rec)
+        if rec["event"] == "request":
+            now[0] = 10.0                       # the clock passes the cap while the record is written
+    t = Transport(reply("forward"))
+    with pytest.raises(jc.BudgetStop, match="--max-seconds"):
+        jc.JevClient(KEY, b, transport=t, log=log).choose({}, "i", OPTIONS)
+    assert t.calls == [] and b.attempts == 0 and b.inflight == 0
+    assert [(r["event"], r.get("result")) for r in logged] == [("request", None), ("outcome", "not_sent")]
+
+
+def test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it():
+    inside, release = threading.Event(), threading.Event()
+    calls = []
+
+    def transport(data, headers, timeout):
+        calls.append(1)
+        inside.set()
+        release.wait(10)
+        return reply("forward")
+
+    b = jc.Budget()
+    c = jc.JevClient(KEY, b, transport=transport)
+    got = {}
+    worker = threading.Thread(target=lambda: got.update(r=ja.Agent(c, budget=b).decide(state(4500))), daemon=True)
+    worker.start()
+    assert inside.wait(5)
+    done = threading.Event()
+    stopper = threading.Thread(target=lambda: (got.update(drained=b.cancel(wait=5)), done.set()), daemon=True)
+    stopper.start()
+    assert not done.wait(0.3), "shutdown returned while a send was running"
+    release.set()
+    assert done.wait(5) and got["drained"] is True
+    worker.join(5)
+    assert got["r"].startswith("A")                 # the send that had started completed and was settled
+    with pytest.raises(jc.BudgetStop, match="the run is over"):
+        c.choose({}, "i", OPTIONS)
+    assert calls == [1]
+
+
+def test_shutdown_cancels_an_exchange_in_flight_on_a_real_socket():
+    srv = Loopback(_stall_handler)
+    b = jc.Budget(max_seconds=60)
+    c = jc.JevClient(KEY, b, url=srv.url)
+    out = {}
+
+    def run():
+        try:
+            c.choose({}, "i", OPTIONS)
+        except Exception as e:                       # noqa: BLE001
+            out["exc"] = e
+    w = threading.Thread(target=run, daemon=True)
+    w.start()
+    time.sleep(0.3)
+    t0 = time.monotonic()
+    assert b.cancel(wait=5) is True and time.monotonic() - t0 < 2.0
+    w.join(5)
+    assert isinstance(out["exc"], jc.BudgetStop) and srv.closed.wait(2.0)
+
+
+def test_no_send_begins_after_cancel_returns_with_many_workers():
+    t_lock, n_calls = threading.Lock(), [0]
+
+    def transport(data, headers, timeout):
+        with t_lock:
+            n_calls[0] += 1
+        time.sleep(0.003)
+        return reply("wait")
+
+    b = jc.Budget(max_queries=10**6, max_dollars=1e6)
+    c = jc.JevClient(KEY, b, transport=transport)
+    stop = threading.Event()
+
+    def worker():
+        while not stop.is_set():
+            try:
+                c.choose({}, "i", OPTIONS)
+            except (jc.BudgetStop, jc.ApiFailure):
+                return
+    ws = [threading.Thread(target=worker, daemon=True) for _ in range(8)]
+    for w in ws:
+        w.start()
+    time.sleep(0.15)
+    assert b.cancel(wait=5) is True
+    at_cancel = n_calls[0]
+    for w in ws:
+        w.join(5)
+    stop.set()
+    assert n_calls[0] == at_cancel > 0 and b.inflight == 0 and b._sending == 0
+
+
+# --- finding 3: the signal guard over the join and the publication (a real signal in a real subprocess) -------------------------
+
+DRIVER = textwrap.dedent('''
+    import os, sys, threading, time
+    from pathlib import Path
+    root, variant, out, tmp = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
+    sys.path[:0] = [str(root / "tools"), str(root / "tools" / "pc")]
+    import buildpath, jev_agent, jev_client, jev_play, jev_run, smoke
+    for n in ("redux", "cue", "elf", "exe"):
+        (tmp / n).write_text("x")
+    child = tmp / "child.py"
+    child.write_text(CHILD)
+    smoke.elf_symbols = lambda elf: []
+    smoke.write_syms = lambda elf, path, ranges=None: Path(path).write_text("")
+    smoke.syms_lua = lambda d: ""
+    jev_run.redux_frame.probe_syms = lambda symbols, exe: {k: 0 for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")}
+    smoke.redux_command = lambda *a, **k: [sys.executable, str(child), "-interpreter"]
+    jev_run.SCRATCH_PARENT = root / "build" / "pc" / ("jev-work-" + variant)
+    os.environ["MARKER"] = str(tmp / "marker")
+    os.environ["VARIANT"] = variant
+    if variant == "join":
+        def blocking(self, state, instructions, criteria):
+            Path(os.environ["MARKER"]).write_text("x")
+            threading.Event().wait(60)
+        jev_agent.RandomDecider.choose = blocking
+        real_cancel = jev_client.Budget.cancel
+        def cancel(self, *a, **k):
+            print("ON_STOP", flush=True)
+            return real_cancel(self, *a, **k)
+        jev_client.Budget.cancel = cancel
+    else:
+        kill_at = int(variant.split("_")[1])
+        real_publish, calls = buildpath.publish_confined, [0]
+        def publish(*a, **k):
+            calls[0] += 1
+            if calls[0] == kill_at:
+                os.kill(os.getpid(), 15)
+                time.sleep(0.2)                      # the handler runs; a process without a guard is dead here
+            return real_publish(*a, **k)
+        buildpath.publish_confined = publish
+    rc = jev_play.main(["play", "--dry-run", "--seed", "1", "--out", out, "--redux", str(tmp / "redux"), "--cue", str(tmp / "cue"),
+                        "--elf", str(tmp / "elf"), "--exe", str(tmp / "exe"), "--check-replay", "0", "--max-queries", "5",
+                        "--end-pass", "5000", "--preamble", "none"])
+    print("RC", rc, flush=True)
+    sys.exit(rc)
+''')
+
+CHILD = textwrap.dedent('''
+    import os, sys, time
+    from pathlib import Path
+    fd = os.open(os.environ["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+    os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n")
+    if os.environ["VARIANT"] == "join":
+        for _ in range(200):
+            if Path(os.environ["MARKER"]).exists():
+                break
+            time.sleep(0.05)
+    else:
+        afd = os.open(os.environ["MML_JEV_ACTION_FIFO"], os.O_RDONLY | os.O_NONBLOCK)
+        for _ in range(200):
+            try:
+                if os.read(afd, 100):
+                    break
+            except BlockingIOError:
+                pass
+            time.sleep(0.05)
+    log = "jev mode=live\\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\nact pass=4500 buttons=UP hold=6\\n"
+    if os.environ["VARIANT"] != "join":
+        log += "end pass=4506 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n"
+    Path(os.environ["MML_JEV_LOG"]).write_text(log)
+    Path(os.environ["MML_SMOKE_RESULT"]).write_text("jev-probe ok\\n")
+''')
+
+
+def _run_driver(tmp_path, variant, on_line=None):
+    drv = tmp_path / "driver.py"
+    drv.write_text("CHILD = " + repr(CHILD) + "\n" + DRIVER)
+    out = f"build/pc/jev/test-sig-{variant}"
+    subprocess.run(["rm", "-rf", str(jev_play.ROOT / out), str(jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant))], check=True)
+    p = subprocess.Popen([sys.executable, "-I", str(drv), str(jev_play.ROOT), variant, out, str(tmp_path)], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True)
+    lines = []
+    try:
+        for line in p.stdout:
+            lines.append(line)
+            if on_line:
+                on_line(p, line)
+        p.wait(30)
+        err = p.stderr.read()
+    finally:
+        if p.poll() is None:
+            p.kill()
+    return p.returncode, "".join(lines), err, jev_play.ROOT / out, jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant)
+
+
+def _signal_on(marker):
+    sent = []
+
+    def on_line(p, line):
+        if marker in line and not sent:
+            time.sleep(0.4)                       # the join is under way
+            p.send_signal(signal.SIGTERM)
+            sent.append(1)
+    return on_line
+
+
+def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path):
+    """The r2 reproduction: real smoke.run_group, a real child standing in for Redux, the player thread blocked in a decision; SIGTERM
+    arrives while run_probe joins that thread. The process must finish the cleanup (logs, partial script, result) and exit 143, not -15."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("ON_STOP"))
+    assert rc == 143, (rc, out, err)
+    assert "RC 143" in out and "INCOMPLETE press script" in out
+    assert (base / "script.txt").read_text().startswith("# INCOMPLETE") and "pass:4500 UP,6" in (base / "script.txt").read_text()
+    assert json.loads((base / "result.json").read_text())["complete"] is False
+    assert "act pass=4500" in (base / "probe.log").read_text() and (base / "redux.log").is_file()
+    assert not scratch.exists() or not list(scratch.iterdir())                  # the scratch directory went after the publication
+
+
+@pytest.mark.parametrize("n, complete", [(1, False), (3, True)])
+def test_sigterm_during_a_publication_is_held_until_the_artifacts_are_out(tmp_path, n, complete):
+    """A SIGTERM sent to itself inside the n-th publication (1 = probe.log in run_probe's cleanup; 3 = script.txt after a finished run):
+    nothing is cut short, every artifact lands, the exit status is the signal's."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, f"pub_{n}")
+    assert rc == 143, (rc, out, err)
+    assert (base / "probe.log").is_file() and (base / "script.txt").is_file()
+    assert json.loads((base / "result.json").read_text())["complete"] is complete
+    assert not scratch.exists() or not list(scratch.iterdir())
+
+
+# --- finding 4: the collected logs are published on the signal and join-failure paths ---------------------------------------
+
+def _probe_run_group(raises, *, swap=None, victim=None):
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux line 1\nredux line 2\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nS pass=1 cd=0 stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        if swap is not None:
+            swap.unlink()
+            swap.symlink_to(victim)
+        raise raises
+    return run_group
+
+
+@pytest.mark.parametrize("swapped", [None, "probe", "redux", "tee"])
+def test_a_signal_publishes_the_collected_logs_before_the_scratch_directory_goes(monkeypatch, tmp_path, swapped):
+    out = Path("build/pc/jev/test-sig-logs")
+    tee = Path("build/pc/jev/test-sig-logs-tee/redux.tee")
+    root = jev_run.ROOT
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    for d in (out, tee.parent):
+        (root / d).mkdir(parents=True, exist_ok=True)
+    targets = {"probe": root / out / "probe.log", "redux": root / out / "redux.log", "tee": root / tee}
+    for t in targets.values():
+        t.unlink(missing_ok=True)
+        t.write_text("old")
+    swap = targets.get(swapped)
+    scratch = root / "build" / "pc" / "jev-work-test-sig-logs"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", scratch)
+    kw = fake_redux(monkeypatch, tmp_path, _probe_run_group(smoke.Terminated(15), swap=swap, victim=victim))
+    got = []
+    with pytest.raises(smoke.Terminated) as e:                     # the signal outcome is what propagates, a refusal changes nothing
+        jev_run.run_probe("replay", [], out, end_pass=5, log=tee, on_log=got.append, **kw)
+    assert e.value.signum == 15 and victim.read_text() == "precious"
+    for name, t in targets.items():
+        if name == swapped:
+            assert t.is_symlink()                                  # refused: the link stays, nothing was written through it
+        else:
+            assert not t.is_symlink() and t.read_text() != "old", name
+    if swapped != "probe":
+        assert "S pass=1" in targets["probe"].read_text() and "S pass=1" in got[0]
+    if swapped != "redux":
+        assert targets["redux"].read_text() == "redux line 1\nredux line 2\n"
+    if swapped != "tee":
+        assert targets["tee"].read_text() == "redux line 1\nredux line 2\n"
+    assert not scratch.exists() or not list(scratch.iterdir())
+    for t in targets.values():
+        t.unlink(missing_ok=True)
+
+
+def test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error(monkeypatch, tmp_path):
+    out = Path("build/pc/jev/test-join-logs")
+    release = threading.Event()
+
+    def decide(s):
+        release.wait(10)
+        return "A UP 6"
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux says hi\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=live\nact pass=4500 buttons=UP hold=6\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("")
+        fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+        os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        os.close(fd)
+        time.sleep(0.3)
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    with pytest.raises(jev_run.RunFailed, match="did not stop in time"):
+        jev_run.run_probe("live", [], out, end_pass=9000, decide=decide, join_s=0.3, **kw)
+    release.set()
+    assert "act pass=4500" in (jev_run.ROOT / out / "probe.log").read_text()
+    assert (jev_run.ROOT / out / "redux.log").read_text() == "redux line\n"
+
+
+def test_play_after_a_signal_leaves_the_probe_log_with_the_partial_script(monkeypatch, tmp_path, capsys):
+    out = "build/pc/jev/test-sig-play"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", jev_run.ROOT / "build" / "pc" / "jev-work-test-sig-play")
+    kw = fake_redux(monkeypatch, tmp_path, _probe_run_group(smoke.Terminated(15)))
+    rc = jev_play.main(["play", "--dry-run", "--out", out, "--check-replay", "0", "--preamble", "none", "--redux", str(kw["redux"]),
+                        "--cue", str(kw["cue"]), "--elf", str(kw["elf"]), "--exe", str(kw["exe"])])
+    base = jev_play.ROOT / out
+    assert rc == 143
+    assert "S pass=1" in (base / "probe.log").read_text() and (base / "script.txt").is_file() and (base / "result.json").is_file()

@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import buildpath  # noqa: E402
+import jev_client  # noqa: E402
 import pressscript  # noqa: E402
 import redux_frame  # noqa: E402
 import redux_otmap  # noqa: E402
@@ -38,6 +39,8 @@ BUILD = ROOT / "build"
 SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
 MODES = ("replay", "record", "live")
+REDUX_TAIL = 60                  # lines of Redux's output kept in redux.log (smoke.Run.tail)
+TERMINATING_JOIN_S = 2.0         # how long a terminating run waits for the player thread
 
 
 class RunFailed(Exception):
@@ -192,7 +195,11 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     the end. `on_log(text)` gets the probe's log text as soon as Redux has stopped, whatever happened (a timeout, a signal): the caller can keep
     the partial run. `on_stop()` is called after Redux has stopped and before the player thread is joined (the Jev player cancels its budget
     there), and the thread is waited for up to `join_s` seconds before any descriptor is closed; one that is still inside a query after that
-    is a RunFailed (it can send nothing more: its budget is cancelled and its request log closed by the caller afterwards)."""
+    is a RunFailed (it can send nothing more: its budget is cancelled and its request log closed by the caller afterwards).
+
+    The terminating signals are held from the start of Redux's run to the return (and after it, by the caller's own guard): the join, the
+    publication of probe.log / redux.log / `log` (on every path out, a refusal on a non-normal path is a stderr note and never replaces the
+    outcome in flight) and the removal of the scratch directory finish, then `smoke.Terminated` is raised."""
     if mode not in MODES:
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
@@ -223,98 +230,157 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
     stop = threading.Event()
     service = None
     fds = []
-    try:
-        symbols = smoke.elf_symbols(elf)
-        smoke_syms = work / "smoke_syms.lua"
-        smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
-        psyms = redux_frame.probe_syms(symbols, exe)
-        jev_syms = work / "jev_syms.lua"
-        jev_syms.write_text(smoke.syms_lua({k: psyms[k] for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")}))
-        raw_dir = work / "raw"
-        raw_dir.mkdir()
-        probe_log, result = work / "probe.log", work / "result.txt"
-        env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
-                   MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
-                   MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
-                   MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
-        for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_FRAME_PRESS"):
-            env.pop(k, None)
-        if presses:
-            env["MML_JEV_PRESS"] = pressscript.press_env(presses)
-        if synth:
-            env["MML_JEV_SYNTH"] = synth
-        if watch:
-            env["MML_JEV_WATCH"] = watch
-            env["MML_JEV_WATCH_OUT"] = str(work / "watch.txt")
-            env["MML_JEV_WATCH_EVERY"] = str(watch_every)
-        if mode == "live":
-            sp, ap = work / "state.fifo", work / "action.fifo"
-            os.mkfifo(sp, 0o600)
-            os.mkfifo(ap, 0o600)
-            sfd = os.open(sp, os.O_RDWR | os.O_NONBLOCK)
-            afd = os.open(ap, os.O_RDWR)
-            fds += [sfd, afd]
-            env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
-            service = PipeService(sfd, afd, decide, stop)
-            service.start()
-        cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
-        if window:
-            cmd.remove("-no-ui")
+    run = {"r": None, "attempted": False}
+    probe_log, tee = work / "probe.log", work / "redux-tee.log"
+
+    def read_text(path):
+        try:
+            return path.read_text() if path.is_file() else None
+        except OSError:
+            return None
+
+    def publish_logs(strict):
+        """probe.log, redux.log and the optional --log, from what the scratch directory holds, through the confined publisher. `strict`
+        (the run went to its end): a refusal is a SetupError. Otherwise (a signal, a failure, a join that timed out) the run's own outcome
+        is already on its way and a refusal is only a note on stderr: every destination is tried, none replaces the outcome."""
+        run["attempted"] = True
+        r = run["r"]
+        items = [(final_log, read_text(probe_log), "the probe log")]
+        if r is not None:
+            items.append((final_redux_log, "\n".join(r.tail) + "\n", "the Redux log"))
         else:
-            cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")
-        tee = work / "redux-tee.log" if log else None
-        try:
-            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=tee)
-        finally:
-            stop.set()
-            if on_stop:
-                on_stop()
-            if service:
-                service.join(timeout=join_s)
+            lines = (read_text(tee) or "").splitlines()[-REDUX_TAIL:]
+            items.append((final_redux_log, "\n".join(lines) + "\n" if lines else None, "the Redux log"))
+        if log is not None and tee.is_file():
             try:
-                partial = probe_log.read_text() if probe_log.is_file() else ""
-            except OSError:
-                partial = ""
-            if on_log:
-                on_log(partial)
-        if service and service.is_alive():
-            raise RunFailed("the player thread did not stop in time", partial)
-        res.seconds = r.seconds
-        res.bios = r.bios
-        text = result.read_text() if result.is_file() else ""
-        res.log_text = probe_log.read_text() if probe_log.is_file() else ""
-        raw = raw_dir / "end.raw"
-        if raw.is_file():
-            data = raw.read_bytes()
-            res.end_sha1, res.end_bytes = hashlib.sha1(data).hexdigest(), len(data)
-        publish = lambda p, t, w: buildpath.publish_confined(p, t, w, build=BUILD, error=SetupError)    # noqa: E731
-        publish(final_log, res.log_text, "the probe log")
-        publish(final_redux_log, "\n".join(r.tail) + "\n", "the Redux log")
-        if tee is not None and tee.is_file():
-            publish(log, tee.read_bytes(), "--log")
-        if r.exception:
-            raise RunFailed(f"Redux reported a CPU exception: {r.exception.strip()}", res.log_text)
-        if r.timed_out and not window:
-            raise RunFailed(f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", res.log_text)
-        if service and service.error:
-            raise RunFailed(f"the player failed ({type(service.error).__name__})", res.log_text)
-        if not window and ("jev-probe" not in text or r.returncode != 0):
-            raise RunFailed(f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})", res.log_text)
-        try:
-            res.log = parse_probe_log(res.log_text)
-        except ValueError as e:
-            raise RunFailed(f"the probe log is malformed: {e}", res.log_text) from e
-        if res.log["errors"]:
-            raise RunFailed("the probe reported errors: " + "; ".join(res.log["errors"][:3]), res.log_text)
-        if res.log["end"] is None and not window:
-            raise RunFailed("the probe log has no end line", res.log_text)
-        res.message = text.strip()
-        res.steps = service.steps if service else 0
-    finally:
-        for fd in fds:
-            try:
-                os.close(fd)
+                items.append((log, tee.read_bytes(), "--log"))
             except OSError:
                 pass
-        shutil.rmtree(work, ignore_errors=True)
+        for dest, text, what in items:
+            if text is None:
+                continue
+            try:
+                buildpath.publish_confined(dest, text, what, build=BUILD, error=SetupError)
+            except (SetupError, OSError) as e:
+                if strict:
+                    raise
+                print(f"jev-run: could not publish {what}: {jev_client.safe_text(e)}", file=sys.stderr)
+
+    # The terminating signals are held for the whole run: run_group has its own guard while Redux runs, this one covers everything after
+    # it (the join of the player thread, the publication of the logs, the removal of the scratch directory) and the caller's cleanup
+    # that follows the return, so a signal there is recorded and re-raised as `Terminated` once the cleanup is done.
+    with smoke.terminate_guard() as guard:
+        try:
+            try:
+                symbols = smoke.elf_symbols(elf)
+                smoke_syms = work / "smoke_syms.lua"
+                smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
+                psyms = redux_frame.probe_syms(symbols, exe)
+                jev_syms = work / "jev_syms.lua"
+                jev_syms.write_text(smoke.syms_lua({k: psyms[k] for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp",
+                                                                          "Loop_top")}))
+                raw_dir = work / "raw"
+                raw_dir.mkdir()
+                result = work / "result.txt"
+                env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
+                           MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
+                           MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
+                           MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
+                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_FRAME_PRESS"):
+                    env.pop(k, None)
+                if presses:
+                    env["MML_JEV_PRESS"] = pressscript.press_env(presses)
+                if synth:
+                    env["MML_JEV_SYNTH"] = synth
+                if watch:
+                    env["MML_JEV_WATCH"] = watch
+                    env["MML_JEV_WATCH_OUT"] = str(work / "watch.txt")
+                    env["MML_JEV_WATCH_EVERY"] = str(watch_every)
+                if mode == "live":
+                    sp, ap = work / "state.fifo", work / "action.fifo"
+                    os.mkfifo(sp, 0o600)
+                    os.mkfifo(ap, 0o600)
+                    sfd = os.open(sp, os.O_RDWR | os.O_NONBLOCK)
+                    afd = os.open(ap, os.O_RDWR)
+                    fds += [sfd, afd]
+                    env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
+                    service = PipeService(sfd, afd, decide, stop)
+                    service.start()
+                cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
+                if window:
+                    cmd.remove("-no-ui")
+                else:
+                    cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")
+                terminating = False
+                try:
+                    run["r"] = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=tee)
+                except smoke.Terminated:
+                    terminating = True
+                    raise
+                finally:
+                    stop.set()
+                    if on_stop:
+                        on_stop()
+                    if service:
+                        # a signal (here or during Redux's run) shortens the wait: the player is cancelled and the process is ending
+                        end = time.monotonic() + (min(join_s, TERMINATING_JOIN_S) if terminating else join_s)
+                        while service.is_alive() and guard.signum is None and time.monotonic() < end:
+                            service.join(timeout=0.1)
+                    partial = read_text(probe_log) or ""
+                    if on_log:
+                        on_log(partial)
+                guard.check()
+                r = run["r"]
+                if service and service.is_alive():
+                    raise RunFailed("the player thread did not stop in time", partial)
+                res.seconds = r.seconds
+                res.bios = r.bios
+                text = read_text(result) or ""
+                res.log_text = read_text(probe_log) or ""
+                raw = raw_dir / "end.raw"
+                if raw.is_file():
+                    data = raw.read_bytes()
+                    res.end_sha1, res.end_bytes = hashlib.sha1(data).hexdigest(), len(data)
+                publish_logs(strict=True)
+                if r.exception:
+                    raise RunFailed(f"Redux reported a CPU exception: {r.exception.strip()}", res.log_text)
+                if r.timed_out and not window:
+                    raise RunFailed(f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", res.log_text)
+                if service and service.error:
+                    raise RunFailed(f"the player failed ({type(service.error).__name__})", res.log_text)
+                if not window and ("jev-probe" not in text or r.returncode != 0):
+                    raise RunFailed(f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})",
+                                    res.log_text)
+                try:
+                    res.log = parse_probe_log(res.log_text)
+                except ValueError as e:
+                    raise RunFailed(f"the probe log is malformed: {e}", res.log_text) from e
+                if res.log["errors"]:
+                    raise RunFailed("the probe reported errors: " + "; ".join(res.log["errors"][:3]), res.log_text)
+                if res.log["end"] is None and not window:
+                    raise RunFailed("the probe log has no end line", res.log_text)
+                res.message = text.strip()
+                res.steps = service.steps if service else 0
+            except BaseException:
+                # whatever ends the run (a signal, a failed join, a failure): the logs collected so far are published before the scratch
+                # directory goes, and the outcome in flight is the one that propagates
+                if not run["attempted"]:
+                    try:
+                        publish_logs(strict=False)
+                    except BaseException as e:           # noqa: BLE001 - never replaces the outcome
+                        print(f"jev-run: could not publish the logs: {jev_client.safe_text(e)}", file=sys.stderr)
+                raise
+            finally:
+                for fd in fds:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
+                shutil.rmtree(work, ignore_errors=True)
+        except smoke.Terminated:
+            raise
+        except BaseException:
+            guard.check()                      # a signal that arrived during the cleanup outranks the failure
+            raise
+        guard.check()
     return res

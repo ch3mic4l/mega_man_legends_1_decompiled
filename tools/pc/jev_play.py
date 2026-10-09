@@ -202,6 +202,21 @@ def presses_from_acts(presses, acts):
 
 
 def cmd_play(args):
+    """`play`, with the terminating signals held for all of it: run_probe and the cleanup below (the partial press script, the results,
+    closing the request log) finish whatever signal arrives, and the signal's status (`Terminated`) is raised after, replacing a failure."""
+    with smoke.terminate_guard() as guard:
+        try:
+            rc = play(args)
+        except smoke.Terminated:
+            raise
+        except BaseException:
+            guard.check()
+            raise
+        guard.check()
+        return rc
+
+
+def play(args):
     out = out_dir(args, "play")
     presses = preamble_presses(args)
     key = None

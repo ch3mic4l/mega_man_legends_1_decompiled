@@ -684,9 +684,28 @@ the escape sequence when stuck, else the action whose last effect points at the 
 
 **Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00) are counted **per HTTP attempt**,
 retries included, and checked before each one (and before each backoff sleep: a wait that would pass the time cap ends the run); the transport
-gets the time left as its deadline (every socket operation of the default `http.client` transport is bounded by it; a DNS lookup is the one
-thing that is not), and the time cap also covers the code's own escape overrides. A cap that would be crossed ends the run cleanly (`Q ...`),
+gets the time left as its deadline, and the time cap also covers the code's own escape overrides. A cap that would be crossed ends the run cleanly (`Q ...`),
 keeps the recording and prints the reason.
+
+*The deadline covers the whole exchange.* A socket timeout limits one blocking read, so a server that sends a status line and then a header
+line every few seconds could keep `getresponse()` running far past it. The default transport therefore runs the whole exchange (name lookup,
+connect, TLS handshake, the request, the status line, every header line, the body) on a **worker thread** and waits for it at most until the
+absolute deadline (the time left, at most 30 s). At the deadline the caller **cancels from outside**: the sockets are shut down with
+`shutdown(SHUT_RDWR)` (which wakes a blocked `recv` at once, TLS included, because the shutdown goes through a duplicate of the descriptor
+taken before the socket was wrapped), the worker is abandoned and the caller gets a `TimeoutError` (an unknown outcome: the reservation
+stays spent). A thread-per-exchange was chosen over a select-based reader because `http.client`'s status/header parser and the TLS handshake
+do their own blocking reads that a reader loop cannot bound; shutting the socket down from outside bounds them all. The one step nothing can
+interrupt is the name lookup: the caller still returns at the deadline, and when the lookup finally returns the worker finds the exchange
+cancelled, closes the socket and sends nothing. The caller returns at the deadline plus thread-scheduling slop (the tests allow 0.5 s).
+A plain-http URL is accepted by `JevClient(url=...)` for a loopback host only, so the tests can run the real `http.client` against a local
+server that trickles headers; the key never leaves the machine unencrypted.
+
+*Dispatch and shutdown share a lock.* After the request record is flushed, the client calls `Budget.begin_send()`, which, under the budget's
+lock, refuses (`BudgetStop`) when the run was cancelled or the time is up; the attempt's reservation is released and an `outcome` record
+`not_sent` is written (best effort). `Budget.cancel()` takes the same lock, so a send either began before it (and `cancel` waits for it: it
+first cancels the exchanges in flight, which end within milliseconds, and returns when no send is running, `SHUTDOWN_WAIT` 10 s at most) or
+never begins. Once `cancel` has returned no request can start, whatever a worker was doing; `jev_play.py` cancels the budget before the
+request log is closed, so the outcome of a send that was cut short is still written.
 
 *The dollar bound.* Cost = input tokens x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>). Each attempt first
 **reserves 64k = 65,536 input tokens ($0.00275)**, the API's documented limit per request ("64k tokens per request; 32k tokens for `state` plus
@@ -710,6 +729,17 @@ reached the probe log as `script.txt` whose first comment line is `INCOMPLETE`, 
 `failed-probe.log` and `probe.log`). It is not a verified recording: no end line, no replay check. The player thread is told to stop
 (the budget is cancelled) when Redux has stopped, and waited for before the request log is closed; a closed log means a late worker sends nothing.
 `run_probe(log=...)` writes Redux's output into the private scratch directory and publishes it through `buildpath.publish_confined`.
+
+*Signals and the cleanup.* The terminating signals (INT, TERM, HUP) are held for the whole of `jev_play.py play`: `smoke.run_group` has its own
+guard while Redux runs, and `run_probe` and `cmd_play` each hold another one over everything after it (the join of the player thread, the
+publication of the logs, the partial press script and `result.json`, closing the request log, removing the scratch directory). A signal that
+arrives there is recorded, the cleanup finishes, and `Terminated` (exit 128+n) is raised after it, replacing a failure that was in flight;
+a signal that already ended Redux's run is the status that stays. The join of the player thread stops waiting when a signal is recorded (and
+waits 2 s at most when the run is already ending on one): the budget is cancelled first, so a worker left inside a query sends nothing more.
+On **every** path out of `run_probe` (normal, a signal, a join that timed out, a failure) the logs collected so far are published before the
+scratch directory goes: `probe.log`, `redux.log` (Redux's output tail, from the scratch tee when the run was cut off) and the optional
+`--log` copy, each through the confined publisher. On the normal path a refused destination is a setup error as before; on the others it is
+a note on stderr, every destination is tried, and the outcome in flight (the signal, the `RunFailed`) is what propagates.
 
 **The key.** Read from `JEV_API_TOKEN` first, then `TYPESAFE_API_KEY`, then `~/.config/typesafe/api_key`; the first that holds something wins
 (an empty or whitespace-only value counts as absent; one trailing newline is stripped; a value with other whitespace or non-ASCII is refused

@@ -18,11 +18,23 @@ for more input than that, whatever its size or the tokenizer): the attempt is re
 cross `--max-dollars`. A response with valid usage replaces the reservation by the reported count; a failure, a malformed answer, a missing
 usage or an unknown outcome (timeout, connection loss, 5xx) *keeps* the reservation as spent. Output tokens are free (same page). A key-free
 record of every request is written and flushed before it is sent, the outcome after.
+
+The deadline and the shutdown. The whole HTTP exchange (name lookup, connect, TLS handshake, sending the request, the status line, every
+header line, the body) runs on a worker thread; the caller waits for it at most until the absolute deadline (the time the run has left,
+at most 30 s) and then cancels it from outside: the sockets are shut down (`shutdown(SHUT_RDWR)` wakes a blocked `recv` at once), the
+worker is abandoned, and the caller gets a `TimeoutError`, whatever the server is still sending. A worker still inside the name lookup
+(the one step no socket can interrupt) finds the exchange cancelled when the lookup returns, closes its socket and sends nothing. The
+caller returns at the deadline plus thread-scheduling slop (the tests allow 0.5 s). Dispatch and shutdown share the budget's lock:
+`Budget.begin_send` (called after the request record is flushed and before the transport) refuses once `Budget.cancel` has begun, or
+when the time is up, and the attempt's reservation is released; `cancel` cancels the exchanges in flight and waits until every send that
+had started has ended, so when it returns no send is running and none can start.
 """
 import http.client
 import json
 import math
 import os
+import socket
+import ssl
 import stat
 import threading
 import time
@@ -45,6 +57,8 @@ MAX_BODY_BYTES = 4 * MAX_INPUT_TOKENS    # a body this large cannot fit the limi
 MAX_RESPONSE_BYTES = 1 << 20
 MAX_KEY_BYTES = 512
 MAX_COUNTER = 10**9
+SHUTDOWN_WAIT = 10.0           # real seconds `Budget.cancel` waits for sends that already started (each is cancelled first)
+LOOPBACK = ("127.0.0.1", "localhost", "::1")     # the only hosts a plain-http URL (tests) may name
 
 
 class KeyProblem(Exception):
@@ -232,6 +246,9 @@ class Budget:
         self.exceeded = False       # a response reported more than the reservation: the API broke its documented limit, no further attempt
         self._cancelled = threading.Event()
         self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
+        self._sending = 0           # sends between begin_send and end_send
+        self._hooks = []            # cancel callbacks of the exchanges in flight
 
     queries = property(lambda self: self.attempts)
 
@@ -252,8 +269,49 @@ class Budget:
     def remaining_seconds(self):
         return self.max_seconds - self.seconds
 
-    def cancel(self):
-        self._cancelled.set()
+    def cancel(self, wait=SHUTDOWN_WAIT):
+        """End the budget for good, synchronized with dispatch: from here `begin_send` refuses, the exchanges in flight are cancelled, and the
+        call returns when every send that had started has ended (True), or after `wait` real seconds (False). The same lock orders it against
+        `begin_send`, so a send either began before this call (and is waited for) or never begins."""
+        with self._lock:
+            self._cancelled.set()
+            hooks = list(self._hooks)
+        for hook in hooks:
+            hook()
+        end = time.monotonic() + wait
+        with self._cond:
+            while self._sending > 0:
+                left = end - time.monotonic()
+                if left <= 0:
+                    return False
+                self._cond.wait(left)
+        return True
+
+    def on_cancel(self, hook):
+        """Register `hook()` to be called by `cancel` (at once when it already happened); returns the function that unregisters it."""
+        with self._lock:
+            if not self._cancelled.is_set():
+                self._hooks.append(hook)
+
+                def unhook():
+                    with self._lock:
+                        if hook in self._hooks:
+                            self._hooks.remove(hook)
+                return unhook
+        hook()
+        return lambda: None
+
+    def begin_send(self):
+        """The last check before a request goes out, after its record is flushed: raises BudgetStop when the run was cancelled or the time is
+        up (the caller releases its reservation), else counts a send in progress for `cancel` to wait for."""
+        with self._lock:
+            self.check_time()
+            self._sending += 1
+
+    def end_send(self):
+        with self._cond:
+            self._sending -= 1
+            self._cond.notify_all()
 
     def check_time(self):
         if self._cancelled.is_set():
@@ -300,16 +358,119 @@ class Budget:
         return s
 
 
+def _open_socket(host, port, timeout):
+    """A connected TCP socket (name lookup and connect; the lookup is the one step nothing can interrupt)."""
+    return socket.create_connection((host, port), timeout=timeout)
+
+
+def _wrap_tls(sock, host):
+    """`sock` in TLS with certificate and host name checked (the default context); the handshake happens here."""
+    return ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+
+
+def _shutdown_handle(sock):
+    """An object whose `shutdown`/`close` act on `sock`'s connection even after the socket is wrapped in TLS (which detaches the original
+    object): a duplicate of the descriptor."""
+    return socket.fromfd(sock.fileno(), sock.family, sock.type, sock.proto)
+
+
+class _Exchange:
+    """The cancellable part of one HTTPS exchange: the sockets the worker opened and the flag it checks before it sends. `cancel` (any
+    thread) shuts the sockets down, which wakes a blocked read at once, and wakes the waiting caller."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.cancelled = False
+        self.handles = []
+        self.wake = threading.Event()
+
+    def check(self):
+        with self.lock:
+            if self.cancelled:
+                raise TimeoutError("the exchange was cancelled")
+
+    def register(self, sock):
+        handle = _shutdown_handle(sock)
+        with self.lock:
+            if self.cancelled:
+                handle.close()
+                raise TimeoutError("the exchange was cancelled")
+            self.handles.append(handle)
+
+    def cancel(self):
+        with self.lock:
+            self.cancelled = True
+            handles = list(self.handles)
+        for h in handles:
+            try:
+                h.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        self.wake.set()
+
+    def release(self):
+        with self.lock:
+            handles, self.handles = self.handles, []
+        for h in handles:
+            try:
+                h.close()
+            except OSError:
+                pass
+
+
+def _exchange(ex, url, data, headers, deadline):
+    """The whole exchange, run on the worker thread: (status, headers, body). Every step checks `ex` before it sends and the sockets are
+    shut down from outside at the deadline; each socket operation also carries the time left as its own timeout."""
+    u = urllib.parse.urlsplit(url)
+    https = u.scheme == "https"
+    host, port = u.hostname, u.port or (443 if https else 80)
+    raw = _open_socket(host, port, max(0.001, deadline - time.monotonic()))
+    conn = None
+    try:
+        ex.register(raw)
+        sock = _wrap_tls(raw, host) if https else raw
+        conn = (http.client.HTTPSConnection if https else http.client.HTTPConnection)(host, port, timeout=max(0.001, deadline - time.monotonic()))
+        conn.sock = sock
+        ex.check()
+        conn.request("POST", u.path, body=data, headers=headers)
+        resp = conn.getresponse()
+        chunks, total = [], 0
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("the deadline passed")
+            sock.settimeout(left)
+            chunk = resp.read1(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_RESPONSE_BYTES:
+                raise OSError("the response is too large")
+            chunks.append(chunk)
+        return resp.status, dict(resp.getheaders()), b"".join(chunks)
+    finally:
+        if conn is not None:
+            conn.close()
+        raw.close()
+        ex.release()
+
+
 class JevClient:
     """One Choice per call. `transport(request_bytes, headers, timeout) -> (status, headers dict, body bytes)` is replaceable (the tests); `timeout`
-    is a deadline for the whole exchange, already cut to the time the run has left. The default uses http.client with every socket operation
-    bounded by that deadline. Retries 429/5xx/529 and connection errors with exponential backoff (Retry-After honoured up to 30 s), every
-    attempt counted and checked against the budget. `log` is a callable(dict) for the request log or None: a "request" record (key-free body,
-    attempt id) is written before each send and an "outcome" record after; a log that cannot be written means nothing is sent."""
+    is the absolute deadline of the whole exchange, already cut to the time the run has left. The default runs the exchange on a worker
+    and cancels it at the deadline or when the budget is cancelled (see the module docstring). Retries 429/5xx/529 and connection errors
+    with exponential backoff (Retry-After honoured up to 30 s), every attempt counted and checked against the budget. `log` is a
+    callable(dict) for the request log or None: a "request" record (key-free body, attempt id) is written before each send and an
+    "outcome" record after; a log that cannot be written means nothing is sent. `url` is the API address; a plain-http URL is accepted
+    for a loopback host only (the tests' local server), so the key never leaves the machine unencrypted."""
 
-    def __init__(self, key, budget, transport=None, sleep=time.sleep, log=None):
+    def __init__(self, key, budget, transport=None, sleep=time.sleep, log=None, url=API_URL):
+        u = urllib.parse.urlsplit(url)
+        if not (u.scheme == "https" or (u.scheme == "http" and u.hostname in LOOPBACK)):
+            raise ValueError("the API URL must be https (plain http only for a loopback host)")
         self._key = key
         self.budget = budget
+        self.url = url
         self.transport = transport or self._https
         self.sleep = sleep
         self.log = log
@@ -318,31 +479,31 @@ class JevClient:
     def __repr__(self):
         return "JevClient(key=[redacted])"
 
-    @staticmethod
-    def _https(data, headers, timeout):
+    def _https(self, data, headers, timeout):
         deadline = time.monotonic() + timeout
-        u = urllib.parse.urlsplit(API_URL)
-        conn = http.client.HTTPSConnection(u.netloc, timeout=timeout)
+        ex, out = _Exchange(), {}
+
+        def work():
+            try:
+                out["ok"] = _exchange(ex, self.url, data, headers, deadline)
+            except BaseException as e:               # noqa: BLE001 - handed to the caller, which classifies it
+                out["err"] = e
+            finally:
+                ex.wake.set()
+
+        unhook = self.budget.on_cancel(ex.cancel)
         try:
-            conn.request("POST", u.path, body=data, headers=headers)
-            resp = conn.getresponse()
-            chunks, total = [], 0
-            while True:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise TimeoutError
-                if conn.sock is not None:
-                    conn.sock.settimeout(left)
-                chunk = resp.read1(65536)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > MAX_RESPONSE_BYTES:
-                    raise OSError
-                chunks.append(chunk)
-            return resp.status, dict(resp.getheaders()), b"".join(chunks)
+            threading.Thread(target=work, daemon=True).start()
+            if not ex.wake.wait(timeout) or "ok" not in out and "err" not in out:
+                ex.cancel()                          # the deadline, or the budget was cancelled: nothing may go on
+                raise TimeoutError("the exchange was cancelled or its deadline passed")
         finally:
-            conn.close()
+            unhook()
+        if "err" in out:
+            if ex.cancelled:
+                raise TimeoutError("the exchange was cancelled")
+            raise out["err"]
+        return out["ok"]
 
     def _record(self, rec):
         if self.log:
@@ -366,9 +527,15 @@ class JevClient:
             except (OSError, ValueError):
                 self.budget.release(reserved)            # nothing was sent
                 raise ApiFailure("the request log cannot be written: nothing was sent") from None
-            timeout = max(0.001, min(HTTP_TIMEOUT, self.budget.remaining_seconds()))
+            try:
+                self.budget.begin_send()         # again after the log: cancelled or out of time since the check above -> nothing is sent
+            except BudgetStop:
+                self.budget.release(reserved)
+                self._outcome({"event": "outcome", "attempt": aid, "result": "not_sent"})
+                raise
             status, rh, raw, kind = None, {}, b"", None
             try:
+                timeout = max(0.001, min(HTTP_TIMEOUT, self.budget.remaining_seconds()))
                 status, rh, raw = self.transport(data, headers, timeout)
                 if not isinstance(status, int) or isinstance(status, bool) or not isinstance(raw, bytes):
                     status, rh, raw, kind = None, {}, b"", "bad_transport_result"
@@ -378,6 +545,8 @@ class JevClient:
                 kind = "connection_error"
             except Exception:                                  # noqa: BLE001 - its text could hold the Authorization header
                 kind = "transport_error"
+            finally:
+                self.budget.end_send()
             if status == 200:
                 return self._answer(raw, aid, reserved, criteria, question)
             self.budget.settle(reserved, None)                 # not a usable answer: the reservation stays spent
