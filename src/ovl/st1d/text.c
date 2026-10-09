@@ -3,7 +3,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 
-void func_800322A8(StgRec *, s32, s32);
+void func_800322A8(u8 *, s32, s32);
 s32 func_8001DA58(u32);
 
 void func_8010E068(u8 *);
@@ -85,7 +85,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102A84);
 void func_80102B08(StgRec *arg0) {
     if (arg0->fA7 == -1) {
         arg0->fAC = 2;
-        func_800322A8(arg0, 2, 0);
+        func_800322A8((u8 *)arg0, 2, 0);
         arg0->f0B = 1;
     }
 }
