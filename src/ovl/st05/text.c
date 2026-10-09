@@ -1746,7 +1746,26 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118FF8);
 #endif
 
 extern u32 D_80131900[];
-void func_801193C8(u8 *, u16 *);
+/* The records func_801193C8 works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
+ * sub-block (flag halfword +0, the damage word +0x20: the low 24 bits are the amount, 0x18000000 the kinds that hurt). */
+typedef struct {
+    u8 pad00[0x14];
+    StgPos pos;   /* 0x14 */
+    u8 pad1C[0x6E - 0x1C];
+    u16 f6E;      /* 0x6E */
+    u8 pad70[0xB2 - 0x70];
+    u16 fB2;      /* 0xB2 */
+    u8 padB4[0x15E - 0xB4];
+    u16 f15E;     /* 0x15E */
+} St05Hit;
+PS1_LAYOUT(St05Hit, 0x160);
+typedef struct {
+    u16 flags;    /* 0x00 */
+    u8 pad02[0x1E];
+    u32 f20;      /* 0x20 */
+} St05HitSub;
+PS1_LAYOUT(St05HitSub, 0x24);
+void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
 void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
@@ -1761,7 +1780,7 @@ void func_80119188(u8 *rec, u16 *s) {
     u16 a;
 
     if (*s & 2) {
-        func_801193C8(rec, s);
+        func_801193C8((St05Hit *)rec, (St05HitSub *)s);
     }
     func_8011948C(rec, s);
     if (!(*s & 0x200)) {
@@ -1832,7 +1851,34 @@ void func_80119188(u8 *rec, u16 *s) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801193C8);
+void func_8001A050(s16, StgPos *);
+
+/* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
+ * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
+ * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
+void func_801193C8(St05Hit *o, St05HitSub *s) {
+    u32 w = s->f20;
+    u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
+    u16 f;
+
+    if (amount != 0) {
+        if (w & 0x18000000) {
+            o->fB2 = o->f6E;
+            o->f6E -= amount;
+            if ((s32)((u32)o->f6E << 16) <= 0) {
+                s->flags = (s->flags & 0xFF1D) | 0x201;
+            }
+            func_8001A050(0xA0, &o->pos);
+            o->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &o->pos);
+        }
+        f = s->flags | 4;
+    } else {
+        f = s->flags & 0xFFFB;
+    }
+    s->flags = f;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011948C);
 
