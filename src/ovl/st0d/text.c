@@ -389,7 +389,23 @@ void func_80105D44(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80105DA8);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80105E90);
+void func_80105E90(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    s16 delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    if (delta == 0) {
+        arg0->state = 1;
+        if (arg0->f35C != 0) {
+            arg0->pos = arg0->f354;
+            m->fix.x = m->pos.x << 16;
+            m->fix.y = m->pos.y << 16;
+            m->fix.z = m->pos.z << 16;
+            arg0->f56 = arg0->f352;
+        }
+        arg0->f35C = 1 - arg0->f35C;
+    }
+}
 
 u8 func_80107D34(StgRec *, s32, s32);
 s32 func_80107CA4(u8);
