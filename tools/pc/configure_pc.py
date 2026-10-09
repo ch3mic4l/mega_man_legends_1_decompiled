@@ -146,6 +146,12 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
+# the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
+# sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
+# and no main object defines them next to a caller)
+FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+                      "Cd_enqueue_2", "func_8001B314", "func_80053A08", "func_80053A30", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
+                      "st05__func_80105C18", "st05__func_80106098", "st05__func_8010602C", "st05__func_80106074", "st05__func_80105D08", "st05__func_80105F2C"]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",
@@ -282,9 +288,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
-    # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) and the nine callees of st05's func_801008F4 (st05_func_801008F4_dbl.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
+    # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's func_801008F4 (st05_func_801008F4_dbl.c) and FUNCTEST_GEN_WRAPS (the callees of st05's func_80103B10, st05_func_80103B10.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=st05__func_80107DB4 -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=st05__func_80107DB4 {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game

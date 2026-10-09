@@ -45,4 +45,14 @@ extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;
 extern FtFx47228 *ft_hook_func_80047228;
 
+/* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
+ * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
+ * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
+typedef long long FtGenHook(int kind, long long a, long long b, long long c);
+extern FtGenHook *ft_gen_hook;
+enum {
+    FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
+    FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C, FTG_N
+};
+
 #endif

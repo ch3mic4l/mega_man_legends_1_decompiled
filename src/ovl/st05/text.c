@@ -268,7 +268,136 @@ void func_80103A58(TitleCtl *c) {
     func_8001DCD0(0x61C);
 }
 
+extern u8 D_800B51B0[];
+extern u32 D_800BC7F0;
+extern u8 D_800A395C;
+extern s8 D_800C1B11;
+extern u32 D_80130224[], D_801302AC[];
+s32 func_80042238(void *);
+void func_80042314(void *);
+void func_8001F1DC(void);
+void func_8001E6C0(s32, s32, s32);
+void func_8001A008(s16, s32, s32);
+void func_8001F158(void);
+void func_80030150(s32 *, s16 *);
+s32 func_8001DE84(void);
+void func_80063BA8(void);
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001B314(void);
+void func_80105D08(void);
+void func_80105F2C(s32);
+void func_8010602C(s32, s32);
+void func_80106074(s32);
+void func_80106098(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: a state handler of the title controller's table (D_8012F458); the switch on f06 has a jump table that lives in the overlay's
+ * data (jtbl_801000CC), which cc1 cannot reuse, so the body cannot byte-match. Equivalence test: src/pc/functest/st05_func_80103B10.c. The
+ * Continue path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
+ * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
+ * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
+void func_80103B10(TitleCtl *c) {
+    switch (c->f06) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001F1DC();
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = PS1_A(D_801302AC);
+            c->cb = PS1_A(D_80130224);
+            func_80105C18(3);
+            func_80106098();
+            func_8010602C(0, 4);
+            func_8010602C(1, 5);
+            func_8010602C(2, 6);
+            func_8010602C(3, 7);
+            c->f06++;
+        }
+        break;
+    case 1:
+        if (D_800C1B11 == 2) {
+            c->f06++;
+            func_8001DA8C(0x60C);
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x60F) != 0) {
+            func_8001A008(3, 0, 0);
+            func_80106074(0);
+            func_80106074(1);
+            func_80106074(2);
+            func_80106074(3);
+            func_8010602C(0, 8);
+            func_8001DCD0(0x60F);
+            func_80105D08();
+            func_80105C18(4);
+            c->f06++;
+            func_8001F158();
+        }
+        break;
+    case 3:
+        if (PS1_P(u8, c->cb)[1] == 9) {
+            func_8001DA8C(0x607);
+            c->f06++;
+        }
+        break;
+    case 4:
+        if (func_8001DA58(0x60F) != 0) {
+            func_8001DCD0(0x60F);
+            c->f0C = 0x1E;
+            c->f06++;
+        }
+        break;
+    case 5:
+        if (--c->f0C == 0) {
+            c->f06++;
+            D_800A395C = 1;
+            func_80105F2C(3);
+            func_80105F2C(4);
+            func_80105F2C(5);
+            func_80105D08();
+            /* PS1-layout: the player record's 0x428 (a 16.16 vector) and 0x438 (three halfwords), cleared further down */
+            *(u32 *)(D_800B51B0 + 0x428) = 0x03F80000;
+            *(u32 *)(D_800B51B0 + 0x42C) = 0xFFFF0000;
+            *(u32 *)(D_800B51B0 + 0x430) = 0x1DA30000;
+            func_80030150((s32 *)(D_800B51B0 + 0x428), (s16 *)(D_800B51B0 + 0x438));
+            *(s16 *)(D_800B51B0 + 0x440) = 0;
+            *(s16 *)(D_800B51B0 + 0x442) = 0x800;
+            *(s16 *)(D_800B51B0 + 0x444) = 0;
+            *(u8 *)(D_800B51B0 + 0x448) = 0;
+            func_80106098();
+        }
+        break;
+    case 6:
+        func_80105C18(5);
+        c->f06++;
+        break;
+    case 7:
+        func_80053A08(0, 4);
+        c->f00 = 0;
+        func_80042314(D_800B51B0);
+        func_8001DA8C(9);
+        break;
+    }
+    if (c->f06 != 0 && c->f06 < 5) {
+        if (PS1_P(u8, c->cb)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        }
+    }
+    if ((u8)(c->f06 - 2) < 3) {
+        if (func_8001DE84() != 0) {
+            func_8001DCD0(0x60F);
+            func_80053A30();
+            func_80063BA8();
+            Cd_enqueue_2(0, 1, 0);
+            func_8001B314();
+            c->f06 = 5;
+            c->f0C = 1;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103E68);
 
