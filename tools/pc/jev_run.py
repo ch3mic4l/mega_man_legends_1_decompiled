@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Run PCSX-Redux with redux/jev_probe.lua: the pad recorder, the press-script replayer and the pipe to an external player (docs/emulator.md,
+"Input recording and the Jev player"). The library behind `jev_play.py`; no command line of its own.
+
+`run_probe(...)` boots the disc headless (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1, `-interpreter -softgpu`, own process group, `nice -n 10`,
+wall-clock timeout: the same rules as redux_frame.py) with the probe in one of its modes, and returns what it logged. In `live` mode two named
+pipes in the private scratch directory carry one state line out and one action line back per step; a service thread answers them while the
+main thread waits for Redux (smoke.run_group must run on the main thread: it installs the signal guard). Redux does not run on while it waits.
+
+Everything written stays under build/ (an outside or symlinked destination is a SetupError, checked before Redux starts).
+"""
+import hashlib
+import os
+import re
+import select
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
+import jev_client  # noqa: E402
+import pressscript  # noqa: E402
+import redux_frame  # noqa: E402
+import redux_otmap  # noqa: E402
+import smoke  # noqa: E402
+
+SetupError = redux_otmap.SetupError
+
+REDUX = ROOT / "bin" / "pcsx-redux" / "pcsx-redux"
+BOOT = ROOT / "redux" / "boot_smoke.lua"
+PROBE = ROOT / "redux" / "jev_probe.lua"
+BUILD = ROOT / "build"
+SCRATCH_PARENT = BUILD / "pc" / "jev-work"
+LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
+MODES = ("replay", "record", "live")
+REDUX_TAIL = 60                  # lines of Redux's output kept in redux.log (smoke.Run.tail)
+TERMINATING_JOIN_S = 2.0         # how long a terminating run waits for the player thread
+
+
+class RunFailed(Exception):
+    """The run did not produce a usable log (the message says why); `.log_text` holds whatever the probe wrote."""
+
+    def __init__(self, msg, log_text=""):
+        super().__init__(msg)
+        self.log_text = log_text
+
+
+# --- the probe's log ------------------------------------------------------------------------------------------------------
+
+KV_RE = re.compile(r"(\w+)=(-?\d+)")
+
+
+def parse_state_line(line):
+    """{pass, cd, stage, win, x, ...} of an `S ...` line (all integers)."""
+    if not line.startswith("S "):
+        raise ValueError(f"not a state line: {line!r}")
+    return {k: int(v) for k, v in KV_RE.findall(line)}
+
+
+def parse_probe_log(text):
+    """{states: [dict], acts: [(pass, buttons, hold)], pads: [(pass, mask)], presses: [str], errors: [str], end: dict|None, modes: str}.
+    A line that is none of the kinds is a ValueError (a probe/parser mismatch must not pass silently)."""
+    out = {"states": [], "acts": [], "pads": [], "presses": [], "errors": [], "end": None, "mode": None}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        if line.startswith("S "):
+            out["states"].append(parse_state_line(line))
+        elif line.startswith("act "):
+            m = re.fullmatch(r"act pass=(\d+) buttons=(\S+) hold=(\d+)", line)
+            if not m:
+                raise ValueError(f"line {n}: bad act line {line!r}")
+            out["acts"].append((int(m.group(1)), m.group(2), int(m.group(3))))
+        elif line.startswith("pad "):
+            m = re.fullmatch(r"pad (\d+) 0x([0-9a-f]{4})", line)
+            if not m:
+                raise ValueError(f"line {n}: bad pad line {line!r}")
+            out["pads"].append((int(m.group(1)), int(m.group(2), 16)))
+        elif line.startswith("press "):
+            out["presses"].append(line)
+        elif line.startswith("error "):
+            out["errors"].append(line)
+        elif line.startswith("end "):
+            d = {k: int(v) for k, v in KV_RE.findall(line)}
+            m = re.search(r"reason=(\S+)", line)
+            d["reason"] = m.group(1) if m else ""
+            out["end"] = d
+        elif line.startswith("jev "):
+            m = re.search(r"mode=(\w+)", line)
+            out["mode"] = m.group(1) if m else None
+        else:
+            raise ValueError(f"line {n}: unknown log line {line!r}")
+    return out
+
+
+STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt")
+
+
+def state_fields(state):
+    """The comparable part of a state dict (what the game's RAM said)."""
+    return tuple(state.get(k) for k in STATE_KEYS)
+
+
+def compare_trajectories(a, b):
+    """[] when the two logs' state lines are the same at every logged pass (all fields), else one text per difference (at most 10)."""
+    out = []
+    sa = {s["pass"]: s for s in a["states"]}
+    sb = {s["pass"]: s for s in b["states"]}
+    for p in sorted(set(sa) | set(sb)):
+        if p not in sa or p not in sb:
+            out.append(f"pass {p}: only in the {'first' if p in sa else 'second'} log")
+        elif {k: v for k, v in sa[p].items() if k != "cd"} != {k: v for k, v in sb[p].items() if k != "cd"}:
+            out.append(f"pass {p}: {sa[p]} vs {sb[p]}")
+        if len(out) >= 10:
+            break
+    ea, eb = a["end"], b["end"]
+    if ea is None or eb is None:
+        out.append("a log has no end line")
+    else:
+        for k in ("pass",) + STATE_KEYS:
+            if ea.get(k) != eb.get(k):
+                out.append(f"end {k}: {ea.get(k)} vs {eb.get(k)}")
+    return out
+
+
+# --- running --------------------------------------------------------------------------------------------------------------
+
+class Result:
+    """What a run produced: the log text, the parsed log, the end screenshot's SHA-1 and size, the run's wall time and the BIOS line."""
+
+    def __init__(self):
+        self.log_text = ""
+        self.log = None
+        self.end_sha1 = None
+        self.end_bytes = 0
+        self.seconds = 0.0
+        self.message = ""
+        self.bios = None
+
+
+def checked_dir(path, what):
+    p = redux_otmap.under_build(path, what)
+    return p
+
+
+class PipeService(threading.Thread):
+    """Answers the probe's state lines. `decide(state_dict) -> "A BUTTONS HOLD" | "Q why"` is called on this thread; an exception in it is
+    kept in `.error` and the probe is told to quit."""
+
+    def __init__(self, state_fd, action_fd, decide, stop):
+        super().__init__(daemon=True)
+        self.state_fd, self.action_fd, self.decide, self.stop = state_fd, action_fd, decide, stop
+        self.error = None
+        self.steps = 0
+        self.buf = b""
+
+    def run(self):
+        try:
+            while not self.stop.is_set():
+                r, _, _ = select.select([self.state_fd], [], [], 0.2)
+                if not r:
+                    continue
+                chunk = os.read(self.state_fd, 4096)
+                self.buf += chunk
+                while b"\n" in self.buf:
+                    line, self.buf = self.buf.split(b"\n", 1)
+                    text = line.decode("ascii", "replace")
+                    if not text.startswith("S "):
+                        continue
+                    self.steps += 1
+                    try:
+                        reply = self.decide(parse_state_line(text))
+                    except BaseException as e:      # noqa: BLE001 - the probe must be told, whatever happened
+                        self.error = e
+                        reply = "Q the player failed"
+                    os.write(self.action_fd, (reply.rstrip("\n") + "\n").encode("ascii", "replace"))
+        except OSError as e:
+            self.error = self.error or e
+
+
+def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
+              cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6,
+              on_log=None, on_stop=None, join_s=40.0):
+    """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
+    under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
+    problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`).
+
+    `log`: a copy of Redux's output, written into the private scratch directory during the run and published (confined, all or nothing) at
+    the end. `on_log(text)` gets the probe's log text as soon as Redux has stopped, whatever happened (a timeout, a signal): the caller can keep
+    the partial run. `on_stop()` is called after Redux has stopped and before the player thread is joined (the Jev player cancels its budget
+    there), and the thread is waited for up to `join_s` seconds before any descriptor is closed; one that is still inside a query after that
+    is a RunFailed (it can send nothing more: its budget is cancelled and its request log closed by the caller afterwards).
+
+    The terminating signals are held from the start of Redux's run to the return (and after it, by the caller's own guard): the join, the
+    publication of probe.log / redux.log / `log` (on every path out, a refusal on a non-normal path is a stderr note and never replaces the
+    outcome in flight) and the removal of the scratch directory finish, then `smoke.Terminated` is raised."""
+    if mode not in MODES:
+        raise SetupError(f"mode {mode!r}")
+    if mode == "live" and decide is None:
+        raise SetupError("live mode needs a player")
+    redux = Path(redux).resolve()
+    cue = Path(cue or ROOT / "build" / "us" / "MML.cue").resolve()
+    elf = Path(elf or ROOT / "build" / "us" / "main.elf").resolve()
+    exe = Path(exe or ROOT / "build" / "us" / "ROCK_NEO.EXE")
+    for what, p in (("Redux binary (make redux)", redux), ("disc image cue (make disc)", cue), ("ELF (make)", elf), ("EXE (make)", exe),
+                    ("boot script", BOOT), ("probe script", PROBE)):
+        if not Path(p).is_file():
+            raise SetupError(f"no {what}: {p}")
+    out = redux_otmap.under_build(out, "the output directory")
+    final_log = redux_otmap.checked_destination(out / "probe.log", "the probe log")
+    final_redux_log = redux_otmap.checked_destination(out / "redux.log", "the Redux log")
+    if log:
+        log = redux_otmap.checked_destination(log, "--log")
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        if log:
+            log.parent.mkdir(parents=True, exist_ok=True)
+        parent = redux_otmap.under_build(SCRATCH_PARENT, "the scratch directory")
+        parent.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix="mml-jev-", dir=parent))
+    except OSError as e:
+        raise SetupError(f"{e.filename or out}: {e.strerror or e}") from e
+    res = Result()
+    stop = threading.Event()
+    service = None
+    fds = []
+    run = {"r": None, "done": set()}
+    probe_log, tee = work / "probe.log", work / "redux-tee.log"
+
+    def read_text(path):
+        try:
+            return path.read_text() if path.is_file() else None
+        except OSError:
+            return None
+
+    def publish_logs(strict):
+        """probe.log, redux.log and the optional --log, from what the scratch directory holds, through the confined publisher. `strict`
+        (the run went to its end): a refusal is a SetupError. Otherwise (a signal, a failure, a join that timed out) the run's own outcome
+        is already on its way and a refusal is only a note on stderr: every destination not yet published (`run["done"]` holds the finished
+        ones) is tried, none replaces the outcome. A strict call that raised at one destination leaves the later ones to the cleanup's call."""
+        r = run["r"]
+        items = [(final_log, read_text(probe_log), "the probe log")]
+        if r is not None:
+            items.append((final_redux_log, "\n".join(r.tail) + "\n", "the Redux log"))
+        else:
+            lines = (read_text(tee) or "").splitlines()[-REDUX_TAIL:]
+            items.append((final_redux_log, "\n".join(lines) + "\n" if lines else None, "the Redux log"))
+        if log is not None and tee.is_file():
+            try:
+                items.append((log, tee.read_bytes(), "--log"))
+            except OSError:
+                pass
+        for dest, text, what in items:
+            if text is None or dest in run["done"]:
+                continue
+            try:
+                buildpath.publish_confined(dest, text, what, build=BUILD, error=SetupError)
+                run["done"].add(dest)
+            except (SetupError, OSError) as e:
+                if strict:
+                    raise
+                print(f"jev-run: could not publish {what}: {jev_client.safe_text(e)}", file=sys.stderr)
+
+    # The terminating signals are held for the whole run: run_group has its own guard while Redux runs, this one covers everything after
+    # it (the join of the player thread, the publication of the logs, the removal of the scratch directory) and the caller's cleanup
+    # that follows the return, so a signal there is recorded and re-raised as `Terminated` once the cleanup is done.
+    with smoke.terminate_guard() as guard:
+        try:
+            try:
+                symbols = smoke.elf_symbols(elf)
+                smoke_syms = work / "smoke_syms.lua"
+                smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
+                psyms = redux_frame.probe_syms(symbols, exe)
+                jev_syms = work / "jev_syms.lua"
+                jev_syms.write_text(smoke.syms_lua({k: psyms[k] for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp",
+                                                                          "Loop_top")}))
+                raw_dir = work / "raw"
+                raw_dir.mkdir()
+                result = work / "result.txt"
+                env = dict(os.environ, MML_SMOKE_RESULT=str(result), MML_SMOKE_SYMS=str(smoke_syms), MML_SMOKE_NO_INPUT="1",
+                           MML_SMOKE_LIVE_FRAMES=str(LIVE_FRAMES), MML_SMOKE_PROBE=str(PROBE), MML_JEV_LOG=str(probe_log),
+                           MML_JEV_OUT=str(raw_dir), MML_JEV_SYMS=str(jev_syms), MML_JEV_MODE=mode, MML_JEV_END_PASS=str(end_pass),
+                           MML_JEV_FROM=str(from_pass), MML_JEV_STEP=str(step), MML_JEV_WAIT_S=str(wait_s))
+                for k in ("MML_SMOKE_SHOTS", "MML_SMOKE_MENU_DWELL", "MML_JEV_PRESS", "MML_JEV_SYNTH", "MML_JEV_WATCH", "MML_FRAME_PRESS"):
+                    env.pop(k, None)
+                if presses:
+                    env["MML_JEV_PRESS"] = pressscript.press_env(presses)
+                if synth:
+                    env["MML_JEV_SYNTH"] = synth
+                if watch:
+                    env["MML_JEV_WATCH"] = watch
+                    env["MML_JEV_WATCH_OUT"] = str(work / "watch.txt")
+                    env["MML_JEV_WATCH_EVERY"] = str(watch_every)
+                if mode == "live":
+                    sp, ap = work / "state.fifo", work / "action.fifo"
+                    os.mkfifo(sp, 0o600)
+                    os.mkfifo(ap, 0o600)
+                    sfd = os.open(sp, os.O_RDWR | os.O_NONBLOCK)
+                    afd = os.open(ap, os.O_RDWR)
+                    fds += [sfd, afd]
+                    env["MML_JEV_STATE_FIFO"], env["MML_JEV_ACTION_FIFO"] = str(sp), str(ap)
+                    service = PipeService(sfd, afd, decide, stop)
+                    service.start()
+                cmd = smoke.redux_command(redux, cue, BOOT, (work / "mc1.mcd", work / "mc2.mcd"))
+                if window:
+                    cmd.remove("-no-ui")
+                else:
+                    cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")
+                terminating = False
+                try:
+                    run["r"] = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=tee)
+                except smoke.Terminated:
+                    terminating = True
+                    raise
+                finally:
+                    stop.set()
+                    if on_stop:
+                        on_stop()
+                    if service:
+                        # a signal (here or during Redux's run) shortens the wait: the player is cancelled and the process is ending
+                        end = time.monotonic() + (min(join_s, TERMINATING_JOIN_S) if terminating else join_s)
+                        while service.is_alive() and guard.signum is None and time.monotonic() < end:
+                            service.join(timeout=0.1)
+                    partial = read_text(probe_log) or ""
+                    if on_log:
+                        on_log(partial)
+                guard.check()
+                r = run["r"]
+                if service and service.is_alive():
+                    raise RunFailed("the player thread did not stop in time", partial)
+                res.seconds = r.seconds
+                res.bios = r.bios
+                text = read_text(result) or ""
+                res.log_text = read_text(probe_log) or ""
+                raw = raw_dir / "end.raw"
+                if raw.is_file():
+                    data = raw.read_bytes()
+                    res.end_sha1, res.end_bytes = hashlib.sha1(data).hexdigest(), len(data)
+                publish_logs(strict=True)
+                if r.exception:
+                    raise RunFailed(f"Redux reported a CPU exception: {r.exception.strip()}", res.log_text)
+                if r.timed_out and not window:
+                    raise RunFailed(f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", res.log_text)
+                if service and service.error:
+                    raise RunFailed(f"the player failed ({type(service.error).__name__})", res.log_text)
+                if not window and ("jev-probe" not in text or r.returncode != 0):
+                    raise RunFailed(f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})",
+                                    res.log_text)
+                try:
+                    res.log = parse_probe_log(res.log_text)
+                except ValueError as e:
+                    raise RunFailed(f"the probe log is malformed: {e}", res.log_text) from e
+                if res.log["errors"]:
+                    raise RunFailed("the probe reported errors: " + "; ".join(res.log["errors"][:3]), res.log_text)
+                if res.log["end"] is None and not window:
+                    raise RunFailed("the probe log has no end line", res.log_text)
+                res.message = text.strip()
+                res.steps = service.steps if service else 0
+            except BaseException:
+                # whatever ends the run (a signal, a failed join, a failure, a refusal of the normal publication): every log not yet
+                # published is published before the scratch directory goes, and the outcome in flight is the one that propagates
+                try:
+                    publish_logs(strict=False)
+                except BaseException as e:               # noqa: BLE001 - never replaces the outcome
+                    print(f"jev-run: could not publish the logs: {jev_client.safe_text(e)}", file=sys.stderr)
+                raise
+            finally:
+                for fd in fds:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
+                shutil.rmtree(work, ignore_errors=True)
+        except smoke.Terminated:
+            raise
+        except BaseException:
+            guard.check()                      # a signal that arrived during the cleanup outranks the failure
+            raise
+        guard.check()
+    return res

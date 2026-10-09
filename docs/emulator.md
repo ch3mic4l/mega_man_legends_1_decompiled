@@ -590,3 +590,208 @@ interpreter. The PC side is `build/pc/pc_gtetest --replay IN OUT` (`src/pc/gtete
 without running Redux (about 15 s: regenerating the vectors dominates), but only when `redux.meta.json` records the same reference: Redux binary (path, SHA-256, commit),
 guest EXE (SHA-256), Lua driver, flags and batch size, and vector stream; anything else runs Redux again (an `info:` line says what
 differed). Every output is checked before the first write (under `build/`, no symlink); an `OSError` is exit 2 (`docs/pc-port.md`, "Measured against PCSX-Redux").
+
+## Input recording and the Jev player (`tools/pc/jev_play.py`)
+
+Three things around one artefact, the **press script** (`tools/pc/pressscript.py`): a text file, one press per line in the spelling of
+`pc_game --press`, `MOMENT BUTTON[+BUTTON...][,HOLD]` (`cd:9+400 START`, `pass:4600 UP,100`; `#` comments; hold 4..N passes, default 6). The
+same file replays through `pc_game --press` (`pressscript.script_to_pc_args`), `redux/frame_probe.lua` (`redux_frame`'s press dicts) and
+`redux/jev_probe.lua`. The game-event clock and the press semantics (down at the loop top of the moment, up HOLD tops later, union of the
+presses that are down, Redux needs a hold of at least 4) are `frame_probe.lua`'s. Everything is under `build/pc/jev/<mode>-<time>/` (or
+`--out`, which must be under `build/`; same confinement rules as the other probes, exit 2); nothing from the game is committed.
+
+```
+.venv/bin/python tools/pc/jev_play.py record --end-pass N [--synth "PASS|BUTTON[+BUTTON]|HOLD;..."] [--preamble FILE|none] [--redux PATH]
+.venv/bin/python tools/pc/jev_play.py record --window [--preamble FILE]       # by hand, see below
+.venv/bin/python tools/pc/jev_play.py play [--dry-run [--seed N]] [--from-pass 4500] [--step 6] [--max-queries 3000] [--max-seconds 3600]
+                                           [--max-dollars 1.00] [--min-confidence 0.15] [--preamble FILE|none] [--end-pass N]
+.venv/bin/python tools/pc/jev_play.py replay SCRIPT --end-pass N [--from-pass F --step K] [--compare PROBE.LOG]
+```
+
+All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
+`-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).
+`jev_run.py` builds the environment and the symbol file (`Game_stage`, gp, `main`'s entry, the loop top, `Cd_request_finish` from the ELF) and
+reads the probe's log; the log is `probe.log`, the end screenshot's SHA-1 is printed. ~40 ms of wall time per pass in interpreter mode: a
+run to pass 6700 is ~4 min.
+
+### Recorder
+
+`record` logs `pad <pass> 0x<mask>` whenever the pad (what `pad.getButton` shows the game) differs at the first vsync after a loop top,
+and `samples_to_presses` turns each button's run of passes into one press (buttons with the same start and length become a chord; a run
+shorter than 4 passes is stretched to 4 and listed as a note, since Redux replays nothing shorter). Changes inside one pass are counted
+(`midpass=` in the end line) and not recorded: **the script has the resolution of a pass**, so a human recording replays to within a pass
+of timing, not to the frame. A synthetic source (`--synth`, the probe sets/clears the pad itself) is what the automated check uses; the
+real window is by hand:
+
+```
+nice .venv/bin/python tools/pc/jev_play.py record --window --end-pass 0 --preamble none --redux ~/MML1/bin/pcsx-redux/pcsx-redux
+```
+
+`--window` opens Redux with its UI, the keyboard is the Redux default pad 1 mapping (configure it in Redux), closing the window ends the
+run, and the script is written from the log (flushed line by line, so a closed window leaves what it recorded). No automated step opens it
+and `--check-replay` is off for it; replay it afterwards with `replay SCRIPT --end-pass N` (twice, `--compare` the logs).
+After every `record`/`play` run `--check-replay N` (default 2) replays the script N times through the probe with **no player** and
+compares each replay with the recorded run: the state line at every step pass (stage, window word, x, y, z, yaw, health, game mode,
+player mode, message-window mask), the end state and the SHA-1 of the end screenshot, and the replays with each other.
+
+### The Jev player
+
+`play` pauses the game every `--step` passes (default 6) from `--from-pass` (default 4500, after the three START presses of the play path,
+`docs/hard.md`; the preamble is `cd:9+400 START`, `cd:9+700 START`, `pass:4400 START`). The probe writes one **state line** to a FIFO and
+**waits** (Redux does not run while Python thinks; `MML_JEV_WAIT_S` 120 s, then the run ends with an error), reads one reply line
+(`A BUTTON[+BUTTON]|- HOLD` presses that chord for HOLD passes; `Q why` ends the run), and goes on. The FIFOs are in the run's private scratch
+directory under `build/pc/jev-work/`, opened by Lua through libc `open/read/write/poll` (the Lua FFI has no blocking pipe), by Python
+`O_RDWR`; a service thread answers while the main thread supervises Redux (`smoke.run_group` needs the main thread for its signal guard).
+Every action is also written as a press: the run's `script.txt` is the preamble plus the actions, and replays to the same end state with no
+Jev call.
+
+**State fields** (state line = numbers read from RAM, `jev_probe.lua` `state_pairs`; the evidence is a watch of the play-path replay
+`docs/hard.md` through pass 6700, `MML_JEV_WATCH`, and the decompiled code):
+
+| field | RAM | how its meaning is known |
+|---|---|---|
+| `stage` | `Game_stage` (Game_work+0x50, signed byte) | named in `docs/naming.md` |
+| `win` | word at `0x80100000` | the stage overlay's id (0x13 first stage, 0x14 title/menu), `redux/boot_smoke.lua` |
+| `x`, `z`, `y` | `Player_work+0x14/0x18/0x16` (`include/playerpos.h`) | measured: UP changes z, LEFT/RIGHT change x, y is -1 on the ground; (x, z) is the ground plane |
+| `yaw` | halfword `D_800B5206` | `src/pc/functest/func_80039820.c` (camera yaw = yaw + 0x800), 4096 units a turn |
+| `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | func_80050C2C's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
+| `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
+| `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
+| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`D_800BB6B8 + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
+| `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
+| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
+| `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
+
+**What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
+`step`, `message_window_open` (msg != 0), `question_open` (ask != 0), `steps_in_window`, `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
+`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `neighbour_cell_visits` (the four neighbours' visit counts on a 512-unit grid of
+(x, z); the raw coordinates are not sent), `recent_actions` (our option names, last 6) and `what_each_action_did_last_time` (our option
+name to `x_plus`/`z_minus`/`x_plus_z_minus`.../`turned_in_place`/`no_movement`). Arithmetic (cells, displacement, stuck) is done in code,
+because Jev is weak at counting. One Choice question `step` per request with the instructions
+(`jev_agent.INSTRUCTIONS`: "explore new places ... advance tutorials, text windows and doors, and avoid dying") and 13 options:
+`forward`, `forward_left`, `forward_right`, `left`, `right`, `back`, `confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE),
+`lock_on_attack` (R2+SQUARE), `sidestep_left` (L1), `sidestep_right` (R1), `wait`; START/SELECT are never offered. A direction or lock-on
+is held for the step; a tap is held 4 passes, so the pad is released before the next step. The request body is
+`{state, model: "jev-latest", questions: {step: {type: "choice", instructions, criteria: {option: description}}}}`, about 2.1 KB (~700 input
+tokens). Before **every HTTP attempt** (a retry is one) a key-free `request` record with an attempt id is written to `<out>/requests.jsonl` and
+flushed (one unbuffered `os.write`; if it cannot be written nothing is sent), and after it an `outcome` record (status or failure kind, the
+answer and confidence, and the response's usage reduced to two validated integers), so the user can see exactly what left the machine, failed
+attempts included. The file is opened through directory descriptors that follow no link and checked on the opened descriptor before it is
+truncated (`buildpath.open_confined_log`).
+
+**Decisions.** Jev answers `{choice, probabilities, confidence}`. Below `--min-confidence` (default 0.15; the code rule: confirm in a window,
+the escape sequence when stuck, else the action whose last effect points at the least-visited neighbour) the code decides instead. Stuck =
+3 consecutive movement actions with no displacement (below 40 units) and no turn, not counted while a text window is open or changing; after
+5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
+`gmode` 9 ends the run (`Q the player died`).
+
+*Message windows are the code's* (`Agent.window_action`, from the first real run): a question (`ask`) is answered without asking Jev, by moving
+the selection to the wanted answer (`right` when the second is wanted, `left` for the first; the second at first) and confirming; when the text
+starts again right after a confirmed question the code takes the other answer next time. A plain page is Jev's (confirm). A window gets the
+buttons `cancel, confirm, right, left, forward, back, attack, wait`, one per step and round and round (`WINDOW_ESCAPE`), when nothing about it
+changed (`txt`, `ask`, `sel`, the slots) for 30 steps, when it has stayed open 300 steps (the first tutorial's is ~100), or when its text restarted
+4 times. A question keeps its priority over the duration and restart thresholds (a question in which nothing moves for 30 steps goes to the escape buttons like any idle window); the answer it confirms is tracked, also when the escape sequence's own `confirm` does it, so a text restart after it flips the answer. The window code is bounded by one episode budget: `WINDOW_RECOVERY_STEPS` = 80 decisions it takes (question actions, that is the select and confirm of every question, and escape buttons alike; ~480 passes at the 6-pass step) without progress end the run, at the 81st, with the stop reason `stuck in a message window: no progress in 80 window decisions` (a `Q` reply like any other quit: the press script and the logs are published). Progress, which restarts the count, is: the text getting further than ever in the window episode (a looping text does not), the player moving 40 units or more, the health changing, or the window closing; a new question, a changed selection and a text going back and forth are not (r6 had credits for the first 4 questions: a selection flipping every step or a text alternating between two positions under a question never reached an escape and ran for ever, r6 review P1). The answer the code confirmed stays pending until its outcome is seen: a text restart flips it, whenever it comes (also after open-window states with no question in between); the window closing, the text passing its high-water mark or a different question appearing (with no restart before it) consumes it (r6 review P2). A run can no longer spend its budget in one window. *Damage is the code's too* (second real run, `real-2`: 319 queries, $0.0128; the tutorial window passed by the question rule with no flip and no escape; then health 80 -> 0 between passes 5832 and 6282 in nine single-step hits of 4-20, the player died at 6444, and Jev, who saw `health_lost_last_step` above 0 in nine requests, answered attack 0 and lock_on_attack 0 times): a step in which health fell gives `lock_on_attack` for the next `HURT_FIRE_STEPS` = 3 steps (`Agent.decide`, after the window rules; a further hit starts the count again, but at most `HURT_FIRE_MAX` = 12 fire steps are given between two queries, however often health falls and recovers: r7 review, health alternating 80/79 gave 1,499 fire steps after one query), no query in those steps. No enemy table was used: nothing in the repository establishes one, so a state field for the nearest enemy would be a guess; the lock-on button picks the target itself. Replaying `real-2`'s 325 recorded states through the agent gives 23 fire steps over the nine hits. The death is now the stop reason (`the player died`). The instruction line says the code shoots. `play --dry-run --dry-decider tutorial` replaces the random decider by the rule
+"confirm in a window, else forward".
+
+**One bound for every code-owned rule** (r8; r7 review: the stuck override and the renewed hurt fire starved the decider for 1,495 and 1,499 steps with no stop). Every step the code decides without a query, whichever rule (message window, hurt fire, escape override), goes through `Agent.code_owned_step`: (1) the budget's caps are checked (`Budget.check_caps`: cancel, time, `--max-queries`, `--max-dollars`, as `begin_attempt` judges a free attempt), so an exhausted cap ends the run although the decider is never called; (2) one counter of consecutive code-owned steps (a query resets it) and one of those since the last progress. Progress is: the text getting further than ever in the window, the player moving 40 units or more, the health changing, a new map cell, or the window closing. `CODE_IDLE_MAX` = 100 steps with no progress, or `CODE_RUN_MAX` = 200 steps with or without it, end the run with the stop reason `<rule>: N steps ... decided by the code, no query` (the rule named; the window's own 80-decision allowance still ends a stuck window first with its own text). So between two queries there are never more than 200 steps (~1,200 passes at the 6-pass step), and the hurt fire is further capped at 12 of them. `summary.max_code_run` records the longest run. The property is tested on seeded random state streams (`test_property_*`), not only on the two reproductions.
+
+**Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00) are counted **per HTTP attempt**,
+retries included, and checked before each one (and before each backoff sleep: a wait that would pass the time cap ends the run); the transport
+gets the time left as its deadline, and the time cap also covers the code's own escape overrides. A cap that would be crossed ends the run cleanly (`Q ...`),
+keeps the recording and prints the reason.
+
+*The deadline covers the whole exchange.* A socket timeout limits one blocking read, so a server that sends a status line and then a header
+line every few seconds could keep `getresponse()` running far past it. The default transport therefore runs the whole exchange (name lookup,
+connect, TLS handshake, the request, the status line, every header line, the body) on a **worker thread** and waits for it at most until the
+absolute deadline (the time left, at most 30 s). At the deadline the caller **cancels from outside**: the sockets are shut down with
+`shutdown(SHUT_RDWR)` (which wakes a blocked `recv` at once, TLS included, because the shutdown goes through a duplicate of the descriptor
+taken before the socket was wrapped), the worker is abandoned and the caller gets a `TimeoutError` (an unknown outcome: the reservation
+stays spent). A thread-per-exchange was chosen over a select-based reader because `http.client`'s status/header parser and the TLS handshake
+do their own blocking reads that a reader loop cannot bound; shutting the socket down from outside bounds them all. The one step nothing can
+interrupt is the name lookup: the caller still returns at the deadline, and when the lookup finally returns the worker finds the exchange
+cancelled, closes the socket and sends nothing. The caller returns at the deadline plus thread-scheduling slop (the tests allow 0.5 s).
+A plain-http URL is accepted by `JevClient(url=...)` for a loopback host only, so the tests can run the real `http.client` against a local
+server that trickles headers; the key never leaves the machine unencrypted.
+
+*Dispatch and shutdown share a lock.* After the request record is flushed, the client calls `Budget.begin_send()`, which, under the budget's
+lock, refuses (`BudgetStop`) when the run was cancelled or the time is up; the attempt's reservation is released and an `outcome` record
+`not_sent` is written (best effort). `Budget.cancel()` takes the same lock, so a send either began before it (and `cancel` waits for it: it
+first cancels the exchanges in flight, which end within milliseconds, and returns when no send is running, `SHUTDOWN_WAIT` 10 s at most) or
+never begins. A send counts as running until its reservation is settled and its `outcome` record is written (the successful answer's
+settlement too), so the spend `result.json` snapshots and the request log both include the attempt that was cut short (an unknown outcome
+keeps its 65,536-token reservation, and its record is in `requests.jsonl`). Once `cancel` has returned no request can start, whatever a worker was doing; `jev_play.py` cancels the budget before the
+request log is closed, so the outcome of a send that was cut short is still written.
+
+*The dollar bound.* Cost = input tokens x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>). Each attempt first
+**reserves 64k = 65,536 input tokens ($0.00275)**, the API's documented limit per request ("64k tokens per request; 32k tokens for `state` plus
+the longest question"): the API takes no more input than that, whatever the body's size or the tokenizer, so a reservation made from the
+documentation's limit, not from an estimate of ours, cannot be exceeded by a working API. The attempt is refused when confirmed + kept +
+in-flight + this reservation would cross `--max-dollars`. A `200` answer with valid usage replaces the reservation by the reported
+`input_tokens`; anything else (a timeout, a lost connection, 4xx/5xx, a malformed or option-less answer without usable usage, a `200` with no
+usage) **keeps the reservation as spent** (the summary says how many attempts did, "reserved for N attempts without usage"). A response that
+reports more than the reservation means the API broke its documented limit: that spend is recorded and no further attempt is made. With the
+1.00 default the reservation only matters in the last $0.003; a cap below it sends nothing. A request body over 262,144 bytes is not sent.
+429/5xx/529 and connection errors are retried (5 attempts, backoff 1, 2, 4, 8 s, `Retry-After` up to 30 s), then the run stops cleanly;
+401/422/400 are not retried. The summary (attempts, tokens, dollars, seconds) is printed at the end and written to `result.json`. `--dry-run`
+replaces Jev with a seeded random decider that takes one zero-cost attempt per answer under the same caps: the whole pipeline, no key, no network.
+
+*Nothing untrusted is echoed.* Every failure the client raises is a fixed text plus validated integers (`HTTP 429`, `connection error`,
+`the answer is not one of the options`); no response text, no exception text and no response choice is interpolated, the agent keeps only an
+exception's `.reason` (else its class name), and the usage logged is two integers or nothing.
+
+*A failed run keeps its script.* On a failed, timed-out or interrupted live run `jev_play.py` writes the preamble plus the `act` lines that
+reached the probe log as `script.txt` whose first comment line is `INCOMPLETE`, and `result.json` with `complete: false` (the probe log is
+`failed-probe.log` and `probe.log`). It is not a verified recording: no end line, no replay check. The player thread is told to stop
+(the budget is cancelled) when Redux has stopped, and waited for before the request log is closed; a closed log means a late worker sends nothing.
+`run_probe(log=...)` writes Redux's output into the private scratch directory and publishes it through `buildpath.publish_confined`.
+
+*Signals and the cleanup.* The terminating signals (INT, TERM, HUP) are held for the whole of `jev_play.py play`: `smoke.run_group` has its own
+guard while Redux runs, and `run_probe` and `cmd_play` each hold another one over everything after it (the join of the player thread, the
+publication of the logs, the partial press script and `result.json`, closing the request log, removing the scratch directory). A signal that
+arrives there is recorded, the cleanup finishes, and `Terminated` (exit 128+n) is raised after it, replacing a failure that was in flight;
+a signal that already ended Redux's run is the status that stays. The join of the player thread stops waiting when a signal is recorded (and
+waits 2 s at most when the run is already ending on one): the budget is cancelled first, so a worker left inside a query sends nothing more.
+On **every** path out of `run_probe` (normal, a signal, a join that timed out, a failure) the logs collected so far are published before the
+scratch directory goes: `probe.log`, `redux.log` (Redux's output tail, from the scratch tee when the run was cut off) and the optional
+`--log` copy, each through the confined publisher. On the normal path a refused destination is a setup error as before; on the others it is
+a note on stderr, every destination is tried, and the outcome in flight (the signal, the `RunFailed`) is what propagates. The finished
+destinations are tracked: a normal publication that raised at one destination (a refused link, a signal inside it) leaves the later ones to
+the cleanup's call, which publishes them before the scratch directory goes.
+
+**The key.** Read from `JEV_API_TOKEN` first, then `TYPESAFE_API_KEY`, then `~/.config/typesafe/api_key`; the first that holds something wins
+(an empty or whitespace-only value counts as absent; one trailing newline is stripped; a value with other whitespace or non-ASCII is refused
+without being echoed). The file is reached through directory descriptors opened `O_NOFOLLOW` from `/` (a symbolic link anywhere on the path is
+refused), opened `O_NONBLOCK`, and judged on the opened descriptor: a plain file, one hard link, owned by you, no group/other bits, at most
+512 bytes. None of the three: exit 2 with a message naming all three (the other modes and `--dry-run` need none). The key lives in memory and
+in the `Authorization` header only: never in argv, a log, a file or the repository. HTTP is `http.client` from the standard library (no new
+dependency).
+
+### First real run (r4's player, 2026-10-08) and what it showed
+
+The first live run (`--max-queries 1500`, Jev `jev-latest`) cost **$0.0579** (1,379,550 input tokens, about 920 a request, 177,000 output
+tokens) in 757 s, key in no file, both replays MATCH. But Jev **walked 5 steps and then confirmed 1,495 times**: a message window opened at pass
+4526 and `msg` stayed 1 to the end; position never changed, `stuck` stayed false (not counted while a window is open), `cancel` was never tried,
+Jev's confidence was 0.62-0.95. The instructions said "choose confirm to turn the page", and it did.
+
+*Diagnosis* (scripted replays with the slot area dumped every 2 passes, `MML_JEV_WATCH`; nothing needed a key): the window is the first
+tutorial's. Its text types for about 400 passes (one glyph every 5-29 passes, the pad does not speed it), then a second page, then the 13x3
+window "Read instructions again?" whose selection starts on **Yes**. `confirm` takes Yes, the text starts again (the parse position jumps
+from `0x801531d1` back to `0x8015311b`) and the loop is 156 passes long; the 4-on-2-off `CROSS` tap was never the problem (pages turn with
+it). The hand play path moves the selection first (`RIGHT,8` at pass 5320, byte +0x71 of the slot 0 -> 1) and `CROSS` then closes the window
+(flags `0x87008800` -> `0x87528000` -> `0x00508000`, `msg` 0 at pass 5388). So there was no stuck game and no state field that said "stuck"
+because the window *did* change: its text restarted. Replaying Jev's own script (`real-1/script.txt`, cut at pass 6300) shows the loop
+in 156-pass turns from pass 5072 on.
+
+*Fix*: `ask`, `sel` and `txt` in the state line (table above); the code answers a question itself (right to the second answer, then confirm;
+the other answer if the text restarts after a confirmed question) and treats a window that does not change (30 steps), stays open (300 steps)
+or restarts its text (4 times) as stuck, trying `cancel, confirm, right, left, forward, back, attack, wait` one per step. The request grew by
+`question_open` and `steps_in_window` (2,130 bytes against 2,085, about 930 tokens). **Proof without a key**: `play --dry-run --dry-decider
+tutorial --end-pass 6200` (confirm in a window, else forward) took 284 steps, asked 267 times, the code handled the 2 question steps; the
+window opened at pass 4530, the question at 5076 (`ask` 1, `sel` 0), `sel` 1 at 5082, `msg` 0 at 5088, replays MATCH twice. The hand path
+(`replay`, same fields) has the same window at the same place (x 2822, z -5633), the same text offset at the question (`txt` 1389009), and its
+window closes at pass 5388; the scripted player's at 5088, 300 passes sooner because its `CROSS` taps turn the pages earlier, and at pass 6200 it
+stands at z -11743 (hand path: z -9889).
+
+Tests: `tests/test_jev_play.py` (HTTP mocked, no key needed): request shape, key sources and file rules (symlinked ancestors, a mode changed before the open, a FIFO), redaction through the agent and the persisted files, retries, the three caps per attempt and the dollar reservation, the request log order and confinement, the partial script, the press-script
+round trip and the recording-to-presses conversion, the probe-log parser, stuck detection, the agent's replies and fall-backs, and that the
+request holds only numbers, booleans and our words.

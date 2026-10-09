@@ -1,0 +1,2149 @@
+"""The Jev player's pure-Python parts without Redux and without a network (tools/pc/jev_client.py, jev_agent.py, pressscript.py, the log
+parser of jev_run.py, jev_play.py's argument handling): the request body shape, the API key rules and redaction, the budget caps (queries,
+seconds, dollars, the estimate when a response has no usage), retries, the press-script round trip, the pad recording to presses, stuck
+detection and the agent's fall-backs, and what the agent puts into a request (numbers and our own words only). HTTP is mocked: no key is
+ever needed."""
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+sys.path.insert(0, str(ROOT / "tools"))
+import jev_agent as ja  # noqa: E402
+import jev_client as jc  # noqa: E402
+import jev_play  # noqa: E402
+import jev_run  # noqa: E402
+import pressscript as ps  # noqa: E402
+
+KEY = "sk-test-0123456789abcdef"
+
+
+# --- the key --------------------------------------------------------------------------------------------------------------
+
+def test_key_from_environment_wins(tmp_path):
+    f = tmp_path / "k"
+    f.write_text("filekey\n")
+    f.chmod(0o600)
+    assert jc.load_key({"TYPESAFE_API_KEY": "envkey\n"}, f) == "envkey"
+
+
+def test_key_from_file(tmp_path):
+    f = tmp_path / "k"
+    f.write_text(KEY + "\n")
+    f.chmod(0o600)
+    assert jc.load_key({}, f) == KEY
+
+
+def test_key_missing_says_where_to_put_it(tmp_path):
+    with pytest.raises(jc.KeyProblem) as e:
+        jc.load_key({}, tmp_path / "nope")
+    assert all(w in str(e.value) for w in ("JEV_API_TOKEN", "TYPESAFE_API_KEY", ".config/typesafe/api_key"))
+
+
+@pytest.mark.parametrize("mode", [0o640, 0o604, 0o644, 0o660])
+def test_key_file_readable_by_others_is_refused(tmp_path, mode):
+    f = tmp_path / "k"
+    f.write_text(KEY)
+    f.chmod(mode)
+    with pytest.raises(jc.KeyProblem, match="readable by group or others"):
+        jc.load_key({}, f)
+
+
+def test_key_file_symlink_is_refused(tmp_path):
+    real = tmp_path / "real"
+    real.write_text(KEY)
+    real.chmod(0o600)
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    with pytest.raises(jc.KeyProblem, match="symbolic link"):
+        jc.load_key({}, link)
+
+
+def test_key_file_not_a_file_and_empty(tmp_path):
+    d = tmp_path / "d"
+    d.mkdir()
+    with pytest.raises(jc.KeyProblem, match="not a plain file"):
+        jc.load_key({}, d)
+    f = tmp_path / "empty"
+    f.write_text("  \n")
+    f.chmod(0o600)
+    with pytest.raises(jc.KeyProblem):
+        jc.load_key({}, f)
+
+
+def test_key_error_text_never_holds_the_key(tmp_path):
+    f = tmp_path / "k"
+    f.write_text(KEY + " second\n")
+    f.chmod(0o600)
+    with pytest.raises(jc.KeyProblem) as e:
+        jc.load_key({}, f)
+    assert KEY not in str(e.value)
+
+
+def test_redact():
+    assert KEY not in jc.redact(f"failed with {KEY} here", KEY)
+    out = jc.redact("Authorization: Bearer abc.def-123, next", None)
+    assert "abc.def" not in out and "Bearer [redacted]" in out
+    assert repr(jc.JevClient(KEY, jc.Budget())) == "JevClient(key=[redacted])"
+
+
+# --- the request ----------------------------------------------------------------------------------------------------------
+
+def reply(option, conf=0.9, usage=None, extra=None):
+    body = {"answers": {"step": {"type": "choice", "choice": option, "probabilities": {option: conf}, "confidence": conf}}}
+    if usage is not False:
+        body["usage"] = usage or {"input_tokens": 700, "output_tokens": 5}
+    if extra:
+        body.update(extra)
+    return 200, {}, json.dumps(body).encode()
+
+
+class Transport:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __call__(self, data, headers, timeout):
+        self.calls.append((json.loads(data), dict(headers), timeout))
+        r = self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+OPTIONS = {"forward": "walk ahead", "wait": "do nothing"}
+
+
+def test_request_body_shape_follows_the_api_reference():
+    t = Transport(reply("forward"))
+    c = jc.JevClient(KEY, jc.Budget(), transport=t)
+    c.choose({"hp": 80}, "Pick one.", OPTIONS)
+    body, headers, _ = t.calls[0]
+    assert set(body) == {"state", "model", "questions"}
+    assert body["model"] == "jev-latest" and body["state"] == {"hp": 80}
+    q = body["questions"]["step"]
+    assert q == {"type": "choice", "instructions": "Pick one.", "criteria": OPTIONS}
+    assert headers["Authorization"] == f"Bearer {KEY}" and headers["Content-Type"] == "application/json"
+    assert jc.API_URL == "https://api.typesafe.ai/v1/systemone"
+
+
+def test_answer_parsing_and_unknown_option():
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport(reply("forward", 0.6)))
+    assert c.choose({}, "i", OPTIONS)[:2] == ("forward", 0.6)
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport(reply("jump")))
+    with pytest.raises(jc.ApiFailure, match="not one of the options"):
+        c.choose({}, "i", OPTIONS)
+    bad = (200, {}, json.dumps({"answers": {}}).encode())
+    with pytest.raises(jc.ApiFailure, match="not a valid choice"):
+        jc.JevClient(KEY, jc.Budget(), transport=Transport(bad)).choose({}, "i", OPTIONS)
+    with pytest.raises(jc.ApiFailure, match="not JSON"):
+        jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, b"<html>"))).choose({}, "i", OPTIONS)
+
+
+def test_request_log_receives_the_body_without_the_key():
+    logged = []
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport(reply("wait")), log=logged.append)
+    c.choose({"hp": 1}, "i", OPTIONS)
+    assert [r["event"] for r in logged] == ["request", "outcome"] and logged[0]["attempt"] == logged[1]["attempt"]
+    assert logged[0]["request"]["state"] == {"hp": 1} and logged[1]["answer"] == "wait"
+    assert logged[1]["usage"] == {"input_tokens": 700, "output_tokens": 5}
+    assert KEY not in json.dumps(logged)
+
+
+# --- errors, retries ------------------------------------------------------------------------------------------------------
+
+def test_rate_limit_is_retried_with_backoff_then_succeeds():
+    sleeps = []
+    t = Transport((429, {"Retry-After": "3"}, b"slow down"), (529, {}, b""), reply("forward"))
+    c = jc.JevClient(KEY, jc.Budget(), transport=t, sleep=sleeps.append)
+    assert c.choose({}, "i", OPTIONS)[0] == "forward"
+    assert sleeps == [3.0, 2.0] and len(t.calls) == 3
+
+
+def test_retries_are_bounded_then_a_clean_failure():
+    sleeps = []
+    t = Transport((429, {}, b""))
+    b = jc.Budget()
+    c = jc.JevClient(KEY, b, transport=t, sleep=sleeps.append)
+    with pytest.raises(jc.ApiFailure, match="HTTP 429 after 5 attempts"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 5 and sleeps == [1.0, 2.0, 4.0, 8.0] and b.queries == 5 and b.unconfirmed == 5
+
+
+def test_connection_errors_are_retried():
+    t = Transport(OSError("reset"), reply("wait"))
+    assert jc.JevClient(KEY, jc.Budget(), transport=t, sleep=lambda s: None).choose({}, "i", OPTIONS)[0] == "wait"
+
+
+@pytest.mark.parametrize("status", [401, 422, 400])
+def test_hard_errors_are_not_retried_and_never_echo_the_key(status):
+    t = Transport((status, {}, f"bad Bearer {KEY} and {KEY}".encode()))
+    c = jc.JevClient(KEY, jc.Budget(), transport=t, sleep=lambda s: None)
+    with pytest.raises(jc.ApiFailure) as e:
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 1 and e.value.status == status and KEY not in str(e.value)
+
+
+def test_retry_after_is_capped():
+    sleeps = []
+    t = Transport((429, {"Retry-After": "9999"}, b""), reply("wait"))
+    jc.JevClient(KEY, jc.Budget(), transport=t, sleep=sleeps.append).choose({}, "i", OPTIONS)
+    assert sleeps == [jc.MAX_RETRY_AFTER]
+
+
+# --- the budget -----------------------------------------------------------------------------------------------------------
+
+def test_max_queries_stops_before_the_next_send():
+    t = Transport(reply("wait"))
+    c = jc.JevClient(KEY, jc.Budget(max_queries=2), transport=t)
+    c.choose({}, "i", OPTIONS)
+    c.choose({}, "i", OPTIONS)
+    with pytest.raises(jc.BudgetStop, match="--max-queries 2"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 2
+
+
+def test_max_seconds_uses_the_clock():
+    now = [100.0]
+    b = jc.Budget(max_seconds=10, clock=lambda: now[0])
+    c = jc.JevClient(KEY, b, transport=Transport(reply("wait")))
+    c.choose({}, "i", OPTIONS)
+    now[0] = 111.0
+    with pytest.raises(jc.BudgetStop, match="--max-seconds"):
+        c.choose({}, "i", OPTIONS)
+
+
+def test_dollars_are_the_reported_input_tokens_at_the_published_rate():
+    b = jc.Budget()
+    c = jc.JevClient(KEY, b, transport=Transport(reply("wait", usage={"input_tokens": 60_000, "output_tokens": 500})))
+    c.choose({}, "i", OPTIONS)
+    assert b.dollars == pytest.approx(0.00252) and b.output_tokens == 500 and b.held == 0
+    assert "$0.0025" in b.summary()
+
+
+def test_dollar_cap_stops_cleanly_and_keeps_what_was_spent():
+    t = Transport(reply("wait", usage={"input_tokens": 60_000, "output_tokens": 1}))
+    b = jc.Budget(max_dollars=0.005)
+    c = jc.JevClient(KEY, b, transport=t)
+    c.choose({}, "i", OPTIONS)                  # $0.00252 spent
+    with pytest.raises(jc.BudgetStop, match="--max-dollars 0.01"):
+        c.choose({}, "i", OPTIONS)              # 0.00252 + the reservation of one attempt ($0.00275) would cross: not sent
+    assert len(t.calls) == 1 and b.queries == 1 and b.dollars < 0.005
+
+
+def test_dollar_cap_never_crossed_over_a_long_run():
+    b = jc.Budget(max_dollars=0.01, max_queries=10_000)
+    seen = []
+
+    def watch(data, headers, timeout):
+        seen.append(b.committed)                 # the figure the cap is held against, with this attempt's reservation in flight
+        return reply("wait", usage={"input_tokens": 700, "output_tokens": 2})
+
+    c = jc.JevClient(KEY, b, transport=watch)
+    n = 0
+    with pytest.raises(jc.BudgetStop):
+        while True:
+            c.choose({"n": n}, "i", OPTIONS)
+            n += 1
+    assert 0.0072 < b.dollars <= 0.01 and n == b.queries and max(seen) <= 0.01 and b.inflight == 0
+
+
+def test_actual_usage_above_the_estimate_cannot_overspend():
+    """Review r1 #4: two answers of 600,000 input tokens each were accepted under --max-dollars 0.05 (spend $0.0504). The reservation is the API's
+    documented per-request limit, not an estimate from the body: the first answer exceeds it, which stops the run before a second attempt."""
+    b = jc.Budget(max_dollars=0.05)
+    t = Transport(reply("forward", usage={"input_tokens": 600_000, "output_tokens": 3}))
+    c = jc.JevClient(KEY, b, transport=t)
+    c.choose({}, "i", OPTIONS)
+    with pytest.raises(jc.BudgetStop, match="more input tokens than the API's documented limit"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 1 and b.dollars <= 0.05 and b.committed <= 0.05
+    # and a pre-check that does not rely on that: a cap smaller than one reservation sends nothing at all
+    t2 = Transport(reply("wait"))
+    with pytest.raises(jc.BudgetStop):
+        jc.JevClient(KEY, jc.Budget(max_dollars=0.002), transport=t2).choose({}, "i", OPTIONS)
+    assert t2.calls == []
+
+
+@pytest.mark.parametrize("failure", [TimeoutError(), OSError("reset"), (503, {}, b"x"), (200, {}, b"not json"),
+                                     (200, {}, json.dumps({"answers": {}}).encode()), reply("wait", usage=False)])
+def test_unknown_outcomes_keep_their_reservation_and_stay_under_the_cap(failure):
+    """Retries whose billing is unknown each hold a reservation as spent; the cap holds with them."""
+    cap = 0.01                                         # three reservations of $0.00275 fit, a fourth would not
+    b = jc.Budget(max_dollars=cap)
+    seen = []
+
+    def watch(data, headers, timeout):
+        seen.append(b.committed)
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    c = jc.JevClient(KEY, b, transport=watch, sleep=lambda s: None)
+    n = 0
+    with pytest.raises((jc.BudgetStop, jc.ApiFailure)):
+        while True:
+            c.choose({}, "i", OPTIONS)
+            n += 1
+            assert n < 10
+    assert max(seen) <= cap and b.dollars <= cap and b.inflight == 0
+    assert b.held == b.unconfirmed * jc.MAX_INPUT_TOKENS and b.unconfirmed >= 1
+    assert "reserved for" in b.summary()
+
+
+def test_failed_attempts_with_a_reported_usage_are_reconciled():
+    """A malformed choice that still reports usage settles at the reported count, not at the reservation."""
+    b = jc.Budget()
+    c = jc.JevClient(KEY, b, transport=Transport(reply("jump", usage={"input_tokens": 700, "output_tokens": 1})))
+    with pytest.raises(jc.ApiFailure):
+        c.choose({}, "i", OPTIONS)
+    assert b.confirmed == 700 and b.held == 0
+
+
+# --- per-attempt query and time limits (review r1 #3) ----------------------------------------------------------------------
+
+def test_every_http_attempt_counts_against_max_queries():
+    t = Transport((429, {}, b""))
+    b = jc.Budget(max_queries=1)
+    c = jc.JevClient(KEY, b, transport=t, sleep=lambda s: None)
+    with pytest.raises(jc.BudgetStop, match="--max-queries 1"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 1 and b.queries == 1
+    t = Transport((429, {}, b""))
+    c = jc.JevClient(KEY, jc.Budget(max_queries=3), transport=t, sleep=lambda s: None)
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 3
+
+
+def test_retries_stop_at_the_time_cap_and_the_transport_gets_the_time_left():
+    now = [0.0]
+    timeouts = []
+
+    def sleep(w):
+        now[0] += w
+
+    def transport(data, headers, timeout):
+        timeouts.append(timeout)
+        now[0] += 0.5
+        return 429, {}, b""
+
+    b = jc.Budget(max_queries=100, max_seconds=1, clock=lambda: now[0])
+    c = jc.JevClient(KEY, b, transport=transport, sleep=sleep)
+    with pytest.raises(jc.BudgetStop, match="--max-seconds"):
+        c.choose({}, "i", OPTIONS)
+    assert len(timeouts) <= 2 and timeouts[0] == pytest.approx(1.0) and all(t <= 1.0 for t in timeouts) and now[0] <= 1.5
+
+
+def test_one_slow_request_is_bounded_by_the_remaining_time():
+    seen = []
+    now = [0.0]
+    b = jc.Budget(max_seconds=7, clock=lambda: now[0])
+    c = jc.JevClient(KEY, b, transport=lambda d, h, timeout: (seen.append(timeout), reply("wait"))[1])
+    c.choose({}, "i", OPTIONS)
+    assert seen == [7.0]                              # the transport's deadline is the time left, not a fixed 30 s
+    now[0] = 6.9999
+    c.choose({}, "i", OPTIONS)
+    assert seen[1] == pytest.approx(0.0001, abs=1e-6) or seen[1] <= 0.001
+
+
+def test_the_escape_override_is_under_the_time_cap_too():
+    now = [0.0]
+    b = jc.Budget(max_seconds=10, clock=lambda: now[0])
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 30), budget=b)
+    a.decide(state(1))
+    replies = []
+    for i in range(1, 9):
+        replies.append(a.decide(state(1 + 6 * i)))                  # never moves: from the 5th step on the code's escape answers
+    assert a.overrides >= 1 and all(r.startswith("A") for r in replies)
+    now[0] = 11.0
+    r = a.decide(state(99))                                         # still stuck, would be an escape override; the clock says stop
+    assert r.startswith("Q --max-seconds") and a.stop_reason.startswith("--max-seconds")
+
+
+def test_dry_run_decider_counts_attempts_and_spends_nothing():
+    b = jc.Budget(max_queries=2)
+    d = ja.CappedDecider(ja.RandomDecider(1), b)
+    d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    with pytest.raises(jc.BudgetStop):
+        d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    assert b.queries == 2 and b.dollars == 0 and b.inflight == 0
+
+
+# --- the press script -----------------------------------------------------------------------------------------------------
+
+SCRIPT = """# header
+cd:9+400 START
+pass:4600 UP,100   # walk
+pass:5980 SQUARE+R2,10
+
+pass:6200 CROSS
+"""
+
+
+def test_script_parse_and_round_trip():
+    p = ps.parse_script(SCRIPT)
+    assert p[0] == {"spec": "cd:9+400", "button": "START", "hold": 6}
+    assert p[2] == {"spec": "pass:5980", "button": "R2+SQUARE", "hold": 10}        # chords come back in the canonical order
+    assert ps.parse_script(ps.format_script(p, ["a header", "second"])) == p
+    assert ps.format_script(p).splitlines()[0] == "cd:9+400 START,6"
+
+
+@pytest.mark.parametrize("line", ["pass:0 UP", "pass:5 JUMP", "pass:5 UP,3", "5 UP", "pass:5", "pass:5 up", "cd:0+4 UP", "pass:4294967296 UP"])
+def test_script_rejects_bad_lines(line):
+    with pytest.raises(ps.ScriptError):
+        ps.parse_script(line)
+
+
+def test_script_to_other_spellings():
+    p = ps.parse_script("pass:10 UP+CROSS,7\ncd:9+400 START")
+    assert ps.script_to_pc_args(p) == ["--press", "pass:10", "UP+CROSS,7", "--press", "cd:9+400", "START,6"]
+    assert ps.press_env(p) == "pass:10|UP+CROSS|7;cd:9+400|START|6"
+
+
+def mask(*names):
+    return sum(1 << ps.BUTTON_BIT[n] for n in names)
+
+
+def test_recording_to_presses_round_trip():
+    changes = [(10, mask("UP")), (15, mask("UP", "CROSS")), (19, mask("UP")), (30, 0), (40, mask("L1", "R1")), (50, 0)]
+    presses, notes = ps.samples_to_presses(changes, 100)
+    assert presses == [{"spec": "pass:10", "button": "UP", "hold": 20}, {"spec": "pass:15", "button": "CROSS", "hold": 4},
+                       {"spec": "pass:40", "button": "L1+R1", "hold": 10}] and notes == []
+    down = ps.pass_masks(presses, 100)
+    expect = {}
+    cur = 0                                   # the recording's own pad state at every pass
+    ci = iter(changes + [(10**9, 0)])
+    nxt = next(ci)
+    for t in range(1, 101):
+        while nxt[0] <= t:
+            cur = nxt[1]
+            nxt = next(ci)
+        expect[t] = ps.mask_buttons(cur)
+    assert {t: down.get(t, set()) for t in range(1, 101)} == expect
+
+
+def test_short_taps_are_stretched_and_noted_and_open_ends_stop_at_the_end():
+    presses, notes = ps.samples_to_presses([(10, mask("CROSS")), (12, 0), (95, mask("UP"))], 100)
+    assert presses[0] == {"spec": "pass:10", "button": "CROSS", "hold": 4} and "stretched to 4" in notes[0]
+    assert presses[1] == {"spec": "pass:95", "button": "UP", "hold": 6}
+    assert ps.samples_to_presses([], 50) == ([], [])
+
+
+# --- the probe's log ------------------------------------------------------------------------------------------------------
+
+LOG = """jev mode=live
+S pass=4500 cd=19 stage=0 win=19 x=2822 y=-1 z=-5633 yaw=0 hp=80 gmode=3 mode=0 msg=0
+act pass=4500 buttons=UP hold=6
+pad 4500 0x0010
+press 3 cd:9+400 down pass=4400 cd=9 since=400 frame=10
+S pass=4506 cd=19 stage=0 win=19 x=2900 y=-1 z=-5633 yaw=0 hp=80 gmode=3 mode=0 msg=0
+end pass=4506 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=2900 y=-1 z=-5633 yaw=0 hp=80 gmode=3 mode=0 msg=0 w=320 h=240 bpp=16 bytes=153600
+"""
+
+
+def test_log_parse():
+    log = jev_run.parse_probe_log(LOG)
+    assert [s["pass"] for s in log["states"]] == [4500, 4506] and log["states"][1]["x"] == 2900
+    assert log["acts"] == [(4500, "UP", 6)] and log["pads"] == [(4500, 0x10)]
+    assert log["end"]["reason"] == "end_pass" and log["end"]["hp"] == 80 and log["mode"] == "live"
+    with pytest.raises(ValueError):
+        jev_run.parse_probe_log("what is this\n")
+    with pytest.raises(ValueError):
+        jev_run.parse_probe_log("pad 12 nothex\n")
+
+
+def test_trajectory_comparison():
+    a = jev_run.parse_probe_log(LOG)
+    assert jev_run.compare_trajectories(a, jev_run.parse_probe_log(LOG)) == []
+    b = jev_run.parse_probe_log(LOG.replace("x=2900", "x=2901"))
+    d = jev_run.compare_trajectories(a, b)
+    assert any("pass 4506" in x for x in d) and any("end x" in x for x in d)
+    c = jev_run.parse_probe_log("\n".join(l for l in LOG.splitlines() if not l.startswith("end ")))
+    assert jev_run.compare_trajectories(a, c) == ["a log has no end line"]
+
+
+# --- the agent ------------------------------------------------------------------------------------------------------------
+
+def state(p, x=0, z=0, hp=80, msg=0, yaw=0, gmode=3, ask=0, sel=0, txt=0):
+    return {"pass": p, "cd": 19, "stage": 0, "win": 19, "x": x, "y": 0, "z": z, "yaw": yaw, "hp": hp, "gmode": gmode, "mode": 0, "msg": msg,
+            "ask": ask, "sel": sel, "txt": txt}
+
+
+def test_agent_reply_lines_and_hold_rules():
+    d = ja.ScriptedDecider([("forward", 0.9), ("confirm", 0.9), ("wait", 0.9), ("lock_on_attack", 0.9)])
+    a = ja.Agent(d, step=6)
+    assert a.decide(state(4500)) == "A UP 6"                 # movement lasts the step
+    assert a.decide(state(4506, x=300)) == "A CROSS 4"       # a tap lasts 4 passes: a release gap before the next step
+    assert a.decide(state(4512, x=300)) == "A - 6"
+    assert a.decide(state(4518, x=300)) == "A R2+SQUARE 6"
+    assert a.asked == 4
+
+
+def test_agent_stops_cleanly_when_the_decider_ends():
+    a = ja.Agent(ja.ScriptedDecider([]))
+    r = a.decide(state(4500))
+    assert r.startswith("Q the scripted answers ran out") and a.stop_reason
+
+
+def test_agent_stops_on_death():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))
+    assert a.decide(state(4500, hp=-3)) == "Q the player died" and a.dead and a.asked == 0
+    assert a.stop_reason == "the player died" and a.summary()["stop_reason"] == "the player died"
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))
+    assert a.decide(state(4500, gmode=9)).startswith("Q") and a.dead
+
+
+def test_visited_cells_and_neighbour_counts():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5))
+    a.decide(state(1, x=0, z=0))
+    a.decide(state(7, x=10, z=10))                     # same cell
+    a.decide(state(13, x=ja.CELL + 5, z=0))            # next cell in x
+    rs = a.request_state(state(19, x=0, z=0))
+    assert rs["cells_visited_total"] == 2 and rs["visits_to_current_cell"] == 2
+    assert rs["neighbour_cell_visits"] == {"x_plus": 1, "x_minus": 0, "z_plus": 0, "z_minus": 0}
+
+
+def test_stuck_detection_escape_and_effects():
+    d = ja.ScriptedDecider([("forward", 1.0)] * 20)
+    a = ja.Agent(d)
+    a.decide(state(1))
+    seen = []
+    for i in range(1, 8):
+        seen.append(a.decide(state(1 + 6 * i)))           # never moves
+    assert a.effects["forward"] == "no_movement" and a.max_streak >= ja.ESCAPE_AFTER
+    assert not a.stuck or a.nomove_streak >= ja.STUCK_AFTER
+    assert a.overrides >= 1 and seen[-1] != "A UP 6"       # the code overrode Jev's repeated forward with the escape sequence
+    assert a.request_state(state(99))["stuck"] is True
+
+
+def test_stuck_is_not_counted_in_a_message_window():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 20))
+    a.decide(state(1, msg=1))
+    for i in range(1, 6):
+        a.decide(state(1 + 6 * i, msg=1))
+    assert a.nomove_streak == 0 and not a.stuck
+
+
+def test_a_question_is_answered_by_the_code_not_by_jev():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    assert a.decide(state(1, msg=1, ask=1, sel=0, txt=100)) == "A RIGHT 6"     # the first answer is selected: move to the second
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=100)) == "A CROSS 4"     # the second is selected: take it
+    assert a.asked == 0 and a.window_rule_steps == 2
+    assert a.request_state(state(13, msg=1, ask=1, sel=1, txt=100))["question_open"] is True
+
+
+def test_a_text_that_starts_again_after_a_confirmed_question_flips_the_answer():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, msg=1, txt=500))                                           # text: Jev (confirm)
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=900)) == "A CROSS 4"       # the question, second answer taken
+    a.decide(state(13, msg=1, txt=300))                                          # the text began again (the parse position jumped back)
+    assert a.want_sel == 0 and a.answer_flips == 1 and a.win_restarts == 1
+    assert a.decide(state(19, msg=1, ask=1, sel=1, txt=900)) == "A LEFT 6"       # now the first answer is wanted
+    assert a.decide(state(25, msg=1, ask=1, sel=0, txt=900)) == "A CROSS 4"
+
+
+def test_a_restart_without_a_confirmed_question_does_not_flip():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, msg=1, txt=900))
+    a.decide(state(7, msg=1, txt=300))
+    assert a.want_sel == 1 and a.win_restarts == 1
+
+
+def test_a_window_with_nothing_changing_gets_the_escape_buttons_one_per_step():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 200))
+    replies = [a.decide(state(1 + 6 * i, msg=1, txt=700)) for i in range(ja.WINDOW_IDLE_AFTER + 10)]
+    assert set(replies[:ja.WINDOW_IDLE_AFTER]) == {"A CROSS 4"}                  # until then Jev's confirm
+    tail = replies[ja.WINDOW_IDLE_AFTER:]
+    want = [ja.OPTIONS[n] for n in ja.WINDOW_ESCAPE]
+    assert tail[:3] == [f"A {b} {4 if h else 6}" for b, h, _ in want[:3]] and a.window_escapes == 10
+    assert tail[0] == "A CIRCLE 4"                                              # cancel first
+    assert len(set(tail[:len(ja.WINDOW_ESCAPE)])) >= 6                           # then other buttons, not the same one again
+
+
+def test_a_window_open_for_ever_is_tried_even_while_its_text_moves():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    last = None
+    for i in range(ja.WINDOW_MAX_STEPS + 3):
+        last = a.decide(state(1 + 6 * i, msg=1, txt=1000 + i * 3))               # always moving forward: never idle, never restarting
+    assert a.window_escapes == 4 and a.max_win_steps == ja.WINDOW_MAX_STEPS + 3 and last == "A LEFT 6"
+
+
+def test_a_window_that_keeps_restarting_gets_the_escape_buttons():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    t = 2000
+    for i in range(12):
+        a.decide(state(1 + 6 * i, msg=1, txt=t))
+        t = 2000 if i % 2 else 2400 - 4 * i                                      # the parse position goes back again and again
+        t += i % 3 * 2
+    assert a.win_restarts >= ja.WINDOW_RESTARTS and a.window_escapes >= 1
+
+
+def test_a_constant_open_window_ends_the_run_after_the_recovery_allowance():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    replies = [a.decide(state(1 + 6 * i, msg=1, txt=1389009)) for i in range(1500)]
+    q = [i for i, r in enumerate(replies) if r.startswith("Q ")]
+    assert q and q[0] == ja.WINDOW_IDLE_AFTER + ja.WINDOW_RECOVERY_STEPS            # idle threshold, then the allowance, then the quit
+    assert replies[q[0]].startswith("Q stuck in a message window") and a.stop_reason.startswith("stuck in a message window")
+    assert a.window_escapes == ja.WINDOW_RECOVERY_STEPS and len(set(replies[ja.WINDOW_IDLE_AFTER:q[0]])) >= 6
+
+
+def test_progress_resets_the_recovery_allowance():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    n = ja.WINDOW_IDLE_AFTER + ja.WINDOW_RECOVERY_STEPS - 5
+    for i in range(n):
+        assert not a.decide(state(1 + 6 * i, msg=1, txt=700)).startswith("Q")
+    assert a.win_recovery == ja.WINDOW_RECOVERY_STEPS - 5
+    a.decide(state(1000, msg=1, txt=701))                                           # the text got further than ever: progress
+    assert a.win_recovery == 0 and a.stop_reason is None
+    for i in range(ja.WINDOW_IDLE_AFTER + 3):
+        a.decide(state(1006 + 6 * i, msg=1, txt=701))
+    assert a.win_recovery == 4                                                      # (the 30th idle step is the first escape)
+    a.decide(state(2000, x=900, msg=1, txt=701))                                    # the player moved: the count restarts (this step escapes)
+    assert a.win_recovery == 1
+
+
+def test_a_looping_text_is_not_progress():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 3000))
+    out = []
+    for i in range(1500):
+        out.append(a.decide(state(1 + 6 * i, msg=1, txt=1000 + (i % 40) * 8)))      # forward, then back to the start, again and again
+        if out[-1].startswith("Q"):
+            break
+    assert out[-1].startswith("Q stuck in a message window") and len(out) < 400
+
+
+def test_a_question_after_an_escape_threshold_is_answered_before_any_escape():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    for i in range(ja.WINDOW_MAX_STEPS - 1):
+        a.decide(state(1 + 6 * i, msg=1, txt=1000 + i * 3))                          # 299 open pages, the text advancing
+    assert a.win_steps == ja.WINDOW_MAX_STEPS - 1 and a.window_escapes == 0
+    t = 1000 + 299 * 3
+    r1 = a.decide(state(2000, msg=1, ask=1, sel=0, txt=t))                           # past the threshold now, and a question appears
+    assert r1 == "A RIGHT 6" and a.window_escapes == 0                               # select the wanted (second) answer, no escape
+    assert a.decide(state(2006, msg=1, ask=1, sel=1, txt=t)) == "A CROSS 4"          # confirm it
+    assert a.window_escapes == 0 and a.confirmed_question and a.confirmed_sel == 1
+    a.decide(state(2012, msg=1, txt=t - 400))                                        # the text began again: the answer flips
+    assert a.want_sel == 0 and a.answer_flips == 1
+    assert a.decide(state(2018, msg=1, ask=1, sel=1, txt=t)) == "A LEFT 6"           # the other answer now, still before any escape
+    assert a.decide(state(2024, msg=1, ask=1, sel=0, txt=t)) == "A CROSS 4"
+
+
+def test_a_question_after_restarts_is_answered_before_any_escape():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    t = 3000
+    for i in range(10):
+        a.decide(state(1 + 6 * i, msg=1, txt=t - (i % 2) * 300))
+    assert a.win_restarts >= ja.WINDOW_RESTARTS
+    esc = a.window_escapes
+    assert a.decide(state(500, msg=1, ask=1, sel=1, txt=t)) == "A CROSS 4" and a.window_escapes == esc
+
+
+def test_an_escape_mode_confirm_of_a_question_counts_for_the_flip():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    r = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=1, txt=900)) for i in range(ja.WINDOW_IDLE_AFTER + 2)]  # a question that never changes
+    assert r[:ja.WINDOW_IDLE_AFTER - 1] == ["A CROSS 4"] * (ja.WINDOW_IDLE_AFTER - 1)       # the code's own confirms, until the idle rule
+    assert r[-2:] == ["A CIRCLE 4", "A CROSS 4"] and a.confirmed_question and a.confirmed_sel == 1  # then the escape sequence: its confirm answers
+    a.decide(state(1100, msg=1, txt=300))
+    assert a.want_sel == 0 and a.answer_flips == 1
+
+
+def test_a_question_loop_with_a_flipping_selection_ends_the_run():
+    a = ja.Agent(ja.TutorialDecider())
+    replies = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=i % 2, txt=900)) for i in range(1500)]
+    q = [i for i, r in enumerate(replies) if r.startswith("Q ")]
+    assert q and q[0] == ja.WINDOW_RECOVERY_STEPS                                    # 80 question actions, then the quit: 81 steps, ~486 passes
+    assert a.stop_reason.startswith("stuck in a message window") and a.window_escapes == 0
+
+
+def test_a_question_loop_with_a_looping_text_ends_the_run():
+    a = ja.Agent(ja.TutorialDecider())
+    replies = []
+    for i in range(1500):
+        replies.append(a.decide(state(1 + 6 * i, msg=1, ask=1, sel=a.want_sel, txt=900 if i % 2 == 0 else 300)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q stuck in a message window") and len(replies) <= ja.WINDOW_RECOVERY_STEPS + 1
+    assert a.window_escapes == 0
+
+
+def test_a_new_question_counts_against_the_budget_but_text_progress_restores_it():
+    a = ja.Agent(ja.TutorialDecider())
+    a.decide(state(1, msg=1, txt=500))
+    for i in range(10):                                                              # ten questions, each its select/confirm, the text moving on
+        a.decide(state(7 + 24 * i, msg=1, ask=1, sel=0, txt=600 + 50 * i))
+        a.decide(state(13 + 24 * i, msg=1, ask=1, sel=1, txt=600 + 50 * i))
+        a.decide(state(19 + 24 * i, msg=1, ask=0, txt=620 + 50 * i))
+    assert a.stop_reason is None and a.win_recovery <= 2
+
+
+def test_a_confirmed_answer_stays_pending_across_a_non_question_state():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 20))
+    a.decide(state(1, msg=1, txt=500))
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=900)) == "A CROSS 4"
+    a.decide(state(13, msg=1, ask=0, txt=900))                                       # the question is gone, the text has not moved
+    assert a.confirmed_question and a.want_sel == 1
+    a.decide(state(19, msg=1, ask=0, txt=900))
+    a.decide(state(25, msg=1, ask=0, txt=300))                                       # now the text began again: that answer flips
+    assert a.want_sel == 0 and a.answer_flips == 1 and not a.confirmed_question
+    assert a.decide(state(31, msg=1, ask=1, sel=1, txt=900)) == "A LEFT 6"
+
+
+def test_an_escape_confirm_stays_pending_across_a_non_question_state():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    r = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=1, txt=900)) for i in range(ja.WINDOW_IDLE_AFTER + 2)]
+    assert r[-1] == "A CROSS 4" and a.confirmed_question
+    a.decide(state(1100, msg=1, ask=0, txt=900))
+    a.decide(state(1106, msg=1, ask=0, txt=900))
+    a.decide(state(1112, msg=1, ask=0, txt=300))
+    assert a.want_sel == 0 and a.answer_flips == 1
+
+
+def test_the_pending_answer_is_consumed_by_its_outcome():
+    def pending():
+        a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 20))
+        a.decide(state(1, msg=1, txt=500))
+        a.decide(state(7, msg=1, ask=1, sel=1, txt=900))
+        assert a.confirmed_question
+        return a
+    a = pending()
+    a.decide(state(13, msg=1, ask=0, txt=950))                                       # the text went past its high-water mark: it worked
+    assert not a.confirmed_question
+    a.decide(state(19, msg=1, ask=0, txt=300))
+    assert a.want_sel == 1 and a.answer_flips == 0
+    a = pending()
+    a.decide(state(13, msg=1, ask=0, txt=900))
+    a.decide(state(19, msg=1, ask=1, sel=0, txt=900))                                # a different question appears
+    assert not a.confirmed_question
+    a.decide(state(25, msg=1, ask=0, txt=300))
+    assert a.answer_flips == 0
+    a = pending()
+    a.decide(state(13, x=300))                                                       # the window closed
+    assert not a.confirmed_question
+
+
+def test_the_window_memory_resets_when_the_window_closes():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 100))
+    for i in range(ja.WINDOW_IDLE_AFTER + 2):
+        a.decide(state(1 + 6 * i, msg=1, txt=5))
+    assert a.window_escapes >= 1
+    a.decide(state(500, x=300))
+    assert (a.win_steps, a.win_idle, a.win_restarts, a.win_escape) == (0, 0, 0, 0)
+    assert a.decide(state(506, x=300, msg=1, txt=5)) == "A CROSS 4"             # a new window starts clean
+
+
+def test_a_health_loss_gets_lock_on_fire_from_the_code_for_a_few_steps():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    assert a.decide(state(1, hp=80)) == "A UP 6"                                    # Jev's choice while nothing hurts
+    fire = ja.OPTIONS["lock_on_attack"]
+    want = f"A {fire[0]} 6"
+    assert [a.decide(state(7 + 6 * i, hp=72)) for i in range(ja.HURT_FIRE_STEPS)] == [want] * ja.HURT_FIRE_STEPS
+    assert a.asked == 1 and a.hurt_steps == ja.HURT_FIRE_STEPS
+    assert a.decide(state(40, hp=72)) == "A UP 6" and a.asked == 2                  # then Jev again
+    a.decide(state(46, hp=64))                                                      # a second hit starts the fire again
+    assert a.hurt_left == ja.HURT_FIRE_STEPS - 1 and a.summary()["hurt_fire_steps"] == ja.HURT_FIRE_STEPS + 1
+
+
+def _ticking_budget(**kw):
+    now = [0.0]
+    return jc.Budget(clock=lambda: now[0], **kw)
+
+
+def test_r7_review_escape_override_ends_in_a_stop_not_an_endless_loop():
+    # r7 review P1, first reproduction: 1,500 never-moving states, five queries allowed, the rest escape overrides
+    budget = _ticking_budget(max_queries=5)
+    a = ja.Agent(jc_capped(budget), budget=budget)
+    replies = [a.decide(state(1 + 6 * i)) for i in range(1500) if not a.stop_reason]
+    assert replies[-1].startswith("Q") and a.stop_reason.startswith("--max-queries 5") and len(replies) < 20
+    assert budget.queries == 5                                                    # the cap is judged on the code-owned step too
+    # the same stream with plenty of queries: the escape override quits by its own allowance, naming the rule
+    budget = _ticking_budget(max_queries=1)
+    a = ja.Agent(jc_capped(budget, ja.TutorialDecider()), budget=budget, min_confidence=0.0)
+    a.decide(state(1))
+    for i in range(1, 3000):
+        r = a.decide(state(1 + 6 * i))
+        if r.startswith("Q"):
+            break
+    assert a.stop_reason.startswith("--max-queries 1")
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))                          # no budget at all: the escape's own allowance ends it
+    out = [a.decide(state(1 + 6 * i)) for i in range(1500)]
+    q = [i for i, r in enumerate(out) if r.startswith("Q")]
+    assert q and q[0] <= 1 + ja.ESCAPE_AFTER + ja.CODE_IDLE_MAX + 3
+    assert a.stop_reason.startswith("escape override:") and "no progress" in a.stop_reason
+
+
+def jc_capped(budget, inner=None):
+    return ja.CappedDecider(inner or ja.TutorialDecider(), budget)
+
+
+def test_r7_review_repeated_hits_cannot_renew_the_fire_for_ever():
+    # r7 review P1, second reproduction: health alternating 80, 79 with the constant position and one query allowed
+    budget = _ticking_budget(max_queries=1)
+    a = ja.Agent(jc_capped(budget), budget=budget)
+    replies = []
+    for i in range(1500):
+        replies.append(a.decide(state(1 + 6 * i, hp=80 - i % 2)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q") and a.stop_reason.startswith("--max-queries 1") and len(replies) <= 3
+    # with queries allowed, the fire is bounded between two queries and a query is made
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 400))
+    gap, worst = 0, 0
+    for i in range(1500):
+        before = a.asked
+        r = a.decide(state(1 + 6 * i, hp=80 - i % 2))
+        if r.startswith("Q"):
+            break
+        gap = 0 if a.asked > before else gap + 1
+        worst = max(worst, gap)
+    assert 0 < worst <= ja.HURT_FIRE_MAX and a.asked >= 1400 // (ja.HURT_FIRE_MAX + 1) - 1
+    assert a.hurt_steps <= a.asked * ja.HURT_FIRE_MAX
+
+
+def test_a_single_hit_keeps_its_short_fire_and_a_query_gives_the_allowance_back():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    a.decide(state(1, hp=80))
+    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(3)] == ["A R2+SQUARE 6"] * 3
+    assert a.hurt_steps == ja.HURT_FIRE_STEPS and a.hurt_since_query == ja.HURT_FIRE_STEPS and a.asked == 1
+    assert a.decide(state(40, hp=70)) == "A UP 6" and a.asked == 2 and a.hurt_since_query == 0     # asked again: the count is back to zero
+
+
+def test_the_code_run_bound_ends_even_a_run_that_makes_progress():
+    # a window rule with a player that moves every step (never a real one: the progress definition alone would never end it)
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5))
+    a.decide(state(1, msg=1, ask=1, sel=0, txt=0))
+    replies = []
+    for i in range(1, 400):
+        replies.append(a.decide(state(1 + 6 * i, x=500 * i, msg=1, ask=1, sel=i % 2, txt=0)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q") and len(replies) < 400
+    assert a.stop_reason.startswith("stuck in a message window") or "in a row decided by the code" in a.stop_reason
+
+
+def test_progress_restarts_the_no_progress_count_and_a_query_the_run_count():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 400))
+    a.decide(state(1))
+    for i in range(1, 60):
+        a.decide(state(1 + 6 * i))                                                   # stuck: escapes from the 5th step
+    idle = a.code_idle
+    assert idle > 20 and a.code_run == idle and a.code_rule == "escape override"
+    a.decide(state(500, x=900))                                                      # the player moved: nothing is stuck, Jev is asked
+    assert a.code_run == 0 and a.code_idle == 0
+
+
+def test_every_code_owned_step_checks_the_dollar_cap_too():
+    budget = _ticking_budget(max_dollars=0.01)
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5), budget=budget)
+    assert a.decide(state(1, hp=80)) == "A UP 6"
+    budget.held = 10**7                                                              # the spend (kept reservations) crossed the cap
+    r = a.decide(state(7, hp=60))                                                    # the hit: this step would be code-owned fire
+    assert r.startswith("Q --max-dollars") and a.stop_reason.startswith("--max-dollars") and a.asked == 1
+
+
+def _random_stream(seed, n):
+    import random
+    rng = random.Random(seed)
+    still = rng.random() < 0.5
+    pmsg = rng.choice([0.0, 0.3, 1.0])
+    pask = rng.choice([0.0, 0.5, 1.0])
+    pdmg = rng.choice([0.0, 0.2, 1.0])
+    x0, z0 = rng.randrange(-5000, 5000), rng.randrange(-5000, 5000)
+    hp = 100
+    p = 1
+    for _ in range(n):
+        p += rng.choice([6, 6, 6, 7])
+        if rng.random() < pdmg:
+            hp = max(1, rng.choice([hp - rng.randrange(1, 20), hp + rng.randrange(0, 5), 100]))
+        msg = rng.randrange(1, 4) if rng.random() < pmsg else 0
+        yield state(p, x=x0 if still else rng.randrange(-5000, 5000), z=z0 if still else rng.randrange(-5000, 5000),
+                    hp=hp, msg=msg, yaw=rng.randrange(4096), gmode=rng.choice([1, 3, 3, 3, 5]),
+                    ask=rng.randrange(2) if rng.random() < pask else 0, sel=rng.randrange(2), txt=rng.randrange(0, 2000))
+
+
+def test_property_every_state_stream_queries_often_or_quits():
+    bound = ja.CODE_RUN_MAX + 1                                  # the most steps between two queries
+    ended = 0
+    for seed in range(60):
+        dec = ja.TutorialDecider()
+        a = ja.Agent(dec)
+        gap = worst = 0
+        quit_at = None
+        for i, s in enumerate(_random_stream(seed, 3000)):
+            before = dec.queries
+            r = a.decide(s)
+            if r.startswith("Q"):
+                quit_at = i
+                assert a.stop_reason, (seed, i)
+                break
+            gap = 0 if dec.queries > before else gap + 1
+            worst = max(worst, gap)
+            assert gap <= bound, (seed, i, gap, a.code_rule)
+        ended += quit_at is not None
+        assert worst <= bound
+    assert ended > 0                                                # some of the streams do quit (windows that never go away)
+
+
+def test_property_the_same_with_a_budget_and_a_still_player():
+    for seed in range(100, 130):
+        budget = _ticking_budget(max_queries=40)
+        dec = ja.CappedDecider(ja.TutorialDecider(), budget)
+        a = ja.Agent(dec, budget=budget)
+        n = 0
+        for s in _random_stream(seed, 3000):
+            n += 1
+            if a.decide(s).startswith("Q"):
+                break
+        assert a.stop_reason and budget.queries <= 40
+        assert n < 3000 or a.stop_reason                              # a stream of 3,000 steps ends in a stop, never exhausts silently
+
+
+def test_a_message_window_comes_before_the_hurt_fire():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
+    a.decide(state(1, hp=80))
+    assert a.decide(state(7, hp=72, msg=1, ask=1, sel=0, txt=5)) == "A RIGHT 6" and a.hurt_steps == 0
+
+
+def test_the_tutorial_decider_confirms_in_windows_and_walks_otherwise():
+    d = ja.TutorialDecider()
+    assert d.choose({"message_window_open": True}, "", {})[0] == "confirm"
+    assert d.choose({"message_window_open": False}, "", {})[0] == "forward" and d.queries == 2
+
+
+def test_the_new_state_fields_parse_and_are_compared():
+    t = "S pass=4500 cd=14 stage=0 win=19 x=1 y=-1 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=1 ask=1 sel=1 txt=1388582\n"
+    log = jev_run.parse_probe_log(t)
+    assert log["states"][0]["ask"] == 1 and log["states"][0]["sel"] == 1 and log["states"][0]["txt"] == 1388582
+    other = jev_run.parse_probe_log(t.replace("txt=1388582", "txt=1388583"))
+    assert any("pass 4500" in d for d in jev_run.compare_trajectories(log, other) if "end" not in d)
+    assert {"ask", "sel", "txt"} <= set(jev_run.STATE_KEYS)
+
+
+def test_effect_of_movement_and_turning_is_recorded():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0), ("left", 1.0), ("forward", 1.0)]))
+    a.decide(state(1))
+    a.decide(state(7, x=0, z=-300))
+    assert a.effects["forward"] == "z_minus"
+    a.decide(state(13, x=0, z=-300, yaw=400))
+    assert a.effects["left"] == "turned_in_place" and a.nomove_streak == 0
+
+
+def test_low_confidence_falls_back_to_the_code_rule():
+    d = ja.ScriptedDecider([("wait", 0.01), ("wait", 0.01)])
+    a = ja.Agent(d)
+    assert a.decide(state(1, msg=1)) == "A CROSS 4"        # a message window: confirm
+    r = a.decide(state(7))
+    assert a.fallbacks == 2 and a.actions["wait"] == 0 and r.startswith("A ")
+
+
+def test_what_reaches_the_api_is_numbers_booleans_and_our_words():
+    d = ja.ScriptedDecider([("forward", 1.0)])
+    a = ja.Agent(d)
+    a.decide(state(1, x=77, z=-9))
+    sent, instructions, criteria = d.seen[0]
+
+    def check(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                assert isinstance(k, str) and k.replace("_", "").isalnum()
+                check(x)
+        elif isinstance(v, list):
+            for x in v:
+                check(x)
+        else:
+                assert isinstance(v, (bool, int, float)) or (isinstance(v, str) and v in set(ja.OPTIONS) | {"no_movement", "turned_in_place"}
+                                                              | {"x_plus", "x_minus", "z_plus", "z_minus"} or v.startswith(("x_", "z_")))
+    check(sent)
+    assert "x" not in sent and "z" not in sent and "yaw" not in sent       # no raw coordinates: only cell counts and distances
+    assert set(criteria) == set(ja.OPTIONS) and len(criteria) <= 24 and all(isinstance(t, str) for t in criteria.values())
+    assert len(json.dumps(jc.build_request(sent, instructions, criteria))) < 6000
+
+
+def test_random_decider_is_seeded_and_confirms_windows():
+    c = {k: "d" for k in ja.OPTIONS}
+    r1 = [ja.RandomDecider(7).choose({}, "", c)[0] for _ in range(1)]
+    assert r1 == [ja.RandomDecider(7).choose({}, "", c)[0]]
+    assert ja.RandomDecider(1).choose({"message_window_open": True}, "", c)[0] == "confirm"
+
+
+def test_dry_run_decider_honours_the_query_and_second_caps():
+    b = jc.Budget(max_queries=3)
+    a = ja.Agent(ja.CappedDecider(ja.RandomDecider(1), b))
+    replies = [a.decide(state(1 + 6 * i, x=300 * i)) for i in range(5)]
+    assert [r[0] for r in replies] == ["A", "A", "A", "Q", "Q"] and b.queries == 3 and "--max-queries 3" in replies[3]
+    assert b.dollars == 0
+
+
+def test_the_jev_options_are_a_few_dozen_at_most_and_buttons_are_real():
+    assert 2 <= len(ja.OPTIONS) <= 24
+    for name, (buttons, hold, desc) in ja.OPTIONS.items():
+        assert buttons == "-" or ps.norm_buttons(buttons.split("+")) == "+".join(sorted(buttons.split("+"), key=ps.BUTTONS.index))
+        assert hold is None or hold >= ps.MIN_REDUX_HOLD
+        assert "START" not in buttons and "SELECT" not in buttons
+
+
+# --- the command line -----------------------------------------------------------------------------------------------------
+
+def test_play_without_a_key_exits_2_with_a_message(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    monkeypatch.setattr(jc, "KEY_FILE", tmp_path / "absent")
+    assert jev_play.main(["play", "--out", "build/pc/jev/test-nokey"]) == 2
+    out = capsys.readouterr().out
+    assert "TYPESAFE_API_KEY" in out and "setup error" in out
+
+
+def test_outputs_outside_build_are_refused(tmp_path, capsys):
+    assert jev_play.main(["play", "--dry-run", "--out", str(tmp_path / "x")]) == 2
+    assert "setup error" in capsys.readouterr().out
+
+
+def test_record_needs_an_end_pass(capsys):
+    assert jev_play.main(["record"]) == 2
+
+
+def test_argument_limits(capsys):
+    assert jev_play.main(["play", "--dry-run", "--max-dollars", "0"]) == 2
+    assert jev_play.main(["play", "--dry-run", "--step", "2"]) == 2
+
+
+def test_play_uses_the_agent_and_budget_through_the_client(monkeypatch, tmp_path):
+    """jev_play.cmd_play with run_probe mocked: the decider handed to the probe loop is the agent, a budget stop ends the run with a Q reply."""
+    seen = {}
+    t = Transport(reply("forward", usage={"input_tokens": 600_000, "output_tokens": 3}))
+    monkeypatch.setenv("TYPESAFE_API_KEY", KEY)
+    monkeypatch.setattr(jc, "JevClient", lambda key, budget, log=None: _client(key, budget, log, t))
+
+    def fake_run(mode, presses, out, **kw):
+        seen["mode"] = mode
+        replies = [kw["decide"](state(4500 + 6 * i, x=300 * i)) for i in range(5)]
+        seen["replies"] = replies
+        raise jev_run.RunFailed("stop here", "")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    rc = jev_play.main(["play", "--max-dollars", "0.05", "--out", "build/pc/jev/test-play-mock"])
+    assert rc == 1 and seen["mode"] == "live"
+    # the cap holds: the first answer reported 600,000 tokens (above the API's 64k limit), so there is no second attempt
+    assert seen["replies"][0] == "A UP 6" and all(r.startswith("Q") for r in seen["replies"][1:]) and len(t.calls) == 1
+
+
+_real_client = jc.JevClient
+
+
+def _client(key, budget, log, transport):
+    return _real_client(key, budget, transport=transport, log=log)
+
+
+# ================================================================================================================================
+# Fix round r2 (review r1): one test per finding, through the agent and the persisted files where the finding was about them
+# ================================================================================================================================
+
+import re  # noqa: E402
+import signal  # noqa: E402
+import threading  # noqa: E402
+
+import buildpath  # noqa: E402
+import smoke  # noqa: E402
+
+
+def _within(seconds):
+    """A FIFO or other blocking open must not hang the test."""
+    def handler(signum, frame):
+        raise AssertionError("blocked")
+    signal.signal(signal.SIGALRM, handler)
+    signal.alarm(seconds)
+
+
+# --- finding 1: the key file walk ------------------------------------------------------------------------------------------
+
+def test_key_source_order_is_jev_token_then_typesafe_then_file(tmp_path):
+    f = tmp_path / "k"
+    f.write_text("filekey\n")
+    f.chmod(0o600)
+    env = {"JEV_API_TOKEN": "jevkey\n", "TYPESAFE_API_KEY": "tskey"}
+    assert jc.load_key(env, f) == "jevkey"                                           # one trailing newline stripped
+    assert jc.load_key({"TYPESAFE_API_KEY": "tskey"}, f) == "tskey"
+    assert jc.load_key({}, f) == "filekey"
+    # an empty or whitespace-only value is absent: the next source is used
+    assert jc.load_key({"JEV_API_TOKEN": "", "TYPESAFE_API_KEY": " \t\n"}, f) == "filekey"
+    assert jc.load_key({"JEV_API_TOKEN": "  ", "TYPESAFE_API_KEY": "tskey"}, f) == "tskey"
+    # a value with a space in it is not one key (and is not echoed)
+    with pytest.raises(jc.KeyProblem) as e:
+        jc.load_key({"JEV_API_TOKEN": "sk-secret and more"}, f)
+    assert "sk-secret" not in str(e.value) and "JEV_API_TOKEN" in str(e.value)
+    with pytest.raises(jc.KeyProblem):
+        jc.load_key({"JEV_API_TOKEN": " padded"}, f)                                 # only a trailing newline is stripped
+
+
+def test_key_file_behind_a_symlinked_directory_is_refused(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    k = real / "api_key"
+    k.write_text(KEY)
+    k.chmod(0o600)
+    (tmp_path / "linkdir").symlink_to(real)
+    with pytest.raises(jc.KeyProblem, match="symbolic link or not a directory"):
+        jc.load_key({}, tmp_path / "linkdir" / "api_key")
+    assert jc.load_key({}, k) == KEY                                                 # the same file by its real path is fine
+
+
+def test_key_file_mode_changed_between_check_and_open_is_refused(tmp_path, monkeypatch):
+    """The old code checked `lstat` and then opened; the mode is now judged on the opened descriptor, so a chmod just before the open (or
+    after any earlier look at the path) cannot get a 0644 file read."""
+    f = tmp_path / "k"
+    f.write_text(KEY)
+    f.chmod(0o600)
+    real_open = os.open
+
+    def racing_open(path, flags, *a, **kw):
+        if path == "k" and "dir_fd" in kw:
+            f.chmod(0o644)                          # the file changes right before the final open
+        return real_open(path, flags, *a, **kw)
+
+    monkeypatch.setattr(os, "open", racing_open)
+    with pytest.raises(jc.KeyProblem, match="readable by group or others") as e:
+        jc.load_key({}, f)
+    assert KEY not in str(e.value)
+
+
+def test_key_file_replaced_by_a_symlink_or_fifo_after_a_look_is_refused_without_blocking(tmp_path):
+    k = tmp_path / "k"
+    os.mkfifo(k, 0o600)
+    _within(5)
+    try:
+        with pytest.raises(jc.KeyProblem, match="not a plain file"):
+            jc.load_key({}, k)
+    finally:
+        signal.alarm(0)
+    k.unlink()
+    other = tmp_path / "other"
+    other.write_text(KEY)
+    other.chmod(0o600)
+    k.symlink_to(other)
+    with pytest.raises(jc.KeyProblem, match="symbolic link"):
+        jc.load_key({}, k)
+
+
+def test_key_file_with_a_second_hard_link_or_too_large_is_refused(tmp_path):
+    a = tmp_path / "a"
+    a.write_text(KEY)
+    a.chmod(0o600)
+    os.link(a, tmp_path / "b")
+    with pytest.raises(jc.KeyProblem, match="hard links"):
+        jc.load_key({}, a)
+    big = tmp_path / "big"
+    big.write_text("x" * 5000)
+    big.chmod(0o600)
+    with pytest.raises(jc.KeyProblem, match="too large"):
+        jc.load_key({}, big)
+
+
+# --- finding 2: nothing from the network or an exception reaches the agent, a log or stdout ----------------------------------
+
+def test_transport_exception_text_never_reaches_the_agent_or_the_log():
+    """http.client's putheader validation error carries the Authorization value."""
+    logged = []
+
+    def transport(data, headers, timeout):
+        raise ValueError(f"Invalid header value b'{headers['Authorization']}'")
+
+    c = jc.JevClient(KEY, jc.Budget(), transport=transport, sleep=lambda s: None, log=logged.append)
+    a = ja.Agent(c)
+    r = a.decide(state(4500))
+    assert r.startswith("Q") and KEY not in r and KEY not in json.dumps(a.summary()) and KEY not in json.dumps(logged)
+    assert "transport error" in a.stop_reason
+
+
+def test_response_choice_is_never_interpolated_and_usage_is_reduced_to_two_counters():
+    logged = []
+    body = {"answers": {"step": {"type": "choice", "choice": f"bad {KEY}", "probabilities": {"x": 1}, "confidence": 0.9}},
+            "usage": {"input_tokens": 700, "output_tokens": 5, "note": KEY, "trace": {KEY: KEY}}}
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, json.dumps(body).encode())), log=logged.append)
+    a = ja.Agent(c)
+    r = a.decide(state(4500))
+    assert r.startswith("Q") and KEY not in r and KEY not in a.stop_reason and KEY not in json.dumps(a.summary())
+    outcome = logged[-1]
+    assert outcome["result"] == "invalid_response" and outcome["usage"] == {"input_tokens": 700, "output_tokens": 5}
+    assert KEY not in json.dumps(logged)
+    # a valid answer with extra usage fields: only the two counters are logged
+    body2 = {"answers": {"step": {"type": "choice", "choice": "wait", "probabilities": {"wait": 1}, "confidence": 0.9}},
+             "usage": {"input_tokens": 700, "output_tokens": 5, "note": KEY}}
+    logged.clear()
+    jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, json.dumps(body2).encode())), log=logged.append).choose({}, "i", OPTIONS)
+    assert logged[-1]["usage"] == {"input_tokens": 700, "output_tokens": 5} and KEY not in json.dumps(logged)
+
+
+@pytest.mark.parametrize("usage", [{"input_tokens": True}, {"input_tokens": -1}, {"input_tokens": 1.5}, {"input_tokens": "7"},
+                                   {"input_tokens": 10**12}, {"input_tokens": 5, "output_tokens": KEY}, [KEY], KEY, None])
+def test_invalid_usage_is_not_logged_and_keeps_the_reservation(usage):
+    logged = []
+    body = {"answers": {"step": {"type": "choice", "choice": "wait", "probabilities": {"wait": 1}, "confidence": 0.9}}, "usage": usage}
+    b = jc.Budget()
+    jc.JevClient(KEY, b, transport=Transport((200, {}, json.dumps(body).encode())), log=logged.append).choose({}, "i", OPTIONS)
+    assert logged[-1]["usage"] is None and KEY not in json.dumps(logged) and b.held == jc.MAX_INPUT_TOKENS
+
+
+def test_http_error_text_is_status_only():
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport((401, {}, f'{{"error":"bad key {KEY}"}}'.encode())))
+    with pytest.raises(jc.ApiFailure) as e:
+        c.choose({}, "i", OPTIONS)
+    assert str(e.value) == "HTTP 401" and e.value.status == 401
+
+
+def test_a_decider_exception_text_is_not_kept_by_the_agent():
+    class Boom:
+        def choose(self, *a):
+            raise RuntimeError(f"secret {KEY}")
+
+    a = ja.Agent(Boom())
+    r = a.decide(state(4500))
+    assert KEY not in r and KEY not in a.stop_reason and a.stop_reason == "decider failed (RuntimeError)"
+
+
+def test_play_persists_and_prints_no_key_through_the_agent(monkeypatch, capsys):
+    """cmd_play with run_probe mocked: a transport that raises the key, a response that echoes it. The replies the probe would get, the
+    request log, the incomplete script, result.json and stdout hold no key."""
+    monkeypatch.setenv("JEV_API_TOKEN", KEY)
+    mode = {"n": 0}
+
+    def transport(data, headers, timeout):
+        mode["n"] += 1
+        if mode["n"] == 1:
+            raise ValueError(f"Invalid header value b'{headers['Authorization']}'")
+        body = {"answers": {"step": {"type": "choice", "choice": KEY, "probabilities": {"x": 1}, "confidence": 0.9}}, "usage": {"input_tokens": 5, "x": KEY}}
+        return 200, {}, json.dumps(body).encode()
+
+    monkeypatch.setattr(jc, "JevClient", lambda key, budget, log=None: _real_client(key, budget, transport=transport, log=log, sleep=lambda s: None))
+    out = Path("build/pc/jev/test-nokey-leak")
+    replies = []
+
+    def fake_run(m, presses, o, **kw):
+        replies.extend(kw["decide"](state(4500 + 6 * i, x=300 * i)) for i in range(3))
+        kw["on_log"]("act pass=4500 buttons=UP hold=6\n")
+        raise jev_run.RunFailed(f"player {KEY}", "act pass=4500 buttons=UP hold=6\n")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    assert jev_play.main(["play", "--out", str(out)]) == 1
+    texts = [capsys.readouterr().out] + replies
+    for f in (jev_play.ROOT / out).iterdir():
+        texts.append(f.read_text())
+    assert not any(KEY in t for t in texts) and any(t.startswith("Q") for t in replies)
+    assert (jev_play.ROOT / out / "requests.jsonl").read_text().count('"event": "request"') >= 2
+
+
+# --- finding 5: request records before the send, failed attempts included --------------------------------------------------
+
+def test_request_is_logged_and_flushed_before_every_attempt_and_the_outcome_after():
+    seen = []
+    logged = []
+
+    def transport(data, headers, timeout):
+        seen.append([r["event"] for r in logged])           # what was in the log when this attempt started
+        return (401, {}, b"no")
+
+    c = jc.JevClient(KEY, jc.Budget(), transport=transport, log=logged.append)
+    with pytest.raises(jc.ApiFailure):
+        c.choose({"hp": 3}, "i", OPTIONS)
+    assert seen == [["request"]] and [r["event"] for r in logged] == ["request", "outcome"]
+    assert logged[0]["request"]["state"] == {"hp": 3} and logged[1]["result"] == "http_401" and logged[0]["attempt"] == logged[1]["attempt"]
+    assert KEY not in json.dumps(logged)
+
+
+def test_every_retry_and_every_failure_kind_has_its_own_request_record():
+    logged = []
+    t = Transport((429, {}, b""), TimeoutError(), (200, {}, b"<html>"))
+    c = jc.JevClient(KEY, jc.Budget(), transport=t, sleep=lambda s: None, log=logged.append)
+    with pytest.raises(jc.ApiFailure, match="not JSON"):
+        c.choose({}, "i", OPTIONS)
+    assert [(r["event"], r.get("result")) for r in logged] == [
+        ("request", None), ("outcome", "http_429"), ("request", None), ("outcome", "timeout"), ("request", None), ("outcome", "invalid_response")]
+    assert [r["attempt"] for r in logged if r["event"] == "request"] == [1, 2, 3]
+
+
+def test_nothing_is_sent_when_the_request_cannot_be_logged():
+    def broken(rec):
+        raise OSError("disk full")
+
+    t = Transport(reply("wait"))
+    b = jc.Budget()
+    with pytest.raises(jc.ApiFailure, match="nothing was sent"):
+        jc.JevClient(KEY, b, transport=t, log=broken).choose({}, "i", OPTIONS)
+    assert t.calls == [] and b.queries == 0 and b.inflight == 0
+
+
+# --- finding 6: the request log through confined descriptors ---------------------------------------------------------------
+
+def mkbuild(tmp_path):
+    b = tmp_path / "build"
+    (b / "pc" / "jev" / "run").mkdir(parents=True)
+    return b
+
+
+def test_confined_log_is_written_record_by_record_and_truncated(tmp_path):
+    b = mkbuild(tmp_path)
+    p = b / "pc" / "jev" / "run" / "requests.jsonl"
+    p.write_text("old old old\n")
+    fd = buildpath.open_confined_log(p, "the request log", build=b)
+    os.write(fd, b"one\n")
+    assert p.read_text() == "one\n"                                  # visible at once: no buffering
+    os.close(fd)
+
+
+def test_confined_log_refuses_a_final_link_a_hard_link_a_fifo_and_a_missing_directory(tmp_path):
+    b = mkbuild(tmp_path)
+    d = b / "pc" / "jev" / "run"
+    outside = tmp_path / "outside.txt"
+    outside.write_text("precious")
+    (d / "l").symlink_to(outside)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(d / "l", "the request log", build=b)
+    os.link(outside, d / "h")
+    with pytest.raises(buildpath.BuildPathError, match="hard link"):
+        buildpath.open_confined_log(d / "h", "the request log", build=b)
+    os.mkfifo(d / "f")
+    _within(5)
+    try:
+        with pytest.raises(buildpath.BuildPathError, match="not a plain file|No such device"):     # ENXIO: no reader, not blocked
+            buildpath.open_confined_log(d / "f", "the request log", build=b)
+    finally:
+        signal.alarm(0)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(b / "pc" / "nodir" / "x", "the request log", build=b)
+    assert outside.read_text() == "precious"
+
+
+def test_confined_log_survives_an_ancestor_swapped_after_the_check(tmp_path, monkeypatch):
+    """A directory replaced by a link between the lexical check and the open: the kernel refuses to follow it, nothing outside is touched."""
+    b = mkbuild(tmp_path)
+    d = b / "pc" / "jev" / "run"
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    (outside / "requests.jsonl").write_text("precious")
+    real = buildpath.under_build
+
+    def swapping(path, what=None, **kw):
+        r = real(path, what, **kw)
+        d.rmdir()
+        d.symlink_to(outside)
+        return r
+
+    monkeypatch.setattr(buildpath, "under_build", swapping)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(d / "requests.jsonl", "the request log", build=b)
+    assert (outside / "requests.jsonl").read_text() == "precious"
+
+
+def test_request_log_class_uses_the_confined_open_and_refuses_after_close(monkeypatch, tmp_path):
+    out = Path("build/pc/jev/test-reqlog")
+    log = jev_play.RequestLog(out / "requests.jsonl")
+    log({"event": "request"})
+    path = jev_play.ROOT / out / "requests.jsonl"
+    assert json.loads(path.read_text()) == {"n": 1, "event": "request"}
+    log.close()
+    with pytest.raises(OSError):
+        log({"event": "request"})                                    # a worker still in a query cannot log, so the client sends nothing
+    t = Transport(reply("wait"))
+    with pytest.raises(jc.ApiFailure, match="nothing was sent"):
+        jc.JevClient(KEY, jc.Budget(), transport=t, log=log).choose({}, "i", OPTIONS)
+    assert t.calls == []
+    # a link planted at the final name is refused, the file behind it untouched
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    link = jev_play.ROOT / out / "linked.jsonl"
+    link.unlink(missing_ok=True)
+    link.symlink_to(victim)
+    with pytest.raises(jev_play.SetupError):
+        jev_play.RequestLog(out / "linked.jsonl")
+    assert victim.read_text() == "precious"
+    link.unlink()
+
+
+# --- run_probe(log=...) and the player thread, with Redux faked ------------------------------------------------------------
+
+class FakeRun:
+    seconds = 1.0
+    bios = None
+    tail = ["redux line"]
+    exception = None
+    timed_out = False
+    returncode = 0
+
+
+def fake_redux(monkeypatch, tmp_path, run_group):
+    for n in ("redux", "cue", "elf", "exe"):
+        (tmp_path / n).write_text("x")
+    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [])
+    monkeypatch.setattr(smoke, "write_syms", lambda elf, path, ranges=None: Path(path).write_text(""))
+    monkeypatch.setattr(smoke, "syms_lua", lambda d: "")
+    monkeypatch.setattr(jev_run.redux_frame, "probe_syms", lambda symbols, exe: {k: 0 for k in
+                        ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")})
+    monkeypatch.setattr(smoke, "redux_command", lambda *a, **k: ["redux", "-no-ui", "-interpreter"])
+    monkeypatch.setattr(smoke, "run_group", run_group)
+    return dict(redux=tmp_path / "redux", cue=tmp_path / "cue", elf=tmp_path / "elf", exe=tmp_path / "exe")
+
+
+def test_run_probe_log_goes_through_the_scratch_directory_and_is_published_confined(monkeypatch, tmp_path):
+    seen = {}
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        seen["tee"] = Path(log)
+        assert Path(log).parent == Path(cwd)                        # the plain open() of run_group lands in the private scratch directory
+        Path(log).write_text("tee text\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    out = Path("build/pc/jev/test-runlog")
+    dest = Path("build/pc/jev/test-runlog-tee/redux.tee")
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    (jev_run.ROOT / dest).parent.mkdir(parents=True, exist_ok=True)
+    (jev_run.ROOT / dest).unlink(missing_ok=True)
+    (jev_run.ROOT / dest).symlink_to(victim)
+    with pytest.raises(jev_run.SetupError):                          # a link at the destination: refused before Redux starts
+        jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert victim.read_text() == "precious" and "tee" not in seen
+    (jev_run.ROOT / dest).unlink()
+    jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert (jev_run.ROOT / dest).read_text() == "tee text\n" and not seen["tee"].exists()
+    # a link swapped in at the destination while Redux runs is refused at the publication, nothing outside is written
+    def run_group2(cmd, cwd, env, timeout, grace=5.0, log=None, **kw2):
+        r = run_group(cmd, cwd, env, timeout, grace, log)
+        (jev_run.ROOT / dest).unlink()
+        (jev_run.ROOT / dest).symlink_to(victim)
+        return r
+
+    monkeypatch.setattr(smoke, "run_group", run_group2)
+    with pytest.raises(jev_run.SetupError):
+        jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert victim.read_text() == "precious"
+    (jev_run.ROOT / dest).unlink()
+
+
+def test_the_player_thread_is_stopped_before_run_probe_returns(monkeypatch, tmp_path):
+    """on_stop (the budget's cancel) runs after Redux stopped and before the join; a thread still inside a query afterwards is a RunFailed
+    and the partial probe log has already been handed over."""
+    order = []
+    release = threading.Event()
+
+    def decide(s):
+        order.append("deciding")
+        release.wait(10)
+        order.append("decided")
+        return "A UP 6"
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=live\nact pass=4500 buttons=UP hold=6\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("")
+        fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+        os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        os.close(fd)
+        for _ in range(100):
+            if order:
+                break
+            threading.Event().wait(0.05)
+        r = FakeRun()
+        r.timed_out = True
+        return r
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    got = {}
+    with pytest.raises(jev_run.RunFailed, match="did not stop in time") as e:
+        jev_run.run_probe("live", [], Path("build/pc/jev/test-thread"), end_pass=9000, decide=decide, join_s=0.3,
+                          on_log=lambda t: (order.append("on_log"), got.update(text=t)), on_stop=lambda: order.append("on_stop"), **kw)
+    release.set()
+    assert order.index("on_stop") < order.index("on_log") and "act pass=4500" in got["text"] and "act pass=4500" in e.value.log_text
+
+
+def test_cancelled_budget_and_closed_log_stop_a_lingering_worker(tmp_path):
+    b = jc.Budget()
+    t = Transport(reply("wait"))
+    c = jc.JevClient(KEY, b, transport=t)
+    b.cancel()
+    with pytest.raises(jc.BudgetStop, match="the run is over"):
+        c.choose({}, "i", OPTIONS)
+    assert t.calls == []
+
+
+# --- finding 7: the partial press script -----------------------------------------------------------------------------------
+
+ACT_LOG = "jev mode=live\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\nact pass=4500 buttons=UP hold=6\nact pass=4506 buttons=- hold=6\nact pass=4512 buttons=CROSS hold=4\nact pass=45"
+
+
+@pytest.mark.parametrize("how", ["failed", "timeout", "signal"])
+def test_failed_run_publishes_the_partial_script_marked_incomplete(monkeypatch, how):
+    out = Path("build/pc/jev/test-partial-" + how)
+    monkeypatch.setenv("TYPESAFE_API_KEY", KEY)
+    monkeypatch.setattr(jc, "JevClient", lambda key, budget, log=None: _real_client(key, budget, transport=Transport(reply("forward")), log=log))
+
+    def fake_run(m, presses, o, **kw):
+        kw["on_log"](ACT_LOG)
+        if how == "signal":
+            raise smoke.Terminated(15)
+        raise jev_run.RunFailed("wall-clock timeout of 3600 s" if how == "timeout" else "Redux reported a CPU exception", ACT_LOG)
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    rc = jev_play.main(["play", "--out", str(out)])
+    assert rc == (143 if how == "signal" else 1)
+    base = jev_play.ROOT / out
+    text = (base / "script.txt").read_text()
+    assert text.splitlines()[0].startswith("# INCOMPLETE") and "not a verified recording" in text
+    presses = ps.parse_script(text)
+    assert presses == ps.parse_script(jev_play.DEFAULT_PREAMBLE) + [{"spec": "pass:4500", "button": "UP", "hold": 6},
+                                                                    {"spec": "pass:4512", "button": "CROSS", "hold": 4}]
+    result = json.loads((base / "result.json").read_text())
+    assert result["complete"] is False and result["presses"] == 5
+    assert (base / "requests.jsonl").is_file()
+    if how != "signal":
+        assert (base / "failed-probe.log").read_text() == ACT_LOG
+
+
+def test_a_setup_error_before_redux_runs_publishes_no_partial_script(monkeypatch):
+    out = Path("build/pc/jev/test-partial-setup")
+    monkeypatch.setenv("TYPESAFE_API_KEY", KEY)
+
+    def fake_run(m, presses, o, **kw):
+        raise jev_run.SetupError("no Redux binary")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    assert jev_play.main(["play", "--out", str(out)]) == 2
+    assert not (jev_play.ROOT / out / "script.txt").exists()
+
+
+def test_acts_from_a_cut_off_log_keep_the_valid_prefix():
+    assert jev_play.acts_from_log_text(ACT_LOG) == [(4500, "UP", 6), (4512, "CROSS", 4)]
+    p = jev_play.presses_from_acts([], [(1, "UP+BOGUS", 6), (2, "UP", 6)])
+    assert p == [{"spec": "pass:2", "button": "UP", "hold": 6}]
+
+
+# ================================================================================================================================
+# Fix round r3 (review r2): the whole exchange under the deadline, dispatch against shutdown, the signal guard over the cleanup, the
+# logs published on every path
+# ================================================================================================================================
+
+import shutil  # noqa: E402
+import socket  # noqa: E402
+import subprocess  # noqa: E402
+import textwrap  # noqa: E402
+import time  # noqa: E402
+
+DEADLINE_SLOP = 0.5          # seconds the caller may take beyond the deadline (thread scheduling)
+
+
+class Loopback:
+    """A one-connection HTTP server on 127.0.0.1 whose `handler(conn, server)` plays the API. `closed` is set when the peer hung up."""
+
+    def __init__(self, handler, tls=None):
+        self.tls = tls
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen(1)
+        self.url = f"http://127.0.0.1:{self.sock.getsockname()[1]}/v1/systemone"
+        self.closed = threading.Event()
+        self.request = b""
+        self.handler = handler
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        conn, _ = self.sock.accept()
+        if self.tls:
+            try:
+                conn = self.tls.wrap_socket(conn, server_side=True)
+            except OSError:
+                return
+        with conn:
+            buf = b""
+            while b"\r\n\r\n" not in buf:
+                buf += conn.recv(4096)
+            head, _, body = buf.partition(b"\r\n\r\n")
+            m = re.search(rb"(?i)content-length: (\d+)", head)
+            while m and len(body) < int(m.group(1)):
+                body += conn.recv(4096)
+            self.request = head + b"\r\n\r\n" + body
+            self.handler(conn, self)
+
+    def close(self):
+        self.sock.close()
+
+
+def _ok_handler(option):
+    def handler(conn, srv):
+        data = reply(option)[2]
+        conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(data) + data)
+    return handler
+
+
+def _trickle_handler(conn, srv):
+    """A status line, then a header line every 0.15 s for 8 s: no single read ever times out."""
+    try:
+        conn.sendall(b"HTTP/1.1 200 OK\r\n")
+        for i in range(55):
+            time.sleep(0.15)
+            conn.sendall(b"X-Pad-%d: 1\r\n" % i)
+    except OSError:
+        srv.closed.set()
+
+
+def _stall_handler(conn, srv):
+    conn.settimeout(5)
+    try:
+        while conn.recv(1024):
+            pass
+    except OSError:
+        pass
+    srv.closed.set()
+
+
+def test_the_default_transport_talks_to_a_real_socket_with_the_key_in_the_header_only():
+    srv = Loopback(_ok_handler("forward"))
+    c = jc.JevClient(KEY, jc.Budget(), url=srv.url)
+    assert c.choose({"hp": 5}, "i", OPTIONS)[0] == "forward"
+    assert b"Authorization: Bearer " + KEY.encode() in srv.request and b'"hp":5' in srv.request.split(b"\r\n\r\n", 1)[1]
+    assert KEY.encode() not in srv.request.split(b"\r\n\r\n", 1)[1]
+
+
+def test_a_plain_http_url_is_accepted_for_loopback_only():
+    with pytest.raises(ValueError):
+        jc.JevClient(KEY, jc.Budget(), url="http://example.com/v1/systemone")
+    with pytest.raises(ValueError):
+        jc.JevClient(KEY, jc.Budget(), url="ftp://127.0.0.1/x")
+    jc.JevClient(KEY, jc.Budget(), url="https://api.typesafe.ai/v1/systemone")
+    jc.JevClient(KEY, jc.Budget(), url="http://127.0.0.1:9/x")
+
+
+def test_trickling_response_headers_end_at_the_deadline_through_the_agent():
+    """The r2 reproduction against the real http.client parser on a real socket: a header line every 0.15 s never trips a per-read timeout;
+    the whole exchange still ends at the deadline (1 s) plus the slop, the server sees the hang-up, and the agent answers with a quit."""
+    srv = Loopback(_trickle_handler)
+    b = jc.Budget(max_seconds=1.0)
+    agent = ja.Agent(jc.JevClient(KEY, b, url=srv.url), budget=b)
+    t0 = time.monotonic()
+    reply_line = agent.decide(state(4500))
+    took = time.monotonic() - t0
+    assert reply_line.startswith("Q") and took < 1.0 + DEADLINE_SLOP, took
+    assert srv.closed.wait(2.0), "the connection was not closed at the deadline"
+    assert b.inflight == 0 and b.held == b.unconfirmed * jc.MAX_INPUT_TOKENS                 # the unknown outcome keeps its reservation
+
+
+def test_a_server_that_never_answers_ends_at_the_deadline_and_the_socket_is_shut():
+    srv = Loopback(_stall_handler)
+    b = jc.Budget(max_seconds=0.6)
+    c = jc.JevClient(KEY, b, url=srv.url)
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):                         # the timed-out attempt is retried only if there is time: there is none
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 0.6 + DEADLINE_SLOP
+    assert srv.closed.wait(2.0)
+
+
+def test_a_worker_stuck_in_the_name_lookup_sends_nothing_after_the_deadline(monkeypatch):
+    """The lookup is the one step no socket can interrupt: the caller still returns at the deadline, and the worker, when the lookup finally
+    returns, finds the exchange cancelled, closes the socket and never sends."""
+    release = threading.Event()
+    sock_log = []
+
+    class Fake:
+        family, type, proto = socket.AF_INET, socket.SOCK_STREAM, 0
+
+        def fileno(self):
+            return 99
+
+        def sendall(self, data):
+            sock_log.append("sent")
+
+        def settimeout(self, t):
+            pass
+
+        def close(self):
+            sock_log.append("closed")
+
+    class Handle:
+        def shutdown(self, how):
+            sock_log.append("shutdown")
+
+        def close(self):
+            sock_log.append("handle closed")
+
+    def slow_open(host, port, timeout):
+        release.wait(10)
+        return Fake()
+
+    monkeypatch.setattr(jc, "_open_socket", slow_open)
+    monkeypatch.setattr(jc, "_shutdown_handle", lambda sock: Handle())
+    b = jc.Budget(max_seconds=0.5)
+    c = jc.JevClient(KEY, b, url="http://127.0.0.1:9/x")
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 0.5 + DEADLINE_SLOP
+    release.set()
+    for _ in range(100):
+        if "closed" in sock_log:
+            break
+        time.sleep(0.02)
+    assert "closed" in sock_log and "sent" not in sock_log
+
+
+def test_the_deadline_also_cuts_a_tls_exchange_whose_server_trickles(monkeypatch, tmp_path):
+    """The same over TLS (a throwaway certificate for localhost, trusted by the test only): the shutdown reaches the blocked TLS read through
+    the descriptor kept before the socket was wrapped."""
+    import ssl
+    if not shutil.which("openssl"):
+        pytest.skip("no openssl command to make a test certificate")
+    key, crt = tmp_path / "k.pem", tmp_path / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt), "-days", "1",
+                    "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], check=True, capture_output=True)
+    sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    sctx.load_cert_chain(crt, key)
+    cctx = ssl.create_default_context(cafile=str(crt))
+    monkeypatch.setattr(jc, "_wrap_tls", lambda sock, host: cctx.wrap_socket(sock, server_hostname=host))
+    srv = Loopback(_trickle_handler, tls=sctx)
+    b = jc.Budget(max_seconds=1.0)
+    c = jc.JevClient(KEY, b, url=srv.url.replace("http://127.0.0.1", "https://localhost"))
+    t0 = time.monotonic()
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert time.monotonic() - t0 < 1.0 + DEADLINE_SLOP
+    assert srv.closed.wait(3.0)
+
+
+# --- finding 2: dispatch against shutdown ---------------------------------------------------------------------------------
+
+def test_a_request_logged_just_before_shutdown_is_not_sent_and_its_reservation_is_released():
+    """The r2 reproduction through the agent and a real RequestLog: the request record is flushed, then the budget is cancelled and the log
+    closed (what the main thread does at the end of a run) before the worker reaches the send."""
+    out = Path("build/pc/jev/test-race-log")
+    reqlog = jev_play.RequestLog(out / "requests.jsonl")
+    b = jc.Budget()
+    t = Transport(reply("forward"))
+
+    def log(rec):
+        reqlog(rec)
+        if rec["event"] == "request":
+            b.cancel()
+            reqlog.close()
+
+    agent = ja.Agent(jc.JevClient(KEY, b, transport=t, log=log), budget=b)
+    assert agent.decide(state(4500)).startswith("Q")
+    assert t.calls == [] and b.attempts == 0 and b.inflight == 0 and b.dollars == 0
+    recs = [json.loads(l) for l in (jev_play.ROOT / out / "requests.jsonl").read_text().splitlines()]
+    assert [r["event"] for r in recs] == ["request"]
+
+
+def test_the_time_running_out_after_the_log_stops_the_send_and_is_recorded():
+    now = [0.0]
+    b = jc.Budget(max_seconds=10, clock=lambda: now[0])
+    logged = []
+
+    def log(rec):
+        logged.append(rec)
+        if rec["event"] == "request":
+            now[0] = 10.0                       # the clock passes the cap while the record is written
+    t = Transport(reply("forward"))
+    with pytest.raises(jc.BudgetStop, match="--max-seconds"):
+        jc.JevClient(KEY, b, transport=t, log=log).choose({}, "i", OPTIONS)
+    assert t.calls == [] and b.attempts == 0 and b.inflight == 0
+    assert [(r["event"], r.get("result")) for r in logged] == [("request", None), ("outcome", "not_sent")]
+
+
+def test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it():
+    inside, release = threading.Event(), threading.Event()
+    calls = []
+
+    def transport(data, headers, timeout):
+        calls.append(1)
+        inside.set()
+        release.wait(10)
+        return reply("forward")
+
+    b = jc.Budget()
+    c = jc.JevClient(KEY, b, transport=transport)
+    got = {}
+    worker = threading.Thread(target=lambda: got.update(r=ja.Agent(c, budget=b).decide(state(4500))), daemon=True)
+    worker.start()
+    assert inside.wait(5)
+    done = threading.Event()
+    stopper = threading.Thread(target=lambda: (got.update(drained=b.cancel(wait=5)), done.set()), daemon=True)
+    stopper.start()
+    assert not done.wait(0.3), "shutdown returned while a send was running"
+    release.set()
+    assert done.wait(5) and got["drained"] is True
+    worker.join(5)
+    assert got["r"].startswith("A")                 # the send that had started completed and was settled
+    with pytest.raises(jc.BudgetStop, match="the run is over"):
+        c.choose({}, "i", OPTIONS)
+    assert calls == [1]
+
+
+def test_shutdown_cancels_an_exchange_in_flight_on_a_real_socket():
+    srv = Loopback(_stall_handler)
+    b = jc.Budget(max_seconds=60)
+    c = jc.JevClient(KEY, b, url=srv.url)
+    out = {}
+
+    def run():
+        try:
+            c.choose({}, "i", OPTIONS)
+        except Exception as e:                       # noqa: BLE001
+            out["exc"] = e
+    w = threading.Thread(target=run, daemon=True)
+    w.start()
+    time.sleep(0.3)
+    t0 = time.monotonic()
+    assert b.cancel(wait=5) is True and time.monotonic() - t0 < 2.0
+    w.join(5)
+    assert isinstance(out["exc"], jc.BudgetStop) and srv.closed.wait(2.0)
+
+
+def test_no_send_begins_after_cancel_returns_with_many_workers():
+    t_lock, n_calls = threading.Lock(), [0]
+
+    def transport(data, headers, timeout):
+        with t_lock:
+            n_calls[0] += 1
+        time.sleep(0.003)
+        return reply("wait")
+
+    b = jc.Budget(max_queries=10**6, max_dollars=1e6)
+    c = jc.JevClient(KEY, b, transport=transport)
+    stop = threading.Event()
+
+    def worker():
+        while not stop.is_set():
+            try:
+                c.choose({}, "i", OPTIONS)
+            except (jc.BudgetStop, jc.ApiFailure):
+                return
+    ws = [threading.Thread(target=worker, daemon=True) for _ in range(8)]
+    for w in ws:
+        w.start()
+    time.sleep(0.15)
+    assert b.cancel(wait=5) is True
+    at_cancel = n_calls[0]
+    for w in ws:
+        w.join(5)
+    stop.set()
+    assert n_calls[0] == at_cancel > 0 and b.inflight == 0 and b._sending == 0
+
+
+# --- finding 3: the signal guard over the join and the publication (a real signal in a real subprocess) -------------------------
+
+DRIVER = textwrap.dedent('''
+    import os, sys, threading, time
+    from pathlib import Path
+    root, variant, out, tmp = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
+    sys.path[:0] = [str(root / "tools"), str(root / "tools" / "pc")]
+    import buildpath, jev_agent, jev_client, jev_play, jev_run, smoke
+    for n in ("redux", "cue", "elf", "exe"):
+        (tmp / n).write_text("x")
+    child = tmp / "child.py"
+    child.write_text(CHILD)
+    smoke.elf_symbols = lambda elf: []
+    smoke.write_syms = lambda elf, path, ranges=None: Path(path).write_text("")
+    smoke.syms_lua = lambda d: ""
+    jev_run.redux_frame.probe_syms = lambda symbols, exe: {k: 0 for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")}
+    smoke.redux_command = lambda *a, **k: [sys.executable, str(child), "-interpreter"]
+    jev_run.SCRATCH_PARENT = root / "build" / "pc" / ("jev-work-" + variant)
+    os.environ["MARKER"] = str(tmp / "marker")
+    os.environ["VARIANT"] = variant
+    if variant == "settle":
+        # a real client over a mocked transport that blocks until the budget is cancelled; the signal arrives during the cancellation and
+        # the worker is slow to settle the reservation and write the outcome: both must still be in the artifacts
+        jev_client.load_key = lambda *a, **k: "sk-test-0123456789abcdef"
+        def https(self, data, headers, timeout):
+            ev = threading.Event()
+            unhook = self.budget.on_cancel(ev.set)
+            Path(os.environ["MARKER"]).write_text("x")
+            try:
+                ev.wait(60)
+            finally:
+                unhook()
+            raise TimeoutError("cancelled")
+        jev_client.JevClient._https = https
+        real_settle = jev_client.Budget.settle
+        def settle(self, *a, **k):
+            time.sleep(0.5)
+            return real_settle(self, *a, **k)
+        jev_client.Budget.settle = settle
+        real_cancel = jev_client.Budget.cancel
+        def cancel(self, *a, **k):
+            os.kill(os.getpid(), 15)
+            time.sleep(0.2)                          # the guard has recorded it; the cancellation goes on
+            return real_cancel(self, *a, **k)
+        jev_client.Budget.cancel = cancel
+    elif variant == "join":
+        def blocking(self, state, instructions, criteria):
+            Path(os.environ["MARKER"]).write_text("x")
+            threading.Event().wait(60)
+        jev_agent.RandomDecider.choose = blocking
+        real_cancel = jev_client.Budget.cancel
+        def cancel(self, *a, **k):
+            print("ON_STOP", flush=True)
+            return real_cancel(self, *a, **k)
+        jev_client.Budget.cancel = cancel
+    else:
+        kill_at = int(variant.split("_")[1])
+        real_publish, calls = buildpath.publish_confined, [0]
+        def publish(*a, **k):
+            calls[0] += 1
+            if calls[0] == kill_at:
+                os.kill(os.getpid(), 15)
+                time.sleep(0.2)                      # the handler runs; a process without a guard is dead here
+            return real_publish(*a, **k)
+        buildpath.publish_confined = publish
+    rc = jev_play.main(["play"] + ([] if variant == "settle" else ["--dry-run"]) + ["--seed", "1", "--out", out, "--redux", str(tmp / "redux"), "--cue", str(tmp / "cue"),
+                        "--elf", str(tmp / "elf"), "--exe", str(tmp / "exe"), "--check-replay", "0", "--max-queries", "5",
+                        "--end-pass", "5000", "--preamble", "none"])
+    print("RC", rc, flush=True)
+    sys.exit(rc)
+''')
+
+CHILD = textwrap.dedent('''
+    import os, sys, time
+    from pathlib import Path
+    fd = os.open(os.environ["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+    os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n")
+    if os.environ["VARIANT"] in ("join", "settle"):
+        for _ in range(200):
+            if Path(os.environ["MARKER"]).exists():
+                break
+            time.sleep(0.05)
+    else:
+        afd = os.open(os.environ["MML_JEV_ACTION_FIFO"], os.O_RDONLY | os.O_NONBLOCK)
+        for _ in range(200):
+            try:
+                if os.read(afd, 100):
+                    break
+            except BlockingIOError:
+                pass
+            time.sleep(0.05)
+    log = "jev mode=live\\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\nact pass=4500 buttons=UP hold=6\\n"
+    if os.environ["VARIANT"] not in ("join", "settle"):
+        log += "end pass=4506 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\\n"
+    Path(os.environ["MML_JEV_LOG"]).write_text(log)
+    Path(os.environ["MML_SMOKE_RESULT"]).write_text("jev-probe ok\\n")
+''')
+
+
+def _run_driver(tmp_path, variant, on_line=None):
+    drv = tmp_path / "driver.py"
+    drv.write_text("CHILD = " + repr(CHILD) + "\n" + DRIVER)
+    out = f"build/pc/jev/test-sig-{variant}"
+    subprocess.run(["rm", "-rf", str(jev_play.ROOT / out), str(jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant))], check=True)
+    p = subprocess.Popen([sys.executable, "-I", str(drv), str(jev_play.ROOT), variant, out, str(tmp_path)], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True)
+    lines = []
+    try:
+        for line in p.stdout:
+            lines.append(line)
+            if on_line:
+                on_line(p, line)
+        p.wait(30)
+        err = p.stderr.read()
+    finally:
+        if p.poll() is None:
+            p.kill()
+    return p.returncode, "".join(lines), err, jev_play.ROOT / out, jev_play.ROOT / "build" / "pc" / ("jev-work-" + variant)
+
+
+def _signal_on(marker):
+    sent = []
+
+    def on_line(p, line):
+        if marker in line and not sent:
+            time.sleep(0.4)                       # the join is under way
+            p.send_signal(signal.SIGTERM)
+            sent.append(1)
+    return on_line
+
+
+def test_sigterm_during_the_join_runs_the_whole_cleanup_and_exits_143(tmp_path):
+    """The r2 reproduction: real smoke.run_group, a real child standing in for Redux, the player thread blocked in a decision; SIGTERM
+    arrives while run_probe joins that thread. The process must finish the cleanup (logs, partial script, result) and exit 143, not -15."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, "join", _signal_on("ON_STOP"))
+    assert rc == 143, (rc, out, err)
+    assert "RC 143" in out and "INCOMPLETE press script" in out
+    assert (base / "script.txt").read_text().startswith("# INCOMPLETE") and "pass:4500 UP,6" in (base / "script.txt").read_text()
+    assert json.loads((base / "result.json").read_text())["complete"] is False
+    assert "act pass=4500" in (base / "probe.log").read_text() and (base / "redux.log").is_file()
+    assert not scratch.exists() or not list(scratch.iterdir())                  # the scratch directory went after the publication
+
+
+def test_sigterm_during_the_cancellation_keeps_the_unknown_outcome_in_the_log_and_the_result(tmp_path):
+    """The r3 reproduction through `jev_play.main`, the real client and a real RequestLog (HTTP mocked, no key): a real SIGTERM arrives during
+    `Budget.cancel`, the worker's exchange ends as a timeout and it is slow to settle (0.5 s). Shutdown must wait for the settlement and the
+    outcome record: `requests.jsonl` holds the request and its outcome, `result.json` the 65,536-token reservation of the unknown outcome."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, "settle")
+    assert rc == 143, (rc, out, err)
+    recs = [json.loads(l) for l in (base / "requests.jsonl").read_text().splitlines()]
+    assert [(r["event"], r.get("result")) for r in recs] == [("request", None), ("outcome", "timeout")], recs
+    res = json.loads((base / "result.json").read_text())
+    assert res["complete"] is False
+    assert "0 input tokens reported + 65536 reserved for 1 attempts without usage = $0.0028" in res["budget"], res["budget"]
+    assert "act pass=4500" in (base / "probe.log").read_text() and (base / "script.txt").is_file()
+
+
+def test_a_successful_answer_is_pending_until_it_is_settled_and_logged():
+    """The send counter covers the answer's own settlement and outcome record: a shutdown that starts while they are under way waits."""
+    inside, release, logged = threading.Event(), threading.Event(), []
+    b = jc.Budget()
+
+    def log(rec):
+        if rec["event"] == "outcome":
+            inside.set()
+            release.wait(5)
+        logged.append(rec["event"])
+    c = jc.JevClient(KEY, b, transport=Transport(reply("forward")), log=log)
+    t = threading.Thread(target=lambda: c.choose({}, "i", OPTIONS), daemon=True)
+    t.start()
+    assert inside.wait(5)
+    assert b.cancel(wait=0.2) is False and logged == ["request"]         # the outcome record is still being written
+    release.set()
+    t.join(5)
+    assert b.cancel(wait=5) is True and logged == ["request", "outcome"] and b.confirmed == 700 and b.inflight == 0
+
+
+@pytest.mark.parametrize("n, complete", [(1, False), (3, True)])
+def test_sigterm_during_a_publication_is_held_until_the_artifacts_are_out(tmp_path, n, complete):
+    """A SIGTERM sent to itself inside the n-th publication (1 = probe.log in run_probe's cleanup; 3 = script.txt after a finished run):
+    nothing is cut short, every artifact lands, the exit status is the signal's."""
+    rc, out, err, base, scratch = _run_driver(tmp_path, f"pub_{n}")
+    assert rc == 143, (rc, out, err)
+    assert (base / "probe.log").is_file() and (base / "script.txt").is_file()
+    assert json.loads((base / "result.json").read_text())["complete"] is complete
+    assert not scratch.exists() or not list(scratch.iterdir())
+
+
+# --- finding 4: the collected logs are published on the signal and join-failure paths ---------------------------------------
+
+def _probe_run_group(raises, *, swap=None, victim=None):
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux line 1\nredux line 2\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nS pass=1 cd=0 stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        if swap is not None:
+            swap.unlink()
+            swap.symlink_to(victim)
+        raise raises
+    return run_group
+
+
+@pytest.mark.parametrize("swapped", [None, "probe", "redux", "tee"])
+def test_a_signal_publishes_the_collected_logs_before_the_scratch_directory_goes(monkeypatch, tmp_path, swapped):
+    out = Path("build/pc/jev/test-sig-logs")
+    tee = Path("build/pc/jev/test-sig-logs-tee/redux.tee")
+    root = jev_run.ROOT
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    for d in (out, tee.parent):
+        (root / d).mkdir(parents=True, exist_ok=True)
+    targets = {"probe": root / out / "probe.log", "redux": root / out / "redux.log", "tee": root / tee}
+    for t in targets.values():
+        t.unlink(missing_ok=True)
+        t.write_text("old")
+    swap = targets.get(swapped)
+    scratch = root / "build" / "pc" / "jev-work-test-sig-logs"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", scratch)
+    kw = fake_redux(monkeypatch, tmp_path, _probe_run_group(smoke.Terminated(15), swap=swap, victim=victim))
+    got = []
+    with pytest.raises(smoke.Terminated) as e:                     # the signal outcome is what propagates, a refusal changes nothing
+        jev_run.run_probe("replay", [], out, end_pass=5, log=tee, on_log=got.append, **kw)
+    assert e.value.signum == 15 and victim.read_text() == "precious"
+    for name, t in targets.items():
+        if name == swapped:
+            assert t.is_symlink()                                  # refused: the link stays, nothing was written through it
+        else:
+            assert not t.is_symlink() and t.read_text() != "old", name
+    if swapped != "probe":
+        assert "S pass=1" in targets["probe"].read_text() and "S pass=1" in got[0]
+    if swapped != "redux":
+        assert targets["redux"].read_text() == "redux line 1\nredux line 2\n"
+    if swapped != "tee":
+        assert targets["tee"].read_text() == "redux line 1\nredux line 2\n"
+    assert not scratch.exists() or not list(scratch.iterdir())
+    for t in targets.values():
+        t.unlink(missing_ok=True)
+
+
+def test_a_signal_during_a_publication_that_the_destination_refuses_still_publishes_the_other_logs(monkeypatch, tmp_path):
+    """The two events together: the normal publication's first destination (probe.log) is swapped for a link and a real SIGTERM arrives
+    inside that publication. The refusal ends the strict call; the cleanup still publishes redux.log and the --log copy, then the signal's
+    status propagates."""
+    out = Path("build/pc/jev/test-sig-pub-link")
+    tee = Path("build/pc/jev/test-sig-pub-link-tee/redux.tee")
+    root = jev_run.ROOT
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    for d in (out, tee.parent):
+        (root / d).mkdir(parents=True, exist_ok=True)
+    probe, redux_log = root / out / "probe.log", root / out / "redux.log"
+    for t in (probe, redux_log, root / tee):
+        t.unlink(missing_ok=True)
+    scratch = root / "build" / "pc" / "jev-work-test-sig-pub-link"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", scratch)
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux line 1\nredux line 2\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nS pass=1 cd=0 stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        return FakeRun()
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    real, calls = buildpath.publish_confined, []
+
+    def publish(dest, text, what, **k):
+        calls.append(what)
+        if what == "the probe log" and len(calls) == 1:
+            probe.symlink_to(victim)
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(0.2)                                    # the guard records it; the publication goes on and is refused
+        return real(dest, text, what, **k)
+    monkeypatch.setattr(buildpath, "publish_confined", publish)
+    with pytest.raises(smoke.Terminated) as e:
+        jev_run.run_probe("replay", [], out, end_pass=5, log=tee, **kw)
+    assert e.value.signum == 15 and victim.read_text() == "precious" and probe.is_symlink()
+    assert redux_log.read_text() == "redux line\n"                # r.tail of the finished run
+    assert (root / tee).read_text() == "redux line 1\nredux line 2\n"
+    assert not scratch.exists() or not list(scratch.iterdir())
+    for t in (probe, redux_log, root / tee):
+        t.unlink(missing_ok=True)
+
+
+def test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error(monkeypatch, tmp_path):
+    out = Path("build/pc/jev/test-join-logs")
+    release = threading.Event()
+
+    def decide(s):
+        release.wait(10)
+        return "A UP 6"
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(log).write_text("redux says hi\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=live\nact pass=4500 buttons=UP hold=6\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("")
+        fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+        os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        os.close(fd)
+        time.sleep(0.3)
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    with pytest.raises(jev_run.RunFailed, match="did not stop in time"):
+        jev_run.run_probe("live", [], out, end_pass=9000, decide=decide, join_s=0.3, **kw)
+    release.set()
+    assert "act pass=4500" in (jev_run.ROOT / out / "probe.log").read_text()
+    assert (jev_run.ROOT / out / "redux.log").read_text() == "redux line\n"
+
+
+def test_play_after_a_signal_leaves_the_probe_log_with_the_partial_script(monkeypatch, tmp_path, capsys):
+    out = "build/pc/jev/test-sig-play"
+    monkeypatch.setattr(jev_run, "SCRATCH_PARENT", jev_run.ROOT / "build" / "pc" / "jev-work-test-sig-play")
+    kw = fake_redux(monkeypatch, tmp_path, _probe_run_group(smoke.Terminated(15)))
+    rc = jev_play.main(["play", "--dry-run", "--out", out, "--check-replay", "0", "--preamble", "none", "--redux", str(kw["redux"]),
+                        "--cue", str(kw["cue"]), "--elf", str(kw["elf"]), "--exe", str(kw["exe"])])
+    base = jev_play.ROOT / out
+    assert rc == 143
+    assert "S pass=1" in (base / "probe.log").read_text() and (base / "script.txt").is_file() and (base / "result.json").is_file()
