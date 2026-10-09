@@ -598,9 +598,9 @@ void func_80108648(StgRec *arg0) {
         arg0->state = 1;
         if (arg0->f35C != 0) {
             arg0->pos = arg0->f354;
-            m->fix.x = m->pos.x << 16;
-            m->fix.y = m->pos.y << 16;
-            m->fix.z = m->pos.z << 16;
+            m->fix.x = (s32)((u32)m->pos.x << 16);
+            m->fix.y = (s32)((u32)m->pos.y << 16);
+            m->fix.z = (s32)((u32)m->pos.z << 16);
             arg0->f56 = arg0->f352;
         }
         arg0->f35C = 1 - arg0->f35C;
