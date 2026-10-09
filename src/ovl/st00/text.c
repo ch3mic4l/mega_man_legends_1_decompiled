@@ -1137,7 +1137,7 @@ void func_8010388C(StgRec *arg0) {
 }
 
 extern s16 D_800B5206[];
-s16 func_80031198(StgPos *, u8 *);
+s32 func_80031198(SVECTOR *, SVECTOR *);
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_8010388C's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
@@ -1151,7 +1151,7 @@ void func_80103B58(StgRec *arg0) {
     s32 h;
     u16 f;
 
-    *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((StgPos *)D_800B51C4, (u8 *)&arg0->pos) - *(u16 *)D_800B5206;
+    *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206;
     switch (arg0->state) {
     case 0:
         arg0->state = 1;
@@ -1289,7 +1289,7 @@ void func_80104078(StgRec *arg0) {
 }
 
 extern StgPos D_8011BF08;
-s16 func_80031198(StgPos *, u8 *);
+s32 func_80031198(SVECTOR *, SVECTOR *);
 
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by func_80102600 when group flag bit 1 is set; always returns 1): the group
  * word +0x14 gives the tick (low 24 bits) and the mode bits (0x38000000; none: sound 0xA3). The tick is taken off +0x6E (the old value goes to +0xB2); at or below
@@ -1331,7 +1331,7 @@ s32 func_801041B0(StgRec *arg0) {
                 }
                 func_8001A050(0xA2, &arg0->pos);
                 if (*(u16 *)(s + 0x22) & 1) {
-                    *(s16 *)(s + 0x44) = func_80031198(&arg0->pos, s + 0x1C);
+                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)(s + 0x1C));
                     if ((((arg0->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
                         arg0->f09 = 7;
                         arg0->f56 = *(u16 *)(s + 0x44);
@@ -1340,7 +1340,7 @@ s32 func_801041B0(StgRec *arg0) {
                         arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 } else {
-                    *(s16 *)(s + 0x44) = func_80031198(&D_8011BF08, s + 0x1C);
+                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_8011BF08, (SVECTOR *)(s + 0x1C));
                     if ((((*(s16 *)(s + 0x44) - arg0->f56) + 0x400) & 0xFFF) < 0x800) {
                         arg0->f09 = 8;
                         arg0->f56 = *(u16 *)(s + 0x44);

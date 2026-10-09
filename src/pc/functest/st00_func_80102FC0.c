@@ -41,6 +41,7 @@ void st00__func_80102FC0(void *rec);
 #define TB_LEN 0x400u
 #define DB 0x00182000u /* the descriptors: four of 0x100 bytes, a base 0x80 into each */
 #define DB_LEN 0x400u
+#define FIXW 0xC0DE0020u /* the word +0x20 the cases start with */
 
 enum { EV_SOUND = 1, EV_MOVE, EV_PROBE, EV_HEIGHT, EV_F4078 };
 
@@ -48,6 +49,8 @@ typedef struct {
     int kind;
     s32 a, b, c;
     u32 snap[6]; /* state, fAC, counter, group +8, group flags, group +0x34 */
+    u8 rec[REC_LEN]; /* the whole record at the call: every byte a callee may read through the pointer it gets */
+    u8 posb[8];      /* func_8001A050's call: the eight bytes at the position pointer it was given (what the real function copies) */
 } Ev;
 #define MAXEV 8
 
@@ -61,6 +64,7 @@ typedef struct {
     u16 cnt, flags;
     s16 g6, g8, g34;
     s16 pos_y, pos2_y;
+    u8 pos[8]; /* the position at +0x14 (x, y, z, w): bytes 2 and 3 are pos_y */
     s32 height;
     int kseg1;     /* the word D_80098844 and the table entries address KSEG1 */
     u8 dbyte;      /* the descriptor byte the case reads */
@@ -77,6 +81,8 @@ static unsigned g_hook_bad;
 
 static u32 desc_off(u8 f02) { return DB + 0x100u * (f02 % 4u) + 0x80u; }
 
+static void rec_ram(u8 *rec) { memcpy(rec, ps1ram + REC, REC_LEN); }
+
 static void snap_ram(u32 *s) {
     s[0] = ps1ram[REC + 0xA];
     s[1] = ps1ram[REC + 0xAC];
@@ -90,7 +96,7 @@ static void snap_ram(u32 *s) {
     memcpy(&s[5], ps1ram + G + 0x34, 2);
 }
 
-static void ev_add(Log *lg, int kind, s32 a, s32 b, s32 c, const u32 *snap) {
+static void ev_add(Log *lg, int kind, s32 a, s32 b, s32 c, const u32 *snap, const u8 *rec, const u8 *posb) {
     Ev *e;
 
     if (lg->n >= MAXEV) {
@@ -103,43 +109,43 @@ static void ev_add(Log *lg, int kind, s32 a, s32 b, s32 c, const u32 *snap) {
     e->b = b;
     e->c = c;
     memcpy(e->snap, snap, sizeof(e->snap));
+    memcpy(e->rec, rec, REC_LEN);
+    if (posb != NULL) {
+        memcpy(e->posb, posb, 8);
+    } else {
+        memset(e->posb, 0, 8);
+    }
+}
+/* the event of a double: the state and the whole record as they are in ps1ram at the call */
+static void ev_ram(Log *lg, int kind, s32 a, s32 b, s32 c, const u8 *posb) {
+    u32 s[6];
+    static u8 rec[REC_LEN];
+
+    snap_ram(s);
+    rec_ram(rec);
+    ev_add(lg, kind, a, b, c, s, rec, posb);
 }
 
 static void h_sound(s16 id, void *pos) {
-    u32 s[6];
-
-    snap_ram(s);
-    ev_add(&g_log, EV_SOUND, id, (s32)((u8 *)pos - ps1ram) - (s32)REC, 0, s);
+    ev_ram(&g_log, EV_SOUND, id, (s32)((u8 *)pos - ps1ram) - (s32)REC, 0, (u8 *)pos);
 }
 static void h_move(u8 *rec, s32 a, s32 b, s32 c) {
-    u32 s[6];
-
     g_hook_rec_ok &= rec == ps1ram + REC;
-    snap_ram(s);
-    ev_add(&g_log, EV_MOVE, a, b, c, s);
+    ev_ram(&g_log, EV_MOVE, a, b, c, NULL);
 }
 static s32 h_probe(u8 *rec) {
-    u32 s[6];
-
     g_hook_rec_ok &= rec == ps1ram + REC;
-    snap_ram(s);
-    ev_add(&g_log, EV_PROBE, 0, 0, 0, s);
+    ev_ram(&g_log, EV_PROBE, 0, 0, 0, NULL);
     return 0x5A5A;
 }
 static s32 h_height(u8 *rec) {
-    u32 s[6];
-
     g_hook_rec_ok &= rec == ps1ram + REC;
-    snap_ram(s);
-    ev_add(&g_log, EV_HEIGHT, 0, 0, 0, s);
+    ev_ram(&g_log, EV_HEIGHT, 0, 0, 0, NULL);
     return g_height;
 }
 /* func_80104078 runs for real: its first act is func_80031518, whose double answers 0 (no actor), so it stores 0 to +0x374 and returns; its own test: st00_func_80104078.c */
 static u8 *h_alloc(void) {
-    u32 s[6];
-
-    snap_ram(s);
-    ev_add(&g_log, EV_F4078, 0, 0, 0, s);
+    ev_ram(&g_log, EV_F4078, 0, 0, 0, NULL);
     return NULL;
 }
 
@@ -164,7 +170,11 @@ static void build(SfImg *m, const Case *c) {
     sf_st16(m, G + 6, (u16)c->g6);
     sf_st16(m, G + 8, (u16)c->g8);
     sf_st16(m, G + 0x34, (u16)c->g34);
+    for (i = 0; i < 8; i++) {
+        sf_st8(m, REC + 0x14 + i, c->pos[i]);
+    }
     sf_st16(m, REC + 0x16, (u16)c->pos_y);
+    sf_st32(m, REC + 0x20, FIXW);
     sf_st16(m, REC + 0x2E, (u16)c->pos2_y);
     sf_st8(m, desc_off(c->f02) + (u32)((s32)c->g6 * 16 + 0xC), c->dbyte);
     sf_st8(m, desc_off(c->f02) + (u32)((s32)c->g6 * 16 + 0xB), (u8)(c->dbyte ^ 0x55u));
@@ -181,9 +191,15 @@ static void m_snap(SfImg *m, u32 *s) {
 }
 static void m_ev(SfImg *m, Log *lg, int kind, s32 a, s32 b, s32 c) {
     u32 s[6];
+    u8 rec[REC_LEN], posb[8];
+    unsigned i;
 
     m_snap(m, s);
-    ev_add(lg, kind, a, b, c, s);
+    for (i = 0; i < REC_LEN; i++) {
+        rec[i] = sf_ld8(m, REC + i);
+    }
+    memcpy(posb, rec + 0x14, 8);
+    ev_add(lg, kind, a, b, c, s, rec, kind == EV_SOUND ? posb : NULL);
 }
 
 /* the height block, after func_8002FEA4's event */
@@ -191,8 +207,17 @@ static void m_move(SfImg *m, Log *lg, s32 a, s32 hgt) {
     s32 y, d;
     u32 i;
 
+    if (g_wrong == 12) {
+        sf_st16(m, REC + 0x16, (u16)hgt); /* the height stored before the move */
+    }
+    if (g_wrong == 13) {
+        sf_st32(m, REC + 0x20, (u32)hgt << 16); /* the fixed position stored before the move */
+    }
     m_ev(m, lg, EV_MOVE, a, 0, 0);
     m_ev(m, lg, EV_PROBE, 0, 0, 0);
+    if (g_wrong == 14) {
+        sf_st16(m, REC + 0x16, (u16)hgt); /* the height stored between the probe and the height call */
+    }
     m_ev(m, lg, EV_HEIGHT, 0, 0, 0);
     sf_st16(m, REC + 0x16, (u16)hgt);
     sf_st32(m, REC + 0x20, (u32)hgt << 16);
@@ -230,6 +255,9 @@ static void model(SfImg *m, const Case *c, Log *lg) {
         sf_st16(m, G + 4, 0xD);
         if (g_wrong != 1) {
             sf_st16(m, G + 8, 0);
+        }
+        if (g_wrong == 11) {
+            sf_st16(m, REC + 0x16, 0); /* pos.y cleared before the sound call */
         }
         m_ev(m, lg, EV_SOUND, 0xB1, 0x14, 0);
         if (g_wrong == 1) {
@@ -308,7 +336,7 @@ typedef struct {
 } Row;
 
 #define CASE(st, cn, g6_, fl, f02_, fac_, hh, py, p2y) \
-    {.state = (st), .cnt = (cn), .g6 = (g6_), .flags = (fl), .f02 = (f02_), .fac = (fac_), .height = (hh), .pos_y = (py), .pos2_y = (p2y), .g8 = 0x1234, .g34 = 0x2345, .dbyte = 0x9C}
+    {.state = (st), .cnt = (cn), .g6 = (g6_), .flags = (fl), .f02 = (f02_), .fac = (fac_), .height = (hh), .pos_y = (py), .pos2_y = (p2y), .g8 = 0x1234, .g34 = 0x2345, .dbyte = 0x9C, .pos = {0xA1, 0xA2, 0, 0, 0xA5, 0xA6, 0xA7, 0xA8}}
 
 static const Row rows[] = {
     {"state 0: sound, then the first move", CASE(0, 0x7777, 0, 0x20, 0, 0, 100, 7, 100), 1, 0x15, 0xC, 0x20, 0, 0x2345, 100, 100u << 16, 0, 4,
@@ -378,6 +406,19 @@ static unsigned check_row(const Row *r, SfImg *m, SfImg *pre, const Log *lg, con
         if (r->kind[i] == EV_SOUND) {
             RK(lg->e[i].snap[3] == 0); /* +8 is cleared before the call (the store sits in its delay slot) */
         }
+        /* the memory a callee reads, as the call finds it. No store to the position (+0x14: x, y, z, w), the fixed position (+0x20) or +0x2E happens before the last
+         * call (the height is stored after func_80048E6C returns), so every event sees the case's own bytes, written down here by hand */
+        {
+            const u8 exp[8] = {0xA1, 0xA2, (u8)r->c.pos_y, (u8)((u16)r->c.pos_y >> 8), 0xA5, 0xA6, 0xA7, 0xA8};
+
+            RK(memcmp(lg->e[i].rec + 0x14, exp, 8) == 0);
+            if (r->kind[i] == EV_SOUND) {
+                RK(memcmp(lg->e[i].posb, exp, 8) == 0);
+            }
+            RK(lg->e[i].rec[0x20] == (FIXW & 0xFF) && lg->e[i].rec[0x21] == ((FIXW >> 8) & 0xFF) && lg->e[i].rec[0x22] == ((FIXW >> 16) & 0xFF) && lg->e[i].rec[0x23] == (FIXW >> 24));
+            RK(lg->e[i].rec[0x2E] == (u8)r->c.pos2_y && lg->e[i].rec[0x2F] == (u8)((u16)r->c.pos2_y >> 8));
+            RK(lg->e[i].snap[1] == (r->kind[i] == EV_SOUND ? 0x15u : r->kind[i] == EV_F4078 ? r->fac : (r->c.state == 0 ? 0x15u : r->c.fac)));
+        }
     }
     return fx_fail - before;
 }
@@ -412,6 +453,8 @@ static void run_case(const Case *c, const char *what) {
         for (i = 0; i < mlog.n; i++) {
             FT_CHECK(g_log.e[i].kind == mlog.e[i].kind && g_log.e[i].a == mlog.e[i].a && g_log.e[i].b == mlog.e[i].b && g_log.e[i].c == mlog.e[i].c);
             FT_CHECK(memcmp(g_log.e[i].snap, mlog.e[i].snap, sizeof(mlog.e[i].snap)) == 0);
+            FT_CHECK(memcmp(g_log.e[i].rec, mlog.e[i].rec, REC_LEN) == 0); /* every byte of the record a callee could read */
+            FT_CHECK(memcmp(g_log.e[i].posb, mlog.e[i].posb, 8) == 0);
         }
     }
     if (c->state >= 5) {
@@ -454,7 +497,7 @@ void functest_st00_func_80102FC0(void) {
     }
 
     /* the flawed models: each must be rejected by at least one literal row */
-    for (w = 1; w <= 10; w++) {
+    for (w = 1; w <= 14; w++) {
         flawed = 0;
         for (i = 0; i < nrows; i++) {
             SfImg pre, m;
@@ -491,6 +534,9 @@ void functest_st00_func_80102FC0(void) {
         c.g8 = (s16)sf_rng();
         c.g34 = (s16)sf_rng();
         c.pos_y = (s16)sf_rng();
+        for (w = 0; w < 8; w++) {
+            c.pos[w] = (u8)sf_rng();
+        }
         c.height = sf_rng() % 3u ? (s32)(c.pos_y + (s32)(sf_rng() % 100u) - 50) : (s32)sf_rng();
         c.pos2_y = sf_rng() % 4u ? (s16)(c.height + (s32)(sf_rng() % 100u) - 50) : (s16)sf_rng();
         c.kseg1 = (int)(sf_rng() & 1u);
