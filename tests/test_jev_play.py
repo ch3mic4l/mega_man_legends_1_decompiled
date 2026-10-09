@@ -654,6 +654,80 @@ def test_an_escape_mode_confirm_of_a_question_counts_for_the_flip():
     assert a.want_sel == 0 and a.answer_flips == 1
 
 
+def test_a_question_loop_with_a_flipping_selection_ends_the_run():
+    a = ja.Agent(ja.TutorialDecider())
+    replies = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=i % 2, txt=900)) for i in range(1500)]
+    q = [i for i, r in enumerate(replies) if r.startswith("Q ")]
+    assert q and q[0] == ja.WINDOW_RECOVERY_STEPS                                    # 80 question actions, then the quit: 81 steps, ~486 passes
+    assert a.stop_reason.startswith("stuck in a message window") and a.window_escapes == 0
+
+
+def test_a_question_loop_with_a_looping_text_ends_the_run():
+    a = ja.Agent(ja.TutorialDecider())
+    replies = []
+    for i in range(1500):
+        replies.append(a.decide(state(1 + 6 * i, msg=1, ask=1, sel=a.want_sel, txt=900 if i % 2 == 0 else 300)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q stuck in a message window") and len(replies) <= ja.WINDOW_RECOVERY_STEPS + 1
+    assert a.window_escapes == 0
+
+
+def test_a_new_question_counts_against_the_budget_but_text_progress_restores_it():
+    a = ja.Agent(ja.TutorialDecider())
+    a.decide(state(1, msg=1, txt=500))
+    for i in range(10):                                                              # ten questions, each its select/confirm, the text moving on
+        a.decide(state(7 + 24 * i, msg=1, ask=1, sel=0, txt=600 + 50 * i))
+        a.decide(state(13 + 24 * i, msg=1, ask=1, sel=1, txt=600 + 50 * i))
+        a.decide(state(19 + 24 * i, msg=1, ask=0, txt=620 + 50 * i))
+    assert a.stop_reason is None and a.win_recovery <= 2
+
+
+def test_a_confirmed_answer_stays_pending_across_a_non_question_state():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 20))
+    a.decide(state(1, msg=1, txt=500))
+    assert a.decide(state(7, msg=1, ask=1, sel=1, txt=900)) == "A CROSS 4"
+    a.decide(state(13, msg=1, ask=0, txt=900))                                       # the question is gone, the text has not moved
+    assert a.confirmed_question and a.want_sel == 1
+    a.decide(state(19, msg=1, ask=0, txt=900))
+    a.decide(state(25, msg=1, ask=0, txt=300))                                       # now the text began again: that answer flips
+    assert a.want_sel == 0 and a.answer_flips == 1 and not a.confirmed_question
+    assert a.decide(state(31, msg=1, ask=1, sel=1, txt=900)) == "A LEFT 6"
+
+
+def test_an_escape_confirm_stays_pending_across_a_non_question_state():
+    a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 400))
+    r = [a.decide(state(1 + 6 * i, msg=1, ask=1, sel=1, txt=900)) for i in range(ja.WINDOW_IDLE_AFTER + 2)]
+    assert r[-1] == "A CROSS 4" and a.confirmed_question
+    a.decide(state(1100, msg=1, ask=0, txt=900))
+    a.decide(state(1106, msg=1, ask=0, txt=900))
+    a.decide(state(1112, msg=1, ask=0, txt=300))
+    assert a.want_sel == 0 and a.answer_flips == 1
+
+
+def test_the_pending_answer_is_consumed_by_its_outcome():
+    def pending():
+        a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 20))
+        a.decide(state(1, msg=1, txt=500))
+        a.decide(state(7, msg=1, ask=1, sel=1, txt=900))
+        assert a.confirmed_question
+        return a
+    a = pending()
+    a.decide(state(13, msg=1, ask=0, txt=950))                                       # the text went past its high-water mark: it worked
+    assert not a.confirmed_question
+    a.decide(state(19, msg=1, ask=0, txt=300))
+    assert a.want_sel == 1 and a.answer_flips == 0
+    a = pending()
+    a.decide(state(13, msg=1, ask=0, txt=900))
+    a.decide(state(19, msg=1, ask=1, sel=0, txt=900))                                # a different question appears
+    assert not a.confirmed_question
+    a.decide(state(25, msg=1, ask=0, txt=300))
+    assert a.answer_flips == 0
+    a = pending()
+    a.decide(state(13, x=300))                                                       # the window closed
+    assert not a.confirmed_question
+
+
 def test_the_window_memory_resets_when_the_window_closes():
     a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 100))
     for i in range(ja.WINDOW_IDLE_AFTER + 2):

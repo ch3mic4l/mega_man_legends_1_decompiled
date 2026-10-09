@@ -21,9 +21,8 @@ WINDOW_IDLE_AFTER = 30  # steps with a window open and nothing about it changing
 WINDOW_MAX_STEPS = 300  # steps a window may stay open (the first tutorial's is ~150 at the play path's pace) before the code tries things
 WINDOW_RESTARTS = 4     # text restarts in one window episode before the code tries things
 RESTART_BACK = 0x10     # bytes: a parse position that moves back by more than this is the text starting again
-WINDOW_RECOVERY_STEPS = 80   # escape buttons (ten rounds of WINDOW_ESCAPE, ~480 passes) with no progress before the run quits
+WINDOW_RECOVERY_STEPS = 80   # decisions of the window code (question actions and escape buttons alike; ~480 passes) with no progress before the run quits
 HURT_FIRE_STEPS = 3     # steps of lock-on fire after a step in which health was lost (the second real run: 9 hits, Jev never shot)
-WINDOW_ASK_CREDITS = 4  # questions per window episode whose first sight counts as progress (a question loop cannot reset the allowance for ever)
 
 # option -> (buttons, hold in passes (None = the step length), description). The buttons are the ones the play path uses
 # (docs/hard.md, "The play path"); START and SELECT are not offered.
@@ -121,7 +120,6 @@ class Agent:
         self.win_escape = 0
         self.win_recovery = 0              # escape buttons since the last progress
         self.win_txt_max = 0               # the furthest the text got in this episode
-        self.win_ask_credits = 0
         self.want_sel = 1                  # the answer the code gives to a question: 1 = the second (the first tutorial's "again?" is No)
         self.confirmed_question = False
         self.confirmed_sel = 1
@@ -171,27 +169,25 @@ class Agent:
         selected answer, which slots are open) and restarts of the text (the parse position jumps back)."""
         if s["msg"] == 0:
             self.win_steps = self.win_idle = self.win_restarts = self.win_escape = self.win_recovery = 0
-            self.win_txt_max = self.win_ask_credits = 0
+            self.win_txt_max = 0
             self.confirmed_question = False
             return
         was_open = self.prev is not None and self.prev["msg"] != 0
         self.win_steps += 1
         self.max_win_steps = max(self.max_win_steps, self.win_steps)
         if not was_open:
-            self.win_idle = self.win_restarts = self.win_escape = self.win_recovery = self.win_ask_credits = 0
+            self.win_idle = self.win_restarts = self.win_escape = self.win_recovery = 0
             self.win_txt_max = s.get("txt", 0)
             return
         sig = lambda t: (t["msg"], t.get("ask", 0), t.get("sel", 0), t.get("txt", 0))  # noqa: E731
         self.win_idle = self.win_idle + 1 if sig(s) == sig(self.prev) else 0
-        # progress ends the recovery allowance's count: the text got further than ever in this episode (a looping text does not), a question
-        # appeared (the first WINDOW_ASK_CREDITS times), the player moved or the health changed
+        # progress ends the recovery allowance's count: the text got further than ever in this episode (a looping text does not), the
+        # player moved or the health changed (a new question, a changed selection or a text going back and forth are not progress)
         progress = False
         if s.get("txt", 0) > self.win_txt_max:
             self.win_txt_max = s.get("txt", 0)
             progress = True
-        if s.get("ask", 0) and not self.prev.get("ask", 0) and self.win_ask_credits < WINDOW_ASK_CREDITS:
-            self.win_ask_credits += 1
-            progress = True
+            self.confirmed_question = False        # the text got past where the confirmed answer was given: the answer worked
         if abs(s["x"] - self.prev["x"]) + abs(s["z"] - self.prev["z"]) >= MOVE_EPS or s["hp"] != self.prev["hp"]:
             progress = True
         if progress:
@@ -202,7 +198,9 @@ class Agent:
                 # the question was confirmed and the text began again: that answer sends the text round, take the other one next time
                 self.want_sel = self.confirmed_sel ^ 1
                 self.answer_flips += 1
-        self.confirmed_question = False
+                self.confirmed_question = False
+        if s.get("ask", 0) and not self.prev.get("ask", 0):
+            self.confirmed_question = False        # a question appears with no restart in between: the confirmed answer led somewhere else
 
     def neighbours(self, s):
         cx, cz = cell_of(s["x"], s["z"])
@@ -259,6 +257,9 @@ class Agent:
         if s.get("ask", 0) and self.win_idle < WINDOW_IDLE_AFTER:
             # a question keeps its priority over the duration and restart thresholds: select the wanted answer and confirm it; only a
             # question in which nothing moves for WINDOW_IDLE_AFTER steps falls through to the escape buttons
+            if self.win_recovery >= WINDOW_RECOVERY_STEPS:
+                return WINDOW_QUIT
+            self.win_recovery += 1               # question actions are decisions of the window code too: a question loop is bounded like the escapes
             sel = 1 if s.get("sel", 0) else 0
             if sel != self.want_sel:
                 return "right" if self.want_sel else "left"
@@ -294,7 +295,7 @@ class Agent:
         self.steps += 1
         window = self.window_action(s) if s["msg"] else None
         if window == WINDOW_QUIT:
-            self.stop_reason = f"stuck in a message window: no progress in {WINDOW_RECOVERY_STEPS} escape steps"
+            self.stop_reason = f"stuck in a message window: no progress in {WINDOW_RECOVERY_STEPS} window decisions"
             return "Q " + self.stop_reason[:70]
         if window is not None:
             action, how = window, "window"
