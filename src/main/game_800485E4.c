@@ -3760,7 +3760,22 @@ s32 func_800546B0(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054700);
+/* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag 0x10000000 is set;
+ * the counter runs down by 1 a call, and when it is spent the flag 0x1000000 is cleared and the parse position steps by 3. Returns 0 (the window stays on the command until then). */
+s32 func_80054700(MojiSlot *arg0) {
+    if (!(arg0->flags & 0x1000000)) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt <= 0) {
+        arg0->flags &= 0xFEFFFFFF;
+        arg0->w6C += 3;
+    } else {
+        arg0->cnt--;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn: the window origin x and y (+8, +0xA) are the halfwords after the command byte, the window size in cells (+0x7E, +0x7F) the two
  * bytes after them, and the parse position steps by 7. */
