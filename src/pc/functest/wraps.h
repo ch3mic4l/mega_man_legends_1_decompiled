@@ -34,6 +34,17 @@ extern FtMode *ft_hook_func_8005DC10;
 extern FtRow *ft_hook_func_8001E4C4;
 extern FtNone *ft_hook_st05__func_80107DB4;
 
+/* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
+typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
+typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
+typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
+typedef void FtRecFn(void *rec);                   /* st00__func_80104078 */
+extern FtMove *ft_hook_func_8002FEA4;
+extern FtProbeRec *ft_hook_func_8004B414;
+extern FtProbeRec *ft_hook_func_80048E6C;
+extern FtSound *ft_hook_func_8001A050;
+extern FtRecFn *ft_hook_st00__func_80104078;
+
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
 typedef s32 FtLookup(s32 key);

@@ -958,7 +958,83 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102AE0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102C9C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102FC0.c (pc_functest). The asm switches over the state byte by the
+ * table jtbl_8010008C of the overlay's head data, which a C switch cannot reuse (cc1 emits its own .rodata table), so it cannot byte-match, docs/hard.md. */
+void func_80104078(StgRec *);
+void func_8002FEA4(u8 *, s32, s32, s32);
+s32 func_8004B414(u8 *);
+
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the group's +0x4 is a counter): phase 0 plays sound 0xB1, sets +0xAC = 0x15, the counter to 0xD
+ * and +0x8 to 0, falls into phase 1: the counter counts down; while it stays >= 0 the record is moved by func_8002FEA4 (-0x70) and the height is taken; below 0 the state is 2
+ * and the counter 0 (group +0x6 nonzero) or 0x10, and phase 2 counts it down, at or below 0 state 3, +0xAC + 1, counter 0xB and func_80104078. Phase 3 counts down: while
+ * >= 0 the move is by -counter * 32 and the height is taken; below 0 state 4 and counter 6. Phase 4 counts down: while >= 0 the move is by 0xE0 and the height is taken; below 0
+ * the group flag 1 is set and +0x34 = the byte +0xC of the descriptor (D_80098844 by the byte +2, then the halfword +6 of the group). The height block (func_8004B414, func_80048E6C
+ * into +0x16 and +0x20 = height << 16; a height more than 0x20 from +0x2E restores the motion block from its second copy) follows each move. */
+void func_80102FC0(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s32 turn;
+    s32 h;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x15;
+        *(s16 *)(s + 4) = 0xD;
+        *(s16 *)(s + 8) = 0;
+        func_8001A050(0xB1, &arg0->pos);
+    case 1:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) >= 0) {
+            turn = -0x70;
+            goto move;
+        }
+        arg0->state = 2;
+        *(s16 *)(s + 4) = *(s16 *)(s + 6) != 0 ? 0 : 0x10;
+    case 2:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) > 0) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->fAC = arg0->fAC + 1;
+        *(s16 *)(s + 4) = 0xB;
+        func_80104078(arg0);
+        break;
+    case 3:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) >= 0) {
+            turn = -(s32)(s16)*(u16 *)(s + 4) * 32;
+            goto move;
+        }
+        arg0->state = 4;
+        *(s16 *)(s + 4) = 6;
+    case 4:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) >= 0) {
+            turn = 0xE0;
+            goto move;
+        }
+        h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC];
+        *(u16 *)s |= 1;
+        *(s16 *)(s + 0x34) = h;
+        break;
+    }
+    return;
+move:
+    func_8002FEA4((u8 *)arg0, turn, 0, 0);
+    func_8004B414((u8 *)arg0);
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    ((StgMove *)arg0)->fix.y = h << 16;
+    if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80102FC0);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010324C);
 

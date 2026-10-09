@@ -124,3 +124,48 @@ FtLookup *ft_hook_func_8003AC24;
 s32 func_8003AC24(s32 key) {
     return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
 }
+
+/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (st00__func_80104078 is the overlay's asm stub or its C) */
+FtMove *ft_hook_func_8002FEA4;
+FtProbeRec *ft_hook_func_8004B414;
+FtProbeRec *ft_hook_func_80048E6C;
+FtSound *ft_hook_func_8001A050;
+FtRecFn *ft_hook_st00__func_80104078;
+
+void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+s32 __real_func_8004B414(u8 *rec);
+s32 __real_func_80048E6C(u8 *rec);
+void __real_func_8001A050(s16 id, void *pos);
+void __real_st00__func_80104078(void *rec);
+
+void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
+    if (ft_hook_func_8002FEA4 != NULL) {
+        ft_hook_func_8002FEA4(rec, a, b, c);
+    } else {
+        __real_func_8002FEA4(rec, a, b, c);
+    }
+}
+
+s32 __wrap_func_8004B414(u8 *rec) {
+    return ft_hook_func_8004B414 != NULL ? ft_hook_func_8004B414(rec) : __real_func_8004B414(rec);
+}
+
+s32 __wrap_func_80048E6C(u8 *rec) {
+    return ft_hook_func_80048E6C != NULL ? ft_hook_func_80048E6C(rec) : __real_func_80048E6C(rec);
+}
+
+void __wrap_func_8001A050(s16 id, void *pos) {
+    if (ft_hook_func_8001A050 != NULL) {
+        ft_hook_func_8001A050(id, pos);
+    } else {
+        __real_func_8001A050(id, pos);
+    }
+}
+
+void __wrap_st00__func_80104078(void *rec) {
+    if (ft_hook_st00__func_80104078 != NULL) {
+        ft_hook_st00__func_80104078(rec);
+    } else {
+        __real_st00__func_80104078(rec);
+    }
+}
