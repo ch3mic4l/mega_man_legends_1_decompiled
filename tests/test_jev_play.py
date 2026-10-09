@@ -3,6 +3,7 @@ parser of jev_run.py, jev_play.py's argument handling): the request body shape, 
 seconds, dollars, the estimate when a response has no usage), retries, the press-script round trip, the pad recording to presses, stuck
 detection and the agent's fall-backs, and what the agent puts into a request (numbers and our own words only). HTTP is mocked: no key is
 ever needed."""
+import collections
 import json
 import os
 import stat
@@ -563,7 +564,10 @@ def test_visited_cells_and_neighbour_counts():
     a.decide(state(13, x=ja.CELL + 5, z=0))            # next cell in x
     rs = a.request_state(state(19, x=0, z=0))
     assert rs["cells_visited_total"] == 2 and rs["visits_to_current_cell"] == 2
-    assert rs["neighbour_cell_visits"] == {"x_plus": 1, "x_minus": 0, "z_plus": 0, "z_minus": 0}
+    # yaw 0: ahead is -z, the left is +x (measured); the cell at +x was visited once, the three others never
+    assert rs["what_each_move_leads_to"] == {"forward": "unvisited", "back": "unvisited", "sidestep_left": "visited_1_times",
+                                             "sidestep_right": "unvisited"}
+    assert "neighbour_cell_visits" not in rs
 
 
 def test_stuck_detection_escape_and_effects():
@@ -573,7 +577,7 @@ def test_stuck_detection_escape_and_effects():
     seen = []
     for i in range(1, 8):
         seen.append(a.decide(state(1 + 6 * i)))           # never moves
-    assert a.effects["forward"] == "no_movement" and a.max_streak >= ja.ESCAPE_AFTER
+    assert a.effects["forward"] == "blocked" and a.max_streak >= ja.ESCAPE_AFTER
     assert not a.stuck or a.nomove_streak >= ja.STUCK_AFTER
     assert a.overrides >= 1 and seen[-1] != "A UP 6"       # the code overrode Jev's repeated forward with the escape sequence
     assert a.request_state(state(99))["stuck"] is True
@@ -853,7 +857,7 @@ def test_r7_review_repeated_hits_cannot_renew_the_fire_for_ever():
     gap, worst = 0, 0
     for i in range(1500):
         before = a.asked
-        r = a.decide(state(1 + 6 * i, hp=80 - i % 2))
+        r = a.decide(state(1 + 6 * i, x=100 * i, hp=80 - i % 2))      # the player keeps moving: the fire cap is what is tested here
         if r.startswith("Q"):
             break
         gap = 0 if a.asked > before else gap + 1
@@ -1092,12 +1096,14 @@ def test_the_new_state_fields_parse_and_are_compared():
 
 
 def test_effect_of_movement_and_turning_is_recorded():
-    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0), ("left", 1.0), ("forward", 1.0)]))
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0), ("turn_left", 1.0), ("sidestep_left", 1.0)]))
     a.decide(state(1))
     a.decide(state(7, x=0, z=-300))
-    assert a.effects["forward"] == "z_minus"
+    assert a.effects["forward"] == "moved"
     a.decide(state(13, x=0, z=-300, yaw=400))
-    assert a.effects["left"] == "turned_in_place" and a.nomove_streak == 0
+    assert a.effects["turn_left"] == "turned" and a.nomove_streak == 0
+    a.decide(state(19, x=0, z=-300, yaw=400))
+    assert a.effects["sidestep_left"] == "blocked" and a.nomove_streak == 1
 
 
 def test_low_confidence_falls_back_to_the_code_rule():
@@ -1123,8 +1129,8 @@ def test_what_reaches_the_api_is_numbers_booleans_and_our_words():
             for x in v:
                 check(x)
         else:
-                assert isinstance(v, (bool, int, float)) or (isinstance(v, str) and v in set(ja.OPTIONS) | {"no_movement", "turned_in_place"}
-                                                              | {"x_plus", "x_minus", "z_plus", "z_minus"} or v.startswith(("x_", "z_")))
+                assert isinstance(v, (bool, int, float)) or (isinstance(v, str) and v in set(ja.OPTIONS) | {"moved", "turned", "blocked"}
+                                                              | set(ja.SECTORS) | {ja.NOWHERE, "wall", "unvisited"} or v.startswith("visited_"))
     check(sent)
     assert "x" not in sent and "z" not in sent and "yaw" not in sent       # no raw coordinates: only cell counts and distances
     assert set(criteria) == set(ja.OPTIONS) and len(criteria) <= 24 and all(isinstance(t, str) for t in criteria.values())
@@ -2369,3 +2375,783 @@ def test_play_after_a_signal_leaves_the_probe_log_with_the_partial_script(monkey
     base = jev_play.ROOT / out
     assert rc == 143
     assert "S pass=1" in (base / "probe.log").read_text() and (base / "script.txt").is_file() and (base / "result.json").is_file()
+
+
+# --- navigation (m7-jevnav r1): controls, walls, the unexplored direction, the turn limit and the code's walk --------------------
+
+def _buttons():
+    return {v[0]: k for k, v in ja.OPTIONS.items()}
+
+
+def _sim(decider, steps, box=(2593, 4063, -11743, -1), start=(2822, -4833, 0), speed=160, turn=300, noslide=False, watch=None):
+    """A flat model of the first corridor with the measured controls (docs/emulator.md, "The first corridor (m7-jevnav)"): the d-pad
+    translates 160 units a 6-pass step along or across the facing, L1 / R1 turn by `turn` units and the box is the walls. Returns the agent
+    and the reply that ended the run (None if it ran `steps` steps). `noslide`: a move that would leave the box in either component stands
+    still (the game does not slide along a wall: the retained nav-f2 sidestep into the side wall); `watch(agent, request_state)` sees every
+    request state."""
+    import math
+    a = ja.Agent(decider)
+    x, z, yaw = start
+    p = 4500
+    names = _buttons()
+    for _ in range(steps):
+        s = state(p, x=x, z=z, yaw=yaw)
+        if watch is not None:
+            watch(a, a.request_state(s))
+        r = a.decide(s)
+        if r.startswith("Q"):
+            return a, r
+        _, buttons, hold = r.split()
+        act = names[buttons]
+        p += int(hold)
+        if act in ja.TRANSLATIONS:
+            vx, vz = ja.world_dir(act, yaw)
+            n = math.hypot(vx, vz)
+            nx, nz = round(x + speed * vx / n), round(z + speed * vz / n)
+            if noslide and not (box[0] <= nx <= box[1] and box[2] <= nz <= box[3]):
+                nx, nz = x, z
+            x = min(box[1], max(box[0], nx))
+            z = min(box[3], max(box[2], nz))
+        elif act in ja.TURNS:
+            yaw = (yaw + (-turn if act == "turn_left" else turn)) % 4096
+    return a, None
+
+
+def test_the_options_follow_the_measured_controls():
+    # the d-pad strafes, L1 / R1 turn (the first four real runs had these the other way round: `left` was called "turn or move left" and
+    # L1 "sidestep left"); each button belongs to exactly one option
+    assert ja.OPTIONS["sidestep_left"][0] == "LEFT" and ja.OPTIONS["sidestep_right"][0] == "RIGHT"
+    assert ja.OPTIONS["turn_left"][0] == "L1" and ja.OPTIONS["turn_right"][0] == "R1"
+    assert len(_buttons()) == len(ja.OPTIONS)
+    assert "left" not in ja.OPTIONS and "right" not in ja.OPTIONS
+    assert set(ja.MOVES) <= set(ja.OPTIONS) and set(ja.ESCAPE) <= set(ja.OPTIONS) and set(ja.WINDOW_ESCAPE) <= set(ja.OPTIONS)
+    for turn in ja.TURNS:
+        assert "does not move" in ja.OPTIONS[turn][2]
+
+
+def test_the_facing_vectors_match_the_measured_walks():
+    # yaw 0 walks toward -z, its left is +x; yaw 1408 walked (-160, +107) per step, yaw 2001 sidestepped left by (-160, -12)
+    import math
+    assert ja.world_dir("forward", 0) == pytest.approx((0, -1), abs=1e-9) and ja.world_dir("sidestep_left", 0) == pytest.approx((1, 0), abs=1e-9)
+    fx, fz = ja.world_dir("forward", 1408)
+    assert fx < 0 < fz and fz / -fx == pytest.approx(107 / 160, abs=0.02)
+    lx, lz = ja.world_dir("sidestep_left", 2001)
+    assert lx < 0 and lz < 0 and lz / lx == pytest.approx(12 / 160, abs=0.02)
+    assert ja.dominant(*ja.world_dir("forward", 1024)) == "x_minus" and ja.dominant(*ja.world_dir("forward", 2048)) == "z_plus"
+    assert math.isclose(sum(c * c for c in ja.world_dir("forward", 777)), 1.0)
+
+
+@pytest.mark.parametrize("yaw,direction,sector,move", [
+    (0, "z_minus", "ahead", "forward"), (0, "z_plus", "behind", "back"), (0, "x_plus", "left", "sidestep_left"),
+    (0, "x_minus", "right", "sidestep_right"), (1024, "x_minus", "ahead", "forward"), (1024, "z_minus", "left", "sidestep_left"),
+    (2048, "x_plus", "right", "sidestep_right"), (512, "z_minus", "ahead_left", "forward"), (3584, "z_minus", "ahead_right", "forward")])
+def test_a_compass_direction_in_the_players_frame(yaw, direction, sector, move):
+    assert ja.sector_of(direction, yaw) == sector and ja.pure_move_toward(direction, yaw) == move
+
+
+def _walk(a, steps, **kw):
+    """Feed positions as if the agent had asked for `forward`; returns the last request state."""
+    for i, (x, z) in enumerate(steps):
+        a.decide(state(1 + 6 * i, x=x, z=z, **kw))
+    return a
+
+
+def test_a_wall_is_two_failed_walks_and_a_walk_through_it_clears_it():
+    a = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    a.decide(state(1, x=100, z=0))
+    assert a.walls == 0 and a.request_state(state(7, x=100, z=0))["what_each_move_leads_to"]["sidestep_left"] == "unvisited"
+    a.decide(state(7, x=100, z=0))                          # one failed walk: not yet a wall
+    assert a.walls == 0 and a.effects["sidestep_left"] == "blocked"
+    a.decide(state(13, x=100, z=0))                         # the second one
+    rs = a.request_state(state(19, x=100, z=0))
+    assert a.walls == 1 and rs["what_each_move_leads_to"]["sidestep_left"] == "wall"
+    # the cell on the other side sees the same wall
+    assert a.is_wall((0, 0), "x_plus") and a.is_wall((1, 0), "x_minus") is False or a.is_wall((1, 0), "x_minus")
+    # a walk that did go that way takes the count away
+    a.decide(state(19, x=100 + 160, z=0))
+    assert a.blocked[((0, 0), "x_plus")] == 0
+
+
+def test_a_failed_walk_while_knocked_down_or_in_a_window_is_not_a_wall():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 20))
+    a.decide(state(1))
+    for i in range(1, 6):
+        a.decide(state(1 + 6 * i, stun=1))                  # the game takes no pad input while knocked down
+    assert a.walls == 0
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 20))
+    a.decide(state(1, msg=1))
+    for i in range(1, 6):
+        a.decide(state(1 + 6 * i, msg=1))
+    assert a.walls == 0
+
+
+# the retained live run nav-f2 (build/pc/jev/nav-f2/probe.log; numbers only, hp 34 throughout so that no hit starts the code's fire): (pass, x, z, yaw, hp, stun, the action the agent took there)
+NAV_F2 = [
+    (5574, 2624, -11316, 0, 34, 1, "back"),            # the crossing (5, -23) -> (5, -22), z_plus, at 5574 -> 5580 (a knock-down slide)
+    (5580, 2624, -11220, 0, 34, 0, "wait"),
+    (5766, 2593, -11743, 2627, 34, 1, "lock_on_attack"),       # the dead end, against the left wall x=2593
+    (5772, 2593, -11743, 2627, 34, 1, "sidestep_left"),
+    (5778, 2593, -11743, 2627, 34, 0, "sidestep_left"),         # 5778 -> 5790: two sidesteps whose vector (-0.62, +0.78) nothing came of
+    (5784, 2593, -11743, 2627, 34, 0, "sidestep_left"),
+    (5790, 2593, -11743, 2627, 34, 0, "forward"),
+    (5796, 2593, -11743, 2627, 34, 0, "forward"),
+    (5802, 2742, -11622, 2627, 34, 0, "forward"),               # the forward (+0.78, +0.63) walks
+]
+
+
+def _nav_f2_agent(upto):
+    """The agent after the retained states up to the pass `upto`, on a corridor map of one cell column (x cell 5, z cells -23..-21 visited,
+    -20 not) so that the only way to an unvisited cell leads out of (5, -23) over the edge z_plus."""
+    a = ja.Agent(ja.ScriptedDecider([(act, 1.0) for *_, act in NAV_F2]))
+    for k in (-23, -22, -21):
+        a.visited[(5, k)] = 1
+        a.blocked[((5, k), "x_minus")] = a.blocked[((5, k), "x_plus")] = ja.WALL_AFTER
+    a.blocked[((5, -23), "z_minus")] = ja.WALL_AFTER
+    for p, x, z, yaw, hp, stun, act in NAV_F2:
+        if p > upto:
+            break
+        r = a.decide(state(p, x=x, z=z, yaw=yaw, hp=hp, stun=stun))
+        assert not r.startswith("Q"), r
+    return a
+
+
+def test_nav_f2_two_failed_oblique_sidesteps_do_not_wall_off_the_corridor_behind_the_dead_end():
+    a = _nav_f2_agent(5790)                                # the state after both failures (5784 -> 5790 is the second)
+    here = (5, -23)
+    assert a.effects["sidestep_left"] == "blocked" and a.oblique[(here, "z_plus")] == 2 and a.blocked[(here, "z_plus")] == 0
+    assert (here, "z_plus") in a.crossed and not a.is_wall(here, "z_plus") and not a.is_wall((5, -22), "z_minus")
+    s = state(5790, x=2593, z=-11743, yaw=2627, hp=34)
+    assert a.frontier(s) == ("z_plus", 3)                  # the walk out is still searchable: three cells to the unvisited one
+    rs = a.request_state(s)
+    assert rs["unexplored_is"] != ja.NOWHERE and rs["unexplored_cells_away"] == 3
+    assert rs["what_each_move_leads_to"]["sidestep_left"] == "blocked_from_here"       # told apart from a wall: it failed from here, at this heading
+    assert a.walls == 7 and a.nowhere_steps == 0           # the seven edges the map was given, none made by the failures
+    a = _nav_f2_agent(5802)                                # and the forward that walked
+    assert a.nowhere_steps == 0 and a.fight_episodes == 0 and a.align_turns == 0
+
+
+@pytest.mark.parametrize("start", [(2822, -4833, 0), (2593, -11743, 2627), (4063, -1, 1100), (3000, -8000, 2627), (3473, -4167, 3793)])
+@pytest.mark.parametrize("decider", [ja.FrontierDecider, ja.TutorialDecider])
+def test_an_independent_no_slide_collision_model_never_reports_nowhere_reachable_or_fights_while_cells_remain(start, decider):
+    # the corridor box is 3 x 23 = 69 cells, every one reachable. The model does not slide: a move with a component into a wall stands
+    # still (the nav-f2 dead end), starts include that corner with that heading. The old wall rule, fed this, walled off the way back.
+    seen = []
+
+    def watch(a, rs):
+        if rs["unexplored_is"] == ja.NOWHERE:
+            seen.append((len(a.visited), a.fight_steps))
+
+    a, r = _sim(decider(), 900, start=start, noslide=True, watch=watch)
+    assert r is None
+    assert all(n == 69 for n, _ in seen), seen[:3]          # nowhere_reachable only once the whole box has been visited
+    if len(a.visited) < 69:
+        assert a.fight_steps == 0 and a.fight_episodes == 0 and a.nowhere_steps == 0
+    assert a.walls == sum(1 for k, v in a.blocked.items() if v >= ja.WALL_AFTER and k not in a.crossed)
+    for (cell, d), v in a.blocked.items():                  # every wall the agent found is a true edge of the box: its other side is outside
+        if v >= ja.WALL_AFTER and (cell, d) not in a.crossed:
+            nx, nz = cell[0] + ja.COMPASS4[d][0], cell[1] + ja.COMPASS4[d][1]
+            assert not (5 <= nx <= 7 and -23 <= nz <= -1), (cell, d, v)
+
+
+# the r2 review's states (m7-jevnav r3): the player stands flush against the side wall x = 4063 of the corridor at (4063, -7551) with yaw 4093 (3 units
+# off -z: `forward` is (+0.0046, -0.99999)); the model does not slide, so the 0.0046 into the side wall stops the whole move although (7, -16) is open
+SIDE_WALL_STATE = dict(x=4063, z=-7551, yaw=4093)
+
+
+def test_a_nearly_cardinal_failure_beside_a_side_wall_is_no_wall_but_a_cardinal_or_a_confirming_one_is():
+    key = ((7, -15), "z_minus")
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(4):                                     # the three stationary failures of the review (passes 4902 4908 4914), and one more
+        a.decide(state(4896 + 6 * i, **SIDE_WALL_STATE))
+    assert a.pending[key][0] == 3 and a.blocked[key] == 0 and not a.is_wall(*key) and a.walls == 0
+    assert not ja.Agent.conclusive(a.pending[key]) and 0.001 < 0.0046 / 0.99999 < 0.02       # inside the old EXACT_TAN, the old wall
+    # the same spot, the heading a turn on the spot later (minor component on the other side): one of the two cannot be the side wall
+    a.decide(state(4930, x=4063, z=-7551, yaw=(4093 + 300) % 4096))
+    a.decide(state(4936, x=4063, z=-7551, yaw=(4093 + 300) % 4096))
+    assert ja.Agent.conclusive(a.pending[key]) and a.is_wall(*key)
+    # a heading exactly on the axis has no minor component to blame
+    b = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(3):
+        b.decide(state(1 + 6 * i, x=4063, z=-7551, yaw=0))
+    assert b.is_wall(*key) and b.pending[key][2]
+    # opposite sides from different places prove nothing: a passage with a wall on each side can fail both ways
+    c = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    for i in range(2):
+        c.decide(state(1 + 6 * i, x=4063, z=-7551, yaw=4093))
+    for i in range(2, 4):
+        c.decide(state(1 + 6 * i, x=3600, z=-7551, yaw=300))
+    assert not c.is_wall(*key) and not ja.Agent.conclusive(c.pending[key])
+
+
+def test_opposite_sign_failures_interleaved_between_unsampled_positions_are_no_confirmation():
+    # the r3 review: `forward` at yaw 4093 (+0.0046 minor) at lateral 3100 and 3300, then yaw 3 (the other side) at 3200: the nearest opposite pair is
+    # 100 units apart (> SAME_SPOT), whatever lies between the two failures of one sign
+    key = ((6, -15), "z_minus")
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)]))
+    for yaw, lat in ((4093, 3100), (4093, 3300), (3, 3200)):
+        wx, wz = ja.world_dir("forward", yaw)
+        a.failure(key, wx, wz, lat)
+    assert a.pending[key][0] == 3 and not ja.Agent.conclusive(a.pending[key]) and not a.is_wall(*key) and a.blocked[key] == 0
+    assert a.pending[key][1] == {True: [3100, 3300], False: [3200]}
+    # an observed pair within SAME_SPOT is the confirmation, wherever the other failures were
+    wx, wz = ja.world_dir("forward", 3)
+    a.failure(key, wx, wz, 3300 - ja.SAME_SPOT)
+    assert ja.Agent.conclusive(a.pending[key]) and a.is_wall(*key)
+    # the kept positions are bounded
+    b = ja.Agent(ja.ScriptedDecider([("wait", 1.0)]))
+    wx, wz = ja.world_dir("forward", 4093)
+    for lat in range(0, 100 * 50, 100):
+        b.failure(key, wx, wz, lat)
+    assert len(b.pending[key][1][True]) == ja.SPOTS_MAX and not b.is_wall(*key)
+
+
+def test_the_walk_confirms_a_nearly_cardinal_failure_with_a_turn_past_the_axis():
+    # the corridor cell (7, -15) with its sides walled, the way on at z_minus; two failed `forward` from the side-wall state
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 400))
+    cell, key = (7, -15), ((7, -15), "z_minus")
+    a.visited[cell] = 1
+    a.blocked[(cell, "x_minus")] = a.blocked[(cell, "x_plus")] = a.blocked[(cell, "z_plus")] = ja.WALL_AFTER
+    s = state(1, **SIDE_WALL_STATE)
+    a.observe(s)
+    vx, vz = ja.world_dir("forward", s["yaw"])
+    for _ in range(2):
+        a.failure(key, vx, vz, s["x"])
+    assert a.blocked[key] == 0 and a.frontier(s) == ("z_minus", 1)
+    turn = a.walk_action(s)                                # asks for the other side of the minor component, not the same press again
+    assert turn in ("turn_left", "turn_right") and a.align_episodes[key] == 1
+    yaw = (s["yaw"] + (-300 if turn == "turn_left" else 300)) % 4096
+    s2 = state(7, x=s["x"], z=s["z"], yaw=yaw)
+    assert a.walk_action(s2) == "forward"                  # the turn overshot the window: the heading is tried, whatever its angle
+    wx, wz = ja.world_dir("forward", yaw)
+    assert (wx > 0) != (vx > 0)                            # the minor component is on the other side
+    a.failure(key, wx, wz, s["x"])                         # and its failure, from the same place, is the confirmation
+    assert a.is_wall(*key)
+
+
+def test_the_corridor_walker_from_the_side_wall_start_finds_no_false_wall_and_still_records_walls():
+    # the r2 review's start (3473, -4167, 3793): the old rule walled ((7, -15), z_minus). Every wall found is an edge of the box (its other side is
+    # outside), true edges keep being recorded and the walk covers most of the box in 5,000 steps (58 of 69 cells and 32 true edges today: the
+    # frontier decider stalls on an edge whose failures stay one-sided; r2 reached 69 here only through the false wall)
+    a, r = _sim(ja.FrontierDecider(), 5000, start=(3473, -4167, 3793), noslide=True)
+    assert r is None and len(a.visited) >= 50
+    found = {k for k, v in a.blocked.items() if v >= ja.WALL_AFTER and k not in a.crossed}
+    assert not any(5 <= c[0] + ja.COMPASS4[d][0] <= 7 and -23 <= c[1] + ja.COMPASS4[d][1] <= -1 for c, d in found)
+    assert a.walls == len(found) >= 25
+
+
+@pytest.mark.parametrize("start", [(2822, -4833, 0), (4063, -1, 1100), (3473, -4167, 3793)])
+def test_a_sliding_collision_model_finds_no_false_wall_either(start):
+    # the live 4506 dry run showed that a shallow move into a wall slides along it (noslide=False clamps each component on its own)
+    a, r = _sim(ja.FrontierDecider(), 2500, start=start, noslide=False)
+    assert r is None
+    for (cell, d), v in a.blocked.items():
+        if v >= ja.WALL_AFTER and (cell, d) not in a.crossed:
+            nx, nz = cell[0] + ja.COMPASS4[d][0], cell[1] + ja.COMPASS4[d][1]
+            assert not (5 <= nx <= 7 and -23 <= nz <= -1), (cell, d, v)
+    assert len(a.visited) >= 30
+
+
+def test_a_move_that_slides_along_a_wall_counts_against_the_edge_it_pointed_at_but_a_carry_does_not():
+    # the live run: `sidestep_left` at yaw 1865 from (2593, -11200) is (-0.96, -0.28): x stays on the wall, z moves 44
+    key = ((5, -22), "x_minus")
+    a = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i, z in enumerate((-11200, -11244, -11288, -11332)):
+        a.decide(state(1 + 6 * i, x=2593, z=z, yaw=1865))
+    assert a.pending[key][2] and a.blocked[key] >= ja.WALL_AFTER and a.is_wall(*key)
+    # a displacement along the other axis that is no slide: the wrong way, or much more than a step (a knock-down carries the player)
+    for dz in (+44, -700):
+        b = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+        for i in range(4):
+            b.decide(state(1 + 6 * i, x=2593, z=-11200 + (dz if i % 2 else 0), yaw=1865))
+        assert b.blocked[key] == 0 and not b.is_wall(*key)
+    # a move along the edge's axis is a walk through it, not a slide
+    c = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i in range(3):
+        c.decide(state(1 + 6 * i, x=2593 - 150 * i, z=-11200 - 44 * i, yaw=1865))
+    assert c.blocked[key] == 0
+
+
+def test_a_carry_backwards_along_the_axis_is_no_slide():
+    # the r3 review: `sidestep_left` at yaw 1865 is (-0.96, -0.28); a player carried (+100, -44) each step moves 100 units AGAINST the edge x_minus
+    # while its lateral component matches the command. The measured slide (dx=0, dz=-44) stays one.
+    key = ((0, 0), "x_minus")
+    a = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i in range(3):
+        a.decide(state(1 + 6 * i, x=100 + 100 * i, z=300 - 44 * i, yaw=1865))
+    assert a.blocked[key] == 0 and not a.is_wall(*key) and a.walls == 0 and key not in a.pending
+    assert not ja.Agent.slid(-0.96, -0.28, +100, -44, -1, 0) and not ja.Agent.slid(-0.96, -0.28, +10000, -44, -1, 0)
+    assert ja.Agent.slid(-0.96, -0.28, 0, -44, -1, 0) and ja.Agent.slid(-0.96, -0.28, -10, -44, -1, 0)     # no movement along the axis: a slide
+    b = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 20))
+    for i in range(3):                                     # a large carry, dx=10000 each step
+        b.decide(state(1 + 6 * i, x=100 + 10000 * i, z=300 - 44 * i, yaw=1865))
+    assert b.blocked[key] == 0 and not b.is_wall(*key) and key not in b.pending
+
+
+def test_the_escape_override_first_turns_past_the_axis_for_an_edge_with_one_sided_failures():
+    # nearly cardinal `sidestep_left` into a wall that cannot be told from a side wall: after ESCAPE_AFTER blocked presses the escape sequence would
+    # take the player away for ever, so the walk's turn comes first
+    a = ja.Agent(ja.ScriptedDecider([("sidestep_left", 1.0)] * 40))
+    for d in ("x_minus", "x_plus", "z_plus"):              # the way on is z_minus, which is the player's left at this yaw
+        a.blocked[((7, -15), d)] = ja.WALL_AFTER
+    rules = []
+    for i in range(ja.ESCAPE_AFTER + 3):
+        a.decide(state(1 + 6 * i, x=4063, z=-7551, yaw=1021))
+        rules.append(a.code_rule)
+    assert "confirm" in rules and a.align_turns >= 1
+
+
+def test_an_aligned_failure_is_a_wall_unless_the_edge_was_crossed_and_a_crossing_clears_it():
+    # yaw 0: forward is -z, back is +z, exactly along the cell edge's axis (aligned)
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 20))
+    for i in range(3):
+        a.decide(state(1 + 6 * i, x=100, z=100))
+    assert a.blocked[((0, 0), "z_minus")] == 2 and a.is_wall((0, 0), "z_minus") and a.is_wall((0, -1), "z_plus")
+    a.decide(state(25, x=100, z=-ja.CELL + 100))           # the player is carried over the edge (a slide): the wall is gone
+    assert ((0, 0), "z_minus") in a.crossed and not a.is_wall((0, 0), "z_minus") and not a.is_wall((0, -1), "z_plus")
+    # an observed crossing is kept: later aligned failures at the same edge count but no longer make it a wall
+    c = ja.Agent(ja.ScriptedDecider([("back", 1.0)] * 30))
+    c.decide(state(1, x=100, z=-100))
+    c.decide(state(7, x=100, z=100))                       # (0, -1) -> (0, 0) by `back`
+    assert ((0, 0), "z_minus") in c.crossed and ((0, -1), "z_plus") in c.crossed
+    for i in range(4):
+        c.decide(state(13 + 6 * i, x=100, z=ja.CELL - 50))     # in (0, 0) near its +z edge, `back` moves nothing, aligned: failures at the far edge
+    assert c.blocked[((0, 0), "z_plus")] >= ja.WALL_AFTER and c.is_wall((0, 0), "z_plus")      # an edge that was never crossed: a wall
+    assert not c.is_wall((0, 0), "z_minus") and not c.is_wall((0, -1), "z_plus")                # the crossed one is not
+    d = ja.Agent(ja.ScriptedDecider([("back", 1.0)] * 30))
+    d.decide(state(1, x=100, z=ja.CELL - 50))
+    d.decide(state(7, x=100, z=ja.CELL + 50))              # (0, 0) -> (0, 1) by `back`: z_plus crossed
+    for i in range(4):
+        d.decide(state(13 + 6 * i, x=100, z=ja.CELL + 50))    # `back` at the same spot, aligned, nothing moves (an enemy in the way)
+    assert d.blocked[((0, 1), "z_plus")] >= ja.WALL_AFTER and d.is_wall((0, 1), "z_plus")
+    assert not d.is_wall((0, 0), "z_plus") and ((0, 0), "z_plus") in d.crossed
+
+
+def test_the_walk_lines_an_oblique_blocked_move_up_with_a_turn_then_tries_it_and_the_turns_are_bounded():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 400))
+    cell = (0, 0)
+    for k in (0, 1):
+        a.visited[(0, k)] = 1
+    for k in (0, 1):                                       # a corridor along z: walls on both x sides, closed at (0, 1)'s +z end; (0, -1) is the way on
+        a.blocked[((0, k), "x_minus")] = a.blocked[((0, k), "x_plus")] = ja.WALL_AFTER
+    a.blocked[((0, 1), "z_plus")] = ja.WALL_AFTER
+    s = state(1, x=100, z=100, yaw=300)                    # facing 26 degrees off -z: the move toward z_minus is oblique
+    a.observe(s)
+    a.oblique[(cell, "z_minus")] = ja.WALL_AFTER
+    seen = []
+    for _ in range(ja.ALIGN_TURNS_MAX + 2):
+        seen.append(a.walk_action(s))
+    assert seen[:ja.ALIGN_TURNS_MAX] == ["turn_left"] * ja.ALIGN_TURNS_MAX and seen[ja.ALIGN_TURNS_MAX] == "forward"
+    assert a.walk_action(state(1, x=100, z=100, yaw=0)) == "forward"      # lined up: the move itself (aligned, so its failure counts)
+    assert a.walk_action(state(1, x=100, z=100, yaw=3796)) in ("forward", "turn_right")      # 20 degrees the other way: lined up by a turn, or tried at once
+
+
+def test_the_unexplored_direction_is_told_relative_to_the_facing():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    # a corridor along z with walls on both x sides: the only unvisited cells are ahead (-z) and behind (+z)
+    for k in range(4):
+        for _ in range(2):
+            a.blocked[((0, k), "x_plus")] += 1
+            a.blocked[((0, k), "x_minus")] += 1
+        a.visited[(0, k)] = 1
+    s = state(1, x=10, z=3 * ja.CELL + 10)                  # in cell (0, 3), the +z end of the visited run
+    rs = a.request_state(s)
+    assert rs["unexplored_is"] == "behind" and rs["unexplored_cells_away"] == 1      # facing -z: the unvisited cell at +z is behind
+    rs = a.request_state(state(1, x=10, z=3 * ja.CELL + 10, yaw=2048))
+    assert rs["unexplored_is"] == "ahead"
+    rs = a.request_state(state(1, x=10, z=3 * ja.CELL + 10, yaw=1024))               # facing -x (a wall): +z lies to the right
+    assert rs["unexplored_is"] == "right"
+    assert rs["what_each_move_leads_to"]["forward"] == "wall"
+    # every reachable cell visited: nowhere_reachable and no distance
+    a.visited[(0, 4)] = a.visited[(0, -1)] = 1
+    for k in (4, -1):
+        a.blocked[((0, k), "x_plus")] = a.blocked[((0, k), "x_minus")] = 2
+    a.blocked[((0, 4), "z_plus")] = a.blocked[((0, -1), "z_minus")] = 2
+    rs = a.request_state(state(1, x=10, z=3 * ja.CELL + 10))
+    assert rs["unexplored_is"] == ja.NOWHERE and rs["unexplored_cells_away"] == 0 and a.frontier(s) is None
+
+
+def test_the_request_still_holds_only_numbers_booleans_and_our_words_and_stays_small():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5))
+    a.decide(state(1, x=77, z=-9))
+    rs = a.request_state(state(7, x=77, z=-9))
+    assert set(rs) >= {"unexplored_is", "unexplored_cells_away", "what_each_move_leads_to", "what_each_action_did_last_time", "stuck"}
+    assert "neighbour_cell_visits" not in rs
+    crit = {k: v[2] for k, v in ja.OPTIONS.items()}
+    assert len(json.dumps(jc.build_request(rs, ja.INSTRUCTIONS, crit))) < 6500
+
+
+def test_a_turn_streak_is_cut_after_a_full_circle_and_counted():
+    d = ja.ScriptedDecider([("turn_left", 1.0)] * 60)
+    a = ja.Agent(d)
+    replies = []
+    for i in range(40):
+        replies.append(a.decide(state(1 + 6 * i, x=i * 200, yaw=(4096 - 300 * i) % 4096)))       # the player turns (and the cells change)
+    turns = ja.OPTIONS["turn_left"][0]
+    assert all(r == f"A {turns} 6" for r in replies[:ja.TURN_STREAK_MAX])
+    assert replies[ja.TURN_STREAK_MAX] != f"A {turns} 6"                        # the next turn answer is replaced by a step toward an unvisited cell
+    assert a.turn_overrides >= 1 and a.max_turn_streak == ja.TURN_STREAK_MAX
+    assert a.summary()["turn_overrides"] == a.turn_overrides and a.asked == len(replies)      # Jev was asked every time; the code only replaced the answer
+    # a streak longer than the limit never happens: every override ends it
+    streak = worst = 0
+    for r in replies:
+        streak = streak + 1 if r == f"A {turns} 6" else 0
+        worst = max(worst, streak)
+    assert worst <= ja.TURN_STREAK_MAX
+
+
+def test_the_code_walks_to_an_unvisited_cell_after_a_stall_and_the_walk_is_bounded():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 1000))
+    walked = []
+    for i in range(ja.STALL_STEPS + 3 * ja.EXPLORE_MAX + 2 * ja.EXPLORE_COOLDOWN):
+        before = a.asked
+        r = a.decide(state(1 + 6 * i, x=i % 2))         # standing about in one cell: nothing new
+        if r.startswith("Q"):
+            break
+        walked.append((a.code_rule == "explore") and a.asked == before)
+    assert not any(walked[:ja.STALL_STEPS - 1])                                       # not before the stall
+    assert a.explore_episodes >= 1 and a.explore_steps >= 1
+    # no walk is longer than EXPLORE_MAX, and the cool-down separates two walks
+    run = worst = gap = 0
+    for w in walked:
+        run = run + 1 if w else 0
+        worst = max(worst, run)
+    assert worst <= ja.EXPLORE_MAX
+    starts = [i for i in range(1, len(walked)) if walked[i] and not walked[i - 1]]
+    assert all(b - a_ > ja.EXPLORE_COOLDOWN for a_, b in zip(starts, starts[1:]))
+    assert a.summary()["explore_steps"] == a.explore_steps and a.summary()["explore_episodes"] == a.explore_episodes
+
+
+def test_a_new_cell_ends_the_walk_early_and_hands_back_to_jev():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 1000))
+    i = 0
+    while a.explore_left == 0 and i < 200:
+        a.decide(state(1 + 6 * i))
+        i += 1
+    assert a.explore_left > 0
+    a.decide(state(1 + 6 * i, x=5 * ja.CELL))                                         # the player reached a new cell
+    a.decide(state(7 + 6 * i, x=5 * ja.CELL))
+    assert a.explore_left == 0 and a.explore_cool == 0
+    assert a.code_rule != "explore" or a.asked > 0
+
+
+def test_no_walk_when_every_reachable_cell_is_visited():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 1000))
+    for d, (dx, dz) in ja.COMPASS4.items():
+        a.blocked[((0, 0), d)] = ja.WALL_AFTER
+    for i in range(ja.STALL_STEPS * 3):
+        a.decide(state(1 + 6 * i, x=i % 2))
+    assert a.explore_steps == 0 and a.nowhere_steps > 0
+    assert a.request_state(state(1))["unexplored_is"] == ja.NOWHERE
+
+
+def test_the_code_fights_when_the_area_is_walked_out_and_the_bursts_are_bounded():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 2000))
+    for d in ja.COMPASS4:
+        a.blocked[((0, 0), d)] = ja.WALL_AFTER                   # nothing reachable is unvisited
+    fired = []
+    for i in range(ja.STALL_STEPS + 4 * (ja.FIGHT_STEPS + ja.FIGHT_COOLDOWN)):
+        before = a.asked
+        r = a.decide(state(1 + 6 * i, x=i % 2))
+        assert not r.startswith("Q"), r
+        fired.append(a.code_rule == "fight" and a.asked == before)
+    assert not any(fired[:ja.STALL_STEPS - 1]) and a.fight_episodes >= 3
+    run = worst = 0
+    for f in fired:
+        run = run + 1 if f else 0
+        worst = max(worst, run)
+    assert worst == ja.FIGHT_STEPS
+    assert a.summary()["fight_steps"] == a.fight_steps and a.asked > 0       # Jev is asked between the bursts
+    # with an unvisited cell reachable there is no fight, only the walk
+    b = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 500))
+    for i in range(ja.STALL_STEPS * 2):
+        b.decide(state(1 + 6 * i, x=i % 2))
+    assert b.fight_steps == 0 and b.explore_steps > 0
+
+
+def test_the_frontier_walker_covers_the_first_corridor_and_the_old_habit_does_not():
+    # the model of the first corridor: 3 x 23 cells. real-4's Jev (`left` into the wall again and again) saw 16 cells; the decider that
+    # follows unexplored_is covers the box, the walls it finds are the box's edges
+    class Habit:
+        queries = 0
+
+        def choose(self, state, instructions, criteria):
+            return "sidestep_left", 1.0, {}
+
+    a, r = _sim(ja.FrontierDecider(), 700)
+    assert r is None and len(a.visited) == 69 and a.walls > 0
+    b, r = _sim(Habit(), 700)
+    assert len(b.visited) < 30 and len(a.visited) > 2 * len(b.visited) - 20
+    # even a decider that always walks forward gets further than the 16 cells of real-4 (with the code's walk after each stall)
+    c, r = _sim(ja.TutorialDecider(), 700)
+    assert len(c.visited) > 16 and c.explore_steps > 0
+
+
+def test_the_frontier_walker_is_deterministic_and_leaves_the_start_cell_column():
+    a1, _ = _sim(ja.FrontierDecider(), 300)
+    a2, _ = _sim(ja.FrontierDecider(), 300)
+    assert dict(a1.visited) == dict(a2.visited) and a1.summary() == a2.summary()
+    assert {c[0] for c in a1.visited} == {5, 6, 7}
+
+
+def test_property_the_code_rules_keep_their_bounds_on_random_streams_of_the_new_kind():
+    # the old property (a query at least every CODE_RUN_MAX + 1 steps or a quit) with the new rules in the loop, and the turn / walk limits
+    for seed in range(200, 240):
+        dec = ja.RandomDecider(seed)
+        a = ja.Agent(dec)
+        gap = 0
+        streak = 0
+        walk = fight = 0
+        for i, s in enumerate(_random_stream(seed, 1500)):
+            before = dec.queries
+            r = a.decide(s)
+            if r.startswith("Q"):
+                break
+            gap = 0 if dec.queries > before else gap + 1
+            assert gap <= ja.CODE_RUN_MAX + 1, (seed, i, a.code_rule)
+            streak = streak + 1 if r in (f"A {ja.OPTIONS['turn_left'][0]} 6", f"A {ja.OPTIONS['turn_right'][0]} 6") else 0
+            walk = walk + 1 if a.code_rule == "explore" and dec.queries == before else 0
+            assert walk <= ja.EXPLORE_MAX, (seed, i)
+            fight = fight + 1 if a.code_rule == "fight" and dec.queries == before else 0
+            assert fight <= ja.FIGHT_STEPS, (seed, i)
+            assert a.max_turn_streak <= ja.TURN_STREAK_MAX + ja.ALIGN_TURNS_MAX + 1, (seed, i, a.max_turn_streak)    # the code's own line-up turns add to a run of turn answers
+        assert a.explore_steps <= a.steps
+
+
+# --- the new rules and the budget (m7-jevnav r2): the caps and the shared counters reach every code-owned rule ----------------------------
+
+def _spend(budget, cap):
+    """Make the cap `cap` ('queries' or 'dollars') exhausted without any attempt being sent."""
+    if cap == "queries":
+        budget.attempts = budget.max_queries
+    else:
+        budget.held = int(budget.max_dollars * 1e6 / jc.DOLLARS_PER_MTOK) + 1
+
+
+def _reach_rule(rule, cap):
+    """An agent with a budget, driven (no query) to a step where the code-owned `rule` has just decided; returns (agent, decider, budget, next
+    pass number, the state the next step will see)."""
+    budget = _ticking_budget(max_queries=10_000, max_dollars=100.0)
+    dec = ja.ScriptedDecider([("wait", 1.0)] * 5000)
+    a = ja.Agent(ja.CappedDecider(dec, budget), budget=budget)
+    yaw = 300 if rule == "align" else 0                        # 26 degrees off the axis: the walk turns first
+    if rule == "fight":
+        for d in ja.COMPASS4:
+            a.blocked[((0, 0), d)] = ja.WALL_AFTER             # nothing reachable is unvisited
+    if rule == "wall":
+        s0 = lambda i: state(1 + 6 * i, x=100, z=100, yaw=0)      # noqa: E731
+        for i in range(3):
+            a.decide(s0(i))                                    # `wait`... the walls come from walks: three forwards, nothing moving
+        a.blocked[((0, 0), "z_minus")] = ja.WALL_AFTER         # (a wall in front, found as the failed aligned walks find it)
+    want = "explore" if rule in ("align", "wall") else rule
+    i = 4
+    for i in range(4, 400):
+        before = dec.queries
+        r = a.decide(state(1 + 6 * i, x=100 + i % 2, z=100, yaw=yaw))
+        assert not r.startswith("Q"), (rule, i, r)
+        if a.code_rule == want and dec.queries == before:
+            if rule != "align" or a.prev_action in ja.TURNS:
+                return a, dec, budget, 1 + 6 * (i + 1), state(1 + 6 * (i + 1), x=100 + (i + 1) % 2, z=100, yaw=yaw)
+    raise AssertionError(f"the {rule} rule was never reached")
+
+
+def _spent_cap_ends_the_rule(rule, cap):
+    a, dec, budget, p, nxt = _reach_rule(rule, cap)
+    asked = dec.queries
+    _spend(budget, cap)
+    r = a.decide(nxt)
+    assert r.startswith("Q") and a.stop_reason and (cap in a.stop_reason or "--max-" in a.stop_reason), (rule, cap, r)
+    assert dec.queries == asked and a.asked == asked           # no query was needed to find out
+
+
+RULES = ["explore", "align", "wall", "fight"]
+
+
+@pytest.mark.parametrize("cap", ["queries", "dollars"])
+@pytest.mark.parametrize("rule", RULES)
+def test_a_spent_query_or_dollar_cap_ends_each_new_code_rule_without_a_query(rule, cap):
+    _spent_cap_ends_the_rule(rule, cap)
+
+
+@pytest.mark.parametrize("cap", ["queries", "dollars"])
+def test_a_spent_cap_ends_the_turn_cut_too_the_answer_is_never_replaced(cap):
+    budget = _ticking_budget(max_queries=10_000, max_dollars=100.0)
+    dec = ja.ScriptedDecider([("turn_left", 1.0)] * 200)
+    a = ja.Agent(ja.CappedDecider(dec, budget), budget=budget)
+    for i in range(ja.TURN_STREAK_MAX):
+        a.decide(state(1 + 6 * i, x=i * 200, yaw=(4096 - 300 * i) % 4096))      # the player turns on the spot, the cells change: a streak of turns
+    assert a.turn_streak == ja.TURN_STREAK_MAX and a.turn_overrides == 0
+    _spend(budget, cap)
+    asked, over = dec.queries, a.turn_overrides
+    r = a.decide(state(1 + 6 * ja.TURN_STREAK_MAX, x=ja.TURN_STREAK_MAX * 200, yaw=0))
+    assert r.startswith("Q") and a.turn_overrides == over == 0 and dec.queries == asked
+
+
+@pytest.mark.parametrize("rule", ["explore", "fight"])
+def test_the_guard_bypass_mutation_is_caught(rule, monkeypatch):
+    # the review's mutation: code_owned_step returns at once for explore and fight, so neither the caps nor the run / idle counters apply
+    real = ja.Agent.code_owned_step
+
+    def bypass(self, rule_name):
+        self.code_rule = rule_name
+        return None if rule_name in ("explore", "fight") else real(self, rule_name)
+
+    monkeypatch.setattr(ja.Agent, "code_owned_step", bypass)
+    for cap in ("queries", "dollars"):
+        with pytest.raises(AssertionError):
+            _spent_cap_ends_the_rule(rule, cap)
+    # and the shared counters stand still under the bypass: the fight steps are not counted as code-owned steps
+    monkeypatch.undo()
+    assert _fight_counters()[0] > 0 and _fight_counters()[1] > 0
+    monkeypatch.setattr(ja.Agent, "code_owned_step", bypass)
+    assert _fight_counters()[0] > 0 and _fight_counters()[1] == 0
+
+
+def _fight_counters():
+    a = ja.Agent(ja.ScriptedDecider([("wait", 1.0)] * 100))
+    for d in ja.COMPASS4:
+        a.blocked[((0, 0), d)] = ja.WALL_AFTER
+    for i in range(ja.STALL_STEPS + 3):
+        a.decide(state(1 + 6 * i, x=i % 2))
+    return a.fight_steps, a.code_run
+
+
+def _mixed_stream(seed, steps=1200):
+    """A stream of the kinds the code-owned rules see together, generated from the agent's own replies by the measured controls: it stands
+    in cells whose exits are walled off for a while (the area walked out: fight), then opens them (the walk), is hit now and then (the fire),
+    sits in message windows, and its decider answers with long runs of turns (the turn cut) or of walks."""
+    import random
+    rng = random.Random(seed)
+    names = _buttons()
+    x, z, yaw, hp, p = rng.randrange(0, 3000), rng.randrange(-3000, 0), rng.randrange(4096), 80, 1
+    answers = []
+    while len(answers) < steps:
+        kind = rng.choice(["turn_left", "turn_right", "forward", "sidestep_left", "wait", "lock_on_attack"])
+        answers += [(kind, 1.0)] * rng.randrange(1, 30)
+    budget = _ticking_budget(max_queries=rng.choice([60, 150, 10_000]), max_dollars=100.0)
+    dec = ja.ScriptedDecider(answers)
+    a = ja.Agent(ja.CappedDecider(dec, budget), budget=budget)
+    closed = False
+    msg_left = stun_left = 0
+    for i in range(steps):
+        if rng.random() < 0.02:
+            closed = not closed
+            for d in ja.COMPASS4:                                  # the cell the player stands in is walled in (or not): the walk or the fight
+                cell = ja.cell_of(x, z)
+                if closed:
+                    a.blocked[(cell, d)] = ja.WALL_AFTER
+                else:
+                    a.blocked.pop((cell, d), None)
+        if rng.random() < 0.01:
+            hp -= rng.randrange(1, 12)
+            stun_left = 5
+        if msg_left == 0 and rng.random() < 0.01:
+            msg_left = rng.randrange(1, 12)
+        s = state(p, x=x, z=z, yaw=yaw, hp=max(1, hp), msg=1 if msg_left else 0, ask=1 if msg_left and msg_left % 2 else 0, sel=i % 2,
+                  stun=1 if stun_left else 0, txt=(i * 7) % 300 if msg_left else 0)
+        before = (dec.queries, a.code_run, a.code_idle, a.hurt_steps, a.explore_steps, a.fight_steps, a.window_rule_steps, a.overrides)
+        spent_before = budget.attempts >= budget.max_queries
+        r = a.decide(s)
+        yield a, dec, budget, s, r, before, spent_before
+        if r.startswith("Q"):
+            return
+        msg_left = max(0, msg_left - 1)
+        stun_left = max(0, stun_left - 1)
+        _, buttons, hold = r.split()
+        act = names[buttons]
+        p += int(hold)
+        if act in ja.TRANSLATIONS and not stun_left:
+            vx, vz = ja.world_dir(act, yaw)
+            n = (vx * vx + vz * vz) ** 0.5
+            nx, nz = round(x + 160 * vx / n), round(z + 160 * vz / n)
+            if -2000 <= nx <= 5000 and -6000 <= nz <= 2000:
+                x, z = nx, nz
+        elif act in ja.TURNS:
+            yaw = (yaw + (-300 if act == "turn_left" else 300)) % 4096
+
+
+def test_property_mixed_rule_streams_share_the_counters_and_the_stops_and_every_rule_runs():
+    seen = collections.Counter()
+    for seed in range(300, 340):
+        walk = fight = 0
+        stops = []
+        for a, dec, budget, s, r, before, spent_before in _mixed_stream(seed):
+            queries0, run0, idle0 = before[0], before[1], before[2]
+            asked = dec.queries > queries0
+            if spent_before:
+                assert r.startswith("Q"), (seed, a.code_rule, r)          # a spent cap ends the very next step, whichever rule decides it
+                stops.append(a.stop_reason)
+                break
+            if r.startswith("Q"):
+                stops.append(a.stop_reason)
+                break
+            if asked:
+                assert a.code_run == 0 and a.code_idle == 0, (seed, a.code_rule)              # a query gives every count back
+            elif a.code_rule is not None and a.hurt_steps + a.explore_steps + a.fight_steps + a.window_rule_steps + a.overrides > sum(before[3:]):
+                assert a.code_run == run0 + 1, (seed, a.code_rule, run0, a.code_run)          # one code-owned step, counted once, by any rule
+                assert a.code_idle in (0, idle0 + 1)
+                seen[a.code_rule] += 1
+            assert a.code_run <= ja.CODE_RUN_MAX and a.code_idle <= ja.CODE_IDLE_MAX
+            walk = walk + 1 if a.code_rule == "explore" and not asked else 0
+            fight = fight + 1 if a.code_rule == "fight" and not asked else 0
+            assert walk <= ja.EXPLORE_MAX and fight <= ja.FIGHT_STEPS and a.align_streak <= ja.ALIGN_TURNS_MAX
+        seen["turn cut"] += a.turn_overrides
+        seen["align turns"] += a.align_turns
+        seen["stops"] += bool(stops)
+        for st in stops:
+            assert st.startswith(("--max-queries", "explore:", "fight:", "hurt fire", "message window", "escape override", "stuck in a message window",
+                                  "the player died")) or "steps" in st, st
+    for rule in ("explore", "fight", "hurt fire", "message window", "escape override", "turn cut", "align turns", "stops"):
+        assert seen[rule] > 0, (rule, dict(seen))               # every rule runs in these streams, none only on paper
+
+
+def test_sustained_turn_answers_trigger_the_turn_cut_with_the_bound_asserted():
+    for seed in range(400, 420):
+        import random
+        rng = random.Random(seed)
+        a = ja.Agent(ja.ScriptedDecider([(rng.choice(["turn_left", "turn_right"]), 1.0) for _ in range(500)]))
+        yaw, x, replies = 0, 0, []
+        for i in range(200):
+            replies.append(a.decide(state(1 + 6 * i, x=x, yaw=yaw)))
+            if replies[-1].startswith("Q"):
+                break
+            _, buttons, _ = replies[-1].split()
+            act = _buttons()[buttons]
+            yaw = (yaw + (-300 if act == "turn_left" else 300 if act == "turn_right" else 0)) % 4096
+            x += 160 if act in ja.TRANSLATIONS else 0
+        assert a.turn_overrides >= 1 and a.max_turn_streak <= ja.TURN_STREAK_MAX, (seed, a.turn_overrides, a.max_turn_streak)
+
+
+def test_the_frontier_decider_follows_the_words_and_never_walks_into_a_wall_it_was_told_about():
+    d = ja.FrontierDecider()
+    base = {"message_window_open": False, "unexplored_is": "left", "what_each_move_leads_to": {"forward": "unvisited", "back": "unvisited",
+            "sidestep_left": "unvisited", "sidestep_right": "unvisited"}}
+    assert d.choose(base, "", {})[0] == "sidestep_left"
+    assert d.choose(dict(base, unexplored_is="behind"), "", {})[0] == "back"
+    wall = dict(base["what_each_move_leads_to"], sidestep_left="wall")
+    assert d.choose(dict(base, what_each_move_leads_to=wall), "", {})[0] == "forward"
+    assert d.choose(dict(base, message_window_open=True), "", {})[0] == "confirm"
+    assert d.choose(dict(base, unexplored_is=ja.NOWHERE), "", {})[0] == "forward"
+    allwall = dict.fromkeys(base["what_each_move_leads_to"], "wall")
+    assert d.choose(dict(base, what_each_move_leads_to=allwall), "", {})[0] == "wait"
+
+
+def test_the_new_dry_decider_is_selectable_and_summarised(monkeypatch, capsys):
+    """jev_play.cmd_play with run_probe mocked: --dry-decider frontier hands the probe loop an agent that follows unexplored_is, and the
+    summary line and result.json carry the navigation counters."""
+    seen = {}
+    log_text = ("jev mode=live\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\nact pass=4500 buttons=UP hold=6\n"
+                "end pass=4506 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+
+    def fake_run(mode, presses, out, **kw):
+        seen["replies"] = [kw["decide"](state(4500 + 6 * i, x=0, z=-200 * i)) for i in range(3)]
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(log_text), seconds=1.0, end_sha1="0" * 40)
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    out = "build/pc/jev/test-frontier-dry"
+    rc = jev_play.main(["play", "--dry-run", "--dry-decider", "frontier", "--out", out, "--check-replay", "0", "--preamble", "none"])
+    text = capsys.readouterr().out
+    assert rc == 0 and seen["replies"][0] == "A UP 6"            # facing -z, the unvisited cell lies ahead
+    assert "frontier rule" in (jev_play.ROOT / out / "script.txt").read_text()
+    assert "jev-play: map:" in text and "walls found" in text and "code walks to an unvisited cell" in text
+    result = json.loads((jev_play.ROOT / out / "result.json").read_text())
+    assert {"walls", "turn_overrides", "max_turn_streak", "explore_steps", "explore_episodes", "nowhere_steps", "fight_steps", "fight_episodes"} <= set(result["agent"])

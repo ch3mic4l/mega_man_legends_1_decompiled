@@ -251,6 +251,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         else:
             lines = (read_text(tee) or "").splitlines()[-REDUX_TAIL:]
             items.append((final_redux_log, "\n".join(lines) + "\n" if lines else None, "the Redux log"))
+        if watch:
+            items.append((final_log.parent / "watch.txt", read_text(work / "watch.txt"), "the watch dump"))
         if log is not None and tee.is_file():
             try:
                 items.append((log, tee.read_bytes(), "--log"))

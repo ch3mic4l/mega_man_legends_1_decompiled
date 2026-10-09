@@ -664,13 +664,17 @@ Jev call.
 
 **What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:
 `step`, `message_window_open` (msg != 0), `question_open` (ask != 0), `steps_in_window`, `health`, `health_lost_last_step`, `visits_to_current_cell`, `cells_visited_total`,
-`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `neighbour_cell_visits` (the four neighbours' visit counts on a 512-unit grid of
-(x, z); the raw coordinates are not sent), `recent_actions` (our option names, last 6) and `what_each_action_did_last_time` (our option
-name to `x_plus`/`z_minus`/`x_plus_z_minus`.../`turned_in_place`/`no_movement`). Arithmetic (cells, displacement, stuck) is done in code,
-because Jev is weak at counting. One Choice question `step` per request with the instructions
+`new_cell_last_step`, `steps_since_new_cell`, `stuck`, `unexplored_is` (where the nearest never-visited cell lies relative to the way the player
+faces: `ahead`, `ahead_left`, `left`, `behind_left`, `behind`, `behind_right`, `right`, `ahead_right`, or `nowhere_reachable`),
+`unexplored_cells_away`, `what_each_move_leads_to` (for `forward`, `back`, `sidestep_left`, `sidestep_right`: `wall`, `unvisited` or
+`visited_N_times`; m7-jevnav, "The first corridor" below; it replaced `neighbour_cell_visits`, four world-compass visit counts), `recent_actions`
+(our option names, last 6) and `what_each_action_did_last_time` (our option name to `moved`/`turned`/`blocked`). The raw coordinates
+and the yaw are not sent. Arithmetic (cells, displacement, walls, the search for the nearest unvisited cell, stuck) is done in code, because Jev is
+weak at counting. One Choice question `step` per request with the instructions
 (`jev_agent.INSTRUCTIONS`: "explore new places ... advance tutorials, text windows and doors, and avoid dying") and 13 options:
-`forward`, `forward_left`, `forward_right`, `left`, `right`, `back`, `confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE),
-`lock_on_attack` (R2+SQUARE), `sidestep_left` (L1), `sidestep_right` (R1), `wait`; START/SELECT are never offered. A direction or lock-on
+`forward`, `back`, `sidestep_left` (d-pad LEFT), `sidestep_right` (d-pad RIGHT), `forward_left`, `forward_right`, `turn_left` (L1), `turn_right` (R1),
+`confirm` (CROSS), `cancel` (CIRCLE), `attack` (SQUARE), `lock_on_attack` (R2+SQUARE), `wait`; START/SELECT are never offered (until
+m7-jevnav the d-pad LEFT/RIGHT were `left`/`right` "turn or move left" and L1/R1 `sidestep_*`: the other way round from what they do). A direction or lock-on
 is held for the step; a tap is held 4 passes, so the pad is released before the next step. The request body is
 `{state, model: "jev-latest", questions: {step: {type: "choice", instructions, criteria: {option: description}}}}`, about 2.1 KB (~700 input
 tokens). Before **every HTTP attempt** (a retry is one) a key-free `request` record with an attempt id is written to `<out>/requests.jsonl` and
@@ -680,7 +684,7 @@ attempts included. The file is opened through directory descriptors that follow 
 truncated (`buildpath.open_confined_log`).
 
 **Decisions.** Jev answers `{choice, probabilities, confidence}`. Below `--min-confidence` (default 0.15; the code rule: confirm in a window,
-the escape sequence when stuck, else the action whose last effect points at the least-visited neighbour) the code decides instead. Stuck =
+the escape sequence when stuck, else the d-pad direction toward the nearest unvisited cell) the code decides instead. Stuck =
 3 consecutive movement actions with no displacement (below 40 units) and no turn, not counted while a text window is open or changing; after
 5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
 `gmode` 9 ends the run (`Q the player died`).
@@ -826,3 +830,123 @@ boolean `knocked_down` and the instructions say so (`summary` gains `stun_steps`
 *Key-free check* (`play --dry-run --seed N --end-pass 7000`, the random decider; no key, nothing sent): see the report of m7-jevfight-r1 for the
 numbers. With the old constants (3 steps, 12 max, no knock-down awareness) the same seeds gave: seed 1 min health 12, seed 2 **died at pass
 5976**, seed 3 min health 32. With the fix: seed 1 min health 8, seed 2 min health 20, seed 3 min health 64, none dead at pass 7000.
+
+### The first corridor (m7-jevnav, 2026-10-09) and what it showed
+
+real-4 survived the first fight but visited 16 cells, as real-2 and real-3 had, and answered `left` 838 times in 1,502 steps. Evidence
+(`real-4/probe.log`, replays under `build/pc/jev/expA`, 13 screenshots of the hand play path with `redux_frame.py --moments`, two identical runs;
+the pictures stay under `build/pc/jev-shots/`, never committed):
+
+* **The controls were mislabelled.** Replays of one press at a time: the d-pad `UP`/`DOWN` walk along the facing (~160 units per 6-pass step);
+  d-pad `LEFT`/`RIGHT` **strafe** (the yaw does not change); `L1`/`R1` **turn on the spot** (L1 lowers the yaw, R1 raises it, ramping to ~430 units
+  a step; 4096 units a turn; the facing is `(-sin, -cos)` of the yaw and its left `(cos, -sin)`; position x/z, yaw 0 walks toward -z). Jev's
+  `left` ("turn or move left") was a strafe into the wall of the corridor, `sidestep_left` (L1) a turn that moves nothing.
+* **The first area is larger than the 16 cells every early run saw (corrected in m7-jevnav r2; the first version of this paragraph called it
+  "one corridor, all of the area", which was wrong).** The first nav runs saw a strip x 2593..4063, z -4833 down to a dead end at -11743, and the
+  r1 agent's wall memory (see "Why the strip looked closed" below) made it look closed. Across the eight retained trajectories (`nav-f1`, `nav-f2`,
+  `nav-r1..3`, and the three r2 frontier runs) the player stood in **55 distinct 512-unit cells**: x from -4575 to 4532, z from -12255 to -4129
+  (the five nav runs alone: 21, the strip plus (6,-10), (7,-10), (7,-9), (8,-10), (8,-9) near the start, the last at x = 4532, and (5,-21), which `nav-f1`
+  stood in at pass 5298; `real-3` and `real-4` add no cell). This is **observed coverage, not a measured boundary**: no run stopped because nothing was left to visit. The cells form a "U"
+  with a crossbar: the strip at cell x 5 (z -10..-23), a mirror strip at x -7 (z -10..-23), a crossbar along z -20 between them, and a centre
+  column at x -1 going north to z -24 (-12255). A tutorial window ("Read instructions again?") opens ~pass 5100-5300 after a text, enemies (green
+  robots) enter around pass 5500.
+* **Why `left` for 838 steps.** The cell grid was in world compass directions and counted the cell behind the wall (`x_minus`) as 0 visits, so
+  "move toward the fewest-visits neighbour" meant pressing into the wall; the alternating `left` and `forward` kept `nomove_streak` from
+  reaching the escape; nothing remembered a wall; and the options were not relative to the heading.
+
+*Fix* (`tools/pc/jev_agent.py`; every number sent is derived from RAM, the rest is our own words): options renamed to what they do
+(`sidestep_left`/`sidestep_right` d-pad, `turn_left`/`turn_right` L1/R1); a wall memory (`WALL_AFTER` = 2 failed walks out of one cell in one
+direction, not counted while knocked down or in a window, forgotten by a walk that went through); a BFS over visited cells to the nearest
+unvisited one, told as `unexplored_is` (a heading-relative sector or `nowhere_reachable`) and `unexplored_cells_away`; `what_each_move_leads_to`
+(`wall` / `unvisited` / `visited_N_times` per walking option) replaces `neighbour_cell_visits`. The code owns three more bounded rules, all
+through `code_owned_step` and counted in the summary: a turn streak longer than `TURN_STREAK_MAX` = 12 is replaced by a step toward the
+unvisited cell; after `STALL_STEPS` = 45 steps with no new cell the code walks to it (`EXPLORE_MAX` = 30 steps, `EXPLORE_COOLDOWN` = 40);
+and when no reachable cell is unvisited it gives `FIGHT_STEPS` = 12 steps of lock-on fire every `FIGHT_COOLDOWN` = 40 steps (**guess**:
+that fighting, or the events it causes, is what opens the way on; nothing measured says so). `play --dry-run --dry-decider frontier` is the
+decider that follows `unexplored_is` (`tutorial` and `random` remain).
+
+*Why the strip looked closed, and the r2 fix (m7-jevnav r2, review of r1 P1).* The game does **not** slide along a wall for a steep heading: any component of a
+move that points into a wall blocks the whole move (measured at the `nav-f2` dead end, x 2593, yaw 2627; a shallow heading does slide, see r3 below). The r1 memory counted every failed walk out of a cell as evidence
+against that cell edge, so the two oblique `sidestep_left` presses of `nav-f2` at passes 5778..5790 (world direction (-0.62, +0.78), half of it
+along the x = 2593 wall: the game stood still) made `z_plus` of the dead-end cell (5,-23) a "wall" although the player had walked in through it.
+The way out was then gone from the map and the agent reported `nowhere_reachable`, and began its fight bursts, with the rest of the area
+unseen. Now (`Agent.failure`, `note_crossing`, `walk_action`): a failure is evidence only for the edge along the move's dominant axis, and
+only when the edge failed `WALL_AFTER` = 2 times and the failures rule out a side wall as the cause (r3 below: one *exactly* cardinal, or two with
+the minor component on opposite sides from the same spot), so oblique failures only produce the word `blocked_from_here` for that option; an **observed crossing** of an edge (the player was in one cell, then in its neighbour) is never a
+wall and clears that edge's failures; and the code's own walk turns the player to line a move up (at most `ALIGN_TURNS_MAX` = 6 turns, never
+reversing within a run, `ALIGN_EPISODES` = 2 per edge) before it presses it, which is where a cardinal wall comes from. Regressions:
+`nav-f2`'s retained states (passes 5574..5802, the corridor behind the dead end stays searchable), an independent no-slide collision model
+(`_sim(noslide=True)`, 69 cells: no `nowhere_reachable` and no fight burst while a cell remains), the crossing and alignment rules; with the r1 behaviour restored four of them fail. The new rules are under the run bounds like the old ones:
+a spent query or dollar cap ends each of walk, line-up turn, wall-walk and fight burst without a query (8 cases) and the turn cut (2), mixed-rule seeded
+streams assert the shared `code_run` / `code_idle` counters, the idle and run stops and that every rule ran, streams of sustained turn answers
+must trigger the turn cut within `TURN_STREAK_MAX`, and the review's mutation (`code_owned_step` returning at once for `explore` and `fight`)
+fails 11 tests (it is also a test: `test_the_guard_bypass_mutation_is_caught`).
+
+*Not established*: what leaves the area. The hand play path (`docs/hard.md`, "The play path"; Redux, 2,600 passes of walking, a window, turning,
+lock-on and shooting, to pass 7000; the player dies at ~6500 and the Game Over screen follows) and a scripted frontier walk with lock-on fire (`r2-front`, to pass 6600; and the 4506 run
+to 10000) were replayed with `MML_JEV_WATCH` on `Sce_flag` (`0x800BE378`, 0x80 bytes), `Game_work` (`0x800C1B10`, 0x210) and `Scene_work`
+(`0x800C4C48`, 0x100) every 30 passes (`jev_run.run_probe(..., watch=...)`, now published as `watch.txt` beside the probe log):
+**nothing leaves the area.** `Game_stage` stays 0 and the window word 0x13 the whole time; the only game-mode changes (the hand path, logged from pass 4400) are 3 -> 2 -> 3
+at passes 4424..4484 (the first text) and 9 at pass 6500 (Game Over); the three frontier runs, logged from 4500, stay in mode 3; the only `Sce_flag` byte that changes is +0x70
+(0 -> 0x40 at pass 4440, the first tutorial text; +0x3F 2 -> 0 at pass 6870 in the hand path is after the Game Over), and `Scene_work`'s only
+changes are at the same pass (+0x0, four bytes 95 -> 105). A walk over 50 cells, with the hurt fire and the lock-on, changes neither. So **nobody knows the exit yet**:
+no kill, no cell and no text so far moves a progress word. The only lead is the centre column (x ~ -33, z = -12255, the north end of the
+x -1 column, where the 4506 run stood still and fought at health 4 -> 0 in its last 160 passes): the farthest point any run reached.
+That is a lead, not a finding.
+
+*Key-free check, r1 code* (`play --dry-run --end-pass 10000`, Redux headless, nothing sent; each run replayed twice, every replay MATCH; **superseded**: the 16 cells, the 8 walls and the 13 fight bursts of the frontier rows came from the false walls above):
+
+| decider | steps | asked | cells | walls | min health | died | code walks / fight bursts |
+|---|---|---|---|---|---|---|---|
+| frontier (r1 code, no fight rule) | 917 | 797 | 16 | 8 | 6 | no | 60 steps in 2 walks / - |
+| frontier (with the fight rule) | 917 | 652 | 16 | 8 | 14 | no | 60 in 2 / 156 steps in 13 |
+| random seed 1 | 917 | 579 | 13 | 8 | 42 | no | 284 in 12 / 0 |
+| random seed 2 | 917 | 556 | 13 | 8 | 26 | no | 304 in 12 / 0 |
+| random seed 3 | 917 | 583 | 11 | 8 | 64 | no | 299 in 13 / 0 |
+
+(replay 1/2 and 2/2: `MATCH (917 state lines, end pass 10000, ...)` for all five; one seed-3 attempt stalled in the BIOS at the logo, frame 660, a
+Redux flake before any agent code ran, and was rerun.) What this table shows is the controls and the direction words working (the frontier walker needed ~150 steps for the strip where real-4 needed 1,502; the random decider's turns no longer run on). Its conclusion that the 16 cells were the whole area is withdrawn.
+
+*Key-free check, r2 code* (`play --dry-run --dry-decider frontier --end-pass 10000`, same machine; the `--from-pass` values differ only to show that
+the result is not one lucky timing):
+
+| from pass | steps | asked | cells | walls (edges seen crossed) | min health | died | code walks / fight bursts | replay |
+|---|---|---|---|---|---|---|---|---|
+| 4500 (default) | 348 | 202 | 16 | 5 (15) | -10 | yes, pass 6588, in the dead end at z -11297 | 75 in 3 / 0 | 2/2 MATCH |
+| 4506 | 916 | 649 | 50 | 67 (49) | 0 | no | 181 in 7 / 0 | 1/1 MATCH |
+| 4530 | 912 | 626 | 46 | 61 (45) | 2 | no | 200 in 7 / 0 | 1/1 MATCH |
+
+No run reported `nowhere_reachable` or began a fight burst, and none left (0, 0x13). The 4500 run died before it had returned from the dead end
+(the strip's enemies reach the same spot where the hand play path dies at ~6590); with five walls found, all at z -22/-23 (the dead end's box),
+the way back stayed open in its map. The two other runs walked the crossbar and both side strips (the grid they covered is the "U" above).
+
+No r2 run reports a walk-out of the dead end or starts a fight burst (the default run dies in the dead end), so the fight rule has not been exercised
+and nothing here recommends a keyed run to test it. What is missing is the exit itself (see "Not established" above): the only location to investigate is the
+centre column's north end (x about -33, z -12255), where the retained 4506 trajectory stood still at the farthest point reached. A key-free measurement of it
+would be a scripted dry run (`play --dry-run` or `replay` of a press script that gets the player there) with `MML_JEV_WATCH` on the same three regions, to see
+whether anything near that point moves a progress word; it establishes no exit or kill condition, and a keyed run waits for such evidence.
+
+*Side walls and nearly cardinal heads (m7-jevnav r3, review of r2 P1).* The r2 rule took a minor component under 0.02 of the major (about one degree) as
+proof that a failure was the major edge's. It is not: with no slide, even 0.0046 of minor component into a flush side wall (the review's start (3473, -4167,
+3793): yaw 4093 at (4063, -7551), `forward` = (+0.0046, -0.99999), 0.7 units of 160) stops the whole move, so the open edge ((7,-15), z_minus) was walled.
+Now `EXACT_TAN` = 0.001 (0.06 degrees: a heading on the axis to within the rounding of a step), and two failures with the minor component on opposite sides
+count only when made from the same spot (an actual failed attempt of each sign, their positions along the minor axis within `SAME_SPOT` = 64 units, which a turn on the spot leaves at 0; the failed positions are kept, at most `SPOTS_MAX` = 16 per sign, and nothing between two of them counts as observed (r4)): a side wall
+within reach can stop only one of them, whereas the same two failures at opposite walls of a passage prove nothing. A one-sided failure keeps the line-up turn
+coming (`ALIGN_EPISODES`), toward the axis and past it; the turn (26 degrees) overshoots the 19-degree window for a nearly cardinal head, the walk then tries that
+oblique heading at once, and if it fails from the same spot the edge is a wall, if it moves the player the failures are forgotten. Two more rules came from
+the first live check of this fix (the 4506 dry run stood in the dead end for 750 steps with 16 cells): **the game does slide along a wall for a shallow
+heading** (`sidestep_left` at yaw 1865, (-0.96, -0.28), at x = 2593: x unchanged, z moved 44 a step; the steeper (-0.62, +0.78) at the same wall stood still, so
+"no slide" holds only for steep headings), so a move that went nowhere along its edge's axis but slid along the other one, in the commanded direction and by at
+most `SLIDE_MAX` = 200 units, the displacement along the edge's axis itself below `MOVE_EPS` in absolute value (a carry backwards along the axis is not a slide; r4), counts as a failure of that edge, conclusive at once (the other component got through); and when the escape override is due
+(`ESCAPE_AFTER` blocked presses) while the edge the walk wants has one-sided failures and line-up runs left, the walk's turn (`confirm`) comes before the
+escape sequence, which would otherwise lead the player away from the spot for ever. Regression: the review's start in the independent no-slide property (both
+deciders, 900 steps, every wall found borders the outside of the box), its stationary states (`SIDE_WALL_STATE`), the cardinal and the far-apart cases, the
+turn-past-the-axis confirmation, the slide rule with its three negatives, the escape-before-confirm test, a 5,000-step no-slide walk from that start (no wall
+inside the box, 25 or more edges found, 50 or more cells) and a sliding model (`noslide=False`) from three starts (no wall inside the box, 30 or more cells).
+Measured in the two models (cells covered after 2,500 steps; the box has 69 cells; false walls 0 in all 40 runs), starts (2822,-4833,0), (2593,-11743,2627),
+(4063,-1,1100), (3000,-8000,2627), (3473,-4167,3793), the frontier decider then the tutorial decider: no-slide 69 69 34 69 58 | 34 51 32 50 34, sliding
+69 69 69 54 36 | 34 61 60 55 33. **Not solved:** several starts stall below 69 (an edge whose failures stay one-sided, or a decider that keeps pressing into a
+wall); r2 reached 69 from (3473,-4167,3793) only through the false wall. Live key-free dry runs of the final code (`play --dry-run --dry-decider frontier
+--end-pass 10000`, replay 1/1 MATCH each): from pass 4506 **24 cells**, 39 walls, no death (r2: 50 cells; the first r3 commit: 16), the last ~340 steps spent
+alternating between (1493,-10024) and (1550,-10207) on the crossbar after reaching its west end (cell x 2, z -20); from 4530 **41 cells**, 63 walls (r2: 46). So
+the live walk covers less than r2's did from 4506: the false-wall-free map is also a less lucky one, and the oscillation on the crossbar is an open walker defect.
