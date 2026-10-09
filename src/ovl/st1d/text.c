@@ -81,7 +81,25 @@ void func_801004C4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100554);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801005E4);
+/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
+void func_801005E4(u8 *arg0) {
+    switch (arg0[0x4]) {
+    case 0:
+        if (func_8001DA58(0x68U) == 0) {
+            func_8001E460(0, 1, 0);
+            arg0[0x4] = arg0[0x4] + 1;
+        } else {
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x618U) != 0) {
+            func_8001E460(0, 0, 0);
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    }
+}
 
 void func_80100674(void) {}
 
@@ -89,7 +107,17 @@ void func_8010067C(void) {}
 
 void func_80100684(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010068C);
+int rand(void);
+extern u32 D_80114A68[];
+
+/* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
+void func_8010068C(StgRec *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    arg0->f15E = 0x4210;
+    *(s16 *)&((u8 *)arg0)[0x432] = (s16)rand();
+    PS1_FN(StgFn, D_80114A68[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100720);
 
@@ -125,7 +153,20 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801027AC);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801029F4);
+extern u32 D_80114AA8[];
+
+/* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
+ * D_80114AA8[byte +9] runs on the record. */
+void func_801029F4(u8 *arg0) {
+    if (*(s16 *)&arg0[0x430] >= 0x5A) {
+        arg0[0xAC] = 4;
+        func_800322A8(arg0, 4, 0);
+        arg0[0x0B] = arg0[0x0B] + 1;
+        return;
+    }
+    PS1_FN(StgFn, D_80114AA8[arg0[0x09]])((StgRec *)arg0);
+    *(s16 *)&arg0[0x430] = (s16)(*(u16 *)&arg0[0x430] + 1);
+}
 
 void func_80102A84(u8 *arg0) {
     u16 temp_v1;
@@ -503,7 +544,29 @@ void func_8010E1AC(StgRec *arg0) {
     arg0->f385--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E1DC);
+/* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
+ * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
+void func_8010E1DC(u8 *arg0) {
+    s16 pos;
+    s16 target;
+    s16 next;
+
+    pos = *(s16 *)&arg0[0x56];
+    target = *(s16 *)&arg0[0x380];
+    if (pos == target) {
+        *(s16 *)&arg0[0x44] = 0x80;
+        arg0[0x0A] = 0;
+        arg0[0x0F] = 0;
+        arg0[0x384] = 0;
+        arg0[0xAC] = 1;
+        arg0[0xCA] = (u8)(arg0[0xCA] & 0xFE);
+        func_800322A8(arg0, 1, 0);
+    } else {
+        next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
+        *(s16 *)&arg0[0x56] = next;
+    }
+    *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E278);
 
@@ -788,7 +851,20 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112BB0);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112D3C);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112ED0);
+void func_8001D854(u8 arg0);
+extern u8 D_80098788;
+extern u32 D_801155B8[];
+
+void func_80112ED0(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        if (func_8001DA58(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
+            func_8001D854(0x10);
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+    } else if (D_80098788 == 0) {
+        arg0->f08 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112F64);
 
