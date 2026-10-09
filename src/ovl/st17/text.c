@@ -783,7 +783,17 @@ void func_80114374(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_801143B0);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_8011444C);
+s32 func_801146A8(void);
+void func_801144B4(StgRec *);
+void func_8011444C(StgRec *arg0) {
+    arg0->f0D++;
+    if (arg0->f0C < (s8)arg0->f0D) {
+        if (func_801146A8()) {
+            func_800319F4((u8 *)arg0);
+        }
+    }
+    func_801144B4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_801144B4);
 
