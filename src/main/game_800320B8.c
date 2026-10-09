@@ -6,6 +6,7 @@
 #include "psyq/libetc.h"
 #include "psyq/libc.h"
 #include "actoranim.h"
+#include "playerpos.h"
 
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
@@ -1382,14 +1383,151 @@ void func_80036478(u8 *arg0, u8 arg1, u32 arg2) {
     arg0[7] = 0;
 }
 
-s32 func_800364B0(void *, void *, s32);
+s32 func_800364B0(u8 *, u8 *, s32);
 
 /* PS1-layout: func_800364B0 on the same two arguments and the halfword +0x56 of the second (an actor record) */
 s32 func_8003648C(void *arg0, u8 *arg1) {
     return func_800364B0(arg0, arg1, *(s16 *)(arg1 + 0x56));
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800364B0.c (pc_functest). The C is the asm's code in its order; 1,228 bytes of asm, a match attempt
+ * (157 differing lines) was not pursued: the size rule of the task puts it FUNCTIONAL-first. */
+extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
+extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
+s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
+void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
+s16 func_8005EBD4(void);
+void func_8005D4C0(void);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+#define BX(i) (*(s16 *)(blk + (i)))
+#define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
+#define KIND_ROW(i) (D_800899AC[blk[6] * 4 + (i)])
+
+/* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
+ * height step in 16ths) following the actor record obj (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
+ * (obj, the player work D_800B51B0, a zero vector, the sign-extended arg2) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
+ * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
+ * to the player position (an axis delta beyond +-0x6782 clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
+ * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
+ * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
+ * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
+ * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1. */
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
+    SVECTOR sp18, sp20, sp28;
+    VECTOR sp30;
+    s32 st;
+
+    if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(2) << 20))) {
+        blk[7] = 0;
+        return 0;
+    }
+    st = blk[7];
+    if (st == 1) {
+        sp28 = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+        sp30.vx = sp28.vx - BX(0);
+        if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+            goto clear;
+        }
+        sp30.vy = sp28.vy - BX(2);
+        if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+            goto clear;
+        }
+        sp30.vz = sp28.vz - BX(4);
+        if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+            goto clear;
+        }
+        VectorNormalS(&sp30, &sp20);
+        func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
+        BX(8) = sp18.vx;
+        BX(0xA) = sp18.vy;
+        BX(0xC) = sp18.vz;
+        sp20.vx = BX(0);
+        sp20.vy = BX(2);
+        sp20.vz = BX(4);
+        sp18.vx = sp18.vx * 25 >> 10;
+        sp18.vy = sp18.vy * 25 >> 10;
+        sp18.vz = sp18.vz * 25 >> 10;
+        BX(0) = (u16)sp20.vx + sp18.vx;
+        BX(2) = (u16)sp20.vy + sp18.vy;
+        BX(4) = (u16)sp20.vz + sp18.vz;
+        if (func_80049C54((SVECTOR *)blk, (SVECTOR *)blk, D_80097D0C, 0xFFFF) != 0) {
+            goto clear;
+        }
+        sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
+        sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
+        sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
+        if (func_80049C54(&sp20, &sp20, D_80097D0C, 0xFFFF) != 0) {
+            goto clear;
+        }
+        blk[0xE]--;
+        if (blk[0xE] == 0) {
+            goto clear;
+        }
+        if ((u16)(BX(0) - sp28.vx + 0x64) >= 0xC8) {
+            return 0;
+        }
+        if ((u16)(BX(2) - sp28.vy + 0x64) >= 0xC8) {
+            return 0;
+        }
+        if ((u16)(BX(4) - sp28.vz + 0x64) >= 0xC8) {
+            return 0;
+        }
+        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
+            func_8001A008(0x9C, 0, 0);
+        }
+        blk[7] = 2;
+        blk[0xE] = KIND_ROW(1);
+        return func_8005EBD4() < 1;
+    }
+    if (st == 2) {
+        if (func_8005EBD4() > 0) {
+            blk[0xE] = 0;
+            blk[7] = 0;
+            return 0;
+        }
+        func_8005D4C0();
+        sp18.vz = 9;
+        sp18.vy = 9;
+        sp18.vx = 9;
+        if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+            blk[0xE]--;
+            if (blk[0xE] == 0) {
+                goto clear;
+            }
+            return 1;
+        }
+        blk[0xE] = KIND_ROW(1);
+        return 1;
+    }
+    sp18.vz = 0;
+    sp18.vy = 0;
+    sp18.vx = 0;
+    if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+        return 0;
+    }
+    blk[7] = 1;
+    BX(0) = *(u16 *)(obj + 0x14);
+    BX(2) = *(u16 *)(obj + 0x16) + ((s8)blk[0xF] << 4);
+    BX(4) = *(u16 *)(obj + 0x18);
+    BX(8) = D_800B51C4[0] - BX(0);
+    BX(0xA) = D_800B51C6[0] - BX(2);
+    BX(0xC) = D_800B51C8[0] - BX(4);
+    blk[0xE] = KIND_ROW(0);
+    return 0;
+clear:
+    blk[7] = 0;
+    return 0;
+}
+
+#undef BX
+#undef OBJ_POS
+#undef KIND_ROW
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800364B0);
+#endif
 
 extern u16 D_800BC81C[]; /* the fog start distance; [] for the NON_MATCHING link (outside the gp window) */
 

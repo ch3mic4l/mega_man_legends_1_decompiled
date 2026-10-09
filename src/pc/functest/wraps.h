@@ -1,0 +1,19 @@
+/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (asm today) and
+ * func_80033F04 (asm today, a stand-in in func_80036D40.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * production function (or, for func_80033F04, func_80036D40.c's stand-in), so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
+ * its own run and puts the hook back to NULL at its end. */
+#ifndef FT_WRAPS_H
+#define FT_WRAPS_H
+
+#include "common.h"
+#include "psyq/libgte.h"
+
+typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
+typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
+typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+
+extern FtMoveProbe *ft_hook_func_80049C54;
+extern FtObjProbe *ft_hook_func_80030628;
+extern FtSteer *ft_hook_func_80033F04;
+
+#endif
