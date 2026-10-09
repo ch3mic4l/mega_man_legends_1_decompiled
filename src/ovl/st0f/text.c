@@ -272,7 +272,44 @@ void func_8010152C(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101584);
+extern u8 D_80105FA8[][16];
+extern u8 D_80105F68[];
+s32 func_8010384C(u8);
+extern u8 D_80105FC8[];
+void func_80101584(StgRec *arg0) {
+    StgSubTail *t;
+    u8 *row = D_80105FA8[0];
+    u8 *idx = D_80105F68 + ((u8)arg0->f0D & 0x30);
+    u8 s;
+
+    s = idx[rand() & 0xF];
+    t = (StgSubTail *)&arg0->sub;
+    switch (s) {
+    case 0:
+        arg0->fAC = func_8010384C(arg0->f02);
+        arg0->f44 = func_8010388C(arg0, 1);
+        break;
+    case 1:
+        arg0->fAC = func_8010383C(arg0->f02);
+        row = D_80105FA8[1];
+        break;
+    default:
+        if (t->f16 == (s16)t->f1E) {
+            s = 0xFF;
+            break;
+        }
+        arg0->fAC = func_8010384C(arg0->f02);
+        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        row = D_80105FC8;
+        break;
+    }
+    t->f8 = row[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
 
 void func_8002FEA4(StgRec *, s32, s32, s32);
 u8 func_801038DC(StgRec *, s32, s32);
