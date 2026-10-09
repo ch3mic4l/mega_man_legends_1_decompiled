@@ -4033,7 +4033,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054AB4);
+/* Pops the slot's saved draw position (the reverse of func_80057708). */
+void func_80054AB4(MojiSlot *arg0) {
+    arg0->hBE--;
+    arg0->draw = arg0->stack[arg0->hBE];
+}
 
 /* A MojiCmdFn: drops the flag bit 0x02000000 (clearing +0x7D with it), keeps the byte after the command byte at +0x7C and calls the draw
  * handler it indexes in D_8008AAC0; never ends the stretch. */
@@ -4460,7 +4464,11 @@ void func_80056148(MojiSlot *arg0) {
     arg0->draw += 2;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056180);
+/* A text-script command: takes the shade from the byte after the command and steps the draw position by 2. */
+void func_80056180(MojiSlot *arg0) {
+    arg0->shade = PS1_P(u8, arg0->draw)[1];
+    arg0->draw += 2;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005619C);
 
@@ -4488,7 +4496,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800570B0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057124);
+extern s32 D_800C1B2C[]; /* inside Game_work (+0x1C) */
+
+/* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
+s32 func_80057124(MojiSlot *arg0) {
+    s32 t;
+    s32 v;
+
+    t = arg0->w6C;
+    v = D_800C1B2C[0];
+    arg0->w6C = t + 1;
+    arg0->w40 = v;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057144);
 
@@ -4506,7 +4526,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800576C4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057708);
+extern u8 D_80098830;
+extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
+
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
+void func_80057708(MojiSlot *arg0) {
+    arg0->stack[arg0->hBE++] = arg0->draw + 1;
+    arg0->draw = D_8008CBA4[D_80098830];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057744);
 
@@ -4518,7 +4545,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800579D8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A94);
+/* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
+void func_80057A94(MojiSlot *arg0) {
+    arg0->stack[arg0->hBE++] = arg0->draw + 1;
+    arg0->draw = D_8008CBA4[D_80098830];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057AD0);
 
@@ -4595,7 +4626,12 @@ s32 func_80058AEC(MojiSlot *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C08);
+/* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
+s32 func_80058C08(MojiSlot *arg0) {
+    arg0->layer = PS1_P(u8, arg0->w6C)[1];
+    arg0->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C28);
 
@@ -4936,8 +4972,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
-
-extern s8 D_80098830;
 
 void func_8005C218(s8 arg0) {
     D_80098830 = arg0;
@@ -5448,7 +5482,9 @@ void func_8005D4C0(void) {
     D_800BBD84[0] = 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4D4);
+void func_8005D4D4(void) {
+    D_800BBD84[0] = 2;
+}
 
 void func_8005D4E8(void) {
     D_800BBD84[0] = 0;

@@ -499,9 +499,15 @@ void func_80012F78(void (*fn)(void)) {
     ChangeTh(TH_HANDLE(0));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FA4);
+/* Sets bit 0x40 of the state halfword of thread slot arg0. */
+void func_80012FA4(s32 arg0) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[arg0].state |= 0x40;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FC8);
+/* Clears bit 0x40 of the state halfword of thread slot arg0. */
+void func_80012FC8(s32 arg0) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[arg0].state &= 0xFFBF;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
 

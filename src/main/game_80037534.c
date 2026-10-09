@@ -50,15 +50,21 @@ void func_80037594(void) {
     *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800375D4);
+s16 func_800375D4(u8 *arg0, s32 arg1) {
+    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F4) * 4];
+}
 
 s16 func_80037604(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F5) * 4 + 1];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037634);
+s16 func_80037634(u8 *arg0, s32 arg1) {
+    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F6) * 4 + 2];
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037664);
+s16 func_80037664(u8 *arg0, s32 arg1) {
+    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037694);
 
@@ -569,7 +575,19 @@ void func_800394A4(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800394AC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800395E8);
+extern s32 D_800A396C[], D_800A3964[], D_800A39B4[];
+extern s8 D_800A3962[], D_800A3959[];
+extern u8 D_800A3960[];
+
+/* Resets the camera block's state: the word at D_800A396C (0x30), D_800A3964 (0x200), the byte D_800A3962 (-1), D_800A3960 (0), the word D_800A39B4 (0x96) and the byte D_800A3959 (0). */
+void func_800395E8(void) {
+    D_800A396C[0] = 0x30;
+    D_800A3964[0] = 0x200;
+    D_800A3962[0] = -1;
+    D_800A3960[0] = 0;
+    D_800A39B4[0] = 0x96;
+    D_800A3959[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039630);
 
@@ -700,9 +718,27 @@ void func_80039A60(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
+extern u8 D_800A3960[];
+extern s8 D_800A395A[], D_800A395B[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039BA4);
+s32 func_80039B80(void) {
+    s32 v;
+    s32 one; /* permuter: the constant steers the register choice */
+
+    one = 1;
+    if (D_800A3960[0] != 0) {
+        v = D_800A396C[0];
+        if (one) {
+            return v;
+        }
+    }
+    return 0;
+}
+
+void func_80039BA4(s8 arg0, s8 arg1) {
+    D_800A395A[0] = arg0;
+    D_800A395B[0] = arg1;
+}
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute addressing */

@@ -2964,7 +2964,24 @@ s32 func_8001DE84(void) {
 void func_8001DEDC(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DEE4);
+extern s32 D_800988E8;
+extern s32 D_800ACDBC;
+
+/* Clears the 32-word block that ends at D_800ACDBC (its last word), last word first. D_800ACDBC is one s32 as far as C
+ * knows, so the cursor is a PS1 address, translated per store (a pointer before the scalar would be out of its bounds on the PC). */
+void func_8001DEE4(void) {
+    u32 p;
+    s32 i;
+
+    D_800988E8 = 0;
+    i = 0x1F;
+    p = PS1_A(&D_800ACDBC);
+    do {
+        *PS1_P(s32, p) = 0;
+        i--;
+        p -= 4;
+    } while (i >= 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DF10);
 

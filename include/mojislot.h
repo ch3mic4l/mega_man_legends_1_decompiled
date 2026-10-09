@@ -16,14 +16,14 @@ typedef struct {
     u16 wC, wE;   /* 0x0C, 0x0E, cleared at start */
     u16 cx, cy;
     s32 draw;
-    u8 pad18[0x38 - 0x18];
+    s32 stack[8]; /* 0x18, saved draw positions (func_80057708 pushes, indexed by hBE) */
     u16 lineh;
     u8 b3A, b3B;
     u8 colorSet;
     s8 layer;
     u8 color;
     u8 speed;
-    u8 pad40[4];
+    s32 w40;
     s32 w44;
     s32 w48;
     u8 pad4C[0x20];
