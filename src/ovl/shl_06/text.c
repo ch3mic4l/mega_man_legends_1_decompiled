@@ -8,7 +8,7 @@ INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
 
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8C2C);
 
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8CB8);
+void func_800D8CB8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8CC0);
 

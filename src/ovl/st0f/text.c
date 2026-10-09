@@ -64,7 +64,7 @@ INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801004AC);
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801004D4);
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010052C);
+void func_8010052C(void) {}
 
 extern u8 D_80105858[];
 

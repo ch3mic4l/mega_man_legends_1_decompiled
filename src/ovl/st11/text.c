@@ -515,9 +515,9 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_8010881C);
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80108888);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801089AC);
+void func_801089AC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801089B4);
+void func_801089B4(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801089BC);
 
