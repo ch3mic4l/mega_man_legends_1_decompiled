@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "objhdr.h"
 
 #include "psyq/libc.h"
@@ -53,7 +54,22 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100524);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801007B4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010089C);
+s32 func_8001DA58(u32);
+
+extern TitleCtl D_800989F8;
+extern s8 D_800C1B61[];
+extern s8 D_800C1B62[];
+extern u32 D_801150E4[];
+extern u32 D_80115124[];
+
+void func_8010089C(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        PS1_FN(TitleFn, D_80115124[D_800C1B61[0]])(&D_800989F8);
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_801150E4[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+    }
+}
 
 s32 func_8001DA58(u32);
 
@@ -373,7 +389,24 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104D04);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104EBC);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104F1C);
+u8 *func_8001EAE8(u8 *arg0);
+extern u8 D_80116794[];
+extern u8 D_801167E8[];
+extern u8 D_80116810[];
+
+void func_80104F1C(StgHdlRec *arg0) {
+    u8 *rec;
+
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_80116794);
+    arg0->fA4 = PS1_A(D_80116810);
+    rec = func_8001EAE8(D_801167E8);
+    rec[6] = rec[6] & 0xDF;
+    func_8001EAE8(D_801167E8 + 0x14);
+    D_800B51B8 = 3;
+    D_800B51B9 = 0;
+    D_800B51BC = 0;
+}
 
 void func_80104FB4(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
