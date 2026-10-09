@@ -42,11 +42,11 @@ void func_8010070C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_80100760(void) {}
+void func_80100760(StgRec *arg0) {}
 
-void func_80100768(void) {}
+void func_80100768(StgRec *arg0) {}
 
-void func_80100770(void) {}
+void func_80100770(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100778);
 

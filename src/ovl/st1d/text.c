@@ -43,11 +43,11 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100554);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801005E4);
 
-void func_80100674(void) {}
+void func_80100674(StgRec *arg0) {}
 
-void func_8010067C(void) {}
+void func_8010067C(StgRec *arg0) {}
 
-void func_80100684(void) {}
+void func_80100684(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010068C);
 

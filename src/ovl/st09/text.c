@@ -49,7 +49,7 @@ void func_8010061C(void) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100670);
 
-void func_8010071C(void) {
+void func_8010071C(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }

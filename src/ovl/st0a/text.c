@@ -54,17 +54,17 @@ void func_80100530(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114B08[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_80100584(void) {}
+void func_80100584(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010058C);
 
-void func_801006D4(void) {}
+void func_801006D4(StgRec *arg0) {}
 
-void func_801006DC(void) {}
+void func_801006DC(StgRec *arg0) {}
 
-void func_801006E4(void) {}
+void func_801006E4(StgRec *arg0) {}
 
-void func_801006EC(void) {}
+void func_801006EC(StgRec *arg0) {}
 
 void func_8001DF10(void *);
 extern u8 D_80114EC8[];

@@ -60,41 +60,41 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100A80);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100B70);
 
-void func_80100C24(void) {
+void func_80100C24(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_80100C54(void) {}
+void func_80100C54(StgRec *arg0) {}
 
-void func_80100C5C(void) {
+void func_80100C5C(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_80100C8C(void) {}
+void func_80100C8C(StgRec *arg0) {}
 
-void func_80100C94(void) {}
+void func_80100C94(StgRec *arg0) {}
 
-void func_80100C9C(void) {}
+void func_80100C9C(StgRec *arg0) {}
 
-void func_80100CA4(void) {}
+void func_80100CA4(StgRec *arg0) {}
 
-void func_80100CAC(void) {}
+void func_80100CAC(StgRec *arg0) {}
 
-void func_80100CB4(void) {}
+void func_80100CB4(StgRec *arg0) {}
 
-void func_80100CBC(void) {}
+void func_80100CBC(StgRec *arg0) {}
 
-void func_80100CC4(void) {}
+void func_80100CC4(StgRec *arg0) {}
 
-void func_80100CCC(void) {}
+void func_80100CCC(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100CD4);
 
-void func_80100DB8(void) {}
+void func_80100DB8(StgRec *arg0) {}
 
 extern u32 D_8012E94C[];
 

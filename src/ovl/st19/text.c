@@ -58,7 +58,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80100820);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801008F0);
 
-void func_8010094C(void) {}
+void func_8010094C(StgRec *arg0) {}
 
 void func_8001DF10(void *);
 extern u8 D_801171A8[];
