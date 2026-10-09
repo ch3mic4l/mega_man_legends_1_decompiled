@@ -78,7 +78,8 @@ typedef struct {
     u8 pad160[0x1E8];
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
-    u8 pad352[0xA];
+    u16 f352;       /* 0x352 */
+    StgPos f354;    /* 0x354 */
     s16 f35C;       /* 0x35C */
     s16 f35E;       /* 0x35E */
     s16 f360;       /* 0x360 */
@@ -93,6 +94,20 @@ typedef struct {
     u8 f395;        /* 0x395 */
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
+
+/* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
+ * StgRec's f350, f352, f35C, f35E and f366, which the compiler reaches through the sub pointer already in a register). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 fA;         /* 0x0A (StgRec f352) */
+    u8 padC[0x8];
+    s16 f14;        /* 0x14 (StgRec f35C) */
+    s16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubTail;
+STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
 /* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
  * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
