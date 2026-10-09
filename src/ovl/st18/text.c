@@ -222,9 +222,66 @@ void func_80100EB0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100EFC);
+void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101014);
+void func_80100EFC(StgRec *arg0) {
+    u8 temp_v0;
+
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0x10, 0);
+        arg0->f0C = 0x14;
+        arg0->f56 = 0x5DC;
+        ((StgMove *)arg0)->fix.x = 0xFEB60000;
+        arg0->f24 = 0xFE520000;
+        arg0->state += 1;
+        break;
+    case 1:
+        temp_v0 = arg0->f0C - 1;
+        arg0->f0C = temp_v0;
+        if ((temp_v0 << 0x18) == 0) {
+            arg0->f0C = 0x1C;
+            arg0->state += 1;
+        }
+        break;
+    case 2:
+        temp_v0 = arg0->f0C - 1;
+        arg0->f0C = temp_v0;
+        if ((temp_v0 << 0x18) == 0) {
+            arg0->state += 1;
+        }
+        arg0->f56 = (s16) (arg0->f56 + 0x14);
+        break;
+    }
+    func_8002FEA4((u8 *)arg0, 0x50, 0, 0);
+}
+
+void func_80101014(StgRec *arg0) {
+    u8 temp_v0;
+
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f0C = 0x14;
+        ((StgMove *)arg0)->fix.x = 0xFE5C0000;
+        arg0->f56 = 0;
+        arg0->f24 = 0xFF3D0000;
+        arg0->state += 1;
+        break;
+    case 1:
+        temp_v0 = arg0->f0C - 1;
+        arg0->f0C = temp_v0;
+        if ((temp_v0 << 0x18) == 0) {
+            arg0->f0C = 0x1C;
+            arg0->state += 1;
+        }
+        break;
+    case 2:
+        arg0->f56 = (s16) (arg0->f56 - 0x14);
+        break;
+    }
+    func_8002FEA4((u8 *)arg0, 0x50, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801010FC);
 
