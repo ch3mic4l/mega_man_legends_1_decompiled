@@ -5,6 +5,9 @@
 #include "psyq/libgte.h"
 #include "seekrec.h"
 
+/* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
+ * its functions became C. */
+
 extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
 void func_8003BE6C(void *actor, s32 arg1);
 
@@ -593,9 +596,165 @@ void func_8003CB20(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+void func_8003D124(u8 *rec, s16 idx);
+void func_80041DDC(void *, u8, s16, u8);
+s32 func_80042044(u8 *rec, s32 a1, s32 a2);
 
+/* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
+ * the signed byte +0x113 the facing it comes from. Phase 0 picks the animation from the turn r = (+0x113 - d) & 3 (4 for r = 0 when d = 0, 5, 9, 7 for r = 1, 2, 3; otherwise 0), sets the
+ * halfword +0x116 (0 0x400 0x800 -0x400 by d; untouched for any other d), calls func_800423A0 first unless (d = 0 and r = 0) or (d = 0 and +0x113 out of 0..3), then +0x44 = 0x200,
+ * +0x113 = 0, +0xA += 2, +0x174 |= 4 and func_80041DDC(rec, pick, 0, 1); phase 1 waits for +0xA4 == 1; phase 2 leaves for the walk when the signed byte +0xA7 is -1 (+0x44D = 1, +0xA += 2,
+ * func_800423C8, animation 1 with the phase 9 for d = 1, else 0); phases 3 and 4 step func_80042044(rec, 0x28, 0x28) (phase 3 first moves to 4 when +0xA4 == 5, with +0x44D = 1) and play
+ * sound 0x91 when bit 7 of +0xA6 is set; phase 5 by d (0: +9 = 0 and the halfword +0xA = 0; 1, 2, 3: func_800423A0 and animation 8, 0xA, 6; others nothing), then +0x4C = 0x30 and +0xA += 1;
+ * phase 6 ends the action when the signed byte +0xA6 is 1. Phases 0, 2 (the walk not started), 3, 4 and 5 finish with func_8003D124(rec, +0x112). */
+/* PS1-layout */
+void func_8003CD4C(u8 *rec) {
+    s32 d, e, r, pick, call, ph, flags;
+
+    switch (rec[0xA]) {
+    case 0:
+        d = *(s8 *)(rec + 0x112);
+        pick = 0;
+        call = 0;
+        if ((u32)d < 4) {
+            e = *(s8 *)(rec + 0x113);
+            *(s16 *)(rec + 0x116) = d == 3 ? -0x400 : d << 10;
+            if ((u32)e < 4) {
+                r = (e - d) & 3;
+                pick = r == 0 ? (d == 0 ? 4 : 0) : r == 1 ? 5 : r == 2 ? 9 : 7;
+                call = !(d == 0 && r == 0);
+            } else {
+                call = d != 0;
+            }
+            if (call) {
+                func_800423A0(rec);
+            }
+        }
+        *(s16 *)(rec + 0x44) = 0x200;
+        ph = rec[0xA];
+        flags = rec[0x174];
+        rec[0x113] = 0;
+        rec[0xA] = ph + 2;
+        rec[0x174] = flags | 4;
+        func_80041DDC(rec, pick, 0, 1);
+        func_8003D124(rec, *(s8 *)(rec + 0x112));
+        break;
+    case 1:
+        if (rec[0xA4] == 1) {
+            rec[0xA] = rec[0xA] + 1;
+        }
+        break;
+    case 2:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            ph = rec[0xA];
+            rec[0x44D] = 1;
+            rec[0xA] = ph + 2;
+            func_800423C8(rec);
+            func_80041DDC(rec, 1, *(s8 *)(rec + 0x112) == 1 ? 9 : 0, 0);
+        }
+        func_8003D124(rec, *(s8 *)(rec + 0x112));
+        break;
+    case 3:
+        if (rec[0xA4] == 5) {
+            ph = rec[0xA];
+            rec[0x44D] = 1;
+            rec[0xA] = ph + 1;
+        }
+        /* fall through */
+    case 4:
+        func_80042044(rec, 0x28, 0x28);
+        func_8003D124(rec, *(s8 *)(rec + 0x112));
+        if (*(s8 *)(rec + 0xA6) & 0x80) {
+            func_8001A008(0x91, 0, 0);
+        }
+        break;
+    case 5:
+        switch (*(s8 *)(rec + 0x112)) {
+        case 0:
+            rec[9] = 0;
+            *(s16 *)(rec + 0xA) = 0;
+            break;
+        case 1:
+            func_800423A0(rec);
+            func_80041DDC(rec, 8, 0, 0);
+            break;
+        case 2:
+            func_800423A0(rec);
+            func_80041DDC(rec, 0xA, 0, 0);
+            break;
+        case 3:
+            func_800423A0(rec);
+            func_80041DDC(rec, 6, 0, 0);
+            break;
+        }
+        d = *(s8 *)(rec + 0x112);
+        ph = rec[0xA];
+        *(s16 *)(rec + 0x4C) = 0x30;
+        rec[0xA] = ph + 1;
+        func_8003D124(rec, d);
+        break;
+    case 6:
+        if (*(s8 *)(rec + 0xA6) == 1) {
+            rec[9] = 0;
+            *(s16 *)(rec + 0xA) = 0;
+            *(s16 *)(rec + 0x116) = 0;
+            rec[0x112] = 0;
+            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(rec + 0xB4) = 0;
+            func_800423C8(rec);
+            func_80041DDC(rec, 0, 0, 0);
+        }
+        break;
+    default:
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
+#endif
+
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003D124.c. */
+/* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask
+ * (some but not all of it) the halfword +0x48 becomes -0x140 (a select button held) or +0x140, and, unless the held buttons meet +0x128 | +0x12A, +0xB4 becomes 0x40 / -0x40; else
+ * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). */
+/* PS1-layout */
+void func_8003D124(u8 *rec, s16 idx) {
+    u8 *row = rec + idx * 8;
+    u16 held = *(u16 *)(rec + 0x11C);
+    u16 mask = *(u16 *)(row + 0x148);
+    u16 sel = *(u16 *)(row + 0x14A);
+    s32 both = held & mask;
+    s32 x, z;
+
+    if (both != 0 && both != mask) {
+        if (held & sel) {
+            *(s16 *)(rec + 0x48) = -0x140;
+            if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                *(s16 *)(rec + 0xB4) = 0x40;
+            }
+        } else {
+            *(s16 *)(rec + 0x48) = 0x140;
+            if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                *(s16 *)(rec + 0xB4) = -0x40;
+            }
+        }
+    } else {
+        *(s16 *)(rec + 0x48) = 0;
+    }
+    z = *(s16 *)(rec + 0x44);
+    x = *(s16 *)(rec + 0x48);
+    func_80041E90(rec, z, 0, x);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
@@ -857,7 +1016,164 @@ void func_8003F5D8(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F7F0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard.md). */
+extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
+#define H16(o) (*(u16 *)(rec + (o)))
+
+s32 func_800406DC(u8 *rec);
+
+/* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
+ * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
+ * (+9 = 0 and func_800423A0 for the facing 0); a button starts func_80040B68(rec, 1) and then the action starters func_800406DC, func_8004030C,
+ * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it. */
+void func_8003F97C(u8 *rec) {
+    u16 held = H16(0x11C);
+    s8 d = *(s8 *)(rec + 0x112);
+    u16 edge = H16(0x11E);
+    u16 m;
+    s32 x;
+
+    switch (d) {
+    case 0:
+        if (held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
+            func_80040B68(rec, 1);
+            if (func_800406DC(rec) != 0) {
+                return;
+            }
+            if (func_8004030C(rec, 0) != 0) {
+                return;
+            }
+            if (func_800404FC(rec, 0) != 0) {
+                return;
+            }
+            if (held & H16(0x124)) {
+                if (held & H16(0x134)) {
+                    rec[9] = 1;
+                    H16(0xA) = 0;
+                }
+                return;
+            }
+        }
+        rec[9] = 0;
+        H16(0xA) = 0;
+        func_800423A0(rec);
+        return;
+    case 1:
+        m = H16(0x12C) | H16(0x12E);
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | m) | (H16(0x13A) | H16(0x13C)))) == 0 || (held & m) == m) {
+            goto dflt;
+        }
+        if (func_80041044(rec) != 0) {
+            goto dflt;
+        }
+        func_80040B68(rec, 1);
+        if (func_800406DC(rec) != 0) {
+            return;
+        }
+        if ((held & H16(0x134)) == 0) {
+            if (func_80040380(rec) != 0) {
+                return;
+            }
+            if (func_800404FC(rec, 0) != 0) {
+                return;
+            }
+            if (func_80040468(rec, 0) != 0) {
+                return;
+            }
+            x = held & H16(0x12C);
+            goto chk;
+        }
+        if (D_800C1B93[0] != 0) {
+            goto dflt;
+        }
+        x = held & H16(0x12C);
+        goto start;
+    case 3:
+        m = H16(0x12C) | H16(0x12E);
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | m) | (H16(0x13A) | H16(0x13C)))) == 0 || (held & m) == m) {
+            goto dflt;
+        }
+        if (func_80041044(rec) != 0) {
+            goto dflt;
+        }
+        func_80040B68(rec, 1);
+        if (func_800406DC(rec) != 0) {
+            return;
+        }
+        if ((held & H16(0x134)) == 0) {
+            if (func_80040380(rec) != 0) {
+                return;
+            }
+            if (func_800403D4(rec, 0) != 0) {
+                return;
+            }
+            if (func_800404FC(rec, 0) != 0) {
+                return;
+            }
+            x = held & H16(0x12E);
+            goto chk;
+        }
+        if (D_800C1B93[0] != 0) {
+            goto dflt;
+        }
+        x = held & H16(0x12E);
+        goto start;
+    case 2:
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
+            goto dflt;
+        }
+        if (edge & (H16(0x13A) | H16(0x13C))) {
+            rec[0x176] = (edge & H16(0x13A)) != 0 ? 2 : 1;
+            goto dflt;
+        }
+        if (func_800406DC(rec) != 0) {
+            return;
+        }
+        if (held & H16(0x134)) {
+            if (D_800C1B93[0] != 0) {
+                goto dflt;
+            }
+            x = held & H16(0x126);
+            goto start;
+        }
+        if (held & H16(0x126)) {
+            return;
+        }
+        if (func_80040380(rec) != 0) {
+            return;
+        }
+        if (func_800403D4(rec, 0) != 0) {
+            return;
+        }
+        x = func_80040468(rec, 0);
+        goto chk;
+    default:
+        goto dflt;
+    }
+chk:
+    if (x != 0) {
+        return;
+    }
+dflt:
+    if (rec[0xA] < 5) {
+        rec[0xA] = 5;
+    }
+    return;
+start:
+    if (x == 0) {
+        goto dflt;
+    }
+    if (rec[0xA] < 5) {
+        rec[9] = 5;
+        H16(0xA) = 0;
+        func_800423A0(rec);
+    }
+}
+#undef H16
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FDA8);
 
@@ -915,15 +1231,114 @@ void func_800402BC(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800402C4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8004030C);
+extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040380);
+/* An action starter of an actor record (PS1-layout): with arg1 non-zero and D_800C4C48[0] zero the pad word is the edge word +0x11E, else the held word +0x11C;
+ * when it meets both +0x126 and +0x134 it sets the mode byte +9 to 1 and the halfword +0xA to 0x100 and answers 1; else 0. */
+s32 func_8004030C(u8 *rec, s32 arg1) {
+    u16 pad;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800403D4);
+    if (D_800C4C48[0] != 0 || arg1 == 0) {
+        pad = *(u16 *)(rec + 0x11C);
+    } else {
+        pad = *(u16 *)(rec + 0x11E);
+    }
+    if ((pad & *(u16 *)(rec + 0x126)) && (pad & *(u16 *)(rec + 0x134))) {
+        rec[9] = 1;
+        *(u16 *)(rec + 0xA) = 0x100;
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040468);
+s32 func_80040380(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u8 t;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800404FC);
+    if ((held & *(u16 *)(rec + 0x124)) && !(held & *(u16 *)(rec + 0x134))) {
+        t = rec[0x112];
+        rec[9] = 2;
+        *(u16 *)(rec + 0xA) = 0;
+        rec[0x112] = 0;
+        rec[0x113] = t;
+        return 1;
+    }
+    return 0;
+}
+
+/* Like func_800404FC for the pad word of func_8004030C, but with m = the halfwords +0x12C | +0x12E: answers 0 when the word holds all of m, or lacks +0x12C, or meets
+ * +0x134; else +9 = 2, +0xA = 0, the byte +0x112 = 1 and +0x113 = the old +0x112; 1. */
+s32 func_800403D4(u8 *rec, s32 arg1) {
+    u16 pad;
+    u16 a;
+    u16 m;
+    u8 t;
+
+    if (D_800C4C48[0] != 0 || arg1 == 0) {
+        pad = *(u16 *)(rec + 0x11C);
+    } else {
+        pad = *(u16 *)(rec + 0x11E);
+    }
+    a = *(u16 *)(rec + 0x12C);
+    m = a | *(u16 *)(rec + 0x12E);
+    if ((pad & m) != m && (pad & a) && !(pad & *(u16 *)(rec + 0x134))) {
+        t = rec[0x112];
+        rec[9] = 2;
+        *(u16 *)(rec + 0xA) = 0;
+        rec[0x112] = 1;
+        rec[0x113] = t;
+        return 1;
+    }
+    return 0;
+}
+
+/* func_800403D4 with the test on +0x12E instead of +0x12C and the byte +0x112 = 3. */
+s32 func_80040468(u8 *rec, s32 arg1) {
+    u16 pad;
+    u16 b;
+    u16 m;
+    u8 t;
+
+    if (D_800C4C48[0] != 0 || arg1 == 0) {
+        pad = *(u16 *)(rec + 0x11C);
+    } else {
+        pad = *(u16 *)(rec + 0x11E);
+    }
+    m = *(u16 *)(rec + 0x12C);
+    b = *(u16 *)(rec + 0x12E);
+    m = m | b;
+    if ((pad & m) != m && (pad & b) && !(pad & *(u16 *)(rec + 0x134))) {
+        t = rec[0x112];
+        rec[9] = 2;
+        *(u16 *)(rec + 0xA) = 0;
+        rec[0x112] = 3;
+        rec[0x113] = t;
+        return 1;
+    }
+    return 0;
+}
+
+/* An action starter of an actor record: the pad word as in func_8004030C; when it meets +0x126 and not +0x134 it sets +9 = 2, +0xA = 0, the byte +0x112 = 2 and +0x113 = the old
+ * +0x112, and answers 1; else 0. */
+s32 func_800404FC(u8 *rec, s32 arg1) {
+    u16 pad;
+    u8 t;
+
+    if (D_800C4C48[0] != 0 || arg1 == 0) {
+        pad = *(u16 *)(rec + 0x11C);
+    } else {
+        pad = *(u16 *)(rec + 0x11E);
+    }
+    if ((pad & *(u16 *)(rec + 0x126)) && !(pad & *(u16 *)(rec + 0x134))) {
+        t = rec[0x112];
+        rec[9] = 2;
+        *(u16 *)(rec + 0xA) = 0;
+        rec[0x112] = 2;
+        rec[0x113] = t;
+        return 1;
+    }
+    return 0;
+}
 
 /* A hold counter of an actor record (PS1-layout): while the mask +0x134 is held and +0x16B has bit 1, +0x44A counts up and from 9 on, with +0x44B zero,
  * +9 = 3, +0xA = 0; otherwise the counter is cleared. */
@@ -957,7 +1372,15 @@ s32 func_800406A8(u8 *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800406DC);
+/* The edge word +0x11E against the mask +0x138: a hit sets the mode byte +9 to 8 and the halfword +0xA to 0 and answers 1; else 0. */
+s32 func_800406DC(u8 *rec) {
+    if (*(u16 *)(rec + 0x11E) & *(u16 *)(rec + 0x138)) {
+        rec[9] = 8;
+        *(u16 *)(rec + 0xA) = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* With a = the halfword at +0x128, b = the one at +0x12A and m = the halfword at +0x11C masked with a | b: m == a sets the mode byte +9 to 9 and the
  * halfword +0xA to 0 and answers 1; else m == b sets +9 to 9 and +0xA to 0x100 and answers 1; else 0. */
@@ -1229,11 +1652,36 @@ void func_80040E9C(u8 *rec, s16 sel) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040FA8);
+extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041044);
+s32 func_80040FA8(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800410D4);
+    if (a == 0 || (a == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
+        (a == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_80041044(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170) * 12] == 0) ||
+        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_800410D4(u8 *rec) {
+    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+
+    if ((a == 0x40 && D_80089A89[*(s8 *)(rec + 0x170) * 12] == 0) || (a == 0x80 && D_80089A89[*(s8 *)(rec + 0x171) * 12] == 0)) {
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041158);
 
