@@ -845,41 +845,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800199A4);
 extern u8 D_800C1B63[];
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
-/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down. */
+/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down to [-5] (PS1-layout: the block lies before
+ * D_800822A6, so the cursor is a PS1 address, translated at each store; the stores run backwards as the asm does). */
 void func_800199F8(void) {
     s16 val = 0x108;
-    s16 *p;
+    u32 p;
     s32 n;
 
     if ((s8)D_800C1B63[0] == 1) {
         val = 0x17;
     }
     n = 5;
-    p = D_800822A6;
+    p = PS1_A(D_800822A6);
     do {
-        *p = val;
+        *PS1_P(s16, p) = val;
         n--;
-        p--;
+        p -= 2;
     } while (n >= 0);
 }
 
 extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in the asm: [] */
 
-/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to five halfwords, from D_800822B0 down. */
+/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to five halfwords, from D_800822B0 down to [-4] (PS1-layout: a PS1 address cursor, as
+ * func_800199F8; the stores run backwards as the asm does). */
 void func_80019A34(void) {
     s16 val = 0x108;
-    s16 *p;
+    u32 p;
     s32 n;
 
     if ((s8)D_800C1B63[0] == 1) {
         val = 0x17;
     }
     n = 4;
-    p = D_800822B0;
+    p = PS1_A(D_800822B0);
     do {
-        *p = val;
+        *PS1_P(s16, p) = val;
         n--;
-        p--;
+        p -= 2;
     } while (n >= 0);
 }
 
