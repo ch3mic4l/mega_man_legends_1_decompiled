@@ -45,9 +45,11 @@ typedef struct {
     s16 f44;        /* 0x44 */
     s16 f46;        /* 0x46 */
     s16 f48;        /* 0x48 */
-    u8 pad4A[0x4];
+    u8 pad4A[0x2];
+    s16 f4C;        /* 0x4C */
     s16 f4E;        /* 0x4E */
-    u8 pad50[0x6];
+    s16 f50;        /* 0x50 */
+    u8 pad52[0x4];
     s16 f56;        /* 0x56 */
     u8 pad58[0xC];
     s16 f64;        /* 0x64 */
@@ -91,8 +93,13 @@ typedef struct {
     u8 f387;        /* 0x387 */
     u8 pad388[0xD];
     u8 f395;        /* 0x395 */
+    u8 pad396[0x1D2];
+    s16 f568;       /* 0x568 */
+    s16 f56A;       /* 0x56A */
+    u8 pad56C[0x4];
+    s16 f570;       /* 0x570 */
 } StgRec;
-STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
+STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
