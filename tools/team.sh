@@ -117,6 +117,12 @@ PROMPT_TIMEOUT_MS=120000
 RENAME_ATTEMPTS=5
 RENAME_SLEEP=1
 REVIEWER_START_ATTEMPTS=3
+# reviewer2's session title is read back after its /rename (docs/team.md, "Reviewer 2"): up to TITLE_RENAMES
+# /rename prompts, each followed by up to TITLE_POLLS reads TITLE_SLEEP seconds apart (the title shows a moment
+# after Codex took the command). MML_TEAM_TITLE_SLEEP is the tests' seam.
+TITLE_RENAMES=3
+TITLE_POLLS=5
+TITLE_SLEEP="${MML_TEAM_TITLE_SLEEP:-1}"
 CODER2_DIR="${MML_CODER2_DIR:-$HOME/MML1-decomp}"
 CODER2_BRANCH=decomp
 CODER3_DIR="${MML_CODER3_DIR:-$HOME/MML1-lane3}"
@@ -802,8 +808,8 @@ fi
 # reviewer, or reviewer2 in a subshell of its own; see select_reviewer).
 select_reviewer() {
   case "$1" in
-    1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer" ;;
-    2) rv_name="$REVIEWER2_NAME"; rv_pane="$reviewer2_pane"; rv_terminal="$reviewer2_terminal"; rv_title="MML Reviewer 2" ;;
+    1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer"; rv_verify_title=0 ;;
+    2) rv_name="$REVIEWER2_NAME"; rv_pane="$reviewer2_pane"; rv_terminal="$reviewer2_terminal"; rv_title="MML Reviewer 2"; rv_verify_title=1 ;;
   esac
 }
 select_reviewer 1
@@ -1009,7 +1015,7 @@ reviewer_brief_failure_is_recoverable() {
 
 # Renames the (already started) reviewer via /rename. A self-update can still kill Codex before the
 # rename runs; retry through ensure_reviewer_started (bounded, narrow). Dies if it cannot be done.
-rename_reviewer() {
+send_rename_reviewer() {
   local attempt rename_ok=0 rename_err="" rename_err_file
   log "renaming ${rv_name} via /rename"
   for attempt in $(seq 1 "$REVIEWER_START_ATTEMPTS"); do
@@ -1038,6 +1044,36 @@ rename_reviewer() {
     break
   done
   [[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$rv_name" (/rename): $rename_err"
+}
+
+# Whether the session title of the selected reviewer is rv_title, as herdr shows it (`agent get` ->
+# terminal_title_stripped: "<title> | <directory>", or the title alone). A failed or odd answer is "not yet".
+reviewer_title_is_set() {
+  local title
+  title="$(herdr agent get "$rv_name" 2>/dev/null | jq -r '.result.agent.terminal_title_stripped // empty' 2>/dev/null)" || return 1
+  [[ "$title" == "$rv_title" || "$title" == "$rv_title | "* ]]
+}
+
+# /rename, then (reviewer2 only, rv_verify_title=1) read the title back: a /rename that Codex accepted or that
+# "stalled as expected" proves nothing about the title. Not changed after TITLE_POLLS reads: send it again, at
+# most TITLE_RENAMES times, then die (non-fatal for reviewer2, whose helpers run in a subshell of their own).
+# The reviewer is not checked: its title is cosmetic (everything addresses it by agent name), its /rename has run
+# unverified since 2026-10-01, and a new fatal condition on the required reviewer's path is not worth that.
+rename_reviewer() {
+  local send poll
+  for send in $(seq 1 "$TITLE_RENAMES"); do
+    send_rename_reviewer
+    [[ "$rv_verify_title" == "1" ]] || return 0
+    for poll in $(seq 1 "$TITLE_POLLS"); do
+      if reviewer_title_is_set; then
+        log "${rv_name} title is \"$rv_title\""
+        return 0
+      fi
+      [[ "$poll" -lt "$TITLE_POLLS" ]] && sleep "$TITLE_SLEEP"
+    done
+    log "${rv_name} title is not \"$rv_title\" after /rename (send $send/$TITLE_RENAMES)"
+  done
+  die "${rv_name}: session title is still not \"$rv_title\" after $TITLE_RENAMES /rename prompts"
 }
 
 # Steps 4 + 5 for the reviewer: start Codex in our pane, then rename it. Run once at setup and again
