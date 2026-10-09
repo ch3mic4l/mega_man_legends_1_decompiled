@@ -321,16 +321,26 @@ class Budget:
         if self.remaining_seconds() <= 0:
             raise BudgetStop(f"--max-seconds {self.max_seconds:g} reached")
 
+    def _check_caps(self, reserve):
+        """Raises BudgetStop when the run is over, the time is up, or one more attempt reserving `reserve` input tokens would cross a cap."""
+        self.check_time()
+        if self.attempts >= self.max_queries:
+            raise BudgetStop(f"--max-queries {self.max_queries} reached (every HTTP attempt, retries included, counts)")
+        if self.exceeded:
+            raise BudgetStop("a response reported more input tokens than the API's documented limit")
+        if (self.confirmed + self.held + self.inflight + reserve) * DOLLARS_PER_MTOK / 1e6 > self.max_dollars:
+            raise BudgetStop(f"--max-dollars {self.max_dollars:.2f}: spent ${self.dollars:.4f}, an attempt reserves "
+                             f"${reserve * DOLLARS_PER_MTOK / 1e6:.5f}")
+
+    def check_caps(self):
+        """Every cap, as `begin_attempt` would judge it for a free attempt: the player calls it on steps the code decides itself, so an
+        exhausted query or dollar cap ends the run although the decider is not asked."""
+        with self._lock:
+            self._check_caps(0)
+
     def begin_attempt(self, reserve=MAX_INPUT_TOKENS):
         with self._lock:
-            self.check_time()
-            if self.attempts >= self.max_queries:
-                raise BudgetStop(f"--max-queries {self.max_queries} reached (every HTTP attempt, retries included, counts)")
-            if self.exceeded:
-                raise BudgetStop("a response reported more input tokens than the API's documented limit")
-            if (self.confirmed + self.held + self.inflight + reserve) * DOLLARS_PER_MTOK / 1e6 > self.max_dollars:
-                raise BudgetStop(f"--max-dollars {self.max_dollars:.2f}: spent ${self.dollars:.4f}, an attempt reserves "
-                                 f"${reserve * DOLLARS_PER_MTOK / 1e6:.5f}")
+            self._check_caps(reserve)
             self.attempts += 1
             self.inflight += reserve
             return reserve

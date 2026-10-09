@@ -750,6 +750,160 @@ def test_a_health_loss_gets_lock_on_fire_from_the_code_for_a_few_steps():
     assert a.hurt_left == ja.HURT_FIRE_STEPS - 1 and a.summary()["hurt_fire_steps"] == ja.HURT_FIRE_STEPS + 1
 
 
+def _ticking_budget(**kw):
+    now = [0.0]
+    return jc.Budget(clock=lambda: now[0], **kw)
+
+
+def test_r7_review_escape_override_ends_in_a_stop_not_an_endless_loop():
+    # r7 review P1, first reproduction: 1,500 never-moving states, five queries allowed, the rest escape overrides
+    budget = _ticking_budget(max_queries=5)
+    a = ja.Agent(jc_capped(budget), budget=budget)
+    replies = [a.decide(state(1 + 6 * i)) for i in range(1500) if not a.stop_reason]
+    assert replies[-1].startswith("Q") and a.stop_reason.startswith("--max-queries 5") and len(replies) < 20
+    assert budget.queries == 5                                                    # the cap is judged on the code-owned step too
+    # the same stream with plenty of queries: the escape override quits by its own allowance, naming the rule
+    budget = _ticking_budget(max_queries=1)
+    a = ja.Agent(jc_capped(budget, ja.TutorialDecider()), budget=budget, min_confidence=0.0)
+    a.decide(state(1))
+    for i in range(1, 3000):
+        r = a.decide(state(1 + 6 * i))
+        if r.startswith("Q"):
+            break
+    assert a.stop_reason.startswith("--max-queries 1")
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)]))                          # no budget at all: the escape's own allowance ends it
+    out = [a.decide(state(1 + 6 * i)) for i in range(1500)]
+    q = [i for i, r in enumerate(out) if r.startswith("Q")]
+    assert q and q[0] <= 1 + ja.ESCAPE_AFTER + ja.CODE_IDLE_MAX + 3
+    assert a.stop_reason.startswith("escape override:") and "no progress" in a.stop_reason
+
+
+def jc_capped(budget, inner=None):
+    return ja.CappedDecider(inner or ja.TutorialDecider(), budget)
+
+
+def test_r7_review_repeated_hits_cannot_renew_the_fire_for_ever():
+    # r7 review P1, second reproduction: health alternating 80, 79 with the constant position and one query allowed
+    budget = _ticking_budget(max_queries=1)
+    a = ja.Agent(jc_capped(budget), budget=budget)
+    replies = []
+    for i in range(1500):
+        replies.append(a.decide(state(1 + 6 * i, hp=80 - i % 2)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q") and a.stop_reason.startswith("--max-queries 1") and len(replies) <= 3
+    # with queries allowed, the fire is bounded between two queries and a query is made
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 400))
+    gap, worst = 0, 0
+    for i in range(1500):
+        before = a.asked
+        r = a.decide(state(1 + 6 * i, hp=80 - i % 2))
+        if r.startswith("Q"):
+            break
+        gap = 0 if a.asked > before else gap + 1
+        worst = max(worst, gap)
+    assert 0 < worst <= ja.HURT_FIRE_MAX and a.asked >= 1400 // (ja.HURT_FIRE_MAX + 1) - 1
+    assert a.hurt_steps <= a.asked * ja.HURT_FIRE_MAX
+
+
+def test_a_single_hit_keeps_its_short_fire_and_a_query_gives_the_allowance_back():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 40))
+    a.decide(state(1, hp=80))
+    assert [a.decide(state(7 + 6 * i, hp=70)) for i in range(3)] == ["A R2+SQUARE 6"] * 3
+    assert a.hurt_steps == ja.HURT_FIRE_STEPS and a.hurt_since_query == ja.HURT_FIRE_STEPS and a.asked == 1
+    assert a.decide(state(40, hp=70)) == "A UP 6" and a.asked == 2 and a.hurt_since_query == 0     # asked again: the count is back to zero
+
+
+def test_the_code_run_bound_ends_even_a_run_that_makes_progress():
+    # a window rule with a player that moves every step (never a real one: the progress definition alone would never end it)
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5))
+    a.decide(state(1, msg=1, ask=1, sel=0, txt=0))
+    replies = []
+    for i in range(1, 400):
+        replies.append(a.decide(state(1 + 6 * i, x=500 * i, msg=1, ask=1, sel=i % 2, txt=0)))
+        if replies[-1].startswith("Q"):
+            break
+    assert replies[-1].startswith("Q") and len(replies) < 400
+    assert a.stop_reason.startswith("stuck in a message window") or "in a row decided by the code" in a.stop_reason
+
+
+def test_progress_restarts_the_no_progress_count_and_a_query_the_run_count():
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 400))
+    a.decide(state(1))
+    for i in range(1, 60):
+        a.decide(state(1 + 6 * i))                                                   # stuck: escapes from the 5th step
+    idle = a.code_idle
+    assert idle > 20 and a.code_run == idle and a.code_rule == "escape override"
+    a.decide(state(500, x=900))                                                      # the player moved: nothing is stuck, Jev is asked
+    assert a.code_run == 0 and a.code_idle == 0
+
+
+def test_every_code_owned_step_checks_the_dollar_cap_too():
+    budget = _ticking_budget(max_dollars=0.01)
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 5), budget=budget)
+    assert a.decide(state(1, hp=80)) == "A UP 6"
+    budget.held = 10**7                                                              # the spend (kept reservations) crossed the cap
+    r = a.decide(state(7, hp=60))                                                    # the hit: this step would be code-owned fire
+    assert r.startswith("Q --max-dollars") and a.stop_reason.startswith("--max-dollars") and a.asked == 1
+
+
+def _random_stream(seed, n):
+    import random
+    rng = random.Random(seed)
+    still = rng.random() < 0.5
+    pmsg = rng.choice([0.0, 0.3, 1.0])
+    pask = rng.choice([0.0, 0.5, 1.0])
+    pdmg = rng.choice([0.0, 0.2, 1.0])
+    x0, z0 = rng.randrange(-5000, 5000), rng.randrange(-5000, 5000)
+    hp = 100
+    p = 1
+    for _ in range(n):
+        p += rng.choice([6, 6, 6, 7])
+        if rng.random() < pdmg:
+            hp = max(1, rng.choice([hp - rng.randrange(1, 20), hp + rng.randrange(0, 5), 100]))
+        msg = rng.randrange(1, 4) if rng.random() < pmsg else 0
+        yield state(p, x=x0 if still else rng.randrange(-5000, 5000), z=z0 if still else rng.randrange(-5000, 5000),
+                    hp=hp, msg=msg, yaw=rng.randrange(4096), gmode=rng.choice([1, 3, 3, 3, 5]),
+                    ask=rng.randrange(2) if rng.random() < pask else 0, sel=rng.randrange(2), txt=rng.randrange(0, 2000))
+
+
+def test_property_every_state_stream_queries_often_or_quits():
+    bound = ja.CODE_RUN_MAX + 1                                  # the most steps between two queries
+    ended = 0
+    for seed in range(60):
+        dec = ja.TutorialDecider()
+        a = ja.Agent(dec)
+        gap = worst = 0
+        quit_at = None
+        for i, s in enumerate(_random_stream(seed, 3000)):
+            before = dec.queries
+            r = a.decide(s)
+            if r.startswith("Q"):
+                quit_at = i
+                assert a.stop_reason, (seed, i)
+                break
+            gap = 0 if dec.queries > before else gap + 1
+            worst = max(worst, gap)
+            assert gap <= bound, (seed, i, gap, a.code_rule)
+        ended += quit_at is not None
+        assert worst <= bound
+    assert ended > 0                                                # some of the streams do quit (windows that never go away)
+
+
+def test_property_the_same_with_a_budget_and_a_still_player():
+    for seed in range(100, 130):
+        budget = _ticking_budget(max_queries=40)
+        dec = ja.CappedDecider(ja.TutorialDecider(), budget)
+        a = ja.Agent(dec, budget=budget)
+        n = 0
+        for s in _random_stream(seed, 3000):
+            n += 1
+            if a.decide(s).startswith("Q"):
+                break
+        assert a.stop_reason and budget.queries <= 40
+        assert n < 3000 or a.stop_reason                              # a stream of 3,000 steps ends in a stop, never exhausts silently
+
+
 def test_a_message_window_comes_before_the_hurt_fire():
     a = ja.Agent(ja.ScriptedDecider([("confirm", 1.0)] * 10))
     a.decide(state(1, hp=80))

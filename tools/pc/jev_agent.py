@@ -23,6 +23,9 @@ WINDOW_RESTARTS = 4     # text restarts in one window episode before the code tr
 RESTART_BACK = 0x10     # bytes: a parse position that moves back by more than this is the text starting again
 WINDOW_RECOVERY_STEPS = 80   # decisions of the window code (question actions and escape buttons alike; ~480 passes) with no progress before the run quits
 HURT_FIRE_STEPS = 3     # steps of lock-on fire after a step in which health was lost (the second real run: 9 hits, Jev never shot)
+HURT_FIRE_MAX = 12      # fire steps in all between two queries, however often health falls (r7 review: loss/recovery renewed the fire for ever)
+CODE_IDLE_MAX = 100     # consecutive steps decided by a code-owned rule (window, escape, hurt fire) with no progress: the run quits
+CODE_RUN_MAX = 200      # consecutive steps decided by a code-owned rule, progress or not (the hard bound): the run quits
 
 # option -> (buttons, hold in passes (None = the step length), description). The buttons are the ones the play path uses
 # (docs/hard.md, "The play path"); START and SELECT are not offered.
@@ -129,6 +132,13 @@ class Agent:
         self.max_win_steps = 0
         self.hurt_left = 0                 # steps of code-owned lock-on fire still to go
         self.hurt_steps = 0
+        self.hurt_since_query = 0          # fire steps since the decider was last asked
+        self.progressed = True             # this step's state shows progress: the player moved, health changed, a new cell, the window closed or the text got further
+        self.txt_progress = False
+        self.code_run = 0                  # consecutive steps a code-owned rule decided, no query in between
+        self.code_idle = 0                 # of those, the steps since the last progress
+        self.code_rule = None
+        self.max_code_run = 0
 
     # --- memory ------------------------------------------------------------------------------------------------------
     def observe(self, s):
@@ -141,10 +151,12 @@ class Agent:
             self.timeline.append((s["pass"], s["stage"], s["win"]))
         self.min_hp = s["hp"] if self.min_hp is None else min(self.min_hp, s["hp"])
         self.hp_lost = 0
+        self.progressed = self.prev is None or self.new_cell_last
         if self.prev is not None:
             self.hp_lost = max(0, self.prev["hp"] - s["hp"])
             if self.hp_lost > 0:
-                self.hurt_left = HURT_FIRE_STEPS
+                # a hit renews the fire, but never beyond HURT_FIRE_MAX fire steps between two queries
+                self.hurt_left = min(HURT_FIRE_STEPS, max(0, HURT_FIRE_MAX - self.hurt_since_query))
             if self.prev_action in MOVES:
                 dx, dz = s["x"] - self.prev["x"], s["z"] - self.prev["z"]
                 dyaw = (s["yaw"] - self.prev["yaw"] + 2048) % 4096 - 2048
@@ -162,11 +174,16 @@ class Agent:
                 self.nomove_streak = 0
         self.max_streak = max(self.max_streak, self.nomove_streak)
         self.observe_window(s)
+        if self.prev is not None:
+            self.progressed = (self.progressed or self.txt_progress or s["hp"] != self.prev["hp"]
+                               or abs(s["x"] - self.prev["x"]) + abs(s["z"] - self.prev["z"]) >= MOVE_EPS
+                               or (self.prev["msg"] != 0 and s["msg"] == 0))     # the window closed
         self.prev = s
 
     def observe_window(self, s):
         """The message-window memory: consecutive steps open, steps in which nothing about it changed (position of the text, question,
         selected answer, which slots are open) and restarts of the text (the parse position jumps back)."""
+        self.txt_progress = False
         if s["msg"] == 0:
             self.win_steps = self.win_idle = self.win_restarts = self.win_escape = self.win_recovery = 0
             self.win_txt_max = 0
@@ -186,7 +203,7 @@ class Agent:
         progress = False
         if s.get("txt", 0) > self.win_txt_max:
             self.win_txt_max = s.get("txt", 0)
-            progress = True
+            progress = self.txt_progress = True
             self.confirmed_question = False        # the text got past where the confirmed answer was given: the answer worked
         if abs(s["x"] - self.prev["x"]) + abs(s["z"] - self.prev["z"]) >= MOVE_EPS or s["hp"] != self.prev["hp"]:
             progress = True
@@ -278,6 +295,29 @@ class Agent:
             return action
         return None
 
+    def code_owned_step(self, rule):
+        """Book-keeping for a step a code-owned rule (message window, hurt fire, escape override) decides without a query: the budget's caps
+        hold (an exhausted query, dollar or time cap ends the run although the decider is not asked), and the steps of this kind in a row are
+        bounded: CODE_IDLE_MAX of them with no progress, or CODE_RUN_MAX with or without, end the run with the rule named. Returns the quit
+        reply line, or None."""
+        self.code_rule = rule
+        if self.budget is not None:
+            try:
+                self.budget.check_caps()
+            except Exception as e:           # noqa: BLE001 - BudgetStop
+                self.stop_reason = stop_text(e)
+                return "Q " + self.stop_reason[:70]
+        self.code_run += 1
+        self.code_idle = 0 if self.progressed else self.code_idle + 1
+        self.max_code_run = max(self.max_code_run, self.code_run)
+        if self.code_idle > CODE_IDLE_MAX:
+            self.stop_reason = f"{rule}: {CODE_IDLE_MAX} steps decided by the code, no progress, no query"
+        elif self.code_run > CODE_RUN_MAX:
+            self.stop_reason = f"{rule}: {CODE_RUN_MAX} steps in a row decided by the code, no query"
+        else:
+            return None
+        return "Q " + self.stop_reason[:70]
+
     # --- the step ------------------------------------------------------------------------------------------------------
     def decide(self, s):
         """The reply line for one state: `A BUTTONS HOLD` or `Q why`."""
@@ -300,15 +340,22 @@ class Agent:
         if window is not None:
             action, how = window, "window"
             self.window_rule_steps += 1
-        elif self.hurt_left > 0:
+        elif self.hurt_left > 0 and self.hurt_since_query < HURT_FIRE_MAX:
             # health is going: the code shoots the nearest enemy (lock-on) for a few steps, as Jev never did (damage comes in single steps
-            # a few steps apart; a step where it shows is one of ten)
+            # a few steps apart; a step where it shows is one of ten); at most HURT_FIRE_MAX such steps until the decider has been asked
             self.hurt_left -= 1
             self.hurt_steps += 1
-            action, how = "lock_on_attack", "hurt"
+            self.hurt_since_query += 1
+            action, how = "lock_on_attack", "hurt fire"
         elif self.nomove_streak >= ESCAPE_AFTER:
-            action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape"
+            action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape override"
             self.overrides += 1
+        else:
+            how = None
+        if how is not None:
+            quit_line = self.code_owned_step(how if window is None else "message window")
+            if quit_line:
+                return quit_line
         else:
             criteria = {name: desc for name, (_, _, desc) in OPTIONS.items()}
             try:
@@ -318,6 +365,9 @@ class Agent:
             except Exception as e:           # noqa: BLE001 - BudgetStop / ApiFailure / the decider's own end
                 self.stop_reason = stop_text(e)
                 return "Q " + self.stop_reason[:70]
+            self.code_run = self.code_idle = self.hurt_since_query = 0     # a query happened: every count of code-owned steps starts over
+            if self.hurt_left > 0:
+                self.hurt_left = 0           # fire the cap cut off does not resume after the query
             if conf < self.min_confidence:
                 action, how = self.rule_action(s), "rule"
                 self.fallbacks += 1
@@ -335,7 +385,7 @@ class Agent:
                 "timeline": self.timeline[:40], "actions": dict(self.actions), "stop_reason": self.stop_reason,
                 "window_rule_steps": self.window_rule_steps, "hurt_fire_steps": self.hurt_steps,
                 "window_escapes": self.window_escapes, "answer_flips": self.answer_flips,
-                "max_window_steps": self.max_win_steps}
+                "max_window_steps": self.max_win_steps, "max_code_run": self.max_code_run}
 
 
 # --- deciders without a network ------------------------------------------------------------------------------------------
