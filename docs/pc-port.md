@@ -3058,6 +3058,12 @@ m7-gtemat2 (decomp lane, r1): HLEs for `SetRotMatrix`, `SetTransMatrix`, `RotTra
 the 12,923, every case equal to Redux's in the return, all 64 GTE registers and the buffers; contract rows in "libgte set-up and libsys"). The play path now
 stops at `pc_missing_func: st00:func_801041B0` (708 B, 9 of 21 presses down); `catan` and `ccos` are the only library stubs left in the closure.
 
+m7-userpath18 (decomp lane, r1-r2): `st00:func_801041B0`, `st00:func_8010388C`, `func_8003081C` and `func_8001E83C` matched, `func_80033F04` FUNCTIONAL (its
+test `src/pc/functest/func_80033F04.c` places the vectors over the scratch storage it reads and writes; a `FUNCTEST_DOUBLES` entry with a `__real_` alias for its
+hooked callers). The play path now ends at `pc_missing_lib: psyq_catan` (libgte's arctangent, called by the now matched `func_8001E83C`, the 12-bit heading of a
+vector; 9 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: an HLE for `catan`, measured on Redux with the libgte matrix probe
+as `make pc-gtemat` did for `OuterProduct12`, then the next stop.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
@@ -3065,11 +3071,11 @@ that card (Load Data with a filled slot, the Yes/No question, the unpacker `func
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
 
-**Not yet tested** (every FUNCTIONAL function but the 142 with a test: 118 of 260). Three numbers describe the FUNCTIONAL set and they are the same set counted
-differently: 257 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **260 FUNCTIONAL functions** (the original's function
-symbols that `tools/progress.py` classifies FUNCTIONAL: 238 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
-blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 238 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 148 with a test are 142 FUNCTIONAL functions (133 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
+**Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
+differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
+symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
+blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 239 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
+`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1

@@ -744,7 +744,65 @@ void func_80033EBC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033EBC);
 #endif
 
+#ifdef NON_MATCHING
+/* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
+ * D_8009864C (words), laid out as the asm uses them. The matching form (single-member structs, one gp-relative symbol per member: the code is the original's except
+ * the registers, 40 lines of register numbering, permuter best 180) is in docs/hard.md. */
+extern MATRIX D_8009857C;
+extern SVECTOR D_800985FC;
+extern SVECTOR D_80098604;
+extern VECTOR D_8009860C;
+extern VECTOR D_8009861C;
+extern VECTOR D_8009863C;
+extern VECTOR D_8009864C;
+
+/* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
+ * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
+ * on a tie) is normalised into *out. Returns out. The dot products wrap in 32 bits, as the asm's. */
+SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+    u32 dot1;
+    u32 dot2;
+    s16 hi;
+
+    if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
+        *out = *dir;
+        return out;
+    }
+    D_8009857C.m[0][2] = cur->vx;
+    D_8009857C.m[1][2] = cur->vy;
+    D_8009857C.m[2][2] = cur->vz;
+    D_8009860C.vx = dir->vx;
+    D_8009860C.vy = dir->vy;
+    D_8009860C.vz = dir->vz;
+    D_8009861C.vx = cur->vx;
+    D_8009861C.vy = cur->vy;
+    D_8009861C.vz = cur->vz;
+    OuterProduct12(&D_8009860C, &D_8009861C, &D_8009863C);
+    OuterProduct12(&D_8009861C, &D_8009863C, &D_8009864C);
+    hi = (u32)b >> 16;
+    D_800985FC.vx = a;
+    D_800985FC.vy = 0;
+    D_800985FC.vz = hi;
+    D_80098604.vx = -(u32)a;
+    D_80098604.vy = 0;
+    D_80098604.vz = hi;
+    D_8009857C.m[0][1] = D_8009863C.vx;
+    D_8009857C.m[1][1] = D_8009863C.vy;
+    D_8009857C.m[2][1] = D_8009863C.vz;
+    D_8009857C.m[0][0] = D_8009864C.vx;
+    D_8009857C.m[1][0] = D_8009864C.vy;
+    D_8009857C.m[2][0] = D_8009864C.vz;
+    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
+    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
+    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
+    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
+    *out = D_800985FC;
+    return out;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033F04);
+#endif
 
 /* A record of the near-object table (PS1-layout, 12 bytes): the position, the flags (class in bits 13..15; bits 10..9 join it with the next
  * record) and the link word (object id in the top byte, the object's address, KUSEG-masked, in the low 23 bits). */
@@ -1396,7 +1454,7 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
 extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
 extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
 s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
-void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 s16 func_8005EBD4(void);
 void func_8005D4C0(void);
@@ -1645,8 +1703,8 @@ void func_80036C50(u32 id, u32 addr) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern u8 D_80097D18[];
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s32 d);
-void func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
+SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 
 #define BX(i) (*(s16 *)(blk + (i)))

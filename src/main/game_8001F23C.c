@@ -5350,7 +5350,44 @@ s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 arg4) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8003081C);
+/* Where the point b lies seen from the point a turned by the angle (the twin of func_80030628 without the record layouts): b - a goes through the identity matrix
+ * turned by RotMatrixY(0x800 - angle). Returns 0x10 when the turned z is negative, else 2 when |x| << (9 - c->vx) is below z, else 0. */
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
+    MATRIX m;
+    SVECTOR d;
+    VECTOR o;
+    s32 flag;
+    s32 r;
+    s32 x;
+    s32 sh;
+
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
+    d.vx = b->vx - a->vx;
+    d.vy = b->vy - a->vy;
+    d.vz = b->vz - a->vz;
+    ((s32 *)&m)[0] = 0x1000;
+    RotMatrixY(0x800 - angle, &m);
+    SetRotMatrix(&m);
+    SetTransMatrix(&m);
+    RotTrans(&d, &o, &flag);
+    r = 0;
+    if (o.vz < 0) {
+        r = 0x10;
+    } else {
+        sh = 9 - c->vx;
+        x = o.vx;
+        if (x >= 0 ? (x << sh) < o.vz : (-x << sh) < o.vz) {
+            r |= 2;
+        }
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030934);
 
