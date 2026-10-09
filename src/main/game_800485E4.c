@@ -4460,7 +4460,11 @@ void func_80056148(MojiSlot *arg0) {
     arg0->draw += 2;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056180);
+/* A text-script command: takes the shade from the byte after the command and steps the draw position by 2. */
+void func_80056180(MojiSlot *arg0) {
+    arg0->shade = PS1_P(u8, arg0->draw)[1];
+    arg0->draw += 2;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005619C);
 
@@ -4488,7 +4492,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800570B0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057124);
+extern s32 D_800C1B2C[]; /* inside Game_work (+0x1C) */
+
+/* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
+s32 func_80057124(MojiSlot *arg0) {
+    s32 t;
+    s32 v;
+
+    t = arg0->w6C;
+    v = D_800C1B2C[0];
+    arg0->w6C = t + 1;
+    arg0->w40 = v;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057144);
 
@@ -4595,7 +4611,12 @@ s32 func_80058AEC(MojiSlot *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C08);
+/* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
+s32 func_80058C08(MojiSlot *arg0) {
+    arg0->layer = PS1_P(u8, arg0->w6C)[1];
+    arg0->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C28);
 
@@ -5448,7 +5469,9 @@ void func_8005D4C0(void) {
     D_800BBD84[0] = 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D4D4);
+void func_8005D4D4(void) {
+    D_800BBD84[0] = 2;
+}
 
 void func_8005D4E8(void) {
     D_800BBD84[0] = 0;

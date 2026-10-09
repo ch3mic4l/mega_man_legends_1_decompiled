@@ -23,7 +23,7 @@ typedef struct {
     s8 layer;
     u8 color;
     u8 speed;
-    u8 pad40[4];
+    s32 w40;
     s32 w44;
     s32 w48;
     u8 pad4C[0x20];
