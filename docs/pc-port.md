@@ -3038,6 +3038,13 @@ m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`fun
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
 
+M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
+`build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
+that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
+`func_80058AEC`, `func_80058D64`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
+doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
+`docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
+
 **Not yet tested** (every FUNCTIONAL function but the 140 with a test: 118 of 258). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 255 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **258 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 236 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
