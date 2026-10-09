@@ -2318,7 +2318,36 @@ void func_80127C28(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127C48);
+/* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
+ * func_800341BC writes its handle into. */
+typedef struct {
+    u8 pad0;
+    u8 f01;       /* 0x01 */
+    u8 pad02[6];
+    u8 f08;       /* 0x08 */
+    u8 pad09[0x2F];
+    StgPos f38;   /* 0x38 */
+    u32 f40;      /* 0x40 */
+    u8 pad44[4];
+    u32 f48;      /* 0x48 */
+} St05Fx;
+PS1_LAYOUT(St05Fx, 0x4C);
+typedef void St05FxFn(St05Fx *);
+extern u32 D_80137658[];
+void func_80051B68(St05Fx *, s32, s32, s32);
+
+/* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
+ * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
+void func_80127C48(St05Fx *rec) {
+    StgPos p;
+
+    func_80051B68(rec, 7, 0, 0);
+    PS1_FN(St05FxFn, D_80137658[rec->f08])(rec);
+    p = rec->f38;
+    p.y -= 0x50;
+    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)&rec->f48, 0x4000000, 0, 0x80);
+    rec->f48 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127D08);
 
