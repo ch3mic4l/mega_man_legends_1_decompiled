@@ -2349,7 +2349,7 @@ void func_80127C48(St05Fx *rec) {
     rec->f48 = 0;
 }
 
-/* The record func_80127D08 sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
+/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -2362,14 +2362,14 @@ typedef struct {
     u8 f0C;
     s8 f0D;
     u8 pad0E;
-    u8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 */
+    s8 f0F;
+    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
-    u32 f38;
-    u8 pad3C[4];
+    u8 pad38[6];
+    s16 f3E;      /* 0x3E */
     u32 f40;      /* 0x40 */
-    u8 pad44[4];
+    s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
     u32 f4C;      /* 0x4C */
 } St05Orb;
@@ -2456,7 +2456,36 @@ void func_80128AD0(StgRec *arg0) {
     PS1_FN(StgFn, D_80137690[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128B0C);
+extern u8 D_801376B4[];
+
+/* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
+ * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
+void func_80128B0C(St05Orb *o) {
+    s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
+    s32 h;
+
+    o->f00 |= 6;
+    if (o->f03 == 0) {
+        h = o->f3E;
+        o->f3E = 0;
+        o->f44 = h;
+    }
+    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    o->m[0] = 0x1000;
+    o->m[1] = 0;
+    o->m[2] = 0x1000;
+    o->m[3] = 0;
+    o->m[4] = 0x1000;
+    o->m[5] = 0;
+    o->m[6] = 0;
+    o->m[7] = 0;
+    RotMatrixY(o->f0F << 6, (MATRIX *)o->m);
+    o->f40 = 0x808080;
+    o->f10 = PS1_A(D_801376B4);
+    o->f48 = 0;
+    o->f4C = 0;
+    o->f08 = o->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128BBC);
 
