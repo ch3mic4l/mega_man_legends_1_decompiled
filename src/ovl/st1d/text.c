@@ -39,7 +39,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801005E4);
 
 void func_80100674(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010067C);
+void func_8010067C(void) {}
 
 void func_80100684(void) {}
 
@@ -240,7 +240,11 @@ void func_80109BF4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80109C28);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80109D7C);
+extern u32 D_80114D14[];
+
+void func_80109D7C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80114D14[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80109DB8);
 
@@ -325,7 +329,11 @@ void func_8010B5B4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B5D4);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B6BC);
+extern u32 D_80114D68[];
+
+void func_8010B6BC(StgRec *arg0) {
+    PS1_FN(StgFn, D_80114D68[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B6F8);
 
@@ -421,7 +429,11 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E804);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E838);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E98C);
+extern u32 D_80114EA8[];
+
+void func_8010E98C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80114EA8[arg0->state])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010E9C8);
 
@@ -511,7 +523,11 @@ void func_8010FE8C(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010FEBC);
+extern u32 D_80114F08[];
+
+void func_8010FEBC(StgRec *arg0) {
+    PS1_FN(StgFn, D_80114F08[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010FEF8);
 
@@ -600,9 +616,17 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112870);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112A64);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112B18);
+extern u32 D_80115584[];
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80112B54);
+void func_80112B18(StgRec *arg0) {
+    PS1_FN(StgFn, D_80115584[arg0->f08])(arg0);
+}
+
+extern u32 D_8011558C[];
+
+void func_80112B54(StgFx *arg0) {
+    PS1_FN(StgFxFn, D_8011558C[arg0->f3])(arg0);
+}
 
 void func_80112B90(u8 *arg0) {
     func_800319F4(arg0);

@@ -813,7 +813,11 @@ void func_80102A90(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102AB0);
+extern u32 D_801066C4[];
+
+void func_80102AB0(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066C4[arg0->f08])(arg0);
+}
 
 extern u32 D_801066D0[];
 
@@ -869,7 +873,11 @@ void func_80102D28(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102D48);
+extern u32 D_801066D8[];
+
+void func_80102D48(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066D8[arg0->f08])(arg0);
+}
 
 /* An actor slot's handler (ObjCall: D_801054D4[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
  * row D_80105394): on the first call (byte +8 == 0) the set-up of func_8010384C (flag bit 1, animation 0, size words 0x200, colour
@@ -948,7 +956,11 @@ void func_801030DC(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801030FC);
+extern u32 D_801066E8[];
+
+void func_801030FC(StgRec *arg0) {
+    PS1_FN(StgFn, D_801066E8[arg0->f08])(arg0);
+}
 
 void func_80103138(StgRec *arg0) {
     D_80108C14 = 0;
@@ -1254,9 +1266,13 @@ void func_80104394(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801043B4);
+extern u32 D_80106BFC[];
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801043F0);
+void func_801043B4(StgRec *arg0) {
+    PS1_FN(StgFn, D_80106BFC[arg0->f08])(arg0);
+}
+
+void func_801043F0(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801043F8);
 
@@ -1406,7 +1422,11 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104E10);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104E7C);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104EF4);
+extern u32 D_80106F04[];
+
+void func_80104EF4(StgRec *arg0) {
+    PS1_FN(StgFn, D_80106F04[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104F30);
 
