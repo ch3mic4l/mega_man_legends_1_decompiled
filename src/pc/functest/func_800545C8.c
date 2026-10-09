@@ -51,16 +51,20 @@ static s32 model(SfImg *m, u32 r, int fl) {
         p = sf_ld32(m, r + O_W6C);
         v0 = 0;
         if (fl == 22) { /* a flawed order: the script bytes read before the flags store */
-            v0 = sf_ld8(m, p - PS1_KSEG0_BASE + 1u) | (sf_ld8(m, p - PS1_KSEG0_BASE + 2u) << 8);
+            u32 hi = sf_ld8(m, p - PS1_KSEG0_BASE + 2u); /* func_80054410 reads 1(a0), then 0(a0), a0 = pos + 1 */
+            u32 lo = sf_ld8(m, p - PS1_KSEG0_BASE + 1u);
+
+            v0 = lo | (hi << 8);
         }
         sf_st32(m, r + O_FLAGS, f | (fl == 1 ? 0x02000000u : 0x01000000u));
         if (fl != 22) {
-            u32 b1 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 0u : 1u)), b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u));
+            u32 b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u)); /* the high byte first, as func_80054410 does */
+            u32 b1 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 0u : 1u));
 
             v0 = fl == 4 ? (b1 << 8) | b2 : b1 | (b2 << 8);
         }
         sf_st16(m, r + O_CNT, (u16)v0);
-        f = sf_ld32(m, r + O_FLAGS); 
+        f = sf_ld32(m, r + O_FLAGS);
     }
     v0 = fl == 14 ? sf_ld16(m, r + O_CNT) : (u32)(s32)(s16)sf_ld16(m, r + O_CNT);
     g = f | (fl == 5 ? 0x20000000u : 0x10000000u);
