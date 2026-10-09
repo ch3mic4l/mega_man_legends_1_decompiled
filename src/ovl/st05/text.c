@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "ps1ptr.h"
 
 #include "psyq/libc.h"
@@ -337,7 +338,24 @@ void func_80106B28(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106C08);
+extern u32 D_80130970[], D_80130930[];
+extern TitleCtl D_800989F8;
+
+/* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
+ * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
+ * once the flag is set. */
+void func_80106C08(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        if (D_800C1B62[0] != 0xB) {
+            PS1_FN(TitleFn, D_80130970[D_800C1B61[0]])(&D_800989F8);
+        } else {
+            func_8001DA8C(0x1FF);
+        }
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_80130930[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106CCC);
 
