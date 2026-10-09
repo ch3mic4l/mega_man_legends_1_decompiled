@@ -3883,7 +3883,35 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005457C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005459C);
 
+#ifdef NON_MATCHING
+/* A MojiCmdFn (a timed wait that then switches the colour set): the first call sets flag 0x01000000 and reads the counter from the halfword at the parse
+ * position + 1; every call sets flag 0x10000000; while the counter is positive it counts down; when it is not, flag 0x01000000 is cleared, the counter becomes
+ * 5, the parse position steps by 3 (and is also the text start), the colour set takes the colour, +0x71..+0x73 are cleared and D_80098A58 |= 0x200000.
+ * Always returns 0. */
+s32 func_800545C8(MojiSlot *arg0) {
+    if ((arg0->flags & 0x1000000) == 0) {
+        arg0->flags |= 0x1000000;
+        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+    }
+    arg0->flags |= 0x10000000;
+    if (arg0->cnt > 0) {
+        arg0->cnt--;
+        return 0;
+    }
+    arg0->flags &= 0xFEFFFFFF;
+    arg0->cnt = 5;
+    arg0->b71 = 0;
+    arg0->b72 = 0;
+    arg0->b73 = 0;
+    arg0->w6C += 3;
+    arg0->w48 = arg0->w6C;
+    arg0->colorSet = arg0->color;
+    D_80098A58 |= 0x200000;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054694);
 
