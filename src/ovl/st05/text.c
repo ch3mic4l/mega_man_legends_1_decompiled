@@ -1463,7 +1463,130 @@ void func_80118DE0(u8 *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118DE0);
 #endif
 
+extern u32 D_80098844;
+extern u8 D_80131920[];
+void func_80036478(u8 *, s32, s32);
+void func_8002F9C4(u8 *, s32);
+
+/* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
+ * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
+#include "stgpos.h"
+typedef struct {
+    u8 f00;        /* 0x00 */
+    u8 pad01;
+    u8 f02;        /* 0x02 */
+    u8 pad03[0x5];
+    u8 f08;        /* 0x08 */
+    u8 f09;        /* 0x09 */
+    u8 f0A;        /* 0x0A */
+    u8 pad0B;
+    s8 f0C;        /* 0x0C */
+    u8 pad0D[0x7];
+    StgPos pos;    /* 0x14 */
+    s32 x32;       /* 0x1C */
+    s32 y32;       /* 0x20 */
+    s32 z32;       /* 0x24 */
+    u8 pad28[0x2C];
+    s16 f54;       /* 0x54 */
+    u16 f56;       /* 0x56 */
+    s16 f58;       /* 0x58 */
+    u8 pad5A[0xA];
+    s32 f64;       /* 0x64 */
+    u8 pad68[0x6];
+    s16 f6E;       /* 0x6E */
+    u8 pad70[0x8];
+    u32 f78;       /* 0x78 */
+    u8 pad7C[0x30];
+    u8 fAC;        /* 0xAC */
+    u8 fAD;        /* 0xAD */
+    u8 padAE[0x2];
+    s16 fB0;       /* 0xB0 */
+    s16 fB2;       /* 0xB2 */
+    u8 padB4[0xA4];
+    u32 f158;      /* 0x158 */
+    s32 f15C;      /* 0x15C; its upper half is f15E ((s16 *)&f15C)[1], stored after it */
+} St05Obj;
+STATIC_ASSERT(sizeof(St05Obj) == 0x160, st05obj_size);
+typedef struct {
+    s16 f00;       /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;       /* 0x04 */
+    s16 f06;       /* 0x06 */
+    s16 f08;       /* 0x08 */
+    u8 pad0A[0x2];
+    s16 f0C;       /* 0x0C */
+    u8 pad0E[0x2];
+    s16 f10;       /* 0x10 */
+    s16 f12;       /* 0x12 */
+    s16 f14;       /* 0x14 */
+    u8 pad16[0x2];
+    s32 f18;       /* 0x18 */
+    s32 f1C;       /* 0x1C */
+    s32 f20;       /* 0x20 */
+    s32 f24;       /* 0x24 */
+} St05Sub;
+typedef struct {
+    u16 x, y, z, f56;
+} St05Start;
+STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
+STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
+extern St05Start D_80131910[];
+
+/* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
+ * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
+ * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
+ * test: src/pc/functest/st05_func_80118FF8.c. */
+#ifdef NON_MATCHING
+void func_80118FF8(St05Obj *o, St05Sub *s) {
+    St05Start *e;
+    u16 z;
+    s32 v;
+
+    s->f00 = 0xA;
+    s->f04 = 0;
+    s->f06 = 0;
+    s->f08 = 0;
+    s->f0C = -1;
+    s->f14 = 8;
+    s->f12 = 8;
+    e = D_80131910 + o->f0C;
+    s->f20 = 0;
+    s->f24 = 0;
+    s->f18 = 0;
+    s->f1C = 0;
+    s->f10 = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA];
+    func_80036478((u8 *)s + 0x28, 0xB, 0);
+    o->f00 |= 2;
+    func_8002F9C4((u8 *)o, 0);
+    o->f158 = 0x02000200;
+    o->f15C = 0x200;
+    ((s16 *)&o->f15C)[1] = 0x4210;
+    o->f54 = 0;
+    o->f56 = e->f56;
+    o->f58 = 0;
+    o->pos.x = e->x;
+    o->pos.y = e->y;
+    z = e->z; /* the asm loads it before the 16.16 store: the start entry may lie anywhere in RAM */
+    o->x32 = o->pos.x << 16;
+    o->fAD = 0xFF;
+    o->f64 = 0;
+    o->fAC = 0;
+    o->pos.z = z;
+    o->y32 = o->pos.y << 16;
+    o->z32 = o->pos.z << 16;
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;
+    o->f78 = PS1_A(D_80131920);
+    o->f08 = 1;
+    o->f09 = 0;
+    o->f0A = 0;
+    o->f6E = v;
+    o->fB0 = v;
+    o->fB2 = v;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118FF8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119188);
 
