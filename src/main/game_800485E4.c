@@ -3928,7 +3928,11 @@ s32 func_800545C8(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054694);
+/* A MojiDrawFn: the colour (+0x3E) becomes the byte after the command byte at the draw position (+0x14), which steps by 2. */
+void func_80054694(MojiSlot *arg0) {
+    arg0->color = PS1_P(u8, arg0->draw)[1];
+    arg0->draw += 2;
+}
 
 /* A MojiCmdFn: the speed (byte +0x3F) and the delay counter (+4) become the byte after the command byte (read as a halfword, kept in 8 bits
  * for the counter), and the parse position steps by 3. */
