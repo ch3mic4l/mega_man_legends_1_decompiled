@@ -356,10 +356,10 @@ void func_80105028(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(StgRec *, s32, s32, s32);
+void func_8002FEA4(u8 *, s16, s16, s16);
 u8 func_80107380(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0) {
-    func_8002FEA4(arg0, arg0->f44, 0, 0);
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
         arg0->f64 = ((arg0->f35C != 0) ? ((u8)arg0->f0F & 0xF) : ((u8)arg0->f0F >> 4)) << 8;
         arg0->state = 5;
@@ -606,7 +606,7 @@ void func_8010611C(u8 *arg0) {
     }
 }
 
-void func_8002FEA4(StgRec *, s32, s32, s32);
+void func_8002FEA4(u8 *, s16, s16, s16);
 void func_80106144(StgRec *arg0) {
     if (func_80107380(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;
@@ -617,7 +617,7 @@ void func_80106144(StgRec *arg0) {
         if (--arg0->f350 == 0) {
             arg0->state = 1;
         }
-        func_8002FEA4(arg0, arg0->f44, 0, 0);
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         arg0->f56 = (arg0->f56 + 0x80) & 0xFFF;
     }
 }
