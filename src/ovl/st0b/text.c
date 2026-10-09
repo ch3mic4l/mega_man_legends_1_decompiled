@@ -110,7 +110,16 @@ void func_80100F84(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100FA8);
+void func_80100FA8(StgRec *arg0) {
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f24);
+        temp_v1->f09 = 5;
+        temp_v1->state = 0;
+        PS1_P(StgRec, arg0->f28)->f09 = 4;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100FDC);
 
@@ -148,9 +157,27 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101864);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101890);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801018BC);
+void func_801018BC(StgRec *arg0) {
+    StgRec *temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801018E8);
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, arg0->f24);
+        temp_v0->f09 = 3;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
+
+void func_801018E8(StgRec *arg0) {
+    StgRec *temp_v0;
+
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, arg0->f24);
+        temp_v0->f09 = 4;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101914);
 
@@ -158,7 +185,14 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801019B0);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101BD0);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101C24);
+void func_80101C24(StgRec *arg0) {
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f24);
+        temp_v1->f0D = temp_v1->f0D + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80101C54);
 
@@ -343,7 +377,12 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801070D0);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80107130);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801071A0);
+void func_801071A0(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.x = arg0->pos.x + 2;
+        arg0->pos.y = arg0->pos.y - 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801071D0);
 
