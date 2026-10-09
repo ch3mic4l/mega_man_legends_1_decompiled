@@ -1,4 +1,5 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
 #include "psyq/libc.h"
@@ -144,7 +145,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102158);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801021D8);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102320);
+void func_80102320(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80102328);
 
@@ -180,7 +181,11 @@ void func_801030F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80103110);
+extern u32 D_801138F4[];
+
+void func_80103110(StgRec *arg0) {
+    PS1_FN(StgFn, D_801138F4[arg0->state])(arg0);
+}
 
 s16 func_801054AC(StgRec *, s32);
 
@@ -227,7 +232,21 @@ void func_801037B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801037FC);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80103838);
+void func_80103838(StgRec *arg0) {
+    u8 state = arg0->state;
+    u8 e = arg0->f0E;
+    s16 v;
+    arg0->f35C = 0;
+    arg0->f35E = 0;
+    arg0->f362 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    state++;
+    v = e << 3;
+    arg0->f366 = v;
+    arg0->f360 = v;
+    arg0->state = state;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010386C);
 
@@ -291,7 +310,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801046BC);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80104740);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80104804);
+extern u32 D_80113A68[];
+
+void func_80104804(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113A68[arg0->sub.cnt])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80104840);
 
@@ -339,7 +362,11 @@ void func_80104FE4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010503C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80105110);
+extern u32 D_80113AA0[];
+
+void func_80105110(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113AA0[arg0->sub.cnt])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010514C);
 
@@ -383,7 +410,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80105F1C);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801060C0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80106218);
+extern u32 D_80113AB4[];
+
+void func_80106218(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80106254);
 
@@ -488,7 +519,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801082F0);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801084C0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80108540);
+extern u32 D_80113B30[];
+
+void func_80108540(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113B30[arg0->f09])(arg0);
+}
 
 void func_8010857C(u8 *arg0) {
     func_80031824(arg0);
@@ -526,7 +561,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80109530);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801095A0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80109710);
+extern u32 D_80113FC4[];
+
+void func_80109710(StgRec *arg0) {
+    PS1_FN(StgFn, D_80113FC4[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010974C);
 
@@ -740,7 +779,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010FE78);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010FFB0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80110084);
+extern u32 D_80114224[];
+
+void func_80110084(StgFx *arg0) {
+    PS1_FN(StgFxFn, D_80114224[arg0->f3])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801100C0);
 
@@ -784,7 +827,11 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111420);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8011154C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111608);
+extern u32 D_8011833C[];
+
+void func_80111608(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011833C[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80111644);
 
