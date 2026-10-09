@@ -888,7 +888,22 @@ void func_8010BD00(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010BD68);
+s32 func_8010BD68(s32 arg0) {
+    switch (arg0 & 0xFF) {
+    case 0:
+    case 0x39:
+    case 0x50:
+        return 0;
+    case 0x11:
+        return 1;
+    case 0x2A:
+        return 9;
+    case 0x53:
+        return (rand() & 1) | 8;
+    default:
+        return 8;
+    }
+}
 
 s32 func_8010BE08(s32 arg0) {
     return (arg0 & 0xFF) == 0x11;

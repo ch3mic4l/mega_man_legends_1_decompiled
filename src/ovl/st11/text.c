@@ -546,7 +546,22 @@ void func_80103DB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80103E1C);
+s32 func_80103E1C(s32 arg0) {
+    switch (arg0 & 0xFF) {
+    case 0:
+    case 0x39:
+    case 0x50:
+        return 0;
+    case 0x11:
+        return 1;
+    case 0x2A:
+        return 9;
+    case 0x53:
+        return (rand() & 1) | 8;
+    default:
+        return 8;
+    }
+}
 
 s32 func_80103EBC(s32 arg0) {
     return (arg0 & 0xFF) == 0x11;
