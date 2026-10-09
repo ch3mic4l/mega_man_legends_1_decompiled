@@ -3,7 +3,7 @@
 #include "ps1ptr.h"
 
 void func_801D9C74(void);
-void func_800322A8(void *rec, s32 arg1, s32 arg2);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 typedef void SupFn(void);
 extern u32 D_801DC174[];
@@ -54,7 +54,7 @@ void func_801D87CC(void *arg0) {
 
     timer = &D_801DC29C;
     if (*timer != 0) {
-        func_800322A8(arg0, *timer, 0);
+        func_800322A8((u8 *)arg0, *timer, 0);
         *timer = 0;
         return;
     }
