@@ -101,7 +101,13 @@ void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80103B8C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801014CC);
+extern u32 D_80103B9C[];
+void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2) {
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->f08 = D_80103B9C[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801014F4);
 
@@ -145,7 +151,13 @@ void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80103C3C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80101F5C);
+extern u32 D_80103C4C[];
+void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2) {
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->f08 = D_80103C4C[arg2];
+}
 
 extern u32 D_80103C44[];
 void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -155,7 +167,13 @@ void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80103C44[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80101FAC);
+extern u32 D_80103C54[];
+void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2) {
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->f08 = D_80103C54[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80101FD4);
 

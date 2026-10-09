@@ -125,6 +125,17 @@ typedef struct {
 } StgInitA;
 STATIC_ASSERT(sizeof(StgInitA) == 0x10, stginita_size);
 
+/* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
+typedef struct {
+    u8 pad0[0x8];
+    u32 f08;        /* 0x08 */
+    u8 padC[0x3];
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    u8 f11;         /* 0x11 */
+} StgInitB;
+STATIC_ASSERT(sizeof(StgInitB) == 0x14, stginitb_size);
+
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {

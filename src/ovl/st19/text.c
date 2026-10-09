@@ -1219,7 +1219,13 @@ void func_80114668(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80119CCC[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80114690);
+extern u32 D_80119D00[];
+void func_80114690(void *arg0, StgInitB *arg1, s32 arg2) {
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->f08 = D_80119D00[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801146B8);
 
@@ -1302,7 +1308,13 @@ void func_80115888(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801158C4);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80116038);
+extern u32 D_8011A308[];
+void func_80116038(void *arg0, StgInitB *arg1, s32 arg2) {
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->f08 = D_8011A308[arg2];
+}
 
 extern u32 D_8011A378[];
 void func_80116060(void *arg0, StgInitA *arg1, s32 arg2) {
