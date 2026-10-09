@@ -384,15 +384,15 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
             if (rd32(at(s4) + 8) != 0) {
                 s1 = s4 + 8;
                 for (;;) {
-                    u32 s2 = rd32(at(s1));
-                    u32 a1t = rd16u(at(s2) + 4);
-                    u32 fn;
+                    u32 s2, a1t, fn;
                     s32 acc;
 
                     sp10[0] = (s16)(sp20[0] + rd16u(at(s4) + 0));
                     sp10[1] = (s16)(sp20[0] + rd16u(at(s1 - 6)));
                     sp10[2] = (s16)(sp20[2] + rd16u(at(s1 - 4)));
                     sp10[3] = (s16)(sp20[2] + rd16u(at(s1 - 2)));
+                    s2 = rd32(at(s1)); /* 0x80049F3C: the part pointer, then its type (0x80049F44), after the four coordinates */
+                    a1t = rd16u(at(s2) + 4);
                     if (model_wrong != 15 && !(a1t < 0x100)) {
                         st->box_big++;
                     } else {
