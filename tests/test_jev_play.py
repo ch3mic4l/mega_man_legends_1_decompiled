@@ -3255,12 +3255,18 @@ local mem = {}
 local function byte(a) return mem[a] or 0 end
 local function read(addr, n) local t = {} for i = 0, n - 1 do t[#t + 1] = string.char(byte(addr + i)) end return table.concat(t) end
 local out = {}
-local w = W.new({ ranges = { { 0x800C1B2C, 8 }, { 0x800C2000, 2 } }, from = %(from)d, max = %(max)d, read = read, emit = function(l) out[#out + 1] = l end })
+local w = W.new({ ranges = { { 0x800C1B2C, 8 }, { 0x800C2000, 2 }, { 0x800C3000, 40 } }, from = %(from)d, max = %(max)d, read = read, emit = function(l) out[#out + 1] = l end })
 local pc = 0x80043000
 local function step(pass, addr, width, value, cause)
     pc = pc + 4
     w.store(pass, addr, width, pc, 0x80046A0C, cause or "Lua Breakpoint")           -- the callback: before the store
     for i = 0, width - 1 do mem[addr + i] = math.floor(value / 2 ^ (8 * i)) %% 256 end    -- the store
+end
+-- a store of explicit bytes (lowest address first), for widths beyond what a double holds
+local function stepb(pass, addr, bytes, cause)
+    pc = pc + 4
+    w.store(pass, addr, #bytes, pc, 0x80046A0C, cause or "Lua Breakpoint")
+    for i = 1, #bytes do mem[addr + i - 1] = bytes[i] end
 end
 %(body)s
 for _, l in ipairs(out) do print(l) end
@@ -3331,3 +3337,27 @@ def test_wwatch_widths_the_range_edges_the_start_pass_and_the_cap(tmp_path):
         "wr 8 0x800c2000 w4 n2 pc=0x80043014 ra=0x80046a0c old=0x0000 new=0x0304 Lua Breakpoint",
         "wsum stores=5 changed=5 unchanged=0 capped=2",
     ]
+
+
+@pytest.mark.skipif(not _luajit_available(), reason="libluajit-5.1 is not installed")
+def test_wwatch_formats_every_byte_of_an_eight_byte_and_a_longer_block_write(tmp_path):
+    """A DMA or block write wider than a double's 53 bits: old and new are formatted byte by byte (r2 review: 0x1122334455667788 came out as
+    ...6800)."""
+    body = """
+    stepb(1, 0x800C1B2C, { 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11 })                     -- 0x1122334455667788, from zero
+    stepb(2, 0x800C1B2C, { 0xFF, 0xFE, 0xFD, 0xFC, 0xFB, 0xFA, 0xF9, 0xF8 })                     -- then 0xF8F9FAFBFCFDFEFF
+    local blk, blk2 = {}, {}
+    for i = 1, 40 do blk[i] = i; blk2[i] = 0xFF - i end                                           -- 40 bytes, the whole third range
+    stepb(3, 0x800C3000, blk)
+    stepb(4, 0x800C3000, blk2)
+    w.finish()
+    """
+    lines = _wwatch(tmp_path, body)
+    hexof = lambda bs: "0x" + "".join("%02x" % b for b in reversed(bs))
+    blk = list(range(1, 41))
+    blk2 = [0xFF - i for i in range(1, 41)]
+    assert lines[0].endswith("old=0x0000000000000000 new=0x1122334455667788 Lua Breakpoint") and " w8 " in lines[0]
+    assert lines[1].endswith("old=0x1122334455667788 new=0xf8f9fafbfcfdfeff Lua Breakpoint")
+    assert lines[2].endswith(f"old={hexof([0] * 40)} new={hexof(blk)} Lua Breakpoint") and " w40 " in lines[2]
+    assert lines[3].endswith(f"old={hexof(blk)} new={hexof(blk2)} Lua Breakpoint")
+    assert lines[4] == "wsum stores=4 changed=4 unchanged=0 capped=0"

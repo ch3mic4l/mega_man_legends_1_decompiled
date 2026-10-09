@@ -13,7 +13,7 @@
 -- logged with `n<bytes observed>`); a write that bypasses the breakpoints (a DMA the emulator does not report) would be attributed to the
 -- last store of the range.
 --
--- Line: `wr <pass> 0x<addr> w<width>[ n<observed>] pc=0x<pc> ra=0x<ra> old=0x<bytes as a little-endian number> new=0x... <cause>`; the stores that
+-- Line: `wr <pass> 0x<addr> w<width>[ n<observed>] pc=0x<pc> ra=0x<ra> old=0x<bytes, highest address first, two digits each> new=0x... <cause>`; the stores that
 -- left the bytes as they were are counted, not logged; the summary line `wsum stores=<n> changed=<n> unchanged=<n> capped=<n>` ends the file.
 
 local M = {}
@@ -25,10 +25,12 @@ local function inside(ranges, a)
     return false
 end
 
-local function number_of(bytes)
-    local v = 0
-    for i = #bytes, 1, -1 do v = v * 256 + bytes:byte(i) end
-    return v
+-- the bytes as the hex digits of a little-endian number (highest address first), byte by byte: no numeric conversion, so any width keeps
+-- every byte (a double holds 53 bits)
+local function hex_of(bytes)
+    local t = {}
+    for i = #bytes, 1, -1 do t[#t + 1] = string.format("%02x", bytes:byte(i)) end
+    return "0x" .. table.concat(t)
 end
 
 -- opts: ranges = { { lo, len }, ... }, from (first pass logged), max (lines), read(addr, n) -> string, emit(line)
@@ -64,8 +66,8 @@ function M.new(opts)
             return
         end
         self.lines = self.lines + 1
-        opts.emit(string.format("wr %d 0x%08x w%d%s pc=0x%08x ra=0x%08x old=0x%0" .. (2 * p.n) .. "x new=0x%0" .. (2 * p.n) .. "x %s",
-                                p.pass, p.address, p.width, p.n ~= p.width and (" n" .. p.n) or "", p.pc, p.ra, number_of(p.old), number_of(new),
+        opts.emit(string.format("wr %d 0x%08x w%d%s pc=0x%08x ra=0x%08x old=%s new=%s %s",
+                                p.pass, p.address, p.width, p.n ~= p.width and (" n" .. p.n) or "", p.pc, p.ra, hex_of(p.old), hex_of(new),
                                 p.cause))
     end
 
