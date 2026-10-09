@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "scene.h"
+#include "memmap.h"
 
 s32 func_8003648C(void *, void *);
 
@@ -22,7 +23,20 @@ void func_80031988(u8 *arg0);
 
 void func_80031A4C(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801001E8);
+extern u8 D_801144F4[];
+extern u8 D_80114634[];
+extern u8 D_80114694[];
+extern u8 D_80114754[];
+extern u8 D_801147D4[];
+extern u8 D_8011485C[];
+void func_801001E8(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801144F4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80114634);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80114694);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80114754);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801147D4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011485C);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100250);
 

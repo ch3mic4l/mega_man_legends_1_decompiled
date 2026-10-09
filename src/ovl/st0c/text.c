@@ -4,6 +4,7 @@
 
 #include "psyq/libc.h"
 #include "scene.h"
+#include "memmap.h"
 
 void func_8001DEE4(void);
 void func_8001E4C4(void *, void *);
@@ -27,7 +28,20 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100BB0);
+extern u8 D_8010C0BC[];
+extern u8 D_8010C1FC[];
+extern u8 D_8010C200[];
+extern u8 D_8010C2BC[];
+extern u8 D_8010C2FC[];
+extern u8 D_8010C300[];
+void func_80100BB0(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C0BC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C1FC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8010C200);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8010C2BC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010C2FC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C300);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100C18);
 
