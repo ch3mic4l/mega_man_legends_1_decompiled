@@ -318,7 +318,42 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103098);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103168);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103384);
+void func_8002FEA4(u8 *, s16, s16, s16);
+
+void func_80103384(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAC = 2;
+        *arg2 = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (*arg2 < 0xC) {
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            *arg2 = (u16) *arg2 + 1;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 2:
+        arg0->fAC = 1;
+        *arg2 = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 3:
+        if (*arg2 < 6) {
+            arg0->f56 = (u16) (arg0->f56 - 0x80);
+            func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
+            *arg2 = (u16) *arg2 + 1;
+            return;
+        }
+        arg1[7] = 1;
+        *arg2 = 0;
+        arg0->f09 = 0;
+        arg0->f08++;
+        return;
+    }
+}
 
 /* The byte at 0x110 of the record (PS1-layout; StgRec's padding there has no field yet). */
 typedef struct {
@@ -345,7 +380,35 @@ void func_801034B4(StgRec *arg0, void *arg1, s16 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103530);
+void func_8002FEA4(u8 *, s16, s16, s16);
+
+void func_80103530(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        *arg2 = 0;
+        arg0->fAC = 0x13;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (*arg2 < 3) {
+            arg0->f56 += 0xC0;
+            func_8002FEA4((u8 *)arg0, -0x30, 0, 0);
+            (*arg2)++;
+            return;
+        }
+        arg1[7] = 2;
+        arg0->f09++;
+        return;
+    case 2:
+        if (arg1[7] == 3) {
+            arg0->f09 = 0;
+            arg0->f08++;
+            return;
+        }
+        func_8002FEA4((u8 *)arg0, -0x37, 0, 0);
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103630);
 
