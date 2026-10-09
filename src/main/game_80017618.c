@@ -3098,7 +3098,32 @@ void func_8001E810(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC778 = arg2 << 16;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E83C);
+extern s32 D_800891F0[]; /* the four base angles, 0x800 = half a turn */
+
+/* The heading of the vector (x1 - x0, z1 - z0) (halfword positions) as a 12-bit angle (0x1000 a full turn): the quadrant s (bit 1 dx < 0, bit 0 dz < 0) picks the base
+ * angle from the table, catan of |dz| / |dx| (4.12) is added or taken off; dx == 0 gives 0x800 or -0x800 by the sign of dz. */
+s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
+    s32 dx = (s16)x1 - (s16)x0;
+    s32 dz = (s16)z1 - (s16)z0;
+    s32 num = dz << 12;
+    s32 q = 0;
+
+    if (dx < 0) {
+        dx = -dx;
+        q = 2;
+    }
+    if (num < 0) {
+        num = -num;
+        q++;
+    }
+    if (dx == 0) {
+        return (1 - q) << 11;
+    }
+    if (q == 0 || q == 3) {
+        return D_800891F0[q] - catan(num / dx);
+    }
+    return catan(num / dx) + D_800891F0[q];
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
