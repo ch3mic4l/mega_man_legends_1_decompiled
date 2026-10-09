@@ -820,7 +820,7 @@ static void sweep(u32 n) {
 
         memset(&cs, 0, sizeof(cs));
         cs.name = "sweep";
-        cs.c = PLACE[r % 6u];
+        cs.c = PLACE[r % 6u] & ~3u; /* the real record is a word-aligned struct: a placement overlapping other data stays 4-aligned (UBSan alignment) */
         cs.f06 = (u8)((r >> 4) % 13u < 8 ? (r >> 4) % 13u : ((r >> 8) & 1 ? 0xFF : 8 + ((r >> 9) & 3)));
         switch ((r >> 12) % 6u) {
         case 0: cs.f0c = 1; break;
