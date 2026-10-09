@@ -153,7 +153,17 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80102238);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80102288);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80102388);
+extern u8 D_8012B990[];
+extern u32 D_80123188[];
+
+void func_80102388(s32 arg0, s32 arg1) {
+    u8 *ent = &D_8012B990[(arg0 & 0xFF) * 0xC];
+
+    ent[0] = 1;
+    ent[2] = 0;
+    ent[3] = 0;
+    *(u32 *)(ent + 4) = D_80123188[arg1 & 0xFF];
+}
 
 extern u8 D_8012B990[];
 
@@ -471,7 +481,13 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010772C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010775C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801077EC);
+extern u32 D_80098A58;
+
+void func_801077EC(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000) && (arg0->f10 >= 0xB6)) {
+        func_8001F158();
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80107834);
 
@@ -511,7 +527,12 @@ void func_80108170(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801081B0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80108348);
+extern u32 D_80124958[];
+
+void func_80108348(StgRec *arg0) {
+    PS1_FN(StgFn, D_80124958[arg0->f08])(arg0);
+    *(u32 *)&arg0->f35C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80108394);
 
@@ -1732,7 +1753,13 @@ void func_80115248(void *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80115268);
+void func_80030150(s32 *fix, s16 *pos);
+
+void func_80115268(StgRec *arg0) {
+    arg0->f20 += 0xFFC00000;
+    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80032488(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801152B0);
 
@@ -1854,7 +1881,32 @@ void func_80116A40(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80116A8C);
+/* A 0x14-byte record set up from two tables indexed by the second argument (PS1-layout: offsets in the comments). */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    s32 f0C;        /* 0x0C */
+    s32 f10;        /* 0x10 */
+} StgTabRec;
+STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
+
+extern s32 D_801257A4[];
+extern s32 D_80125810[];
+
+void func_80116A8C(void *arg0, StgTabRec *arg1, s32 arg2) {
+    arg1->f04 = 0;
+    arg1->f00 = 0;
+    arg1->f0A = 0;
+    arg1->f06 = 0;
+    arg1->f08 = -1;
+    arg1->f02 = -1;
+    arg1->f0C = D_801257A4[arg2];
+    arg1->f10 = D_80125810[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80116AD4);
 
