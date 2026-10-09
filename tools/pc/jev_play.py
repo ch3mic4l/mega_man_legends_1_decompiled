@@ -17,9 +17,11 @@ Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD
 the state line at every step pass, the end state and the SHA-1 of the end screenshot (Redux's softgpu display area at the end pass), and
 the replays with each other.
 
-The API key (play without --dry-run) comes from TYPESAFE_API_KEY or ~/.config/typesafe/api_key (exit 2 with a message when neither is
-usable); it is never printed, logged, put on a command line or written anywhere. What leaves the machine is logged in full (minus the key)
-in <out>/requests.jsonl: only numbers, booleans and our own option names (jev_agent.py).
+The API key (play without --dry-run) comes from JEV_API_TOKEN, else TYPESAFE_API_KEY, else ~/.config/typesafe/api_key (exit 2 with a message
+naming all three when none is usable); it is never printed, logged, put on a command line or written anywhere. What leaves the machine is
+logged in full (minus the key) in <out>/requests.jsonl, one "request" record flushed before every HTTP attempt and one "outcome" record
+after: only numbers, booleans and our own option names (jev_agent.py). A run that fails or is interrupted still publishes the presses made so
+far as an INCOMPLETE press script.
 
 Exit status: 0 done (and the replay checks passed), 1 the run or a check failed, 2 setup error (no Redux/disc/ELF, key problem, an
 output outside build/), 128+n a terminating signal.
@@ -27,18 +29,20 @@ output outside build/), 128+n a terminating signal.
 import argparse
 import json
 import os
+import re
 import sys
+import threading
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import jev_agent  # noqa: E402
 import jev_client  # noqa: E402
 import jev_run  # noqa: E402
 import pressscript  # noqa: E402
-import redux_libcd  # noqa: E402
 import redux_otmap  # noqa: E402
 import smoke  # noqa: E402
 
@@ -68,7 +72,7 @@ def out_dir(args, mode):
 def publish(path, text, what):
     p = redux_otmap.checked_destination(path, what)
     p.parent.mkdir(parents=True, exist_ok=True)
-    redux_libcd.publish_output_file(p, text, what)
+    buildpath.publish_confined(p, text, what, build=BUILD, error=SetupError)
     return p
 
 
@@ -147,19 +151,54 @@ def cmd_record(args):
 # --- play ---------------------------------------------------------------------------------------------------------------------
 
 class RequestLog:
+    """The streaming request log: opened through confined directory descriptors (`buildpath.open_confined_log`: no link followed anywhere
+    below build/, the opened file checked before it is truncated), every record written with one `os.write` (nothing buffered: a record
+    is in the file when the call returns). A record after `close` raises, so a worker still inside a query cannot send anything more
+    (the client writes its request record before each send)."""
+
     def __init__(self, path):
-        self.path = redux_otmap.checked_destination(path, "the request log")
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.f = open(self.path, "w")
+        p = redux_otmap.under_build(path, "the request log")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        self.path = p
+        self.fd = buildpath.open_confined_log(p, "the request log", build=BUILD, error=SetupError)
         self.n = 0
+        self.lock = threading.Lock()
 
     def __call__(self, rec):
-        self.n += 1
-        self.f.write(json.dumps({"n": self.n, **rec}, sort_keys=True) + "\n")
-        self.f.flush()
+        with self.lock:
+            if self.fd is None:
+                raise OSError("the request log is closed")
+            self.n += 1
+            line = (json.dumps({"n": self.n, **rec}, sort_keys=True) + "\n").encode()
+            while line:
+                line = line[os.write(self.fd, line):]
 
     def close(self):
-        self.f.close()
+        with self.lock:
+            if self.fd is not None:
+                os.close(self.fd)
+                self.fd = None
+
+
+def acts_from_log_text(text):
+    """The `act` lines of a probe log (possibly cut off, possibly with a malformed line): [(pass, buttons, hold)] of the valid ones."""
+    out = []
+    for line in text.splitlines():
+        m = re.fullmatch(r"act pass=(\d+) buttons=(\S+) hold=(\d+)", line)
+        if m and m.group(2) != "-":
+            out.append((int(m.group(1)), m.group(2), int(m.group(3))))
+    return out
+
+
+def presses_from_acts(presses, acts):
+    """The preamble plus one press per act. A button name that is not one of the known ones (a damaged line) is dropped."""
+    out = list(presses)
+    for p, b, h in acts:
+        try:
+            out.append({"spec": f"pass:{p}", "button": pressscript.norm_buttons(b.split("+")), "hold": h})
+        except (pressscript.ScriptError, KeyError, ValueError):
+            continue
+    return out
 
 
 def cmd_play(args):
@@ -177,34 +216,42 @@ def cmd_play(args):
             return setup_error(str(e))
         reqlog = RequestLog(out / "requests.jsonl")
         decider = jev_client.JevClient(key, budget, log=reqlog)
-    agent = jev_agent.Agent(decider, step=args.step, min_confidence=args.min_confidence)
+    agent = jev_agent.Agent(decider, step=args.step, min_confidence=args.min_confidence, budget=budget)
     end_pass = args.end_pass or args.from_pass + args.step * (args.max_queries + 2)
     t0 = time.monotonic()
-    timeout = args.timeout
+    partial = {"text": None}          # None until Redux has run: a setup error leaves no partial script
+    mode = "dry run, seed %d" % args.seed if args.dry_run else "Jev"
+    done = False
     try:
-        res = jev_run.run_probe("live", presses, out, end_pass=end_pass, from_pass=args.from_pass, step=args.step,
-                                decide=lambda s: agent.decide(s), timeout=timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe,
-                                wait_s=max(120, 60))
-    except jev_run.RunFailed as e:
-        print(f"jev-play: the live run failed: {jev_client.redact(e, key)}")
-        if e.log_text:
-            publish(out / "failed-probe.log", e.log_text, "the failed run's probe log")
-        return fail("the live run")
+        try:
+            res = jev_run.run_probe("live", presses, out, end_pass=end_pass, from_pass=args.from_pass, step=args.step,
+                                    decide=lambda s: agent.decide(s), timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf,
+                                    exe=args.exe, wait_s=120, on_log=lambda t: partial.__setitem__("text", t), on_stop=budget.cancel)
+        except jev_run.RunFailed as e:
+            print(f"jev-play: the live run failed: {jev_client.safe_text(e, key, 300)}")
+            if e.log_text:
+                publish(out / "failed-probe.log", e.log_text, "the failed run's probe log")
+                partial["text"] = partial["text"] or e.log_text
+            return fail("the live run")
+        done = True
     finally:
+        budget.cancel()                     # whatever ended the run, the worker sends nothing more; the log closes only now
         if reqlog:
             reqlog.close()
+        if not done and partial["text"] is not None:
+            write_incomplete(args, out, presses, partial["text"], mode, agent, budget)
     wall = time.monotonic() - t0
     log = res.log
     end = log["end"]
     acts = [(p, b, h) for p, b, h in log["acts"] if b != "-"]
-    script_presses = list(presses) + [{"spec": f"pass:{p}", "button": pressscript.norm_buttons(b.split("+")), "hold": h} for p, b, h in acts]
+    script_presses = presses_from_acts(presses, acts)
     summ = agent.summary()
-    header = [f"jev_play.py play ({'dry run, seed %d' % args.seed if args.dry_run else 'Jev'}), from pass {args.from_pass}, step {args.step}",
+    header = [f"jev_play.py play ({mode}), from pass {args.from_pass}, step {args.step}",
               f"end pass {end['pass']}: {end.get('reason')}", f"{summ['asked']} queries, {summ['cells_visited']} cells, min hp {summ['min_hp']}"]
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
-    result = {"mode": "dry-run" if args.dry_run else "jev", "from_pass": args.from_pass, "step": args.step, "end_pass": end["pass"],
-              "end_reason": end.get("reason"), "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1), "agent": summ,
-              "budget": budget.summary(), "end_picture_sha1": res.end_sha1, "script": str(script_path),
+    result = {"mode": "dry-run" if args.dry_run else "jev", "complete": True, "from_pass": args.from_pass, "step": args.step,
+              "end_pass": end["pass"], "end_reason": end.get("reason"), "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1),
+              "agent": summ, "budget": budget.summary(), "end_picture_sha1": res.end_sha1, "script": str(script_path),
               "states": len(log["states"]), "presses": len(script_presses)}
     publish(out / "result.json", json.dumps(result, indent=1, sort_keys=True) + "\n", "the result")
     print(f"jev-play: ended at pass {end['pass']} ({end.get('reason')}) after {summ['steps']} steps; wall {wall:.0f} s")
@@ -219,6 +266,24 @@ def cmd_play(args):
         for l in lines:
             print(l)
     return 0 if ok else fail("a replay of the run did not reproduce it")
+
+
+def write_incomplete(args, out, presses, log_text, mode, agent, budget):
+    """A run that failed or was interrupted: the valid presses made so far (the preamble plus the probe log's `act` lines) as a press script
+    marked INCOMPLETE, and a result.json with `complete: false`. Best effort: a failure here never hides the run's own."""
+    try:
+        script_presses = presses_from_acts(presses, acts_from_log_text(log_text))
+        summ = agent.summary()
+        header = [f"INCOMPLETE: jev_play.py play ({mode}) did not finish; these are the presses made before it stopped",
+                  f"from pass {args.from_pass}, step {args.step}; not a verified recording (no end line, no replay check)",
+                  f"{summ['asked']} queries, stop reason: {jev_client.safe_text(summ['stop_reason'])}"]
+        script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
+        result = {"mode": "dry-run" if args.dry_run else "jev", "complete": False, "script": str(script_path),
+                  "presses": len(script_presses), "agent": summ, "budget": budget.summary()}
+        publish(out / "result.json", json.dumps(result, indent=1, sort_keys=True) + "\n", "the result")
+        print(f"jev-play: INCOMPLETE press script ({len(script_presses)} presses): {script_path}")
+    except (SetupError, OSError, ValueError) as e:
+        print(f"jev-play: could not publish the partial press script: {jev_client.safe_text(e)}")
 
 
 # --- replay -------------------------------------------------------------------------------------------------------------------

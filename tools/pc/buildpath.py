@@ -97,6 +97,45 @@ def write_output_file(path, text, what="the log", error=BuildPathError):
         os.close(fd)
 
 
+def open_confined_log(path, what, *, build, error=BuildPathError):
+    """Opens `path` for streaming writes (an audit log that grows while a run goes on), truncated, and returns the descriptor.
+
+    Same confinement as `publish_confined`: the lexical rule judged again (`under_build`), the directories walked from `build` down
+    with `O_NOFOLLOW | O_DIRECTORY` descriptors (a missing one is an error), the final name opened with `O_NOFOLLOW | O_NONBLOCK`
+    and no `O_TRUNC`; the opened descriptor is checked (a plain file with one hard link) and only then truncated. A refusal leaves
+    what the path held untouched. The caller owns the descriptor (`os.close`)."""
+    p = under_build(path, what, build=build, error=error)
+    parts = p.relative_to(Path(os.path.abspath(build))).parts
+    if not parts:
+        raise error(f"{what} {p} is the build directory, not a file")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    fds = []
+    try:
+        try:
+            fds.append(os.open(os.path.abspath(build), flags))
+            for part in parts[:-1]:
+                fds.append(os.open(part, flags, dir_fd=fds[-1]))
+        except OSError as e:
+            raise error(f"{what} {p}: a directory on the way is missing or not a real directory ({e.strerror or e})") from e
+        try:
+            fd = os.open(parts[-1], os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0), 0o644,
+                         dir_fd=fds[-1])
+        except OSError as e:
+            raise error(f"{what} {p}: {e.strerror or e}") from e
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                raise error(f"{what} {p} is not a plain file with one hard link; not truncating it")
+            os.ftruncate(fd, 0)
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+    finally:
+        for d in reversed(fds):
+            os.close(d)
+
+
 def publish_confined(path, text, what, *, build, error=BuildPathError):
     """Publishes `text` (str, or bytes) as `path` all or nothing, confined to `build` at the moment of the write.
 

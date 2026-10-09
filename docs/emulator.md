@@ -670,8 +670,11 @@ because Jev is weak at counting. One Choice question `step` per request with the
 `lock_on_attack` (R2+SQUARE), `sidestep_left` (L1), `sidestep_right` (R1), `wait`; START/SELECT are never offered. A direction or lock-on
 is held for the step; a tap is held 4 passes, so the pad is released before the next step. The request body is
 `{state, model: "jev-latest", questions: {step: {type: "choice", instructions, criteria: {option: description}}}}`, about 2.1 KB (~700 input
-tokens by the client's conservative estimate). Every request body and answer (minus the key) is appended to `<out>/requests.jsonl`, so the
-user can see exactly what left the machine.
+tokens). Before **every HTTP attempt** (a retry is one) a key-free `request` record with an attempt id is written to `<out>/requests.jsonl` and
+flushed (one unbuffered `os.write`; if it cannot be written nothing is sent), and after it an `outcome` record (status or failure kind, the
+answer and confidence, and the response's usage reduced to two validated integers), so the user can see exactly what left the machine, failed
+attempts included. The file is opened through directory descriptors that follow no link and checked on the opened descriptor before it is
+truncated (`buildpath.open_confined_log`).
 
 **Decisions.** Jev answers `{choice, probabilities, confidence}`. Below `--min-confidence` (default 0.15; the code rule: confirm in a window,
 the escape sequence when stuck, else the action whose last effect points at the least-visited neighbour) the code decides instead. Stuck =
@@ -679,20 +682,43 @@ the escape sequence when stuck, else the action whose last effect points at the 
 5 the code overrides Jev with the escape sequence (back, left, right, forward-left, ...) until the player moves. A health below 0 or
 `gmode` 9 ends the run (`Q the player died`).
 
-**Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00): before each query the client
-checks that none would be crossed (the dollar check adds the expected cost of that query: the body-size estimate scaled by the
-usage/estimate ratio seen so far, plus 10 %), otherwise the player ends the run cleanly (`Q ...`), keeps the recording and prints the
-reason. Cost = `usage.input_tokens` of each response x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>); a response
-without `usage` is estimated from the body size and the final line says how many were. 429/5xx/529 and connection errors are retried 5 times
-with exponential backoff (1, 2, 4, 8 s; `Retry-After` up to 30 s), then the run stops cleanly; 401/422/400 are not retried. The summary
-(queries, input/output tokens, dollars, seconds) is printed at the end and written to `result.json`. `--dry-run` replaces Jev with a seeded
-random decider: the whole pipeline, no key, no network.
+**Budget and safety.** `--max-queries` (default 3000), `--max-seconds` (3600) and `--max-dollars` (1.00) are counted **per HTTP attempt**,
+retries included, and checked before each one (and before each backoff sleep: a wait that would pass the time cap ends the run); the transport
+gets the time left as its deadline (every socket operation of the default `http.client` transport is bounded by it; a DNS lookup is the one
+thing that is not), and the time cap also covers the code's own escape overrides. A cap that would be crossed ends the run cleanly (`Q ...`),
+keeps the recording and prints the reason.
 
-**The key.** `TYPESAFE_API_KEY`, else `~/.config/typesafe/api_key` (a plain file, mode 600: group/world-readable or a symlink is refused,
-exit 2; neither present: exit 2 with a message saying where to put it; the other modes and `--dry-run` need none). It lives in memory and in
-the `Authorization` header only: never in argv, a log, a file or the repository, and every error text is redacted (the key and any
-`Bearer ...`). HTTP is `urllib.request` from the standard library (no new dependency).
+*The dollar bound.* Cost = input tokens x $0.042 per million (output is free; <https://docs.typesafe.ai/models.md>). Each attempt first
+**reserves 64k = 65,536 input tokens ($0.00275)**, the API's documented limit per request ("64k tokens per request; 32k tokens for `state` plus
+the longest question"): the API takes no more input than that, whatever the body's size or the tokenizer, so a reservation made from the
+documentation's limit, not from an estimate of ours, cannot be exceeded by a working API. The attempt is refused when confirmed + kept +
+in-flight + this reservation would cross `--max-dollars`. A `200` answer with valid usage replaces the reservation by the reported
+`input_tokens`; anything else (a timeout, a lost connection, 4xx/5xx, a malformed or option-less answer without usable usage, a `200` with no
+usage) **keeps the reservation as spent** (the summary says how many attempts did, "reserved for N attempts without usage"). A response that
+reports more than the reservation means the API broke its documented limit: that spend is recorded and no further attempt is made. With the
+1.00 default the reservation only matters in the last $0.003; a cap below it sends nothing. A request body over 262,144 bytes is not sent.
+429/5xx/529 and connection errors are retried (5 attempts, backoff 1, 2, 4, 8 s, `Retry-After` up to 30 s), then the run stops cleanly;
+401/422/400 are not retried. The summary (attempts, tokens, dollars, seconds) is printed at the end and written to `result.json`. `--dry-run`
+replaces Jev with a seeded random decider that takes one zero-cost attempt per answer under the same caps: the whole pipeline, no key, no network.
 
-Tests: `tests/test_jev_play.py` (HTTP mocked, no key needed): request shape, key rules, redaction, retries, the three caps, the press-script
+*Nothing untrusted is echoed.* Every failure the client raises is a fixed text plus validated integers (`HTTP 429`, `connection error`,
+`the answer is not one of the options`); no response text, no exception text and no response choice is interpolated, the agent keeps only an
+exception's `.reason` (else its class name), and the usage logged is two integers or nothing.
+
+*A failed run keeps its script.* On a failed, timed-out or interrupted live run `jev_play.py` writes the preamble plus the `act` lines that
+reached the probe log as `script.txt` whose first comment line is `INCOMPLETE`, and `result.json` with `complete: false` (the probe log is
+`failed-probe.log` and `probe.log`). It is not a verified recording: no end line, no replay check. The player thread is told to stop
+(the budget is cancelled) when Redux has stopped, and waited for before the request log is closed; a closed log means a late worker sends nothing.
+`run_probe(log=...)` writes Redux's output into the private scratch directory and publishes it through `buildpath.publish_confined`.
+
+**The key.** Read from `JEV_API_TOKEN` first, then `TYPESAFE_API_KEY`, then `~/.config/typesafe/api_key`; the first that holds something wins
+(an empty or whitespace-only value counts as absent; one trailing newline is stripped; a value with other whitespace or non-ASCII is refused
+without being echoed). The file is reached through directory descriptors opened `O_NOFOLLOW` from `/` (a symbolic link anywhere on the path is
+refused), opened `O_NONBLOCK`, and judged on the opened descriptor: a plain file, one hard link, owned by you, no group/other bits, at most
+512 bytes. None of the three: exit 2 with a message naming all three (the other modes and `--dry-run` need none). The key lives in memory and
+in the `Authorization` header only: never in argv, a log, a file or the repository. HTTP is `http.client` from the standard library (no new
+dependency).
+
+Tests: `tests/test_jev_play.py` (HTTP mocked, no key needed): request shape, key sources and file rules (symlinked ancestors, a mode changed before the open, a FIFO), redaction through the agent and the persisted files, retries, the three caps per attempt and the dollar reservation, the request log order and confinement, the partial script, the press-script
 round trip and the recording-to-presses conversion, the probe-log parser, stuck detection, the agent's replies and fall-backs, and that the
 request holds only numbers, booleans and our words.

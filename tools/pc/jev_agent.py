@@ -66,12 +66,22 @@ def cell_of(x, z):
     return (x // CELL, z // CELL)
 
 
+def stop_text(e):
+    """Why the decider ended, for the summary, the reply line and the logs: the exception's `.reason` (a fixed text: BudgetStop, ApiFailure,
+    the scripted decider's end), else only the exception's class name. Never the exception's own text, which could hold anything."""
+    reason = getattr(e, "reason", None)
+    if not isinstance(reason, str) or not reason:
+        return f"decider failed ({type(e).__name__})"
+    return "".join(c if " " <= c <= "~" else "?" for c in reason)[:120]
+
+
 class Agent:
     """One run's memory and the step function. `decider.choose(request_state, instructions, criteria) -> (option, confidence, probs)` may raise
     any exception with a `.reason` attribute (BudgetStop) or ApiFailure: the agent then answers with a quit and keeps `stop_reason`."""
 
-    def __init__(self, decider, step=6, min_confidence=DEFAULT_MIN_CONFIDENCE, goal_pass=0):
+    def __init__(self, decider, step=6, min_confidence=DEFAULT_MIN_CONFIDENCE, goal_pass=0, budget=None):
         self.decider = decider
+        self.budget = budget               # its time cap (and cancel) also covers the code's own escape overrides, which never reach the decider
         self.step = step
         self.min_confidence = min_confidence
         self.visited = collections.Counter()
@@ -179,6 +189,12 @@ class Agent:
         if s["hp"] < 0 or s["gmode"] == 9:
             self.dead = True
             return "Q the player died"
+        if self.budget is not None:
+            try:
+                self.budget.check_time()
+            except Exception as e:           # noqa: BLE001 - BudgetStop: the time cap holds for every decision, the escape included
+                self.stop_reason = stop_text(e)
+                return "Q " + self.stop_reason[:70]
         self.steps += 1
         if self.nomove_streak >= ESCAPE_AFTER:
             action, how = ESCAPE[(self.nomove_streak - ESCAPE_AFTER) % len(ESCAPE)], "escape"
@@ -190,7 +206,7 @@ class Agent:
                 self.asked += 1
                 self.last_answer = (option, conf)
             except Exception as e:           # noqa: BLE001 - BudgetStop / ApiFailure / the decider's own end
-                self.stop_reason = getattr(e, "reason", None) or f"{type(e).__name__}: {e}"
+                self.stop_reason = stop_text(e)
                 return "Q " + self.stop_reason[:70]
             if conf < self.min_confidence:
                 action, how = self.rule_action(s), "rule"
@@ -229,15 +245,15 @@ class RandomDecider:
 
 
 class CappedDecider:
-    """Dry run with the real caps: `budget.check(0)` before each answer (queries and seconds; nothing is spent), `queries` counted."""
+    """Dry run with the real caps: one zero-cost attempt per answer (`begin_attempt(0)`: queries and seconds checked, nothing spent)."""
 
     def __init__(self, inner, budget):
         self.inner, self.budget = inner, budget
 
     def choose(self, state, instructions, criteria):
-        self.budget.check(0)
+        reserved = self.budget.begin_attempt(0)
         out = self.inner.choose(state, instructions, criteria)
-        self.budget.queries += 1
+        self.budget.settle(reserved, {"input_tokens": 0, "output_tokens": 0})
         return out
 
 

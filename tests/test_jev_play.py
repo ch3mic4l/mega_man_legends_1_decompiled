@@ -29,7 +29,7 @@ def test_key_from_environment_wins(tmp_path):
     f = tmp_path / "k"
     f.write_text("filekey\n")
     f.chmod(0o600)
-    assert jc.load_key({"TYPESAFE_API_KEY": " envkey "}, f) == "envkey"
+    assert jc.load_key({"TYPESAFE_API_KEY": "envkey\n"}, f) == "envkey"
 
 
 def test_key_from_file(tmp_path):
@@ -42,7 +42,7 @@ def test_key_from_file(tmp_path):
 def test_key_missing_says_where_to_put_it(tmp_path):
     with pytest.raises(jc.KeyProblem) as e:
         jc.load_key({}, tmp_path / "nope")
-    assert "TYPESAFE_API_KEY" in str(e.value) and ".config/typesafe/api_key" in str(e.value)
+    assert all(w in str(e.value) for w in ("JEV_API_TOKEN", "TYPESAFE_API_KEY", ".config/typesafe/api_key"))
 
 
 @pytest.mark.parametrize("mode", [0o640, 0o604, 0o644, 0o660])
@@ -139,7 +139,7 @@ def test_answer_parsing_and_unknown_option():
     with pytest.raises(jc.ApiFailure, match="not one of the options"):
         c.choose({}, "i", OPTIONS)
     bad = (200, {}, json.dumps({"answers": {}}).encode())
-    with pytest.raises(jc.ApiFailure, match="malformed"):
+    with pytest.raises(jc.ApiFailure, match="not a valid choice"):
         jc.JevClient(KEY, jc.Budget(), transport=Transport(bad)).choose({}, "i", OPTIONS)
     with pytest.raises(jc.ApiFailure, match="not JSON"):
         jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, b"<html>"))).choose({}, "i", OPTIONS)
@@ -149,7 +149,9 @@ def test_request_log_receives_the_body_without_the_key():
     logged = []
     c = jc.JevClient(KEY, jc.Budget(), transport=Transport(reply("wait")), log=logged.append)
     c.choose({"hp": 1}, "i", OPTIONS)
-    assert logged[0]["request"]["state"] == {"hp": 1} and logged[0]["answer"] == "wait"
+    assert [r["event"] for r in logged] == ["request", "outcome"] and logged[0]["attempt"] == logged[1]["attempt"]
+    assert logged[0]["request"]["state"] == {"hp": 1} and logged[1]["answer"] == "wait"
+    assert logged[1]["usage"] == {"input_tokens": 700, "output_tokens": 5}
     assert KEY not in json.dumps(logged)
 
 
@@ -170,7 +172,7 @@ def test_retries_are_bounded_then_a_clean_failure():
     c = jc.JevClient(KEY, b, transport=t, sleep=sleeps.append)
     with pytest.raises(jc.ApiFailure, match="HTTP 429 after 5 attempts"):
         c.choose({}, "i", OPTIONS)
-    assert len(t.calls) == 5 and sleeps == [1.0, 2.0, 4.0, 8.0] and b.queries == 0
+    assert len(t.calls) == 5 and sleeps == [1.0, 2.0, 4.0, 8.0] and b.queries == 5 and b.unconfirmed == 5
 
 
 def test_connection_errors_are_retried():
@@ -216,50 +218,204 @@ def test_max_seconds_uses_the_clock():
         c.choose({}, "i", OPTIONS)
 
 
-def test_dollars_are_input_tokens_at_the_published_rate():
+def test_dollars_are_the_reported_input_tokens_at_the_published_rate():
     b = jc.Budget()
-    c = jc.JevClient(KEY, b, transport=Transport(reply("wait", usage={"input_tokens": 1_000_000, "output_tokens": 500})))
+    c = jc.JevClient(KEY, b, transport=Transport(reply("wait", usage={"input_tokens": 60_000, "output_tokens": 500})))
     c.choose({}, "i", OPTIONS)
-    assert b.dollars == pytest.approx(0.042) and b.output_tokens == 500 and b.estimated == 0
-    assert "$0.0420" in b.summary()
+    assert b.dollars == pytest.approx(0.00252) and b.output_tokens == 500 and b.held == 0
+    assert "$0.0025" in b.summary()
 
 
 def test_dollar_cap_stops_cleanly_and_keeps_what_was_spent():
-    t = Transport(reply("wait", usage={"input_tokens": 400_000, "output_tokens": 1}))
-    b = jc.Budget(max_dollars=0.02)
+    t = Transport(reply("wait", usage={"input_tokens": 60_000, "output_tokens": 1}))
+    b = jc.Budget(max_dollars=0.005)
     c = jc.JevClient(KEY, b, transport=t)
-    c.choose({}, "i", OPTIONS)                  # $0.0168 spent
-    with pytest.raises(jc.BudgetStop, match="--max-dollars 0.02"):
-        c.choose({"big": "x" * 3_000_000}, "i", OPTIONS)   # the estimate alone would cross it: not sent
-    assert len(t.calls) == 1 and b.queries == 1 and b.dollars < 0.02
+    c.choose({}, "i", OPTIONS)                  # $0.00252 spent
+    with pytest.raises(jc.BudgetStop, match="--max-dollars 0.01"):
+        c.choose({}, "i", OPTIONS)              # 0.00252 + the reservation of one attempt ($0.00275) would cross: not sent
+    assert len(t.calls) == 1 and b.queries == 1 and b.dollars < 0.005
 
 
 def test_dollar_cap_never_crossed_over_a_long_run():
     b = jc.Budget(max_dollars=0.01, max_queries=10_000)
-    c = jc.JevClient(KEY, b, transport=Transport(reply("wait", usage={"input_tokens": 700, "output_tokens": 2})))
+    seen = []
+
+    def watch(data, headers, timeout):
+        seen.append(b.committed)                 # the figure the cap is held against, with this attempt's reservation in flight
+        return reply("wait", usage={"input_tokens": 700, "output_tokens": 2})
+
+    c = jc.JevClient(KEY, b, transport=watch)
     n = 0
     with pytest.raises(jc.BudgetStop):
         while True:
             c.choose({"n": n}, "i", OPTIONS)
             n += 1
-    assert 0.0085 < b.dollars <= 0.01 and n == b.queries
+    assert 0.0072 < b.dollars <= 0.01 and n == b.queries and max(seen) <= 0.01 and b.inflight == 0
 
 
-def test_missing_usage_is_estimated_from_the_body_size_and_said_so():
-    b = jc.Budget()
-    c = jc.JevClient(KEY, b, transport=Transport(reply("wait", usage=False)))
-    body = jc.build_request({}, "i", OPTIONS)
+def test_actual_usage_above_the_estimate_cannot_overspend():
+    """Review r1 #4: two answers of 600,000 input tokens each were accepted under --max-dollars 0.05 (spend $0.0504). The reservation is the API's
+    documented per-request limit, not an estimate from the body: the first answer exceeds it, which stops the run before a second attempt."""
+    b = jc.Budget(max_dollars=0.05)
+    t = Transport(reply("forward", usage={"input_tokens": 600_000, "output_tokens": 3}))
+    c = jc.JevClient(KEY, b, transport=t)
     c.choose({}, "i", OPTIONS)
-    assert b.estimated == 1 and b.input_tokens == jc.estimate_tokens(body) > 0
-    assert "estimated from the body size" in b.summary()
+    with pytest.raises(jc.BudgetStop, match="more input tokens than the API's documented limit"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 1 and b.dollars <= 0.05 and b.committed <= 0.05
+    # and a pre-check that does not rely on that: a cap smaller than one reservation sends nothing at all
+    t2 = Transport(reply("wait"))
+    with pytest.raises(jc.BudgetStop):
+        jc.JevClient(KEY, jc.Budget(max_dollars=0.002), transport=t2).choose({}, "i", OPTIONS)
+    assert t2.calls == []
 
 
-def test_estimate_scales_with_what_responses_showed():
+@pytest.mark.parametrize("failure", [TimeoutError(), OSError("reset"), (503, {}, b"x"), (200, {}, b"not json"),
+                                     (200, {}, json.dumps({"answers": {}}).encode()), reply("wait", usage=False)])
+def test_unknown_outcomes_keep_their_reservation_and_stay_under_the_cap(failure):
+    """Retries whose billing is unknown each hold a reservation as spent; the cap holds with them."""
+    cap = 0.01                                         # three reservations of $0.00275 fit, a fourth would not
+    b = jc.Budget(max_dollars=cap)
+    seen = []
+
+    def watch(data, headers, timeout):
+        seen.append(b.committed)
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    c = jc.JevClient(KEY, b, transport=watch, sleep=lambda s: None)
+    n = 0
+    with pytest.raises((jc.BudgetStop, jc.ApiFailure)):
+        while True:
+            c.choose({}, "i", OPTIONS)
+            n += 1
+            assert n < 10
+    assert max(seen) <= cap and b.dollars <= cap and b.inflight == 0
+    assert b.held == b.unconfirmed * jc.MAX_INPUT_TOKENS and b.unconfirmed >= 1
+    assert "reserved for" in b.summary()
+
+
+def test_failed_attempts_with_a_reported_usage_are_reconciled():
+    """A malformed choice that still reports usage settles at the reported count, not at the reservation."""
     b = jc.Budget()
-    est = 1000
-    for _ in range(5):
-        b.record({"input_tokens": 500, "output_tokens": 1}, est)
-    assert b.ratio < 0.8 and b.next_cost(est) < 1000 * 1.1 * jc.DOLLARS_PER_MTOK / 1e6
+    c = jc.JevClient(KEY, b, transport=Transport(reply("jump", usage={"input_tokens": 700, "output_tokens": 1})))
+    with pytest.raises(jc.ApiFailure):
+        c.choose({}, "i", OPTIONS)
+    assert b.confirmed == 700 and b.held == 0
+
+
+# --- per-attempt query and time limits (review r1 #3) ----------------------------------------------------------------------
+
+def test_every_http_attempt_counts_against_max_queries():
+    t = Transport((429, {}, b""))
+    b = jc.Budget(max_queries=1)
+    c = jc.JevClient(KEY, b, transport=t, sleep=lambda s: None)
+    with pytest.raises(jc.BudgetStop, match="--max-queries 1"):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 1 and b.queries == 1
+    t = Transport((429, {}, b""))
+    c = jc.JevClient(KEY, jc.Budget(max_queries=3), transport=t, sleep=lambda s: None)
+    with pytest.raises(jc.BudgetStop):
+        c.choose({}, "i", OPTIONS)
+    assert len(t.calls) == 3
+
+
+def test_retries_stop_at_the_time_cap_and_the_transport_gets_the_time_left():
+    now = [0.0]
+    timeouts = []
+
+    def sleep(w):
+        now[0] += w
+
+    def transport(data, headers, timeout):
+        timeouts.append(timeout)
+        now[0] += 0.5
+        return 429, {}, b""
+
+    b = jc.Budget(max_queries=100, max_seconds=1, clock=lambda: now[0])
+    c = jc.JevClient(KEY, b, transport=transport, sleep=sleep)
+    with pytest.raises(jc.BudgetStop, match="--max-seconds"):
+        c.choose({}, "i", OPTIONS)
+    assert len(timeouts) <= 2 and timeouts[0] == pytest.approx(1.0) and all(t <= 1.0 for t in timeouts) and now[0] <= 1.5
+
+
+def test_one_slow_request_is_bounded_by_the_remaining_time():
+    seen = []
+    now = [0.0]
+    b = jc.Budget(max_seconds=7, clock=lambda: now[0])
+    c = jc.JevClient(KEY, b, transport=lambda d, h, timeout: (seen.append(timeout), reply("wait"))[1])
+    c.choose({}, "i", OPTIONS)
+    assert seen == [7.0]                              # the transport's deadline is the time left, not a fixed 30 s
+    now[0] = 6.9999
+    c.choose({}, "i", OPTIONS)
+    assert seen[1] == pytest.approx(0.0001, abs=1e-6) or seen[1] <= 0.001
+
+
+def test_default_transport_gives_the_deadline_to_every_socket_read(monkeypatch):
+    import http.client as hc
+    ticks = []
+
+    class Sock:
+        def settimeout(self, t):
+            ticks.append(t)
+
+    class Resp:
+        status = 200
+
+        def __init__(self):
+            self.chunks = [b"a", b"b", b""]
+
+        def read1(self, n):
+            return self.chunks.pop(0)
+
+        def getheaders(self):
+            return []
+
+    class Conn:
+        def __init__(self, netloc, timeout):
+            self.sock = Sock()
+            ticks.append(("timeout", timeout))
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return Resp()
+
+        def close(self):
+            ticks.append("closed")
+
+    monkeypatch.setattr(hc, "HTTPSConnection", Conn)
+    assert jc.JevClient._https(b"{}", {}, 5.0)[2] == b"ab"
+    assert ticks[0] == ("timeout", 5.0) and all(0 < t <= 5.0 for t in ticks[1:3]) and ticks[-1] == "closed"
+    monkeypatch.setattr(jc.time, "monotonic", iter([0.0, 6.0]).__next__)     # the deadline passed before the first read
+    with pytest.raises(TimeoutError):
+        jc.JevClient._https(b"{}", {}, 5.0)
+
+
+def test_the_escape_override_is_under_the_time_cap_too():
+    now = [0.0]
+    b = jc.Budget(max_seconds=10, clock=lambda: now[0])
+    a = ja.Agent(ja.ScriptedDecider([("forward", 1.0)] * 30), budget=b)
+    a.decide(state(1))
+    replies = []
+    for i in range(1, 9):
+        replies.append(a.decide(state(1 + 6 * i)))                  # never moves: from the 5th step on the code's escape answers
+    assert a.overrides >= 1 and all(r.startswith("A") for r in replies)
+    now[0] = 11.0
+    r = a.decide(state(99))                                         # still stuck, would be an escape override; the clock says stop
+    assert r.startswith("Q --max-seconds") and a.stop_reason.startswith("--max-seconds")
+
+
+def test_dry_run_decider_counts_attempts_and_spends_nothing():
+    b = jc.Budget(max_queries=2)
+    d = ja.CappedDecider(ja.RandomDecider(1), b)
+    d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    with pytest.raises(jc.BudgetStop):
+        d.choose({}, "", {k: "d" for k in ja.OPTIONS})
+    assert b.queries == 2 and b.dollars == 0 and b.inflight == 0
 
 
 # --- the press script -----------------------------------------------------------------------------------------------------
@@ -518,7 +674,8 @@ def test_play_uses_the_agent_and_budget_through_the_client(monkeypatch, tmp_path
     monkeypatch.setattr(jev_run, "run_probe", fake_run)
     rc = jev_play.main(["play", "--max-dollars", "0.05", "--out", "build/pc/jev/test-play-mock"])
     assert rc == 1 and seen["mode"] == "live"
-    assert seen["replies"][0] == "A UP 6" and seen["replies"][1].startswith("A UP") and seen["replies"][2].startswith("Q --max-dollars")
+    # the cap holds: the first answer reported 600,000 tokens (above the API's 64k limit), so there is no second attempt
+    assert seen["replies"][0] == "A UP 6" and all(r.startswith("Q") for r in seen["replies"][1:]) and len(t.calls) == 1
 
 
 _real_client = jc.JevClient
@@ -526,3 +683,486 @@ _real_client = jc.JevClient
 
 def _client(key, budget, log, transport):
     return _real_client(key, budget, transport=transport, log=log)
+
+
+# ================================================================================================================================
+# Fix round r2 (review r1): one test per finding, through the agent and the persisted files where the finding was about them
+# ================================================================================================================================
+
+import re  # noqa: E402
+import signal  # noqa: E402
+import threading  # noqa: E402
+
+import buildpath  # noqa: E402
+import smoke  # noqa: E402
+
+
+def _within(seconds):
+    """A FIFO or other blocking open must not hang the test."""
+    def handler(signum, frame):
+        raise AssertionError("blocked")
+    signal.signal(signal.SIGALRM, handler)
+    signal.alarm(seconds)
+
+
+# --- finding 1: the key file walk ------------------------------------------------------------------------------------------
+
+def test_key_source_order_is_jev_token_then_typesafe_then_file(tmp_path):
+    f = tmp_path / "k"
+    f.write_text("filekey\n")
+    f.chmod(0o600)
+    env = {"JEV_API_TOKEN": "jevkey\n", "TYPESAFE_API_KEY": "tskey"}
+    assert jc.load_key(env, f) == "jevkey"                                           # one trailing newline stripped
+    assert jc.load_key({"TYPESAFE_API_KEY": "tskey"}, f) == "tskey"
+    assert jc.load_key({}, f) == "filekey"
+    # an empty or whitespace-only value is absent: the next source is used
+    assert jc.load_key({"JEV_API_TOKEN": "", "TYPESAFE_API_KEY": " \t\n"}, f) == "filekey"
+    assert jc.load_key({"JEV_API_TOKEN": "  ", "TYPESAFE_API_KEY": "tskey"}, f) == "tskey"
+    # a value with a space in it is not one key (and is not echoed)
+    with pytest.raises(jc.KeyProblem) as e:
+        jc.load_key({"JEV_API_TOKEN": "sk-secret and more"}, f)
+    assert "sk-secret" not in str(e.value) and "JEV_API_TOKEN" in str(e.value)
+    with pytest.raises(jc.KeyProblem):
+        jc.load_key({"JEV_API_TOKEN": " padded"}, f)                                 # only a trailing newline is stripped
+
+
+def test_key_file_behind_a_symlinked_directory_is_refused(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    k = real / "api_key"
+    k.write_text(KEY)
+    k.chmod(0o600)
+    (tmp_path / "linkdir").symlink_to(real)
+    with pytest.raises(jc.KeyProblem, match="symbolic link or not a directory"):
+        jc.load_key({}, tmp_path / "linkdir" / "api_key")
+    assert jc.load_key({}, k) == KEY                                                 # the same file by its real path is fine
+
+
+def test_key_file_mode_changed_between_check_and_open_is_refused(tmp_path, monkeypatch):
+    """The old code checked `lstat` and then opened; the mode is now judged on the opened descriptor, so a chmod just before the open (or
+    after any earlier look at the path) cannot get a 0644 file read."""
+    f = tmp_path / "k"
+    f.write_text(KEY)
+    f.chmod(0o600)
+    real_open = os.open
+
+    def racing_open(path, flags, *a, **kw):
+        if path == "k" and "dir_fd" in kw:
+            f.chmod(0o644)                          # the file changes right before the final open
+        return real_open(path, flags, *a, **kw)
+
+    monkeypatch.setattr(os, "open", racing_open)
+    with pytest.raises(jc.KeyProblem, match="readable by group or others") as e:
+        jc.load_key({}, f)
+    assert KEY not in str(e.value)
+
+
+def test_key_file_replaced_by_a_symlink_or_fifo_after_a_look_is_refused_without_blocking(tmp_path):
+    k = tmp_path / "k"
+    os.mkfifo(k, 0o600)
+    _within(5)
+    try:
+        with pytest.raises(jc.KeyProblem, match="not a plain file"):
+            jc.load_key({}, k)
+    finally:
+        signal.alarm(0)
+    k.unlink()
+    other = tmp_path / "other"
+    other.write_text(KEY)
+    other.chmod(0o600)
+    k.symlink_to(other)
+    with pytest.raises(jc.KeyProblem, match="symbolic link"):
+        jc.load_key({}, k)
+
+
+def test_key_file_with_a_second_hard_link_or_too_large_is_refused(tmp_path):
+    a = tmp_path / "a"
+    a.write_text(KEY)
+    a.chmod(0o600)
+    os.link(a, tmp_path / "b")
+    with pytest.raises(jc.KeyProblem, match="hard links"):
+        jc.load_key({}, a)
+    big = tmp_path / "big"
+    big.write_text("x" * 5000)
+    big.chmod(0o600)
+    with pytest.raises(jc.KeyProblem, match="too large"):
+        jc.load_key({}, big)
+
+
+# --- finding 2: nothing from the network or an exception reaches the agent, a log or stdout ----------------------------------
+
+def test_transport_exception_text_never_reaches_the_agent_or_the_log():
+    """http.client's putheader validation error carries the Authorization value."""
+    logged = []
+
+    def transport(data, headers, timeout):
+        raise ValueError(f"Invalid header value b'{headers['Authorization']}'")
+
+    c = jc.JevClient(KEY, jc.Budget(), transport=transport, sleep=lambda s: None, log=logged.append)
+    a = ja.Agent(c)
+    r = a.decide(state(4500))
+    assert r.startswith("Q") and KEY not in r and KEY not in json.dumps(a.summary()) and KEY not in json.dumps(logged)
+    assert "transport error" in a.stop_reason
+
+
+def test_response_choice_is_never_interpolated_and_usage_is_reduced_to_two_counters():
+    logged = []
+    body = {"answers": {"step": {"type": "choice", "choice": f"bad {KEY}", "probabilities": {"x": 1}, "confidence": 0.9}},
+            "usage": {"input_tokens": 700, "output_tokens": 5, "note": KEY, "trace": {KEY: KEY}}}
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, json.dumps(body).encode())), log=logged.append)
+    a = ja.Agent(c)
+    r = a.decide(state(4500))
+    assert r.startswith("Q") and KEY not in r and KEY not in a.stop_reason and KEY not in json.dumps(a.summary())
+    outcome = logged[-1]
+    assert outcome["result"] == "invalid_response" and outcome["usage"] == {"input_tokens": 700, "output_tokens": 5}
+    assert KEY not in json.dumps(logged)
+    # a valid answer with extra usage fields: only the two counters are logged
+    body2 = {"answers": {"step": {"type": "choice", "choice": "wait", "probabilities": {"wait": 1}, "confidence": 0.9}},
+             "usage": {"input_tokens": 700, "output_tokens": 5, "note": KEY}}
+    logged.clear()
+    jc.JevClient(KEY, jc.Budget(), transport=Transport((200, {}, json.dumps(body2).encode())), log=logged.append).choose({}, "i", OPTIONS)
+    assert logged[-1]["usage"] == {"input_tokens": 700, "output_tokens": 5} and KEY not in json.dumps(logged)
+
+
+@pytest.mark.parametrize("usage", [{"input_tokens": True}, {"input_tokens": -1}, {"input_tokens": 1.5}, {"input_tokens": "7"},
+                                   {"input_tokens": 10**12}, {"input_tokens": 5, "output_tokens": KEY}, [KEY], KEY, None])
+def test_invalid_usage_is_not_logged_and_keeps_the_reservation(usage):
+    logged = []
+    body = {"answers": {"step": {"type": "choice", "choice": "wait", "probabilities": {"wait": 1}, "confidence": 0.9}}, "usage": usage}
+    b = jc.Budget()
+    jc.JevClient(KEY, b, transport=Transport((200, {}, json.dumps(body).encode())), log=logged.append).choose({}, "i", OPTIONS)
+    assert logged[-1]["usage"] is None and KEY not in json.dumps(logged) and b.held == jc.MAX_INPUT_TOKENS
+
+
+def test_http_error_text_is_status_only():
+    c = jc.JevClient(KEY, jc.Budget(), transport=Transport((401, {}, f'{{"error":"bad key {KEY}"}}'.encode())))
+    with pytest.raises(jc.ApiFailure) as e:
+        c.choose({}, "i", OPTIONS)
+    assert str(e.value) == "HTTP 401" and e.value.status == 401
+
+
+def test_a_decider_exception_text_is_not_kept_by_the_agent():
+    class Boom:
+        def choose(self, *a):
+            raise RuntimeError(f"secret {KEY}")
+
+    a = ja.Agent(Boom())
+    r = a.decide(state(4500))
+    assert KEY not in r and KEY not in a.stop_reason and a.stop_reason == "decider failed (RuntimeError)"
+
+
+def test_play_persists_and_prints_no_key_through_the_agent(monkeypatch, capsys):
+    """cmd_play with run_probe mocked: a transport that raises the key, a response that echoes it. The replies the probe would get, the
+    request log, the incomplete script, result.json and stdout hold no key."""
+    monkeypatch.setenv("JEV_API_TOKEN", KEY)
+    mode = {"n": 0}
+
+    def transport(data, headers, timeout):
+        mode["n"] += 1
+        if mode["n"] == 1:
+            raise ValueError(f"Invalid header value b'{headers['Authorization']}'")
+        body = {"answers": {"step": {"type": "choice", "choice": KEY, "probabilities": {"x": 1}, "confidence": 0.9}}, "usage": {"input_tokens": 5, "x": KEY}}
+        return 200, {}, json.dumps(body).encode()
+
+    monkeypatch.setattr(jc, "JevClient", lambda key, budget, log=None: _real_client(key, budget, transport=transport, log=log, sleep=lambda s: None))
+    out = Path("build/pc/jev/test-nokey-leak")
+    replies = []
+
+    def fake_run(m, presses, o, **kw):
+        replies.extend(kw["decide"](state(4500 + 6 * i, x=300 * i)) for i in range(3))
+        kw["on_log"]("act pass=4500 buttons=UP hold=6\n")
+        raise jev_run.RunFailed(f"player {KEY}", "act pass=4500 buttons=UP hold=6\n")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    assert jev_play.main(["play", "--out", str(out)]) == 1
+    texts = [capsys.readouterr().out] + replies
+    for f in (jev_play.ROOT / out).iterdir():
+        texts.append(f.read_text())
+    assert not any(KEY in t for t in texts) and any(t.startswith("Q") for t in replies)
+    assert (jev_play.ROOT / out / "requests.jsonl").read_text().count('"event": "request"') >= 2
+
+
+# --- finding 5: request records before the send, failed attempts included --------------------------------------------------
+
+def test_request_is_logged_and_flushed_before_every_attempt_and_the_outcome_after():
+    seen = []
+    logged = []
+
+    def transport(data, headers, timeout):
+        seen.append([r["event"] for r in logged])           # what was in the log when this attempt started
+        return (401, {}, b"no")
+
+    c = jc.JevClient(KEY, jc.Budget(), transport=transport, log=logged.append)
+    with pytest.raises(jc.ApiFailure):
+        c.choose({"hp": 3}, "i", OPTIONS)
+    assert seen == [["request"]] and [r["event"] for r in logged] == ["request", "outcome"]
+    assert logged[0]["request"]["state"] == {"hp": 3} and logged[1]["result"] == "http_401" and logged[0]["attempt"] == logged[1]["attempt"]
+    assert KEY not in json.dumps(logged)
+
+
+def test_every_retry_and_every_failure_kind_has_its_own_request_record():
+    logged = []
+    t = Transport((429, {}, b""), TimeoutError(), (200, {}, b"<html>"))
+    c = jc.JevClient(KEY, jc.Budget(), transport=t, sleep=lambda s: None, log=logged.append)
+    with pytest.raises(jc.ApiFailure, match="not JSON"):
+        c.choose({}, "i", OPTIONS)
+    assert [(r["event"], r.get("result")) for r in logged] == [
+        ("request", None), ("outcome", "http_429"), ("request", None), ("outcome", "timeout"), ("request", None), ("outcome", "invalid_response")]
+    assert [r["attempt"] for r in logged if r["event"] == "request"] == [1, 2, 3]
+
+
+def test_nothing_is_sent_when_the_request_cannot_be_logged():
+    def broken(rec):
+        raise OSError("disk full")
+
+    t = Transport(reply("wait"))
+    b = jc.Budget()
+    with pytest.raises(jc.ApiFailure, match="nothing was sent"):
+        jc.JevClient(KEY, b, transport=t, log=broken).choose({}, "i", OPTIONS)
+    assert t.calls == [] and b.queries == 0 and b.inflight == 0
+
+
+# --- finding 6: the request log through confined descriptors ---------------------------------------------------------------
+
+def mkbuild(tmp_path):
+    b = tmp_path / "build"
+    (b / "pc" / "jev" / "run").mkdir(parents=True)
+    return b
+
+
+def test_confined_log_is_written_record_by_record_and_truncated(tmp_path):
+    b = mkbuild(tmp_path)
+    p = b / "pc" / "jev" / "run" / "requests.jsonl"
+    p.write_text("old old old\n")
+    fd = buildpath.open_confined_log(p, "the request log", build=b)
+    os.write(fd, b"one\n")
+    assert p.read_text() == "one\n"                                  # visible at once: no buffering
+    os.close(fd)
+
+
+def test_confined_log_refuses_a_final_link_a_hard_link_a_fifo_and_a_missing_directory(tmp_path):
+    b = mkbuild(tmp_path)
+    d = b / "pc" / "jev" / "run"
+    outside = tmp_path / "outside.txt"
+    outside.write_text("precious")
+    (d / "l").symlink_to(outside)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(d / "l", "the request log", build=b)
+    os.link(outside, d / "h")
+    with pytest.raises(buildpath.BuildPathError, match="hard link"):
+        buildpath.open_confined_log(d / "h", "the request log", build=b)
+    os.mkfifo(d / "f")
+    _within(5)
+    try:
+        with pytest.raises(buildpath.BuildPathError, match="not a plain file|No such device"):     # ENXIO: no reader, not blocked
+            buildpath.open_confined_log(d / "f", "the request log", build=b)
+    finally:
+        signal.alarm(0)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(b / "pc" / "nodir" / "x", "the request log", build=b)
+    assert outside.read_text() == "precious"
+
+
+def test_confined_log_survives_an_ancestor_swapped_after_the_check(tmp_path, monkeypatch):
+    """A directory replaced by a link between the lexical check and the open: the kernel refuses to follow it, nothing outside is touched."""
+    b = mkbuild(tmp_path)
+    d = b / "pc" / "jev" / "run"
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    (outside / "requests.jsonl").write_text("precious")
+    real = buildpath.under_build
+
+    def swapping(path, what=None, **kw):
+        r = real(path, what, **kw)
+        d.rmdir()
+        d.symlink_to(outside)
+        return r
+
+    monkeypatch.setattr(buildpath, "under_build", swapping)
+    with pytest.raises(buildpath.BuildPathError):
+        buildpath.open_confined_log(d / "requests.jsonl", "the request log", build=b)
+    assert (outside / "requests.jsonl").read_text() == "precious"
+
+
+def test_request_log_class_uses_the_confined_open_and_refuses_after_close(monkeypatch, tmp_path):
+    out = Path("build/pc/jev/test-reqlog")
+    log = jev_play.RequestLog(out / "requests.jsonl")
+    log({"event": "request"})
+    path = jev_play.ROOT / out / "requests.jsonl"
+    assert json.loads(path.read_text()) == {"n": 1, "event": "request"}
+    log.close()
+    with pytest.raises(OSError):
+        log({"event": "request"})                                    # a worker still in a query cannot log, so the client sends nothing
+    t = Transport(reply("wait"))
+    with pytest.raises(jc.ApiFailure, match="nothing was sent"):
+        jc.JevClient(KEY, jc.Budget(), transport=t, log=log).choose({}, "i", OPTIONS)
+    assert t.calls == []
+    # a link planted at the final name is refused, the file behind it untouched
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    link = jev_play.ROOT / out / "linked.jsonl"
+    link.unlink(missing_ok=True)
+    link.symlink_to(victim)
+    with pytest.raises(jev_play.SetupError):
+        jev_play.RequestLog(out / "linked.jsonl")
+    assert victim.read_text() == "precious"
+    link.unlink()
+
+
+# --- run_probe(log=...) and the player thread, with Redux faked ------------------------------------------------------------
+
+class FakeRun:
+    seconds = 1.0
+    bios = None
+    tail = ["redux line"]
+    exception = None
+    timed_out = False
+    returncode = 0
+
+
+def fake_redux(monkeypatch, tmp_path, run_group):
+    for n in ("redux", "cue", "elf", "exe"):
+        (tmp_path / n).write_text("x")
+    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [])
+    monkeypatch.setattr(smoke, "write_syms", lambda elf, path, ranges=None: Path(path).write_text(""))
+    monkeypatch.setattr(smoke, "syms_lua", lambda d: "")
+    monkeypatch.setattr(jev_run.redux_frame, "probe_syms", lambda symbols, exe: {k: 0 for k in
+                        ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")})
+    monkeypatch.setattr(smoke, "redux_command", lambda *a, **k: ["redux", "-no-ui", "-interpreter"])
+    monkeypatch.setattr(smoke, "run_group", run_group)
+    return dict(redux=tmp_path / "redux", cue=tmp_path / "cue", elf=tmp_path / "elf", exe=tmp_path / "exe")
+
+
+def test_run_probe_log_goes_through_the_scratch_directory_and_is_published_confined(monkeypatch, tmp_path):
+    seen = {}
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        seen["tee"] = Path(log)
+        assert Path(log).parent == Path(cwd)                        # the plain open() of run_group lands in the private scratch directory
+        Path(log).write_text("tee text\n")
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=replay\nend pass=5 errors=0 midpass=0 reason=end_pass stage=0 win=19 x=1 y=0 z=2 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("jev-probe ok\n")
+        return FakeRun()
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    out = Path("build/pc/jev/test-runlog")
+    dest = Path("build/pc/jev/test-runlog-tee/redux.tee")
+    victim = tmp_path / "victim"
+    victim.write_text("precious")
+    (jev_run.ROOT / dest).parent.mkdir(parents=True, exist_ok=True)
+    (jev_run.ROOT / dest).unlink(missing_ok=True)
+    (jev_run.ROOT / dest).symlink_to(victim)
+    with pytest.raises(jev_run.SetupError):                          # a link at the destination: refused before Redux starts
+        jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert victim.read_text() == "precious" and "tee" not in seen
+    (jev_run.ROOT / dest).unlink()
+    jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert (jev_run.ROOT / dest).read_text() == "tee text\n" and not seen["tee"].exists()
+    # a link swapped in at the destination while Redux runs is refused at the publication, nothing outside is written
+    def run_group2(cmd, cwd, env, timeout, grace=5.0, log=None, **kw2):
+        r = run_group(cmd, cwd, env, timeout, grace, log)
+        (jev_run.ROOT / dest).unlink()
+        (jev_run.ROOT / dest).symlink_to(victim)
+        return r
+
+    monkeypatch.setattr(smoke, "run_group", run_group2)
+    with pytest.raises(jev_run.SetupError):
+        jev_run.run_probe("replay", [], out, end_pass=5, log=dest, **kw)
+    assert victim.read_text() == "precious"
+    (jev_run.ROOT / dest).unlink()
+
+
+def test_the_player_thread_is_stopped_before_run_probe_returns(monkeypatch, tmp_path):
+    """on_stop (the budget's cancel) runs after Redux stopped and before the join; a thread still inside a query afterwards is a RunFailed
+    and the partial probe log has already been handed over."""
+    order = []
+    release = threading.Event()
+
+    def decide(s):
+        order.append("deciding")
+        release.wait(10)
+        order.append("decided")
+        return "A UP 6"
+
+    def run_group(cmd, cwd, env, timeout, grace=5.0, log=None, **kw):
+        Path(env["MML_JEV_LOG"]).write_text("jev mode=live\nact pass=4500 buttons=UP hold=6\n")
+        Path(env["MML_SMOKE_RESULT"]).write_text("")
+        fd = os.open(env["MML_JEV_STATE_FIFO"], os.O_WRONLY | os.O_NONBLOCK)
+        os.write(fd, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        os.close(fd)
+        for _ in range(100):
+            if order:
+                break
+            threading.Event().wait(0.05)
+        r = FakeRun()
+        r.timed_out = True
+        return r
+
+    kw = fake_redux(monkeypatch, tmp_path, run_group)
+    got = {}
+    with pytest.raises(jev_run.RunFailed, match="did not stop in time") as e:
+        jev_run.run_probe("live", [], Path("build/pc/jev/test-thread"), end_pass=9000, decide=decide, join_s=0.3,
+                          on_log=lambda t: (order.append("on_log"), got.update(text=t)), on_stop=lambda: order.append("on_stop"), **kw)
+    release.set()
+    assert order.index("on_stop") < order.index("on_log") and "act pass=4500" in got["text"] and "act pass=4500" in e.value.log_text
+
+
+def test_cancelled_budget_and_closed_log_stop_a_lingering_worker(tmp_path):
+    b = jc.Budget()
+    t = Transport(reply("wait"))
+    c = jc.JevClient(KEY, b, transport=t)
+    b.cancel()
+    with pytest.raises(jc.BudgetStop, match="the run is over"):
+        c.choose({}, "i", OPTIONS)
+    assert t.calls == []
+
+
+# --- finding 7: the partial press script -----------------------------------------------------------------------------------
+
+ACT_LOG = "jev mode=live\nS pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\nact pass=4500 buttons=UP hold=6\nact pass=4506 buttons=- hold=6\nact pass=4512 buttons=CROSS hold=4\nact pass=45"
+
+
+@pytest.mark.parametrize("how", ["failed", "timeout", "signal"])
+def test_failed_run_publishes_the_partial_script_marked_incomplete(monkeypatch, how):
+    out = Path("build/pc/jev/test-partial-" + how)
+    monkeypatch.setenv("TYPESAFE_API_KEY", KEY)
+    monkeypatch.setattr(jc, "JevClient", lambda key, budget, log=None: _real_client(key, budget, transport=Transport(reply("forward")), log=log))
+
+    def fake_run(m, presses, o, **kw):
+        kw["on_log"](ACT_LOG)
+        if how == "signal":
+            raise smoke.Terminated(15)
+        raise jev_run.RunFailed("wall-clock timeout of 3600 s" if how == "timeout" else "Redux reported a CPU exception", ACT_LOG)
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    rc = jev_play.main(["play", "--out", str(out)])
+    assert rc == (143 if how == "signal" else 1)
+    base = jev_play.ROOT / out
+    text = (base / "script.txt").read_text()
+    assert text.splitlines()[0].startswith("# INCOMPLETE") and "not a verified recording" in text
+    presses = ps.parse_script(text)
+    assert presses == ps.parse_script(jev_play.DEFAULT_PREAMBLE) + [{"spec": "pass:4500", "button": "UP", "hold": 6},
+                                                                    {"spec": "pass:4512", "button": "CROSS", "hold": 4}]
+    result = json.loads((base / "result.json").read_text())
+    assert result["complete"] is False and result["presses"] == 5
+    assert (base / "requests.jsonl").is_file()
+    if how != "signal":
+        assert (base / "failed-probe.log").read_text() == ACT_LOG
+
+
+def test_a_setup_error_before_redux_runs_publishes_no_partial_script(monkeypatch):
+    out = Path("build/pc/jev/test-partial-setup")
+    monkeypatch.setenv("TYPESAFE_API_KEY", KEY)
+
+    def fake_run(m, presses, o, **kw):
+        raise jev_run.SetupError("no Redux binary")
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    assert jev_play.main(["play", "--out", str(out)]) == 2
+    assert not (jev_play.ROOT / out / "script.txt").exists()
+
+
+def test_acts_from_a_cut_off_log_keep_the_valid_prefix():
+    assert jev_play.acts_from_log_text(ACT_LOG) == [(4500, "UP", 6), (4512, "CROSS", 4)]
+    p = jev_play.presses_from_acts([], [(1, "UP+BOGUS", 6), (2, "UP", 6)])
+    assert p == [{"spec": "pass:2", "button": "UP", "hold": 6}]

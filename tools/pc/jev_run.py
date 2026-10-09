@@ -23,9 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import buildpath  # noqa: E402
 import pressscript  # noqa: E402
 import redux_frame  # noqa: E402
-import redux_libcd  # noqa: E402
 import redux_otmap  # noqa: E402
 import smoke  # noqa: E402
 
@@ -175,17 +175,24 @@ class PipeService(threading.Thread):
                         reply = self.decide(parse_state_line(text))
                     except BaseException as e:      # noqa: BLE001 - the probe must be told, whatever happened
                         self.error = e
-                        reply = f"Q error {type(e).__name__}"
+                        reply = "Q the player failed"
                     os.write(self.action_fd, (reply.rstrip("\n") + "\n").encode("ascii", "replace"))
         except OSError as e:
             self.error = self.error or e
 
 
 def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", decide=None, timeout=900.0, redux=REDUX,
-              cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6):
+              cue=None, elf=None, exe=None, window=False, wait_s=120, grace=5.0, log=None, watch=None, watch_every=6,
+              on_log=None, on_stop=None, join_s=40.0):
     """One Redux run in `mode` ('replay' | 'record' | 'live'). `presses` = pressscript presses (pass: and cd: moments). `out` = a directory
     under build/ that receives probe.log and redux.log. `decide` is the player (live). Returns a Result; raises SetupError for a setup
-    problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`)."""
+    problem and RunFailed for a run that did not end by the probe (the probe's log text is kept in the exception and in `out`).
+
+    `log`: a copy of Redux's output, written into the private scratch directory during the run and published (confined, all or nothing) at
+    the end. `on_log(text)` gets the probe's log text as soon as Redux has stopped, whatever happened (a timeout, a signal): the caller can keep
+    the partial run. `on_stop()` is called after Redux has stopped and before the player thread is joined (the Jev player cancels its budget
+    there), and the thread is waited for up to `join_s` seconds before any descriptor is closed; one that is still inside a query after that
+    is a RunFailed (it can send nothing more: its budget is cancelled and its request log closed by the caller afterwards)."""
     if mode not in MODES:
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
@@ -200,12 +207,13 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
             raise SetupError(f"no {what}: {p}")
     out = redux_otmap.under_build(out, "the output directory")
     final_log = redux_otmap.checked_destination(out / "probe.log", "the probe log")
-    redux_libcd.check_output_file(final_log, "the probe log")
     final_redux_log = redux_otmap.checked_destination(out / "redux.log", "the Redux log")
     if log:
         log = redux_otmap.checked_destination(log, "--log")
     try:
         out.mkdir(parents=True, exist_ok=True)
+        if log:
+            log.parent.mkdir(parents=True, exist_ok=True)
         parent = redux_otmap.under_build(SCRATCH_PARENT, "the scratch directory")
         parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="mml-jev-", dir=parent))
@@ -254,12 +262,23 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
             cmd.remove("-no-ui")
         else:
             cmd.insert(cmd.index("-interpreter") + 1, "-softgpu")
+        tee = work / "redux-tee.log" if log else None
         try:
-            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=log)
+            r = smoke.run_group(cmd, cwd=work, env=env, timeout=timeout, grace=grace, log=tee)
         finally:
             stop.set()
+            if on_stop:
+                on_stop()
             if service:
-                service.join(timeout=5)
+                service.join(timeout=join_s)
+            try:
+                partial = probe_log.read_text() if probe_log.is_file() else ""
+            except OSError:
+                partial = ""
+            if on_log:
+                on_log(partial)
+        if service and service.is_alive():
+            raise RunFailed("the player thread did not stop in time", partial)
         res.seconds = r.seconds
         res.bios = r.bios
         text = result.read_text() if result.is_file() else ""
@@ -268,14 +287,17 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         if raw.is_file():
             data = raw.read_bytes()
             res.end_sha1, res.end_bytes = hashlib.sha1(data).hexdigest(), len(data)
-        redux_libcd.publish_output_file(final_log, res.log_text, "the probe log")
-        redux_libcd.publish_output_file(final_redux_log, "\n".join(r.tail) + "\n", "the Redux log")
+        publish = lambda p, t, w: buildpath.publish_confined(p, t, w, build=BUILD, error=SetupError)    # noqa: E731
+        publish(final_log, res.log_text, "the probe log")
+        publish(final_redux_log, "\n".join(r.tail) + "\n", "the Redux log")
+        if tee is not None and tee.is_file():
+            publish(log, tee.read_bytes(), "--log")
         if r.exception:
             raise RunFailed(f"Redux reported a CPU exception: {r.exception.strip()}", res.log_text)
         if r.timed_out and not window:
             raise RunFailed(f"wall-clock timeout of {timeout:g} s ({text.strip() or 'no result'})", res.log_text)
         if service and service.error:
-            raise RunFailed(f"the player failed: {service.error!r}", res.log_text)
+            raise RunFailed(f"the player failed ({type(service.error).__name__})", res.log_text)
         if not window and ("jev-probe" not in text or r.returncode != 0):
             raise RunFailed(f"the run did not end by the probe: {text.strip() or 'no result'} (Redux status {r.returncode})", res.log_text)
         try:
