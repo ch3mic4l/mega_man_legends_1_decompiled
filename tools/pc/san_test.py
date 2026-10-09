@@ -59,6 +59,7 @@ import smoke     # noqa: E402    (process-group kill and the terminating-signal 
 PYTHON = str(ROOT / ".venv" / "bin" / "python")
 DEFAULT_DIR = "build/pc-san"
 TIMEOUT = 900
+FUNCTEST_FACTOR = 4  # pc_functest's per-function tests run ~15 min sanitized (145 functions, 23.6 million checks, 1038 s for the whole run): four times the per-program timeout
 CUE = "disks/us/MML.cue"
 DISC_XML = "extract/us/disc.xml"
 NORMAL_REPLAY = "build/pc/pc_gtetest"
@@ -402,7 +403,7 @@ def main(argv=None):
     ap.add_argument("--build-dir", default=DEFAULT_DIR, help="the sanitizer tree (default %(default)s)")
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
-    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: four times that)")
     args = ap.parse_args(argv)
     try:
         build = (ROOT / args.build_dir).resolve()
@@ -453,7 +454,7 @@ def main(argv=None):
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
         check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
-        check_program(rep, "pc_functest", [str(build / "pc_functest")], env, t, r"pc-functest: PASS")
+        check_program(rep, "pc_functest", [str(build / "pc_functest")], env, t * FUNCTEST_FACTOR, r"pc-functest: PASS")
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
         run_replay(rep, build, env, t, count)
 
