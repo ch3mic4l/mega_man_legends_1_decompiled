@@ -26,10 +26,10 @@ it for the first time or change it. Index:
 | `make expected` / `make report` / `make progress` | objdiff targets (`expected/`), the objdiff report, tier counts per category |
 | `make clean` / `make setup` / `make tools` | clean `build/us` etc.; hooks, submodules, `.venv`; pinned tool downloads into `bin/` |
 | `make extract` / `make verify` | CHD → BIN/CUE → `extract/us/disc/`; re-check them against `config/disc.us.yaml` |
-| `make redux` / `make smoke` | build PCSX-Redux from source; boot the rebuilt disc headless to the first stage |
+| `make redux` / `make smoke` | build PCSX-Redux from source (30–60 min, needs apt packages: ask the user first); boot the rebuilt disc headless to the first stage |
 | `make shift[-check]` / `make nonmatching[-check]` | shifted-layout tree / `-DNON_MATCHING` tree and their smoke checks (`docs/shift.md`) |
 | `make hygiene` | hygiene check over every tracked file |
-| `make pc-check` | 64-bit host compile of every game C file + the PC lint (addr, otmask, extern-ptr) |
+| `make pc-check` | 64-bit host syntax check (`-fsyntax-only`) of the 58 main and overlay C files + the PC lint (addr, otmask, extern-ptr) |
 | `make pc` / `make pc-test` | the native PC build (`build/pc/`, `nice -j3`) / it plus the 16 PC test programs |
 | `make pc-game` | run `pc_game` on the disc image (headless; `--window`, `--press`, `--dump`, `--frames`, card options) |
 | `make pc-san` / `make pc-san-test` | ASan+UBSan build / its tests, controls and the sanitized game run |
@@ -44,7 +44,7 @@ it for the first time or change it. Index:
 | `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j3`, nice, `--time`) |
 | `.venv/bin/python tools/gprobe.py` / `tools/absrefs.py` / `tools/shift.py` | -G tripwire / shift census / shift steps (run by `make check` and `make shift`) |
 | `.venv/bin/python tools/pc/closure.py` | `pc_game`'s closure: stubs, R4 tables, `--report` |
-| `.venv/bin/python tools/pc/redux_*.py`, `gte_vectors.py`, `datawalk.py`, `ramhash_*.py`, `libcard_compare.py`, `jev_play.py` | Redux probes and survey tools (`docs/commands.md` has each one) |
+| `.venv/bin/python tools/pc/redux_*.py`, `gte_vectors.py`, `datawalk.py`, `ramhash_*.py`, `libcard_compare.py`, `jev_play.py` | Redux probes and survey tools (`docs/commands.md` has each one; `jev_play.py` spends paid API credit, capped) |
 | `build/pc/pc_padinput --interactive` | the user's real keyboard/controller check (never automated) |
 | `tools/ci_local.sh [--pc]` | clean-worktree reproducibility check; a milestone closes only after it passes |
 | `tools/team.sh` / `tools/await.sh FILE REGEX [agent]` | (re)start the Herdr team / wait for a worker's report file |
