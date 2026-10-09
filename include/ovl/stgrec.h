@@ -84,12 +84,13 @@ typedef struct {
     u8 pad160[0x1E8];
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
-    u8 pad352[0xA];
+    u16 f352;       /* 0x352 */
+    StgPos f354;    /* 0x354 */
     s16 f35C;       /* 0x35C */
     s16 f35E;       /* 0x35E */
     s16 f360;       /* 0x360 */
     s16 f362;       /* 0x362 */
-    u8 pad364[0x2];
+    s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
     u8 pad368[0x1D];
     s8 f385;        /* 0x385 */
@@ -99,6 +100,62 @@ typedef struct {
     u8 f395;        /* 0x395 */
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x398, stgrec_partial_end);
+
+/* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
+ * StgRec's f350, f352, f35C, f35E and f366, which the compiler reaches through the sub pointer already in a register). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 fA;         /* 0x0A (StgRec f352) */
+    u8 padC[0x8];
+    s16 f14;        /* 0x14 (StgRec f35C) */
+    s16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubTail;
+STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
+
+/* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
+ * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
+typedef struct {
+    u8 pad0[0x8];
+    u8 f08;         /* 0x08 */
+    u8 pad9[0x9B];
+    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
+} StgHdlRec;
+STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+
+/* A handler called through StgHdlRec's table, with the record it was found in. */
+typedef void StgHdlFn(StgHdlRec *);
+
+/* The record whose byte at 0x89 a setter writes (PS1-layout; overlaps StgRec's f88, so it is its own type). */
+typedef struct {
+    u8 pad0[0x89];
+    u8 f89;         /* 0x89 */
+} StgRec89;
+STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
+
+/* A record initialised from a table entry (PS1-layout): the entry's word goes to +4, the three bytes from 0x0C are cleared / set to -1. */
+typedef struct {
+    u8 pad0[0x4];
+    u32 f04;        /* 0x04 */
+    u8 pad8[0x4];
+    u8 fC;          /* 0x0C */
+    s8 fD;          /* 0x0D */
+    u8 fE;          /* 0x0E */
+} StgInitA;
+STATIC_ASSERT(sizeof(StgInitA) == 0x10, stginita_size);
+
+/* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
+typedef struct {
+    u8 pad0[0x8];
+    u32 f08;        /* 0x08 */
+    u8 padC[0x3];
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    u8 f11;         /* 0x11 */
+} StgInitB;
+STATIC_ASSERT(sizeof(StgInitB) == 0x14, stginitb_size);
 
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
@@ -154,6 +211,9 @@ typedef void StgFn(StgRec *);
 
 /* An effect handler: the per-kind tables an overlay's effect dispatcher selects from (by byte +3) call it on the effect record. */
 typedef void StgFxFn(StgFx *);
+
+/* A stage-object handler that is also handed the address of the record's word at 0x88 (the second argument). */
+typedef void StgFn2(StgRec *, s32 *);
 
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *func_80031618(void);
