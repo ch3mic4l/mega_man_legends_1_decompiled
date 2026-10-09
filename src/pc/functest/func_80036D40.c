@@ -9,8 +9,8 @@
  *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
- * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 is asm (a weak
- * stub on the PC), called directly, so this test installs its own definition through the hook of wraps.h: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
+ * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 is FUNCTIONAL (tested in its own
+ * file), so this test installs its own definition through the hook of wraps.h: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
  * func_80049C54 runs on a scene of this test (every cell of the 16 x 16 grid the tile 1, the origin 62 / 62, record 1 with an empty box list: it answers 0 on both calls; the third
  * argument D_80097D18 is the three vector words, which it copies to S+0x124..0x12F, and the mask 0xFFFF; the second call's position (1009, 1985, 3019) is in S+0xC0 and S+0xC8 afterwards;
  * the first call's does not survive the second, the record's final position 1019, 1970, 3039 shows the full step). VectorNormalS is the real HLE (its result is overwritten
