@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "ps1ptr.h"
+#include "psyq/libgte.h"
 
 #include "psyq/libc.h"
 #include "scene.h"
@@ -221,7 +222,21 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801021D4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801021F4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102374);
+extern s8 D_80137DBC;
+extern s8 D_800B5318;
+extern s8 D_800B5319;
+
+void func_80102374(StgRec *arg0) {
+    StgRec *obj = PS1_P(StgRec, arg0->f24);
+
+    if (arg0->f10 == 0) {
+        D_80137DBC = 0;
+        obj->f09 = 5;
+    } else {
+        D_800B5318 = 0;
+        D_800B5319 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801023AC);
 
@@ -358,7 +373,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105F2C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010602C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106074);
+void func_80106074(s32 arg0) {
+    D_80137E18[arg0 & 0xFF].flags = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106098);
 
@@ -2266,7 +2283,11 @@ void func_80125600(StgRec *arg0) {
     PS1_FN(StgFn, D_801322B8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012563C);
+extern u32 D_801322C4[];
+
+void func_8012563C(StgRec *arg0) {
+    PS1_FN(StgFn, D_801322C4[arg0->f0C])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80125678);
 
@@ -2369,7 +2390,11 @@ void func_801278D8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127914);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801279A8);
+void func_80051B68(StgRec *, s32, s32, s32);
+
+void func_801279A8(StgRec *arg0) {
+    func_80051B68(arg0, 7, 0, 0);
+}
 
 extern u32 D_8013764C[];
 
@@ -2537,7 +2562,15 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012B298);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012B314);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012B44C);
+void func_8012B44C(StgRec *arg0) {
+    VECTOR sc;
+
+    sc.vz = 0x200;
+    sc.vy = 0x200;
+    sc.vx = 0x200;
+    sc.pad = 0;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012B484);
 
