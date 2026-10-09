@@ -498,7 +498,18 @@ void func_80104E2C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104E68);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80104FC8);
+extern u8 D_800B51B0[];
+s32 func_8003A13C(StgRec *);
+void func_80063BC8(StgPos *, s32, s32, s32);
+void func_80104FC8(StgRec *arg0) {
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+
+    if (func_8003A13C(arg0) == 0) {
+        func_80063BC8(&arg0->pos, 0xD, 0, (u8)arg0->f0C);
+        arg0->sub.cnt++;
+    }
+    arg0->f56 = (arg0->f56 + func_80031BEC(&arg0->pos, &pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105050);
 
