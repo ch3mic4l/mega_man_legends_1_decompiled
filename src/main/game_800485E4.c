@@ -4392,7 +4392,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055B14);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055C1C);
+s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+
+/* A MojiCmdFn: if flag 0x10000 is set, calls func_80039E18 and clears it; the parse position steps by 1. */
+s32 func_80055C1C(MojiSlot *arg0) {
+    if (arg0->flags & 0x10000) {
+        func_80039E18();
+        arg0->flags &= 0xFFFEFFFF;
+    }
+    arg0->w6C = arg0->w6C + 1;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055C80);
 
