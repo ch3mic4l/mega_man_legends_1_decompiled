@@ -283,7 +283,70 @@ void func_80101014(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, 0x50, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801010FC);
+void func_80032488(void *rec);
+void func_801009A0(StgRec *);
+extern u32 D_800C4C78;
+extern u16 D_8010214C[];
+extern u16 D_8010219E[];
+extern u16 D_801021C8[];
+extern u32 D_801024A8[];
+
+void func_801010FC(StgRec *arg0) {
+    u8 temp_v0;
+    u8 temp_v0_2;
+    u8 temp_v1;
+    u8 temp_v1_2;
+    u8 temp_v1_3;
+    u8 temp_v1_4;
+    StgRec *rec;
+
+    PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *) arg0->pad1C, &arg0->pos.x);
+        func_80032488(arg0);
+    }
+    func_801009A0(arg0);
+    temp_v1 = arg0->f09;
+    rec = PS1_P(StgRec, D_800C4C78);
+    switch (temp_v1) {                              /* irregular */
+    case 1:
+        temp_v1_2 = *PS1_P(u8, arg0->f98);
+        if (temp_v1_2 >= 0x22U) {
+            *(u16 *)&rec->f0C = D_8010214C[temp_v1_2];
+        }
+        break;
+    case 2:
+        temp_v1_3 = *PS1_P(u8, arg0->f98);
+        if (temp_v1_3 < 5U) {
+            *(u16 *)&rec->f0C = D_801021C8[temp_v1_3];
+        }
+        break;
+    case 5:
+        if ((u8) arg0->fAC == 0x15) {
+            temp_v1_4 = *PS1_P(u8, arg0->f98);
+            if (temp_v1_4 >= 0x1BU) {
+                *(u16 *)&rec->f0C = D_8010219E[temp_v1_4];
+            }
+        }
+        break;
+    }
+    if ((s8) arg0->pad115[0x36] != -1) {
+        if ((s8) arg0->f0F == 0) {
+            temp_v0 = arg0->f0E + 1;
+            arg0->f0E = temp_v0;
+            if ((s8) temp_v0 == 0xF) {
+                arg0->f0F = 1;
+            }
+        } else {
+            temp_v0_2 = arg0->f0E - 1;
+            arg0->f0E = temp_v0_2;
+            if ((temp_v0_2 << 0x18) == 0) {
+                arg0->f0F = 0;
+            }
+        }
+        *(s16 *)&arg0->pad160[0xC6] = (s16) ((arg0->f0E * 0x421) + 0x4210);
+    }
+}
 
 /* An object-loop handler (D_80101E1C[5][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801012D8(ObjHdr *h) {
