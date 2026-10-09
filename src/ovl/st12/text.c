@@ -304,7 +304,19 @@ void func_80102C50(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80102C78);
+void func_80102C78(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->f364, arg0->f56, arg0->f350);
+
+    if (delta == 0) {
+        if (arg0->f35E != 0) {
+            arg0->f35C = 1 - arg0->f35C;
+        }
+        arg0->state = 1;
+        arg0->f362 = 1 - arg0->f362;
+        arg0->f360 = arg0->f366 - arg0->f360 + 1;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80102D20);
 
