@@ -1532,9 +1532,33 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80111D50);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80111DE4);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80111E84);
+extern u8 D_8011F4D6;
+extern u8 D_8011F4D4;
+extern s8 D_8011F4D5;
+extern u32 D_801196B0[];
+extern u32 D_8011F4CC;
+void func_80111E84(s32 arg0) {
+    u32 *p = &D_801196B0[arg0];
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80111EC0);
+    D_8011F4D6 = 0;
+    D_8011F4D4 = 0;
+    D_8011F4D5 = -1;
+    D_8011F4CC = *p;
+}
+
+extern u8 D_8011F4D9;
+extern u8 D_8011F4D7;
+extern s8 D_8011F4D8;
+extern u32 D_801197A8[];
+extern u32 D_8011F4D0;
+void func_80111EC0(s32 arg0) {
+    u32 *p = &D_801197A8[arg0];
+
+    D_8011F4D9 = 0;
+    D_8011F4D7 = 0;
+    D_8011F4D8 = -1;
+    D_8011F4D0 = *p;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80111EFC);
 
