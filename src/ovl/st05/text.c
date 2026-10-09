@@ -238,7 +238,35 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801037CC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801038C4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103A58);
+/* An 8-entry table of 12-byte object slots at D_80137E18: the flag byte, bit 0 = live, and the address of the slot's per-frame code (PS1-layout). */
+typedef struct {
+    u8 flags;
+    u8 pad1[3];
+    u32 fn;
+    u8 pad8[4];
+} ObjSlot;
+PS1_LAYOUT(ObjSlot, 12);
+typedef void SlotFn(ObjSlot *);
+extern ObjSlot D_80137E18[8];
+extern u32 D_8012F458[];
+void func_8001DCD0(u32 n);
+
+/* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
+ * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
+void func_80103A58(TitleCtl *c) {
+    ObjSlot *s;
+
+    PS1_FN(TitleFn, D_8012F458[c->state])(c);
+    for (s = D_80137E18; s < D_80137E18 + 8; s++) {
+        if (s->flags & 1) {
+            PS1_FN(SlotFn, s->fn)(s);
+        }
+    }
+    func_8001DCD0(0x619);
+    func_8001DCD0(0x61A);
+    func_8001DCD0(0x61B);
+    func_8001DCD0(0x61C);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
 
