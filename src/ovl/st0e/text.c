@@ -1255,9 +1255,86 @@ void func_8010E880(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010E8A0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010EA14);
+s32 func_80053A08(s32, u8);
+s32 func_8010ECB0(void *, void *);
+extern s32 D_80098A58;
+extern s16 D_800B51C4[];
+extern s16 D_800B51C8[];
+extern u8 D_800B526D;
+extern u8 D_80110C90[];
+extern u8 D_80110CC0[];
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010EB78);
+void func_8010EA14(StgRec *arg0) {
+    u8 temp_s1;
+
+    temp_s1 = arg0->state;
+    switch (temp_s1) {
+    case 0:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        arg0->pos.x = (s16) ((s32) ((u16) D_800B51C4[0] << 0x10) >> 0x19);
+        arg0->pos.z = (s16) ((s32) ((u16) D_800B51C8[0] << 0x10) >> 0x19);
+        if (func_8010ECB0(arg0, (arg0->f0C * 4) + D_80110C90) != 0) {
+            arg0->state = (u8) (arg0->state + 1);
+            break;
+        }
+        arg0->f09 = 0;
+        arg0->state = 0;
+        break;
+    case 1:
+        func_80053A08(0, D_80110CC0[arg0->f0C]);
+        D_800B526D |= 0x40;
+        {
+            u16 *flags = &D_800C1C84;
+            *flags |= temp_s1 << arg0->f0C;
+        }
+        arg0->state = (u8) (arg0->state + 1);
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800B526D &= 0xBF;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+}
+
+void func_8010EB78(StgRec *arg0) {
+    u8 temp_s1;
+
+    temp_s1 = arg0->state;
+    switch (temp_s1) {
+    case 0:
+        if (D_80098A58 & 0x800000) {
+            break;
+        }
+        arg0->pos.x = (s16) ((s32) ((u16) D_800B51C4[0] << 0x10) >> 0x19);
+        arg0->pos.z = (s16) ((s32) ((u16) D_800B51C8[0] << 0x10) >> 0x19);
+        if (func_8010ECB0(arg0, (arg0->f0C * 4) + D_80110C90) != 0) {
+            arg0->state = (u8) (arg0->state + 1);
+            break;
+        }
+        arg0->f09 = 0;
+        arg0->state = 0;
+        break;
+    case 1:
+        func_80053A08(4, D_80110CC0[arg0->f0C]);
+        {
+            u16 *flags = &D_800C1C84;
+            *flags |= temp_s1 << arg0->f0C;
+        }
+        arg0->state = (u8) (arg0->state + 1);
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x800000)) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010ECB0);
 
