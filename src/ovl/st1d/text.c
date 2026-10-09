@@ -149,7 +149,26 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010253C);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102614);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_801027AC);
+u8 *func_80036294(u8 id);
+
+void func_801027AC(u8 *arg0) {
+    u8 temp;
+
+    if (arg0[0x43A] == 0xFF) {
+        arg0[0xAC] = 7;
+        arg0[0x0C] |= 2;
+        func_800322A8(arg0, 7, 0);
+        arg0[0x0B] = 3;
+    } else {
+        arg0[0xAC] = 2;
+        func_800322A8(arg0, 2, 0);
+        temp = arg0[0x43A];
+        if (((s8)arg0[0x0E] == temp) || ((s8)arg0[0x0D] == temp)) {
+            func_80036294(temp)[0x0E] = 0x42;
+        }
+    }
+    arg0[0x0B] = arg0[0x0B] + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
 
@@ -198,9 +217,41 @@ void func_80102B08(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102D5C);
+extern u8 D_80114AB0[];
+extern u8 D_80114AB2[];
+extern u8 D_80114AB4[];
+extern u8 D_80114AB6[];
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102E10);
+/* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
+ * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
+void func_80102D5C(u8 *arg0) {
+    *(u16 *)&arg0[0x14] = *(u16 *)&D_80114AB0[arg0[0x438] * 10];
+    *(u16 *)&arg0[0x18] = *(u16 *)&D_80114AB2[arg0[0x438] * 10];
+    *(u32 *)&arg0[0x20] = (u32)*(s16 *)&arg0[0x16] << 0x10;
+    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10;
+    *(s16 *)&arg0[0x420] = (s16)(*(u16 *)&arg0[0x14] + *(u16 *)&D_80114AB4[arg0[0x438] * 10]);
+    *(s16 *)&arg0[0x424] = (s16)(*(u16 *)&arg0[0x18] + *(u16 *)&D_80114AB6[arg0[0x438] * 10]);
+}
+
+s32 rsin(s32);
+s32 rcos(s32);
+
+/* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
+ * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
+ * at +0x14, +0x16 and +0x18 shifted up by 16. */
+void func_80102E10(u8 *arg0) {
+    s32 temp_lo;
+    s32 temp_lo_2;
+
+    *(u16 *)&arg0[0x56] = (u16)((*(u16 *)&arg0[0x56] + *(u16 *)&arg0[0x426]) & 0xFFF);
+    temp_lo = *(s16 *)&arg0[0x42A] * rsin(*(s16 *)&arg0[0x428]);
+    *(s16 *)&arg0[0x14] = (s16)(*(u16 *)&arg0[0x420] + (temp_lo >> 0xC));
+    temp_lo_2 = *(s16 *)&arg0[0x42A] * rcos(*(s16 *)&arg0[0x428]);
+    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10;
+    *(s16 *)&arg0[0x18] = (s16)(*(u16 *)&arg0[0x424] + (temp_lo_2 >> 0xC));
+    *(u32 *)&arg0[0x20] = (u32)*(s16 *)&arg0[0x16] << 0x10;
+    *(u32 *)&arg0[0x24] = (u32)*(s16 *)&arg0[0x18] << 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102EC0);
 
@@ -461,7 +512,27 @@ void func_8010B75C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B77C);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B8D0);
+extern u32 D_80114DC0[];
+
+typedef struct {
+    u8 b[8];
+} Bytes8U; /* unaligned-capable 8-byte copy unit */
+
+/* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
+ * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
+ * the word at +0x350 is cleared. */
+void func_8010B8D0(u8 *arg0) {
+    *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14];
+    *(u32 *)&arg0[0x34] = *(u32 *)&arg0[0x1C];
+    *(u32 *)&arg0[0x38] = *(u32 *)&arg0[0x20];
+    *(u32 *)&arg0[0x3C] = *(u32 *)&arg0[0x24];
+    *(u32 *)&arg0[0x40] = *(u32 *)&arg0[0x28];
+    *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54];
+    *(u16 *)&arg0[0x15E] = 0x4210;
+    *(s16 *)&arg0[0x3B2] = (s16)rand();
+    PS1_FN(StgFn, D_80114DC0[arg0[0x08]])((StgRec *)arg0);
+    *(u32 *)&arg0[0x350] = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010B988);
 
