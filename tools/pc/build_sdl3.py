@@ -10,7 +10,8 @@ development packages; no apt, no sudo): SDL3's own configure step detects the vi
 last lines of this script's output name the ones that were enabled. Nothing from outside the system's prefixes is
 used: Homebrew's prefix is ignored, so a linuxbrew library cannot leak into the build.
 
-The build runs at `nice -n 19` with at most 3 jobs (`-j`, default 3): a big parallel build once froze this machine.
+The build runs at `nice -n 19` with at most 12 jobs (`-j`, default 12; tools/pc/jobs.py): the cap was 3 while the machine had 31 GiB of RAM
+(a big parallel build froze it) and is 12 since it has 62 GiB (2026-10-09).
 It is never part of `make`, `make check`, `make tools` or tools/ci_local.sh: `make pc` runs it through the ninja file
 tools/pc/configure_pc.py writes.
 
@@ -24,6 +25,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 
 # the CMake cache entries (SDL 3.4): what is built and what is not
 CMAKE_OPTIONS = {
@@ -41,7 +44,7 @@ CMAKE_OPTIONS = {
     # nothing outside the distribution's prefixes (linuxbrew puts libraries and wayland-scanner on the search path)
     "CMAKE_IGNORE_PREFIX_PATH": "/home/linuxbrew/.linuxbrew",
 }
-MAX_JOBS = 3
+MAX_JOBS = jobs.PC_JOBS
 # the backend lines SDL3's configure step prints (and the summary of what was enabled)
 BACKEND_HINTS = ("Video drivers", "Audio drivers", "Joystick drivers", "Camera drivers", "SDL_X11", "SDL_WAYLAND",
                  "SDL_ALSA", "SDL_PULSEAUDIO", "SDL_PIPEWIRE", "SDL_KMSDRM", "SDL_VULKAN", "SDL_OPENGL", "SDL_UNIX_CONSOLE")

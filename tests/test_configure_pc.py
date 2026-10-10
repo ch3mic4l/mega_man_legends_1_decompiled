@@ -14,6 +14,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import build_sdl3  # noqa: E402
 import configure_pc  # noqa: E402
+import jobs  # noqa: E402
+
+
+def test_the_job_cap_is_12_and_the_makefile_agrees():
+    """One cap for the PC builds and the permuter (62 GiB of RAM since 2026-10-09); the Makefile's literal must equal jobs.py."""
+    assert jobs.PC_JOBS == 12
+    assert configure_pc.JOBS == build_sdl3.MAX_JOBS == jobs.PC_JOBS
+    assert re.search(r"^PC_JOBS := (\d+)$", (ROOT / "Makefile").read_text(), re.M).group(1) == str(jobs.PC_JOBS)
+
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
@@ -437,7 +446,7 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
     assert "pool = console" in text
-    assert "build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j 3" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
@@ -498,7 +507,7 @@ def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
     text, outputs = sanitize_text(tmp_path)
     own = [o for o in outputs if not o.startswith("build/pc/sdl3/")]
     assert own and all(o.startswith("build/pc-san/") for o in own)
-    assert "build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j 3" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
     assert "-Ibuild/pc/sdl3/install/include" in text and "build/pc-san/sdl3" not in text
     assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in text
     assert "build/pc/obj" not in text and "build/pc/lib" not in text
@@ -610,8 +619,8 @@ def test_sdl3_is_configured_static_release_without_tests():
     assert any(o.startswith("-DCMAKE_IGNORE_PREFIX_PATH=") for o in cmd)
 
 
-def test_sdl3_build_is_niced_and_capped_at_three_jobs():
-    for asked, got in ((1, "1"), (3, "3"), (8, "3"), (24, "3"), (0, "1")):
+def test_sdl3_build_is_niced_and_capped_at_twelve_jobs():
+    for asked, got in ((1, "1"), (3, "3"), (12, "12"), (24, "12"), (0, "1")):
         cmd = build_sdl3.build_command(Path("b"), asked)
         assert cmd[:4] == ["nice", "-n", "19", "cmake"] and cmd[-2:] == ["--parallel", got]
 

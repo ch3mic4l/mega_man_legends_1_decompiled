@@ -87,7 +87,7 @@ make tools                    # tools/fetch.py → bin/, sha256-pinned in tools/
 - **`make redux`** builds PCSX-Redux from source (with OpenBIOS, so no Sony BIOS is needed for
   tests) instead of using the AppImage (the user's decision, 2026-09-25); see `docs/emulator.md`.
 - **Optional:** JDK + Ghidra + ghidra_psx_ldr, for browsing by hand.
-- **M6:** SDL3 (release-3.4.16) is built 64-bit and static from a pinned, sha256-verified tarball (`sdl3-src` in `tools/tools.lock`; `make tools` unpacks it to `bin/sdl3-src`, `make pc` builds it, niced and with at most 3 jobs, into `build/pc/sdl3/`; `tools/pc/build_sdl3.py`). It builds from the amd64 development packages already installed, so there is no apt step; the optional `libpipewire-0.3-dev libxtst-dev` (3 new packages, 0 removed, simulated) is a note in `docs/pc-port.md`, not a requirement. No i386/multiarch package is used (user decision, 2026-10-01).
+- **M6:** SDL3 (release-3.4.16) is built 64-bit and static from a pinned, sha256-verified tarball (`sdl3-src` in `tools/tools.lock`; `make tools` unpacks it to `bin/sdl3-src`, `make pc` builds it, niced and with at most 12 jobs, into `build/pc/sdl3/`; `tools/pc/build_sdl3.py`). It builds from the amd64 development packages already installed, so there is no apt step; the optional `libpipewire-0.3-dev libxtst-dev` (3 new packages, 0 removed, simulated) is a note in `docs/pc-port.md`, not a requirement. No i386/multiarch package is used (user decision, 2026-10-01).
 
 ### 1.3 Disc extraction and verification
 
@@ -337,7 +337,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
                                                                # already in C, callers, size, finishing a TU
 .venv/bin/python tools/decompile.py func_X --write             # m2ctx + m2c → replaces INCLUDE_ASM
 ninja && .venv/bin/python tools/diff.py func_X                 # iterate to zero diff
-tools/permute.sh func_X --time 30m                             # near-matches only; -j3 nice 10 by default, -j N for more
+tools/permute.sh func_X --time 30m                             # near-matches only; -j12 nice 10 by default, -j N for another number
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
 - **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.

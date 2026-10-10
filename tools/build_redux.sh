@@ -9,9 +9,11 @@
 # current BUILD_ID *and* its real output still validates. Re-running this against an
 # already-stamped bin/ is fast. From scratch it takes 30-60 min.
 #
-# JOBS=N overrides the default build parallelism (6). Every heavy build step runs under a
-# transient systemd --user cgroup scope capping memory (MEM_MAX/MEM_HIGH; see run_capped() below)
-# -- a -j24 build once OOM-froze the host with no cap in place at all.
+# JOBS=N overrides the default build parallelism (12; the project-wide cap since the machine got 62 GiB of
+# RAM on 2026-10-09, it was 6 on 31 GiB). Every heavy build step runs under a transient systemd --user cgroup
+# scope capping memory (MEM_MAX/MEM_HIGH, sized for 12 C++ jobs at ~2.5 GB each; see run_capped() below)
+# -- a -j24 build once OOM-froze the host with no cap in place at all. Neither JOBS nor the caps are part of
+# BUILD_FLAGS_FINGERPRINT, so changing them does not change BUILD_ID.
 #
 # Stamps, BUILD_ID and clean rebuilds
 # ------------------------------------
@@ -42,10 +44,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="$ROOT/bin"
-JOBS="${JOBS:-6}"
+JOBS="${JOBS:-12}"
 NICE_LEVEL=19
-MEM_MAX="${MEM_MAX:-16G}"
-MEM_HIGH="${MEM_HIGH:-14G}"
+MEM_MAX="${MEM_MAX:-36G}"
+MEM_HIGH="${MEM_HIGH:-32G}"
 REDUX_NO_CGROUP="${REDUX_NO_CGROUP:-0}"
 
 # shellcheck source=tools/redux.lock
@@ -185,8 +187,8 @@ cgroup_ok() {
 # mem_to_bytes SIZE -> bytes, using systemd's own convention for MemoryMax=/MemoryHigh= suffixes
 # (K/M/G/T/P/E, base 1024 -- see systemd.resource-control(5)), so the byte value we compare against
 # memory.max/memory.high is computed the same way systemd computed what it wrote there. Confirmed
-# byte-exact against a real scope on this host (no page-boundary rounding observed for the 16G/14G
-# defaults): `-p MemoryMax=16G` -> memory.max reads exactly 17179869184.
+# byte-exact against a real scope on this host (no page-boundary rounding observed for the former 16G/14G
+# defaults, now 36G/32G): `-p MemoryMax=16G` -> memory.max reads exactly 17179869184.
 mem_to_bytes() {
   local v="$1" num unit
   if [[ "$v" =~ ^([0-9]+)([KkMmGgTtPpEe]?)$ ]]; then

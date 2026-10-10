@@ -126,10 +126,10 @@ only, not actual provenance).
 
 ## Memory safety
 
-Builds default to `JOBS=6`. Every heavy build step (`cmake --build`, `make`, `configure`'s
+Builds default to `JOBS=12` (the project-wide cap, raised from 6 when the machine got 62 GiB of RAM on 2026-10-09). Every heavy build step (`cmake --build`, `make`, `configure`'s
 `make all-*`) runs inside its own transient `systemd-run --user --scope` cgroup, capped with
-`MemoryHigh=$MEM_HIGH` (soft throttle, default `14G`), `MemoryMax=$MEM_MAX` (hard OOM-kill, default
-`16G`), and `MemorySwapMax=0`, plus `nice -n 19`. Override with the `MEM_MAX`/`MEM_HIGH`/`JOBS`
+`MemoryHigh=$MEM_HIGH` (soft throttle, default `32G`), `MemoryMax=$MEM_MAX` (hard OOM-kill, default
+`36G`, sized for 12 C++ jobs), and `MemorySwapMax=0`, plus `nice -n 19`. Override with the `MEM_MAX`/`MEM_HIGH`/`JOBS`
 env vars. If a step is killed by the cap it fails the build with a message naming the cap and
 `journalctl --user -b` as the place to confirm the OOM-kill. If `systemd-run --user` or the
 delegated `memory` cgroup controller isn't available, the script refuses to build rather than run
@@ -586,7 +586,7 @@ instruction, and `smoke.run_group(..., ignore_re=...)` does not take those lines
 does; so does an exception during a non-command operation: mailbox +38h). A full run is 11.7 million operations, 24 s in the
 interpreter. The PC side is `build/pc/pc_gtetest --replay IN OUT` (`src/pc/gtetest/replay.c`: the same stream through
 `pc_gte_mtc2/ctc2/mfc2/cfc2/lwc2/swc2/cmd`, one reset at the start). The runner rebuilds `build/pc/pc_gtetest` itself first
-(`nice -n 19 ninja -j3`). `--reuse-redux` re-judges a change of `src/pc/gte/` against the Redux results kept in `build/pc/gte/redux.out`
+(`nice -n 19 ninja -j12`). `--reuse-redux` re-judges a change of `src/pc/gte/` against the Redux results kept in `build/pc/gte/redux.out`
 without running Redux (about 15 s: regenerating the vectors dominates), but only when `redux.meta.json` records the same reference: Redux binary (path, SHA-256, commit),
 guest EXE (SHA-256), Lua driver, flags and batch size, and vector stream; anything else runs Redux again (an `info:` line says what
 differed). Every output is checked before the first write (under `build/`, no symlink); an `OSError` is exit 2 (`docs/pc-port.md`, "Measured against PCSX-Redux").

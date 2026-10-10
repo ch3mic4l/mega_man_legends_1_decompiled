@@ -2,7 +2,7 @@
 """The PC build's ninja file: `build/pc/build.ninja` (docs/PLAN.md section 2.7; docs/pc-port.md).
 
     .venv/bin/python tools/pc/configure_pc.py [--build-dir build/pc] [--elf build/us/main.elf]
-    ninja -f build/pc/build.ninja -j3          # or `make pc`; `libs` builds the archives without SDL3
+    ninja -f build/pc/build.ninja -j12         # or `make pc`; `libs` builds the archives without SDL3
 
 An own generator, apart from configure.py: the PC build shares no object, flag or file list with the matching build.
 Host `gcc -m64` compiles
@@ -76,6 +76,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import ninja_syntax  # noqa: E402
 import pc_check  # noqa: E402
 
@@ -127,7 +128,7 @@ PCGAME_NAME = "pc_game"
 FUNCTEST_NAME = "pc_functest"
 CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl"]
-JOBS = 3
+JOBS = jobs.PC_JOBS
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
 PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
@@ -269,7 +270,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $ovl_elfs $in",
            description="GEN $out")
     n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j {JOBS}",
-           description="SDL3 (static, nice 19, at most 3 jobs)", pool="console")
+           description=f"SDL3 (static, nice 19, at most {JOBS} jobs)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
     n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",

@@ -3,7 +3,7 @@
 # tools/permute.py, which has the documentation.
 #
 # Usage: tools/permute.sh <func> [--unit NAME] [--time 30m] [--prepare] [permuter options, e.g. -j 4 --stop-on-zero]
-# Default -j3 and nice 10; -J (permuter@home) is refused.
+# Default -j12 (tools/pc/jobs.py) and nice 10; -J (permuter@home) is refused.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"

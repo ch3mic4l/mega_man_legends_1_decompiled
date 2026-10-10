@@ -40,8 +40,8 @@ expected object of `make expected` (same size, same relocations by offset, type,
 bits except those a relocation fills in; the function's own jump-table labels are compared by their place in
 `.rodata`, so two tables stay two tables): a disagreement is an error, never a silent wrong target.
 
-Machine load: `-j3` and `nice -n 10` by default; pass `-j N` for more (this machine froze from OOM on big
-parallel builds before, so raise it deliberately). Never `-J`: that sends the source to permuter@home, a third party
+Machine load: `-j12` (the cap of tools/pc/jobs.py) and `nice -n 10` by default; pass `-j N` for another number (the cap was 3 while
+this machine had 31 GiB of RAM, when big parallel builds froze it from OOM; it is 12 since the machine has 62 GiB, 2026-10-09). Never `-J`: that sends the source to permuter@home, a third party
 (docs/legal.md), and is refused in every spelling (`-JJ`, `-Jj3`, `--pah`, `--prio=2`): the options are read by the
 permuter's own argument parser, so cluster and abbreviation rules are its. `--time` stops the run after that long (`90s`, `30m`, `2h`); `--prepare` builds the
 directory and prints how to run the permuter, without running it. Ctrl-C ends a run; the best result so far stays on disk.
@@ -80,14 +80,16 @@ from elftools.elf.enums import ENUM_RELOC_TYPE_MIPS
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))            # configure.py
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.append(str(ROOT / "tools" / "pc"))   # jobs.py only: appended, so nothing in tools/ is shadowed
 import configure  # noqa: E402
 import decompile  # noqa: E402  (INCLUDE_ASM lines, the jump tables an overlay keeps in its data .s)
 import diff  # noqa: E402  (unit lookup, function symbols)
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import m2ctx  # noqa: E402  (unit -> effective compiler settings)
 import symfile  # noqa: E402  (the address of a named function)
 
 PERMUTER_DIR = Path("tools/decomp-permuter")
-DEFAULT_JOBS = 3
+DEFAULT_JOBS = jobs.PC_JOBS
 NICE = 10
 OBJDUMP = "mipsel-linux-gnu-objdump -drz -m mips:3000"
 
@@ -581,7 +583,7 @@ def _parse_permuter_options(extra, root):
 
 
 def permuter_args(extra, root=ROOT):
-    """The options handed to permuter.py: the user's, with `-j3` when none says how many. Network mode (-J,
+    """The options handed to permuter.py: the user's, with `-j12` when none says how many. Network mode (-J,
     --pah-debug, --priority, however written) is refused."""
     opts = parse_permuter_options(extra, root)
     if opts["network"]:

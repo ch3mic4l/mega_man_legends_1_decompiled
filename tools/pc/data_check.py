@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import cd_check  # noqa: E402
 import datawalk  # noqa: E402
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 from cd_check import SetupError, label_of, open_log, under_build  # noqa: E402
 
 CONFIG = cd_check.CONFIG
@@ -240,7 +241,7 @@ def check(args):
             raise SetupError(f"{c}: no such image (make extract / make disc)")
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j3", str(program.relative_to(ROOT))],
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j", str(jobs.PC_JOBS), str(program.relative_to(ROOT))],
                            cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")

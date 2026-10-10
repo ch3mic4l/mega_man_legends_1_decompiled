@@ -30,7 +30,7 @@ it for the first time or change it. Index:
 | `make shift[-check]` / `make nonmatching[-check]` | shifted-layout tree / `-DNON_MATCHING` tree and their smoke checks (`docs/shift.md`) |
 | `make hygiene` | hygiene check over every tracked file |
 | `make pc-check` | 64-bit host syntax check (`-fsyntax-only`) of the 58 main and overlay C files + the PC lint (addr, otmask, extern-ptr) |
-| `make pc` / `make pc-test` | the native PC build (`build/pc/`, `nice -j3`) / it plus the 16 PC test programs |
+| `make pc` / `make pc-test` | the native PC build (`build/pc/`, `nice -j12`) / it plus the 16 PC test programs |
 | `make pc-game` | run `pc_game` on the disc image (headless; `--window`, `--press`, `--dump`, `--frames`, card options) |
 | `make pc-san` / `make pc-san-test` | ASan+UBSan build / its tests, controls and the sanitized game run |
 | `make pc-ramhash` / `make pc-frame` | RAM hashes / display pictures of the PC against Redux at the same game moments |
@@ -42,7 +42,7 @@ it for the first time or change it. Index:
 | `.venv/bin/python tools/next.py` | the best still-asm functions to decompile next (`--segment`, `--rung`) |
 | `.venv/bin/python tools/wrappers.py` | one-call wrapper functions in bulk |
 | `.venv/bin/python tools/tablecheck.py` | C handlers in dispatch tables vs the type the table is called through (`--unit`, `--funcs`, `--json`) |
-| `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j3`, nice, `--time`) |
+| `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j12`, nice, `--time`) |
 | `.venv/bin/python tools/gprobe.py` / `tools/absrefs.py` / `tools/shift.py` | -G tripwire / shift census / shift steps (run by `make check` and `make shift`) |
 | `.venv/bin/python tools/pc/closure.py` | `pc_game`'s closure: stubs, R4 tables, `--report` |
 | `.venv/bin/python tools/pc/redux_*.py`, `gte_vectors.py`, `datawalk.py`, `ramhash_*.py`, `libcard_compare.py`, `jev_play.py` | Redux probes and survey tools (`docs/commands.md` has each one; `jev_play.py` spends paid API credit, capped) |

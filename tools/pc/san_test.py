@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/san_test.py [--build-dir build/pc-san] [--gte-count N] [--no-disc] [--timeout S]
 
-`make pc-san` (tools/pc/configure_pc.py --sanitize, then `nice -n 19 ninja -j3`) builds the programs in build/pc-san/: every PC-built
+`make pc-san` (tools/pc/configure_pc.py --sanitize, then `nice -n 19 ninja -j12`) builds the programs in build/pc-san/: every PC-built
 object compiled with `-fsanitize=address,undefined -fno-sanitize-recover=undefined` (so a UBSan report stops the program, exit
 nonzero), every link with the same, SDL3 not instrumented (the normal tree's static install is linked). This runs them:
 
