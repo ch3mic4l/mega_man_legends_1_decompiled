@@ -675,6 +675,7 @@ typedef struct {
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global D_80137E0C */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
 } StgCursor;
+PS1_LAYOUT(StgCursor, 0x14);
 
 extern StgCursor D_80137E00;
 extern u16 D_80137E02;
@@ -2443,6 +2444,7 @@ typedef struct {
     u16 f0A;
     u16 f0C;
 } StgCnt;
+PS1_LAYOUT(StgCnt, 0x10);
 
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     s32 temp_v1;
