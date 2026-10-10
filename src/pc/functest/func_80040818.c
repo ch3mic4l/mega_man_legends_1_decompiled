@@ -49,7 +49,7 @@ s32 func_80040818(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
 s32 func_8004976C(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void func_80039A38(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);

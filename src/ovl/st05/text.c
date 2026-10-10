@@ -2724,6 +2724,7 @@ typedef struct {
 PS1_LAYOUT(St05HitSub, 0x24);
 void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
+s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
 void func_80119BE0(u8 *, u16 *);
@@ -2838,21 +2839,268 @@ void func_801193C8(St05Hit *o, St05HitSub *s) {
     s->flags = f;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011948C);
+/* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
+ * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
+ * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
+void func_8011948C(u8 *rec, u16 *s) {
+    u16 f = s[0];
+    s32 a;
+    s16 c;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011953C);
+    if (f & 0x10) {
+        c = s[3];
+        if (c > 0) {
+            s[3] = c - 1;
+            return;
+        }
+        s[0] = f & 0xFFEF;
+    }
+    if (s[0] & 8) {
+        a = (((StgRec *)rec)->f56 + 0x200) & 0xFFF;
+        if (func_8011953C(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
+            s[0] &= 0xFFF7;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119718);
+/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from func_8011948C)? Returns 1 outside, 0 inside (and for any other d). The
+ * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
+ * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
+s32 func_8011953C(s16 x, s16 z, u32 d) {
+    if (x < 0x200) {
+        switch ((s16)d) {
+        case 0:
+            if (x < -0x848 || z < 0x1000) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (x < -0x848 || z < 0x1000 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x < -0x848 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (z < 0x1000 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    } else if (z > 0x1000) {
+        switch ((s16)d) {
+        case 0:
+            if (x >= 0x1A01) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x >= 0x1A01 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (x >= 0x1A01 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    } else {
+        switch ((s16)d) {
+        case 0:
+            if (x < 0x200 || x >= 0x1A01 || z < -0x200) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (z < -0x200) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x < 0x200 || x >= 0x1A01) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (x >= 0x1A01 || z < -0x200) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return 0;
+}
+
+void func_8011986C(u8 *, u16 *);
+
+/* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
+ * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
+ * counter +8 counts, func_8011986C every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
+ * once (bit 0x800); above 0x240000 the bit is cleared. */
+void func_80119718(u8 *rec, u16 *s) {
+    if (rec[0xAC] == 1) {
+        s[0] &= 0xFF7F;
+    }
+    if (s[0] & 0x80) {
+        if (s[0] & 0x100) {
+            if (!(s[4] & 3)) {
+                func_8011986C(rec, s);
+            }
+            s[4] = s[4] + 1;
+        } else {
+            if (((StgRec *)rec)->f54 >= 0x200) {
+                ((StgRec *)rec)->f54 = 0x200;
+                s[0] |= 0x100;
+            } else {
+                ((StgRec *)rec)->f54 += 0x20;
+            }
+        }
+    } else {
+        s[4] = 0;
+        s[0] &= 0xFEFF;
+        if (((StgRec *)rec)->f54 > 0) {
+            ((StgRec *)rec)->f54 -= 0x20;
+        }
+    }
+    if ((u32)((StgRec *)rec)->f80 <= 0x8FFFF) {
+        if (!(s[0] & 0x800)) {
+            s[0] |= 0x800;
+            func_8001A050(0x150, &((StgRec *)rec)->pos);
+        }
+    }
+    if ((u32)((StgRec *)rec)->f80 > 0x240000) {
+        s[0] &= 0xF7FF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011986C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119A90);
+extern s16 D_8013192C[36];
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119BE0);
+/* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
+ * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
+ * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
+void func_80119A90(u8 *rec, u16 *s) {
+    u16 f = s[0];
+
+    if (f & 0x40) {
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + 0x20) & 0xFFF;
+        if (((StgRec *)rec)->f58 >= -0x7F) {
+            ((StgRec *)rec)->f58 -= 8;
+        }
+        *(s16 *)&s[6] = -1;
+    } else if (f & 0x20) {
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 - 0x20) & 0xFFF;
+        if (((StgRec *)rec)->f58 < 0x80) {
+            ((StgRec *)rec)->f58 += 8;
+        }
+        *(s16 *)&s[6] = -1;
+    } else if ((s16)s[6] == -1) {
+        if (((StgRec *)rec)->f58 != 0) {
+            if (((StgRec *)rec)->f58 > 0) {
+                ((StgRec *)rec)->f58 -= 8;
+            } else {
+                ((StgRec *)rec)->f58 += 8;
+            }
+            if (((StgRec *)rec)->f58 != 0) {
+                return;
+            }
+        }
+        s[6] = (s[1] >> 4) & 3;
+    } else {
+        ((StgRec *)rec)->f58 = D_8013192C[(s16)s[6] % 36];
+        s[6] = (s[6] + 1) & 0x7FFF;
+    }
+}
+
+s32 *func_80030058(s32 *, s32, s32, s32, s32);
+void func_80030150(s32 *, s16 *);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+
+/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): func_80030058 turns the offset (0, 0x300 with bits 0x60,
+ * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
+ * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
+ * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; func_80030058 narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
+#define SW ((StgRec *)rec)
+void func_80119BE0(u8 *rec, u16 *s) {
+    s32 off[4];
+    s16 pos[4];
+    s16 lim;
+    s32 h;
+
+    if (s[0] & 0x60) {
+        func_80030058(off, SW->f56 + 0x80, 0x300, 0, 0);
+    } else {
+        func_80030058(off, SW->f56, 0x1800, 0, 0);
+    }
+    off[0] += SW->f1C;
+    off[2] += SW->f24;
+    func_80030150(off, pos);
+    h = func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF);
+    lim = -0x4C0;
+    if (h >= -0x27F) {
+        lim = -0x340;
+    }
+    if (SW->pos.y > lim) {
+        if ((s16)s[9] < 0x18) {
+            s[9] = s[9] + 8;
+        }
+        s[10] = 8;
+        SW->pos.y = (u16)SW->pos.y - s[9];
+        if (SW->pos.y < lim) {
+            SW->pos.y = lim;
+        }
+    } else if (SW->pos.y < lim) {
+        if ((s16)s[10] < 0x18) {
+            s[10] = s[10] + 8;
+        }
+        s[9] = 8;
+        SW->pos.y = (u16)SW->pos.y + s[10];
+        if (SW->pos.y > lim) {
+            SW->pos.y = lim;
+        }
+    } else {
+        s[10] = 8;
+        s[9] = 8;
+    }
+    SW->f20 = (u32)(s32)SW->pos.y << 16;
+}
+#undef SW
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119D90);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119E3C);
+extern s16 D_800BBCF8[];
+
+/* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
+ * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
+ * the sub-block's bit 0 is set. +0x20 = height << 16. */
+void func_80119E3C(u8 *rec, u16 *s) {
+    if (func_8001DA58(0x610) == 0) {
+        ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
+        s[2] = s[2] + 1;
+    } else {
+        ((StgRec *)rec)->pos.y = -0x400;
+        s[2] = 0;
+        s[0] |= 1;
+    }
+    ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119EE8);
 

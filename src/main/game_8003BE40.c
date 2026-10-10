@@ -1448,7 +1448,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040764);
 
 extern u8 D_80097D9C[];
 s32 func_8004976C(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void func_80039A38(s32 arg0);
 
 /* A sideways step of the actor record rec onto a ledge (D_80089FF8 entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the

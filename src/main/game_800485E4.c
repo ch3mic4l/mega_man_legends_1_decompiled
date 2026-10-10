@@ -80,7 +80,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a
  * match candidate: the stored address at +0x78 needs its null test and PS1_P. */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
@@ -108,7 +108,7 @@ extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addre
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind arg3 masks out, is cut by
  * func_8004A060 and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; arg2 >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3) {
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
