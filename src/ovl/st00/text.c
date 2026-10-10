@@ -2613,7 +2613,7 @@ void func_8010F354(StgRec *arg0) {
 }
 
 extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
-s16 func_8010FDD4(StgRec *);
+s32 func_8010FDD4(StgRec *);
 
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
@@ -2653,7 +2653,7 @@ void func_8010F47C(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20;
     arg0->f74 = 1;
     arg0->f00 |= 2;
-    if (func_8010FDD4(arg0)) {
+    if ((s16)func_8010FDD4(arg0)) {
         arg0->f08 = 3;
         arg0->f0D = 0;
     }
@@ -2672,7 +2672,77 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F9F4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010FC88);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010FDD4);
+typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
+void func_80031930(u8 *);
+void func_8004AC8C(u8 *, s32);
+void func_801101BC(StgRec *, StgFx *);
+
+/* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
+ * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect func_801101BC (given func_80031618's
+ * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
+ * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
+s32 func_8010FDD4(StgRec *arg0) {
+    s32 ret = 0;
+    s32 hit = func_8004B414((u8 *)arg0);
+    StgFx *fx;
+
+    if (hit != 0) {
+        if (hit & 0x1000) {
+            if (arg0->f46 >= 0 ? arg0->f46 <= 0xA00 : -arg0->f46 <= 0xA00) {
+                ret = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+            } else {
+                s32 t = arg0->f46 * 0xA0;
+                u32 r;
+
+                r = (u32)t >> 8;
+                if (t < 0) {
+                    r = (u32)-t >> 8;
+                }
+                arg0->f46 = r;
+                arg0->f44 = arg0->f44 >> 1;
+                arg0->f48 = arg0->f48 >> 1;
+            }
+            if (Game_stage[0] == 0xB && arg0->pos.y == -1) {
+                func_80031930((u8 *)arg0);
+                func_8001A050(0x102, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+                func_801101BC(arg0, fx);
+            } else {
+                func_8001A050(0xB3, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 0;
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+            }
+        } else {
+            if (!(Game_stage[0] == 0xB && arg0->pos.y == -1)) {
+                func_8001A050(0xB3, &arg0->pos);
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+            }
+        }
+        func_8004AC8C((u8 *)&arg0->f44, hit);
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80110070);
 
