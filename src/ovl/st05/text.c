@@ -3207,7 +3207,12 @@ void func_801183FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118460);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118640);
+void func_80118640(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        arg0->f09 = (u8) (arg0->f09 + 1);
+        func_8001DA8C(0x641U);
+    }
+}
 
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
