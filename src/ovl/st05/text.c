@@ -134,7 +134,20 @@ void func_801008F4(void) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801008F4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100B5C);
+void func_80100B5C(StgHdlRec *arg0) {
+    if (((StgRec *)arg0)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f08 = 5;
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f09 = 0;
+    }
+    if (((StgRec *)arg0)->f10 == 0x3C) {
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f08 = 9;
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f09 = 0;
+    }
+    if (((StgRec *)arg0)->f10 == 0x5A) {
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f08 = 6;
+        PS1_P(StgRec, ((StgRec *)arg0)->f28)->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100BDC);
 
