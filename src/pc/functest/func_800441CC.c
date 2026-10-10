@@ -71,7 +71,7 @@ void func_800441CC(u8 *arg0);
 #define SEED_CNT 0x12u
 #define SEED_MASK 0xF0F0F0F0u
 #define SEED_FLINK 0xA5C3F00Fu
-#define SEED_TAB(k) (0x80180000u + 0x100u * (u32)(k))
+#define SEED_TAB(k) (PS1_KSEG0_BASE + 0x180000u + 0x100u * (u32)(k))
 
 typedef struct {
     int kind;
