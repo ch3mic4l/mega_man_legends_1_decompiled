@@ -4,7 +4,7 @@
 
 #include "ps1ptr.h"
 
-void func_8001DDE4(s8 arg0);
+void func_8001DDE4(s32 arg0);
 
 extern u32 D_801078BC;
 extern s16 D_801078C0;
@@ -14,8 +14,8 @@ extern s16 D_801078B8;
 
 extern u32 D_801078D4;
 extern s16 D_801078D8;
-void func_8002D320(s32, s32, s32);
-s32 func_8002D404(s32, s32, s32, s32);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801078CC;
 extern s16 D_801078D0;
 
@@ -34,6 +34,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80031988(u8 *arg0);
 
 #include "memmap.h"
+#include "stgmove.h"
 
 extern s8 D_800B5320;
 extern s32 D_80101DF0;
@@ -225,7 +226,6 @@ void func_80100EB0(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 void func_80100EFC(StgRec *arg0) {
     u8 temp_v0;

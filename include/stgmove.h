@@ -1,0 +1,12 @@
+#ifndef STGMOVE_H
+#define STGMOVE_H
+
+#include "common.h"
+
+/* Main's actor movement (src/main/game_8001F23C.c). func_8002FEA4 moves the record by the offset (a, b, c) turned by the angle at +0x56 and refreshes the
+ * 16-bit position at +0x14; the offset arguments are words (the original callers pass them unnarrowed) that the definition narrows to s16 itself.
+ * func_80030150 rounds the fixed-point position (words at fix) to the 16-bit one (halfwords at pos). */
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void func_80030150(s32 *fix, s16 *pos);
+
+#endif

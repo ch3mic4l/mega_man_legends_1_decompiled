@@ -1,15 +1,19 @@
 #include "common.h"
 #include "actoranim.h"
 #include "memmap.h"
+#include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
+#include "stgmove.h"
 
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "scene.h"
+#include "actorhelpers.h"
 #include "objhdr.h"
 
 extern u16 Game_stage;
@@ -28,7 +32,6 @@ void func_801168C0(StgRec *);
 s16 func_8010FD18(StgRec *, s32);
 
 void func_80053A30(void);
-s32 func_80053A08(s32, u8);
 extern s8 D_800C1B10;
 
 void func_80112284(void *arg0);
@@ -59,13 +62,8 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-s32 func_8001DA58(u32);
-void func_80022FD4(void *);
-void func_8002EA50(void *, s32);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_80106B28(void);
-void func_8003AC9C(s32, s32);
 s32 func_80048C60(s16 *);
 
 #ifdef NON_MATCHING
@@ -121,7 +119,7 @@ void func_801008F4(void) {
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
-    func_800371A0(&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], &D_8012E208[D_800C1B61[0] * 10]);
+    func_800371A0((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     func_8005DC10(0);
     func_80106B28();
 }
@@ -806,16 +804,15 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_8001E4C4(void *, void *);
 void func_80107DB4(void);
 
 void func_80106B28(void) {
-    func_8001E4C4(&D_801309B4, &D_801309BC[D_800C1B62[0]]);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (func_8001DA58(1) != 0) {
-            func_8001E4C4(&D_801309B4, &D_801309BC[13]);
+            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
         } else if (func_8001DA58(2) != 0) {
-            func_8001E4C4(&D_801309B4, &D_801309BC[12]);
+            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
@@ -886,7 +883,7 @@ s0:
         c->state = 3;
     } else {
         func_8001DDE4(0xE);
-        func_8001E4C4(&D_801309B4, &D_80130A2C);
+        func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         D_800C4C4C = 1;
         func_80107CEC();
         c->state++;
@@ -907,7 +904,7 @@ s2:
     }
     return;
 s3:
-    func_8001E4C4(&D_801309B4, &D_80130A2C);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
     c->state++;
     return;
 s4:
@@ -919,7 +916,7 @@ s4:
     return;
 s5:
     func_80105C18(6);
-    func_8001E4C4(&D_801309B4, &D_80130A34);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
     c->state = 0xFF;
 }
 
@@ -1429,7 +1426,6 @@ void func_8010DA10(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 u8 func_8010FD68(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1679,7 +1675,6 @@ void func_8010EB04(u8 *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 void func_8010EB2C(StgRec *arg0) {
     if (func_8010FD68(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;
@@ -1721,7 +1716,6 @@ void func_8010EC88(StgRec *arg0) {
 }
 
 extern u8 D_800B51C4;
-s16 func_80031BEC(SVECTOR *, SVECTOR *, s16, s16);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010ECC4(StgRec *arg0) {
     StgSub *sub;
@@ -1731,13 +1725,12 @@ void func_8010ECC4(StgRec *arg0) {
     arg0->sub.f2 = arg0->fAC;
     arg0->fAC = func_8010FCC8(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
 extern u8 D_800B51B0[];
-s16 func_80031BEC(SVECTOR *, SVECTOR *, s16, s16);
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_8010EDB0(StgRec *arg0) {
@@ -1745,7 +1738,7 @@ void func_8010EDB0(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             arg0->fAC = func_8010FC28(arg0->f02);
             sub->cnt++;
@@ -1759,10 +1752,9 @@ void func_8010EDB0(StgRec *arg0) {
 }
 
 extern u8 D_800B51C4;
-s16 func_80031BEC(SVECTOR *, SVECTOR *, s16, s16);
 extern s8 D_800987B0;
 void func_8010EE84(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     if (arg0->fA7 < 0) {
         arg0->fAC = func_8010FCC8(arg0->f02);
         arg0->sub.cnt--;
@@ -1804,8 +1796,8 @@ void func_8010F0AC(StgRec *arg0) {
     arg0->sub.f2 = arg0->fAC;
     arg0->fAC = func_8010FCC8(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
@@ -1814,7 +1806,7 @@ void func_8010F198(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             arg0->fAC = func_8010FC28(arg0->f02);
             sub->cnt++;
@@ -1858,12 +1850,12 @@ void func_8010F36C(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_8010FCC8(arg0->f02);
-        sub->f6 = (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                                      : (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
         sub->cnt++;
         k = (u8)arg0->f0C;
     } else {
-        s32 g = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
 
         sub->f6 = g;
         arg0->fAC = g ? 3 : 4;
@@ -1918,13 +1910,13 @@ void func_8010F710(StgRec *arg0) {
         func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
         arg0->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
 s32 func_80039E18(void);
 void func_8010F798(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
@@ -1979,15 +1971,14 @@ void func_8010F9B8(StgRec *arg0) {
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = old;
     sub = &arg0->sub;
-    sub->f6 = (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : (func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
 extern u8 D_800B51C4;
-s16 func_80031BEC(SVECTOR *, SVECTOR *, s16, s16);
 void func_8010FAA0(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     do {
         if (D_800987B0 == 0) {
             arg0->fAC = 9;

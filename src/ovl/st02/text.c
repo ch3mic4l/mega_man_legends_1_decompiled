@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "memmap.h"
+#include "stgmove.h"
 
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
@@ -504,7 +505,6 @@ void func_801022F0(StgRec *arg0) {
 
 void func_80102330(StgRec *arg0) {}
 
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 extern u32 D_801074D8[];
 
 void func_80102338(StgRec *arg0) {

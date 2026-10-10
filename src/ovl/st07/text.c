@@ -1,4 +1,5 @@
 #include "common.h"
+#include "stgmove.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
@@ -8,11 +9,12 @@
 #include "psyq/libc.h"
 #include "actoranim.h"
 #include "scene.h"
+#include "actorhelpers.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
-void func_8002D320(s32, s32, s32);
-s32 func_8002D404(s32, s32, s32, s32);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80108C10;
 extern s16 D_80108C14;
 
@@ -45,9 +47,6 @@ extern s8 D_800C1B61[], D_800C356D[];
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_80022FD4(void *);
-void func_8002EA50(void *, s32);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_8010020C(void);
 
@@ -78,7 +77,7 @@ void func_801000B0(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0(&D_801058C0[D_80105B00[i] * 2], &D_80105780[i * 10]);
+    func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     func_8005DC10(0);
     func_8010020C();
 }
@@ -760,7 +759,7 @@ void func_801021DC(StgRec *a) {
     }
 }
 
-void func_8002C8CC(StgRec *, s32, s32, s32);
+void func_8002C8CC(u8 *, s32, s32, s32);
 
 /* A handler of D_8010663C (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
  * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
@@ -777,7 +776,7 @@ void func_80102238(StgRec *a) {
     if ((s16)a->f158 == 0x400) {
         n = 0x50;
     }
-    func_8002C8CC(a, n, 0x200, 0);
+    func_8002C8CC((u8 *)a, n, 0x200, 0);
 }
 
 extern s32 D_800C4C58;
@@ -801,10 +800,9 @@ void func_801022B8(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 
 /* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of func_801022B8 (first call / step,
  * func_8002C8CC with 0x28). */
@@ -816,7 +814,7 @@ void func_8010239C(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
@@ -837,7 +835,7 @@ void func_8010241C(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x50, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
@@ -852,7 +850,7 @@ void func_80102500(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x50, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
@@ -878,7 +876,7 @@ void func_80102590(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
 /* A handler of D_8010663C (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
@@ -891,7 +889,7 @@ void func_80102678(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x28, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801026F8);
@@ -1075,7 +1073,7 @@ void func_80102D84(ObjHdr *h) {
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
 /* An actor slot's handler (ObjCall: D_801054D4[43][10], by kind 43 / sub 10, row D_801053C0): the same as func_80102D84 with animation 0
@@ -1105,7 +1103,7 @@ void func_80102EA8(ObjHdr *h) {
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
         func_80032488(a);
     }
-    func_8002C8CC(a, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102FCC);

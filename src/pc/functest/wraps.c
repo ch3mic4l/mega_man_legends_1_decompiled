@@ -1,5 +1,11 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
 #include "wraps.h"
+#include "stgmove.h"
+#include "stgqueue.h"
+#include "actorhelpers.h"
+#include "movecheck.h"
+#include "mojislot.h"
+#include "scene.h"
 
 #include <stdint.h>
 
@@ -8,13 +14,14 @@ FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
 FtFx47228 *ft_hook_func_80047228;
 
-s32 __real_func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
+s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
 SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
 
-s32 __wrap_func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask) {
-    return ft_hook_func_80049C54 != NULL ? ft_hook_func_80049C54(dst, src, tab, mask) : __real_func_80049C54(dst, src, tab, mask);
+/* the wrapper has the production type (movecheck.h); the recording hook keeps its own (SVECTOR) interface, the arguments are converted at the hook boundary */
+s32 __wrap_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
+    return ft_hook_func_80049C54 != NULL ? ft_hook_func_80049C54((SVECTOR *)pos, (SVECTOR *)pos2, (u8 *)vec, arg3) : __real_func_80049C54(pos, pos2, vec, arg3);
 }
 
 s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
@@ -57,7 +64,7 @@ s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_func_800371A0(u8 *src, u8 *p);
 void __real_func_8005DC10(s32 arg);
-void __real_func_8001E4C4(void *a, void *b);
+void __real_func_8001E4C4(u8 *a, u8 *b);
 void __real_st05__func_80107DB4(void);
 
 s32 __wrap_func_8001DA58(u32 n) {
@@ -104,7 +111,7 @@ void __wrap_func_8005DC10(s32 arg) {
     }
 }
 
-void __wrap_func_8001E4C4(void *a, void *b) {
+void __wrap_func_8001E4C4(u8 *a, u8 *b) {
     if (ft_hook_func_8001E4C4 != NULL) {
         ft_hook_func_8001E4C4(a, b);
     } else {
@@ -131,6 +138,56 @@ s32 func_8003AC24(s32 key) {
 FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
+
+/* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real func_80104078) */
+FtMove *ft_hook_func_8002FEA4;
+FtProbeRec *ft_hook_func_8004B414;
+FtProbeRec *ft_hook_func_80048E6C;
+FtSound *ft_hook_func_8001A050;
+FtAlloc *ft_hook_func_80031518;
+
+void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+s32 __real_func_8004B414(u8 *rec);
+s32 __real_func_80048E6C(u8 *rec);
+void __real_func_8001A050(s16 id, StgPos *pos);
+u8 *__real_func_80031518(void);
+
+void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
+    if (ft_hook_func_8002FEA4 != NULL) {
+        ft_hook_func_8002FEA4(rec, a, b, c);
+    } else {
+        __real_func_8002FEA4(rec, a, b, c);
+    }
+}
+
+/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_func_80102FC0.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
+ * the own hook first, then the generic hook, else the production function */
+s32 __wrap_func_8004B414(u8 *rec) {
+    if (ft_hook_func_8004B414 != NULL) {
+        return ft_hook_func_8004B414(rec);
+    }
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_B414, FTG_ARG(rec), 0, 0) : __real_func_8004B414(rec);
+}
+
+s32 __wrap_func_80048E6C(u8 *rec) {
+    if (ft_hook_func_80048E6C != NULL) {
+        return ft_hook_func_80048E6C(rec);
+    }
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_8E6C, FTG_ARG(rec), 0, 0) : __real_func_80048E6C(rec);
+}
+
+void __wrap_func_8001A050(s16 id, StgPos *pos) {
+    if (ft_hook_func_8001A050 != NULL) {
+        ft_hook_func_8001A050(id, pos);
+    } else {
+        __real_func_8001A050(id, pos);
+    }
+}
+
+u8 *__wrap_func_80031518(void) {
+    return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
+}
+
 #define FTG_V(K, NAME, PARAMS, CALL, A, B, C)                                \
     void __real_##NAME PARAMS;                                               \
     void __wrap_##NAME PARAMS {                                              \
@@ -165,7 +222,7 @@ FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, func_80063BA8, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
-FTG_R(FTG_53A08, func_80053A08, (s32 a, u8 b), (a, b), a, b, 0)
+FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, func_80053A30, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
@@ -186,8 +243,7 @@ FTG_V(FTG_2304, func_80032304, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_2488, func_80032488, (void *a), (a), a, 0, 0)
 FTG_V(FTG_2538, func_80032538, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
-FTG_R(FTG_B414, func_8004B414, (u8 * a), (a), a, 0, 0)
-FTG_R(FTG_8E6C, func_80048E6C, (u8 * a), (a), a, 0, 0)
+/* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
 
 /* the callees of func_80118FF8 (st05_func_80118FF8.c) */
 FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
@@ -198,3 +254,44 @@ s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
     return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
 }
+
+/* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
+ * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
+ * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (asm, in an overlay) is `void (void)` like its caller's declaration. */
+#define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
+_Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80030628, func_80030628), "__real_func_80030628 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80030628, func_80030628), "__wrap_func_80030628 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_80047228 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8001DA58, func_8001DA58), "__real_func_8001DA58 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001DA58, func_8001DA58), "__wrap_func_8001DA58 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80048C60, func_80048C60), "__real_func_80048C60 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80048C60, func_80048C60), "__wrap_func_80048C60 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005DC10, func_8005DC10), "__real_func_8005DC10 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005DC10, func_8005DC10), "__wrap_func_8005DC10 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8001E4C4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001E4C4, func_8001E4C4), "__wrap_func_8001E4C4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");

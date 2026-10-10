@@ -7,6 +7,8 @@
 #include "stgspawn.h"
 #include "ovl/titlectl.h"
 #include "scene.h"
+#include "sndseq.h"
+#include "actorhelpers.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence checked against the asm by
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
@@ -44,7 +46,6 @@ void func_80017C30(s32);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
-void func_8001B33C(void);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
@@ -52,13 +53,10 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32, s32);
-void func_8002EA50(void *, s32);
-void func_80022FD4(void *);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_80039820(void);
 void func_80031824(u8 *);
-void func_8002F9C4(StgRec *, u8 *);
+void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
@@ -101,7 +99,7 @@ void func_80100098(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80100DA4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0(&D_80100E20[D_80100EF8[i] * 2], &D_80100DA8[i * 10]);
+    func_800371A0((u8 *)&D_80100E20[D_80100EF8[i] * 2], (u8 *)&D_80100DA8[i * 10]);
     func_8005DC10(0);
 }
 #else
@@ -308,7 +306,7 @@ void func_801006A8(StgRec *o) {
 /* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010080C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((StgRec *)h, 0);
+        func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x200020;
         *(u32 *)&((StgRec *)h)->f15C = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
         ((StgRec *)h)->f15E = 0x4210;

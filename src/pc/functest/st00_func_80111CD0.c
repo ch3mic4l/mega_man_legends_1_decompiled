@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "scene.h"
 
 void st00__func_80111CD0(StgRec *rec);
 

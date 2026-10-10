@@ -52,8 +52,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "movecheck.h"
 
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 func_80048C60(s16 *arg0);
 s32 func_8004B1E0(SVECTOR *, s32);
 s16 func_80048CEC(s32 arg0);

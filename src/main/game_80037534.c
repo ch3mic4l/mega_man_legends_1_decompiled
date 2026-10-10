@@ -6,6 +6,8 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "stagedata.h"
+#include "movecheck.h"
+#include "actorhelpers.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -315,7 +317,6 @@ void func_80039A60(void);
 void func_800392CC(void);
 s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2);
 s32 func_8003A218(s32 arg0); /* reads the camera block's word D_800A3968 itself */
-s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
 #define CAMB(off) (*((u8 *)D_800A3958 + (off)))
@@ -444,7 +445,7 @@ void func_80038894(void) {
                     D_80098660 = CAMW(0x98);
                     D_80098662 = CAMW(0x9C);
                     D_80098664 = CAMW(0xA0);
-                    if (func_80049C54((SVECTOR *)&D_80098660, (SVECTOR *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
+                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, (s32 *)D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
                     } else if (D_80097D48 == 0) {

@@ -64,6 +64,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "scene.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -74,7 +75,6 @@ void func_8002F9C4(u8 *rec, u8 *key);
 void func_80036478(u8 *rec, u8 a1, u32 a2);
 s32 func_80048E6C(u8 *rec);
 void func_800322A8(u8 *rec, s32 a1, s32 a2);
-s32 func_8001DA58(u32 n);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
 #define AR_OFF 0x001F0000u /* the arena: the record and the structures around it */

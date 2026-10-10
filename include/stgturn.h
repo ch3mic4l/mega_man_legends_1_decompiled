@@ -1,0 +1,10 @@
+#ifndef STGTURN_H
+#define STGTURN_H
+
+#include "psyq/libgte.h"
+
+/* The turn (a signed angle, 4096 per revolution) from the position `a` toward `b`, from heading `base`, limited to `lim`. The definition narrows its result to s16;
+ * a caller whose code sign-extends the halfword after the call writes (s16)func_80031BEC(...), one whose code does not (st00) uses the value as it is. */
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+
+#endif

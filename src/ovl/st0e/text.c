@@ -6,12 +6,13 @@
 #include "scene.h"
 #include "memmap.h"
 #include "objhdr.h"
+#include "stgmove.h"
+#include "stgturn.h"
 
 s32 func_8003648C(void *, void *);
 
 void func_80103500(u8 *);
 
-s32 func_8001DA58(u32 arg0);
 
 void func_80107C58(StgRec *arg0);
 
@@ -470,7 +471,6 @@ void func_80105228(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 void func_8010571C(StgRec *arg0);
 void func_8010576C(StgRec *arg0);
 
@@ -519,12 +519,11 @@ void func_80105490(StgRec *arg0) {
     func_80105228(arg0);
 }
 
-s32 func_80031BEC(StgPos *arg0, s16 *arg1, s16 arg2, s32 arg3);
 void func_80105580(u8 *);
 extern s16 D_800B51C4[];
 
 void func_801054F0(StgRec *arg0) {
-    arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC(&arg0->pos, D_800B51C4, arg0->f56, 0x60)) & 0xFFF);
+    arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x60)) & 0xFFF);
     func_8002FEA4((u8 *) arg0, arg0->f44, arg0->f46, arg0->f48);
     func_80105798(arg0);
     if (arg0->state == 0) {
@@ -537,7 +536,6 @@ void func_801054F0(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105580);
 
 u8 *func_80031618(void);
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 void func_80047148(u8 *, void *, u8 *);
 
 void func_801055F8(StgRec *arg0) {
@@ -805,8 +803,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801080AC);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801081AC);
 
-void RotMatrixYXZ(void *, void *);
-void ScaleMatrix(void *, s32 *);
 extern u32 D_801104EC[];
 
 void func_801082D8(StgRec *arg0) {
@@ -815,11 +811,11 @@ void func_801082D8(StgRec *arg0) {
 
     PS1_FN(StgFn, D_801104EC[arg0->f08])(arg0);
     m = (u8 *)arg0 + 0x8C;
-    RotMatrixYXZ((u8 *)arg0 + 0x54, m);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)m);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
-    ScaleMatrix(m, scale);
+    ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -1052,11 +1048,11 @@ void func_8010B1A8(StgFx *h) {
 
     PS1_FN(StgFn, D_8011065C[arg0->f08])(arg0);
     m = (u8 *)arg0 + 0x18;
-    RotMatrixYXZ((u8 *)arg0 + 0x30, m);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x30), (MATRIX *)m);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
-    ScaleMatrix(m, scale);
+    ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010B21C);
@@ -1128,11 +1124,11 @@ void func_8010BD90(StgRec *arg0) {
 
     PS1_FN(StgFn, D_801106BC[arg0->f09])(arg0);
     m = (u8 *)arg0 + 0x18;
-    RotMatrixYXZ((u8 *)arg0 + 0x2C, m);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x2C), (MATRIX *)m);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix(m, scale);
+    ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
 }
 
 void func_8010BE04(u8 *arg0) {
@@ -1288,7 +1284,7 @@ void func_8010E880(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010E8A0);
 
-s32 func_80053A08(s32, u8);
+s32 func_80053A08(s32, s32);
 s32 func_8010ECB0(void *, void *);
 extern s32 D_80098A58;
 extern s16 D_800B51C4[];

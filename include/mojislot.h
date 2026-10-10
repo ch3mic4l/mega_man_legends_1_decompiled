@@ -59,6 +59,10 @@ void func_8005AB78(MojiSlot *arg0);
 void func_8005ACA8(MojiSlot *arg0);
 s32 func_80054E54(MojiSlot *arg0);
 
+/* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
+ * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
+s32 func_80053A08(s32 slot, s32 entry);
+
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1);
 

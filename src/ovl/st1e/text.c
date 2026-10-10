@@ -5,6 +5,8 @@
 
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "scene.h"
+#include "stgmove.h"
 
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -14,8 +16,8 @@ extern s16 D_801098EC;
 
 extern u32 D_80109908;
 extern s16 D_8010990C;
-void func_8002D320(s32, s32, s32);
-s32 func_8002D404(s32, s32, s32, s32);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80109900;
 extern s16 D_80109904;
 
@@ -55,7 +57,6 @@ void func_8010029C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010440C[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void func_8001DDE4(s8 arg0);
 
 void func_801002F0(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -390,7 +391,6 @@ void func_80101AF0(StgRec *arg0) {
 
 void func_80101B54(StgRec *arg0) {}
 
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 void func_80101B5C(StgRec *h) {
     u8 *arg0 = (u8 *)h;

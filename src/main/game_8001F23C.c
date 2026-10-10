@@ -6,10 +6,14 @@
 #include "memmap.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
+#include "stgmove.h"
 #include "psyq/libetc.h"
 #include "gte.h"
 #include "playerpos.h"
 #include "meshdraw.h"
+#include "scene.h"
+#include "actorhelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -276,7 +280,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F8DC);
 
 extern s16 D_800981E2;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-extern s32 func_8001DA58(s32 flag);
 void func_8001F9AC(void) {
     s16 v;
 
@@ -5228,15 +5231,14 @@ s32 func_8002FE74(u32 arg0) {
 }
 
 s32 *func_80030058(s32 *out, s16 ang, s16 a2, s16 a3, s32 d);
-void func_80030150(s32 *fix, s16 *pos);
 
 /* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
  * 16-bit position at +0x14 from it. */
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3) {
+void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
 
-    func_80030058(off, *(s16 *)(arg0 + 0x56), arg1, arg2, arg3); /* PS1-layout */
+    func_80030058(off, *(s16 *)(arg0 + 0x56), (s16)arg1, (s16)arg2, (s16)arg3); /* PS1-layout */
     *(s32 *)(arg0 + 0x1C) += off[0];
     *(s32 *)(arg0 + 0x20) += off[1];
     *(s32 *)(arg0 + 0x24) += off[2];
@@ -5827,7 +5829,20 @@ void func_80031AA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031AA4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031BEC);
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+    s16 step = lim;
+    u32 d = (func_80031198(a, b) - base) & 0xFFF;
+
+    if (d < 0x800 && d < (u32)(lim << 1)) {
+        step = d;
+    } else if (d >= 0x800 && 0x1000 - d < (u32)(step << 1)) {
+        step = 0x1000 - d;
+    }
+    if (d < 0x801) {
+        return step;
+    }
+    return (s16)-step;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031CA4);
 
