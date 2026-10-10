@@ -340,7 +340,7 @@ typedef struct {
     StgPos32 fix;   /* 0x1C */
     StgPos pos2;    /* 0x2C */
     StgPos32 fix2;  /* 0x34 */
-    u8 pad44[0x10];
+    StgPos32 ang;   /* 0x44, the angles as 16.16 (rot is their upper halves) */
     StgPos rot;     /* 0x54 */
     StgPos rot2;    /* 0x5C */
 } StgMove;
