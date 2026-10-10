@@ -458,7 +458,49 @@ void func_80104FB4(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104FF4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80105178);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+void func_8010D400(void);
+extern u32 D_80116864[];
+extern u16 Game_stage;
+
+void func_80105178(StgRec *arg0) {
+    StgSub *sub;
+    StgPos *tp;
+    u8 temp_a1;
+
+    if (Game_stage == 5) {
+        func_8010D400();
+        return;
+    }
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)&arg0->sub.f2 = rand();
+    PS1_FN(StgFn, D_80116864[arg0->f08])(arg0);
+    temp_a1 = arg0->fAC;
+    sub = &arg0->sub;
+    if (arg0->fAD != temp_a1) {
+        func_800322A8((u8 *)arg0, temp_a1, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if ((arg0->f00 & 2) && !(sub->flags & 0x20)) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (sub->flags & 2)) {
+        tp = (StgPos *)((u8 *)sub + 0xC);
+        *tp = arg0->pos;
+        tp->y -= 0x28;
+        func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14,
+                      (u16)((StgSubTail *)sub)->f8 | 0x04000000, 0x800000, 0x80);
+    }
+    *(u32 *)&((StgSubTail *)sub)->f14 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80105360);
 
