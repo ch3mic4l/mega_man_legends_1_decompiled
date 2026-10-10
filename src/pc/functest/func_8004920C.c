@@ -17,20 +17,31 @@
  *     at 0x7FFF) and the halfword S+0xC2 < box[5] best = box[4];
  *   - the result is best.
  *
- * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
+ * Two independent expectations: (1) the truth table `fixtures` (29 literal rows: scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
  * complete expected scratchpad window 0x30..0x13F: `build_want` takes the initial window (the 0xA6 fill, the scene's bytes) and applies only the changes the
  * description above lists: the point copy S+0xC0..0xC7, the three words S+0x124/0x128/0x12C cleared, the trimmed box S+0xF0/0xF4 = -5, S+0xF8/0xFC = 5 when a
  * box test accepted a box, the marker; every other byte stays as it was, so a collateral store of the C is a difference; a flat floor (tile <= 0) leaves the whole
  * window as it was); (2) `model()`, the asm's code above with its own registers (the box pointer pair s1/s4, the best s5, the parts s0/s2/s3) over the bytes of
- * ps1ram and the scratchpad, run on the same input before the C: the result and the whole window; for every fixture row the model must equal the literal row
- * and image, and the C too. The collateral-store control (`fi_control`, fullimg.h) applies one stray store to both results of every fixture row: they stay equal,
- * the literal image must reject them. The argument's 8 bytes lie at ARGS (aligned) and on S+0xBC (overlapping the copy's destination
- * S+0xC0): both words are loaded before either store, so the copy is the whole argument; fixtures with literal images pin all three and the random cases use
- * them too. Random scenes (seeded): positions, grids of tiles (empty, positive, negative; the point's own cell mostly a record), records with a list in either
- * slot, boxes around the point or away from it, parts of the shapes 0x00..0x3F, the record height and the parts' y0 / y1 half the time at the ends of the signed
- * halfword (the sum wraps; the fixtures give the exact crossings). Named paths are counted and asserted. The scene is only read (checked). */
+ * ps1ram and the scratchpad, run on the same input before the C: the result and the whole memory; for every fixture row the model must equal the literal row
+ * and image, and the C too.
+ *
+ * The memory compared is **all of it**: the whole RAM (2 MiB) and the whole scratchpad (PS1_SCRATCH_SIZE) are snapshotted at entry, after the model and after the C
+ * (fullmem.h) and put back between the runs and between the cases; the base image is a position-dependent pattern, so a stray store of any one constant changes a byte.
+ * The literal expectation of the bytes the function does not store to is the entry image: all of RAM (the scene, the argument) and the scratchpad outside 0x30..0x13F
+ * must equal it, for the C and the model, in every row and every random case. Controls: the collateral-store control (`fi_control`, fullimg.h, on the window) and
+ * the far-store controls (`fm_far_controls`: one stray store at RAM +0x1F0010, then one at scratchpad +0x1F00, applied to both results, which still equal each other)
+ * must be rejected by the literal image; the explicit flawed asm-order models `F_*` (the point copied word by word, the copy or the clearing after the walk, an empty
+ * list returning before the clearing, the candidate compared unsigned, the list slots swapped, the point's height compared with the part's top) must each be rejected
+ * (their result or whole memory differs from the C's) several times. The argument's 8 bytes lie at ARGS (aligned) and on S+0xBC (overlapping the copy's destination
+ * S+0xC0): both words are loaded before either store, so the copy is the whole argument; the fixtures with literal images pin both placements and the random cases use
+ * them too (an odd address would fault the original's halfword loads and is not run). Random scenes (seeded): positions, grids of tiles (empty, positive, negative; the
+ * point's own cell mostly a record), records with a list in either slot, boxes around the point or away from it, parts of the shapes 0x00..0x3F, the record height and
+ * the parts' y0 / y1 half the time at the ends of the signed halfword (the sum wraps; the fixtures give the exact crossings). Named paths are counted and asserted.
+ * Limits: the callees run for real (their own tests cover them), so their reads of memory outside the scene are not logged; the table entries 4..7 of D_8008AA24 (asm
+ * box tests) are not exercised. */
 #include "functest.h"
 #include "fullimg.h"
+#include "fullmem.h"
 #include "trigscene.h"
 #include "actorhit.h"
 
@@ -114,13 +125,49 @@ typedef struct {
     int flat, boxes_tested, boxes_taken, parts_run, l4, l8, lowered;
 } Stat;
 
+/* The deliberately flawed asm-order models: the model with one order or width changed the way a careless reading of the asm would; every one must be rejected (its result or its whole image
+ * differs from the C's and from the literal image on some rows). F_NONE is the model itself. */
+enum {
+    F_NONE,
+    F_SPLIT_COPY,    /* the argument copied word by word: the first store before the second load (the asm loads both words first) */
+    F_COPY_LATE,     /* the point copy to S+0xC0 after the walk instead of before it */
+    F_CLEAR_LATE,    /* the three words S+0x124.. cleared after the walk instead of before it */
+    F_EMPTY_NOCLEAR, /* an empty box list returns before the words are cleared */
+    F_UNSIGNED_BEST, /* the candidate compared unsigned */
+    F_LIST_SLOT,     /* the flags select the other list slot */
+    F_Y_VS_TOP,      /* the point's height compared with the part's top instead of its bottom */
+    F_NFLAW
+};
+static int flaw;
+
+static void m_copy(const u8 *src) {
+    u8 *sc = g_scratch;
+    u32 p0, p4;
+
+    if (flaw == F_SPLIT_COPY) {
+        memcpy(&p0, src, 4);
+        wr32(sc, 0xC0, p0);
+        memcpy(&p4, src + 4, 4);
+        wr32(sc, 0xC4, p4);
+        return;
+    }
+    memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
+    memcpy(&p4, src + 4, 4);
+    wr32(sc, 0xC0, p0);
+    wr32(sc, 0xC4, p4);
+}
+static void m_clear(void) {
+    wr32(g_scratch, 0x124, 0);
+    wr32(g_scratch, 0x128, 0);
+    wr32(g_scratch, 0x12C, 0);
+}
+
 /* the asm, with its registers: a2 the tile, s5 the best, then s4 / s1 the box and its part-list word, s2 / s0 / s3 the part walk */
 static s32 model(const u8 *src, Stat *st) {
     u8 *sc = g_scratch;
     u16 sp20[3];
     s16 sp10[6];
     s32 a2, s5, v0;
-    u32 p0, p4;
     u32 a1, v1, s4, s1;
 
     a2 = func_80048C60((s16 *)src);
@@ -129,13 +176,11 @@ static s32 model(const u8 *src, Stat *st) {
         st->flat++;
         return ~(((u32)a2 & 0x1F00u) >> 1);
     }
-    memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
-    memcpy(&p4, src + 4, 4);
-    wr32(sc, 0xC0, p0);
-    wr32(sc, 0xC4, p4);
+    if (flaw != F_COPY_LATE)
+        m_copy(src);
     a1 = rd32(sc + 0x4C) + (u32)(a2 * 2 + a2) * 4u;
     v1 = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
-    if ((rd16u(at(a1) + 6) & 0xFFF) != 0) {
+    if (((rd16u(at(a1) + 6) & 0xFFF) != 0) != (flaw == F_LIST_SLOT)) {
         s4 = rd32(at(v1) + 4);
         st->l4++;
     } else {
@@ -146,11 +191,17 @@ static s32 model(const u8 *src, Stat *st) {
     sp20[1] = (u16)rd16u(at(a1) + 2);
     sp20[2] = (u16)rd16u(at(a1) + 4);
     v0 = (s32)rd32(at(s4) + 8);
-    wr32(sc, 0x124, 0);
-    wr32(sc, 0x128, 0);
-    wr32(sc, 0x12C, 0);
-    if (v0 == 0)
+    if (flaw != F_CLEAR_LATE && flaw != F_EMPTY_NOCLEAR)
+        m_clear();
+    if (v0 == 0) {
+        if (flaw == F_COPY_LATE)
+            m_copy(src);
+        if (flaw == F_CLEAR_LATE)
+            m_clear();
         return s5;
+    }
+    if (flaw == F_EMPTY_NOCLEAR)
+        m_clear();
     s1 = s4 + 8;
     for (;;) {
         u32 s3 = rd32(at(s1));
@@ -177,7 +228,7 @@ static s32 model(const u8 *src, Stat *st) {
                 func_8004A060(sp10, (u16)rd16u(at(s0)));
                 st->parts_run++;
                 a0 = sp10[4];
-                if (a0 < s5 && (s16)rd16s(sc + 0xC2) < sp10[5]) {
+                if ((flaw == F_UNSIGNED_BEST ? (u32)a0 < (u32)s5 : a0 < s5) && (s16)rd16s(sc + 0xC2) < (flaw == F_Y_VS_TOP ? sp10[4] : sp10[5])) {
                     s5 = a0;
                     st->lowered++;
                 }
@@ -192,6 +243,10 @@ static s32 model(const u8 *src, Stat *st) {
         if (b == 0)
             break;
     }
+    if (flaw == F_COPY_LATE)
+        m_copy(src);
+    if (flaw == F_CLEAR_LATE)
+        m_clear();
     return s5;
 }
 
@@ -294,18 +349,6 @@ static void fill_scratch(void) {
         g_scratch[k] = 0xA6;
 }
 
-static const char *diff_bytes(const u8 *a, const u8 *b, u32 lo, u32 len) {
-    static char buf[64];
-    u32 k;
-
-    for (k = lo; k < lo + len; k++)
-        if (a[k] != b[k]) {
-            snprintf(buf, sizeof(buf), "scratchpad 0x%X (0x%02X vs 0x%02X)", k, a[k], b[k]);
-            return buf;
-        }
-    return NULL;
-}
-
 /* the 8 bytes of the argument: x, y, z, 0x1234 as little-endian halfwords */
 static void lit_args(const s16 *pos, u8 *out) {
     u16 v[4];
@@ -347,55 +390,90 @@ static void build_want(const Fx *fx, const u8 *init, u8 *want) {
         want[0xFE - SP_LO] = fx->fe;
 }
 
-/* runs the model and the C on the same input (a fixture row also against its literal result and image); `argp` is where the 8 argument bytes lie */
-static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp) {
-    static u8 area_before[TS_AREA_LEN], sc_in[SP_LEN], sc_model[SP_LEN], sc_c[SP_LEN], want[SP_LEN];
+/* whole RAM and scratchpad: the base (pattern fill), the entry image of a run, the results of the C and the model, the literal image, a flawed model's result */
+static FmImg im_base, im_entry, im_c, im_m, im_want, im_f;
+static unsigned rej[F_NFLAW], flawruns[F_NFLAW];
+static unsigned n_far, n_far_ok, n_untouched;
+
+/* the literal expectation of the bytes the function does not store to: the whole RAM, and the scratchpad outside the window 0x30..0x13F, equal the entry image */
+static int untouched_ok(const FmImg *e, const FmImg *c) {
+    return memcmp(e->ram, c->ram, PS1_RAM_SIZE) == 0 && memcmp(e->scr, c->scr, SP_LO) == 0 &&
+           memcmp(e->scr + SP_LO + SP_LEN, c->scr + SP_LO + SP_LEN, PS1_SCRATCH_SIZE - SP_LO - SP_LEN) == 0;
+}
+
+/* a flawed model on the entry image: rejected when its result or its whole image differs from the C's (im_c, ret); the entry image is put back */
+static void run_flawed(const u8 *argp, s32 ret, int f) {
     static Stat st;
-    u8 args0[16], lit[8];
-    const char *d;
+    s32 fret;
+
+    memset(&st, 0, sizeof(st));
+    flaw = f;
+    fret = model(argp, &st);
+    flaw = F_NONE;
+    fm_save(&im_f);
+    fm_load(&im_entry);
+    flawruns[f]++;
+    if (fret != ret || !fm_equal(&im_f, &im_c))
+        rej[f]++;
+}
+
+/* runs the model and the C on the same input (a fixture row also against its literal result and image); `argp` is where the 8 argument bytes lie. The entry image is the whole RAM and
+ * scratchpad as the caller set them; it is put back after the model and after the C. */
+static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, int with_flaws) {
+    static Stat st;
+    static u8 want_win[SP_LEN];
+    u8 lit[8];
     s32 ret, mret;
-    int ok;
+    int ok, f;
 
     lit_args(pos, lit);
-    memcpy(args0, ps1ram + ARGS, 16);
-    memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
-    memcpy(sc_in, g_scratch + SP_LO, SP_LEN);
+    fm_save(&im_entry);
     memset(&st, 0, sizeof(st));
+    flaw = F_NONE;
     mret = model(argp, &st);
-    memcpy(sc_model, g_scratch + SP_LO, SP_LEN);
-    memcpy(g_scratch + SP_LO, sc_in, SP_LEN);
+    fm_save(&im_m);
+    fm_load(&im_entry);
     ret = func_8004920C((s16 *)argp);
-    memcpy(sc_c, g_scratch + SP_LO, SP_LEN);
-    d = diff_bytes(sc_c, sc_model, 0, SP_LEN);
-    ok = ret == mret && d == NULL;
-    if (!ok)
-        fprintf(stderr, "func_8004920C %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
+    fm_save(&im_c);
+    fm_load(&im_entry);
+    ok = ret == mret && fm_equal(&im_c, &im_m);
+    if (!ok) {
+        fprintf(stderr, "func_8004920C %s: result %d model %d\n", what, (int)ret, (int)mret);
+        (void)fm_cmp(what, "the C", &im_m, &im_c);
+    }
     FT_CHECK(ok);
-    FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
-    FT_CHECK(memcmp(ps1ram + ARGS, args0, 16) == 0);
+    /* everything but the window stays as it was: RAM completely (the scene, the argument), the scratchpad outside 0x30..0x13F */
+    ok = untouched_ok(&im_entry, &im_c) && untouched_ok(&im_entry, &im_m);
+    if (!ok)
+        fprintf(stderr, "func_8004920C %s: a byte outside the scratchpad window 0x30..0x13F changed\n", what);
+    n_untouched += ok;
+    FT_CHECK(ok);
     if (st.flat == 0) {
         /* what the function itself leaves when it gets past the flat floor, whatever the scene: the point copy (the whole argument, from the literal bytes)
          * and the three cleared words */
-        ok = memcmp(g_scratch + 0xC0, lit, 8) == 0 && rd32(g_scratch + 0x124) == 0 && rd32(g_scratch + 0x128) == 0 && rd32(g_scratch + 0x12C) == 0;
+        ok = memcmp(im_c.scr + 0xC0, lit, 8) == 0 && rd32(im_c.scr + 0x124) == 0 && rd32(im_c.scr + 0x128) == 0 && rd32(im_c.scr + 0x12C) == 0;
         FT_CHECK(ok);
     } else {
-        FT_CHECK(memcmp(sc_c, sc_in, SP_LEN) == 0); /* a flat floor leaves the window untouched */
+        FT_CHECK(memcmp(im_c.scr, im_entry.scr, PS1_SCRATCH_SIZE) == 0); /* a flat floor leaves the scratchpad untouched */
     }
     if (fx != NULL) {
-        ok = mret == fx->ret && ret == fx->ret && g_scratch[0xFE] == fx->fe;
+        ok = mret == fx->ret && ret == fx->ret && im_c.scr[0xFE] == fx->fe;
         if (!ok) {
-            fprintf(stderr, "func_8004920C fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, g_scratch[0xFE],
-                    fx->fe);
+            fprintf(stderr, "func_8004920C fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, im_c.scr[0xFE], fx->fe);
             fx_fail++;
         }
         FT_CHECK(ok);
-        /* the whole window against the literal image (initial snapshot + the described changes), for the model and for the C */
-        build_want(fx, sc_in, want);
-        ok = !fi_cmp(what, "the model", want, sc_model, SP_LO, SP_LEN) && !fi_cmp(what, "the C", want, sc_c, SP_LO, SP_LEN);
+        /* the whole RAM and scratchpad against the literal image (the entry image + the described changes of the window), for the model and for the C */
+        fm_copy(&im_want, &im_entry);
+        build_want(fx, im_entry.scr + SP_LO, want_win);
+        memcpy(im_want.scr + SP_LO, want_win, SP_LEN);
+        ok = !fm_cmp(what, "the model", &im_want, &im_m) && !fm_cmp(what, "the C", &im_want, &im_c);
         if (!ok)
             fx_fail++;
         FT_CHECK(ok);
-        FT_CHECK(fi_control(want, sc_c, sc_model, SP_LEN));
+        FT_CHECK(fi_control(want_win, im_c.scr + SP_LO, im_m.scr + SP_LO, SP_LEN));
+        /* the far stray stores (RAM +0x1F0010, scratchpad +0x1F00) in both results must be rejected by the literal image */
+        n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
     } else {
         ct.n_cases++;
         ct.n_flat += st.flat > 0;
@@ -408,6 +486,14 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp) {
         ct.n_lowered += st.lowered > 0;
         ct.n_unchanged += st.flat == 0 && mret == 0x7FFF;
         ct.n_src[argp == ps1ram + ARGS ? 0 : argp == ps1ram + ARGS + 1 ? 1 : 2]++;
+        if (ct.n_cases % 8 == 0) {
+            fm_copy(&im_want, &im_m); /* the model's image as the reference: the same far stray stores in both results must differ from it */
+            n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
+        }
+    }
+    if (with_flaws) {
+        for (f = F_NONE + 1; f < F_NFLAW; f++)
+            run_flawed(argp, ret, f);
     }
 }
 
@@ -466,7 +552,7 @@ static void fx_run(const Fx *x) {
     set_table(&s);
     fill_scratch();
     ts_write(&s);
-    run_one(x, x->name, x->pos, put_args(x->pos, x->src));
+    run_one(x, x->name, x->pos, put_args(x->pos, x->src), 1);
 }
 
 /* a height: mostly small, often at the ends of the signed halfword (where the record height plus a part's y wraps), so the boundary is crossed in both directions */
@@ -558,31 +644,44 @@ static void run_case(void) {
     fill_scratch();
     ts_write(&s);
     snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-    run_one(NULL, what, pos, put_args(pos, src));
+    run_one(NULL, what, pos, put_args(pos, src), ct.n_cases < 1200);
 }
 
 void functest_func_8004920C(void) {
-    int i;
-    u32 old_table[8];
-    u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16];
+    static FmImg saved;
+    int i, f;
+    unsigned row_far, row_far_ok;
 
     pc_r4_install(&r4_t);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
-    memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
-    memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
-    memcpy(old_args, ps1ram + ARGS, 16);
-    for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
+    fm_save(&saved);
+    fm_pattern();
+    fm_save(&im_base);
+    for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++) {
         fx_run(&fixtures[i]);
+        fm_load(&im_base);
+    }
     FT_CHECK(fx_fail == 0);
-    for (i = 0; i < 4000; i++)
+    row_far = n_far;
+    row_far_ok = n_far_ok;
+    FT_CHECK(row_far == 2 * (sizeof(fixtures) / sizeof(fixtures[0])) && row_far_ok == row_far);
+    for (i = 0; i < 4000; i++) {
         run_case();
+        fm_load(&im_base);
+    }
     FT_CHECK(ct.n_flat > 300 && ct.n_pos > 100 && ct.n_unchanged > 100);
     FT_CHECK(ct.n_l4 > 300 && ct.n_l8 > 300);
     FT_CHECK(ct.n_boxes_taken > 500 && ct.n_boxes_far > 300 && ct.n_parts2 > 200 && ct.n_lowered > 500);
     FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[2] > 200);
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
-    memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
-    memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
-    memcpy(ps1ram + ARGS, old_args, 16);
+    FT_CHECK(n_untouched == ct.n_cases + sizeof(fixtures) / sizeof(fixtures[0]) && n_far > 500 && n_far_ok == n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        if (rej[f] < 3)
+            fprintf(stderr, "func_8004920C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+        FT_CHECK(rej[f] >= 3);
+    }
+    printf("func_8004920C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), ct.n_cases, n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        printf(" %u/%u", rej[f], flawruns[f]);
+    printf("\n");
+    fm_load(&saved);
     pc_r4_install(NULL);
 }

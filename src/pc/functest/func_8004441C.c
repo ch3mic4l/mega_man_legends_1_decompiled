@@ -29,6 +29,7 @@
  * words of RAM, also overlapping the tables it reads and the matrix it writes). Not run: a zero divisor of the default kind (the original traps). */
 #include "functest.h"
 #include "fullimg.h"
+#include "fullmem.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -47,6 +48,25 @@ void func_8004441C(u8 *arg0);
 #define TC 0x8A1C8u /* D_8008A1C8 */
 #define TE 0x8A1E8u /* D_8008A1E8 */
 
+/* The deliberately flawed asm-order models: each is the model with one access order or width changed the way a careless reading of the asm would; the equivalence checks must reject every one
+ * (it must differ from the C, and from the literal image on the rows). F_NONE is the model itself. */
+enum {
+    F_NONE,
+    F_S44_EARLY,      /* S44 read before the u + w store (the asm reads it after) */
+    F_UNSIGNED_S3E,   /* kind 1: the S3E <= 0 test unsigned */
+    F_TABLE_EARLY,    /* the table halfwords read before the record's stores (the asm reads them after, so a record overlapping a table changes what is read) */
+    F_K4_STALE,       /* kind 4: the level after the reset uses the old t instead of the reloaded halfword */
+    F_END_TAIL,       /* the END path also runs the matrix tail */
+    F_NOCLAMP0,       /* the default kind: a negative level is not set to 0 */
+    F_F0D_UNSIGNED,   /* the table index byte f0D read unsigned */
+    F_K5_NOCLAMP,     /* kind 5: R[0xA] left as it is instead of set to 8 once it reaches 8 */
+    F_NFLAW
+};
+static int flaw;
+#define TSNAP_LO (TA - 0x400u)
+#define TSNAP_LEN (0x40u + 0x800u)
+static u8 tsnap[TSNAP_LEN];
+
 static u32 rdhu(u32 off) {
     u16 v;
 
@@ -58,6 +78,24 @@ static s32 rdhs(u32 off) {
 
     memcpy(&v, ps1ram + off, 2);
     return v;
+}
+/* the table reads of the model: the live image, or (F_TABLE_EARLY) the image snapshotted before the record's stores */
+static u32 trd16u(u32 off) {
+    u16 v;
+
+    if (flaw == F_TABLE_EARLY && off >= TSNAP_LO && off + 2 <= TSNAP_LO + TSNAP_LEN) {
+        memcpy(&v, tsnap + (off - TSNAP_LO), 2);
+        return v;
+    }
+    return rdhu(off);
+}
+static s32 trd16s(u32 off) {
+    return (s16)trd16u(off);
+}
+static u32 trd8(u32 off) {
+    if (flaw == F_TABLE_EARLY && off >= TSNAP_LO && off < TSNAP_LO + TSNAP_LEN)
+        return tsnap[off - TSNAP_LO];
+    return ps1ram[off];
 }
 static void wr16(u32 off, u32 v) {
     u16 h = (u16)v;
@@ -76,9 +114,10 @@ static u32 rng(void) {
 }
 
 typedef struct {
-    unsigned n_cases, n_trap, n_kind[8], n_end, n_tail, n_ov, n_f0d_big;
+    unsigned n_cases, n_trap, n_kind[8], n_end, n_tail, n_ov, n_f0d_big, n_far, n_far_ok, n_untouched;
 } Counts;
 static Counts ct;
+
 
 /* the colour word of the level a (the asm's sll/or sequence) */
 static void model_color(u32 rec, s32 a2) {
@@ -110,27 +149,33 @@ static void model_end(u32 rec) {
     ps1ram[rec + 8] = (u8)(v + 1);
 }
 
-/* func_8004441C.s: the asm in its order, on the image in ps1ram; returns 1 when the original would trap (zero divisor), then ps1ram is unspecified */
+/* func_8004441C.s: the asm in its order, on the image in ps1ram; returns 1 when the original would trap (zero divisor), then ps1ram is unspecified. `flaw` selects one of the flawed variants */
 static int model(u32 rec) {
     u32 a0 = rec + 0x44, v0, v1, k = ps1ram[rec + 3] & 0xF;
     s32 s44, s3e, c, a2, lim;
+    s32 s44_early = rdhs(a0);
 
+    if (flaw == F_TABLE_EARLY)
+        memcpy(tsnap, ps1ram + TSNAP_LO, TSNAP_LEN);
     v0 = (rdhu(a0) + rdhu(a0 + 2)) & 0xFFFF;
     wr16(a0, v0);
     v1 = (rdhu(rec + 0x3E) + v0) & 0xFFFF;
     wr16(rec + 0x3E, v1);
-    s44 = rdhs(a0);
+    s44 = flaw == F_S44_EARLY ? s44_early : rdhs(a0);
     s3e = (s16)v1;
-    c = (s32)(s8)ps1ram[rec + 0xD] * 8;
-    ct.n_kind[k < 7 && k != 3 ? k : 0]++;
+    c = flaw == F_F0D_UNSIGNED ? (s32)ps1ram[rec + 0xD] * 8 : (s32)(s8)ps1ram[rec + 0xD] * 8;
+    if (flaw == F_NONE)
+        ct.n_kind[k < 7 && k != 3 ? k : 0]++;
     switch (k < 7 ? k : 0) {
     case 1: {
-        if (s3e <= 0)
+        if (flaw == F_UNSIGNED_S3E ? (u32)s3e == 0 : s3e <= 0)
             goto end;
-        lim = rdhs(TC + c);
+        lim = trd16s(TC + c);
         if (rdhs(a0) > 0 || lim < s3e) {
             a2 = 0x80;
         } else {
+            if (lim == 0)
+                return 1; /* only a flawed variant gets here: the original would trap */
             a2 = 0x60 - (s32)(((u32)(lim - s3e)) << 7) / lim;
         }
         if (a2 >= 0x100)
@@ -144,8 +189,8 @@ static int model(u32 rec) {
         if (s44 <= 0)
             goto end;
         a2 = 0x80;
-        if (rdhs(TE + c) < s3e) {
-            v0 = ps1ram[rec + 0xA] + ps1ram[TE + 2 + c];
+        if (trd16s(TE + c) < s3e) {
+            v0 = ps1ram[rec + 0xA] + trd8(TE + 2 + c);
             ps1ram[rec + 0xA] = (u8)v0;
             v1 = v0 & 0xFF;
             a2 = v1 < 0x81 ? 0x80 - (s32)v1 : 0;
@@ -164,6 +209,8 @@ static int model(u32 rec) {
             wr16(a0 + 2, 0);
             wr16(a0, (u32)-0x14);
             v1 = rdhu(rec + 0x3E);
+            if (flaw == F_K4_STALE)
+                v1 = (u32)(u16)s3e;
             a2 = (s16)v1 < 0x401 ? (s32)((s16)v1 >> 3) : 0x80;
         }
         model_color(rec, a2);
@@ -174,7 +221,7 @@ static int model(u32 rec) {
             ps1ram[rec + 0xA] = (u8)(ps1ram[rec + 0xA] + 1);
         if (ps1ram[rec + 0xA] >= 8) {
             v0 = ps1ram[rec + 8];
-            ps1ram[rec + 0xA] = 8;
+            ps1ram[rec + 0xA] = flaw == F_K5_NOCLAMP ? ps1ram[rec + 0xA] : 8;
             ps1ram[rec + 8] = (u8)(v0 + 1);
         }
         v1 = 8 - ps1ram[rec + 0xA];
@@ -202,13 +249,13 @@ static int model(u32 rec) {
     default: {
         a2 = 0x80;
         if (s44 <= 0) {
-            lim = rdhs(TA + c);
+            lim = trd16s(TA + c);
             if (s3e < lim)
                 goto end;
             wr16(a0 + 2, 0);
-            wr16(a0, rdhu(TA + 2 + c));
+            wr16(a0, trd16u(TA + 2 + c));
             v1 = (u32)rdhs(rec + 0x3E);
-            if (rdhs(TA + 4 + c) < (s32)v1) {
+            if (trd16s(TA + 4 + c) < (s32)v1) {
                 a2 = 0x80;
             } else {
                 if ((s32)v1 == 0)
@@ -216,18 +263,22 @@ static int model(u32 rec) {
                 a2 = (s32)(((u32)((s32)v1 - lim)) << 7) / (s32)v1;
             }
         }
-        if (a2 < 0)
+        if (a2 < 0 && flaw != F_NOCLAMP0)
             a2 = 0;
         model_color(rec, a2);
         break;
     }
     }
-    ct.n_tail++;
+    if (flaw == F_NONE)
+        ct.n_tail++;
     model_tail(rec);
     return 0;
 end:
-    ct.n_end++;
+    if (flaw == F_NONE)
+        ct.n_end++;
     model_end(rec);
+    if (flaw == F_END_TAIL)
+        model_tail(rec);
     return 0;
 }
 
@@ -270,23 +321,48 @@ static void set_start(u32 rec, const Start *s, u32 fill_tables) {
     wr16(rec + 0x46, s->f46);
 }
 
-static u8 img_start[PS1_RAM_SIZE], img_c[PS1_RAM_SIZE], img_m[PS1_RAM_SIZE], img_want[PS1_RAM_SIZE];
+/* whole RAM and scratchpad: the base (pattern fill, the sine table), the entry image of a run, the results of the C and the model, the literal image, a flawed model's result */
+static FmImg im_base, im_entry, im_c, im_m, im_want, im_f;
 static unsigned fail_rows;
+static unsigned rej[F_NFLAW], flawruns[F_NFLAW];
 
-/* runs the model, then the C, from the start image (taken from ps1ram now); fills img_m and img_c; returns 1 when the model trapped */
+/* runs the model, then the C, from the entry image (the whole RAM and scratchpad, taken now); fills im_m and im_c (whole images); the entry image is put back after each run; returns 1 when
+ * the model trapped */
 static int run_both(u32 rec) {
     int trap;
 
-    memcpy(img_start, ps1ram, PS1_RAM_SIZE);
+    fm_save(&im_entry);
+    flaw = F_NONE;
     trap = model(rec);
-    memcpy(img_m, ps1ram, PS1_RAM_SIZE);
-    memcpy(ps1ram, img_start, PS1_RAM_SIZE);
+    fm_save(&im_m);
+    fm_load(&im_entry);
     if (trap)
         return 1;
     func_8004441C(ps1ram + rec);
-    memcpy(img_c, ps1ram, PS1_RAM_SIZE);
-    memcpy(ps1ram, img_start, PS1_RAM_SIZE);
+    fm_save(&im_c);
+    fm_load(&im_entry);
     return 0;
+}
+
+/* a flawed model on the entry image: counted as rejected when it traps or its whole result differs from the C's (im_c, filled by run_both); the entry image is put back */
+static void run_flawed(u32 rec, int f) {
+    int trap;
+
+    flaw = f;
+    trap = model(rec);
+    flaw = F_NONE;
+    fm_save(&im_f);
+    fm_load(&im_entry);
+    flawruns[f]++;
+    if (trap || !fm_equal(&im_f, &im_c))
+        rej[f]++;
+}
+
+/* the literal expectation of the untouched bytes: outside the record window [rec, rec + 0x48) the C image equals the entry image everywhere (RAM and scratchpad) */
+static int untouched_ok(const FmImg *e, const FmImg *c, u32 rec) {
+    if (memcmp(e->ram, c->ram, rec) != 0 || memcmp(e->ram + rec + 0x48, c->ram + rec + 0x48, PS1_RAM_SIZE - rec - 0x48) != 0)
+        return 0;
+    return memcmp(e->scr, c->scr, PS1_SCRATCH_SIZE) == 0;
 }
 
 /* a literal row: the start values, and the values after the call */
@@ -550,26 +626,34 @@ static void check_row(const Row *w) {
 
     set_start(rec, &w->s, 0);
     FT_CHECK(!run_both(rec));
-    memcpy(img_want, img_start, PS1_RAM_SIZE);
-    put16(img_want, rec + 0x3E, w->e3E);
-    put16(img_want, rec + 0x44, w->e44);
-    put16(img_want, rec + 0x46, w->e46);
-    img_want[rec + 8] = w->e08;
-    img_want[rec + 0xA] = w->e0A;
+    fm_copy(&im_want, &im_entry);
+    put16(im_want.ram, rec + 0x3E, w->e3E);
+    put16(im_want.ram, rec + 0x44, w->e44);
+    put16(im_want.ram, rec + 0x46, w->e46);
+    im_want.ram[rec + 8] = w->e08;
+    im_want.ram[rec + 0xA] = w->e0A;
     if (w->has40)
-        memcpy(img_want + rec + 0x40, &w->e40, 4);
+        memcpy(im_want.ram + rec + 0x40, &w->e40, 4);
     if (w->tail) {
-        img_want[rec + 0xB] = (u8)(w->s.f0B + 1);
-        want_matrix(img_want, rec, (s16)w->e3E, w->qk);
+        im_want.ram[rec + 0xB] = (u8)(w->s.f0B + 1);
+        want_matrix(im_want.ram, rec, (s16)w->e3E, w->qk);
         FT_CHECK(w->qk != 0 || ((w->s.f0B + 1) & 0x1F) == 0 || (w->s.f0B + 1) % 256 == 0);
         FT_CHECK(w->qk == 0 || (((w->s.f0B + 1) & 7) == 0 && (((w->s.f0B + 1) >> 3) & 3) == w->qk));
     }
-    ok = !fi_cmp(w->name, "the C", img_want, img_c, 0, PS1_RAM_SIZE) && !fi_cmp(w->name, "the model", img_want, img_m, 0, PS1_RAM_SIZE);
+    /* the whole RAM and the whole scratchpad against the literal image (the entry image plus exactly those stores), for the C and for the model */
+    ok = !fm_cmp(w->name, "the C", &im_want, &im_c) && !fm_cmp(w->name, "the model", &im_want, &im_m);
     if (!ok)
         fail_rows++;
     FT_CHECK(ok);
-    /* the collateral-store control on the record's window */
-    FT_CHECK(fi_control(img_want + rec, img_c + rec, img_m + rec, 0x48));
+    /* the collateral-store controls: on the record's window, and far away (RAM +0x1F0010, scratchpad +0x1F00); the literal comparison must reject each */
+    FT_CHECK(fi_control(im_want.ram + rec, im_c.ram + rec, im_m.ram + rec, 0x48));
+    ct.n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &ct.n_far);
+    {
+        int f;
+
+        for (f = F_NONE + 1; f < F_NFLAW; f++)
+            run_flawed(rec, f);
+    }
 }
 
 static s32 rnd_edge16(void) {
@@ -629,36 +713,67 @@ static int run_case(void) {
         return 0;
     }
     {
-        int ok = memcmp(img_c, img_m, PS1_RAM_SIZE) == 0;
+        int ok = fm_equal(&im_c, &im_m);
         char what[40];
 
         if (!ok) {
             snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-            (void)fi_cmp(what, "the C", img_m, img_c, 0, PS1_RAM_SIZE);
+            (void)fm_cmp(what, "the C", &im_m, &im_c);
         }
         FT_CHECK(ok);
+        /* the untouched bytes against the entry image, literally: nothing outside the record changed, in RAM or in the scratchpad */
+        ok = untouched_ok(&im_entry, &im_c, rec) && untouched_ok(&im_entry, &im_m, rec);
+        ct.n_untouched += ok;
+        FT_CHECK(ok);
+        if (ct.n_cases % 8 == 0) {
+            fm_copy(&im_want, &im_m); /* the model's image as the reference: the same far stray stores in both results must differ from it */
+            ct.n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &ct.n_far);
+        }
+        if (ct.n_cases < 1600) {
+            int f;
+
+            for (f = F_NONE + 1; f < F_NFLAW; f++)
+                run_flawed(rec, f);
+        }
     }
     ct.n_cases++;
     return 1;
 }
 
 void functest_func_8004441C(void) {
-    static u8 saved[PS1_RAM_SIZE];
+    static FmImg saved;
     u32 i, n = 0;
+    unsigned row_far = 0, row_far_ok = 0;
+    int f;
 
+    fm_save(&saved);
+    fm_pattern();
     fill_sine();
-    memcpy(saved, ps1ram, PS1_RAM_SIZE);
+    fm_save(&im_base);
     for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
         check_row(&rows[i]);
-        memcpy(ps1ram, saved, PS1_RAM_SIZE);
+        fm_load(&im_base);
     }
     FT_CHECK(fail_rows == 0);
+    row_far = ct.n_far;
+    row_far_ok = ct.n_far_ok;
+    FT_CHECK(row_far == 2 * (sizeof(rows) / sizeof(rows[0])) && row_far_ok == row_far);
     memset(&ct, 0, sizeof(ct));
     while (n < 6000) {
         n += (u32)run_case();
-        memcpy(ps1ram, saved, PS1_RAM_SIZE);
+        fm_load(&im_base);
     }
     FT_CHECK(ct.n_kind[0] > 1000 && ct.n_kind[1] > 300 && ct.n_kind[2] > 300 && ct.n_kind[4] > 200 && ct.n_kind[5] > 300 && ct.n_kind[6] > 300);
     FT_CHECK(ct.n_end > 500 && ct.n_tail > 3000 && ct.n_ov > 1000 && ct.n_f0d_big > 200);
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+    FT_CHECK(ct.n_untouched == ct.n_cases && ct.n_far > 700 && ct.n_far_ok == ct.n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        if (rej[f] < 3)
+            fprintf(stderr, "func_8004441C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+        FT_CHECK(rej[f] >= 3);
+    }
+    printf("func_8004441C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])), ct.n_cases, row_far + ct.n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        printf(" %u/%u", rej[f], flawruns[f]);
+    printf("\n");
+    fm_load(&saved);
 }

@@ -10,20 +10,31 @@
  *   - kind 0, R[3] & 0x40 set: the same with d = 0xA000; R[3] != 6 (and 0x40 clear): d = 0xC000; R[3] == 6 and (s8)R[0xF] == 0: d = 0xC000 and g = 0x31000000;
  *   - kind 0, R[3] == 6, (s8)R[0xF] != 0: no effect; with dx = P[0] - s16(R+0x38), dy = P[2 bytes later] - s16(R+0x3A), dz = ... - s16(R+0x3C) and lim = the half as
  *     above, when lim * lim (32-bit, unsigned compare) >= dx * dx + dy * dy + dz * dz (32-bit) and the signed byte D_800B5224 is zero: F |= 0x10000000, then
- *     F = (F & ~0x00FFFFFF) | ((F & 0x00FFFFFF) + w) | 0x01000000 with w = 0x30 for (s8)R[0xF] == 2, 0x40 for 3, else 0x20 (the second statement reads F again).
+ *     F = (F & ~0x00FFFFFF) | ((F & 0x00FFFFFF) + w) | 0x01000000 with w = 0x30 for (s8)R[0xF] == 2, 0x40 for 3, else 0x20 (the second statement reads F again; the top byte keeps
+ *     the bits it had, bit 28 from the first statement and bit 24 from the second are ORed in).
  *
- * The callees are **recording doubles** (wraps.h: func_800341BC's own `ft_hook_func_800341BC`; the three handlers through a private R4 table, pc_r4_install): each logs
- * its arguments (a pointer as the RAM offset it points to) in call order, and a handler may store one scripted byte into the image (a handler that changes the record
- * is how the order "handler first, record fields read afterwards" is observed).
+ * The callees are **recording doubles** (wraps.h: func_800341BC's own `ft_hook_func_800341BC`; the three handlers through a private R4 table, pc_r4_install). A double logs one
+ * record at its entry: its arguments (a pointer as the RAM offset it points to) and a snapshot of **every byte of memory the production callee reads**. func_800341BC (its asm in
+ * func_800341BC.s) reads the count D_800988E0 (from 0x40 on it returns at once), the 8 bytes at `a` (copied twice), the word at `f + 4`, the mask D_80098798 and, for every set bit of
+ * (word & mask), one of the 24 object pointers D_800BE478[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
+ * (the snapshot `rec`). The fixtures seed valid values for all of them (a count below 0x40, a word whose masked bits include the sign bit, 24 aligned RAM pointers), so the conditional
+ * reads are real ones. A handler may also store one scripted byte into the image (a handler that changes the record is how the order "handler first, record fields read afterwards" is
+ * observed).
  *
- * Two independent expectations: (1) the literal rows `fx`: the expected call list as numbers and the expected stores (the word F; the handler's scripted byte), the
- * expected complete RAM image being the initial image plus exactly those stores, compared byte for byte with the C's result and with the model's (all 2 MiB; a stray
- * store in either is a difference, and `fi_control` applies one to both and the literal comparison must reject it); (2) `model()`, the asm in its access order (the
- * handler call first; the signed byte reads; the squares in 32 bits), run on the same start image before the C: the call list and the windows around the record and
- * the globals, for the literal rows and for 6,000 seeded random cases (the record at random words of RAM, also overlapping the globals it reads and writes: the
- * player position, F, D_800B5224). Named paths are counted and asserted. */
+ * Expectations: (1) the literal rows `rows`: the expected call list as numbers and the expected snapshots (built from the row, independently of the double), the expected complete
+ * image of **RAM (all 2 MiB) and the scratchpad (all of it)** being the entry image plus exactly the stores of the row (the word F; the handler's scripted byte), compared byte for byte
+ * with the C's result and with the model's; `fi_control` (a stray store in both results, on the record) and the far-store controls (RAM +0x1F0010 and scratchpad +0x1F00 in both
+ * results) must be rejected by it; (2) `model()`, the asm in its access order (the handler call first; the signed byte reads; the squares in 32 bits), run on the same entry image
+ * before the C: the call list with its snapshots and the whole image, for the rows and for 6,000 seeded random cases (the record at random words of RAM, also overlapping the
+ * globals it reads and writes: the player position, F, D_800B5224, and the callee's inputs). Between the runs and the cases the whole RAM and scratchpad are put back; the base image
+ * is a position-dependent pattern (so a stray store of any constant changes a byte). Controls: (a) the change-then-restore controls: for every call of every row and every byte of the
+ * snapshot, the C is run once more with that byte changed just before the double's entry log and restored when it returns (the final images stay equal), and the log must differ from
+ * the baseline; (b) the explicit flawed asm-order models (`F_*`: the record fields read before the handler, the halfword halved by an arithmetic shift, the table byte sign-extended,
+ * the squares compared signed, the top byte of F replaced, the flags tested under a mask, D_800B5224 ignored) must each be rejected by the call-list and image comparison. Named paths
+ * are counted and asserted. */
 #include "functest.h"
 #include "fullimg.h"
+#include "fullmem.h"
 #include "wraps.h"
 
 #include "common.h"
@@ -44,6 +55,11 @@ void func_800441CC(u8 *arg0);
 #define F5224 0xB5224u
 #define F5338 0xB5338u
 #define AREA 0x986C0u /* D_800986C0 */
+#define CNT 0x988E0u  /* D_800988E0: func_800341BC's effect count */
+#define MASK 0x98798u /* D_80098798: its mask */
+#define TABP 0xBE478u /* D_800BE478: its 24 object pointers */
+#define NTAB 24
+#define RECLEN 0x48
 #define H_A (PS1_KSEG0_BASE | 0x12340U)
 #define H_B (PS1_KSEG0_BASE | 0x12380U)
 #define H_C (PS1_KSEG0_BASE | 0x123C0U)
@@ -51,9 +67,19 @@ void func_800441CC(u8 *arg0);
 #define K_FX 1   /* the effect */
 #define MAXCALL 4
 
+/* the seeds of the literal rows: valid inputs for func_800341BC's conditional reads (count below 0x40; the link word & the mask has the sign bit set and a clear low byte; aligned RAM pointers) */
+#define SEED_CNT 0x12u
+#define SEED_MASK 0xF0F0F0F0u
+#define SEED_FLINK 0xA5C3F00Fu
+#define SEED_TAB(k) (0x80180000u + 0x100u * (u32)(k))
+
 typedef struct {
     int kind;
     long long v[9];
+    u8 src[8];  /* K_FX: the 8 bytes at a */
+    u32 flink;  /* K_FX: the word at f + 4 */
+    u32 cnt, mask, tab[NTAB]; /* K_FX: D_800988E0, D_80098798, D_800BE478[] */
+    u8 rec[RECLEN]; /* K_H0 + i: the record the handler gets */
 } Call;
 typedef struct {
     u32 n;
@@ -65,46 +91,156 @@ typedef struct {
     u8 val;
 } HSet;
 
+/* The change-then-restore control: before the n-th entry log of the calls of `kind` one byte of the snapshot region is flipped, and put back when the double returns. region: 0 src (a + off),
+ * 1 the link word (f + 4 + off), 2 cnt, 3 mask, 4 tab, 5 the record (rec + off) */
+typedef struct {
+    int on, kind, region, active;
+    u32 nth, off, hits, addr;
+    u8 orig;
+} Pert;
+
 static Log lg;
 static HSet hset;
+static Pert pt;
+static u32 kind_seen[4];
 static u32 hrec_base; /* the record's offset, for the scripted store */
+static int flaw;
+
+enum {
+    F_NONE,
+    F_KIND_EARLY,    /* the kind and the colour index read before the handler (the asm reads them after) */
+    F_FLAGS_EARLY,   /* the flags byte read before the handler */
+    F_B_SHIFT,       /* the halfword halved by an arithmetic shift (rounding down for negative values) */
+    F_COLOR_SIGNED,  /* the table byte sign-extended */
+    F_SQ_SIGNED,     /* lim * lim compared with the sum of the squares signed */
+    F_TOP_BYTE_SET,  /* the top byte of F replaced by 1 (the high bits dropped) */
+    F_FLAG6_MASK,    /* the flags value 6 tested under a mask: (flags & 6) == 6 */
+    F_SKIP_5224,     /* D_800B5224 ignored */
+    F_NFLAW
+};
 
 static u32 hoff(const u8 *p) {
     return (u32)(p - ps1ram);
 }
-static void log_call(int kind, const long long *v, int nv) {
-    int i;
+static u32 rd32(const u8 *p) {
+    u32 v;
+
+    memcpy(&v, p, 4);
+    return v;
+}
+static s32 rds16(const u8 *p) {
+    s16 v;
+
+    memcpy(&v, p, 2);
+    return v;
+}
+static void wr32(u32 off, u32 v) {
+    memcpy(ps1ram + off, &v, 4);
+}
+static void wr16(u32 off, s32 v) {
+    s16 h = (s16)v;
+
+    memcpy(ps1ram + off, &h, 2);
+}
+
+static int kind_idx(int kind) {
+    return kind == K_FX ? 0 : kind - K_H0 + 1;
+}
+/* the control's byte flip, just before the entry log of the matching call (a_off / f_off / rec_off: the call's pointers as RAM offsets) */
+static void pert_in(int kind, u32 a_off, u32 f_off, u32 rec_off) {
+    u32 nth = kind_seen[kind_idx(kind)]++;
+    u32 addr;
+
+    if (!pt.on || pt.kind != kind || pt.nth != nth)
+        return;
+    switch (pt.region) {
+    case 0:
+        addr = a_off + pt.off;
+        break;
+    case 1:
+        addr = f_off + 4 + pt.off;
+        break;
+    case 2:
+        addr = CNT + pt.off;
+        break;
+    case 3:
+        addr = MASK + pt.off;
+        break;
+    case 4:
+        addr = TABP + pt.off;
+        break;
+    default:
+        addr = rec_off + pt.off;
+        break;
+    }
+    pt.addr = addr;
+    pt.orig = ps1ram[addr];
+    ps1ram[addr] ^= 0x5A;
+    pt.active = 1;
+    pt.hits++;
+}
+/* ... and its restoration on return (not when the handler's own scripted store overwrote the byte: that store is the baseline's too) */
+static void pert_out(int handler) {
+    if (!pt.active)
+        return;
+    if (!(handler && hset.off != 0 && pt.addr == hrec_base + hset.off))
+        ps1ram[pt.addr] = pt.orig;
+    pt.active = 0;
+}
+
+static Call *new_call(int kind) {
+    Call *c;
 
     FT_CHECK(lg.n < MAXCALL);
     if (lg.n >= MAXCALL)
-        return;
-    lg.c[lg.n].kind = kind;
-    for (i = 0; i < 9; i++)
-        lg.c[lg.n].v[i] = i < nv ? v[i] : 0;
-    lg.n++;
+        return NULL;
+    c = &lg.c[lg.n++];
+    memset(c, 0, sizeof(*c));
+    c->kind = kind;
+    return c;
+}
+/* func_800341BC's double: the arguments (pointers as RAM offsets) and the snapshot of what the callee reads */
+static void rec_fx(u32 a, s32 b, s32 c_, s32 d, s32 e, u32 f, s32 g, s32 h, s32 i) {
+    Call *c;
+    u32 k;
+
+    pert_in(K_FX, a, f, 0);
+    c = new_call(K_FX);
+    if (c != NULL) {
+        c->v[0] = a;
+        c->v[1] = b;
+        c->v[2] = c_;
+        c->v[3] = d;
+        c->v[4] = e;
+        c->v[5] = f;
+        c->v[6] = g;
+        c->v[7] = h;
+        c->v[8] = i;
+        memcpy(c->src, ps1ram + a, 8);
+        c->flink = rd32(ps1ram + f + 4);
+        c->cnt = rd32(ps1ram + CNT);
+        c->mask = rd32(ps1ram + MASK);
+        for (k = 0; k < NTAB; k++)
+            c->tab[k] = rd32(ps1ram + TABP + 4 * k);
+    }
+    pert_out(0);
 }
 static s32 h41bc(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
-    long long v[9];
-
-    v[0] = hoff(a);
-    v[1] = b;
-    v[2] = c;
-    v[3] = d;
-    v[4] = e;
-    v[5] = hoff(f);
-    v[6] = g;
-    v[7] = h;
-    v[8] = i;
-    log_call(K_FX, v, 9);
+    rec_fx(hoff(a), b, c, d, e, hoff(f), g, h, i);
     return 0;
 }
 static void handler(int idx, u8 *rec) {
-    long long v[1];
+    Call *c;
 
-    v[0] = hoff(rec);
-    log_call(K_H0 + idx, v, 1);
+    pert_in(K_H0 + idx, 0, 0, hoff(rec));
+    c = new_call(K_H0 + idx);
+    if (c != NULL) {
+        c->v[0] = hoff(rec);
+        memcpy(c->rec, rec, RECLEN);
+    }
     if (hset.off != 0)
         ps1ram[hrec_base + hset.off] = hset.val;
+    pert_out(1);
 }
 static void h_a(u8 *r) {
     handler(0, r);
@@ -128,27 +264,6 @@ static void uninstall(void) {
     pc_r4_install(NULL);
 }
 
-static u32 rd32(const u8 *p) {
-    u32 v;
-
-    memcpy(&v, p, 4);
-    return v;
-}
-static s32 rds16(const u8 *p) {
-    s16 v;
-
-    memcpy(&v, p, 2);
-    return v;
-}
-static void wr32(u32 off, u32 v) {
-    memcpy(ps1ram + off, &v, 4);
-}
-static void wr16(u32 off, s32 v) {
-    s16 h = (s16)v;
-
-    memcpy(ps1ram + off, &h, 2);
-}
-
 static u32 rng_state = 0x441CCu;
 static u32 rng(void) {
     rng_state ^= rng_state << 13;
@@ -158,44 +273,56 @@ static u32 rng(void) {
 }
 
 typedef struct {
-    unsigned n_cases, n_k0, n_k1, n_other, n_flag40, n_plain, n_f0, n_dist, n_taken, n_blocked_5224, n_far, n_f2, n_f3, n_fneg, n_wneg, n_hset, n_overlap, n_big;
+    unsigned n_cases, n_k0, n_k1, n_other, n_flag40, n_plain, n_f0, n_dist, n_taken, n_blocked_5224, n_far, n_f2, n_f3, n_fneg, n_wneg, n_hset, n_overlap, n_big, n_farctl, n_farctl_ok,
+        n_untouched, n_cnt_big;
 } Counts;
 static Counts ct;
 
-/* func_800441CC.s: the asm in its order, on the image in ps1ram, with the same doubles */
+/* the halfword w halved as the asm does: the sign bit added, then shifted (F_B_SHIFT: only shifted) */
+static s32 half(u32 hw) {
+    u32 sh = (hw & 0xFFFFu) << 16;
+
+    if (flaw == F_B_SHIFT)
+        return (s32)sh >> 17;
+    return (((s32)sh >> 16) + (s32)(sh >> 31)) >> 1;
+}
+
+/* func_800441CC.s: the asm in its order, on the image in ps1ram, with the same doubles; `flaw` selects a flawed variant */
 static void model(u32 rec) {
-    u8 *r = ps1ram + rec, *h;
+    u8 *r = ps1ram + rec;
     u32 tab, s0 = rec, v, fl, f;
     s32 kind, a3, e, b;
     u32 d_;
-    long long l[9];
     u32 w;
+    s32 kind_early = (s8)r[0xE];
+    s32 f0d_early = (s8)r[0xD];
+    u32 fl_early = r[3];
 
     /* lbu v0, 9(s0); lw v0, D_8008A214(v0*4); jalr */
     tab = rd32(ps1ram + TAB + 4u * r[9]);
-    h = NULL;
     if (tab == H_A)
         h_a(r);
     else if (tab == H_B)
         h_b(r);
     else if (tab == H_C)
         h_c(r);
-    (void)h;
     /* lb v0, 0xD(s0); lb v1, 0xE(s0); lbu t1, D_80097DDC(v0) */
-    v = ps1ram[BYT + (u32)(s32)(s8)ps1ram[s0 + 0xD]];
-    kind = (s8)ps1ram[s0 + 0xE];
+    v = ps1ram[BYT + (u32)(flaw == F_KIND_EARLY ? f0d_early : (s32)(s8)ps1ram[s0 + 0xD])];
+    if (flaw == F_COLOR_SIGNED)
+        v = (u32)(s32)(s8)v;
+    kind = flaw == F_KIND_EARLY ? kind_early : (s8)ps1ram[s0 + 0xE];
     if (kind == 1) {
         a3 = 0x4000;
         goto call;
     }
     if (kind >= 2 || kind != 0)
         return;
-    fl = ps1ram[s0 + 3];
+    fl = flaw == F_FLAGS_EARLY ? fl_early : ps1ram[s0 + 3];
     if (fl & 0x40) {
         a3 = 0xA000;
         goto call;
     }
-    if (fl != 6) {
+    if (flaw == F_FLAG6_MASK ? (fl & 6) != 6 : fl != 6) {
         a3 = 0xC000;
         goto call;
     }
@@ -216,19 +343,13 @@ static void model(u32 rec) {
         a0 = (u32)(dy * dy);
         dz = rds16(ps1ram + PX + 4) - rds16(ps1ram + s0 + 0x3C);
         t0 = (u32)(dz * dz);
-        {
-            u32 hw = (u16)rds16(ps1ram + s0 + 0x3E);
-            u32 sh = hw << 16;
-
-            lim = (s32)((s32)sh >> 16) + (s32)(sh >> 31);
-            lim >>= 1;
-        }
+        lim = half((u16)rds16(ps1ram + s0 + 0x3E));
         prod = lim * lim;
         lim2 = (u32)prod;
         sum = a1 + a0 + t0;
-        if (lim2 < sum)
+        if (flaw == F_SQ_SIGNED ? (s32)lim2 < (s32)sum : lim2 < sum)
             return;
-        if ((s8)ps1ram[F5224] != 0)
+        if (flaw != F_SKIP_5224 && (s8)ps1ram[F5224] != 0)
             return;
         fv = rd32(ps1ram + F5338) | 0x10000000u;
         wr32(F5338, fv);
@@ -244,7 +365,10 @@ static void model(u32 rec) {
         {
             u32 x = rd32(ps1ram + F5338);
 
-            wr32(F5338, (x & ~0x00FFFFFFu) | ((x & 0x00FFFFFFu) + (u32)e) | 0x01000000u);
+            if (flaw == F_TOP_BYTE_SET)
+                wr32(F5338, ((x & 0x00FFFFFFu) + (u32)e) | 0x01000000u);
+            else
+                wr32(F5338, (x & ~0x00FFFFFFu) | ((x & 0x00FFFFFFu) + (u32)e) | 0x01000000u);
         }
         return;
     }
@@ -252,24 +376,9 @@ call:
     d_ = (u32)a3;
     w = v | 0x10000000u;
 call2:
-    {
-        u32 hw = (u16)rds16(ps1ram + s0 + 0x3E);
-        u32 sh = hw << 16;
-
-        b = (s32)((s32)sh >> 16) + (s32)(sh >> 31);
-        b >>= 1;
-    }
+    b = half((u16)rds16(ps1ram + s0 + 0x3E));
     e = ps1ram[s0 + 1];
-    l[0] = s0 + 0x38;
-    l[1] = b;
-    l[2] = 0;
-    l[3] = (s32)d_;
-    l[4] = e;
-    l[5] = AREA;
-    l[6] = (s32)w;
-    l[7] = 0;
-    l[8] = 0x80;
-    log_call(K_FX, l, 9);
+    rec_fx(s0 + 0x38, b, 0, (s32)d_, e, AREA, (s32)w, 0, 0x80);
 }
 
 /* the record's fields */
@@ -278,19 +387,31 @@ typedef struct {
     s16 x, y, z, w;
 } Rf;
 
-/* the starting image: the tables, the player, the flag bytes, the word F; the record's fields over a recognisable fill (0x5A: the unwritten bytes of the record stay) */
+/* the starting image: the tables, the player, the flag bytes, the word F, the callee's inputs (count, mask, link word, the 24 pointers); the record's fields over a recognisable fill
+ * (0x5A: the unwritten bytes of the record stay) */
 typedef struct {
     s16 px, py, pz;
     u8 f5224;
     u32 fw;
     u8 tab_byte[5]; /* D_80097DDB..D_80097DDF: the byte before the table, then T[0..3] */
     u8 handler;     /* the table entry index 0..2 of f09: which handler the table gives */
+    u32 cnt, mask, flink, tab[NTAB];
 } Start;
+
+static void seed_rows(Start *s) {
+    u32 k;
+
+    s->cnt = SEED_CNT;
+    s->mask = SEED_MASK;
+    s->flink = SEED_FLINK;
+    for (k = 0; k < NTAB; k++)
+        s->tab[k] = SEED_TAB(k);
+}
 
 static void set_start(u32 rec, const Rf *f, const Start *s) {
     u32 i;
 
-    for (i = 0; i < 0x48; i++)
+    for (i = 0; i < RECLEN; i++)
         ps1ram[rec + i] = 0x5A;
     ps1ram[rec + 1] = f->f01;
     ps1ram[rec + 3] = f->f03;
@@ -311,11 +432,19 @@ static void set_start(u32 rec, const Rf *f, const Start *s) {
         ps1ram[BYT - 1 + i] = s->tab_byte[i];
     for (i = 0; i < 8; i++)
         wr32(TAB + 4 * i, i < 3 ? (i == 0 ? H_A : i == 1 ? H_B : H_C) : PS1_KSEG0_BASE + 0x1000u * i);
+    wr32(CNT, s->cnt);
+    wr32(MASK, s->mask);
+    wr32(AREA + 4, s->flink);
+    for (i = 0; i < NTAB; i++)
+        wr32(TABP + 4 * i, s->tab[i]);
 }
 
-static u8 img_start[PS1_RAM_SIZE], img_c[PS1_RAM_SIZE], img_m[PS1_RAM_SIZE], img_want[PS1_RAM_SIZE];
-static Log log_c, log_m;
+/* whole RAM and scratchpad: the base (pattern fill), the entry image of a run, the results of the C and the model, the literal image, a flawed model's result */
+static FmImg im_base, im_entry, im_c, im_m, im_want, im_f;
+static Log log_c, log_m, log_f, log_p;
 static unsigned fail_rows;
+static unsigned rej[F_NFLAW], flawruns[F_NFLAW];
+static unsigned n_pert, n_pert_rows;
 
 static int same_log(const Log *a, const Log *b) {
     u32 i;
@@ -324,29 +453,120 @@ static int same_log(const Log *a, const Log *b) {
     if (a->n != b->n)
         return 0;
     for (i = 0; i < a->n; i++) {
-        if (a->c[i].kind != b->c[i].kind)
+        const Call *x = &a->c[i], *y = &b->c[i];
+
+        if (x->kind != y->kind)
             return 0;
         for (k = 0; k < 9; k++)
-            if (a->c[i].v[k] != b->c[i].v[k])
+            if (x->v[k] != y->v[k])
                 return 0;
+        if (memcmp(x->src, y->src, 8) != 0 || x->flink != y->flink || x->cnt != y->cnt || x->mask != y->mask || memcmp(x->tab, y->tab, sizeof(x->tab)) != 0 ||
+            memcmp(x->rec, y->rec, RECLEN) != 0)
+            return 0;
     }
     return 1;
 }
 
-/* runs the model, then the C, from the start image (taken from ps1ram now); fills log_m / img_m and log_c / img_c */
+/* runs the model, then the C, from the entry image (the whole RAM and scratchpad, taken from the live memory now); fills log_m / im_m and log_c / im_c; the entry image is put back after each run */
 static void run_both(u32 rec) {
-    memcpy(img_start, ps1ram, PS1_RAM_SIZE);
+    fm_save(&im_entry);
     memset(&lg, 0, sizeof(lg));
+    memset(kind_seen, 0, sizeof(kind_seen));
     hrec_base = rec;
+    flaw = F_NONE;
     model(rec);
     log_m = lg;
-    memcpy(img_m, ps1ram, PS1_RAM_SIZE);
-    memcpy(ps1ram, img_start, PS1_RAM_SIZE);
+    fm_save(&im_m);
+    fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
+    memset(kind_seen, 0, sizeof(kind_seen));
     func_800441CC(ps1ram + rec);
     log_c = lg;
-    memcpy(img_c, ps1ram, PS1_RAM_SIZE);
-    memcpy(ps1ram, img_start, PS1_RAM_SIZE);
+    fm_save(&im_c);
+    fm_load(&im_entry);
+}
+
+/* a flawed model on the entry image: rejected when its call list (with the snapshots) or its whole image differs from the C's; the entry image is put back */
+static void run_flawed(u32 rec, int f) {
+    memset(&lg, 0, sizeof(lg));
+    memset(kind_seen, 0, sizeof(kind_seen));
+    hrec_base = rec;
+    flaw = f;
+    model(rec);
+    flaw = F_NONE;
+    log_f = lg;
+    fm_save(&im_f);
+    fm_load(&im_entry);
+    flawruns[f]++;
+    if (!same_log(&log_f, &log_c) || !fm_equal(&im_f, &im_c))
+        rej[f]++;
+}
+
+/* The change-then-restore controls of one case: for every call of the baseline log (log_c) and every byte of its snapshot, the C runs once more with that byte changed just before the
+ * double's entry log and restored on return: the log must differ from the baseline, and the final image must equal the baseline's image. Run from the entry image. */
+static void input_controls(const char *name, u32 rec) {
+    u32 i, k, n;
+
+    for (i = 0; i < log_c.n; i++) {
+        int kind = log_c.c[i].kind;
+        u32 nth = 0, j;
+
+        for (j = 0; j < i; j++)
+            nth += log_c.c[j].kind == kind;
+        for (k = 0; k < (kind == K_FX ? 8u + 4u + 4u + 4u + 4u * NTAB : (u32)RECLEN); k++) {
+            int region;
+            u32 off;
+
+            if (kind == K_FX) {
+                if (k < 8) {
+                    region = 0;
+                    off = k;
+                } else if (k < 12) {
+                    region = 1;
+                    off = k - 8;
+                } else if (k < 16) {
+                    region = 2;
+                    off = k - 12;
+                } else if (k < 20) {
+                    region = 3;
+                    off = k - 16;
+                } else {
+                    region = 4;
+                    off = k - 20;
+                }
+            } else {
+                region = 5;
+                off = k;
+            }
+            memset(&pt, 0, sizeof(pt));
+            pt.on = 1;
+            pt.kind = kind;
+            pt.nth = nth;
+            pt.region = region;
+            pt.off = off;
+            memset(&lg, 0, sizeof(lg));
+            memset(kind_seen, 0, sizeof(kind_seen));
+            hrec_base = rec;
+            func_800441CC(ps1ram + rec);
+            log_p = lg;
+            n = pt.hits;
+            memset(&pt, 0, sizeof(pt));
+            FT_CHECK(n == 1);
+            n_pert++;
+            if (same_log(&log_c, &log_p))
+                fprintf(stderr, "func_800441CC: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", name, (unsigned)i, kind, region,
+                        off);
+            FT_CHECK(!same_log(&log_c, &log_p));
+            if (n_pert % 8 == 1) { /* the final image equals the baseline's (the byte was put back) */
+                static FmImg after;
+
+                fm_save(&after);
+                FT_CHECK(fm_equal(&after, &im_c));
+            }
+            fm_load(&im_entry);
+        }
+    }
+    n_pert_rows++;
 }
 
 /* a literal row: the expected calls (handler id 0..2; then the effect's b, d, g, or none) and stores */
@@ -463,58 +683,93 @@ static const Row rows[] = {
      .f = {.f01 = 1, .f03 = 6, .f09 = 0, .f0D = 1, .f0E = 0, .f0F = 1, .x = 100, .y = 4, .z = 0, .w = 10}, .s = S_P(0, 0, 0), .hs = {0x38, 3}, .hid = 0, .new_fw = 1, .nfw = 0x11ABCE0F},
 };
 
+/* the record of a row as a handler gets it, from the row's fields alone (the unwritten bytes keep the 0x5A fill) */
+static void lit_rec(const Row *w, u8 *out) {
+    u16 h;
+
+    memset(out, 0x5A, RECLEN);
+    out[1] = w->f.f01;
+    out[3] = w->f.f03;
+    out[9] = w->f.f09;
+    out[0xD] = w->f.f0D;
+    out[0xE] = w->f.f0E;
+    out[0xF] = w->f.f0F;
+    h = (u16)w->f.x;
+    memcpy(out + 0x38, &h, 2);
+    h = (u16)w->f.y;
+    memcpy(out + 0x3A, &h, 2);
+    h = (u16)w->f.z;
+    memcpy(out + 0x3C, &h, 2);
+    h = (u16)w->f.w;
+    memcpy(out + 0x3E, &h, 2);
+}
+
 static void check_row(const Row *w) {
     u32 rec = w->rec;
     u32 k;
-    int ok;
+    int ok, f;
+    Start st = w->s;
 
+    seed_rows(&st);
     hset = w->hs;
-    set_start(rec, &w->f, &w->s);
+    set_start(rec, &w->f, &st);
     run_both(rec);
-    /* the literal expectation: the call list ... */
+    /* the literal expectation: the call list with the snapshots ... */
     {
         Log want;
-        long long fx[9];
+        Call *c;
+        u8 recb[RECLEN];
 
         memset(&want, 0, sizeof(want));
-        want.n = 0;
-        want.c[want.n].kind = K_H0 + w->hid;
-        want.c[want.n].v[0] = rec;
-        want.n++;
+        lit_rec(w, recb);
+        c = &want.c[want.n++];
+        c->kind = K_H0 + w->hid;
+        c->v[0] = rec;
+        memcpy(c->rec, recb, RECLEN);
+        if (w->hs.off != 0)
+            recb[w->hs.off] = w->hs.val; /* the handler's scripted store, before the effect */
         if (w->fx) {
-            fx[0] = rec + 0x38;
-            fx[1] = w->b;
-            fx[2] = 0;
-            fx[3] = w->d;
-            fx[4] = w->f.f01;
-            fx[5] = AREA;
-            fx[6] = (s32)w->g;
-            fx[7] = 0;
-            fx[8] = 0x80;
-            want.c[want.n].kind = K_FX;
-            for (k = 0; k < 9; k++)
-                want.c[want.n].v[k] = fx[k];
-            want.n++;
+            c = &want.c[want.n++];
+            c->kind = K_FX;
+            c->v[0] = rec + 0x38;
+            c->v[1] = w->b;
+            c->v[2] = 0;
+            c->v[3] = w->d;
+            c->v[4] = w->f.f01;
+            c->v[5] = AREA;
+            c->v[6] = (s32)w->g;
+            c->v[7] = 0;
+            c->v[8] = 0x80;
+            memcpy(c->src, recb + 0x38, 8);
+            c->flink = SEED_FLINK;
+            c->cnt = SEED_CNT;
+            c->mask = SEED_MASK;
+            for (k = 0; k < NTAB; k++)
+                c->tab[k] = SEED_TAB(k);
         }
         ok = same_log(&want, &log_c) && same_log(&want, &log_m);
         if (!ok) {
-            fprintf(stderr, "func_800441CC row \"%s\": call list differs from the literal one (C %u calls, model %u, want %u)\n", w->name, log_c.n, log_m.n, want.n);
+            fprintf(stderr, "func_800441CC row \"%s\": call list or snapshots differ from the literal ones (C %u calls, model %u, want %u)\n", w->name, log_c.n, log_m.n, want.n);
             fail_rows++;
         }
         FT_CHECK(ok);
     }
-    /* ... and the literal image: the start image plus the handler's byte and the new word F */
-    memcpy(img_want, img_start, PS1_RAM_SIZE);
+    /* ... and the literal image of the whole RAM and the whole scratchpad: the entry image plus the handler's byte and the new word F */
+    fm_copy(&im_want, &im_entry);
     if (w->hs.off != 0)
-        img_want[rec + w->hs.off] = w->hs.val;
+        im_want.ram[rec + w->hs.off] = w->hs.val;
     if (w->new_fw)
-        memcpy(img_want + F5338, &w->nfw, 4);
-    ok = !fi_cmp(w->name, "the C", img_want, img_c, 0, PS1_RAM_SIZE) && !fi_cmp(w->name, "the model", img_want, img_m, 0, PS1_RAM_SIZE);
+        memcpy(im_want.ram + F5338, &w->nfw, 4);
+    ok = !fm_cmp(w->name, "the C", &im_want, &im_c) && !fm_cmp(w->name, "the model", &im_want, &im_m);
     if (!ok)
         fail_rows++;
     FT_CHECK(ok);
-    /* the collateral-store control on the record's window (the same stray store in both results is rejected by the literal comparison) */
-    FT_CHECK(fi_control(img_want + rec, img_c + rec, img_m + rec, 0x48));
+    /* the collateral-store controls: on the record's window, and far away (RAM +0x1F0010, scratchpad +0x1F00); the literal comparison must reject each */
+    FT_CHECK(fi_control(im_want.ram + rec, im_c.ram + rec, im_m.ram + rec, RECLEN));
+    ct.n_farctl_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &ct.n_farctl);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        run_flawed(rec, f);
+    input_controls(w->name, rec);
 }
 
 static s32 rnd_s16_edge(void) {
@@ -532,7 +787,7 @@ static void run_case(void) {
     Rf f;
     Start s;
     u32 rec, i;
-    int ov = (int)(rng() % 12);
+    int ov = (int)(rng() % 16);
 
     f.f01 = (u8)rng();
     f.f09 = (u8)(rng() % 3);
@@ -556,6 +811,13 @@ static void run_case(void) {
     for (i = 0; i < 5; i++)
         s.tab_byte[i] = (u8)rng();
     s.handler = 0;
+    /* the callee's inputs: a count mostly below 0x40, a random mask and link word, 24 RAM pointers */
+    s.cnt = rng() % 8 == 0 ? rng() : rng() % 0x40;
+    ct.n_cnt_big += s.cnt >= 0x40;
+    s.mask = rng();
+    s.flink = rng();
+    for (i = 0; i < NTAB; i++)
+        s.tab[i] = PS1_KSEG0_BASE | (0x100000u + (rng() % 0xF0000u) * 4u);
     if (rng() % 3 == 0) { /* the proximity branch: kind 0, flags 6, f0F != 0, D_800B5224 zero */
         f.f0E = 0;
         f.f03 = 6;
@@ -590,7 +852,7 @@ static void run_case(void) {
     }
     rec = 0x00100000u + (rng() % 0xB0000u) * 4u / 4u;
     rec &= ~3u;
-    /* the overlapping placements: the record's bytes over the player position, F or D_800B5224 */
+    /* the overlapping placements: the record's bytes over the player position, F or D_800B5224, the byte table, and the callee's inputs (count, mask, link word, pointers) */
     if (ov == 0)
         rec = PX - 0x38 + (rng() % 6) * 4;
     else if (ov == 1)
@@ -599,7 +861,15 @@ static void run_case(void) {
         rec = F5224 - 0x3C + (rng() % 4) * 4;
     else if (ov == 3)
         rec = BYT - 0x30;
-    if (ov <= 3)
+    else if (ov == 4)
+        rec = CNT - 0x38 - (rng() % 4) * 4;
+    else if (ov == 5)
+        rec = AREA + 4 - 0x20 - (rng() % 6) * 4;
+    else if (ov == 6)
+        rec = TABP - 0x30 + (rng() % 6) * 4; /* the pointers over the record's tail from +0x1C..+0x30 on (the source, the radius), never its header */
+    else if (ov == 7)
+        rec = MASK - 0x30 - (rng() % 4) * 4;
+    if (ov <= 7)
         ct.n_overlap++;
     hset.off = 0;
     hset.val = 0;
@@ -612,70 +882,86 @@ static void run_case(void) {
     set_start(rec, &f, &s);
     {
         char what[40];
-        int ok;
-        const char *d;
-        s8 k;
+        int ok, fl;
 
         run_both(rec);
-        d = NULL;
+        snprintf(what, sizeof(what), "random case %u", ct.n_cases);
         ok = same_log(&log_c, &log_m);
         if (!ok) {
             fprintf(stderr, "func_800441CC random case %u: call list differs (C %u calls, model %u)\n", ct.n_cases, log_c.n, log_m.n);
         }
         FT_CHECK(ok);
-        ok = memcmp(img_c, img_m, PS1_RAM_SIZE) == 0;
-        if (!ok) {
-            snprintf(what, sizeof(what), "random case %u", ct.n_cases);
-            d = what;
-            (void)fi_cmp(d, "the C", img_m, img_c, 0, PS1_RAM_SIZE);
-        }
+        ok = fm_equal(&im_c, &im_m);
+        if (!ok)
+            (void)fm_cmp(what, "the C", &im_m, &im_c);
         FT_CHECK(ok);
-        (void)k;
+        /* the untouched bytes against the entry image, literally: only the handler's scripted byte and the word F may change, in RAM; nothing in the scratchpad */
+        fm_copy(&im_want, &im_entry);
+        if (hset.off != 0 && log_c.n >= 1)
+            im_want.ram[rec + hset.off] = hset.val;
+        memcpy(im_want.ram + F5338, im_c.ram + F5338, 4);
+        ok = !fm_cmp(what, "the C (untouched bytes)", &im_want, &im_c) && !fm_cmp(what, "the model (untouched bytes)", &im_want, &im_m);
+        ct.n_untouched += ok;
+        FT_CHECK(ok);
+        if (ct.n_cases % 8 == 0)
+            ct.n_farctl_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &ct.n_farctl);
+        if (ct.n_cases < 1500) {
+            for (fl = F_NONE + 1; fl < F_NFLAW; fl++)
+                run_flawed(rec, fl);
+        }
+        if (ct.n_cases < 40)
+            input_controls(what, rec);
     }
     ct.n_cases++;
     {
-        /* the model's own path, as the call list and the word F say it */
-        u32 recv = rec;
-        s8 kind = (s8)ps1ram[recv + 0xE];
-        (void)kind;
-    }
-    /* counters from the start image's record (read back from img_start) */
-    {
-        const u8 *r = img_start + rec;
-        s8 kind;
-        u8 fl;
-
-        /* the handler may change the fields before they are read: count by the model's call list instead */
-        (void)r;
-        (void)kind;
-        (void)fl;
+        /* counters by the model's call list: the handler may change the fields before they are read */
         ct.n_k0 += log_m.n >= 1 && log_m.n == 2 && log_m.c[1].v[3] != 0x4000;
         ct.n_k1 += log_m.n == 2 && log_m.c[1].v[3] == 0x4000;
         ct.n_flag40 += log_m.n == 2 && log_m.c[1].v[3] == 0xA000;
         ct.n_plain += log_m.n == 2 && log_m.c[1].v[3] == 0xC000 && log_m.c[1].v[6] != 0x31000000;
         ct.n_f0 += log_m.n == 2 && log_m.c[1].v[6] == 0x31000000;
-        ct.n_other += log_m.n == 1 && memcmp(img_m + F5338, img_start + F5338, 4) == 0;
-        ct.n_taken += log_m.n == 1 && memcmp(img_m + F5338, img_start + F5338, 4) != 0;
-        ct.n_wneg += (s16)(img_start[rec + 0x3E] | (img_start[rec + 0x3F] << 8)) < 0;
+        ct.n_other += log_m.n == 1 && memcmp(im_m.ram + F5338, im_entry.ram + F5338, 4) == 0;
+        ct.n_taken += log_m.n == 1 && memcmp(im_m.ram + F5338, im_entry.ram + F5338, 4) != 0;
+        ct.n_wneg += (s16)(im_entry.ram[rec + 0x3E] | (im_entry.ram[rec + 0x3F] << 8)) < 0;
     }
 }
 
 void functest_func_800441CC(void) {
-    static u8 saved[PS1_RAM_SIZE];
+    static FmImg saved;
     u32 i;
+    int f;
+    unsigned row_far = 0, row_far_ok = 0;
 
-    memcpy(saved, ps1ram, PS1_RAM_SIZE);
+    fm_save(&saved);
+    fm_pattern();
     install();
-    for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
+    fm_save(&im_base);
+    for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
         check_row(&rows[i]);
+        fm_load(&im_base);
+    }
     FT_CHECK(fail_rows == 0);
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+    row_far = ct.n_farctl;
+    row_far_ok = ct.n_farctl_ok;
+    FT_CHECK(row_far == 2 * (sizeof(rows) / sizeof(rows[0])) && row_far_ok == row_far);
+    FT_CHECK(n_pert_rows == sizeof(rows) / sizeof(rows[0]));
     for (i = 0; i < 6000; i++) {
         run_case();
-        memcpy(ps1ram, saved, PS1_RAM_SIZE);
+        fm_load(&im_base);
     }
     FT_CHECK(ct.n_k1 > 300 && ct.n_flag40 > 100 && ct.n_plain > 200 && ct.n_f0 > 100);
-    FT_CHECK(ct.n_taken > 150 && ct.n_other > 2000 && ct.n_wneg > 1000 && ct.n_hset > 1500 && ct.n_overlap > 1000);
+    FT_CHECK(ct.n_taken > 150 && ct.n_other > 2000 && ct.n_wneg > 1000 && ct.n_hset > 1500 && ct.n_overlap > 1500 && ct.n_cnt_big > 300);
+    FT_CHECK(ct.n_untouched == ct.n_cases && ct.n_farctl > 700 && ct.n_farctl_ok == ct.n_farctl);
+    for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        if (rej[f] < 3)
+            fprintf(stderr, "func_800441CC: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+        FT_CHECK(rej[f] >= 3);
+    }
+    printf("func_800441CC: %u rows + %u cases; %u far-store controls (all rejected); %u input-restore controls (over %u row/case runs, all seen); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])),
+           ct.n_cases, ct.n_farctl, n_pert, n_pert_rows);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        printf(" %u/%u", rej[f], flawruns[f]);
+    printf("\n");
     uninstall();
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+    fm_load(&saved);
 }
