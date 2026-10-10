@@ -11,6 +11,7 @@
 #include "psyq/libetc.h"
 #include "gte.h"
 #include "playerpos.h"
+#include "bearing.h"
 #include "meshdraw.h"
 #include "scene.h"
 #include "actorhelpers.h"
@@ -5859,18 +5860,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031E60);
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031EF0); the stage-rung RAM compare (M7) is pending. Not matched: the asm
  * computes the second window's offset before the first test and keeps `base2 - 0x800` unfolded (addiu -0x800 then subu); 22 differing lines at best
  * (score 643), the permuter's 10 minutes found nothing under 585. */
-/* Is the bearing from a to b (func_80031198, 0..0xFFF) inside two windows? The first window starts at base1 and is w1 * 2 wide (w1 as a halfword), the second
- * starts at base2 - 0x800 and is w2 * 2 wide; both are tested modulo 0x1000 and the result is 1 only when the bearing is inside both. */
+/* Is the bearing from a to b (func_80031198, 0..0xFFF) inside two windows modulo 0x1000? The inequalities are in bearing.h: the first is
+ * ((w1 + ang - base1) & 0xFFF) <= 2 * (s16)w1, the second ((w2 + ang - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2, so the first window's modular origin is base1 - w1 and the
+ * second's base2 - 0x800 - w2 (not base1 and base2 - 0x800). The sums and the shifts are done on unsigned words (the original wraps; a signed overflow or left shift would be undefined). */
 s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) {
     s32 ang;
-    s32 x;
+    u32 x;
 
     ang = func_80031198(a, b);
-    x = (w2 + (ang - (base2 - 0x800))) & 0xFFF;
-    if (((s32)(w1 << 0x10) >> 0xF) < ((w1 + (ang - base1)) & 0xFFF)) {
+    x = ((u32)w2 + ((u32)ang - ((u32)base2 - 0x800))) & 0xFFF;
+    if ((s32)((u32)w1 << 0x10) >> 0xF < (s32)(((u32)w1 + ((u32)ang - (u32)base1)) & 0xFFF)) {
         return 0;
     }
-    return ((s32)(w2 << 0x10) >> 0xF) >= x;
+    return (s32)((u32)w2 << 0x10) >> 0xF >= (s32)x;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031EF0);
