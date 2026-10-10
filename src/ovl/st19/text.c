@@ -2559,7 +2559,22 @@ void func_80112A60(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80112A88);
+void func_80112A88(StgHdlRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+
+    if (((StgRec *)arg0)->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, ((StgRec *)arg0)->f28);
+        temp_v1->f09 = 0x11;
+        temp_v1->state = 0;
+        temp_v1_2 = PS1_P(StgRec, ((StgRec *)arg0)->f30);
+        temp_v1_2->f09 = 4;
+        temp_v1_2->state = 0;
+    }
+    if (((StgRec *)arg0)->f10 == 0x6E) {
+        PS1_P(StgRec, ((StgRec *)arg0)->f30)->state = 2;
+    }
+}
 
 void func_80112ADC(StgRec *arg0) {
     StgRec *temp_v1;
