@@ -1335,10 +1335,10 @@ void func_8010A788(StgRec *arg0) {
     arg0->f15E = 0x4210;
     *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011706C[arg0->f09])(arg0);
-    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) {
+    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
         arg0->f09 = 0;
         *(u16 *)&arg0->state = 0;
-        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE;
+        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
     temp_a1 = arg0->fAC;
     if (arg0->fAD != temp_a1) {
@@ -1598,10 +1598,10 @@ void func_8010C7E8(StgRec *arg0) {
     arg0->f15E = 0x4210;
     *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_801170EC[arg0->f09])(arg0);
-    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) {
+    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
         arg0->f09 = 0;
         *(u16 *)&arg0->state = 0;
-        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE;
+        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
     temp_a1 = arg0->fAC;
     if (arg0->fAD != temp_a1) {
@@ -1754,10 +1754,10 @@ void func_8010DAE8(StgRec *arg0) {
     arg0->f15E = 0x4210;
     *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011714C[arg0->f09])(arg0);
-    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) {
+    if (((StgSub *)((u8 *)arg0 + 0x348))->flags & 1) { /* PS1-layout: StgSub view at +0x348 */
         arg0->f09 = 0;
         *(u16 *)&arg0->state = 0;
-        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE;
+        ((StgSub *)((u8 *)arg0 + 0x348))->flags = ((StgSub *)((u8 *)arg0 + 0x348))->flags & 0xFFFE; /* PS1-layout: StgSub view at +0x348 */
     }
     temp_a1 = arg0->fAC;
     if (arg0->fAD != temp_a1) {

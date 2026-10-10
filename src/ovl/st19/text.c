@@ -48,7 +48,7 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern s8 D_800B5320;
+extern s8 D_800B5320[];
 extern u8 D_80116514[];
 extern u8 D_801166A4[];
 extern u8 D_801166D4[];
@@ -63,7 +63,7 @@ void func_8010055C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011671C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011679C);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_801167A0);
-    D_800B5320 = 0;
+    D_800B5320[0] = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801005CC);
@@ -1205,24 +1205,24 @@ void func_801066C0(StgRec *arg0) {
     u8 n;
     u16 tw;
 
-    if (*(u8 *)((u8 *)arg0 + 0x363) & 2) {
+    if (*(u8 *)((u8 *)arg0 + 0x363) & 2) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        arg0->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)arg0 + 0x367) << 2));
-        tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)arg0 + 0x367) << 2));
+        arg0->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         arg0->f30E = (u16)((StgMove *)arg0)->pos.y;
         arg0->f310 = tz;
-        if (*(u8 *)((u8 *)arg0 + 0x363) & 8) {
-            arg0->f344 = func_800302E4((u8 *)arg0 + 0x14, (u8 *)arg0 + 0x30C);
-            *(u8 *)((u8 *)arg0 + 0x363) = *(u8 *)((u8 *)arg0 + 0x363) & 0xF7;
+        if (*(u8 *)((u8 *)arg0 + 0x363) & 8) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            arg0->f344 = func_800302E4((u8 *)arg0 + 0x14, (u8 *)arg0 + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            *(u8 *)((u8 *)arg0 + 0x363) = *(u8 *)((u8 *)arg0 + 0x363) & 0xF7; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         }
-        *(s32 *)((u8 *)arg0 + 0x348) = arg0->f344;
-        temp_v0 = func_800302E4((u8 *)arg0 + 0x14, (u8 *)arg0 + 0x30C);
+        *(s32 *)((u8 *)arg0 + 0x348) = arg0->f344; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        temp_v0 = func_800302E4((u8 *)arg0 + 0x14, (u8 *)arg0 + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
         arg0->f344 = temp_v0;
-        if ((*(s32 *)((u8 *)arg0 + 0x348) - temp_v0) < 0) {
-            tx = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)arg0 + 0x367) << 2));
+        if ((*(s32 *)((u8 *)arg0 + 0x348) - temp_v0) < 0) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+            tx = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
             ((StgMove *)arg0)->pos.x = tx;
             n = *(u8 *)((u8 *)arg0 + 9);
-            tw = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)arg0 + 0x367) << 2));
+            tw = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
             *(u8 *)((u8 *)arg0 + 9) = n + 1;
             ((StgMove *)arg0)->pos.z = tw;
         }

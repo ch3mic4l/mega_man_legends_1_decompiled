@@ -2551,7 +2551,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010E34C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010E4C4);
 
-extern u8 D_800B526D;
+extern u8 D_800B526D; /* scalar, as st00/st08/st19: an array access here shares the address and breaks the match */
 
 void func_8010EA84(StgRec *r) {
     PL_WORK *pl;
@@ -2748,7 +2748,7 @@ void func_8011193C(StgRec *arg0) {
             arg0->f08 = 2;
             arg0->f09 = 0;
             *(u16 *)&arg0->state = 0;
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)arg0 + 0x14);
+            func_800398F8(0x10, 0x400, 0x2000, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
         }
     }
 }
@@ -3260,7 +3260,7 @@ void func_80114798(StgRec *r) {
         r->f09 = (u8)(r->f09 + 1);
     } else {
         *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-        *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
+        *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)((u8 *)r + 0x1C); /* PS1-layout */
         *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
         func_80032488((u8 *)r);
     }
@@ -3784,7 +3784,7 @@ void func_80116C20(ObjHdr *h) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
-    PS1_FN(StgFnScene, D_8012587C[arg0->f08])(arg0, D_800C4C48, (u8 *)arg0 + 0x440);
+    PS1_FN(StgFnScene, D_8012587C[arg0->f08])(arg0, D_800C4C48, (u8 *)arg0 + 0x440); /* PS1-layout: dispatcher arg at +0x440 */
     temp_a1 = arg0->fAC;
     if (temp_a1 != arg0->fAD) {
         func_800322A8((u8 *)arg0, (s32)temp_a1, 0);

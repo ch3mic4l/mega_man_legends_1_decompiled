@@ -1462,7 +1462,7 @@ void func_80107AE4(StgRec *arg0) {
     arg0->f78 = 0;
     temp_v0 = func_80048E6C((u8 *)arg0);
     arg0->pos.y = temp_v0;
-    arg0->f20 = (u32)(temp_v0 << 0x10);
+    arg0->f20 = (u32)temp_v0 << 0x10;
     arg0->f6E = 0;
     arg0->fB0 = 0;
     arg0->fB2 = 0;
@@ -1821,7 +1821,6 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010C0E4);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_8010C268);
 
-extern u8 D_800C4C4C;
 extern u32 D_801140C0[];
 void func_800318D8(u8 *arg0);
 

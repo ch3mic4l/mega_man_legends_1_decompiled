@@ -55,7 +55,6 @@ void func_80100204(void) {
 s32 func_8001DA58(u32 arg0);
 void func_8001DDE4(s32 arg0);
 void func_80100204(void);
-extern u8 D_800989FC;
 extern u8 D_80106C28[];
 
 void func_80100238(void) {
@@ -932,7 +931,7 @@ extern u32 D_80107720[];
 void func_801032B8(StgRec *arg0) {
     PS1_FN(StgFn, D_80107720[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
         func_80032488(arg0);
     }
 }
@@ -1151,7 +1150,7 @@ void func_80103F5C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103FEC);
 
 void func_80104070(StgRec *arg0) {
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 3, 0);
         arg0->f0C = 0;

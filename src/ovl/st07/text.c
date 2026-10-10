@@ -551,11 +551,11 @@ void func_80100F8C(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f34);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38));
+        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
         b->f09 = 2;
         b->state = 0;
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C));
+        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;

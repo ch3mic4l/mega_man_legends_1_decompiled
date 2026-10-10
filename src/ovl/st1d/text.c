@@ -973,16 +973,16 @@ void func_80111BA8(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111BEC);
 
 void func_80042314(u8 *arg0);
-extern u16 D_800C3560;
-extern u16 D_800C3562;
-extern u16 D_800C3564;
-extern u16 D_800C356A;
-extern s8 D_800C356C;
-extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern u8 D_800C356F;
-extern s8 D_800C3570;
-extern u8 D_800C3571;
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
+extern s8 D_800C356C; /* scalar as main's game_800155A4.c: [0] twice in one block shares the address and breaks the match */
+extern s8 D_800C356D[];
+extern s8 D_800C356E[];
+extern s8 D_800C356F[];
+extern u8 D_800C3570[];
+extern u8 D_800C3571[];
 extern u8 D_80115258[];
 extern u8 D_8011525A[];
 extern u8 D_8011525C[];
@@ -995,17 +995,17 @@ void func_80111C1C(StgRec *arg0) {
 
     if (arg0->f09 == 0) {
         D_800C356C = 1;
-        D_800C356E = 0x1D;
+        D_800C356E[0] = 0x1D;
         temp_v0 = D_800C1B61[0] * 0xA;
-        D_800C3560 = *(u16 *)(D_80115258 + temp_v0);
-        D_800C3562 = *(u16 *)(D_8011525A + temp_v0);
-        D_800C3564 = *(u16 *)(D_8011525C + temp_v0);
-        D_800C356A = *(u16 *)(D_8011525E + temp_v0);
+        D_800C3560[0] = (s16)*(u16 *)(D_80115258 + temp_v0);
+        D_800C3562[0] = (s16)*(u16 *)(D_8011525A + temp_v0);
+        D_800C3564[0] = (s16)*(u16 *)(D_8011525C + temp_v0);
+        D_800C356A[0] = (s16)*(u16 *)(D_8011525E + temp_v0);
         temp_v1 = D_80115260[temp_v0];
-        D_800C3571 = 0xFF;
-        D_800C356D = 0;
-        D_800C3570 = 2;
-        D_800C356F = temp_v1;
+        D_800C3571[0] = 0xFF;
+        D_800C356D[0] = 0;
+        D_800C3570[0] = 2;
+        D_800C356F[0] = (s8)temp_v1;
         arg0->f09 = arg0->f09 + 1;
         return;
     }

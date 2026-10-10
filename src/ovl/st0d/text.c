@@ -1881,32 +1881,32 @@ void func_8010A7D4(StgRec *arg0) {
             *(s32 *)&temp_s2->f48 = 0;
             *(s32 *)&temp_s2->f4C = 0;
             func_8002F9C4((u8 *)temp_s2, (u8 *)temp_s2 + 3);
-            temp_s0 = (u8 *)temp_s2 + 0x18;
-            *(u32 *)((u8 *)temp_s2 + 0x18) = 0x1000;
-            *(u32 *)((u8 *)temp_s2 + 0x1C) = 0;
-            *(u32 *)((u8 *)temp_s2 + 0x20) = 0x1000;
-            *(u32 *)((u8 *)temp_s2 + 0x24) = 0;
-            *(u32 *)((u8 *)temp_s2 + 0x28) = 0x1000;
-            *(u32 *)((u8 *)temp_s2 + 0x2C) = 0;
-            *(u32 *)((u8 *)temp_s2 + 0x30) = 0;
-            *(u32 *)((u8 *)temp_s2 + 0x34) = 0;
-            RotMatrixX(0, (MATRIX *)temp_s0);
-            RotMatrixY(temp_s2->f0B << 6, (MATRIX *)temp_s0);
-            RotMatrixZ(0, (MATRIX *)temp_s0);
+            temp_s0 = (u8 *)temp_s2 + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            *(u32 *)((u8 *)temp_s2 + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixX(0, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixY((u32)temp_s2->f0B << 6, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixZ(0, (MATRIX *)temp_s0); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
             func_80031A4C((u8 *)arg0);
             return;
         }
-        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000;
-        *(u32 *)((u8 *)arg0 + 0x1C) = 0;
-        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000;
-        *(u32 *)((u8 *)arg0 + 0x24) = 0;
-        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000;
-        *(u32 *)((u8 *)arg0 + 0x2C) = 0;
-        *(u32 *)((u8 *)arg0 + 0x30) = 0;
-        *(u32 *)((u8 *)arg0 + 0x34) = 0;
-        temp_s0_2 = (u8 *)arg0 + 0x18;
-        RotMatrixZ(D_8011247C[temp_s2->f0B & 7], (MATRIX *)temp_s0_2);
-        RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)temp_s0_2);
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        temp_s0_2 = (u8 *)arg0 + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        RotMatrixZ(D_8011247C[temp_s2->f0B & 7], (MATRIX *)temp_s0_2); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)temp_s0_2); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
         temp_s2->f0B = (u8)(temp_s2->f0B + 1);
         return;
     }
@@ -1927,7 +1927,7 @@ void func_8010AB1C(ObjHdr *h) {
     PS1_FN(StgFn, D_8011248C[arg0->f08])(arg0);
     p = arg0->f38;
     p.y -= 0x2D;
-    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
     *(u32 *)&arg0->f48 = 0; /* PS1-layout */
 }
 
