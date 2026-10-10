@@ -17,7 +17,7 @@ void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
 
 void func_80053A30(void);
-void func_80053A08(s32, s32);
+s32 func_80053A08(s32, u8);
 extern s8 D_800C1B10;
 
 void func_8010CB1C(void *arg0);
@@ -193,8 +193,8 @@ void func_80100DE8(StgRec *arg0) {
         m->pos.x = -0x13B8;
         m->pos.z = 0x19B8;
         m->rot.y = 0x500;
-        m->fix.x = m->pos.x << 16;
-        m->fix.z = m->pos.z << 16;
+        m->fix.x = (s32)((u32)m->pos.x << 16);
+        m->fix.z = (s32)((u32)m->pos.z << 16);
     }
 }
 
@@ -206,8 +206,8 @@ void func_80100E34(StgRec *arg0) {
         m->pos.x = -0x1400;
         m->pos.z = 0x1A00;
         m->rot.y = 0x500;
-        m->fix.x = m->pos.x << 16;
-        m->fix.z = m->pos.z << 16;
+        m->fix.x = (s32)((u32)m->pos.x << 16);
+        m->fix.z = (s32)((u32)m->pos.z << 16);
     }
 }
 
@@ -352,16 +352,13 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102F58);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80115948[];
 
-/* The second argument: a record whose s16 at 0x02 is tested (PS1-layout). */
-typedef struct {
-    u8 pad0[0x2];
-    s16 f02;
-} StgArg2;
-STATIC_ASSERT(sizeof(StgArg2) == 4, stgarg2_size);
+/* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
+ * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
+typedef void StgFn3(StgRec *, u8 *, s16 *);
 
-void func_80103028(StgRec *arg0, void *arg1, StgArg2 *arg2) {
-    PS1_FN(StgFn, D_80115948[arg0->f08])(arg0);
-    if (arg2->f02 != 0) {
+void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    PS1_FN(StgFn3, D_80115948[arg0->f08])(arg0, arg1, arg2);
+    if (arg2[1] != 0) {
         func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
     }
 }
@@ -414,7 +411,7 @@ typedef struct {
 } StgRecF110;
 STATIC_ASSERT(sizeof(StgRecF110) == 0x111, stgrecf110_size);
 
-void func_801034B4(StgRec *arg0, void *arg1, s16 *arg2) {
+void func_801034B4(StgRec *arg0, u8 *arg1, s16 *arg2) {
     switch (arg0->f09) {
     case 0:
         arg0->fAC = 0x12;
@@ -466,9 +463,9 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103630);
 
 extern u32 D_80115960[];
 
-void func_8010387C(StgRec *arg0, void *arg1, StgArg2 *arg2) {
-    PS1_FN(StgFn, D_80115960[arg0->f08])(arg0);
-    if (arg2->f02 != 0) {
+void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    PS1_FN(StgFn3, D_80115960[arg0->f08])(arg0, arg1, arg2);
+    if (arg2[1] != 0) {
         func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
     }
 }
@@ -1605,16 +1602,17 @@ void func_80111788();
 void func_80111864(void *);
 extern u32 D_801164EC[];
 
-void func_8011105C(StgRec *arg0) {
+/* ObjCallR handler: the result is not set (main drops it). */
+s32 func_8011105C(ObjHdr *h) {
     StgPos tmp;
 
-    if (arg0->f08 != 0) {
+    if (((StgRec *)h)->f08 != 0) {
         func_80111788();
     }
-    PS1_FN(StgFn, D_801164EC[arg0->f08])(arg0);
-    func_80111864(arg0);
-    arg0->f88 = *(s32 *)((u8 *)arg0 + arg0->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
-    tmp = arg0->pos;
+    PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
+    func_80111864((StgRec *)h);
+    ((StgRec *)h)->f88 = *(s32 *)((u8 *)(StgRec *)h + ((StgRec *)h)->state * 4 + 0xCC); /* PS1-layout: the word at 0xCC + 4 * state */
+    tmp = ((StgRec *)h)->pos;
     tmp.y += 0x320;
     func_8002CA10(&tmp, 0x20, 0x200, 0);
 }
@@ -1690,9 +1688,10 @@ void func_80113154(u8 *arg0) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 
-void func_80113174(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011656C[arg0->f08])(arg0);
-    func_80051BAC((u8 *)arg0);
+/* ObjCallR handler: the result is not set (main drops it). */
+s32 func_80113174(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011656C[((StgRec *)h)->f08])((StgRec *)h);
+    func_80051BAC((u8 *)(StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801131C4);
