@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
+#include "psyq/libgte.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -208,7 +209,158 @@ void func_800441CC(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
 #endif
 
+extern s16 D_8008A1A8[]; /* 8-byte entries per f0D, the first of three tables 0x20 bytes apart: the limit of the default kind */
+extern u16 D_8008A1AA[];  /* the value f44 restarts at (the default kind) */
+extern s16 D_8008A1AC[];  /* the upper bound of f3E for the fade (the default kind) */
+extern s16 D_8008A1C8[];  /* kind 1: the bound of f3E */
+extern s16 D_8008A1E8[];  /* kind 2: the bound of f3E */
+extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
+
+#ifdef NON_MATCHING
+/* The end every kind shares but the reset: the scale matrix at +0x18 (diagonal f3E, no translation) turned about Y by 128 * the counter f0B. */
+static void Stg_fx_matrix(StgInitRec *r) {
+    u8 n = r->f0B;
+    u16 w;
+
+    r->f18 = 0x1000;
+    r->f20 = 0x1000;
+    r->f28 = 0x1000;
+    w = (u16)r->f38.w;
+    r->f1C = 0;
+    r->f24 = 0;
+    r->f2C = 0;
+    r->f30 = 0;
+    r->f34 = 0;
+    r->f0B = n + 1;
+    *(u16 *)&r->f28 = w;
+    *(u16 *)&r->f20 = w;
+    *(u16 *)&r->f18 = w;
+    RotMatrixY((s32)((u8)(n + 1) << 7), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
+}
+
+/* The fade colour word from a level: the grey a2 in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
+static void Stg_fx_color(StgInitRec *r, s32 a2) {
+    r->f40 = (u32)a2 | ((u32)a2 << 8) | 0x02000000 | ((u32)a2 << 16);
+}
+
+/* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
+ * kind then derives a grey level a2 from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
+ * but the end turn the scale matrix (Stg_fx_matrix). A zero or -1 divisor of the default kind is the original's break trap; not run.
+ * FUNCTIONAL: test src/pc/functest/func_8004441C.c. */
+void func_8004441C(u8 *arg0) {
+    StgInitRec *r = (StgInitRec *)arg0;
+    s32 a2, lim, v;
+    s32 i = r->f0D * 4; /* halfword index of the 8-byte table entry */
+
+    switch (r->f03 & 0xF) {
+    case 1:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        if (r->f38.w <= 0) {
+            goto effect_end;
+        }
+        lim = D_8008A1C8[i];
+        if (r->f44 > 0 || lim < r->f38.w) {
+            a2 = 0x80;
+        } else {
+            a2 = 0x60 - (s32)((u32)(lim - r->f38.w) << 7) / lim;
+        }
+        if (a2 >= 0x100) {
+            a2 = 0xFF;
+        }
+        if (a2 < 0) {
+            a2 = 0;
+        }
+        Stg_fx_color(r, a2);
+        break;
+    case 2:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        if (r->f44 <= 0) {
+            goto effect_end;
+        }
+        a2 = 0x80;
+        if (D_8008A1E8[i] < r->f38.w) {
+            r->f0A += D_8008A1EA[i * 2];
+            a2 = r->f0A <= 0x80 ? 0x80 - r->f0A : 0;
+        }
+        Stg_fx_color(r, a2);
+        break;
+    case 4:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        a2 = 0x80;
+        if (r->f44 <= 0) {
+            v = -0x14;
+            if (r->f38.w < 0x64) {
+                r->f38.w = 0;
+                r->f08++;
+            }
+            r->f46 = 0;
+            r->f44 = v;
+            a2 = r->f38.w <= 0x400 ? r->f38.w >> 3 : 0x80;
+        }
+        Stg_fx_color(r, a2);
+        break;
+    case 5:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        if (r->f44 < 0x82) {
+            r->f0A++;
+        }
+        if (r->f0A >= 8) {
+            r->f0A = 8;
+            r->f08++;
+        }
+        v = 8 - r->f0A;
+        r->f40 = ((u32)v << 4) | ((u32)v << 12) | 0x02000000 | ((u32)v << 20);
+        break;
+    case 6:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        a2 = 0x80;
+        if (r->f38.w > 0x800) {
+            r->f0A += 0xA;
+            a2 = r->f0A <= 0x80 ? 0x80 - r->f0A : 0;
+        }
+        Stg_fx_color(r, a2);
+        if (a2 == 0) {
+            r->f38.w = 0;
+            r->f08++;
+        }
+        break;
+    default:
+        r->f44 = (u16)r->f44 + (u16)r->f46;
+        r->f38.w = (u16)r->f38.w + (u16)r->f44;
+        a2 = 0x80;
+        if (r->f44 <= 0) {
+            lim = D_8008A1A8[i];
+            if (r->f38.w < lim) {
+                goto effect_end;
+            }
+            r->f46 = 0;
+            r->f44 = D_8008A1AA[i];
+            if (D_8008A1AC[i] < r->f38.w) {
+                a2 = 0x80;
+            } else {
+                a2 = (s32)((u32)(r->f38.w - lim) << 7) / r->f38.w;
+            }
+        }
+        if (a2 < 0) {
+            a2 = 0;
+        }
+        Stg_fx_color(r, a2);
+        break;
+    }
+    Stg_fx_matrix(r);
+    return;
+effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
+    r->f38.w = 0;
+    r->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
+#endif
 
 void func_8004492C(void) {
 }
