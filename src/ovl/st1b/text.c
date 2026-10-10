@@ -85,13 +85,14 @@ extern u8 D_800989F8[];
 extern s8 D_800C1B61;
 extern u32 D_8010D204[];
 extern u32 D_8010D950[];
+typedef s32 StgFnR(StgRec *);
 
 s32 func_8001DA58(u32 arg0);
 void func_8001DA8C(u32 n);
 void func_80100A6C(void) {
     if (func_8001DA58(0x1FFU) == 0) {
         if (D_800C1B62 != 0xB) {
-            PS1_FN(StgFn, D_8010D950[D_800C1B61])((StgRec *)D_800989F8);
+            PS1_FN(StgFnR, D_8010D950[D_800C1B61])((StgRec *)D_800989F8);
         } else {
             func_8001DA8C(0x1FFU);
         }

@@ -342,7 +342,8 @@ void func_80101D40(StgHdlRec *h) {
 extern u8 D_80119D3C[];
 void func_80101E2C(s8 arg0);
 
-void func_80101D98(StgRec *arg0) {
+void func_80101D98(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     s32 i;
     u8 *base;
     u8 *p;
@@ -406,12 +407,12 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 extern s16 D_80098A72;
 
-void func_801024DC(StgHdlRec *arg0) {
-    if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+void func_801024DC(StgRec *h) {
+    if (((StgHdlRec *)h)->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
     }
     if (D_80098A72 == 0) {
-        arg0->pad0[4] = (u8) (arg0->pad0[4] + 1);
+        ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
     }
     func_8001EC0C();
     func_8001F070();
@@ -634,16 +635,16 @@ void func_8010444C(void *, void *);
 extern u8 D_800C4C4F;
 extern u32 D_8011A938[];
 
-void func_80103D5C(StgRec *arg0) {
+void func_80103D5C(ObjHdr *h) {
     u8 *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x4E0;
-    PS1_FN(StgFn, D_8011A938[arg0->f09])(arg0);
-    if (arg0->f0D == 0) {
-        func_80032488(arg0);
+    temp_s1 = (u8 *)(StgRec *)h + 0x4E0;
+    PS1_FN(StgFn, D_8011A938[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80032488((StgRec *)h);
     }
     if (D_800C4C4F == 0) {
-        func_8010444C(arg0, temp_s1);
+        func_8010444C((StgRec *)h, temp_s1);
     }
 }
 
