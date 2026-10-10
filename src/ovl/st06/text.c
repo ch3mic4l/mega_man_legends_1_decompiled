@@ -2686,19 +2686,6 @@ void func_80116A40(StgRec *arg0) {
     }
 }
 
-/* A 0x14-byte record set up from two tables indexed by the second argument (PS1-layout: offsets in the comments). */
-typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
-    s32 f0C;        /* 0x0C */
-    s32 f10;        /* 0x10 */
-} StgTabRec;
-STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
-
 extern s32 D_801257A4[];
 extern s32 D_80125810[];
 

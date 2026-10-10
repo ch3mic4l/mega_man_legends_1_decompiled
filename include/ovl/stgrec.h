@@ -158,7 +158,9 @@ typedef struct {
     u8 f395;        /* 0x395 */
     u8 pad396[0xAA];
     u16 f440;       /* 0x440 */
-    u8 pad442[0x126];
+    u8 pad442[0x9E];
+    u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
+    u8 pad4F4[0x74];
     s16 f568;       /* 0x568 */
     s16 f56A;       /* 0x56A */
     u8 pad56C[0x4];
@@ -271,10 +273,24 @@ STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
 STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
+STATIC_ASSERT(STG_OFF(StgRec, f4E0) == 0x4E0, stgrec_off_f4E0);
 STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
 STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
 STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
 #endif
+
+/* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    s32 f0C;        /* 0x0C */
+    s32 f10;        /* 0x10 */
+} StgTabRec;
+STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
 
 /* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
  * StgRec's f350, f352, f35C, f35E and f366, which the compiler reaches through the sub pointer already in a register). */
