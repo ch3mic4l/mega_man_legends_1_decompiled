@@ -1,0 +1,499 @@
+"""tools/tablecheck.py on invented units: a little-endian MIPS ELF written here (a function, a table, a few
+instructions) and a C source in a scratch tree. No game data, no build.
+
+What is checked: a table whose C handler has another type than the call (the finding line), a matching one (clean),
+an asm handler (never a finding), a table that nothing calls (unresolved, not a failure), a table installed by code
+into a record field (`sw rt, 0xA4(reg)`) and called through that field, a table of tables, a scratchpad slot
+called from main's C, a typedef'd function type and a declared function-pointer element, the `--funcs` filter and
+`--json`, a handler word in a record, and the setup errors (exit 2); the `--funcs` selection by dispatcher, initialised
+record words read from the ELF, qualifiers below the parameter's outermost level, and untagged record identity."""
+import json
+import shutil
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import tablecheck  # noqa: E402
+
+pytestmark = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-cpp") is None, reason="needs the MIPS cpp")
+
+BASE = 0x80100000
+
+
+def mips(op, rs=0, rt=0, imm=0):
+    return (op << 26) | (rs << 21) | (rt << 16) | (imm & 0xFFFF)
+
+
+JR_RA, NOP = 0x03E00008, 0
+
+
+def lui(rt, imm):
+    return mips(0x0F, 0, rt, imm)
+
+
+def addiu(rt, rs, imm):
+    return mips(0x09, rs, rt, imm)
+
+
+def sw(rt, off, base):
+    return mips(0x2B, base, rt, off)
+
+
+def write_elf(path, code, data, funcs, objects, data_addr=BASE + 0x100):
+    """An ELF32 LE MIPS file: .text at BASE with `code` (words), .data at `data_addr` with `data` (words), a symbol
+    table with FUNC symbols `funcs` {name: (addr, size)} and OBJECT symbols `objects` {name: (addr, size)}."""
+    text = b"".join(struct.pack("<I", w) for w in code)
+    dat = b"".join(struct.pack("<I", w) for w in data)
+    shstr = b"\0.text\0.data\0.symtab\0.strtab\0.shstrtab\0"
+    names = {n: shstr.index(n.encode()) for n in (".text", ".data", ".symtab", ".strtab", ".shstrtab")}
+    strtab, symtab = b"\0", struct.pack("<IIIBBH", 0, 0, 0, 0, 0, 0)
+    for table, typ in ((funcs, 2), (objects, 1)):
+        for name, (addr, size) in table.items():
+            symtab += struct.pack("<IIIBBH", len(strtab), addr, size, (1 << 4) | typ, 0, 1 if typ == 2 else 2)
+            strtab += name.encode() + b"\0"
+    parts = [text, dat, symtab, strtab, shstr]
+    off = 52
+    offs = []
+    for part in parts:
+        offs.append(off)
+        off += len(part)
+    shoff = (off + 3) & ~3
+    sh = [struct.pack("<IIIIIIIIII", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)]
+    sh.append(struct.pack("<IIIIIIIIII", names[".text"], 1, 7, BASE, offs[0], len(text), 0, 0, 4, 0))
+    sh.append(struct.pack("<IIIIIIIIII", names[".data"], 1, 3, data_addr, offs[1], len(dat), 0, 0, 4, 0))
+    sh.append(struct.pack("<IIIIIIIIII", names[".symtab"], 2, 0, 0, offs[2], len(symtab), 4, 1, 4, 16))
+    sh.append(struct.pack("<IIIIIIIIII", names[".strtab"], 3, 0, 0, offs[3], len(strtab), 0, 0, 1, 0))
+    sh.append(struct.pack("<IIIIIIIIII", names[".shstrtab"], 3, 0, 0, offs[4], len(shstr), 0, 0, 1, 0))
+    header = b"\x7fELF\x01\x01\x01" + b"\0" * 9 + struct.pack("<HHIIIIIHHHHHH", 2, 8, 1, BASE, 0, shoff, 0, 52, 32, 0, 40, 6, 5)
+    blob = header + b"".join(parts)
+    blob += b"\0" * (shoff - len(blob)) + b"".join(sh)
+    Path(path).write_bytes(blob)
+
+
+COMMON_H = """
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef signed int s32;
+#define PS1_FN(T, v) ((T *)(v))
+#define PS1_P(T, v) ((T *)(v))
+#define PS1_A(p) ((u32)(p))
+typedef struct { u8 pad0[0x8]; u8 f08; u8 pad9[0x9B]; u32 fA4; } Rec;
+typedef void RecFn(Rec *);
+typedef void (*PtrFn)(Rec *);
+"""
+
+
+def tree(tmp_path, source, *, main=None):
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include" / "common.h").write_text(COMMON_H)
+    unit = tmp_path / "src" / "ovl" / "stzz"
+    unit.mkdir(parents=True)
+    (unit / "text.c").write_text('#include "common.h"\n' + source)
+    if main:
+        (tmp_path / "src" / "main").mkdir(parents=True)
+        (tmp_path / "src" / "main" / "m.c").write_text('#include "common.h"\n' + main)
+    return tmp_path
+
+
+def run(tmp_path, capsys, elf, *args):
+    code = tablecheck.main(["--root", str(tmp_path), "--unit", "stzz", "--elf", str(elf), *args])
+    cap = capsys.readouterr()
+    return code, cap.out, cap.err
+
+
+FUNC_SIZE = 8                     # two words each: jr ra; nop
+A, B, C = BASE, BASE + 8, BASE + 16
+TABLE = BASE + 0x100
+
+
+def table_elf(tmp_path, words=(A, B, C), extra_code=(), extra_funcs=None, objects=None):
+    code = [JR_RA, NOP] * 3 + list(extra_code)
+    funcs = {"func_80100000": (A, 8), "func_80100008": (B, 8), "func_80100010": (C, 8), **(extra_funcs or {})}
+    write_elf(tmp_path / "stzz.elf", code, list(words), funcs, objects or {"D_80100100": (TABLE, 4 * len(words))})
+    return tmp_path / "stzz.elf"
+
+
+def test_mismatched_handler_is_reported(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "src/ovl/stzz/text.c:" in out
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100010 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100008" not in out
+    assert "2 mismatch" in out
+
+
+def test_matching_table_is_clean(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 0 and "clean" in out
+
+
+def test_asm_handlers_and_uncalled_tables(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void run(Rec *r) { }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--verbose")
+    assert code == 0
+    assert "unresolved: stzz: D_80100100: 1 C function(s): func_80100000" in out
+
+
+def test_return_type_and_parameter_count_differ(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+s32 func_80100000(Rec *arg0) { return 0; }
+void func_80100008(Rec *arg0, s32 arg1) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100000 (definition s32 (Rec *))" in out
+    assert "func_80100008 (definition void (Rec *, s32))" in out
+    assert "func_80100010" not in out
+
+
+def test_typedef_chain_and_pointer_typedef_compare_equal(tmp_path, capsys):
+    tree(tmp_path, """
+typedef RecFn AlsoRecFn;
+typedef Rec *RecP;
+extern u32 D_80100100[];
+void func_80100000(RecP arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *const arg0) {}
+void run(Rec *r) { PS1_FN(AlsoRecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 0, out
+
+
+def test_table_installed_into_a_record_field(tmp_path, capsys):
+    # func_80100018 (code): lui v0,hi; addiu v0,v0,lo; sw v0,0xA4(s3): stores the table address at +0xA4 of a record
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), sw(2, 0xA4, 19), JR_RA, NOP]
+    tree(tmp_path, """
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, PS1_P(u32, r->fA4)[1])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 20)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100008" not in out and "func_80100010" not in out
+
+
+def test_install_through_a_branch_target_is_not_followed(tmp_path, capsys):
+    # the same install with a branch target between lui and sw: the constant is not trusted, the call stays unresolved
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), mips(5, 0, 0, 1), NOP, sw(2, 0xA4, 19), JR_RA, NOP]
+    tree(tmp_path, """
+void func_80100000(void) {}
+void run(Rec *r) { PS1_FN(RecFn, PS1_P(u32, r->fA4)[1])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 28)})
+    code, out, _ = run(tmp_path, capsys, elf, "--verbose")
+    assert code == 0
+    assert "unresolved" in out
+
+
+def test_table_of_tables(tmp_path, capsys):
+    sub = BASE + 0x108
+    words = [sub, 0, A, B, C]
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(void) {}
+void run(Rec *r) { PS1_FN(RecFn, PS1_P(u32, D_80100100[0])[r->f08])(r); }
+""")
+    elf = table_elf(tmp_path, words=words, objects={"D_80100100": (TABLE, 8), "D_80100108": (sub, 12)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100010 (definition void (void)) is called through D_80100108 as void (Rec *)" in out
+
+
+def test_scratchpad_slot_called_from_main(tmp_path, capsys):
+    # the unit stores the table at the scratchpad slot 0x1F80005C; main's C calls the slot's table as RecFn
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_anonymous_record_typedefs_of_two_translation_units_compare_by_members(tmp_path, capsys):
+    # main and the unit each declare `typedef struct {...} Hdr;` (no tag): the same members are the same type, another member list is not
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+typedef struct { s32 flag; u8 kind; } Hdr;
+typedef struct { s32 flag; u8 other; } Hdr2;
+void func_80100000(Hdr *arg0) {}
+void func_80100008(Hdr2 *arg0) {}
+void func_80100010(Hdr *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+typedef struct { s32 flag; u8 kind; } Hdr;
+typedef void HdrFn(Hdr *);
+void drive(Hdr *r) { PS1_FN(HdrFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->kind])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100008 (definition void (Hdr2 *)) is called through D_80100100 as void (Hdr *)" in out
+    assert "func_80100000" not in out and "func_80100010" not in out
+
+
+def test_declared_function_pointer_table_and_handler_word(tmp_path, capsys):
+    tree(tmp_path, """
+extern PtrFn D_80100100[];
+extern u32 D_80100200;
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { D_80100100[r->f08](r); PS1_FN(RecFn, D_80100200)(r); }
+""")
+    elf = table_elf(tmp_path, objects={"D_80100100": (TABLE, 12)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_locals_assigned_from_a_table(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { u32 *t; u32 fn; t = D_80100100; fn = t[r->f08]; PS1_FN(RecFn, fn)(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1 and "func_80100000" in out
+
+
+def test_funcs_filter_and_json(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void func_80100008(u8 *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    elf = table_elf(tmp_path)
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "func_80100008")
+    assert code == 1
+    assert "func_80100008" in out and "func_80100000" not in out
+    code, out, _ = run(tmp_path, capsys, elf, "--json")
+    data = json.loads(out)
+    assert code == 1
+    assert {f["func"] for f in data["findings"]} == {"func_80100000", "func_80100008"}
+    assert data["findings"][0]["table"] == "D_80100100"
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "func_80100010")
+    assert code == 0
+
+
+def test_one_handler_called_two_ways_is_reported_for_each(tmp_path, capsys):
+    tree(tmp_path, """
+typedef void OtherFn(u8 *);
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[0])(r); PS1_FN(OtherFn, D_80100100[1])((u8 *)r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert out.count("is called through D_80100100 as void (u8 *)") == 3
+
+
+def test_setup_errors(tmp_path, capsys):
+    tree(tmp_path, "void func_80100000(void) {}\n")
+    code, _, err = run(tmp_path, capsys, tmp_path / "missing.elf")
+    assert code == 2 and "missing.elf" in err
+    bad = tmp_path / "bad.elf"
+    bad.write_bytes(b"not an elf")
+    code, _, err = run(tmp_path, capsys, bad)
+    assert code == 2 and "not a little-endian ELF32" in err
+    tree_ = tmp_path / "other"
+    tree_.mkdir()
+    code = tablecheck.main(["--root", str(tree_), "--unit", "stzz", "--elf", str(table_elf(tmp_path))])
+    assert code == 2
+    assert "no C files" in capsys.readouterr().err
+
+
+# --- the r2 review's findings ----------------------------------------------------------------------------------
+
+def test_funcs_selecting_a_dispatcher_reports_its_calls_of_existing_handlers(tmp_path, capsys):
+    # the handlers are not selected (they are pre-existing C): the dispatcher that was converted is, and its call is wrong
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void old_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+void new_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+void other(Rec *r) { }
+""")
+    elf = table_elf(tmp_path)
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "new_dispatch")
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *) [call in new_dispatch at " in out
+    assert "old_dispatch" not in out and "func_80100008" not in out
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "other", "func_80100010")
+    assert code == 0
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "old_dispatch", "new_dispatch", "--json")
+    data = json.loads(out)
+    assert code == 1 and {f["caller"] for f in data["findings"]} == {"old_dispatch", "new_dispatch"}
+    # the handler itself selected: one finding for it however many dispatchers call it, without the "[call in" tail
+    code, out, _ = run(tmp_path, capsys, elf, "--funcs", "func_80100000")
+    assert code == 1 and out.count("func_80100000 (definition") == 1 and "[call in" not in out
+
+
+def test_a_preexisting_dispatcher_cannot_hide_a_selected_one(tmp_path, capsys):
+    # the unselected dispatcher comes first in the source and calls the same table with the same type
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void a_first(Rec *r) { PS1_FN(RecFn, D_80100100[0])(r); }
+void z_last(Rec *r) { PS1_FN(RecFn, D_80100100[1])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--funcs", "z_last", "--json")
+    data = json.loads(out)
+    assert code == 1 and [(f["func"], f["caller"]) for f in data["findings"]] == [("func_80100000", "z_last")]
+
+
+RECORD_SRC = """
+typedef struct { u32 pad; u32 callback; } CallRec;
+extern CallRec D_80100110;
+void func_80100000(Rec *arg0) {}
+void func_80100008(void) {}
+void func_80100010(Rec *arg0) {}
+"""
+RECORD_WORDS = [A, B, C, 0, 0, B]            # D_80100100 (3 words), D_80100110: {pad 0, callback B}
+RECORD_OBJECTS = {"D_80100100": (TABLE, 12), "D_80100110": (TABLE + 0x10, 8)}
+
+
+def test_an_initialised_record_field_holds_the_handler(tmp_path, capsys):
+    tree(tmp_path, RECORD_SRC + "void run(Rec *r) { PS1_FN(RecFn, D_80100110.callback)(r); }")
+    elf = table_elf(tmp_path, words=RECORD_WORDS, objects=RECORD_OBJECTS)
+    code, out, _ = run(tmp_path, capsys, elf, "--verbose")
+    assert code == 1
+    assert "func_80100008 (definition void (void)) is called through D_80100110 as void (Rec *)" in out
+    assert "unresolved: stzz: D_80100110" not in out
+    # the right type is clean and the word counts as reached
+    (tmp_path / "src/ovl/stzz/text.c").write_text(
+        (tmp_path / "src/ovl/stzz/text.c").read_text().replace("void func_80100008(void) {}", "void func_80100008(Rec *a) {}"))
+    code, out, _ = run(tmp_path, capsys, elf, "--verbose")
+    assert code == 0 and "unresolved: stzz: D_80100110" not in out
+
+
+def test_an_initialised_record_field_holds_a_table(tmp_path, capsys):
+    words = [A, B, C, 0, 0, TABLE]               # D_80100110: {pad 0, table D_80100100}
+    tree(tmp_path, """
+typedef struct { u32 pad; u32 tbl; } TblRec;
+extern TblRec D_80100110;
+void func_80100000(Rec *arg0) {}
+void func_80100008(u8 *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, PS1_P(u32, D_80100110.tbl)[1])(r); }
+""")
+    elf = table_elf(tmp_path, words=words, objects=RECORD_OBJECTS)
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100008 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_qualifiers_below_the_parameter_level_are_kept(tmp_path, capsys):
+    tree(tmp_path, """
+typedef void PtrFn2(Rec **);
+extern u32 D_80100100[];
+void func_80100000(const Rec *arg0) {}
+void func_80100008(Rec *const arg0) {}
+void func_80100010(const Rec *const arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100000 (definition void (const Rec *))" in out
+    assert "func_80100010 (definition void (const Rec * const))" in out
+    assert "func_80100008" not in out and out.count("is called through") == 2
+
+
+def test_nested_pointer_qualifiers_and_top_level_scalar_qualifiers(tmp_path, capsys):
+    tree(tmp_path, """
+typedef void PFn(Rec **, s32);
+extern u32 D_80100100[];
+void func_80100000(Rec *const *arg0, s32 arg1) {}
+void func_80100008(Rec **arg0, const s32 arg1) {}
+void func_80100010(Rec **const arg0, volatile s32 arg1) {}
+void run(Rec **r) { PS1_FN(PFn, D_80100100[0])(r, 0); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100000" in out and "func_80100008" not in out and "func_80100010" not in out
+
+
+def test_two_untagged_records_of_one_unit_are_different_types(tmp_path, capsys):
+    tree(tmp_path, """
+typedef struct { s32 x; } R1;
+typedef struct { s32 x; } R2;
+typedef void R1Fn(R1 *);
+extern u32 D_80100100[];
+void func_80100000(R1 *arg0) {}
+void func_80100008(R2 *arg0) {}
+void func_80100010(R1 *arg0) {}
+void run(R1 *r) { PS1_FN(R1Fn, D_80100100[0])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100008 (definition void (R2 *)) is called through D_80100100 as void (R1 *)" in out
+    assert "func_80100000" not in out and "func_80100010" not in out
+
+
+def test_untagged_records_of_two_units_differ_in_array_bounds(tmp_path, capsys):
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+typedef struct { s32 flag; u8 bytes[2]; } Hdr;
+typedef struct { s32 flag; u8 bytes[1]; } Hdr1;
+void func_80100000(Hdr1 *arg0) {}
+void func_80100008(Hdr *arg0) {}
+void func_80100010(Hdr1 *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+typedef struct { s32 flag; u8 bytes[1]; } Hdr;
+typedef void HdrFn(Hdr *);
+void drive(Hdr *r) { PS1_FN(HdrFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->flag])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100008 (definition void (Hdr *)) is called through D_80100100 as void (Hdr *)" in out
+    assert "func_80100000" not in out and "func_80100010" not in out

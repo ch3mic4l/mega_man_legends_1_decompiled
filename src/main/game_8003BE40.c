@@ -2182,7 +2182,17 @@ clear:
     return ret;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042208);
+extern s16 D_800B521E[]; /* not $gp in the asm: [] */
+extern s8 D_800B55F9[];  /* not $gp in the asm: [] */
+
+/* Sets the flag D_800B55F9 and returns 1, unless the halfword D_800B521E is negative: then returns 0. */
+s32 func_80042208(void) {
+    if (D_800B521E[0] >= 0) {
+        D_800B55F9[0] = 1;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_8004324C(void *rec);
 s16 func_8001B2F0(s32 voice);

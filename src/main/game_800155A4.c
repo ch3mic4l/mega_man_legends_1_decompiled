@@ -90,7 +90,6 @@ void func_80053A30(void);
 void func_80063BA8(void);
 void func_80063EF0(void);
 void func_800665E8(void);
-void func_8001B33C(); /* unprototyped on purpose: the original callers pass the VAB area or nothing and the routine ignores it (game_80017618.c) */
 void func_80017C30(s32);
 void func_8001DCD0(s32);
 void func_80013420(void);

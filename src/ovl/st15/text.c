@@ -7,8 +7,8 @@
 
 extern u32 D_801084FC;
 extern s16 D_80108500;
-void func_8002D320(s32, s32, s32);
-s32 func_8002D404(s32, s32, s32, s32);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801084F4;
 extern s16 D_801084F8;
 

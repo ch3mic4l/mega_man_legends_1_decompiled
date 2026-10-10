@@ -46,7 +46,6 @@ void func_80017C30(s32);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
-void func_8001B33C(); /* unprototyped on purpose: the original callers pass the VAB area or nothing and the routine ignores it (game_80017618.c) */
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
@@ -57,7 +56,7 @@ void func_8002EE90(s32, s32);
 void func_8005DC10(s32);
 void func_80039820(void);
 void func_80031824(u8 *);
-void func_8002F9C4(StgRec *, u8 *);
+void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void func_800319F4(u8 *);
 
@@ -307,7 +306,7 @@ void func_801006A8(StgRec *o) {
 /* An object-loop handler (D_80100C88[10][71], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010080C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((StgRec *)h, 0);
+        func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x200020;
         *(u32 *)&((StgRec *)h)->f15C = 0x20; /* PS1-layout: f15C and f15E as one word, f15E is then set */
         ((StgRec *)h)->f15E = 0x4210;

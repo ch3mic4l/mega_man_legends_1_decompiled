@@ -143,7 +143,6 @@ extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8001B33C(); /* unprototyped on purpose: the original callers pass the VAB area or nothing and the routine ignores it (game_80017618.c) */
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
@@ -2406,7 +2405,7 @@ void func_8010D768(StgRec *arg0) {
 
 void func_8010D7A4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4DC[arg0->f09])(arg0);
-    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos); /* 0x1C, then 0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
