@@ -155,7 +155,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
- * bit 28 of D_800B5338 and adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits, with the top byte set to 1 above them. */
+ * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
 void func_800441CC(u8 *arg0) {
     StgInitRec *r = (StgInitRec *)arg0;
     s32 v;
@@ -245,8 +245,8 @@ static void Stg_fx_color(StgInitRec *r, s32 a2) {
 
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
  * kind then derives a grey level a2 from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
- * but the end turn the scale matrix (Stg_fx_matrix). A zero or -1 divisor of the default kind is the original's break trap; not run.
- * FUNCTIONAL: test src/pc/functest/func_8004441C.c. */
+ * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
+ * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. */
 void func_8004441C(u8 *arg0) {
     StgInitRec *r = (StgInitRec *)arg0;
     s32 a2, lim, v;
