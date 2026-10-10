@@ -2778,7 +2778,9 @@ void func_801272A8(void) {}
 
 extern u32 D_80137618[];
 
-void func_801272B0(StgRec *arg0) {
+void func_801272B0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
     PS1_FN(StgFn, D_80137618[arg0->f08])(arg0);
 }
 

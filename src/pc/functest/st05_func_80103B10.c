@@ -217,14 +217,17 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static s32 h_q(u32 n) {
     return (s32)call(K_DA58, n, 0, 0);
 }
-static void cb_a(void *c) {
+static void cb_a(TitleCtl *c) {
     call(K_CBA, hoff(c), 0, 0);
 }
-static void cb_b(void *c) {
+static void cb_b(TitleCtl *c) {
     call(K_CBB, hoff(c), 0, 0);
 }
 
-static const Ps1FnEntry r4_e[] = {{CB_A, (void (*)(void))cb_a}, {CB_B, (void (*)(void))cb_b}};
+/* the callbacks' type as func_80103B10 calls them (TitleFn): the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+static TitleFn *const cb_a_fn = cb_a;
+static TitleFn *const cb_b_fn = cb_b;
+static const Ps1FnEntry r4_e[] = {{CB_A, (void (*)(void))cb_a_fn}, {CB_B, (void (*)(void))cb_b_fn}};
 static const char *const r4_n[] = {"cb_a", "cb_b"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 2, NULL, 0};
 

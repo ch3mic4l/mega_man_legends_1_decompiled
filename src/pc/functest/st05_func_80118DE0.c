@@ -231,7 +231,12 @@ static void h_c(u8 *r, u8 *s) {
     handler(2, r, s);
 }
 
-static const Ps1FnEntry r4_e[] = {{H_A, (void (*)(void))h_a}, {H_B, (void (*)(void))h_b}, {H_C, (void (*)(void))h_c}};
+/* the handlers' type as func_80118DE0 calls them (St05ObjFn of text.c); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+typedef void HandlerFn(u8 *, u8 *);
+static HandlerFn *const h_a_fn = h_a;
+static HandlerFn *const h_b_fn = h_b;
+static HandlerFn *const h_c_fn = h_c;
+static const Ps1FnEntry r4_e[] = {{H_A, (void (*)(void))h_a_fn}, {H_B, (void (*)(void))h_b_fn}, {H_C, (void (*)(void))h_c_fn}};
 static const char *const r4_n[] = {"h_a", "h_b", "h_c"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
