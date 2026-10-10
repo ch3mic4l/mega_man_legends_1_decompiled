@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "playerpos.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -13,18 +14,19 @@ void func_80043F34(u8 *arg0) {
 
 typedef struct {
     u8 f00;
-    u8 pad1;
+    u8 f01;
     u8 f02;
     u8 f03;
     u8 pad4[4];
     u8 f08;
-    u8 pad9;
+    u8 f09;
     u8 f0A;
     u8 f0B;
     s8 f0C;
     s8 f0D;
     s8 f0E;
-    u8 pad0F[0x9];
+    s8 f0F;
+    u8 pad10[0x8];
     s32 f18;
     s32 f1C;
     s32 f20;
@@ -137,7 +139,74 @@ clear_state:
     }
 }
 
+extern u32 D_8008A214[]; /* per f09 of the record: PS1 code address of its handler */
+extern u8 D_80097DDC[];  /* a byte per f0D */
+extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
+extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
+extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_800441CC.c); the title-rung RAM compare (M7)
+ * is pending. Match attempt (about 2 hours, permuter 20 min): see docs/hard.md. */
+/* The per-step handler of the stage effect record (the one func_80043F70 sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
+ * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
+ * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
+ * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
+ * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
+ * bit 28 of D_800B5338 and adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits, with the top byte set to 1 above them. */
+void func_800441CC(u8 *arg0) {
+    StgInitRec *r = (StgInitRec *)arg0;
+    s32 v;
+    s32 a3;
+    s32 dx, dy, dz, lim;
+
+    PS1_FN(ObjFn, D_8008A214[r->f09])(arg0);
+    v = D_80097DDC[r->f0D];
+    switch (r->f0E) {
+    case 0:
+        if (r->f03 & 0x40) {
+            a3 = 0xA000;
+        } else if (r->f03 == 6) {
+            if (r->f0F == 0) {
+                func_800341BC((u8 *)&r->f38, r->f38.w / 2, 0, 0xC000, r->f01, D_800986C0, 0x31000000, 0, 0x80);
+                return;
+            }
+            dx = D_800B51C4[0] - r->f38.x;
+            dy = D_800B51C6[0] - r->f38.y;
+            dz = D_800B51C8[0] - r->f38.z;
+            lim = r->f38.w / 2;
+            if ((u32)(lim * lim) >= (u32)(dx * dx + dy * dy + dz * dz) && D_800B5224[0] == 0) {
+                D_800B5338[0] |= 0x10000000;
+                switch (r->f0F) {
+                case 2:
+                    v = 0x30;
+                    break;
+                case 3:
+                    v = 0x40;
+                    break;
+                default:
+                    v = 0x20;
+                    break;
+                }
+                D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + v) | 0x01000000;
+            }
+            return;
+        } else {
+            a3 = 0xC000;
+        }
+        break;
+    case 1:
+        a3 = 0x4000;
+        break;
+    default:
+        return;
+    }
+    func_800341BC((u8 *)&r->f38, r->f38.w / 2, 0, a3, r->f01, D_800986C0, v | 0x10000000, 0, 0x80);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
 
