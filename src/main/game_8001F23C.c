@@ -5855,6 +5855,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031DCC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031E60);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031EF0); the stage-rung RAM compare (M7) is pending. Not matched: the asm
+ * computes the second window's offset before the first test and keeps `base2 - 0x800` unfolded (addiu -0x800 then subu); 22 differing lines at best
+ * (score 643), the permuter's 10 minutes found nothing under 585. */
+/* Is the bearing from a to b (func_80031198, 0..0xFFF) inside two windows? The first window starts at base1 and is w1 * 2 wide (w1 as a halfword), the second
+ * starts at base2 - 0x800 and is w2 * 2 wide; both are tested modulo 0x1000 and the result is 1 only when the bearing is inside both. */
+s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) {
+    s32 ang;
+    s32 x;
+
+    ang = func_80031198(a, b);
+    x = (w2 + (ang - (base2 - 0x800))) & 0xFFF;
+    if (((s32)(w1 << 0x10) >> 0xF) < ((w1 + (ang - base1)) & 0xFFF)) {
+        return 0;
+    }
+    return ((s32)(w2 << 0x10) >> 0xF) >= x;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031EF0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031F84);
