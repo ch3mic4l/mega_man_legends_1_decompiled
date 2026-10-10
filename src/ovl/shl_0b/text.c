@@ -10,6 +10,8 @@ extern u8 D_800D8F98[];
 
 typedef void ShlFn(u8 *);
 
+typedef struct { u8 b[8]; } B8;   /* an 8-byte block copied as bytes (lwl/lwr pairs in the asm), byte-aligned */
+
 void func_80051BAC(u8 *rec);
 
 /* PS1-layout: the parts of the record of the SHL effect handlers that these functions read and write (offsets in the
@@ -33,7 +35,16 @@ typedef struct {
     s32 f38;        /* 0x38 */
     s32 f3C;        /* 0x3C */
     s32 f40;        /* 0x40 */
-    u8 pad44[0x68];
+    s16 f44;        /* 0x44 */
+    u16 f46;        /* 0x46 */
+    s16 f48;        /* 0x48 */
+    u8 pad4A[0x4];
+    u16 f4E;        /* 0x4E */
+    u8 pad50[0x24];
+    u8 f74;         /* 0x74 */
+    u8 pad75[0x7];
+    s16 f7C;        /* 0x7C */
+    u8 pad7E[0x2E];
     u16 fAC;        /* 0xAC */
     u16 fAE;        /* 0xAE */
     u16 fB0;        /* 0xB0 */
@@ -55,7 +66,58 @@ void func_800D8804(u8 *rec) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8854);
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8AAC);
+void func_80031930(u8 *arg0);
+s32 func_80037694(u8 *rec, s32 arg1);
+s32 func_80048C60(s16 *arg0);
+void func_8004AC8C(u8 *rec, s32 arg1);
+s32 func_8004B414(u8 *rec);
+void func_800D8E64(ShlFxRec *arg0, s32 arg1);
+
+void func_800D8EF4(u8 *rec);
+
+void func_800D8AAC(u8 *arg0) {
+    ShlFxRec *r = (ShlFxRec *)arg0;
+    s32 temp_v0_2;
+    u16 temp_a1;
+    u16 temp_v0;
+    u16 temp_v1;
+
+    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
+        func_800D8EF4((u8 *)r);
+        func_80031930((u8 *)r);
+        return;
+    }
+    r->f34 = r->f1C;
+    r->f38 = r->f20;
+    r->f3C = r->f24;
+    r->f40 = r->f28;
+    *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
+    r->f46 = (u16)(r->f46 + r->f4E);
+    r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
+    r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
+    r->f20 = r->f20 + (s32)((u32)(s32)(s16)r->f46 << 8);
+    temp_v0 = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper half of f1C */
+    temp_a1 = *(u16 *)((u8 *)r + 0x22); /* PS1-layout: the upper half of f20 */
+    temp_v1 = *(u16 *)((u8 *)r + 0x26); /* PS1-layout: the upper half of f24 */
+    r->f14 = temp_v0;
+    r->fAC = temp_v0;
+    r->f18 = temp_v1;
+    r->fB0 = temp_v1;
+    r->f16 = temp_a1;
+    r->fAE = temp_a1;
+    temp_v0_2 = func_8004B414((u8 *)r);
+    if (temp_v0_2 >= 0) {
+        if (temp_v0_2 & 0x1000) {
+            r->f74 = 0;
+            r->f08 = 2;
+        }
+        func_8004AC8C((u8 *)r + 0x44, temp_v0_2);
+    } else {
+        r->f74 = 0;
+        r->f08 = 2;
+    }
+    func_800D8E64(r, 0x4000);
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8C1C);
 

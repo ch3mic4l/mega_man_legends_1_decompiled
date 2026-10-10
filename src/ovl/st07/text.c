@@ -685,7 +685,56 @@ void func_80101C08(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101C30);
+void func_80101C30(StgHdlRec *h) {
+    StgRec *c1;
+    StgRec *c2;
+
+    if (((StgRec *)h)->f10 == 0) {
+        c1 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        c1->f09 = 0xB;
+        c1->state = 0;
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f30); /* PS1-layout */
+        *(u8 *)c2 |= 2;
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2->f56 = 0x955;
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2->f56 = 0x555;
+        c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        c1->f0C = 1;
+        c1->f09 = 7;
+        c1->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x78) {
+        c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        c1->f0C = 0;
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f34); /* PS1-layout */
+        c2->f110 = 9;
+        c2->f09 = 7;
+        c2->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x7B) {
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2->f110 = 9;
+        c2->f09 = 7;
+        c2->state = 0;
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2->f110 = 9;
+        c2->f09 = 7;
+        c2->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x81) {
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f40);
+        c2->f110 = 9;
+        c2->f09 = 7;
+        c2->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x83) {
+        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f44); /* PS1-layout */
+        c2->f110 = 9;
+        c2->f09 = 7;
+        c2->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101D5C);
 
@@ -1143,7 +1192,38 @@ void func_80103194(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801031F0);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103318);
+void func_801031F0(void *);
+extern u8 D_800C4C48[];
+extern s32 D_800C4C64;
+extern u32 D_80108C20, D_80108C24;
+extern u32 D_80106720[], D_801067F4[];
+
+/* One entry of the two schedules (D_80108C20, D_80108C24): f0 is 0xFF in its low byte at the end, f2 and f4 are the keys. */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} SceneEnt;
+
+void func_80103318(StgRec *arg0) {
+    u8 *scene;
+    SceneEnt *e;
+
+    scene = D_800C4C48;
+    e = PS1_P(SceneEnt, D_80108C20);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+        D_80108C10 = D_80106720[e->f4];
+        func_80103138(arg0);
+        D_80108C20 += 6;
+    }
+    e = PS1_P(SceneEnt, D_80108C24);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        D_80108C18 = D_801067F4[e->f4];
+        func_80103194(arg0);
+        D_80108C24 += 6;
+    }
+    func_801031F0(arg0);
+}
 
 extern u8 D_8010682C[], D_80106844[], D_8010687C[], D_801068AC[];
 extern u32 D_80108C20, D_80108C24; /* two addresses (PS1-layout words) */
@@ -1226,7 +1306,7 @@ void func_80103730(StgRec *arg0) {
     }
 }
 
-void func_80103318(void *);
+void func_80103318(StgRec *);
 extern u32 D_801068E8[];
 
 void func_8010377C(StgRec *arg0) {
@@ -1248,7 +1328,7 @@ void func_80103810(StgRec *arg0) {
     PS1_FN(StgFn, D_80106908[arg0->f08])(arg0);
 }
 
-extern u8 D_800C4C50, D_800C4C51;
+extern u8 D_800C4C51;
 
 /* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
  * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
@@ -1374,7 +1454,32 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C10);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C6C);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103D94);
+void func_80103BB4(StgRec *);
+void func_80103C10(StgRec *);
+void func_80103C6C(StgRec *);
+extern u32 D_80106A38[], D_80106AC8[];
+extern u32 D_80108C28, D_80108C30;
+extern u32 D_80108C38, D_80108C3C;
+
+void func_80103D94(StgRec *arg0) {
+    u8 *scene;
+    SceneEnt *e;
+
+    scene = D_800C4C48;
+    e = PS1_P(SceneEnt, D_80108C38);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+        D_80108C28 = D_80106A38[e->f4];
+        func_80103BB4(arg0);
+        D_80108C38 += 6;
+    }
+    e = PS1_P(SceneEnt, D_80108C3C);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        D_80108C30 = D_80106AC8[e->f4];
+        func_80103C10(arg0);
+        D_80108C3C += 6;
+    }
+    func_80103C6C(arg0);
+}
 
 extern u8 D_80106B0C[], D_80106B20[], D_80106B7C[];
 extern u32 D_80108C38, D_80108C3C; /* two addresses (PS1-layout words) */
@@ -1485,7 +1590,7 @@ void func_801042D4(StgRec *arg0) {
     }
 }
 
-void func_80103D94(void *);
+void func_80103D94(StgRec *);
 extern u32 D_80106BCC[];
 
 void func_80104320(StgRec *arg0) {
@@ -1511,7 +1616,10 @@ void func_801043F0(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801043F8);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104520);
+void func_80104520(StgRec *arg0) {
+    *(u16 *)&arg0->f0C += 0x18; /* PS1-layout */
+    *(u16 *)&arg0->f0E += 0x14; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010453C);
 
@@ -1555,7 +1663,6 @@ void func_8010470C(StgFx *a) {
     a->f09++;
 }
 
-extern u8 D_800C4C50;
 
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
