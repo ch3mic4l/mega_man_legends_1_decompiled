@@ -2955,7 +2955,47 @@ s32 func_8011953C(s16 x, s16 z, u32 d) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119718);
+void func_8011986C(u8 *, u16 *);
+
+/* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
+ * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
+ * counter +8 counts, func_8011986C every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
+ * once (bit 0x800); above 0x240000 the bit is cleared. */
+void func_80119718(u8 *rec, u16 *s) {
+    if (rec[0xAC] == 1) {
+        s[0] &= 0xFF7F;
+    }
+    if (s[0] & 0x80) {
+        if (s[0] & 0x100) {
+            if (!(s[4] & 3)) {
+                func_8011986C(rec, s);
+            }
+            s[4] = s[4] + 1;
+        } else {
+            if (((StgRec *)rec)->f54 >= 0x200) {
+                ((StgRec *)rec)->f54 = 0x200;
+                s[0] |= 0x100;
+            } else {
+                ((StgRec *)rec)->f54 += 0x20;
+            }
+        }
+    } else {
+        s[4] = 0;
+        s[0] &= 0xFEFF;
+        if (((StgRec *)rec)->f54 > 0) {
+            ((StgRec *)rec)->f54 -= 0x20;
+        }
+    }
+    if ((u32)((StgRec *)rec)->f80 <= 0x8FFFF) {
+        if (!(s[0] & 0x800)) {
+            s[0] |= 0x800;
+            func_8001A050(0x150, &((StgRec *)rec)->pos);
+        }
+    }
+    if ((u32)((StgRec *)rec)->f80 > 0x240000) {
+        s[0] &= 0xF7FF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011986C);
 
