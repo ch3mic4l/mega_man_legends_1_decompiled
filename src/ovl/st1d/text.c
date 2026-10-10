@@ -6,6 +6,7 @@
 #include "scene.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
+#include "plwork.h"
 
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
@@ -392,7 +393,25 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80107788);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80107AF0);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80107EB8);
+void func_801083E4(void);
+extern u32 D_80114C88[];
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+
+void func_80107EB8(StgRec *arg0) {
+    s16 temp_v0;
+
+    if (arg0->f328 & 2) {
+        func_801083E4();
+    }
+    PS1_FN(StgFn, D_80114C88[arg0->f09])(arg0);
+    temp_v0 = arg0->f332;
+    if (temp_v0 != 0) {
+        arg0->f332 = (s16)(temp_v0 - 1);
+    }
+    if (!(arg0->f328 & 8)) {
+        func_80051B68((u8 *)arg0, 3, -1, 0U);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80107F58);
 
@@ -909,7 +928,49 @@ void func_80111BA8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111BEC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80111C1C);
+void func_80042314(u8 *arg0);
+extern u16 D_800C3560;
+extern u16 D_800C3562;
+extern u16 D_800C3564;
+extern u16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern u8 D_800C356F;
+extern s8 D_800C3570;
+extern u8 D_800C3571;
+extern u8 D_80115258[];
+extern u8 D_8011525A[];
+extern u8 D_8011525C[];
+extern u8 D_8011525E[];
+extern u8 D_80115260[];
+
+void func_80111C1C(StgRec *arg0) {
+    s32 temp_v0;
+    u8 temp_v1;
+
+    if (arg0->f09 == 0) {
+        D_800C356C = 1;
+        D_800C356E = 0x1D;
+        temp_v0 = D_800C1B61[0] * 0xA;
+        D_800C3560 = *(u16 *)(D_80115258 + temp_v0);
+        D_800C3562 = *(u16 *)(D_8011525A + temp_v0);
+        D_800C3564 = *(u16 *)(D_8011525C + temp_v0);
+        D_800C356A = *(u16 *)(D_8011525E + temp_v0);
+        temp_v1 = D_80115260[temp_v0];
+        D_800C3571 = 0xFF;
+        D_800C356D = 0;
+        D_800C3570 = 2;
+        D_800C356F = temp_v1;
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    }
+    if (D_800C356C == 2) {
+        D_800C356C += 1;
+        func_80042314(D_800B51B0);
+        arg0->f08 = 2;
+    }
+}
 
 void func_80111D4C(u8 *arg0) {
     func_80031A4C(arg0);
