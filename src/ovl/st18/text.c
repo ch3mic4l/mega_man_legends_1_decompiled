@@ -3,6 +3,8 @@
 #include "objhdr.h"
 
 #include "ps1ptr.h"
+#include "psyq/libc.h"
+#include "psyq/libgte.h"
 
 void func_8001DDE4(s32 arg0);
 
@@ -96,7 +98,32 @@ void func_801005D0(StgRec *arg0) {
     arg0->f08 = (u8) (arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801005E8);
+
+
+void func_801005E8(StgRec *arg0) {
+    StgRec *temp_v0;
+    u8 temp_a0;
+    u8 f0D;
+
+    f0D = arg0->f0D - 1;
+    arg0->f0D = f0D;
+    if ((f0D << 24) == 0) {
+        temp_v0 = (StgRec *)func_80031618();
+        if (temp_v0 != NULL) {
+            temp_v0->f00 = 1;
+            temp_v0->f02 = 0xE;
+            temp_a0 = arg0->f03;
+            temp_v0->f0C = 1;
+            temp_v0->f28 = PS1_A(arg0);
+            temp_v0->f03 = temp_a0;
+            temp_v0->f06 = temp_v0->f06 | 0x20;
+            *(u16 *)((u8 *)temp_v0 + 0x3E) = rand() & 0xFFF; /* PS1-layout */
+            temp_v0->f40 = (s32)((u32)*(s16 *)&arg0->f28 << 16);
+            temp_v0->f30 = (s32)((u32)((s16 *)&arg0->f1C)[1] << 16); /* PS1-layout */
+        }
+        arg0->f0D = 5;
+    }
+}
 
 void func_801006A0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -132,7 +159,34 @@ void func_8010081C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100878);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801009A0);
+void func_80100878(StgRec *);
+extern u8 D_800C4C48[];
+extern u16 D_800C4C50;
+extern s32 D_800C4C64;
+extern s32 D_80102348[];
+extern s32 D_80102378[];
+extern u32 D_801078C4;
+extern u32 D_801078C8;
+
+void func_801009A0(StgRec *arg0) {
+    u16 *e;
+    u8 *scene;
+
+    e = PS1_P(u16, D_801078C4); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    scene = D_800C4C48;
+    if (((u8 *)e)[0] != 0xFF && e[0] == D_800C4C50 && e[1] == D_800C4C64) {
+        D_801078B4 = D_80102348[e[2]];
+        func_801007C0(arg0);
+        D_801078C4 += 6;
+    }
+    e = PS1_P(u16, D_801078C8);
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
+        D_801078BC = D_80102378[e[2]];
+        func_8010081C(arg0);
+        D_801078C8 += 6;
+    }
+    func_80100878(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
 
@@ -371,7 +425,31 @@ void func_80101378(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801013D4);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801014FC);
+void func_801013D4(StgRec *);
+extern s32 D_80102618[];
+extern s32 D_8010264C[];
+extern u32 D_801078DC;
+extern u32 D_801078E0;
+
+void func_801014FC(StgRec *arg0) {
+    u16 *e;
+    u8 *scene;
+
+    e = PS1_P(u16, D_801078DC); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
+    scene = D_800C4C48;
+    if (((u8 *)e)[0] != 0xFF && e[0] == D_800C4C50 && e[1] == D_800C4C64) {
+        D_801078CC = D_80102618[e[2]];
+        func_8010131C(arg0);
+        D_801078DC += 6;
+    }
+    e = PS1_P(u16, D_801078E0);
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) {
+        D_801078D4 = D_8010264C[e[2]];
+        func_80101378(arg0);
+        D_801078E0 += 6;
+    }
+    func_801013D4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
 
@@ -475,7 +553,39 @@ void func_80101BC4(ObjHdr *h) {
     func_80101B60((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101C08);
+void func_80101C08(ObjHdr *obj) {
+    s32 sp10[8];
+    s16 sv[4];
+
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f00 |= 4;
+        func_8002F9C4((u8 *)obj, NULL);
+        *(u16 *)&((StgRec *)obj)->f0C = 0; /* PS1-layout */
+        ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
+    }
+    ((StgRec *)obj)->f40 = ((StgRec *)obj)->f0E * 0x10101;
+    sv[0] = 0;
+    sv[1] = 0x800;
+    sv[2] = *(u16 *)&((StgRec *)obj)->f0C; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout: the matrix at 0x18 */
+    *(s32 *)((u8 *)obj + 0x1C) = 0;
+    *(s32 *)((u8 *)obj + 0x20) = 0x1000;
+    *(s32 *)((u8 *)obj + 0x24) = 0;
+    *(s32 *)((u8 *)obj + 0x28) = 0x1000;
+    *(s32 *)((u8 *)obj + 0x2C) = 0;
+    *(s32 *)((u8 *)obj + 0x30) = 0;
+    *(s32 *)((u8 *)obj + 0x34) = 0;
+    sp10[0] = 0x1000;
+    sp10[1] = 0;
+    sp10[2] = 0x1000;
+    sp10[3] = 0;
+    sp10[4] = 0x1000;
+    sp10[5] = 0;
+    sp10[6] = 0;
+    sp10[7] = 0;
+    RotMatrix((SVECTOR *)sv, (MATRIX *)sp10);
+    MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
 
