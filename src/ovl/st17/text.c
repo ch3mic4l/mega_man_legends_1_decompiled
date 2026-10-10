@@ -5,6 +5,7 @@
 #include "stgqueue.h"
 #include "stgspawn.h"
 #include "actoranim.h"
+#include "plwork.h"
 
 extern u8 D_80122060[];
 
@@ -916,7 +917,6 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_80117A40(s32 arg0, s32 arg1);
 
 extern u8 D_800BBA90;
-extern u8 D_800B51B0[];
 extern u8 D_80121278[];
 
 void func_80117264(StgRec *arg0) {

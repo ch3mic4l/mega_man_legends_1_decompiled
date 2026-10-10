@@ -20,6 +20,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "objhdr.h"
+#include "plwork.h"
 
 extern u16 Game_stage;
 
@@ -281,7 +282,6 @@ void func_80101BE4(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101C24);
 
-extern u8 D_800B51B0[];
 void Cd_enqueue_6(s32 arg0);
 void func_8002FBF4(u8 *);
 extern s16 D_800B51B8;
@@ -634,7 +634,6 @@ void func_80103560(StgHdlRec *h) {
     func_801037CC(pl);
 }
 
-extern u8 D_800B51B0[];
 void func_80103744(void);
 
 void func_80103610(StgHdlRec *h) {
@@ -767,7 +766,6 @@ void func_80103A58(TitleCtl *c) {
     func_8001DCD0(0x61C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_800BC7F0;
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
@@ -2140,7 +2138,6 @@ void func_8010ECC4(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_8010EDB0(StgRec *arg0) {
@@ -2309,7 +2306,6 @@ void func_8010F574(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010F5B0);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010F710(StgRec *arg0) {
@@ -2833,7 +2829,29 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801144D4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801145D0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011466C);
+void func_8011466C(StgRec *arg0) {
+    s16 temp_v0;
+    StgTabRec *temp_a1;
+
+    temp_a1 = (StgTabRec *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        arg0->f44 = 0;
+        arg0->f30C = 0x3C;
+        arg0->f310 = 0;
+        arg0->f308 = (u16)(arg0->f308 & 0xFEFF);
+        /* fallthrough */
+    case 1:
+        temp_v0 = temp_a1->f04 - 1;
+        temp_a1->f04 = temp_v0;
+        if (temp_v0 < 0) {
+            *(u16 *)temp_a1 |= 1;
+        }
+        return;
+    }
+}
 
 extern u32 D_80131424[];
 
@@ -5107,7 +5125,6 @@ void func_80127D08(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B0[];
 u8 func_80128930(StgRec *, StgRec *);
 s32 func_8012897C(StgRec *);
 

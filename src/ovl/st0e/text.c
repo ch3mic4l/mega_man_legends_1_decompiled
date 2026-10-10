@@ -10,6 +10,7 @@
 #include "stgturn.h"
 #include "playerpos.h"
 #include "psyq/libgpu.h"
+#include "plwork.h"
 
 s32 func_8003648C(void *, void *);
 

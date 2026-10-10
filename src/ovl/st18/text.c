@@ -402,7 +402,7 @@ void func_801010FC(StgRec *arg0) {
                 arg0->f0F = 0;
             }
         }
-        *(s16 *)&arg0->pad160[0xC6] = (s16) ((arg0->f0E * 0x421) + 0x4210);
+        *(s16 *)&arg0->pad1E0[0x46] = (s16) ((arg0->f0E * 0x421) + 0x4210);
     }
 }
 

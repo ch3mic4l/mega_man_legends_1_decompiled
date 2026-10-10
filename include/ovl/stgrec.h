@@ -5,6 +5,7 @@
  * comments; the total size is unknown, sizeof here is the end of the last field seen, rounded up to the 4-byte alignment). The same layout is used by
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
+#include "psyq/libgte.h"
 #include "stgpos.h"
 
 /* The offset of a field in a record, for the layout checks below (PS1-layout, and the same on the 64-bit PC build). */
@@ -24,6 +25,17 @@ typedef struct {
     s16 f6;      /* 6 */
 } StgSub;
 STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
+
+/* st06's record at 0x2C8 of the stage record (PS1-layout: offsets from 0x2C8 in the comments, with the StgRec offsets): the position saved from 0x14 and
+ * four words. The handlers keep its address in a register next to the record's own. */
+typedef struct {
+    StgPos pos;     /* 0x00 (0x2C8) */
+    u32 f08;        /* 0x08 (0x2D0) */
+    u32 f0C;        /* 0x0C (0x2D4) */
+    u32 f10;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
+    u32 f14;        /* 0x14 (0x2DC) */
+} StgSaved06;
+STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
 typedef struct {
     u8 f00;         /* 0x00 */
@@ -130,13 +142,40 @@ typedef struct {
     u32 f158;       /* 0x158 */
     u16 f15C;       /* 0x15C */
     u16 f15E;       /* 0x15E */
-    u8 pad160[0x1A8];
+    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
+    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */
+    s16 f1D8;       /* 0x1D8 */
+    s16 f1DA;       /* 0x1DA */
+    u8 f1DC;        /* 0x1DC */
+    u8 f1DD;        /* 0x1DD */
+    u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */
+    u8 f1DF;        /* 0x1DF */
+    u8 pad1E0[0xE8]; /* st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
+    StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */
+    u8 pad2E0[0x28];
     u16 f308;       /* 0x308 */
-    u8 pad30A[0x22];
+    u16 f30A;       /* 0x30A */
+    s16 f30C;       /* 0x30C */
+    s16 f30E;       /* 0x30E */
+    s16 f310;       /* 0x310 */
+    s16 f312;       /* 0x312 */
+    s32 f314;       /* 0x314 */
+    s32 f318;       /* 0x318 */
+    u16 f31C;       /* 0x31C, a word over f31C and f31E in st05 and st19: *(u32 *)&r->f31C */
+    u16 f31E;       /* 0x31E */
+    SVECTOR f320;   /* 0x320, copied whole by st0a and st0c; f322 is its vy (lh) */
+    u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */
+    u16 f32A;       /* 0x32A */
     u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */
-    u8 pad32E[0x2];
+    u16 f32E;       /* 0x32E */
     s16 f330;       /* 0x330 */
-    u8 pad332[0x16];
+    s16 f332;       /* 0x332 */
+    s16 f334;       /* 0x334, st06 stores a word over f334 and f336: *(u32 *)&r->f334 */
+    s16 f336;       /* 0x336 */
+    s32 f338;       /* 0x338 */
+    u32 f33C;       /* 0x33C, address of an object (PS1_P) */
+    u32 f340;       /* 0x340, address of an object (PS1_P) */
+    u32 f344;       /* 0x344, address of an object (PS1_P) */
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
     u16 f352;       /* 0x352 */
@@ -147,10 +186,21 @@ typedef struct {
     s16 f362;       /* 0x362 */
     s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
-    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 (still in pad30A) */
+    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */
     u16 f36A;       /* 0x36A */
     u16 f36C;       /* 0x36C */
-    u8 pad36E[0x17];
+    u8 pad36E[0x2];
+    u16 f370;       /* 0x370, st0a and st0c read a signed byte at 0x370 (*(s8 *)&r->f370) */
+    u16 f372;       /* 0x372 */
+    u16 f374;       /* 0x374, a word over f374 and f376 in st19: *(u32 *)&r->f374 */
+    u16 f376;       /* 0x376 */
+    u16 f378;       /* 0x378, a word over f378 and f37A in st09 and st1a: *(u32 *)&r->f378 */
+    u16 f37A;       /* 0x37A */
+    s16 f37C;       /* 0x37C */
+    s16 f37E;       /* 0x37E */
+    s16 f380;       /* 0x380 */
+    s16 f382;       /* 0x382 */
+    u8 pad384[0x1];
     s8 f385;        /* 0x385 */
     u8 pad386[0x1];
     u8 f387;        /* 0x387 */
@@ -168,7 +218,7 @@ typedef struct {
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
-/* The offsets of the fields named for the swarm leftovers (m7-headers1) and the ones after them; sizeof above checks the total. */
+/* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
 STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
 STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
 STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
@@ -254,6 +304,45 @@ STATIC_ASSERT(STG_OFF(StgRec, f114) == 0x114, stgrec_off_f114);
 STATIC_ASSERT(STG_OFF(StgRec, f158) == 0x158, stgrec_off_f158);
 STATIC_ASSERT(STG_OFF(StgRec, f15C) == 0x15C, stgrec_off_f15C);
 STATIC_ASSERT(STG_OFF(StgRec, f15E) == 0x15E, stgrec_off_f15E);
+STATIC_ASSERT(STG_OFF(StgRec, f160) == 0x160, stgrec_off_f160);
+STATIC_ASSERT(STG_OFF(StgRec, f180) == 0x180, stgrec_off_f180);
+STATIC_ASSERT(STG_OFF(StgRec, f1D8) == 0x1D8, stgrec_off_f1D8);
+STATIC_ASSERT(STG_OFF(StgRec, f1DA) == 0x1DA, stgrec_off_f1DA);
+STATIC_ASSERT(STG_OFF(StgRec, f1DC) == 0x1DC, stgrec_off_f1DC);
+STATIC_ASSERT(STG_OFF(StgRec, f1DD) == 0x1DD, stgrec_off_f1DD);
+STATIC_ASSERT(STG_OFF(StgRec, f1DE) == 0x1DE, stgrec_off_f1DE);
+STATIC_ASSERT(STG_OFF(StgRec, f1DF) == 0x1DF, stgrec_off_f1DF);
+STATIC_ASSERT(STG_OFF(StgRec, f2C8) == 0x2C8, stgrec_off_f2C8);
+STATIC_ASSERT(STG_OFF(StgRec, f30A) == 0x30A, stgrec_off_f30A);
+STATIC_ASSERT(STG_OFF(StgRec, f30C) == 0x30C, stgrec_off_f30C);
+STATIC_ASSERT(STG_OFF(StgRec, f30E) == 0x30E, stgrec_off_f30E);
+STATIC_ASSERT(STG_OFF(StgRec, f310) == 0x310, stgrec_off_f310);
+STATIC_ASSERT(STG_OFF(StgRec, f312) == 0x312, stgrec_off_f312);
+STATIC_ASSERT(STG_OFF(StgRec, f314) == 0x314, stgrec_off_f314);
+STATIC_ASSERT(STG_OFF(StgRec, f318) == 0x318, stgrec_off_f318);
+STATIC_ASSERT(STG_OFF(StgRec, f31C) == 0x31C, stgrec_off_f31C);
+STATIC_ASSERT(STG_OFF(StgRec, f31E) == 0x31E, stgrec_off_f31E);
+STATIC_ASSERT(STG_OFF(StgRec, f320) == 0x320, stgrec_off_f320);
+STATIC_ASSERT(STG_OFF(StgRec, f328) == 0x328, stgrec_off_f328);
+STATIC_ASSERT(STG_OFF(StgRec, f32A) == 0x32A, stgrec_off_f32A);
+STATIC_ASSERT(STG_OFF(StgRec, f32E) == 0x32E, stgrec_off_f32E);
+STATIC_ASSERT(STG_OFF(StgRec, f332) == 0x332, stgrec_off_f332);
+STATIC_ASSERT(STG_OFF(StgRec, f334) == 0x334, stgrec_off_f334);
+STATIC_ASSERT(STG_OFF(StgRec, f336) == 0x336, stgrec_off_f336);
+STATIC_ASSERT(STG_OFF(StgRec, f338) == 0x338, stgrec_off_f338);
+STATIC_ASSERT(STG_OFF(StgRec, f33C) == 0x33C, stgrec_off_f33C);
+STATIC_ASSERT(STG_OFF(StgRec, f340) == 0x340, stgrec_off_f340);
+STATIC_ASSERT(STG_OFF(StgRec, f344) == 0x344, stgrec_off_f344);
+STATIC_ASSERT(STG_OFF(StgRec, f370) == 0x370, stgrec_off_f370);
+STATIC_ASSERT(STG_OFF(StgRec, f372) == 0x372, stgrec_off_f372);
+STATIC_ASSERT(STG_OFF(StgRec, f374) == 0x374, stgrec_off_f374);
+STATIC_ASSERT(STG_OFF(StgRec, f376) == 0x376, stgrec_off_f376);
+STATIC_ASSERT(STG_OFF(StgRec, f378) == 0x378, stgrec_off_f378);
+STATIC_ASSERT(STG_OFF(StgRec, f37A) == 0x37A, stgrec_off_f37A);
+STATIC_ASSERT(STG_OFF(StgRec, f37C) == 0x37C, stgrec_off_f37C);
+STATIC_ASSERT(STG_OFF(StgRec, f37E) == 0x37E, stgrec_off_f37E);
+STATIC_ASSERT(STG_OFF(StgRec, f380) == 0x380, stgrec_off_f380);
+STATIC_ASSERT(STG_OFF(StgRec, f382) == 0x382, stgrec_off_f382);
 STATIC_ASSERT(STG_OFF(StgRec, f308) == 0x308, stgrec_off_f308);
 STATIC_ASSERT(STG_OFF(StgRec, f32C) == 0x32C, stgrec_off_f32C);
 STATIC_ASSERT(STG_OFF(StgRec, f330) == 0x330, stgrec_off_f330);
@@ -305,6 +394,22 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
+
+/* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
+ * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
+ * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
+typedef struct {
+    s32 f00;        /* 0x00 (StgRec fCC) */
+    s32 f04;        /* 0x04 (fD0) */
+    u8 pad08[0x6];
+    u8 f0E;         /* 0x0E (0xDA) */
+    u8 pad0F[0xD];
+    u32 f1C;        /* 0x1C (fE8) */
+    u8 pad20[0x5];
+    u8 f25;         /* 0x25 (0xF1) */
+    u8 f26;         /* 0x26 (0xF2) */
+} StgSubCC;
+STATIC_ASSERT(sizeof(StgSubCC) == 0x28, stgsubcc_size); /* the last field ends at 0x27, rounded up to the word alignment */
 
 /* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
  * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
@@ -362,8 +467,8 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
-/* Partial overlay of the short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the
- * comments, total size unknown). */
+/* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
+ * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pad1;
@@ -392,10 +497,13 @@ typedef struct {
     u16 f26;       /* 0x26 */
     s32 f28;       /* 0x28 */
     u32 f2C;       /* 0x2C */
-    u8 pad30[0x8];
+    u32 f30;       /* 0x30 */
+    u32 f34;       /* 0x34 */
     StgPos f38;    /* 0x38 */
+    u32 f40;       /* 0x40 */
+    u8 pad44[0x4];
 } StgFx;
-STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
+STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
 typedef void StgFn(StgRec *);

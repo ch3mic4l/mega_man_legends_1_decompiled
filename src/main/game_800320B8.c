@@ -9,6 +9,7 @@
 #include "playerpos.h"
 #include "movecheck.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
@@ -934,7 +935,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003430C);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_80097D08;
-extern u8 D_800A2F4E[], D_80097D00[], D_800B51B0[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
+extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
 void func_80034EB8(void);
 u32 func_800358F0(u8 *arg0); /* the PS1 address of an object, 0 for none */
@@ -1415,7 +1416,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80035C90);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800B51B0[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
 /* The squared distance (in half units) from the point (px, pz) to each live record of one pool, stored at +0x80 + 4 * player: -1 past
  * 0x10000000, else shifted left by 2. */
@@ -1459,7 +1460,7 @@ void func_8003606C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003606C);
 #endif
 
-extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
 
 /* The object of a near-object id: the class func_8002FE74 gives the id selects the pool and the id's low bits the slot (the stride is the pool's
  * record size); 0 for an id of no pool. Classes: 0x00 Player_work (0x5F4), 0x10 D_800BFB20 (0x10C), 0x20 D_8009F108 (0x3C0), 0x40 D_800C3580 (0x5A4),

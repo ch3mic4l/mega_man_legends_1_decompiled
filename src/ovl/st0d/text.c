@@ -9,6 +9,7 @@
 #include "memmap.h"
 #include "scene.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -186,7 +187,6 @@ extern u32 D_800BC7F0;
 extern u8 D_8010C84C[0x28]; /* two 0x14-byte scene records */
 extern s32 D_8010C8B0[0x13]; /* the script words */
 extern u32 D_8010C8FC[4]; /* the handler table */
-extern u8 D_800B51B0[];
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *func_8001EAE8(u8 *arg0);
@@ -231,7 +231,6 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-extern u8 D_800B51B0[];
 
 void func_80101034(StgRec *arg0) {
     s8 *temp_s1;
@@ -481,7 +480,6 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101A60);
 void func_80101BE0(void) {}
 
 extern s32 D_8010CF74;
-extern u8 D_800B51B0[];
 void func_80101E04(s8 arg0);
 
 void func_80101BE8(StgRec *arg0) {
@@ -1291,7 +1289,6 @@ void func_80106C90(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80106D7C(StgRec *arg0) {
@@ -1460,7 +1457,6 @@ void func_80107540(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010757C);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801076DC(StgRec *arg0) {

@@ -3,8 +3,8 @@
 #include "ovl/stgrec.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
+#include "plwork.h"
 
-extern u8 D_800B51B0[]; /* Player_work: the player's actor record (PS1-layout; game_8003BE40.c) */
 extern u16 D_800B52CC;
 extern u16 D_800B52EC;
 s32 func_8004324C(s8 *arg0);

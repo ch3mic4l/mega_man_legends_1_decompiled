@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "scene.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
@@ -245,7 +246,6 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-extern u8 D_800B51B0[];
 
 void func_80100B98(StgRec *arg0) {
     s32 temp_v1;
@@ -505,7 +505,6 @@ void func_8010198C(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B0[];
 
 void func_801019B0(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
@@ -1183,7 +1182,6 @@ void func_801062DC(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_801063C8(StgRec *arg0) {
@@ -1352,7 +1350,6 @@ void func_80106B8C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80106BC8);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80106D28(StgRec *arg0) {
@@ -1802,7 +1799,6 @@ s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
 extern s16 D_800B5206;
 extern s8 D_800B5226;
 extern s32 D_800B5270;
-extern u8 D_800B51B0[];
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
