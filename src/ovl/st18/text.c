@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "actoranim.h"
 
 #include "ps1ptr.h"
 #include "psyq/libc.h"
@@ -534,7 +535,6 @@ INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101AE4);
 
-void func_80032538(StgRec *);
 void func_800334C4(StgRec *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */
 

@@ -314,7 +314,43 @@ void func_80032488(void *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032538);
+/* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+ * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
+ * the entry 8 bytes on; the entry's first word becomes +0xA4. */
+void func_80032538(void *rec) {
+    u8 *arg0 = rec;
+    s32 entry = *(u32 *)(arg0 + 0x98);
+    s8 n;
+    s32 idx;
+    s32 op;
+    u32 next;
+    u8 *new_var;
+    u8 pad[8];
+
+    n = arg0[0xA5] - 1;
+    arg0[0xA5] = n;
+    op = n;
+    op = op == 0;
+    if (op) {
+        idx = *(s8 *)PS1_P(u8, entry + 3);
+        op = idx;
+        new_var = arg0 + 0xA4;
+        if (idx < 0) {
+            if (idx == -1) {
+                arg0[0xA5] = *PS1_P(u8, entry + 1);
+            } else {
+                entry = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
+                *(u32 *)(arg0 + 0x98) = entry;
+                *(u32 *)new_var = *PS1_P(u32, entry);
+            }
+        } else {
+            next = *(u32 *)(arg0 + 0x98);
+            *(u32 *)(arg0 + 0x98) = next + 8;
+            *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next + 8);
+        }
+    }
+    func_80033A28(arg0);
+}
 
 /* The pose code (func_800325D4 and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
  * at 0x120 and 0x1A0, the shift byte at 0x74. */

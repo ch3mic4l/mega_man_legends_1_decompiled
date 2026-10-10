@@ -11,13 +11,14 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
+#include "playerpos.h"
+#include "bearing.h"
 
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "scene.h"
 #include "actorhelpers.h"
 #include "objhdr.h"
-#include "playerpos.h"
 
 extern u16 Game_stage;
 
@@ -2339,7 +2340,6 @@ extern u32 D_8013132C[];
 
 void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
-void func_80032538(u8 *);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
@@ -2851,7 +2851,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80116A2C);
 extern u32 D_80131808[];
 
 void func_80032304(u8 *, s32, s32);
-void func_80032538(u8 *);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
@@ -3108,7 +3107,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D74);
 extern u32 D_801318F4[];
 void func_800322A8(u8 *, s32, s32);
 void func_80032304(u8 *, s32, s32);
-void func_80032538(u8 *);
 void func_8003346C(u8 *);
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
@@ -4591,7 +4589,16 @@ void func_801272EC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801275A4);
+/* When the stage object's sector (func_80048C60 of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08. */
+void func_801275A4(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127610);
 
@@ -4786,7 +4793,33 @@ void func_80127D08(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127E64);
+extern u8 D_800B51B0[];
+u8 func_80128930(StgRec *, StgRec *);
+s32 func_8012897C(StgRec *);
+
+/* The word at +0x48 (the s16 pair f48/f4A read together; PS1-layout, taken from the whole record's bytes, not from the two-byte field). */
+#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+
+/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, func_8012897C may advance the state (+8); then the word at +0x48 with bit 29 set
+ * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
+void func_80127E64(StgRec *arg0) {
+    if (func_80128930(arg0, (StgRec *)D_800B51B0) != 0) {
+        if (func_8012897C(arg0) != 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        if ((W48(arg0) & 0x20000000) != 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            arg0->f08 = arg0->f08 + 1;
+        }
+    }
+    if (W48(arg0) < 0) {
+        arg0->f09 = 3;
+        arg0->state = 0x1E;
+        arg0->f0C |= 8;
+        arg0->f08++;
+    }
+}
 
 extern u32 D_80137664[];
 
@@ -4800,7 +4833,10 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801280A8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801283B0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128930);
+/* Is the player (arg1, a record with the same layout) within reach of the stage object arg0's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
+u8 func_80128930(StgRec *arg0, StgRec *pl) {
+    return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012897C);
 
@@ -4852,7 +4888,22 @@ void func_80128B0C(StgRec *arg0) {
 }
 #undef ORB
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128BBC);
+extern u32 D_8013769C[];
+
+/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+ * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
+void func_80128BBC(StgRec *arg0) {
+    StgPos p;
+
+    PS1_FN(StgFn, D_8013769C[arg0->f03])(arg0);
+    if (arg0->f03 != 2) {
+        func_80051B68((u8 *)arg0, 7, 0, 0);
+        p = arg0->f38;
+        p.y -= 0x2D;
+        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x4000000, 0, 0x80);
+        W48(arg0) = 0;
+    }
+}
 
 void func_80128C8C(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();

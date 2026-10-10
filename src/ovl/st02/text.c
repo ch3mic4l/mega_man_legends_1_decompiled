@@ -4,6 +4,7 @@
 #include "objhdr.h"
 #include "memmap.h"
 #include "stgmove.h"
+#include "actoranim.h"
 
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
@@ -523,12 +524,11 @@ void func_80101FD8(StgRec *arg0) {
 }
 
 void func_80030150(s32 *, s16 *);
-void func_80032538(s32);
 void func_800334C4(s32);
 
 void func_80102040(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
-    func_80032538((s32)PS1_A(arg0));
+    func_80032538(arg0);
     func_800334C4((s32)PS1_A(arg0));
 }
 
@@ -725,7 +725,7 @@ extern u32 D_80107504[];
 
 void func_80102830(StgRec *arg0) {
     PS1_FN(StgFn, D_80107504[arg0->f09])(arg0);
-    func_80032538((s32)PS1_A(arg0));
+    func_80032538(arg0);
     func_800334C4((s32)PS1_A(arg0));
 }
 
@@ -755,7 +755,7 @@ void func_80102990(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80107520[arg0->f08])(arg0);
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14));
-    func_80032538((s32)PS1_A(arg0));
+    func_80032538(arg0);
     func_800334C4((s32)PS1_A(arg0));
 }
 

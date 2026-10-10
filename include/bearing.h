@@ -1,0 +1,16 @@
+#ifndef BEARING_H
+#define BEARING_H
+
+#include "psyq/libgte.h"
+
+/* The bearing from the position halfwords (x, y, z, pad) of a to those of b, 0..0xFFF (reads the x and z halfwords of both, writes nothing). */
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+
+/* Is the bearing t of func_80031198 inside two windows? Result 1 when both inequalities hold, else 0 (all sums in 32 bits, the mask 0xFFF applied to the sum):
+ *   ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1  and  ((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2.
+ * A negative halfword limit contains nothing. For a small positive halfword w the window is the interval of half-width w centred on base1 (resp. base2 - 0x800)
+ * modulo 0x1000 (its modular origin is base1 - w, not base1). base1, w1, base2 and w2 are full words: the upper bits of w enter the sum but the mask drops them, and the
+ * limit takes only the halfword. Reads a and b like func_80031198, writes nothing. */
+s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2);
+
+#endif
