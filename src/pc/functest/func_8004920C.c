@@ -32,6 +32,7 @@
 #include "functest.h"
 #include "fullimg.h"
 #include "trigscene.h"
+#include "actorhit.h"
 
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
@@ -40,9 +41,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8004920C(s16 *arg0);
 s32 func_80048C60(s16 *arg0);
-void func_8004A060(s16 *box, u16 arg1);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 func_8004E750(s16 *box, s32 arg1);

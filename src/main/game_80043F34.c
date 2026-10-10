@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
+#include "actorhit.h"
 #include "psyq/libgte.h"
 
 typedef void ObjFn(u8 *rec);
@@ -46,7 +47,6 @@ STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
 extern u8 D_80097DE0[]; /* f02 per f0E */
-s32 func_8004920C(void *);
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 u8 *func_80031618(void);
@@ -119,7 +119,7 @@ void func_80043F70(u8 *arg0) {
             }
             if (t < 4) {
 check_dist:
-                if (func_8004920C(&r->f38) - r->f38.y < 0x1E) {
+                if (func_8004920C((s16 *)((u8 *)r + 0x38) /* PS1-layout */) - r->f38.y < 0x1E) {
 clear_state:
                     sp10 = 0;
                 } else {
