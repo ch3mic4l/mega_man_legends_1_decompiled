@@ -14,7 +14,10 @@ m2c runs as `--target mipsel-gcc-c` (little-endian MIPS, gcc idioms) with `--con
 function's `.s`, every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`) the function uses: the
 `INCLUDE_RODATA` files next to it (`<folder>/D_*.s`, rodata that splat could not move into one function) and the
 unit's `*.rodata.s`, plus, for a `jtbl_*`, any data `.s` that defines it (overlays keep their jump tables in
-`data`). LOGO and main migrate rodata into the function files (`migrate_rodata_to_functions: True`), so their
+`data`). Splat wrote those tables as raw words (`.word 0x801016DC`), which m2c cannot read (it dies on "jtbl list
+must not be empty"): `relabel_jump_tables` gives m2c scratch copies in which the words of a table the function uses
+that point into the function are `.word .L<ADDR>` and the case targets carry their `.L<ADDR>:` label; the files on disk
+are not changed. LOGO and main migrate rodata into the function files (`migrate_rodata_to_functions: True`), so their
 `switch` tables and single-use strings are already in the function's own `.s`; a symbol several functions share is
 an `INCLUDE_RODATA` file. `%gp_rel(sym)($gp)` accesses in main need nothing extra: m2c reads them as accesses to `sym`.
 
@@ -49,6 +52,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -238,6 +242,70 @@ def foreign_jtbls(root, folder, func):
     return sorted({n for n in RODATA_SYM.findall(text) if n.startswith("jtbl_")} - defined_labels(text))
 
 
+INSN_ADDR = re.compile(r"^\s*/\*\s*\S+\s+([0-9A-Fa-f]{8})\s+[0-9A-Fa-f]{8}\s*\*/")
+RAW_WORD = re.compile(r"^(?P<head>\s*(?:/\*.*?\*/\s*)?)\.word\s+0x(?P<val>[0-9A-Fa-f]{8})\s*$")
+BLOCK_LABEL = re.compile(r"^\s*(dlabel|glabel|jlabel|enddlabel|endlabel|nonmatching)\s+(\w+)")
+LOCAL_LABEL = re.compile(r"^\s*(\.L\w+):", re.M)
+
+
+def relabel_jump_tables(fn_text, other_texts=()):
+    """(fn_text, other_texts) with the jump tables the function uses made readable for m2c. Splat's overlay
+    `data` files hold a table as raw words (`.word 0x801016DC`) when the table was not recognised before the data
+    was written, and the function's `.s` has no `.L` label at such a case target (only at branch targets): m2c reads
+    a jump table only as `.word .L<addr>` entries and dies on an empty one ("jtbl list must not be empty"). Every
+    word of a `jtbl_*` block the function uses whose value is the address of an instruction of the function becomes
+    `.word .L<ADDR>` (the form splat writes), and the function gets the `.L<ADDR>:` label that is missing. Nothing else
+    changes; the files on disk are not touched. `other_texts`: the data files' texts, returned in the same order."""
+    insn = {}
+    lines = fn_text.split("\n")
+    for i, l in enumerate(lines):
+        m = INSN_ADDR.match(l)
+        if m:
+            insn[int(m.group(1), 16)] = i
+    used = {n for n in RODATA_SYM.findall(fn_text) if n.startswith("jtbl_")}
+    targets = set()
+    new_others = []
+    for text in [fn_text, *other_texts]:
+        out, cur = [], None
+        for l in text.split("\n"):
+            m = BLOCK_LABEL.match(l)
+            if m:                                           # a table runs from its `dlabel` to the next label
+                cur = m[2] if m[1] in ("dlabel", "glabel", "jlabel") and m[2] in used else None
+            elif l.lstrip().startswith(".section"):
+                cur = None
+            w = RAW_WORD.match(l) if cur else None
+            if w and (v := int(w["val"], 16)) in insn:
+                targets.add(v)
+                l = f"{w['head']}.word .L{v:08X}"
+            out.append(l)
+        new_others.append("\n".join(out))
+    fn_new = new_others[0]
+    if targets:
+        have = {m[1] for m in LOCAL_LABEL.finditer(fn_new)}
+        lines = fn_new.split("\n")
+        # one label before each target instruction (iterate from the bottom so indices stay valid)
+        for v in sorted(targets, reverse=True):
+            if f".L{v:08X}" not in have:
+                lines.insert(insn[v], f".L{v:08X}:")
+        fn_new = "\n".join(lines)
+    return fn_new, new_others[1:]
+
+
+def patched_inputs(files, tmpdir):
+    """`files` (`asm_inputs`' list: the function's `.s` first) as the files m2c should read: the same, with the
+    jump tables relabelled (`relabel_jump_tables`) in copies under `tmpdir` when any needs it."""
+    texts = [Path(f).read_text() for f in files]
+    fn_new, others = relabel_jump_tables(texts[0], texts[1:])
+    if [fn_new, *others] == texts:
+        return list(files)
+    out = []
+    for i, (f, t) in enumerate(zip(files, [fn_new, *others])):
+        p = Path(tmpdir) / f"{i}_{Path(f).name}"
+        p.write_text(t)
+        out.append(p)
+    return out
+
+
 def m2c_command():
     exe = Path(sys.executable).parent / "m2c"
     if not exe.is_file():
@@ -418,7 +486,8 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
         ctx, _ = m2ctx.build_context(root, source, version)
     except (m2ctx.CtxError, ValueError) as e:
         raise DecompError(str(e)) from e
-    out = run_m2c(root, func, files, ctx, extra)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = run_m2c(root, func, patched_inputs(files, tmp), ctx, extra)
     decls, body = split_output(out)
     funcs = set(symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version)))
     decls = new_declarations(decls, context_identifiers(ctx.read_text()), funcs)
