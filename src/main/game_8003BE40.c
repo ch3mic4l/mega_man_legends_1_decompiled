@@ -1203,7 +1203,13 @@ void func_80040130(void) {
 void func_80040138(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040140);
+void func_80040764(u8 *arg0);
+
+void func_80040140(u8 *arg0) {
+    if (arg0[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+        func_80040764(arg0);
+    }
+}
 
 void func_80040170(void) {
 }
