@@ -2612,7 +2612,57 @@ void func_8010F354(StgRec *arg0) {
     func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F47C);
+extern u16 D_8011C81C[], D_8011C81E[], D_8011C834[], D_8011C836[];
+s16 func_8010FDD4(StgRec *);
+
+/* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
+ * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
+ * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
+ * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
+void func_8010F47C(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+
+    arg0->f0B = 0;
+    arg0->state = 0;
+    arg0->f0C = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f7C = 0;
+    arg0->f44 = (u32)(-rsin(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f46 = -arg0->fA0 << 8;
+    arg0->f48 = (u32)(-rcos(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f4C = 0;
+    arg0->f50 = 0;
+    arg0->f9C = 0;
+    arg0->f88 = 0x3D48000E;
+    arg0->f4E = 0x200;
+    arg0->f8C = 0x2C808080;
+    func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+    *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - (arg0->f44 << 10); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20;
+    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - (arg0->f48 << 10);
+    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
+    arg0->f78 = 0;
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_8011C834[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011C836[*(s8 *)&arg0->f0F * 2];
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011C81C[*(s8 *)&arg0->f0F * 2];
+        *((u8 *)arg0 + 0x97) = D_8011C81E[*(s8 *)&arg0->f0F * 2];
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20;
+    arg0->f74 = 1;
+    arg0->f00 |= 2;
+    if (func_8010FDD4(arg0)) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10;
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    arg0->f0E &= 0xFB;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F674);
 
