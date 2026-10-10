@@ -3094,7 +3094,22 @@ void func_80119BE0(u8 *rec, u16 *s) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119D90);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119E3C);
+extern s16 D_800BBCF8[];
+
+/* A stage object's phase-0 handler (PS1-layout: s the flag halfword of the sub-block, +4 a halfword step counter): while the flag 0x610 is clear the height pos.y (+0x16) follows the
+ * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
+ * the sub-block's bit 0 is set. +0x20 = height << 16. */
+void func_80119E3C(u8 *rec, u16 *s) {
+    if (func_8001DA58(0x610) == 0) {
+        ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
+        s[2] = s[2] + 1;
+    } else {
+        ((StgRec *)rec)->pos.y = -0x400;
+        s[2] = 0;
+        s[0] |= 1;
+    }
+    ((StgRec *)rec)->f20 = ((StgRec *)rec)->pos.y << 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119EE8);
 
