@@ -37,6 +37,7 @@
  * What no scene can show, and why: the do-while over a part count of 0 (it would loop 2^32 times; the generators give counts from 1); a function pointer is never
  * called (the asm has no box-test table: the types only reach func_8004A060). */
 #include "functest.h"
+#include "actorhit.h"
 #include "fullimg.h"
 #include "vec3i.h"
 #include "trigscene.h"
@@ -50,7 +51,6 @@
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
 s32 func_8004B1E0(SVECTOR *, s32);
 s16 func_80048CEC(s32 arg0);
-void func_8004A060(s16 *box, u16 arg1);
 s32 func_8002FE74(u32 arg0);
 
 #define SP_LO 0x30u

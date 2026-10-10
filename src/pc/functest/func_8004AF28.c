@@ -41,6 +41,7 @@
  * on a 16 x 16 grid whose origin is 61..63; the records' x / z within 20 of the point, boxes of extent 8..30 (the box tests divide by it); the box test
  * indices 0..3 (the asm tests 4..7 are not reachable: the types are below 0x40); a random part's heights within 100 of 0 or of an end of the halfword. */
 #include "functest.h"
+#include "actorhit.h"
 #include "fullimg.h"
 #include "trigscene.h"
 
@@ -55,7 +56,6 @@ s32 func_8004AF28(SVECTOR *pos);
 s32 func_8004B1E0(SVECTOR *, s32);
 s16 func_80048CEC(s32 arg0);
 s32 func_80048BEC(s16 *arg0);
-void func_8004A060(s16 *box, u16 arg1);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 func_8004E750(s16 *box, s32 arg1);

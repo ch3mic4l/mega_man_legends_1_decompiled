@@ -49,8 +49,8 @@
 #define NOPOS 0xFFFFFFFFu
 #define TSN 0x200u
 #define OSN 0x100u
-#define SPLO 0xE0u
-#define SPN 0x60u
+#define LIST_OFF 0x001D0000u /* the box list the object's +0x88 word leads to (a valid fixture: setup() writes it for every case) */
+#define LISTN 0x100u
 #define MAXCALL 12
 #define MAXMUT 3
 
@@ -64,7 +64,8 @@ typedef struct {
     long long v[7];
     u8 t[TSN];
     u8 o[OSN];
-    u8 sp[SPN];
+    u8 sp[PS1_SCRATCH_SIZE]; /* the whole scratchpad: the callees read 0xC0.. and 0xE0.. and more */
+    u8 lst[LISTN];           /* the list fixture the object's +0x88 pointer leads to */
     s32 v1[4], v2[4], cur[4], sav[4];
     s16 rot[3];
     s32 mv[3], zr[3];
@@ -212,6 +213,35 @@ static int learn(int r, const void *p) {
     return role_id(p);
 }
 
+/* ---- the controls that change a callee input across a call ----
+ * pert_in() (before the entry log of the n-th call of a kind) flips bit 0 of one input byte (the scratchpad, the list fixture or the object record); pert_out() (at the double's return)
+ * restores it: the final images stay identical, only a log that observes that input at entry can notice. */
+typedef struct {
+    int on, armed, kind, region, hits;
+    u32 nth, off;
+    u8 old;
+} Pert;
+static Pert pt;
+static u8 *pert_ptr(void) {
+    return pt.region == 0 ? g_scratch + pt.off : pt.region == 1 ? ps1ram + LIST_OFF + pt.off : ps1ram + cur->o + pt.off;
+}
+static void pert_in(int kind) {
+    if (pt.on && pt.kind == kind && nth_of[kind] == pt.nth) {
+        u8 *b = pert_ptr();
+
+        pt.old = *b;
+        *b ^= 1;
+        pt.armed = 1;
+        pt.hits++;
+    }
+}
+static void pert_out(int kind) {
+    if (pt.armed && pt.kind == kind) {
+        *pert_ptr() = pt.old;
+        pt.armed = 0;
+    }
+}
+
 /* ---- the recording doubles ---- */
 static Call *begin(int kind, u32 *n) {
     Call *c = NULL;
@@ -223,7 +253,8 @@ static Call *begin(int kind, u32 *n) {
         c->kind = kind;
         memcpy(c->t, ps1ram + cur->t, TSN);
         memcpy(c->o, ps1ram + cur->o, OSN);
-        memcpy(c->sp, g_scratch + SPLO, SPN);
+        memcpy(c->sp, g_scratch, PS1_SCRATCH_SIZE);
+        memcpy(c->lst, ps1ram + LIST_OFF, LISTN);
     }
     curlog->n++;
     return c;
@@ -269,8 +300,12 @@ static void mutate(int kind, u32 n) {
 
 static s32 d_probe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     u32 n;
-    Call *c = begin(K_PROBE, &n);
-    s32 r = cur->pr[n < 2 ? n : 1];
+    Call *c;
+    s32 r;
+
+    pert_in(K_PROBE);
+    c = begin(K_PROBE, &n);
+    r = cur->pr[n < 2 ? n : 1];
 
     learn(R_V1, vec);
 
@@ -283,12 +318,18 @@ static s32 d_probe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
         snap_arrays(c, SN_V1 | SN_V2 | SN_CUR | SN_SAV);
     }
     mutate(K_PROBE, n);
+    pert_out(K_PROBE);
     return r;
 }
 static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
     u32 n;
-    Call *c = begin(K_PRE, &n);
-    int rc = learn(R_CUR, cu), rs = learn(R_SAV, sa);
+    Call *c;
+    int rc, rs;
+
+    pert_in(K_PRE);
+    c = begin(K_PRE, &n);
+    rc = learn(R_CUR, cu);
+    rs = learn(R_SAV, sa);
 
     learn(R_V1, v1);
     learn(R_V2, v2);
@@ -316,11 +357,14 @@ static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
         g_scratch[0xF7] = cur->pf7;
     }
     mutate(K_PRE, n);
+    pert_out(K_PRE);
 }
 static s32 d_move(u32 obj, s32 *v1, s32 *cu, s32 *sa, s32 flag, u32 mode) {
     u32 n;
-    Call *c = begin(K_MOVE, &n);
+    Call *c;
 
+    pert_in(K_MOVE);
+    c = begin(K_MOVE, &n);
     if (c) {
         c->v[0] = obj;
         c->v[1] = role_id(v1);
@@ -341,13 +385,19 @@ static s32 d_move(u32 obj, s32 *v1, s32 *cu, s32 *sa, s32 flag, u32 mode) {
         g_scratch[0xF7] = cur->f7;
     }
     mutate(K_MOVE, n);
+    pert_out(K_MOVE);
     return cur->mvret;
 }
 static void d_rot(SVECTOR *r, MATRIX *m) {
     u32 n, i, j;
-    Call *c = begin(K_ROT, &n);
-    int rr = learn(R_ROT, r), rm = learn(R_M, m);
+    Call *c;
+    int rr, rm;
     s32 sum = r->vx * 3 + r->vy * 5 + r->vz * 7;
+
+    pert_in(K_ROT);
+    c = begin(K_ROT, &n);
+    rr = learn(R_ROT, r);
+    rm = learn(R_M, m);
 
     if (c) {
         c->v[0] = rr;
@@ -364,11 +414,18 @@ static void d_rot(SVECTOR *r, MATRIX *m) {
         m->t[i] = 0x1000 * ((s32)i + 1) + sum;
     }
     mutate(K_ROT, n);
+    pert_out(K_ROT);
 }
 static void d_apply(MATRIX *m, VECTOR *a, VECTOR *b) {
     u32 n;
-    Call *c = begin(K_APPLY, &n);
-    int rm = role_id(m), ra = learn(R_MV, a), rz = learn(R_ZR, b);
+    Call *c;
+    int rm, ra, rz;
+
+    pert_in(K_APPLY);
+    c = begin(K_APPLY, &n);
+    rm = role_id(m);
+    ra = learn(R_MV, a);
+    rz = learn(R_ZR, b);
 
     if (c) {
         c->v[0] = rm;
@@ -386,6 +443,7 @@ static void d_apply(MATRIX *m, VECTOR *a, VECTOR *b) {
     a->vy = cur->out[1];
     a->vz = cur->out[2];
     mutate(K_APPLY, n);
+    pert_out(K_APPLY);
 }
 static long long gen(int kind, long long a, long long b, long long c) {
     u32 n;
@@ -396,12 +454,14 @@ static long long gen(int kind, long long a, long long b, long long c) {
         FT_CHECK(0); /* no other generic-hook callee is expected */
         return 0;
     }
+    pert_in(K_RND);
     rec = begin(K_RND, &n);
     if (rec) {
         rec->v[0] = hoff((const void *)(intptr_t)a);
         rec->v[1] = hoff((const void *)(intptr_t)b);
     }
     mutate(K_RND, n);
+    pert_out(K_RND);
     return 0;
 }
 
@@ -638,6 +698,22 @@ static void apply_st(u8 *ram, u8 *scr, const Case *cs, const St *x) {
         dst[o + k] = (u8)(x->val >> (8 * k));
     }
 }
+/* a valid box list for the object's +0x88 word: +0x88 -> LIST_OFF, whose word leads to the entries (16 bytes: four halfwords, the part table, the count) up to the one with a zero
+ * part table; the parts are 8-byte entries (two halfwords, a type halfword and one more). Every byte carries a distinct value, so a callee input that changes is seen. */
+static void seed_list(const Case *cs) {
+    u32 i;
+
+    for (i = 0; i < LISTN; i++) {
+        ps1ram[LIST_OFF + i] = (u8)(0x40u + 7u * i);
+    }
+    wr32(LIST_OFF, A_(LIST_OFF + 0x10));
+    wr32(LIST_OFF + 0x10 + 8, A_(LIST_OFF + 0x60));
+    wr32(LIST_OFF + 0x10 + 0xC, 2);
+    wr32(LIST_OFF + 0x20 + 8, A_(LIST_OFF + 0x80));
+    wr32(LIST_OFF + 0x20 + 0xC, 1);
+    wr32(LIST_OFF + 0x30 + 8, 0);
+    wr32(cs->o + 0x88, A_(LIST_OFF));
+}
 static void setup(const Lit *l) {
     const Case *cs = &l->cs;
     u32 i;
@@ -645,6 +721,7 @@ static void setup(const Lit *l) {
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     wr32(G_OFF, (u32)cs->g);
+    seed_list(cs);
     for (i = 0; i < l->npre; i++) {
         apply_st(ps1ram, g_scratch, cs, &l->pre[i]);
     }
@@ -785,6 +862,51 @@ static void run_model(const Case *cs, int f) {
     memcpy(g_scratch, init_scr, PS1_SCRATCH_SIZE);
 }
 
+/* The change-then-restore controls: for every call of the baseline log, flip one input byte just before the callee's entry log and restore it on return (so the images stay equal): the
+ * log must differ from the baseline. Inputs: every scratchpad byte, every byte of the list fixture, the object's +0x88 word. */
+static Log p_log;
+static int nctl, nctl_rows;
+static void input_controls(const Lit *lit) {
+    const Case *cs = &lit->cs;
+    u32 i, k, n;
+    int region;
+    int seen[K_N + 2];
+
+    memset(seen, 0, sizeof(seen));
+    for (i = 0; i < c_log.n && i < MAXCALL; i++) {
+        int kind = c_log.c[i].kind;
+        u32 nth = (u32)seen[kind]++;
+
+        for (region = 0; region < 3; region++) {
+            u32 cnt = region == 0 ? PS1_SCRATCH_SIZE : region == 1 ? LISTN : 4;
+
+            for (k = 0; k < cnt; k++) {
+                memset(&pt, 0, sizeof(pt));
+                pt.on = 1;
+                pt.kind = kind;
+                pt.nth = nth;
+                pt.region = region;
+                pt.off = region == 2 ? 0x88 + k : k;
+                setup(lit);
+                reset_run(cs, &p_log);
+                install();
+                (void)func_80051F08(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
+                uninstall();
+                n = (u32)pt.hits;
+                memset(&pt, 0, sizeof(pt));
+                FT_CHECK(n == 1);
+                nctl++;
+                if (logs_equal(&c_log, &p_log)) {
+                    fprintf(stderr, "func_80051F08: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", cs->name, (unsigned)i, kind,
+                            region, region == 2 ? 0x88 + k : k);
+                }
+                FT_CHECK(!logs_equal(&c_log, &p_log));
+            }
+        }
+    }
+    nctl_rows++;
+}
+
 static void check_case(const Lit *lit, int with_flaws) {
     const Case *cs = &lit->cs;
     int f;
@@ -832,6 +954,9 @@ static void check_case(const Lit *lit, int with_flaws) {
         FT_CHECK(memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) == 0);
         stray_controls(c_ram, exp_ram, cs, 1);
         nlit++;
+        if (c_log.n >= 3 && nctl_rows < 4) {
+            input_controls(lit);
+        }
     }
 
     for (f = 0; f < F_NFLAW; f++) {
@@ -1304,7 +1429,7 @@ void functest_func_80051F08(void) {
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_func_80052674 == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
-    printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
