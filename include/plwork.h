@@ -89,6 +89,61 @@ typedef struct {
     u8 pad44F[0x1A5];
 } PL_WORK;
 PS1_LAYOUT(PL_WORK, 0x5F4);
+#ifndef STG_OFF
+#define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
+/* The offset of every named member (sizeof above checks only the total, which compensating padding could keep). */
+STATIC_ASSERT(STG_OFF(PL_WORK, f00) == 0x00, plwork_off_f00);
+STATIC_ASSERT(STG_OFF(PL_WORK, f06) == 0x06, plwork_off_f06);
+STATIC_ASSERT(STG_OFF(PL_WORK, kind) == 0x08, plwork_off_kind);
+STATIC_ASSERT(STG_OFF(PL_WORK, f09) == 0x09, plwork_off_f09);
+STATIC_ASSERT(STG_OFF(PL_WORK, pos) == 0x14, plwork_off_pos);
+STATIC_ASSERT(STG_OFF(PL_WORK, fix) == 0x1C, plwork_off_fix);
+STATIC_ASSERT(STG_OFF(PL_WORK, pos2) == 0x2C, plwork_off_pos2);
+STATIC_ASSERT(STG_OFF(PL_WORK, fix2) == 0x34, plwork_off_fix2);
+STATIC_ASSERT(STG_OFF(PL_WORK, ang) == 0x44, plwork_off_ang);
+STATIC_ASSERT(STG_OFF(PL_WORK, rot) == 0x54, plwork_off_rot);
+STATIC_ASSERT(STG_OFF(PL_WORK, rot2) == 0x5C, plwork_off_rot2);
+STATIC_ASSERT(STG_OFF(PL_WORK, f71) == 0x71, plwork_off_f71);
+STATIC_ASSERT(STG_OFF(PL_WORK, f74) == 0x74, plwork_off_f74);
+STATIC_ASSERT(STG_OFF(PL_WORK, f75) == 0x75, plwork_off_f75);
+STATIC_ASSERT(STG_OFF(PL_WORK, f76) == 0x76, plwork_off_f76);
+STATIC_ASSERT(STG_OFF(PL_WORK, fA7) == 0xA7, plwork_off_fA7);
+STATIC_ASSERT(STG_OFF(PL_WORK, fB0) == 0xB0, plwork_off_fB0);
+STATIC_ASSERT(STG_OFF(PL_WORK, fBD) == 0xBD, plwork_off_fBD);
+STATIC_ASSERT(STG_OFF(PL_WORK, fC0) == 0xC0, plwork_off_fC0);
+STATIC_ASSERT(STG_OFF(PL_WORK, fC4) == 0xC4, plwork_off_fC4);
+STATIC_ASSERT(STG_OFF(PL_WORK, f110) == 0x110, plwork_off_f110);
+STATIC_ASSERT(STG_OFF(PL_WORK, f111) == 0x111, plwork_off_f111);
+STATIC_ASSERT(STG_OFF(PL_WORK, f117) == 0x117, plwork_off_f117);
+STATIC_ASSERT(STG_OFF(PL_WORK, f124) == 0x124, plwork_off_f124);
+STATIC_ASSERT(STG_OFF(PL_WORK, f126) == 0x126, plwork_off_f126);
+STATIC_ASSERT(STG_OFF(PL_WORK, f128) == 0x128, plwork_off_f128);
+STATIC_ASSERT(STG_OFF(PL_WORK, f12A) == 0x12A, plwork_off_f12A);
+STATIC_ASSERT(STG_OFF(PL_WORK, f12C) == 0x12C, plwork_off_f12C);
+STATIC_ASSERT(STG_OFF(PL_WORK, f12E) == 0x12E, plwork_off_f12E);
+STATIC_ASSERT(STG_OFF(PL_WORK, f134) == 0x134, plwork_off_f134);
+STATIC_ASSERT(STG_OFF(PL_WORK, f138) == 0x138, plwork_off_f138);
+STATIC_ASSERT(STG_OFF(PL_WORK, f13A) == 0x13A, plwork_off_f13A);
+STATIC_ASSERT(STG_OFF(PL_WORK, f13C) == 0x13C, plwork_off_f13C);
+STATIC_ASSERT(STG_OFF(PL_WORK, f13E) == 0x13E, plwork_off_f13E);
+STATIC_ASSERT(STG_OFF(PL_WORK, f140) == 0x140, plwork_off_f140);
+STATIC_ASSERT(STG_OFF(PL_WORK, f168) == 0x168, plwork_off_f168);
+STATIC_ASSERT(STG_OFF(PL_WORK, f169) == 0x169, plwork_off_f169);
+STATIC_ASSERT(STG_OFF(PL_WORK, f16B) == 0x16B, plwork_off_f16B);
+STATIC_ASSERT(STG_OFF(PL_WORK, f170) == 0x170, plwork_off_f170);
+STATIC_ASSERT(STG_OFF(PL_WORK, f171) == 0x171, plwork_off_f171);
+STATIC_ASSERT(STG_OFF(PL_WORK, f184) == 0x184, plwork_off_f184);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3AA) == 0x3AA, plwork_off_f3AA);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3EA) == 0x3EA, plwork_off_f3EA);
+STATIC_ASSERT(STG_OFF(PL_WORK, savedFix) == 0x428, plwork_off_savedFix);
+STATIC_ASSERT(STG_OFF(PL_WORK, savedPos) == 0x438, plwork_off_savedPos);
+STATIC_ASSERT(STG_OFF(PL_WORK, savedRot) == 0x440, plwork_off_savedRot);
+STATIC_ASSERT(STG_OFF(PL_WORK, f448) == 0x448, plwork_off_f448);
+STATIC_ASSERT(STG_OFF(PL_WORK, f449) == 0x449, plwork_off_f449);
+STATIC_ASSERT(STG_OFF(PL_WORK, f44E) == 0x44E, plwork_off_f44E);
+#endif
 
 extern u8 D_800B51B0[];
 
