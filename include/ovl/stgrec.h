@@ -133,7 +133,7 @@ typedef struct {
     u8 pad160[0x1A8];
     u16 f308;       /* 0x308 */
     u8 pad30A[0x22];
-    u16 f32C;       /* 0x32C */
+    u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */
     u8 pad32E[0x2];
     s16 f330;       /* 0x330 */
     u8 pad332[0x16];
@@ -147,7 +147,7 @@ typedef struct {
     s16 f362;       /* 0x362 */
     s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
-    u16 f368;       /* 0x368 */
+    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 (still in pad30A) */
     u16 f36A;       /* 0x36A */
     u16 f36C;       /* 0x36C */
     u8 pad36E[0x17];
