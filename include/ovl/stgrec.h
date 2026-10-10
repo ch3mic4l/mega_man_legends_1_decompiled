@@ -26,6 +26,17 @@ typedef struct {
 } StgSub;
 STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
+/* st06's record at 0x2C8 of the stage record (PS1-layout: offsets from 0x2C8 in the comments, with the StgRec offsets): the position saved from 0x14 and
+ * four words. The handlers keep its address in a register next to the record's own. */
+typedef struct {
+    StgPos pos;     /* 0x00 (0x2C8) */
+    u32 f08;        /* 0x08 (0x2D0) */
+    u32 f0C;        /* 0x0C (0x2D4) */
+    u32 f10;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
+    u32 f14;        /* 0x14 (0x2DC) */
+} StgSaved06;
+STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
+
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 f01;         /* 0x01 */
@@ -140,11 +151,7 @@ typedef struct {
     u8 f1DE;        /* 0x1DE, st0a also stores a halfword over it and f1DF: *(u16 *)&r->f1DE */
     u8 f1DF;        /* 0x1DF */
     u8 pad1E0[0xE8]; /* st09: three MATRIXes at 0x208, 0x228, 0x248; st0d and st18: 8-byte entries from 0x210 (halfword at +6: 0x216, 0x21E, 0x226) */
-    StgPos f2C8;    /* 0x2C8, st06: the position saved at 0x14 (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */
-    u32 f2D0;       /* 0x2D0, st06 */
-    u32 f2D4;       /* 0x2D4, st06 */
-    u32 f2D8;       /* 0x2D8, st06 */
-    u32 f2DC;       /* 0x2DC, st06 */
+    StgSaved06 f2C8; /* 0x2C8, st06's saved-position record (st19 uses the bytes from 0x2C8 as its own sub-record: cast from (u8 *)r + 0x2C8) */
     u8 pad2E0[0x28];
     u16 f308;       /* 0x308 */
     u16 f30A;       /* 0x30A */
@@ -306,10 +313,6 @@ STATIC_ASSERT(STG_OFF(StgRec, f1DD) == 0x1DD, stgrec_off_f1DD);
 STATIC_ASSERT(STG_OFF(StgRec, f1DE) == 0x1DE, stgrec_off_f1DE);
 STATIC_ASSERT(STG_OFF(StgRec, f1DF) == 0x1DF, stgrec_off_f1DF);
 STATIC_ASSERT(STG_OFF(StgRec, f2C8) == 0x2C8, stgrec_off_f2C8);
-STATIC_ASSERT(STG_OFF(StgRec, f2D0) == 0x2D0, stgrec_off_f2D0);
-STATIC_ASSERT(STG_OFF(StgRec, f2D4) == 0x2D4, stgrec_off_f2D4);
-STATIC_ASSERT(STG_OFF(StgRec, f2D8) == 0x2D8, stgrec_off_f2D8);
-STATIC_ASSERT(STG_OFF(StgRec, f2DC) == 0x2DC, stgrec_off_f2DC);
 STATIC_ASSERT(STG_OFF(StgRec, f30A) == 0x30A, stgrec_off_f30A);
 STATIC_ASSERT(STG_OFF(StgRec, f30C) == 0x30C, stgrec_off_f30C);
 STATIC_ASSERT(STG_OFF(StgRec, f30E) == 0x30E, stgrec_off_f30E);
