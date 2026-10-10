@@ -1,5 +1,6 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
 #include "wraps.h"
+#include "bearing.h"
 #include "stgmove.h"
 #include "stgqueue.h"
 #include "actorhelpers.h"
@@ -36,6 +37,14 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
         return out;
     }
     return __real_func_80033F04(out, dir, cur, a, b);
+}
+
+/* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like func_80033F04): this strong definition is what every caller reaches */
+FtBearing *ft_hook_func_80031198;
+s32 __real_func_80031198(SVECTOR *a, SVECTOR *b);
+
+s32 func_80031198(SVECTOR *a, SVECTOR *b) {
+    return ft_hook_func_80031198 != NULL ? ft_hook_func_80031198(a, b) : __real_func_80031198(a, b);
 }
 
 void __wrap_func_80047228(void *rec, void *pos, s32 arg) {

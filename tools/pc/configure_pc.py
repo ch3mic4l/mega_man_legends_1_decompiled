@@ -144,8 +144,9 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra"]
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_800320B8.c", "func_80033F04", "real"),
-                    ("src/main/game_80037534.c", "func_8003AC24")]
+# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 and func_80031198 in game_8001F23C.c).
+FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_8001F23C.c", "func_80031198", "real"),
+                    ("src/main/game_800320B8.c", "func_80033F04", "real"), ("src/main/game_80037534.c", "func_8003AC24")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -449,14 +450,17 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     if functest:
         ft_libs = [libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         ft_objs = list(fnt_objs)
+        dbl_syms = {}
         for rel, sym, *keep in FUNCTEST_DOUBLES:       # a functest-only compilation of the source that defines a function the tests replace, symbol weakened
+            dbl_syms.setdefault(rel, []).append((sym, bool(keep)))
+        for rel, entries in dbl_syms.items():
             if f"{b}/obj/{rel[:-2]}.o" in game_objs:
                 dbl = edge(f"{b}/functest/{Path(rel).stem}.dbl.o", "cc", rel,
                            variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))})
-                wvars = {"sym": sym}
-                alias = f"__real_{sym}" if keep else FUNCTEST_REAL_ALIAS.get(sym)
-                if alias:
-                    wvars["alias"] = f"--add-symbol {alias}=.text.{sym}:0,global,function"
+                wvars = {"sym": " --weaken-symbol=".join(sym for sym, _ in entries)}
+                aliases = [f"__real_{sym}" if keep else FUNCTEST_REAL_ALIAS.get(sym) for sym, keep in entries]
+                if any(aliases):
+                    wvars["alias"] = " ".join(f"--add-symbol {a}=.text.{sym}:0,global,function" for (sym, _), a in zip(entries, aliases) if a)
                 ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables=wvars))
         for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
             if oid in overlay_game:
