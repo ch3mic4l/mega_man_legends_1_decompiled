@@ -2488,7 +2488,31 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010E34C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010E4C4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010EA84);
+extern u8 D_800B526D;
+
+void func_8010EA84(StgRec *r) {
+    PL_WORK *pl;
+    s16 temp_v0;
+
+    temp_v0 = func_80031D5C(r->f5E, r->f56, r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    pl = (PL_WORK *)D_800B51B0;
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_800322A8((u8 *)r, 0, 0);
+        r->f0B = 0;
+        D_800B526D &= 0x7F;
+        pl->f00 |= 2;
+        func_8001DCD0(0x23D);
+        func_8001DCD0(0x23E);
+        func_8001DCD0(0x23F);
+        func_8001DCD0(0x240);
+        func_8001DCD0(0x241);
+        func_8001DCD0(0x242);
+        r->f08 = 1;
+        return;
+    }
+    func_80032488(r);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010EB68);
 
