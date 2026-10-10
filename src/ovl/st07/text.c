@@ -110,7 +110,18 @@ void func_80100270(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801002CC);
+void func_801002CC(TitleCtl *c) {
+    s32 var_a0;
+
+    if (c->state == 0) {
+        var_a0 = 0x16;
+        if (D_800C1B62[0] == 6) {
+            var_a0 = 0x24;
+        }
+        func_8001DDE4(var_a0);
+        c->state++;
+    }
+}
 
 extern u32 D_80105B80[];
 
@@ -627,7 +638,24 @@ void func_80101A54(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101A98);
+void func_80101A98(StgHdlRec *h) {
+    u8 *obj;
+
+    if (((TitleCtl *)h)->f10 == 0) {
+        obj = PS1_P(u8, ((TitleCtl *)h)->f2C);
+        obj[0xC] = 0;
+    }
+    if (((TitleCtl *)h)->f10 == 0x1E) {
+        obj = PS1_P(u8, ((TitleCtl *)h)->f2C);
+        obj[9] = 3;
+        obj[0xA] = 0;
+    }
+    if (((TitleCtl *)h)->f10 == 0x140) {
+        obj = PS1_P(u8, ((TitleCtl *)h)->f2C);
+        obj[9] = 4;
+        obj[0xA] = 0;
+    }
+}
 
 void func_80101AFC(StgHdlRec *h) {
     StgFx *fx;
@@ -1768,7 +1796,10 @@ void func_80104CD4(StgRec *h) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104CF4);
+void func_80104CF4(StgRec *r) {
+    r->f0D = (rand() & 7) + 0x1E;
+    r->f08++;
+}
 
 void func_80104D34(StgRec *h) {
     StgFx *fx;
