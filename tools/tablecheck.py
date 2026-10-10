@@ -31,8 +31,8 @@ A table whose dispatch is still asm, or is reached only from asm and scene scrip
 lists it; not a failure). Only the unit's own C and main's slot calls are call sites: a table called from another
 overlay's C is not seen.
 
-Options: `--unit ID` (repeatable; default every unit that has a built ELF), `--funcs F ...` (report only these
-functions: the swarm gate's mode), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
+Options: `--unit ID` (repeatable; default every unit that has a built ELF), `--funcs F ...` (report the findings whose
+handler is one of these functions, or whose call site is inside one of them: the swarm gate's mode), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
 (another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
 of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
 Exit 0 clean, 1 mismatches, 2 setup error (missing ELF, cpp or parse failure).
@@ -340,15 +340,32 @@ def parse(text, name):
         raise SetupError(f"{name}: the C parser rejected the preprocessed unit: {e}") from None
 
 
+def same_type(a, b):
+    """Are two canonical types the same? An untagged record ("S*"/"U*": unit key, ordinal, members) is one declaration
+    within its translation unit, so two of them from the same unit are the same type only when they are the same
+    declaration; from two units (main's header copy against the overlay's) they are the same when their members are."""
+    if a == b:
+        return True
+    if isinstance(a, tuple) and isinstance(b, tuple) and len(a) == len(b):
+        if a and a[0] in ("S*", "U*"):
+            if b[0] != a[0]:
+                return False
+            return a[2] == b[2] if a[1] == b[1] else same_type(a[3], b[3])
+        return all(same_type(x, y) for x, y in zip(a, b))
+    return False
+
+
 BUILTIN_SIZES = {"char": 1, "short": 2, "int": 4, "long": 4, "float": 4, "double": 8}
 
 
 class Env:
     """One translation unit: its typedefs, tags, global declarations and function definitions."""
 
-    def __init__(self, ast):
+    def __init__(self, ast, key=""):
         from m2c_pycparser import c_ast
         self.ca = ca = c_ast
+        self.key = key                  # names the translation unit: an untagged record is one declaration within it
+        self._anon = {}                 # id(untagged record node) -> ordinal of its declaration in this unit
         self.typedefs = {}
         self.tags = {}
         self.globals = {}               # name -> declared type node
@@ -382,8 +399,9 @@ class Env:
 
     # -- types ------------------------------------------------------------------------------------------
 
-    def resolve(self, t):
-        """The structural node of type node `t`: typedefs and declarator wrappers peeled."""
+    def resolve(self, t, quals=None):
+        """The structural node of type node `t`: typedefs and declarator wrappers peeled. When `quals` is a list, the
+        qualifiers of every TypeDecl peeled on the way (the base type's own, through typedefs too) are appended to it."""
         ca = self.ca
         seen = 0
         while True:
@@ -391,6 +409,8 @@ class Env:
             if seen > 64:
                 raise Unsupported("type loop")
             if isinstance(t, (ca.TypeDecl, ca.Typename, ca.Decl)):
+                if quals is not None and isinstance(t, ca.TypeDecl):
+                    quals.extend(t.quals or [])
                 t = t.type
             elif isinstance(t, ca.IdentifierType):
                 if len(t.names) == 1 and t.names[0] in self.typedefs:
@@ -406,15 +426,34 @@ class Env:
             else:
                 return t
 
-    def canon(self, t, param=False):
+    def canon(self, t, param=False, top=False):
+        """The canonical form of type `t`. `top` marks a function's return type or a parameter's own type, whose outermost
+        qualifier C ignores in a function type's compatibility (`int f(const int)` is `int f(int)`); every other
+        qualifier (the pointee of a pointer, a pointer to a qualified pointer, a member) is kept."""
         ca = self.ca
-        n = self.resolve(t)
+        quals = []
+        n = self.resolve(t, quals)
+        cv = {"const", "volatile"}
+        if isinstance(n, ca.PtrDecl):
+            quals.extend(n.quals or [])
+        q = () if top else tuple(sorted(set(quals) & cv))
+        core = self._canon_core(n, param)
+        return ("q", q, core) if q else core
+
+    def _canon_core(self, n, param):
+        ca = self.ca
         if isinstance(n, ca.PtrDecl):
             return ("p", self.canon(n.type))
         if isinstance(n, ca.ArrayDecl):
-            return ("p", self.canon(n.type)) if param else ("a", self.canon(n.type))
+            if param:
+                return ("p", self.canon(n.type))
+            try:
+                dim = self.const(n.dim) if n.dim is not None else None
+            except Unsupported:
+                dim = "?"
+            return ("a", self.canon(n.type), dim)
         if isinstance(n, ca.FuncDecl):
-            ret = self.canon(n.type)
+            ret = self.canon(n.type, top=True)
             params, var = self.func_params(n)
             if param:
                 return ("p", ("f", ret, params, var))
@@ -423,8 +462,10 @@ class Env:
             kind = "S" if isinstance(n, ca.Struct) else "U"
             if n.name:
                 return (kind, n.name)
-            # anonymous (typedef'd) record: the same declaration seen from another translation unit is the same type
-            return (kind, tuple((d.name, self.canon(d.type)) for d in (n.decls or ())))
+            # an untagged (typedef'd) record: one declaration within its translation unit (the ordinal), and compared
+            # member by member (names, types, array bounds) with the record another translation unit declares
+            ordinal = self._anon.setdefault(id(n), len(self._anon))
+            return (kind + "*", self.key, ordinal, tuple((d.name, self.canon(d.type)) for d in (n.decls or ())))
         if isinstance(n, ca.Enum):
             return ("i", 4, True)
         if isinstance(n, ca.IdentifierType):
@@ -458,7 +499,7 @@ class Env:
             if isinstance(r, ca.IdentifierType) and r.names == ["void"] and not isinstance(ty, ca.PtrDecl) \
                     and len(fd.args.params) == 1:
                 return (), False
-            out.append(self.canon(ty, param=True))
+            out.append(self.canon(ty, param=True, top=True))
         return tuple(out), var
 
     def render(self, t):
@@ -574,12 +615,13 @@ class Env:
 
 class Site:
     """A call through a function pointer: its call type, the address expression, the function it is in."""
-    __slots__ = ("env", "fdef", "call", "ctype", "expr", "coord", "scope", "assigns", "label")
+    __slots__ = ("env", "fdef", "call", "ctype", "expr", "coord", "scope", "assigns", "label", "caller")
 
     def __init__(self, env, fdef, call, ctype, expr, scope, assigns):
         self.env, self.fdef, self.call, self.ctype, self.expr = env, fdef, call, ctype, expr
         self.coord = call.coord
         self.scope, self.assigns = scope, assigns
+        self.caller = fdef.decl.name if fdef is not None else None
 
 
 class Walker:
@@ -707,7 +749,7 @@ class Resolver:
             return out
         if isinstance(e, ca.StructRef):
             off = self.field_off(e, site)
-            return [(c[0], c[1]) for v, _ in self.stores_for(e, site, off) if not f.in_code(v) and (c := f.container_of(v))]
+            return [(c[0], c[1]) for v, _, _ in self.stores_for(e, site, off) if not f.in_code(v) and (c := f.container_of(v))]
         if isinstance(e, ca.UnaryOp) and e.op == "*":
             return self._deref_tables(e.expr, site, depth, seen)
         raise Unsupported(f"pointer expression {type(e).__name__}")
@@ -766,27 +808,52 @@ class Resolver:
         return [(a, v) for a, v in words if a == base + 4 * k]
 
     def stores_for(self, e, site, off):
-        """[(value, function)] stored to field `off` of the record `e` (a StructRef) names. A record type that has a
-        global instance declared in the unit (`extern TitleCtl D_800989F8;`) is stored to at that object's address;
-        any other record type at that offset of an unknown base (so two record types that share an offset share the
-        stores: the best the symbols allow)."""
+        """[(value, function, word)] the record field `e` (a StructRef) at byte `off` may hold: `function` is the one that
+        stores it by code (word None), or `word` is (container, address) of an initial word of the ELF's data. A field
+        of a global record (`D_x.cb`, or a pointer to a record type that has a global instance declared in the unit,
+        `extern TitleCtl D_800989F8;`) is read at that object's address (its initialised word and the stores to it); any
+        other record type at that offset of an unknown base gets the stores of every record at that offset (so two
+        record types that share an offset share the stores: the best the symbols allow)."""
         ca, env, w, f = self.ca, self.env, self.w, self.f
-        try:
-            bt = w.static_type(e.name, site.scope)
-            rec = env.canon(env.pointee(bt) if e.type == "->" else bt) if bt is not None else None
-        except Unsupported:
-            rec = None
-        if rec and rec[0] in ("S", "U"):
-            inst = []
-            for g, gt in env.globals.items():
-                try:
-                    if g in f.sym_value and env.canon(gt) == rec:
-                        inst.append(f.sym_value[g])
-                except Unsupported:
-                    pass
-            if inst:
-                return [x for a in inst for x in f.abs_stores.get(a + off, [])]
-        return f.field_stores.get(off, [])
+        addrs = []
+        base = self._global_base(e, site)
+        if base is not None and base in f.sym_value:
+            addrs = [f.sym_value[base]]
+        else:
+            try:
+                bt = w.static_type(e.name, site.scope)
+                rec = env.canon(env.pointee(bt) if e.type == "->" else bt, top=True) if bt is not None else None
+            except Unsupported:
+                rec = None
+            if rec and rec[0] in ("S", "U", "S*", "U*"):
+                for g, gt in env.globals.items():
+                    try:
+                        if g in f.sym_value and same_type(env.canon(gt, top=True), rec):
+                            addrs.append(f.sym_value[g])
+                    except Unsupported:
+                        pass
+        if not addrs:
+            return [(v, fn, None) for v, fn in f.field_stores.get(off, [])]
+        out = []
+        for a in addrs:
+            out += [(v, fn, None) for v, fn in f.abs_stores.get(a + off, [])]
+            word = f.words.get(a + off)
+            if word is not None:
+                c = f.container_of(a + off)
+                out.append((word, None, (c[0] if c else f"0x{a + off:08X}", a + off)))
+        return out
+
+    def _global_base(self, e, site):
+        """The global record `e` (a StructRef chain of `.`) starts at, if it does; else None."""
+        ca, env = self.ca, self.env
+        x = e
+        while isinstance(x, ca.StructRef) and x.type == ".":
+            x = x.name
+        if isinstance(x, ca.ID) and x.name not in site.scope and x.name in env.globals:
+            t = env.resolve(env.globals[x.name])
+            if isinstance(t, (ca.Struct, ca.Union)):
+                return x.name
+        return None
 
     def field_off(self, e, site):
         """Offset of the field of `e` (a StructRef) from the last pointer dereference."""
@@ -838,7 +905,8 @@ class Resolver:
             raise Unsupported(f"unknown {e.name}")
         if isinstance(e, ca.StructRef):
             off = self.field_off(e, site)
-            return [Ref(f.func_at[v], f"field +0x{off & 0xFFFF:X}", 0) for v, _ in self.stores_for(e, site, off) if v in f.func_at]
+            return [Ref(f.func_at[v], word[0] if word else f"field +0x{off & 0xFFFF:X}", word[1] if word else 0)
+                    for v, _, word in self.stores_for(e, site, off) if v in f.func_at]
         if isinstance(e, ca.UnaryOp) and e.op == "*":
             a = env.const(e.expr)
             return [Ref(f.func_at[v], f"0x{a:08X}", a) for v, _ in f.abs_stores.get(a, []) if v in f.func_at]
@@ -860,7 +928,7 @@ class UnitCheck:
         for p in files:
             rel = p.relative_to(self.root)
             text = preprocess(self.root, rel, cpp_flags(self.root, rel))
-            self.envs.append(Env(parse(text, str(rel))))
+            self.envs.append(Env(parse(text, str(rel)), str(rel)))
         self.main_sites = main_sites
 
     def run(self, only_funcs=None):
@@ -902,18 +970,21 @@ class UnitCheck:
                     dtype = env.canon(fd.decl.type)
                 except Unsupported:
                     continue
-                if dtype == ctype:
+                if same_type(dtype, ctype):
                     continue
-                if only_funcs is not None and r.func not in only_funcs:
+                # --funcs selects a finding by its handler or by the function holding the call (a converted dispatcher
+                # that calls existing handlers). An unselected site is dropped before the dedup, so it cannot hide a selected one.
+                by_handler = only_funcs is None or r.func in only_funcs
+                if not by_handler and site.caller not in only_funcs:
                     continue
-                k = (r.func, r.table, ctext)
+                k = (r.func, r.table, ctext) if by_handler else (r.func, r.table, ctext, site.caller)
                 if k in seen_find:
                     continue
                 seen_find.add(k)
                 findings.append({
                     "file": fd.decl.coord.file, "line": fd.decl.coord.line, "func": r.func,
                     "definition": env.render(fd.decl.type), "table": r.table, "calltype": ctext,
-                    "site": f"{site.coord.file}:{site.coord.line}",
+                    "site": f"{site.coord.file}:{site.coord.line}", "caller": site.caller, "by_handler": by_handler,
                 })
         unresolved = {}
         for a, v in f.words.items():
@@ -937,6 +1008,7 @@ class MainSite:
     def __init__(self, env, site):
         self.ctype, self.ctext = env.canon(site.ctype), env.render(site.ctype)
         self.expr, self.coord, self.scope, self.assigns, self.fdef = site.expr, site.coord, {}, {}, None
+        self.caller = site.caller
         self.env = StubEnv(env.ca)
 
 
@@ -944,6 +1016,7 @@ class StubEnv(Env):
     def __init__(self, ca):
         self.ca = ca
         self.globals, self.funcdefs, self.typedefs, self.tags, self._layouts = {}, {}, {}, {}, {}
+        self.key, self._anon = "", {}
 
     def __reduce__(self):
         return (_stub_env, ())
@@ -999,7 +1072,7 @@ def main_slot_sites(root):
                 rel = p.relative_to(root)
                 text = strip_bodies(preprocess(root, rel, cpp_flags(root, rel)),
                                     lambda body: SLOT_ADDR.search(body) is not None)
-                env = Env(parse(text, str(rel)))
+                env = Env(parse(text, str(rel)), str(rel))
                 sites += [MainSite(env, s) for s in Walker(env).sites() if SLOT_ADDR.search(_expr_text(env, s.expr))]
         cache.append(sites)
         try:
@@ -1060,7 +1133,8 @@ def main(argv=None):
         print(json.dumps({"findings": allf, "unresolved": allu, "c_functions": total}, indent=1))
     else:
         for x in allf:
-            print(f"{x['file']}:{x['line']}: {x['func']} (definition {x['definition']}) is called through {x['table']} as {x['calltype']}")
+            via = "" if x.get("by_handler", True) else f" [call in {x['caller']} at {x['site']}]"
+            print(f"{x['file']}:{x['line']}: {x['func']} (definition {x['definition']}) is called through {x['table']} as {x['calltype']}{via}")
         if args.verbose:
             for u, un in allu.items():
                 for t, fl in un.items():
