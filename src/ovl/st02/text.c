@@ -465,7 +465,7 @@ void func_80102244(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102258);
 
-void func_80102270(void) {}
+void func_80102270(StgRec *arg0) {}
 
 extern u32 D_801074CC[];
 
@@ -487,7 +487,7 @@ void func_801022F0(StgRec *arg0) {
     arg0->f56 = (s16) (arg0->f56 + 5);
 }
 
-void func_80102330(void) {}
+void func_80102330(StgRec *arg0) {}
 
 void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 extern u32 D_801074D8[];
@@ -589,7 +589,8 @@ void func_80102914(StgRec *arg0) {
     arg0->f0D = (s8)(u8)arg0->f0C;
 }
 
-void func_80102970(u8 *arg0) {
+void func_80102970(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

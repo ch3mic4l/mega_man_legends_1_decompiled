@@ -1730,7 +1730,8 @@ void func_8010EC34(StgRec *arg0) {
     }
 }
 
-void func_8010ED08(u8 *arg0) {
+void func_8010ED08(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -1843,13 +1844,15 @@ void func_80110040(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801100AC);
 
-void func_80110200(u8 *arg0) {
+void func_80110200(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110220);
 
-void func_80110380(u8 *arg0) {
+void func_80110380(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 

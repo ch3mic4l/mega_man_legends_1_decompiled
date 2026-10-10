@@ -1217,7 +1217,8 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010D8E4);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010D944);
 
-void func_8010D9D8(u8 *arg0) {
+void func_8010D9D8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 

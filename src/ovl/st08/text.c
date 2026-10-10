@@ -223,7 +223,7 @@ s32 func_80101360(StgRec *arg0) {
     return 0;
 }
 
-s32 func_80101404(void) {
+s32 func_80101404(StgRec *arg0) {
     func_8001DA8C(0x1FF);
     return 0;
 }

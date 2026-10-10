@@ -2731,7 +2731,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80124B18);
 
 extern u32 D_8013323C[];
 
-void func_80124BA8(StgFx *arg0) {
+void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8013323C[arg0->f3])(arg0);
 }
 
@@ -2816,7 +2817,8 @@ void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
 
 extern u32 D_801335C8[];
 
-void func_801262EC(StgFx *arg0) {
+void func_801262EC(StgRec *h, void *arg1, void *arg2) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335C8[arg0->f3])(arg0);
 }
 
@@ -2841,7 +2843,8 @@ void func_801264AC(ObjHdr *h) {
 
 extern u32 D_801335DC[];
 
-void func_80126514(StgFx *arg0) {
+void func_80126514(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335DC[arg0->f3])(arg0);
 }
 
@@ -2919,7 +2922,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80126890);
 
 extern u32 D_801335FC[];
 
-void func_801268D8(StgFx *arg0) {
+void func_801268D8(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335FC[arg0->f3])(arg0);
 }
 
@@ -2937,7 +2941,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801272A4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801272F8);
 
-void func_80127380(u8 *arg0) {
+void func_80127380(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -2960,7 +2965,8 @@ void func_801277C4(ObjHdr *h) {
 
 extern u32 D_80133678[];
 
-void func_80127814(StgFx *arg0) {
+void func_80127814(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133678[arg0->f3])(arg0);
 }
 
@@ -3006,7 +3012,8 @@ void func_80127A68(StgRec *arg0) {
 
 extern u32 D_80133690[];
 
-void func_80127AA8(StgFx *arg0) {
+void func_80127AA8(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133690[arg0->f3])(arg0);
 }
 
@@ -3041,7 +3048,8 @@ void func_80127F00(StgFx *h) {
 
 void func_80127F14(void) {}
 
-void func_80127F1C(u8 *arg0) {
+void func_80127F1C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 

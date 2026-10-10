@@ -475,7 +475,8 @@ void func_80101E3C(StgRec *arg0) {
     PS1_FN(StgFn, D_80104A38[arg0->f09])(arg0);
 }
 
-void func_80101EA4(u8 *arg0) {
+void func_80101EA4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
