@@ -2872,7 +2872,88 @@ void func_8011948C(u8 *rec, u16 *s) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011953C);
+/* Is the point (x, z) outside the box the object may walk in when it faces the quarter d (0..3, from func_8011948C)? Returns 1 outside, 0 inside (and for any other d). The
+ * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
+ * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
+s32 func_8011953C(s16 x, s16 z, u32 d) {
+    if (x < 0x200) {
+        switch ((s16)d) {
+        case 0:
+            if (x < -0x848 || z < 0x1000) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (x < -0x848 || z < 0x1000 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x < -0x848 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (z < 0x1000 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    } else if (z > 0x1000) {
+        switch ((s16)d) {
+        case 0:
+            if (x >= 0x1A01) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x >= 0x1A01 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (x >= 0x1A01 || z >= 0x20B5) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    } else {
+        switch ((s16)d) {
+        case 0:
+            if (x < 0x200 || x >= 0x1A01 || z < -0x200) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (z < -0x200) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (x < 0x200 || x >= 0x1A01) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (x >= 0x1A01 || z < -0x200) {
+                return 1;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119718);
 
