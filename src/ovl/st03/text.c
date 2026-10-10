@@ -1310,7 +1310,33 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010AEEC);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010AFC0);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010B2CC);
+extern s32 D_801170AC;
+
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+s32 func_80048E6C(u8 *rec);
+
+void func_8010B2CC(StgRec *arg0) {
+    s32 temp;
+
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp;
+    arg0->f20 = (u32)temp << 16;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = PS1_A(&D_801170AC);
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f09 = 0;
+    arg0->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010B370);
 
@@ -1322,7 +1348,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010B6D0);
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);
-void func_80051B68(StgRec *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
 extern s16 D_800B51C8;
 
 void func_8010B7DC(StgRec *arg0) {
@@ -1332,10 +1358,33 @@ void func_8010B7DC(StgRec *arg0) {
     }
     func_80032488(arg0);
     func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
-    func_80051B68(arg0, 1, -1, 0);
+    func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010B858);
+void func_8001A050(s16, StgPos *);
+
+void func_8010B858(StgRec *arg0) {
+    s32 temp;
+
+    if (arg0->f44 != 0) {
+        if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
+            func_8001A050(0x10D, &arg0->pos);
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        temp = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = temp;
+        arg0->f20 = (u32)temp << 16;
+    } else {
+        func_80051B68((u8 *)arg0, 1, -1, 0);
+    }
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+    } else {
+        func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+        arg0->f0D = 0;
+    }
+    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+}
 
 extern u32 D_801170B8[];
 
