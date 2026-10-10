@@ -2288,7 +2288,31 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80117BCC);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80117C8C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80117D98);
+void func_80117D98(StgRec *arg0, StgRec *arg1) {
+    switch (arg0->f09) {
+    case 0:
+        func_800322A8((u8 *) arg0, 0x14, 0);
+        arg0->f09 = (u8) (arg0->f09 + 1);
+        break;
+    case 1:
+    case 3:
+        func_80032488((u8 *) arg0);
+        break;
+    case 2:
+        func_800322A8((u8 *) arg0, 0, 0);
+        arg0->f09 = (u8) (arg0->f09 + 1);
+        break;
+    }
+    switch (D_800C4C58) {
+    case 0x0:
+        func_80117910(arg1, 2);
+        func_80117930(arg1, 5);
+        break;
+    case 0x96:
+        func_80117930(arg1, 2);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80117E8C);
 
@@ -2455,7 +2479,39 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8011F208);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8011F27C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8011F3E0);
+void func_8011F3E0(StgRec *arg0) {
+    s16 temp_a1;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *) arg0, NULL);
+        *(s32 *) &arg0->f44 = 0; /* PS1-layout: a word store over f44 and f46 */
+        *(s32 *) &arg0->f48 = 0; /* PS1-layout: a word store over f48 and f4A */
+        arg0->f158 = 0x02000200;
+        *(u32 *) &arg0->f15C = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
+        arg0->f78 = 0;
+        func_800322A8((u8 *) arg0, 0x14, 0);
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        arg0->f0E = 0;
+        arg0->f0F = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+        return;
+    case 1:
+        temp_a1 = arg0->f44;
+        if (temp_a1 != 0) {
+            func_8002FEA4((u8 *) arg0, temp_a1, 0, 0);
+        }
+        if (arg0->f0C == 0) {
+            func_80032488((u8 *) arg0);
+            return;
+        }
+        func_800322A8((u8 *) arg0, (s32) arg0->f0D, 0);
+        arg0->f0C = 0;
+        return;
+    }
+}
 
 extern u32 D_80133078[];
 void func_8011F4DC(StgRec *arg0) {
