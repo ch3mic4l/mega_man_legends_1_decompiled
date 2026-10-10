@@ -50,7 +50,7 @@ FtMode *ft_hook_func_8005DC10;
 FtRow *ft_hook_func_8001E4C4;
 FtNone *ft_hook_st05__func_80107DB4;
 
-s32 __real_func_8001DA58(s32 n);
+s32 __real_func_8001DA58(u32 n);
 void __real_func_80022FD4(u32 *tab);
 s32 __real_func_80048C60(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
@@ -60,7 +60,7 @@ void __real_func_8005DC10(s32 arg);
 void __real_func_8001E4C4(void *a, void *b);
 void __real_st05__func_80107DB4(void);
 
-s32 __wrap_func_8001DA58(s32 n) {
+s32 __wrap_func_8001DA58(u32 n) {
     return ft_hook_func_8001DA58 != NULL ? ft_hook_func_8001DA58(n) : __real_func_8001DA58(n);
 }
 

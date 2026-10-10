@@ -2992,7 +2992,7 @@ void func_80127D08(StgRec *arg0) {
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
     if (Game_stage == 0x105) {
-        t = ORB->f0D << 2;
+        t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
         if (func_8001DA58(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
             return;
@@ -3066,7 +3066,7 @@ void func_80128B0C(StgRec *arg0) {
     ORB->m[5] = 0;
     ORB->m[6] = 0;
     ORB->m[7] = 0;
-    RotMatrixY(ORB->f0F << 6, (MATRIX *)ORB->m);
+    RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
     ORB->f10 = PS1_A(D_801376B4);
     ORB->f48 = 0;

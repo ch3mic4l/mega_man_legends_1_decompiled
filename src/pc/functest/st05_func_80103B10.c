@@ -214,7 +214,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     }
     return call(kind, a, b, c);
 }
-static s32 h_q(s32 n) {
+static s32 h_q(u32 n) {
     return (s32)call(K_DA58, n, 0, 0);
 }
 static void cb_a(void *c) {
