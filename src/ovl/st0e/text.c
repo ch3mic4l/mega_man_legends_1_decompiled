@@ -1305,8 +1305,8 @@ void func_8010EA14(StgRec *arg0) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        arg0->pos.x = (s16) ((s32) ((u16) D_800B51C4[0] << 0x10) >> 0x19);
-        arg0->pos.z = (s16) ((s32) ((u16) D_800B51C8[0] << 0x10) >> 0x19);
+        arg0->pos.x = (s16) ((s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19);
+        arg0->pos.z = (s16) ((s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19);
         if (func_8010ECB0(arg0, (arg0->f0C * 4) + D_80110C90) != 0) {
             arg0->state = (u8) (arg0->state + 1);
             break;
@@ -1319,7 +1319,7 @@ void func_8010EA14(StgRec *arg0) {
         D_800B526D |= 0x40;
         {
             u16 *flags = &D_800C1C84;
-            *flags |= temp_s1 << arg0->f0C;
+            *flags |= (u32) temp_s1 << arg0->f0C;
         }
         arg0->state = (u8) (arg0->state + 1);
         break;
@@ -1342,8 +1342,8 @@ void func_8010EB78(StgRec *arg0) {
         if (D_80098A58 & 0x800000) {
             break;
         }
-        arg0->pos.x = (s16) ((s32) ((u16) D_800B51C4[0] << 0x10) >> 0x19);
-        arg0->pos.z = (s16) ((s32) ((u16) D_800B51C8[0] << 0x10) >> 0x19);
+        arg0->pos.x = (s16) ((s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19);
+        arg0->pos.z = (s16) ((s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19);
         if (func_8010ECB0(arg0, (arg0->f0C * 4) + D_80110C90) != 0) {
             arg0->state = (u8) (arg0->state + 1);
             break;
@@ -1355,7 +1355,7 @@ void func_8010EB78(StgRec *arg0) {
         func_80053A08(4, D_80110CC0[arg0->f0C]);
         {
             u16 *flags = &D_800C1C84;
-            *flags |= temp_s1 << arg0->f0C;
+            *flags |= (u32) temp_s1 << arg0->f0C;
         }
         arg0->state = (u8) (arg0->state + 1);
         break;

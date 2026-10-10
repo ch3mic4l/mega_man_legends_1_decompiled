@@ -2452,7 +2452,7 @@ void func_80030150(s32 *fix, s16 *pos);
 
 void func_80115268(StgRec *arg0) {
     arg0->f20 += 0xFFC00000;
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     func_80032488(arg0);
 }
 

@@ -413,7 +413,7 @@ extern u32 D_80104A24[];
 void func_80101C0C(StgRec *arg0) {
     PS1_FN(StgFn, D_80104A24[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)arg0);
     }
 }
@@ -533,7 +533,7 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0) {
     PS1_FN(StgFn, D_80104E1C[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)arg0);
     }
     func_80102134(arg0);

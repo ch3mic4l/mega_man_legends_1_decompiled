@@ -17,8 +17,8 @@ extern s16 D_80113E98;
 
 extern u32 D_80113EB4;
 extern s16 D_80113EB8;
-void func_8002D320(s32, s32, s32);
-s32 func_8002D404(s32, s32, s32, s32);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80113EAC;
 extern s16 D_80113EB0;
 
@@ -1544,7 +1544,7 @@ void func_80105078(StgRec *arg0, s16 *arg1) {
     temp_v0 = arg0->f0C + 1;
     arg0->f0C = temp_v0;
     arg0->f20 = (s32) ((u32)(rsin((s32)((u32)temp_v0 << 0x18) >> 0x12) * 0x140) + ((u32)*arg1 << 0x10));
-    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
 }
 
 void func_801050E8(u8 *arg0) {
@@ -1586,7 +1586,7 @@ extern u32 D_8010E6F8[];
 void func_80105290(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E6F8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
 }
@@ -1682,7 +1682,7 @@ extern u32 D_8010E71C[];
 void func_8010617C(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E71C[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
 }
@@ -1954,7 +1954,7 @@ extern u32 D_8010E8E0[];
 void func_80108CCC(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E8E0[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_80032488(arg0);
     }
     func_801089A4(arg0);

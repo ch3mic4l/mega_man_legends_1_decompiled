@@ -1606,13 +1606,16 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 extern u32 D_80111C90[];
 
 void func_801090CC(StgRec *arg0) {
-    StgPos tmp;
+    union {
+        StgPos p;
+        Bytes8 b;
+    } tmp;
 
     PS1_FN(StgFn, D_80111C90[arg0->f03])(arg0);
     if (arg0->f03 != 2) {
         func_80051B68(arg0, 7, 0, 0);
-        *(Bytes8 *)&tmp = *(Bytes8 *)&arg0->f38;
-        tmp.y -= 0x2D;
+        tmp.b = *(Bytes8 *)((u8 *)arg0 + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
+        tmp.p.y -= 0x2D;
         func_800341BC((u8 *)&tmp, 0x28, 0, 0x8000, *(u8 *)((u8 *)arg0 + 1), (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
         *(u32 *)((u8 *)arg0 + 0x48) = 0;
     }
@@ -1658,12 +1661,15 @@ extern u32 D_80111CC4[];
 
 void func_80109B28(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    StgPos tmp;
+    union {
+        StgPos p;
+        Bytes8 b;
+    } tmp;
 
     func_80051B68(arg0, 7, 0, 0);
     PS1_FN(StgFn, D_80111CC4[arg0->f08])(arg0);
-    *(Bytes8 *)&tmp = *(Bytes8 *)&arg0->f38;
-    tmp.y -= 0x2D;
+    tmp.b = *(Bytes8 *)((u8 *)arg0 + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
+    tmp.p.y -= 0x2D;
     func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, *(u8 *)((u8 *)arg0 + 1), (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
     *(u32 *)((u8 *)arg0 + 0x48) = 0;
 }

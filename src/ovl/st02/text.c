@@ -561,9 +561,9 @@ void func_801027A8(StgRec *arg0) {
     } else {
         temp_v0 = arg0->f0C + 1;
         arg0->f0C = temp_v0;
-        arg0->f20 = (s32) (rsin((s32) (temp_v0 << 0x18) >> 0x12) * 0x320);
+        arg0->f20 = (s32) (rsin((s32) ((u32) temp_v0 << 0x18) >> 0x12) * 0x320);
     }
-    func_80030150((s32 *) arg0->pad1C, (s16 *) &arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *) &arg0->pos); /* PS1-layout: three words from 0x1C */
 }
 
 extern u32 D_80107504[];
@@ -932,7 +932,7 @@ void func_80103F5C(StgRec *arg0) {
         }
         func_80032488(arg0);
     }
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
 }
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103FEC);

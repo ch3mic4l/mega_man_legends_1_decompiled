@@ -27,7 +27,7 @@ s32 func_80107110(s32 arg0);
 
 void func_801022DC(s32 arg0, s32 arg1);
 
-void func_80017C30(s32);
+void func_80017C30(u32);
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -192,7 +192,7 @@ void func_8010158C(StgRec *arg0) {
         i = 4;
         mask = ~2;
         do {
-            u8 *p = PS1_P(u8, ((u32 *)&arg0->f24)[i]);
+            u8 *p = PS1_P(u8, ((u32 *)arg0)[9 + i]); /* PS1-layout: the object words from 0x24 */
 
             i++;
             *p &= mask;
@@ -1930,7 +1930,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80111F80);
 void func_801120E4(StgRec *arg0) {
     s32 temp_v1;
 
-    temp_v1 = 0xFED50000 - (rsin((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x7C) << 6) << 6);
+    temp_v1 = 0xFED50000 - (s32)((u32)rsin((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x7C) << 6) << 6);
     arg0->f20 = temp_v1;
     arg0->pos.y = (s16) (temp_v1 >> 0x10);
 }

@@ -191,7 +191,7 @@ void func_80030150(s32 *arg0, s16 *arg1);
 
 void func_80100D70(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
         func_800322A8((u8 *)arg0, 0x16, 0);
         arg0->state++;
     }
@@ -462,7 +462,7 @@ extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09
 
 void func_80101B60(StgRec *arg0) {
     PS1_FN(StgFn, D_801027E8[arg0->f09])(arg0);
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     func_80032538(arg0);
     func_800334C4(arg0);
 }

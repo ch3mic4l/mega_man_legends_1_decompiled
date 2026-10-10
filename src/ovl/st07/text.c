@@ -966,7 +966,7 @@ extern u32 D_801066A0[];
 
 void func_80102A24(StgRec *arg0) {
     PS1_FN(StgFn, D_801066A0[arg0->f09])(arg0);
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
@@ -1032,7 +1032,7 @@ void func_80102C80(StgRec *arg0) {
 
 void func_80102CCC(StgRec *arg0) {
     PS1_FN(StgFn, D_801066D4[arg0->f09])(arg0);
-    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     func_80032488(arg0);
 }
 
@@ -1119,7 +1119,7 @@ void func_80103034(StgRec *arg0) {
 
 void func_80103080(StgRec *arg0) {
     PS1_FN(StgFn, D_801066E4[arg0->f09])(arg0);
-    func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     func_80032488(arg0);
 }
 
@@ -1233,7 +1233,7 @@ extern u32 D_801068E8[];
 
 void func_8010377C(StgRec *arg0) {
     PS1_FN(StgFn, D_801068E8[arg0->f09])(arg0);
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }
@@ -1492,7 +1492,7 @@ extern u32 D_80106BCC[];
 
 void func_80104320(StgRec *arg0) {
     PS1_FN(StgFn, D_80106BCC[arg0->f09])(arg0);
-    func_80030150((s32 *)&arg0->pad1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }

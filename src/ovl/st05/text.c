@@ -1983,7 +1983,7 @@ void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2) {
     arg0->f78 = 0;
     temp_v1 = (*(u16 *) ((u8 *) arg0 + 0x16) + func_80048E6C((u8 *) arg0)) - 0x4C0; /* PS1-layout */
     *(u16 *) ((u8 *) arg0 + 0x16) = temp_v1;
-    arg0->f20 = (u32) (temp_v1 << 0x10);
+    arg0->f20 = (u32) temp_v1 << 0x10;
     ((u32 *) arg2)[1] = 0x88000;
     *(u16 *) arg2 = 0;
     func_800322A8((u8 *) arg0, 0, 0);
