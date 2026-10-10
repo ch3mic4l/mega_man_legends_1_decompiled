@@ -3873,7 +3873,7 @@ void func_80127D08(StgRec *arg0) {
 }
 
 extern u8 D_800B51B0[];
-u8 func_80128930(StgRec *, u8 *);
+u8 func_80128930(StgRec *, StgRec *);
 s32 func_8012897C(StgRec *);
 
 /* The word at +0x48 (the s16 pair f48/f4A read together; PS1-layout). */
@@ -3882,7 +3882,7 @@ s32 func_8012897C(StgRec *);
 /* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, func_8012897C may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void func_80127E64(StgRec *arg0) {
-    if (func_80128930(arg0, D_800B51B0) != 0) {
+    if (func_80128930(arg0, (StgRec *)D_800B51B0) != 0) {
         if (func_8012897C(arg0) != 0) {
             arg0->f08 = arg0->f08 + 1;
         }
@@ -3912,7 +3912,12 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801280A8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801283B0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128930);
+s32 func_80031EF0(StgPos *, s32, s32, StgPos *, s32, s32);
+
+/* Is the player (arg1, a record with the same layout) within reach of the stage object arg0's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
+u8 func_80128930(StgRec *arg0, StgRec *pl) {
+    return func_80031EF0(&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, &pl->pos, pl->f56, 0x1FF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8012897C);
 
