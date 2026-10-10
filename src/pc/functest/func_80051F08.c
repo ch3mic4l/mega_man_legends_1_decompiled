@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_80051F08` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (func_80051F08.s of the matching build's split):
  *
- *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, v1, v2, arg) fills two 16-byte vectors; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
+ *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, v1, v2, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
  *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe func_80052674(t, o, v1, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
@@ -14,7 +14,7 @@
  *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
- * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for func_800536B0, func_80052674, func_800534E0, func_80052B04, RotMatrixYXZ and
+ * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for func_80052674, func_800534E0, func_80052B04, RotMatrixYXZ and
  * func_800301A8, the generic hook for func_80030150; test doubles of pc_functest only). func_8004B3C0 and func_8002FE74 run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
@@ -90,7 +90,7 @@ typedef struct {
     u32 obj2, val;
     s32 arg, flag;
     s32 pr[2];         /* what the probe returns, first and second call */
-    s32 v1[4], v2[4];  /* what func_800536B0 stores */
+    s32 v1[4], v2[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
     s32 cur1[4];       /* func_800534E0's new cur (cur1_w) */
     int cur1_w;
     s32 cur2[4];       /* func_80052B04's new cur (cur2_w) */
@@ -237,10 +237,10 @@ static void snap_arrays(Call *c, int mask) {
         return;
     }
     if ((mask & SN_V1) && role[R_V1]) {
-        memcpy(c->v1, role[R_V1], 16);
+        memcpy(c->v1, role[R_V1], 12); /* the fourth word is not set when the table form of func_800536B0 ran */
     }
     if ((mask & SN_V2) && role[R_V2]) {
-        memcpy(c->v2, role[R_V2], 16);
+        memcpy(c->v2, role[R_V2], 12);
     }
     if ((mask & SN_CUR) && role[R_CUR]) {
         memcpy(c->cur, role[R_CUR], 16);
@@ -267,25 +267,12 @@ static void mutate(int kind, u32 n) {
     }
 }
 
-static void d_box(u32 obj, s32 *a, s32 *b, s32 arg) {
-    u32 n;
-    Call *c = begin(K_BOX, &n);
-    int ra = learn(R_V1, a), rb2 = learn(R_V2, b);
-
-    if (c) {
-        c->v[0] = obj;
-        c->v[1] = ra;
-        c->v[2] = rb2;
-        c->v[3] = arg;
-    }
-    memcpy(a, cur->v1, 16);
-    memcpy(b, cur->v2, 16);
-    mutate(K_BOX, n);
-}
 static s32 d_probe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     u32 n;
     Call *c = begin(K_PROBE, &n);
     s32 r = cur->pr[n < 2 ? n : 1];
+
+    learn(R_V1, vec);
 
     if (c) {
         c->v[0] = target;
@@ -302,6 +289,9 @@ static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
     u32 n;
     Call *c = begin(K_PRE, &n);
     int rc = learn(R_CUR, cu), rs = learn(R_SAV, sa);
+
+    learn(R_V1, v1);
+    learn(R_V2, v2);
 
     if (c) {
         c->v[0] = obj;
@@ -416,7 +406,6 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 static void install(void) {
-    ft_hook_func_800536B0 = d_box;
     ft_hook_func_80052674 = d_probe;
     ft_hook_func_800534E0 = d_pre;
     ft_hook_func_80052B04 = d_move;
@@ -425,7 +414,6 @@ static void install(void) {
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
-    ft_hook_func_800536B0 = NULL;
     ft_hook_func_80052674 = NULL;
     ft_hook_func_800534E0 = NULL;
     ft_hook_func_80052B04 = NULL;
@@ -488,7 +476,7 @@ static s32 model(const Case *cs) {
 
     memset(v1, 0, sizeof(v1));
     fp = (s8)rb(s2 + 0x74);
-    d_box(A_(s3), v1, v2, cs->arg);
+    func_800536B0(A_(s3), v1, v2, cs->arg); /* the production C, verified against the asm: runs for real */
     model_3c0(rd32(s2 + 0x78));
     s5 = ((flaw == F_FIVE ? ((rb(s2 + 1) & 0x10) == 0) : (cls_of(rb(s2 + 1)) == 0)) ? 1u : 0u) << 15;
     if (flaw == F_FLIP_INV) {
@@ -659,6 +647,10 @@ static void setup(const Lit *l) {
     wr32(G_OFF, (u32)cs->g);
     for (i = 0; i < l->npre; i++) {
         apply_st(ps1ram, g_scratch, cs, &l->pre[i]);
+    }
+    if (cs->arg < 0) { /* func_800536B0 copies the object's current and previous positions: v1 and v2 come from them */
+        memcpy(ps1ram + cs->o + 0x1C, cs->v1, 16);
+        memcpy(ps1ram + cs->o + 0x34, cs->v2, 16);
     }
 }
 
@@ -895,7 +887,6 @@ static Ex *ex(Lit *l, int kind, long long a, long long b, long long c, long long
     x->v[5] = f;
     return x;
 }
-#define EX_BOX(l) ex(l, K_BOX, A_(O0), R_V1, R_V2, 0x7777, 0, 0, 4)
 #define EX_PROBE(l, t, o, flag, flip) ex(l, K_PROBE, A_(t), A_(o), R_V1, flag, flip, 0, 5)
 #define EX_PRE(l, t, o) ex(l, K_PRE, A_(o), A_(t), R_V1, R_V2, R_CUR, R_SAV, 6)
 #define EX_MOVE(l, t, o, flag, flip) ex(l, K_MOVE, A_(o), R_V1, R_CUR, R_SAV, flag, flip, 6)
@@ -909,7 +900,7 @@ static void lit_start(Lit *l, const char *name, s32 flag) {
     l->cs.o = O0;
     l->cs.obj2 = 0x1234;
     l->cs.val = 0x12345678;
-    l->cs.arg = 0x7777;
+    l->cs.arg = -1;
     l->cs.flag = flag;
     l->cs.g = 0x00300000;
     l->cs.mvret = 1;
@@ -961,7 +952,6 @@ static void literal_rows(void) {
     pre(&l, 0x114, 2, 0x0001, 1);
     pre(&l, 0x116, 2, 0x0010, 1);
     pre(&l, 0x118, 2, 0x0001, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 0, 0x8000);
     ex(&l, K_ROT, R_ROT, R_M, 0, 0, 0, 0, 2);
     l.ex[l.nex - 1].has_rot = 1;
@@ -994,7 +984,6 @@ static void literal_rows(void) {
     pre(&l, 0x44, 2, 0x0010, 3);
     pre(&l, 0x46, 2, 0xFFF0, 3);
     pre(&l, 0x48, 2, 0x0020, 3);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 1, 0);
     st_zero_vec(&l);
     st(&l, 0x44, 2, 0x0F10, 1);
@@ -1009,7 +998,6 @@ static void literal_rows(void) {
     lit_start(&l, "C not held", 0);
     pre(&l, 0x76, 1, 0, 1);
     pre(&l, 0xC0, 4, 0x1234, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 0, 0x8000);
     st_zero_vec(&l);
     l.ret = 0;
@@ -1018,7 +1006,6 @@ static void literal_rows(void) {
     pre(&l, 0x76, 1, 0x80, 1);
     pre(&l, 1, 1, 0x10, 1);
     pre(&l, 0xC0, 4, 0x1235, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 1, 0);
     st_zero_vec(&l);
     l.ret = 0;
@@ -1050,7 +1037,6 @@ static void literal_rows(void) {
     pre(&l, 0x56, 2, 0x0300, 3);
     pre(&l, 0x56, 2, 0x0100, 1);
     pre(&l, 0x116, 2, 0x0010, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 0, 0x8000);
     EX_PRE(&l, T, O);
     EX_MOVE(&l, T, O, 0, 0x8000);
@@ -1092,7 +1078,6 @@ static void literal_rows(void) {
     pre(&l, 0x1C, 4, 0x2000, 1);
     pre(&l, 0x20, 4, 0x2FFFFF, 1);
     pre(&l, 0x24, 4, 0x2000, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 1, 0x8000);
     EX_PRE(&l, T, O);
     EX_MOVE(&l, T, O, 1, 0x8000);
@@ -1116,7 +1101,6 @@ static void literal_rows(void) {
     l.cs.mvret = -1;
     pre(&l, 0x74, 1, 4, 1);
     pre(&l, 0x76, 1, 6, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 0, 0x8000);
     EX_PRE(&l, T, O);
     EX_MOVE(&l, T, O, 0, 0x8000);
@@ -1139,7 +1123,6 @@ static void literal_rows(void) {
     pre(&l, 0x74, 1, 3, 1);
     pre(&l, 0x76, 1, 2, 1);
     pre(&l, 0xC0, 4, 0xABCD, 1);
-    EX_BOX(&l);
     EX_PROBE(&l, T, O, 0, 0x8000 * 0);
     EX_PRE(&l, T, O);
     EX_MOVE(&l, T, O, 0, 0);
@@ -1162,7 +1145,7 @@ static void literal_rows(void) {
 
 /* ---- the sweep ---- */
 static const u32 PLACE_T[] = {T0, 0x00100000u, 0x0010FF00u, 0x001A0000u, 0x001B0200u};
-static const u32 PLACE_O[] = {O0, 0x00101000u, 0x00180000u, 0x001A1000u, 0x001A0040u, 0x001B0040u};
+static const u32 PLACE_O[] = {O0, 0x00101000u, 0x00180000u, 0x001A1000u, 0x001A0080u, 0x001B0040u};
 static const s32 AX[] = {0, 1, -1, 0x7F, -0x7F, 0x7FFFF, -0x7FFFF, 0x80000, -0x80000, 0x80001, -0x80001, 0x100000, -0x100000, 0x7FFFFFFF, S32_MIN, 0x40000000, -0x40000000};
 static const u8 B1[] = {0, 0x0F, 0x10, 0x1F, 0x20, 0x80, 0xA0, 0xE0, 0xFF, 0x40, 0x01};
 static const u8 BYTES[] = {0, 1, 2, 0x7F, 0x80, 0xFF, 0x55};
@@ -1175,7 +1158,7 @@ static s32 pick_s32(void) {
 
 static void sweep(u32 n) {
     u32 i, k;
-    static const int KINDS[] = {K_BOX, K_PROBE, K_PRE, K_MOVE, K_ROT, K_APPLY, K_RND};
+    static const int KINDS[] = {K_PROBE, K_PRE, K_MOVE, K_ROT, K_APPLY, K_RND};
 
     for (i = 0; i < n; i++) {
         Lit l;
@@ -1191,13 +1174,13 @@ static void sweep(u32 n) {
         if (((r >> 8) & 15u) == 0) {
             oo = tt; /* the object is the target */
         } else if (((r >> 8) & 15u) == 1) {
-            oo = tt + 0x40; /* overlapping records */
+            oo = ((r >> 12) & 1u) ? tt + 0x2C : tt - 0x20; /* overlapping records (not over the +0x78 word: the object's vectors are stored into the record) */
         }
         cs->t = tt;
         cs->o = oo;
         cs->obj2 = (r2 & 1u) ? 0x1234u : rng();
         cs->val = rng();
-        cs->arg = (s32)rng();
+        cs->arg = ((r >> 20) & 3u) != 0 ? -1 : (s32)((r >> 22) & 3u);
         cs->flag = (s32)((r >> 12) & 1u);
         cs->pr[0] = ((r >> 13) & 3u) == 0 ? 0 : ((r >> 15) & 1u) ? 1 : (s32)rng();
         cs->pr[1] = ((r >> 16) & 3u) == 0 ? 0 : ((r >> 18) & 1u) ? 1 : (s32)rng();
@@ -1283,7 +1266,7 @@ static void sweep(u32 n) {
             static const u32 OOFF[] = {0x44, 0x46, 0x56, 0x54, 0x58};
             Mut *m = &cs->mut[cs->nmut++];
 
-            m->kind = KINDS[(r3 >> 26) % 7u];
+            m->kind = KINDS[(r3 >> 26) % 6u];
             m->nth = (r2 >> 20) & 1u;
             m->base = (int)((r2 >> 21) % 3u);
             m->off = m->base == 0 ? TOFF[(r2 >> 23) % 12u] : m->base == 1 ? OOFF[(r2 >> 23) % 5u] : ((r2 >> 23) & 1u) ? 0xF6u : 0xF7u;
@@ -1319,7 +1302,7 @@ void functest_func_80051F08(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800536B0 == NULL && ft_hook_func_80052674 == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_80052674 == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
     printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {

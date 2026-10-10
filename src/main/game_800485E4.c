@@ -3659,7 +3659,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005331C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800534E0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800536B0);
+/* The two position vectors of the contact test (func_80051F08): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
+ * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
+ * is the previous position moved by the same offset (b = prev + (a - current)); the fourth words are left alone. */
+typedef struct {
+    s32 w[4];
+} Words4; /* four words, copied as one record */
+
+void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
+    u8 *o = PS1_P(u8, obj);
+    u8 *e;
+
+    if (arg < 0) {
+        *(Words4 *)a = *(Words4 *)(o + 0x1C);
+        *(Words4 *)b = *(Words4 *)(o + 0x34);
+        return;
+    }
+    e = o + arg * 8;
+    a[0] = (u32)*(s16 *)(e + 0x180) << 16;
+    a[1] = (u32)*(s16 *)(e + 0x182) << 16;
+    a[2] = (u32)*(s16 *)(e + 0x184) << 16;
+    b[0] = *(s32 *)(o + 0x34) + (a[0] - *(s32 *)(o + 0x1C));
+    b[1] = *(s32 *)(o + 0x38) + (a[1] - *(s32 *)(o + 0x20));
+    b[2] = *(s32 *)(o + 0x3C) + (a[2] - *(s32 *)(o + 0x24));
+}
 
 
 extern MojiSlot D_800BB6B8[]; /* unsized: absolute addressing */

@@ -80,15 +80,13 @@ typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 extern FtEffect41BC *ft_hook_func_800341BC;
 
 /* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
- * other test, so the wrapper calls the production function): the four asm helpers, func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ. func_80030150 goes through the
- * generic hook (FTG_30150); func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
-typedef void FtHitBox(u32 obj, s32 *a, s32 *b, s32 arg);                              /* func_800536B0 */
+ * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ. func_80030150 goes through the
+ * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* func_80052674 */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* func_800534E0 */
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
-extern FtHitBox *ft_hook_func_800536B0;
 extern FtHitProbe *ft_hook_func_80052674;
 extern FtHitPre *ft_hook_func_800534E0;
 extern FtHitMove *ft_hook_func_80052B04;

@@ -160,7 +160,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_800341BC", "func_80036478", "func_8002F9C4"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): four asm helpers of
 # game_800485E4.c (a cross-object reference: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
-FUNCTEST_HIT_WRAPS = ["func_800536B0", "func_80052674", "func_800534E0", "func_80052B04", "func_800301A8", "RotMatrixYXZ"]
+FUNCTEST_HIT_WRAPS = ["func_80052674", "func_800534E0", "func_80052B04", "func_800301A8", "RotMatrixYXZ"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME translation unit calls (the swarm converted st05's func_8010602C and
 # func_80106074, callees of func_80103B10); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined). pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
