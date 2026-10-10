@@ -220,7 +220,7 @@ void func_801016F0(void) {
         temp_v0->f0E = 0;
         temp_v0->f0F = 0;
         temp_v0->f24 = 0x145F0000;
-        func_80030150(&temp_v0->f1C, (s16 *)&temp_v0->pos);
+        func_80030150((s32 *)((u8 *)temp_v0 + 0x1C) /* PS1-layout */, (s16 *)&temp_v0->pos);
     }
     temp_v0_2 = (StgRec *)func_80031418();
     if (temp_v0_2 != NULL) {
@@ -235,7 +235,7 @@ void func_801016F0(void) {
         temp_v0_2->f0E = 0;
         temp_v0_2->f0F = 0;
         temp_v0_2->f24 = 0x145F0000;
-        func_80030150(&temp_v0_2->f1C, (s16 *)&temp_v0_2->pos);
+        func_80030150((s32 *)((u8 *)temp_v0_2 + 0x1C) /* PS1-layout */, (s16 *)&temp_v0_2->pos);
     }
 }
 
@@ -2715,7 +2715,7 @@ void func_80114B8C(StgRec *arg0) {
     StgTabRec *temp_a1;
 
     temp_v1 = arg0->state;
-    temp_a1 = (StgTabRec *)&arg0->f308;
+    temp_a1 = (StgTabRec *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (temp_v1) {
     case 0:
         arg0->state = 1;
@@ -2754,7 +2754,7 @@ void func_80114CA0(StgRec *arg0) {
     StgTabRec *temp_a1;
 
     temp_v1 = arg0->state;
-    temp_a1 = (StgTabRec *)&arg0->f308;
+    temp_a1 = (StgTabRec *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (temp_v1) {
     case 0:
         arg0->state = 1;
@@ -3080,7 +3080,7 @@ void func_801187DC(StgRec *arg0) {
     case 2:
         func_80032488(arg0);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-        func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         break;
     }
 }
