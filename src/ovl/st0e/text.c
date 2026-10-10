@@ -771,17 +771,98 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80107450);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010753C);
 
-void func_8010764C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010764C(StgRec *arg0, s32 arg1) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010766C);
+void func_8002CA10(void *, s32, s32, s32);
+extern u32 D_80110498[];
+
+s32 func_8010766C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp10[8];
+    MATRIX *temp_s1;
+    s32 temp_v0;
+    s32 temp_v1;
+    s32 temp_a0;
+    s32 temp_a1;
+    s32 temp_e6;
+
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    temp_v0 = *(s32 *)((u8 *)arg0 + 0x1C);
+    temp_v1 = *(s32 *)((u8 *)arg0 + 0x20);
+    temp_a0 = *(s32 *)((u8 *)arg0 + 0x24);
+    temp_a1 = *(s32 *)((u8 *)arg0 + 0x28);
+    *(s32 *)((u8 *)arg0 + 0x34) = temp_v0;
+    *(s32 *)((u8 *)arg0 + 0x38) = temp_v1;
+    *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0;
+    *(s32 *)((u8 *)arg0 + 0x40) = temp_a1;
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
+    PS1_FN(StgFnV1, D_80110498[arg0->f08])(arg0, temp_a1);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C);
+    temp_e6 = *(s16 *)((u8 *)arg0 + 0xE6);
+    *(s32 *)((u8 *)arg0 + 0x8C) = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0x90) = 0;
+    *(s32 *)((u8 *)arg0 + 0x94) = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0x98) = 0;
+    *(s32 *)((u8 *)arg0 + 0x9C) = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0xA0) = 0;
+    *(s32 *)((u8 *)arg0 + 0xA4) = 0;
+    *(s32 *)((u8 *)arg0 + 0xA8) = 0;
+    *(s32 *)((u8 *)arg0 + 0x100) = temp_e6;
+    *(s32 *)((u8 *)arg0 + 0xFC) = temp_e6;
+    *(s32 *)((u8 *)arg0 + 0xF8) = temp_e6;
+    ScaleMatrix(temp_s1, (VECTOR *)((u8 *)arg0 + 0xF8));
+    sp10[0] = 0x1000;
+    sp10[1] = 0;
+    sp10[2] = 0x1000;
+    sp10[3] = 0;
+    sp10[4] = 0x1000;
+    sp10[5] = 0;
+    sp10[6] = 0;
+    sp10[7] = 0;
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)sp10);
+    MulMatrix(temp_s1, (MATRIX *)sp10);
+    if (*(u8 *)arg0 & 2) {
+        func_8002CA10((u8 *)arg0 + 0xAC, 0x30, 0x200, arg0->f56);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801077E8);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801078A8);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801079BC);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+
+void func_801079BC(StgRec *arg0) {
+    s32 sp28[3];
+    MATRIX *temp_s0;
+    u8 *temp_s4;
+    u8 *temp_s2;
+
+    temp_s4 = (u8 *)arg0 + 0xCC;
+    if (func_8001DA58(0x60F) != 0) {
+        *(u16 *)&arg0->f54 = (u16)((*(u16 *)&arg0->f54 + 0x1E) & 0xFFF);
+    }
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0);
+    sp28[0] = 0x1000;
+    sp28[1] = 0x1000;
+    sp28[2] = 0x1000;
+    ScaleMatrix(temp_s0, (VECTOR *)sp28);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    temp_s2 = (u8 *)arg0 + 0xD4;
+    func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80);
+    *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(u16 *)&arg0->fD0 = (u16)(*(u16 *)&arg0->fD0 + 0xB4);
+    func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80);
+    *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(u16 *)&arg0->fD0 = (u16)(*(u16 *)&arg0->fD0 - 0xB4);
+    func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80);
+    arg0->fD4 = 0;
+}
 
 void func_80107B94(u8 *arg0) {
     func_80031824(arg0);
