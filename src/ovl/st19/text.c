@@ -48,7 +48,23 @@ void func_800318D8(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010055C);
+extern s8 D_800B5320;
+extern u8 D_80116514[];
+extern u8 D_801166A4[];
+extern u8 D_801166D4[];
+extern u8 D_8011671C[];
+extern u8 D_8011679C[];
+extern u8 D_801167A0[];
+
+void func_8010055C(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_80116514);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_801166A4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&D_801166D4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011671C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011679C);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_801167A0);
+    D_800B5320 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801005CC);
 
@@ -1958,8 +1974,8 @@ void func_801103DC(StgRec *arg0) {
         arg0->state = 0x80;
         *(u32 *)&arg0->f0C = 0; /* PS1-layout */
         arg0->f0B = 0;
-        D_800BC7F0 = PS1_A(D_8011856C);
-        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118D98);
+        D_800BC7F0 = PS1_A(&D_8011856C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80118D98);
         func_8001EAE8(&D_80118544[0]);
         func_8001EAE8(&D_80118544[0x14]);
         arg0->f05++;
@@ -1995,8 +2011,8 @@ void func_801103DC(StgRec *arg0) {
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
-            D_800BC7F0 = PS1_A(D_801185BC);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118DA8);
+            D_800BC7F0 = PS1_A(&D_801185BC);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80118DA8);
             arg0->f05 = 0;
             arg0->f06 = 0;
             arg0->f07 = 0;
@@ -2645,8 +2661,8 @@ void func_80112BD8(StgHdlRec *arg0) {
     StgRec *p;
     u8 *s;
 
-    D_800BC7F0 = PS1_A(D_801190D8);
-    arg0->fA4 = PS1_A(D_801197C0);
+    D_800BC7F0 = PS1_A(&D_801190D8);
+    arg0->fA4 = PS1_A(&D_801197C0);
     i = 0;
     do {
         p = (StgRec *)func_80031618();
