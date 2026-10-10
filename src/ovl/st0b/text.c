@@ -579,7 +579,41 @@ void func_801028E8(ObjHdr *h) {
     func_80102DD8((StgRec *)h, p);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8010295C);
+void func_8010295C(StgRec *arg0) {
+    s8 var_v0;
+    u8 *temp_s1;
+
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    temp_s1 = arg0->f4E0;
+    switch (D_800C4C50) {
+    case 0:
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 3);
+        arg0->f09 = 1;
+        break;
+    case 3:
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 4);
+        ((StgMove *)arg0)->pos.x = 0x104;
+        ((StgMove *)arg0)->pos.y = 0x14;
+        ((StgMove *)arg0)->pos.z = 0xD2;
+        arg0->f09 = 3;
+        break;
+    case 5:
+        func_800322A8((u8 *)arg0, 0xB, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 7);
+        ((StgMove *)arg0)->pos.x = 0x104;
+        ((StgMove *)arg0)->pos.y = 0x14;
+        ((StgMove *)arg0)->pos.z = 0xD2;
+        arg0->f09 = 4;
+        break;
+    }
+    arg0->state = 0;
+    arg0->f0D = (s8)(arg0->f0D + 1);
+}
 
 extern s32 D_800C4C58;
 
