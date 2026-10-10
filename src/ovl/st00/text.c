@@ -22,6 +22,7 @@
 #include "stgqueue.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
@@ -110,7 +111,6 @@ void func_80031824(u8 *arg0);
 
 /* The title controller's draw set-up (func_8010038C): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u8 D_800B51B0[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
@@ -4295,7 +4295,6 @@ void func_80114838(StgRec *arg0, u8 *arg1) {
 }
 
 extern s16 D_800B5206[];
-extern u8 D_800B51B0[];
 
 void func_801148F4(StgRec *arg0, u8 *arg1) {
     if (func_8001DA58(0x622) == 0 && func_8001DA58(0x614) == 0) {

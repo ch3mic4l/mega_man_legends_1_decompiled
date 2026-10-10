@@ -9,6 +9,7 @@
 #include "stgmove.h"
 #include "stgturn.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 s32 func_8003648C(void *, void *);
 
@@ -975,7 +976,6 @@ s32 func_80030254(u8 *arg0, StgRec *arg1);
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 s32 func_8003AC9C(s32 slot, s32 key);
 s32 func_80048D08(s32 arg0, s16 *arg1);
-extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 
 void func_80108448(StgRec *arg0) {

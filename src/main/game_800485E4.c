@@ -10,6 +10,7 @@
 #include "scene.h"
 #include "movecheck.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
@@ -3445,7 +3446,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051F08);
 
 void func_80052644(s32 arg0, s8 *arg1);
-extern u8 D_800B51B0[]; /* Player_work, 2 slots of 0x5F4 */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
@@ -5240,7 +5240,6 @@ void func_8005C868(u8 *arg0) {
     PS1_FN(RecFn, D_8008D7C0[arg0[4]])(arg0);
 }
 
-extern u8 D_800B51B0[]; /* Player_work, two 0x5F4-byte records */
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
 s16 func_80037604(u8 *rec, s32 arg1);
@@ -6281,7 +6280,6 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 void func_80053A30(void);
 

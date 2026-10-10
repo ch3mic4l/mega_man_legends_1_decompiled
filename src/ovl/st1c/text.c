@@ -7,6 +7,7 @@
 #include "psyq/libc.h"
 #include "objhdr.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 s16 func_80102D00(StgRec *, s32);
 s32 func_8001DA58(u32);
@@ -497,7 +498,6 @@ void func_80101CAC(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80101D98(StgRec *arg0) {
@@ -666,7 +666,6 @@ void func_8010255C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102598);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801026F8(StgRec *arg0) {

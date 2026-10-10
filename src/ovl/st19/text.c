@@ -11,6 +11,7 @@
 #include "psyq/libc.h"
 #include "playerpos.h"
 #include "actoranim.h"
+#include "plwork.h"
 
 extern u16 Game_stage;
 
@@ -650,7 +651,6 @@ void func_80102738(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80102824(StgRec *arg0) {
@@ -819,7 +819,6 @@ void func_80102FE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80103024);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80103184(StgRec *arg0) {
@@ -1897,7 +1896,6 @@ void func_8002EE90(s32, s32);
 void func_80111C08(s32);
 s32 func_80042238(u8 *);
 u8 *func_8001EAE8(u8 *);
-extern u8 D_800B51B0[];
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern u8 D_800B55F8;
@@ -1998,7 +1996,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110AC0);
 
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
-extern u8 D_800B51B0[];
 void func_80111C08();
 void func_80111C6C();
 
@@ -2026,7 +2023,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110C88);
 void func_80111C08(s32);
 void func_80111C6C(u8 *);
 extern u8 D_800B55F8;
-extern u8 D_800B51B0[];
 
 void func_80110CCC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;

@@ -15,6 +15,7 @@
 #include "meshdraw.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -102,7 +103,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
-extern u8 D_800B51B0[]; /* Player_work (PS1-layout) */
 extern u8 D_800C4C48[];
 extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F5E4(void);
@@ -2826,7 +2826,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800272D0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
+extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 func_80027F78(u8 *pl, u32 *ot);
@@ -4628,7 +4628,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E3D0);
  * attempted for a match (decomp7 time box). Empties the actor pools (the player pool only when arg0 is nonzero) and numbers their slots:
  * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
  * are cleared too. */
-extern u8 D_800B51B0[], D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
+extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C;
 extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;
 extern s32 D_800988C8[], D_80098838[];
@@ -4680,7 +4680,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002E7A8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_800B51B0[], D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
+extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */

@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "memmap.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 void func_80103AB0(s32);
 
@@ -976,7 +977,6 @@ void func_80109448(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80109534(StgRec *arg0) {
@@ -1145,7 +1145,6 @@ void func_80109CF8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80109D34);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80109E94(StgRec *arg0) {

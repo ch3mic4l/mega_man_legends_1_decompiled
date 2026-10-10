@@ -8,6 +8,7 @@
 #include "stagedata.h"
 #include "movecheck.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -40,7 +41,6 @@ void func_80037534(u8 *arg0) {
 }
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
-extern u8 D_800B51B0[]; /* Player_work */
 
 /* Re-reads the value of the player slot D_800B5322 selects (the same lookup as func_80037534 makes for all 16 slots, for the one slot). */
 void func_80037594(void) {

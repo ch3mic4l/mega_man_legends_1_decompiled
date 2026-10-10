@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "objhdr.h"
+#include "plwork.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
@@ -13,26 +14,6 @@
  * record it is initialised from. */
 typedef struct { s16 x, y, z, w; } Pos16;
 typedef struct { s32 x, y, z, w; } Pos32;
-typedef struct {
-    u8 pad0[8];
-    u8 kind;        /* 0x08 */
-    u8 pad9[0xB];
-    Pos16 pos;      /* 0x14 */
-    Pos32 fix;      /* 0x1C */
-    Pos16 pos2;     /* 0x2C: x, y, z */
-    Pos32 fix2;     /* 0x34: x, y, z */
-    u8 pad44[0x10];
-    Pos16 rot;      /* 0x54 */
-    u16 pad5C;
-    s16 rot2y;      /* 0x5E */
-    u8 pad60[0x14];
-    u8 flagA;       /* 0x74 */
-    u8 flagB;       /* 0x75 */
-    u8 pad76[0x3B2];
-    Pos32 savedFix; /* 0x428 */
-    Pos16 savedPos; /* 0x438 */
-    Pos16 savedRot; /* 0x440 */
-} ActorRec;
 
 typedef struct {
     u8 pad0[8];
@@ -76,9 +57,8 @@ typedef struct {
 PS1_LAYOUT(GameRec, 0x210);
 typedef void StateCall(GameRec *);
 
-extern ActorRec D_800B51B0;
 extern SpawnRec D_800C3558;
-void func_80015EE8(ActorRec *, SpawnRec *, s32);
+void func_80015EE8(PL_WORK *, SpawnRec *, s32);
 void func_80016D64(void);
 void func_80038648(void);
 void func_8001F3C8(void);
@@ -198,7 +178,7 @@ void func_80015734(GameRec *rec) {
         rec->b50 = spawn->b16;
         rec->b51 = spawn->b17;
         rec->b52 = rec->b53;
-        func_80015EE8(&D_800B51B0, spawn, 1);
+        func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
     }
     func_8001F23C();
     rec->state = 2;
@@ -214,7 +194,7 @@ void func_80015840(GameRec *rec) {
         if (D_800C356D == 0) {
             rec->b51 = D_800C356F;
             rec->b52 = rec->b53;
-            func_80015EE8(&D_800B51B0, spawn, 1);
+            func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
         }
         func_80016D64();
         /* fallthrough */
@@ -256,7 +236,7 @@ void func_80016D38(u8 *arg0);
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void func_800158F0(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
-    ActorRec *pl = &D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
 
     func_8001D990();
@@ -306,10 +286,10 @@ void func_800158F0(GameRec *rec) {
                 spawn->clear14 = 0;
             } else {
                 rec->sub = (u8)rec->sub + 1;
-                pl->pad76[0x47] |= 0x40; /* PS1-layout: the byte at +0xBD */
+                pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
         } else if (D_800C4C48 == 0 && D_80098A72 == 0 && (D_80098A58 & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) >= 0 &&
-                   (s8)pl->pad76[0x47] == 0 && pl->kind == 1) {
+                   (s8)pl->fBD == 0 && pl->kind == 1) {
             if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
                 break;
@@ -346,9 +326,9 @@ void func_800158F0(GameRec *rec) {
         if (spawn->b19 < 0x10) {
             rec->sub = (u8)rec->sub + 1;
         } else {
-            pl->pad76[0x9A] = 0; /* PS1-layout: the bytes at +0x110 and +0x111 */
-            pl->pad76[0x9B] = 0;
-            pl->pad0[6] |= 3;
+            pl->f110 = 0; /* PS1-layout: the bytes at +0x110 and +0x111 */
+            pl->f111 = 0;
+            pl->f06 |= 3;
             rec->sub = (u8)rec->sub + 2;
         }
         func_80017C30(spawn->b19);
@@ -464,17 +444,17 @@ void func_80015DB4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
 #endif
 
-void func_80015EE8(ActorRec *a, SpawnRec *b, s32 arg2) {
+void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
     a->pos.x = a->pos2.x = b->x;
     a->pos.y = a->pos2.y = b->y;
     a->pos.z = a->pos2.z = b->z;
     a->fix.x = a->fix2.x = (s32)(s16)b->x * 65536;
     a->fix.y = a->fix2.y = (s32)(s16)b->y * 65536;
     a->fix.z = a->fix2.z = (s32)(s16)b->z * 65536;
-    a->rot.y = a->rot2y = b->rot;
+    a->rot.y = a->rot2.y = b->rot;
     if (arg2 != 0) {
-        a->flagB = 0;
-        a->flagA = 0;
+        a->f75 = 0;
+        a->f74 = 0;
     }
     if (a->kind == 3) {
         a->savedPos = a->pos;

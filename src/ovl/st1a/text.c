@@ -13,6 +13,7 @@
 #include "stagedata.h"
 #include "actorhelpers.h"
 #include "playerpos.h"
+#include "plwork.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 extern u8 D_80130610[];
@@ -805,7 +806,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103CB8);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103ECC);
 
 void func_80103A4C(void);
-extern u8 D_800B51B0[];
 
 void func_80104238(StgRec *arg0) {
     switch (arg0->f10) {
@@ -1054,7 +1054,6 @@ void func_80105918(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B0[];
 
 void func_8010599C(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -1071,7 +1070,6 @@ void func_80105BA8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80105BB0);
 
-extern u8 D_800B51B0[];
 
 void func_80105BE0(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -1800,7 +1798,6 @@ void func_8010AE04(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_8010AEF0(StgRec *arg0) {
@@ -1969,7 +1966,6 @@ void func_8010B6B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010B6F0);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010B850(StgRec *arg0) {

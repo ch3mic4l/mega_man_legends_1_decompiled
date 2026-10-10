@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "objhdr.h"
 #include "playerpos.h"
+#include "plwork.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 func_80048E6C(u8 *arg0);
@@ -372,7 +373,6 @@ void func_80102328(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B0[];
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern u16 D_800B5206;
@@ -844,7 +844,6 @@ void func_80104458(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80104544(StgRec *arg0) {
@@ -1013,7 +1012,6 @@ void func_80104D08(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80104D44);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80104EA4(StgRec *arg0) {
