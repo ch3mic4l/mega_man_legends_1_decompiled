@@ -392,6 +392,22 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
+/* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
+ * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
+ * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
+typedef struct {
+    s32 f00;        /* 0x00 (StgRec fCC) */
+    s32 f04;        /* 0x04 (fD0) */
+    u8 pad08[0x6];
+    u8 f0E;         /* 0x0E (0xDA) */
+    u8 pad0F[0xD];
+    u32 f1C;        /* 0x1C (fE8) */
+    u8 pad20[0x5];
+    u8 f25;         /* 0x25 (0xF1) */
+    u8 f26;         /* 0x26 (0xF2) */
+} StgSubCC;
+STATIC_ASSERT(sizeof(StgSubCC) == 0x28, stgsubcc_size); /* the last field ends at 0x27, rounded up to the word alignment */
+
 /* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
  * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
 typedef struct {
@@ -448,8 +464,8 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
-/* Partial overlay of the short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the
- * comments, total size unknown). */
+/* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
+ * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pad1;
@@ -478,10 +494,13 @@ typedef struct {
     u16 f26;       /* 0x26 */
     s32 f28;       /* 0x28 */
     u32 f2C;       /* 0x2C */
-    u8 pad30[0x8];
+    u32 f30;       /* 0x30 */
+    u32 f34;       /* 0x34 */
     StgPos f38;    /* 0x38 */
+    u32 f40;       /* 0x40 */
+    u8 pad44[0x4];
 } StgFx;
-STATIC_ASSERT(sizeof(StgFx) == 0x40, stgfx_partial_end);
+STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
 typedef void StgFn(StgRec *);

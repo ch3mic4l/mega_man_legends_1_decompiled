@@ -1786,8 +1786,8 @@ void func_80104D34(StgRec *h) {
             fx->f28 = (s32)PS1_A((StgFx *)h);
             fx->f06 = fx->f06 | 0x20;
             fx->f2C = (s32)((u32)((StgFx *)h)->f1C << 16);
-            *(u32 *)&fx->pad30[0] = (s32)((u32)((StgFx *)h)->f1E << 16);
-            *(u32 *)&fx->pad30[4] = (s32)((u32)((StgFx *)h)->f20 << 16);
+            fx->f30 = (s32)((u32)((StgFx *)h)->f1E << 16);
+            fx->f34 = (s32)((u32)((StgFx *)h)->f20 << 16);
         }
         ((StgFx *)h)->f0D = (u8)((rand() & 7) + 0x1E);
     }
