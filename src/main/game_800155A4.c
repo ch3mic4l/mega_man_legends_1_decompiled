@@ -8,7 +8,6 @@
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
-typedef s32 ObjCallR(ObjHdr *); /* handlers that return a value (the call is not merged with a void one) */
 
 /* Partial overlays of the actor record (PS1-layout: offsets in the comments, total size unknown) and of the spawn
  * record it is initialised from. */

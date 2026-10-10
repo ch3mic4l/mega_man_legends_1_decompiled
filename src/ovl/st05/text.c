@@ -3511,8 +3511,8 @@ void func_80125600(StgRec *arg0) {
 
 extern u32 D_801322C4[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_8012563C(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_8012563C(ObjHdr *h) {
     PS1_FN(StgFn, D_801322C4[((StgRec *)h)->f0C])((StgRec *)h);
 }
 
@@ -3598,8 +3598,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801267B0);
 void func_80051BAC(u8 *rec);
 extern u32 D_80132400[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_80126940(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_80126940(ObjHdr *h) {
     PS1_FN(StgFn, D_80132400[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)(StgRec *)h);
 }

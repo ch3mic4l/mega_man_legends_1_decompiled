@@ -1489,8 +1489,8 @@ extern u32 D_801140F4[];
 /* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
 typedef void StgObjFn(StgRec *, u8 *);
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_8010CB24(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_8010CB24(ObjHdr *h) {
     PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
 }
 

@@ -1596,8 +1596,8 @@ void func_80111788();
 void func_80111864(void *);
 extern u32 D_801164EC[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_8011105C(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_8011105C(ObjHdr *h) {
     StgPos tmp;
 
     if (((StgRec *)h)->f08 != 0) {
@@ -1682,8 +1682,8 @@ void func_80113154(u8 *arg0) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_80113174(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_80113174(ObjHdr *h) {
     PS1_FN(StgFn, D_8011656C[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)(StgRec *)h);
 }
