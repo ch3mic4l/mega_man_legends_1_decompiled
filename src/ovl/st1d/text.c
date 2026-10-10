@@ -83,7 +83,26 @@ void func_801004C4(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100554);
+/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
+void func_80100554(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    switch (arg0[0x4]) {
+    case 0:
+        if (func_8001DA58(0x67U) == 0) {
+            func_8001E460(0, 1, 0);
+            arg0[0x4] = arg0[0x4] + 1;
+        } else {
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x617U) != 0) {
+            func_8001E460(0, 0, 0);
+            arg0[0x4] = 0xFF;
+        }
+        break;
+    }
+}
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
 void func_801005E4(StgRec *h) {
