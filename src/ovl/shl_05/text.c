@@ -14,8 +14,8 @@ extern u32 D_800D95EC[];
 extern s8 D_800B56CC;
 
 void func_800D8804(StgRec *arg0) {
-    u16 sp[3];
-    StgPos *p90 = (StgPos *)&arg0->f90;
+    u16 sp[4];
+    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
     PS1_FN(StgFn, D_800D95EC[arg0->f08])(arg0);
     sp[0] = p90->x;
     sp[1] = p90->y;
