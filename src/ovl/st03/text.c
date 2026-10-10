@@ -1574,7 +1574,45 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010C974);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010CAB8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010CB4C);
+void func_8001A050(s16 id, StgPos *pos);
+
+void func_8010CB4C(ObjHdr *arg0) {
+    switch (((StgRec *)arg0)->f08) {
+    case 0:
+        ((StgRec *)arg0)->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        ((StgRec *)arg0)->f158 = 0x021A021A;
+        *(u32 *)&((StgRec *)arg0)->f15C = 0x21A; /* PS1-layout */
+        ((StgRec *)arg0)->f78 = 0;
+        ((StgRec *)arg0)->f10 = 0;
+        ((StgRec *)arg0)->f15E = 0x4210;
+        ((StgRec *)arg0)->f44 = 0;
+        ((StgRec *)arg0)->f46 = 0;
+        ((StgRec *)arg0)->f48 = 0;
+        ((StgRec *)arg0)->f4C = 0;
+        ((StgRec *)arg0)->f4E = 0;
+        ((StgRec *)arg0)->f50 = 0;
+        func_800322A8((u8 *)arg0, (s32)(s8)((StgRec *)arg0)->f0E, 0);
+        ((StgRec *)arg0)->f0D = 0;
+        ((StgRec *)arg0)->f08++;
+        break;
+    case 1:
+        if (((StgRec *)arg0)->f44 != 0) {
+            if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
+                func_8001A050(0x10B, &((StgRec *)arg0)->pos);
+            }
+            func_8002FEA4((u8 *)arg0, (s32)((StgRec *)arg0)->f44, 0, 0);
+        }
+        if (((StgRec *)arg0)->f0D == 0) {
+            func_80032488(arg0);
+        } else {
+            func_800322A8((u8 *)arg0, (s32)(s8)((StgRec *)arg0)->f0E, 0);
+            ((StgRec *)arg0)->f0D = 0;
+        }
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010CC94);
 
