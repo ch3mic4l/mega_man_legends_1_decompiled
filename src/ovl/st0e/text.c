@@ -585,7 +585,22 @@ void func_801052EC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105344);
+void func_80105738(StgRec *arg0);
+
+void func_80105344(StgRec *arg0) {
+    u16 temp_v0;
+
+    temp_v0 = arg0->f376 - 1;
+    arg0->f376 = temp_v0;
+    if (!(temp_v0 & 0xFFFF)) {
+        func_80105738(arg0);
+        return;
+    }
+    arg0->f56 = ((u16) arg0->f56 + 0x20) & 0xFFF;
+    if ((u16) arg0->f376 < 0x41U) {
+        func_80105228(arg0);
+    }
+}
 
 void func_80105414(u8 *);
 void func_80105798(StgRec *arg0);
@@ -622,7 +637,7 @@ void func_80105490(StgRec *arg0) {
     func_80105228(arg0);
 }
 
-void func_80105580(u8 *);
+void func_80105580(StgRec *arg0);
 
 void func_801054F0(StgRec *arg0) {
     arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x60)) & 0xFFF);
@@ -632,10 +647,32 @@ void func_801054F0(StgRec *arg0) {
         func_80105414((u8 *) arg0);
         return;
     }
-    func_80105580((u8 *) arg0);
+    func_80105580(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105580);
+void func_80105580(StgRec *arg0) {
+    s32 temp_a1;
+    s32 var_v1;
+    u16 temp_v0;
+
+    temp_a1 = *(u32 *)&arg0->f368;
+    var_v1 = *(u32 *)&arg0->f35C & 1;
+    if (temp_a1 & 0x02000000) {
+        var_v1 = 1;
+    }
+    if (temp_a1 & 0x04000000) {
+        var_v1 = 1;
+    }
+    temp_v0 = arg0->f378 - 1;
+    arg0->f378 = temp_v0;
+    if (!(temp_v0 & 0xFFFF)) {
+        var_v1 = 1;
+    }
+    if (var_v1 != 0) {
+        *(u32 *)&arg0->f370 = 0;
+        func_801056B8(arg0);
+    }
+}
 
 u8 *func_80031618(void);
 void func_80047148(u8 *, void *, u8 *);
@@ -676,9 +713,23 @@ void func_801056B8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x374) = temp;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010571C);
+void func_8010571C(StgRec *arg0) {
+    arg0->f376 = 0x80;
+    arg0->fAC = 0;
+    arg0->f09 = 1;
+    arg0->state = 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105738);
+void func_80105738(StgRec *arg0) {
+    u16 t = arg0->f374;
+    arg0->fAC = 1;
+    arg0->f46 = -0xF0;
+    arg0->f378 = 0x3C;
+    arg0->f4E = 0;
+    arg0->f09 = 2;
+    arg0->state = 0;
+    arg0->f44 = t;
+}
 
 void func_8010576C(StgRec *arg0) {
     if (arg0->pos.y < -0x32C) {
