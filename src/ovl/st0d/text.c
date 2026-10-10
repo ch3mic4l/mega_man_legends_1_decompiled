@@ -103,12 +103,12 @@ void func_801006EC(StgRec *arg0) {
     }
 }
 
-extern u8 D_8010C788;
+extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
 
 void func_8010072C(StgRec *arg0) {
     switch (arg0->f04) {
     case 0:
-        func_8001DF10(&D_8010C788);
+        func_8001DF10(D_8010C788);
         func_80100BA4(2);
         arg0->f04 = 1;
         return;
@@ -182,9 +182,9 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
-extern u8 D_8010C84C;
-extern s32 D_8010C8B0;
-extern s32 D_8010C8FC;
+extern u8 D_8010C84C[0x28]; /* two 0x14-byte scene records */
+extern s32 D_8010C8B0[0x13]; /* the script words */
+extern u32 D_8010C8FC[4]; /* the handler table */
 extern u8 D_800B51B0[];
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -197,11 +197,11 @@ void func_80100DF0(StgRec *arg0) {
     switch (temp_v1) {
     case 0:
         func_8001E6C0(0, 0, 0);
-        D_800BC7F0 = PS1_A(&D_8010C8B0);
-        ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_8010C8FC);
+        D_800BC7F0 = PS1_A(D_8010C8B0);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010C8FC);
         *(u32 *)&arg0->f0C = 0; /* PS1-layout */
-        func_8001EAE8(&D_8010C84C);
-        func_8001EAE8(&D_8010C84C + 0x14);
+        func_8001EAE8(D_8010C84C);
+        func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
         arg0->f05 = (u8)(arg0->f05 + 1);
         /* fallthrough */
@@ -672,10 +672,10 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010288C);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801029D4);
 
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 extern u32 D_8010D5E0[];
 void func_80102AD4(StgRec *arg0) {
-    PS1_FN(StgFn2, D_8010D5E0[arg0->f08])(arg0, (s32 *)&D_800C4C48);
+    PS1_FN(StgFn2, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);

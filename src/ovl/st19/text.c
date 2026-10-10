@@ -1919,8 +1919,8 @@ extern s32 D_800B55DC;
 extern s32 D_800B55E0;
 extern u32 D_800BC7F0;
 extern u8 D_80118544[];
-extern s32 D_8011856C;
-extern s32 D_801185BC;
+extern s32 D_8011856C[0x14]; /* a camera script */
+extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
@@ -1935,7 +1935,7 @@ void func_801103DC(StgRec *arg0) {
         arg0->state = 0x80;
         *(u32 *)&arg0->f0C = 0; /* PS1-layout */
         arg0->f0B = 0;
-        D_800BC7F0 = PS1_A(&D_8011856C);
+        D_800BC7F0 = PS1_A(D_8011856C);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118D98);
         func_8001EAE8(&D_80118544[0]);
         func_8001EAE8(&D_80118544[0x14]);
@@ -1972,7 +1972,7 @@ void func_801103DC(StgRec *arg0) {
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
-            D_800BC7F0 = PS1_A(&D_801185BC);
+            D_800BC7F0 = PS1_A(D_801185BC);
             ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118DA8);
             arg0->f05 = 0;
             arg0->f06 = 0;

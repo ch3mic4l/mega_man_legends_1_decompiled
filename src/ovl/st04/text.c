@@ -1759,12 +1759,12 @@ void func_8010A248(StgRec *arg0) {
 }
 
 u8 *func_8001EAE8(u8 *arg0);
-extern s32 D_80111D2C;
+extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 
 void func_8010A284(StgRec *arg0) {
     StgRec *temp_v0;
 
-    temp_v0 = (StgRec *)func_8001EAE8((u8 *)&D_80111D2C);
+    temp_v0 = (StgRec *)func_8001EAE8(D_80111D2C);
     temp_v0->f06 &= 0xDF;
     arg0->f1C = (s32)PS1_A(temp_v0);
     arg0->f08 = 1;

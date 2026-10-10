@@ -373,7 +373,7 @@ void func_80102328(StgRec *arg0) {
 extern u8 D_800B51B0[];
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u8 D_800B51C4;
+extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 extern u16 D_800B51C6;
 extern u16 D_800B51C8;
 extern u16 D_800B5206;
@@ -398,10 +398,10 @@ void func_801023A4(StgRec *arg0) {
         D_800B55F4 = 0;
         D_800B51BA = 0;
         D_80118514 = 0;
-        D_800B55E8 = *(u16 *)&D_800B51C4;
+        D_800B55E8 = *(u16 *)D_800B51C4;
         D_800B55EA = D_800B51C6;
         D_800B55EC = D_800B51C8;
-        D_800B55D8 = (s32)((u32)*(u16 *)&D_800B51C4 << 16);
+        D_800B55D8 = (s32)((u32)*(u16 *)D_800B51C4 << 16);
         D_800B55DC = (s32)((u32)D_800B51C6 << 16);
         D_800B55E0 = (s32)((u32)D_800B51C8 << 16);
         D_800B55F2 = D_800B5206;
@@ -831,7 +831,7 @@ void func_8010441C(StgRec *arg0) {
     PS1_FN(StgFn, D_80113A58[arg0->sub.cnt])(arg0);
 }
 
-extern u8 D_800B51C4;
+extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_80063BC8(s32, s32, s32, s32);
 void func_80104458(StgRec *arg0) {
     StgSub *sub;
@@ -841,8 +841,8 @@ void func_80104458(StgRec *arg0) {
     arg0->sub.f2 = arg0->fAC;
     arg0->fAC = func_8010545C(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
@@ -867,10 +867,10 @@ void func_80104544(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51C4;
+extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 extern s8 D_800987B0;
 void func_80104618(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     if (arg0->fA7 < 0) {
         arg0->fAC = func_8010545C(arg0->f02);
         arg0->sub.cnt--;
@@ -912,8 +912,8 @@ void func_80104840(StgRec *arg0) {
     arg0->sub.f2 = arg0->fAC;
     arg0->fAC = func_8010545C(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
@@ -1032,7 +1032,7 @@ void func_80104EA4(StgRec *arg0) {
 s32 func_80039E18(void);
 void func_80104F2C(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
@@ -1087,14 +1087,14 @@ void func_8010514C(StgRec *arg0) {
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = old;
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, 0x800) >> 3);
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51C4;
+extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_80105234(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     do {
         if (D_800987B0 == 0) {
             arg0->fAC = 9;
