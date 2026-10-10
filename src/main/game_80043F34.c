@@ -11,7 +11,131 @@ void func_80043F34(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A208[arg0[8]])(arg0); /* PS1-layout: PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F70);
+typedef struct {
+    u8 f00;
+    u8 pad1;
+    u8 f02;
+    u8 f03;
+    u8 pad4[4];
+    u8 f08;
+    u8 pad9;
+    u8 f0A;
+    u8 f0B;
+    s8 f0C;
+    s8 f0D;
+    s8 f0E;
+    u8 pad0F[0x9];
+    s32 f18;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 f28;
+    s32 f2C;
+    s32 f30;
+    s32 f34;
+    StgPos f38;
+    u32 f40;
+    s16 f44;
+    s16 f46;
+} StgInitRec; /* PS1-layout: the stage effect record func_80043F70 sets up (offsets as the field names) */
+STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
+
+extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
+extern u8 D_8008A13A[];
+extern u8 D_80097DE0[]; /* f02 per f0E */
+s32 func_8004920C(void *);
+void func_800398E0(s32 arg0);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+u8 *func_80031618(void);
+
+void func_80043F70(u8 *arg0) {
+    StgInitRec *r = (StgInitRec *)arg0;
+    u32 sp10;
+    u32 t;
+    s32 n; /* the masked flags kept in a second local (changes cc1's register numbering, as the original's code needs) */
+    u8 f;
+    u16 h;
+    u8 *e;
+
+    if (r->f03 == 0xFE) {
+        r->f0C = 0;
+        r->f03 = 0xC2;
+    } else {
+        r->f0C = 1;
+    }
+    if (r->f0E != 0) {
+        r->f00 |= 0x82;
+    } else {
+        r->f00 |= 2;
+    }
+    t = r->f03 & 0xF;
+    sp10 = t;
+    r->f44 = *(u16 *)(D_8008A138 + r->f0D * 4 + t * 16);
+    h = *(u16 *)(D_8008A13A + r->f0D * 4 + t * 16);
+    f = r->f03;
+    r->f40 = 0x02808080;
+    r->f0A = 0;
+    *(s16 *)((u8 *)r + 0x3E) = 0; /* PS1-layout */
+    r->f18 = 0x1000;
+    r->f1C = 0;
+    r->f20 = 0x1000;
+    r->f24 = 0;
+    r->f28 = 0x1000;
+    r->f2C = 0;
+    r->f30 = 0;
+    r->f34 = 0;
+    *(s16 *)&r->f28 = 0;
+    *(s16 *)&r->f20 = 0;
+    *(s16 *)&r->f18 = 0;
+    r->f46 = h;
+    if (!(f & 0x80)) {
+        t = n = f & 0xF;
+        if (f & 0x20) {
+            func_8001A050(0xA4, &r->f38);
+            r->f0C = 0;
+            sp10 = 2;
+            func_800398E0(0x1E);
+            e = func_80031618();
+            if (e != NULL) {
+                e[0] = 5;
+                e[2] = 0x80;
+                e[3] = 5;
+                *(StgPos *)(e + 0x38) = r->f38; /* PS1-layout */
+            }
+            e = func_80031618();
+            if (e != NULL) {
+                e[0] = 0x45;
+                e[2] = 0x80;
+                e[3] = 6;
+                *(StgPos *)(e + 0x38) = r->f38; /* PS1-layout */
+            }
+        } else {
+            sp10 = t;
+            if (t >= 7) {
+                goto check_dist;
+            }
+            if (t < 4) {
+check_dist:
+                if (func_8004920C(&r->f38) - r->f38.y < 0x1E) {
+clear_state:
+                    sp10 = 0;
+                } else {
+                    sp10 = 1;
+                }
+            }
+        }
+    } else {
+        goto clear_state;
+    }
+    r->f02 = D_80097DE0[r->f0E];
+    func_8002F9C4((u8 *)r, (u8 *)&sp10);
+    r->f02 = 0x80;
+    r->f0B = 0;
+    r->f08++;
+    if (r->f0C != 0) {
+        func_8001A050(0xA1, &r->f38);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800441CC);
 
