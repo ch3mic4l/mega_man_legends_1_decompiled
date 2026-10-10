@@ -247,6 +247,28 @@ void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])
     assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
 
 
+def test_anonymous_record_typedefs_of_two_translation_units_compare_by_members(tmp_path, capsys):
+    # main and the unit each declare `typedef struct {...} Hdr;` (no tag): the same members are the same type, another member list is not
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+typedef struct { s32 flag; u8 kind; } Hdr;
+typedef struct { s32 flag; u8 other; } Hdr2;
+void func_80100000(Hdr *arg0) {}
+void func_80100008(Hdr2 *arg0) {}
+void func_80100010(Hdr *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+typedef struct { s32 flag; u8 kind; } Hdr;
+typedef void HdrFn(Hdr *);
+void drive(Hdr *r) { PS1_FN(HdrFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->kind])(r); }
+""")
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100008 (definition void (Hdr2 *)) is called through D_80100100 as void (Hdr *)" in out
+    assert "func_80100000" not in out and "func_80100010" not in out
+
+
 def test_declared_function_pointer_table_and_handler_word(tmp_path, capsys):
     tree(tmp_path, """
 extern PtrFn D_80100100[];

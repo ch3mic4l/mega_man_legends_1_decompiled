@@ -420,7 +420,11 @@ class Env:
                 return ("p", ("f", ret, params, var))
             return ("f", ret, params, var)
         if isinstance(n, (ca.Struct, ca.Union)):
-            return ("S" if isinstance(n, ca.Struct) else "U", n.name or id(n))
+            kind = "S" if isinstance(n, ca.Struct) else "U"
+            if n.name:
+                return (kind, n.name)
+            # anonymous (typedef'd) record: the same declaration seen from another translation unit is the same type
+            return (kind, tuple((d.name, self.canon(d.type)) for d in (n.decls or ())))
         if isinstance(n, ca.Enum):
             return ("i", 4, True)
         if isinstance(n, ca.IdentifierType):
